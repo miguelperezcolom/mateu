@@ -1,6 +1,6 @@
 ---
 title: Deploy a renderer to a CDN or static host
-description: Upload a Mateu web renderer's files (Vaadin or Redwood) to any CDN or static host and point it at a Mateu backend — through a /mateu/* proxy on the host, or directly with one meta tag and CORS. What works through which proxy, and what to watch with streamed answers.
+description: Upload a Mateu web renderer's files (Vaadin, Redwood, Primer, SAP UI5 or Salesforce SLDS) to any CDN or static host and point it at a Mateu backend — through a /mateu/* proxy on the host, or directly with one meta tag and CORS. What works through which proxy, and what to watch with streamed answers.
 ---
 
 Your backend keeps serving the Mateu API (`/mateu/v3/…`), and the **page** — the renderer's
@@ -20,6 +20,9 @@ Each renderer jar carries a ready site in its `static/` folder:
 |---|---|---|
 | Vaadin | `io.mateu:mateu-vaadin` | `index.html`, `assets/`, `myassets/` |
 | Redwood | `io.mateu:mateu-redwood` | `index.html`, `_redwood/` (the Visual Builder app) |
+| Primer | `io.mateu:mateu-primer` | `index.html`, `assets/` |
+| SAP UI5 | `io.mateu:mateu-ui5` | `index.html`, `assets/` |
+| Salesforce SLDS | `io.mateu:mateu-slds` | `index.html`, `assets/` |
 
 ```bash
 unzip -q mateu-vaadin-<version>.jar 'static/*' -d site-files
@@ -34,14 +37,14 @@ unzip -q mateu-vaadin-<version>.jar 'static/*' -d site-files
   major.minor): the page and the API speak one wire version (see
   [Versions across teams](/deploy/versions-across-teams/)).
 - Serve the files at the **root** of the host (`https://ui.example.com/`): the page loads
-  `/assets/…` (Vaadin) and `/_redwood/…` (Redwood) from there.
+  `/assets/…` (Vaadin, Primer, SAP UI5, SLDS) and `/_redwood/…` (Redwood) from there.
 - The Redwood renderer still loads Oracle JET, Spectra and the Visual Builder runtime from Oracle's
   CDN (`static.oracle.com`), as when a backend serves it. See
   [Oracle's CDN from a mirror](/deploy/oracle-cdn-mirror/) if that domain is not reachable.
 
 ### Routes on the host
 
-- **Vaadin** uses path routes (`/products/3`). Give the host an **SPA rewrite**: every path that is
+- **Vaadin**, **Primer**, **SAP UI5** and **SLDS** use path routes (`/products/3`). Give the host an **SPA rewrite**: every path that is
   not a file answers `index.html` (Netlify `/* /index.html 200`, nginx `try_files $uri /index.html`,
   CloudFront a custom error response, S3 website hosting the error document).
 - **Redwood** uses hash routes (`/#/products/3`), so it needs no rewrite.
@@ -149,7 +152,7 @@ backend's address in the deployable page's one setting. It is already in `index.
 - The value is the backend's base URL: an `http(s)` URL, or a path on the same origin when the UI is
   mounted below the root (`/admin`). Anything else is ignored, with a warning in the browser's
   console.
-- Both renderers read the same tag at startup. It is plain HTML, so a deploy step can write it per
+- Every renderer reads the same tag at startup. It is plain HTML, so a deploy step can write it per
   environment (`sed`, a templating step, an edge rule).
 
 The backend must then allow the site's origin, because every call is now cross-origin. Mateu's

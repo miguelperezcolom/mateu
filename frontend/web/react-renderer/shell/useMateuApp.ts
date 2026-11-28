@@ -70,8 +70,10 @@ export interface MateuApp {
  * session's host hooks are wired here: notify → the toasts, openOverlay → the overlay stack,
  * confirmAction / confirmDiscard → the renderer's `confirm`, openView → the browser history.
  */
-export function useMateuApp({ baseUrl, bundle, confirm, accentCss }: {
+export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, accentCss }: {
   baseUrl: string
+  /** Where the routes live in the address bar (pageConfig routeBaseOfPage); the mount by default. */
+  routeBase?: string
   bundle?: StaticBundleLike | null
   /** The renderer's confirmation dialog. */
   confirm: Confirm
@@ -86,21 +88,21 @@ export function useMateuApp({ baseUrl, bundle, confirm, accentCss }: {
   }, [baseUrl, bundle])
   const toasts = useToasts()
   const overlays = useOverlays(session)
-  const [route, setRoute] = useState(() => routeOfLocation(window.location.pathname, baseUrl))
+  const [route, setRoute] = useState(() => routeOfLocation(window.location.pathname, routeBase))
   const [boot, setBoot] = useState<BootState>({ app: null, failure: null, loading: true, attempt: 0 })
   const [content, setContent] = useState<NavTarget | null>(null)
   const [preview, setPreview] = useState<ContentPreview | null>(null)
   const showPreview = useCallback((p: Omit<ContentPreview, 'version'>) => setPreview((old) => ({ ...p, version: (old?.version ?? 0) + 1 })), [])
 
   const go = useCallback((target: NavTarget, replace = false) => {
-    const url = locationOfRoute(target.route, baseUrl) + carriedQuery()
+    const url = locationOfRoute(target.route, routeBase) + carriedQuery()
     if (url !== window.location.pathname + window.location.search) {
       if (replace) window.history.replaceState(null, '', url)
       else window.history.pushState(null, '', url)
     }
     setPreview(null)
     setContent(target)
-  }, [baseUrl])
+  }, [routeBase])
 
   useEffect(() => {
     session.notify = toasts.notify
@@ -161,9 +163,9 @@ export function useMateuApp({ baseUrl, bundle, confirm, accentCss }: {
   // back / forward: the fresh load of the URL again
   useEffect(() => {
     const onPop = async () => {
-      const next = routeOfLocation(window.location.pathname, baseUrl)
+      const next = routeOfLocation(window.location.pathname, routeBase)
       if (session.anyUnsavedChanges() && !(await session.confirmDiscard())) {
-        window.history.pushState(null, '', locationOfRoute(content?.route ?? route, baseUrl) + carriedQuery())
+        window.history.pushState(null, '', locationOfRoute(content?.route ?? route, routeBase) + carriedQuery())
         return
       }
       setContent(null)
@@ -172,7 +174,7 @@ export function useMateuApp({ baseUrl, bundle, confirm, accentCss }: {
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
-  }, [session, route, content, baseUrl])
+  }, [session, route, content, routeBase])
 
   const onScreenController = useCallback((c: MateuViewController) => {
     session.currentScreen = () => ({ route: c.currentRoute, componentState: c.currentComponentState, component: c.rendered.component } as never)

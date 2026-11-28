@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/assets/mateu-icon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mateu</title>
+    <!-- Where the Mateu backend is. Empty = this site's own origin: proxy /mateu/* to the backend
+         (recommended — one origin, no CORS, cookies work). Or put the backend's URL here, e.g.
+         content="https://api.example.com", and allow this site's origin on the backend with
+         mateu.cors.allowed-origins. -->
+    <meta name="mateu-backend" content="">
+    
+    
+    <script type="module" crossorigin src="/assets/mateu-slds.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/mateu-slds-rolldown-runtime-XKyaHtl9.js">
+    <link rel="modulepreload" crossorigin href="/assets/mateu-slds-chromeTexts-DpBv2LXt.js">
+    <link rel="modulepreload" crossorigin href="/assets/mateu-slds-kit-Dx6-lXQ9.js">
+    <link rel="modulepreload" crossorigin href="/assets/mateu-slds-a11y-Bs-cApG7.js">
+    <link rel="modulepreload" crossorigin href="/assets/mateu-slds-auth-BbIGsi2v.js">
+    <link rel="modulepreload" crossorigin href="/assets/mateu-slds-chatStream-CIGB04p5.js">
+    <link rel="modulepreload" crossorigin href="/assets/mateu-slds-safeNavigate-TXBMRw73.js">
+    <link rel="modulepreload" crossorigin href="/assets/mateu-slds-wireWidgets-BhmzKP9t.js">
+    <link rel="stylesheet" crossorigin href="/assets/mateu-slds.css">
+  </head>
+  <body>
+    <!-- The server replaces the marked region below with its mateu-ui root element (baseUrl, pathPrefix,
+         publicBase): the renderer only reads the mount from it (hidden in index.css). A page served on
+         its own (the dev server, a static host) names the mount on the div instead. -->
+    
+    <div id="mateu-slds"></div>
+    <div id="mateu-slds-root"></div>
+  </body>
+</html>

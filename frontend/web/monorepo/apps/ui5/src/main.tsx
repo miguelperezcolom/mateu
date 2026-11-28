@@ -14,7 +14,7 @@ import { setStreamingFetch } from '@rn/api/MateuApiClient'
 import { ThemedRoot } from '@app/overrides/shell/header/theme'
 import { MateuApp } from '@mr/views/shell/MateuApp'
 import { ui5Accent } from './accent'
-import { baseUrlOfPage, bundleUrlOfPage } from '@mr/shell/pageConfig'
+import { baseUrlOfPage, bundleUrlOfPage, routeBaseOfPage } from '@mr/shell/pageConfig'
 import { openPageBundle } from '@mr/shell/staticBundle'
 import { preloadCatalogue } from '@mr/views/render/catalogue'
 import { signInFirst } from '@mr/shell/signIn'
@@ -38,6 +38,7 @@ registerTexts(UI5_TEXTS)
 const host = document.getElementById('mateu-ui5-root') ?? document.body.appendChild(document.createElement('div'))
 
 const baseUrl = baseUrlOfPage(document, 'mateu-ui5')
+const routeBase = routeBaseOfPage(document, 'mateu-ui5')
 
 // the views the shared hosting draws with UI5
 const KIT: RendererKit = { ViewBody, PresenceChip }
@@ -52,7 +53,7 @@ void signInFirst(baseUrl).then(async (proceed) => {
     <React.StrictMode>
       <ThemedRoot>
         <RendererKitProvider value={KIT}>
-          <MateuApp baseUrl={baseUrl} bundle={bundle} accentCss={ui5Accent} />
+          <MateuApp baseUrl={baseUrl} routeBase={routeBase} bundle={bundle} accentCss={ui5Accent} />
         </RendererKitProvider>
       </ThemedRoot>
     </React.StrictMode>,

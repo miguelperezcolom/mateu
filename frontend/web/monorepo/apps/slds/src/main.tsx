@@ -9,7 +9,7 @@ import { setStreamingFetch } from '@rn/api/MateuApiClient'
 import { ThemedRoot } from '@mr/views/shell/header/theme'
 import { MateuApp } from '@mr/views/shell/MateuApp'
 import { sldsAccent } from './accent'
-import { baseUrlOfPage, bundleUrlOfPage } from '@mr/shell/pageConfig'
+import { baseUrlOfPage, bundleUrlOfPage, routeBaseOfPage } from '@mr/shell/pageConfig'
 import { openPageBundle } from '@mr/shell/staticBundle'
 import { preloadCatalogue } from '@mr/views/render/catalogue'
 import { installCustomComponentGlobal } from '@mr/views/render/catalogue/custom'
@@ -41,6 +41,7 @@ registerTexts(SLDS_TEXTS)
 const host = document.getElementById('mateu-slds-root') ?? document.body.appendChild(document.createElement('div'))
 
 const baseUrl = baseUrlOfPage(document, 'mateu-slds')
+const routeBase = routeBaseOfPage(document, 'mateu-slds')
 
 // the views the shared hosting draws with SLDS
 const KIT: RendererKit = { ViewBody, PresenceChip }
@@ -56,7 +57,7 @@ void signInFirst(baseUrl).then(async (proceed) => {
       <ThemedRoot>
         <BaseStyles>
           <RendererKitProvider value={KIT}>
-            <MateuApp baseUrl={baseUrl} bundle={bundle} accentCss={sldsAccent} />
+            <MateuApp baseUrl={baseUrl} routeBase={routeBase} bundle={bundle} accentCss={sldsAccent} />
           </RendererKitProvider>
         </BaseStyles>
       </ThemedRoot>
