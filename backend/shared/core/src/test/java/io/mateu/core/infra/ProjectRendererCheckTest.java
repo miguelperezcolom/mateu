@@ -84,6 +84,70 @@ class ProjectRendererCheckTest {
   }
 
   @Test
+  void detectsPrimer() throws Exception {
+    assertThat(
+            ProjectRendererCheck.served(
+                classpath(
+                    Map.of("static/_index.html", "<html/>", "static/assets/mateu-primer.js", ""))))
+        .isEqualTo(ProjectRenderer.primer);
+    assertThat(ProjectRendererCheck.parse("type: Project\nrenderer: primer\n"))
+        .map(ProjectSettings::renderer)
+        .contains(ProjectRenderer.primer);
+  }
+
+  @Test
+  void detectsUi5() throws Exception {
+    assertThat(
+            ProjectRendererCheck.served(
+                classpath(
+                    Map.of("static/_index.html", "<html/>", "static/assets/mateu-ui5.js", ""))))
+        .isEqualTo(ProjectRenderer.ui5);
+    assertThat(ProjectRendererCheck.parse("type: Project\nrenderer: ui5\n"))
+        .map(ProjectSettings::renderer)
+        .contains(ProjectRenderer.ui5);
+  }
+
+  @Test
+  void aUi5ClasspathWithAPrimerDescriptorWarns() {
+    assertThat(
+            ProjectRendererCheck.mismatch(
+                new ProjectSettings(ProjectRenderer.primer), ProjectRenderer.ui5))
+        .get()
+        .asString()
+        .contains("io.mateu:mateu-ui5")
+        .contains("io.mateu:mateu-primer");
+  }
+
+  @Test
+  void detectsSlds() throws Exception {
+    assertThat(
+            ProjectRendererCheck.served(
+                classpath(
+                    Map.of("static/_index.html", "<html/>", "static/assets/mateu-slds.js", ""))))
+        .isEqualTo(ProjectRenderer.slds);
+    assertThat(ProjectRendererCheck.parse("type: Project\nrenderer: slds\n"))
+        .map(ProjectSettings::renderer)
+        .contains(ProjectRenderer.slds);
+    assertThat(
+            ProjectRendererCheck.mismatch(
+                new ProjectSettings(ProjectRenderer.vaadin), ProjectRenderer.slds))
+        .get()
+        .asString()
+        .contains("io.mateu:mateu-slds");
+  }
+
+  @Test
+  void aPrimerClasspathWithAVaadinDescriptorWarns() {
+    assertThat(
+            ProjectRendererCheck.mismatch(
+                new ProjectSettings(ProjectRenderer.vaadin), ProjectRenderer.primer))
+        .get()
+        .asString()
+        .contains("io.mateu:mateu-primer")
+        .contains("io.mateu:mateu-vaadin");
+  }
+
+  @Test
   void aHeadlessServerServesNone() throws Exception {
     assertThat(ProjectRendererCheck.served(classpath(Map.of("x.txt", "")))).isNull();
   }

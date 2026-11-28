@@ -18,9 +18,21 @@ log = logging.getLogger("mateu.project")
 #: The descriptor's conventional place (Java's ProjectSettings.CONVENTIONAL_PATH).
 CONVENTIONAL_PATH = "specs/ui/project.yaml"
 #: The renderers a project can name, with the artifact that serves each (Java's ProjectRenderer).
-RENDERERS = {"vaadin": "io.mateu:mateu-vaadin", "redwood": "io.mateu:mateu-redwood"}
+RENDERERS = {
+    "vaadin": "io.mateu:mateu-vaadin",
+    "redwood": "io.mateu:mateu-redwood",
+    "primer": "io.mateu:mateu-primer",
+    "ui5": "io.mateu:mateu-ui5",
+    "slds": "io.mateu:mateu-slds",
+}
 #: A file only the Redwood (Visual Builder) renderer ships (Java's REDWOOD_MARKER, minus static/).
 REDWOOD_MARKER = "_redwood/app-flow.json"
+#: A file only the Primer renderer ships (Java's PRIMER_MARKER, minus static/).
+PRIMER_MARKER = "assets/mateu-primer.js"
+#: A file only the SAP (UI5) renderer ships (Java's UI5_MARKER, minus static/).
+UI5_MARKER = "assets/mateu-ui5.js"
+#: A file only the Salesforce (SLDS) renderer ships (Java's SLDS_MARKER, minus static/).
+SLDS_MARKER = "assets/mateu-slds.js"
 
 
 def _specs_dir(specs_dir: str | os.PathLike[str] | None) -> Path:
@@ -84,7 +96,15 @@ def served(renderer_files) -> str | None:
     served (an API behind a separately deployed frontend)."""
     if renderer_files is None:
         return None
-    return "redwood" if renderer_files.read(REDWOOD_MARKER) is not None else "vaadin"
+    if renderer_files.read(REDWOOD_MARKER) is not None:
+        return "redwood"
+    if renderer_files.read(PRIMER_MARKER) is not None:
+        return "primer"
+    if renderer_files.read(UI5_MARKER) is not None:
+        return "ui5"
+    if renderer_files.read(SLDS_MARKER) is not None:
+        return "slds"
+    return "vaadin"
 
 
 def mismatch(declared: str | None, served_renderer: str | None) -> str | None:

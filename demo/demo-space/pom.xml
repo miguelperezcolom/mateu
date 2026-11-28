@@ -58,6 +58,36 @@
     </build>
 
     <profiles>
+        <profile>
+            <id>primer</id>
+            <dependencies>
+                <dependency>
+                    <groupId>io.mateu</groupId>
+                    <artifactId>mateu-primer</artifactId>
+                    <version>${mateu.version}</version>
+                </dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>ui5</id>
+            <dependencies>
+                <dependency>
+                    <groupId>io.mateu</groupId>
+                    <artifactId>mateu-ui5</artifactId>
+                    <version>${mateu.version}</version>
+                </dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>slds</id>
+            <dependencies>
+                <dependency>
+                    <groupId>io.mateu</groupId>
+                    <artifactId>mateu-slds</artifactId>
+                    <version>${mateu.version}</version>
+                </dependency>
+            </dependencies>
+        </profile>
         <!-- The renderer is a dependency: the same YAML is served by the Vaadin renderer (default)
              or by the Redwood one (-Predwood). Activating `redwood` deactivates `vaadin`, because
              `vaadin` is only active by default. -->
