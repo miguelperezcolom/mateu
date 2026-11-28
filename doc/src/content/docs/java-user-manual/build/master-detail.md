@@ -61,6 +61,14 @@ routes:
 - it is a dynamic UI block
 - resolved after the viewmodel is hydrated
 
+How the `Callable` is embedded: Mateu calls it and embeds **the crud it returns** as an island of
+its own — the crud's class decides its route (its `@UI`, or a `routes.yaml` entry; a crud with
+neither must be a [`@Subresource`](/java-ui-definition/annotations/data/#subresource)), and the simple
+fields of the returned instance (`processId` here, including those it inherits from a base class)
+are the island's starting state. So `withProcessId(id)` is what scopes the listing, and the same
+crud can also be a menu entry of its own, listing every process's steps. The typed alternative is a
+field `@Subresource(context = "processId=id") Steps steps;`.
+
 ---
 
 ## Steps (child CRUD)

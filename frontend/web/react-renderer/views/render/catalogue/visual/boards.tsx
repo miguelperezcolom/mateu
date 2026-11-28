@@ -204,6 +204,10 @@ export function MatrixGrid({ component, metadata }: CatalogueProps) {
                   return (
                     <td key={ci} style={style}>
                       <input key={value} defaultValue={value} aria-label={cellA11yLabel(line.row, c, value)}
+                        // a spreadsheet's edit: entering the cell selects its value, so typing replaces it
+                        // ("4" then "25" is 25, not 425) — and the click that focused it does not undo that
+                        onFocus={(e) => { e.currentTarget.select(); e.currentTarget.dataset.justFocused = '1' }}
+                        onMouseUp={(e) => { if (e.currentTarget.dataset.justFocused) { e.preventDefault(); delete e.currentTarget.dataset.justFocused } }}
                         onBlur={(e) => commit(line.row, ci, value, e.currentTarget.value)}
                         onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur() }} />
                     </td>

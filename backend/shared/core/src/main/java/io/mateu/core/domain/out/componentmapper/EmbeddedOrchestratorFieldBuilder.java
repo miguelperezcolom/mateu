@@ -128,7 +128,33 @@ public final class EmbeddedOrchestratorFieldBuilder {
       String initiatorComponentId,
       HttpRequest httpRequest,
       int maxColumns) {
-    var type = field.getType();
+    return build(
+        prefix,
+        field,
+        field.getType(),
+        null,
+        hostInstance,
+        initiatorComponentId,
+        httpRequest,
+        maxColumns);
+  }
+
+  /**
+   * The island of an orchestrator a field holds — or PRODUCES: a {@code Callable}/{@code Supplier}
+   * field ({@code () -> crud.withHotelId(id)}) is embedded as the orchestrator it returned, its
+   * class ({@code produced.getClass()}, a container proxy unwrapped) deciding the route and its
+   * state seeding the island. {@code produced} null = the field's own value.
+   */
+  static Component build(
+      String prefix,
+      Field field,
+      Class<?> declaredType,
+      Object produced,
+      Object hostInstance,
+      String initiatorComponentId,
+      HttpRequest httpRequest,
+      int maxColumns) {
+    var type = userClassOf(produced != null ? produced.getClass() : declaredType);
     var subresource = Subresources.isSubresource(field) ? Subresources.of(field) : null;
     var route = routeOf(type);
     if (route.isEmpty()) {
@@ -209,7 +235,11 @@ public final class EmbeddedOrchestratorFieldBuilder {
     // Seed the host field VALUE's simple state into the island's initialData (which becomes its
     // componentState), so an orchestrator the host code configured (e.g. `documento.setStayId(id)`)
     // hydrates with that context on its very first render — without events or route params.
-    seedInstanceState(field, hostInstance, initialData);
+    if (produced != null) {
+      seedValueState(produced, initialData);
+    } else {
+      seedInstanceState(field, hostInstance, initialData);
+    }
     // Wrap the mediator app in a ServerSideComponent that carries the orchestrator's own actions
     // (edit/save/cancel…). Mirrors the standalone mediator: its component claims those actions, so
     // a
@@ -421,8 +451,20 @@ public final class EmbeddedOrchestratorFieldBuilder {
       return;
     }
     try {
-      for (Field member : value.getClass().getDeclaredFields()) {
-        if (java.lang.reflect.Modifier.isStatic(member.getModifiers())) {
+      // the class's own fields and its parents' (a scoped crud keeps its scope in a shared base
+      // class), up to Mateu's own base classes, whose fields are the framework's, not context
+      var members = new java.util.ArrayList<Field>();
+      for (Class<?> c = value.getClass();
+          c != null
+              && c != Object.class
+              && !c.getName().startsWith("io.mateu.core.infra.")
+              && !c.getName().startsWith("io.mateu.uidl.");
+          c = c.getSuperclass()) {
+        members.addAll(List.of(c.getDeclaredFields()));
+      }
+      for (Field member : members) {
+        if (java.lang.reflect.Modifier.isStatic(member.getModifiers())
+            || initialData.containsKey(member.getName())) {
           continue;
         }
         var memberType = member.getType();
@@ -479,6 +521,18 @@ public final class EmbeddedOrchestratorFieldBuilder {
       return type.getAnnotation(UI.class).value();
     }
     return "";
+  }
+
+  /** A container's runtime subclass ({@code Foo$$SpringCGLIB$$0}) stands for the class it wraps. */
+  static Class<?> userClassOf(Class<?> type) {
+    var c = type;
+    while (c != null
+        && c.getName().contains("$$")
+        && c.getSuperclass() != null
+        && c.getSuperclass() != Object.class) {
+      c = c.getSuperclass();
+    }
+    return c == null ? type : c;
   }
 
   private EmbeddedOrchestratorFieldBuilder() {}
