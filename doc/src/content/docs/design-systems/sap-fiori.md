@@ -92,3 +92,7 @@ A page inside a dialog, a drawer or an island keeps a plain frame.
 
 - The visual editor's canvas previews a `ui5` project with Vaadin for now.
 - `Bpmn` is read-only (as on Vaadin).
+
+## Trademarks
+
+SAP, SAP Fiori and UI5 are trademarks or registered trademarks of SAP SE in Germany and other countries. Mateu is not affiliated with or endorsed by SAP; the renderer uses SAP's open-source UI5 Web Components and theming packages under their Apache-2.0 licence.

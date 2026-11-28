@@ -72,3 +72,7 @@ To serve it from a CDN or any static host instead of the backend, upload the jar
 - The visual editor's canvas previews a `primer` project with Vaadin for now.
 - `Bpmn` is read-only (as on Vaadin).
 - A few texts that Primer React itself draws ("Select rows") stay in English.
+
+## Trademarks
+
+GitHub and Primer are trademarks of GitHub, Inc. Mateu is not affiliated with or endorsed by GitHub; the renderer uses the open-source Primer React and Primer packages under their MIT licences.

@@ -80,3 +80,7 @@ in English, Spanish, French, German, Portuguese and Italian.
   multi-selection combobox, not the dueling picklist; rich text, file upload, slider and colour
   fields keep the renderer's own widgets inside an SLDS form element.
 - `Bpmn` is read-only (as on Vaadin).
+
+## Trademarks
+
+Salesforce and Lightning are trademarks of Salesforce, Inc. Mateu is not affiliated with or endorsed by Salesforce; the renderer uses the open-source Lightning Design System under its licences (above).
