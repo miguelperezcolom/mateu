@@ -110,9 +110,11 @@ mateu-unsupported {
 .mateu-listing-frame--page > :first-child {
   margin-block-end: var(--base-size-16);
 }
+/* the search box takes the row and its buttons sit at the end (GitHub's issue/PR lists); a design
+   system whose list view puts the controls in a corner caps it in its own stylesheet */
 .mateu-listing-search > form[role='search'] {
   flex: 1 1 16rem;
-  max-width: 28rem;
+  min-width: 0;
 }
 .mateu-listing-search > form[role='search'] > * {
   width: 100%;
