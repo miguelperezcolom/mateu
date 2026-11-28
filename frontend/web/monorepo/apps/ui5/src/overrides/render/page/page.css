@@ -111,6 +111,17 @@
   z-index: 2;
   background: var(--sapList_HeaderBackground, var(--sapGroup_ContentBackground));
 }
+/* Fiori's filter bar: the basic search is a field at the start, the bar's buttons (Adapt Filters,
+   the variants) at the end of the same row */
+.mateu-listing-filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.mateu-listing-filterbar > form[role='search'] { flex: 0 1 20rem; min-width: 12rem; }
+.mateu-listing-filterbar > form[role='search'] + *,
+.mateu-listing-filterbar > :first-child:not(form) { margin-inline-start: auto; }
 /* the floating footer bar (Fiori: a rounded bar over the content's foot, its actions at the end) */
 .mateu-fiori-footer {
   display: flex;
