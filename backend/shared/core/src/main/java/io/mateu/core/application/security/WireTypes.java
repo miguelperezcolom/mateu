@@ -452,9 +452,11 @@ public final class WireTypes {
     var members = new LinkedHashSet<String>();
     var visited = new HashSet<Class<?>>();
     var queue = new ArrayDeque<Class<?>>();
+    var rootSet = new HashSet<Class<?>>();
     for (var root : roots) {
       if (root != null) {
         queue.add(root);
+        rootSet.add(root);
       }
     }
     while (!queue.isEmpty() && visited.size() < MAX_CLOSURE) {
@@ -485,6 +487,10 @@ public final class WireTypes {
         }
         if (framework) {
           continue; // never walk into the kernel's own fields
+        }
+        if (!rootSet.contains(c) && isServiceStereotyped(c) && !isViewModelShaped(c)) {
+          continue; // a view's collaborator (a @Service it calls): what it uses, never what it
+          // shows
         }
         for (Class<?> k = c;
             k != null && k != Object.class && k != Record.class;
@@ -525,6 +531,16 @@ public final class WireTypes {
   }
 
   private static void addType(Type type, ArrayDeque<Class<?>> queue) {
+    addType(type, queue, new HashSet<>());
+  }
+
+  /**
+   * {@code variables} = the type variables already being followed: a self-referencing bound ({@code
+   * M extends Builder<M>}, {@code E extends Enum<E>}) names its own variable again, and following
+   * it a second time would never end (a StackOverflowError on every request of the page).
+   */
+  private static void addType(
+      Type type, ArrayDeque<Class<?>> queue, Set<TypeVariable<?>> variables) {
     if (type instanceof Class<?> c) {
       queue.add(c);
     } else if (type instanceof ParameterizedType parameterized) {
@@ -532,18 +548,18 @@ public final class WireTypes {
         queue.add(raw);
       }
       for (var argument : parameterized.getActualTypeArguments()) {
-        addType(argument, queue);
+        addType(argument, queue, variables);
       }
     } else if (type instanceof GenericArrayType array) {
-      addType(array.getGenericComponentType(), queue);
+      addType(array.getGenericComponentType(), queue, variables);
     } else if (type instanceof WildcardType wildcard) {
       for (var bound : wildcard.getUpperBounds()) {
-        addType(bound, queue);
+        addType(bound, queue, variables);
       }
-    } else if (type instanceof TypeVariable<?> variable) {
+    } else if (type instanceof TypeVariable<?> variable && variables.add(variable)) {
       for (var bound : variable.getBounds()) {
         if (bound != Object.class) {
-          addType(bound, queue);
+          addType(bound, queue, variables);
         }
       }
     }

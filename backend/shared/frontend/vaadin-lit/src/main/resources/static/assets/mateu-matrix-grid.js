@@ -5,7 +5,7 @@ import{S as e,T as t,a as n,i as r,k as i,o as a,x as o}from"./vendor-lit.js";im
                 @click="${()=>this.dispatch(i.cellActionId,n.id,r,a.value??``)}">${a.value}</button></td>`:t`<td class="cell ${s} ${c?`editable`:``}" tabindex="${c?`0`:e}"
             aria-label="${c?l:e}"
             @dblclick="${c?u:e}"
-            @keydown="${c?e=>{(e.key===`Enter`||e.key===`F2`)&&(e.preventDefault(),u())}:e}">${a.value}</td>`}updated(){this.renderRoot.querySelector(`td.editing input`)?.focus()}render(){let n=this.grid;if(!n)return e;let r=n.columns??[],i=u(n);return t`
+            @keydown="${c?e=>{(e.key===`Enter`||e.key===`F2`)&&(e.preventDefault(),u())}:e}">${a.value}</td>`}updated(e){let t=this.renderRoot.querySelector(`td.editing input`);t&&(t.focus(),e.has(`editing`)&&t.select())}render(){let n=this.grid;if(!n)return e;let r=n.columns??[],i=u(n);return t`
             <div class="scroller">
                 <table>
                     <thead>

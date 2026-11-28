@@ -113,8 +113,13 @@ export class MateuMatrixGrid extends LitElement {
             @keydown="${editable ? (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); startEdit() } } : nothing}">${cell.value}</td>`
     }
 
-    updated() {
-        (this.renderRoot.querySelector('td.editing input') as HTMLInputElement | null)?.focus()
+    updated(changed: Map<string, unknown>) {
+        const input = this.renderRoot.querySelector('td.editing input') as HTMLInputElement | null
+        if (!input) return
+        input.focus()
+        // a cell that has just opened its editor: the old value is selected, so typing replaces it
+        // (a spreadsheet's edit — "4" then "25" is 25, not 425); later renders leave the caret alone
+        if (changed.has('editing')) input.select()
     }
 
     render() {

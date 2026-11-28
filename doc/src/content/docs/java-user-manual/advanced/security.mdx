@@ -281,7 +281,7 @@ The browser is untrusted, so the server decides what a request may touch — nev
 **Server-side types.** Every request names the view it talks to (`serverSideType`). Mateu only resolves types the application exposes:
 
 - registered ones: `@UI` classes, `viewModel`s of `routes.yaml` / a `RouteEntrySupplier`, the `viewModel` of the route's YAML page, types a `ComponentAdapter` is registered for;
-- types reachable from those: nested views (fields), rows of cruds and listings, what an annotated method returns, member classes;
+- types reachable from those: nested views (fields), rows of cruds and listings, what an annotated method returns, member classes. The walk stops at a view's **collaborators**: a field holding a service bean (`@Service`, `@Repository`, `@Component`, `@ApplicationScoped`… that is not itself shaped like a view model) is something the view calls, not something it shows, so neither it nor what it holds becomes reachable — a page may keep `final TariffService service` in a field;
 - types this server itself sent to the browser (a view an action returned);
 - classes shaped like a view model: they carry Mateu annotations, implement a view interface (`Listing`, `ComponentTreeSupplier`, …) or extend a Mateu orchestrator.
 
