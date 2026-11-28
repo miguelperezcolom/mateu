@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Builds a React renderer app (Primer, SAP, Salesforce…) and packages it into its jar
- * (backend/shared/frontend/<name>/src/main/resources/static): `_index.html` (the page template the
+ * (backend/shared/frontend/<name>/src/main/resources/static): `index.html` (the deployable page, see
+ * scripts/static-site-page.mjs), `_index.html` (the page template the
  * server fills — title, favicon, the <mateu-ui> root between AQUIUI / HASTAAQUIUI) and `assets/`
  * (the bundle + THIRD-PARTY-LICENSES.txt). The folder is emptied first, so a file the build no
  * longer makes does not ship. ONE copy for every renderer app: its `npm run copy` names itself.
@@ -10,8 +11,9 @@
  * The renderer is the app's folder name, and only a known renderer is packaged (no argument is read).
  */
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
+import { reactSitePage } from './site-page.mjs'
 
 // the React renderer apps this script packages — a new one is added here (and to the checklist)
 const RENDERERS = new Set(['primer', 'ui5', 'slds'])
@@ -30,6 +32,8 @@ run(bin('tsc'), ['-p', '.'])
 run(bin('vite'), ['build'])
 run(process.execPath, [join(repo, 'scripts/third-party-notices.mjs'), name, '--out', join(app, 'dist/assets/THIRD-PARTY-LICENSES.txt')])
 renameSync(join(app, 'dist/index.html'), join(app, 'dist/_index.html'))
+// the DEPLOYABLE page (any CDN or static host): the template without markers, the backend in one meta tag
+writeFileSync(join(app, 'dist/index.html'), reactSitePage(readFileSync(join(app, 'dist/_index.html'), 'utf8'), name))
 
 if (existsSync(target)) rmSync(target, { recursive: true })
 mkdirSync(target, { recursive: true })

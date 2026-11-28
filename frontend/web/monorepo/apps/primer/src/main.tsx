@@ -11,7 +11,7 @@ import { setStreamingFetch } from '@rn/api/MateuApiClient'
 import { ThemedRoot } from '@mr/views/shell/header/theme'
 import { MateuApp } from '@mr/views/shell/MateuApp'
 import { primerAccent } from './accent'
-import { baseUrlOfPage, bundleUrlOfPage } from '@mr/shell/pageConfig'
+import { baseUrlOfPage, bundleUrlOfPage, routeBaseOfPage } from '@mr/shell/pageConfig'
 import { openPageBundle } from '@mr/shell/staticBundle'
 import { preloadCatalogue } from '@mr/views/render/catalogue'
 import { signInFirst } from '@mr/shell/signIn'
@@ -31,6 +31,7 @@ setRendererVersion(typeof __MATEU_RENDERER_VERSION__ === 'string' ? __MATEU_REND
 const host = document.getElementById('mateu-primer-root') ?? document.body.appendChild(document.createElement('div'))
 
 const baseUrl = baseUrlOfPage(document, 'mateu-primer')
+const routeBase = routeBaseOfPage(document, 'mateu-primer')
 
 // the views the shared hosting draws in Primer
 const KIT: RendererKit = { ViewBody, PresenceChip }
@@ -46,7 +47,7 @@ void signInFirst(baseUrl).then(async (proceed) => {
       <ThemedRoot>
         <BaseStyles>
           <RendererKitProvider value={KIT}>
-            <MateuApp baseUrl={baseUrl} bundle={bundle} accentCss={primerAccent} />
+            <MateuApp baseUrl={baseUrl} routeBase={routeBase} bundle={bundle} accentCss={primerAccent} />
           </RendererKitProvider>
         </BaseStyles>
       </ThemedRoot>
