@@ -7,7 +7,7 @@ import { usePageFabs, type FabLike } from '@mr/shell/fabs'
 import { ComponentRenderer } from './ComponentRenderer'
 import { labelVariantOf } from './looks'
 import { WireIcon } from './catalogue/display/shared'
-import { HeaderButton, HeaderButtons, splitToolbar, useHeaderPress } from './page/HeaderButtons'
+import { HeaderButton, HeaderButtons, isCommitButton, splitToolbar, useHeaderPress } from './page/HeaderButtons'
 import { PageStatus, PeerNav, RecordSwitcherControl, useHeaderNavigate } from './page/HeaderExtras'
 import { usePageLayout } from './page/PageToc'
 import { PageHeaderMarkup, type HeaderParts } from './page/PageHeaderMarkup'
@@ -119,6 +119,17 @@ function usePageHeader({ metadata, ctx, level, compact, noCrumbs, noHeader, read
   const hasTitleRow = hasTitleArea || !!crumbs.length || !!overline
 
   const Heading = HEADING[Math.min(level, HEADING.length - 1)]
+  // the edit's commit (save-like actions + the Cancel-like ones) apart from the rest — a design system
+  // with a footer bar draws them there; only when the page HAS a save-like action
+  const commit = actions.filter(isCommitButton)
+  const commitActions = commit.length > 0 ? <HeaderButtons nav={nav} actions={commit} ctx={ctx} /> : null
+  const rest = actions.filter((a) => !commit.includes(a))
+  const otherActions = commit.length > 0 && (hasPeers || rest.length > 0) ? (
+    <Stack direction="horizontal" gap="condensed" wrap="wrap" align="center">
+      {hasPeers && <PeerNav peerNav={peerNav!} ctx={ctx} />}
+      <HeaderButtons nav={[]} actions={rest} ctx={ctx} />
+    </Stack>
+  ) : null
   const actionsNode = hasActions && (
     <Stack direction="horizontal" gap="condensed" wrap="wrap" align="center">
       {hasPeers && <PeerNav peerNav={peerNav!} ctx={ctx} />}
@@ -158,6 +169,8 @@ function usePageHeader({ metadata, ctx, level, compact, noCrumbs, noHeader, read
         </>
       ) : null,
       actions: actionsNode || null,
+      commitActions,
+      otherActions,
       subtitle: subtitle,
       timestamp: timestamp,
       widgets: widgets.length > 0 ? widgets.map((w, i) => <ComponentRenderer key={`w${i}`} component={w} state={ctx.state} data={ctx.data} />) : null,

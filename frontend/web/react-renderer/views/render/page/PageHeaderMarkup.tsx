@@ -30,6 +30,10 @@ export interface HeaderParts {
   trailing: React.ReactNode
   /** Peer arrows and the toolbar. */
   actions: React.ReactNode
+  /** The same actions split for a footer bar: what commits or abandons the edit (null when the page has no save-like action)… */
+  commitActions?: React.ReactNode
+  /** …and the rest (peer arrows included). */
+  otherActions?: React.ReactNode
   subtitle: string
   timestamp: string
   /** The header widgets (HeaderSupplier), each drawn. */

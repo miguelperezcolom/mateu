@@ -33,6 +33,10 @@ function FioriDynamicPage(p: PageFrameProps & { h: NonNullable<PageFrameProps['h
   const height = useFillViewport(p.rootRef)
   const title = h.title || (h.placeholder ? <span className="mateu-page-title-placeholder">{h.placeholder}</span> : '')
   const hasHeaderContent = !!(h.visual || h.timestamp || h.widgets || h.facts.length > 0)
+  // an object page in edit mode: what commits or abandons the edit is the footer bar's; the rest stays up top
+  const editing = !!h.commitActions
+  const titleActions = editing ? h.otherActions : h.actions
+  const footer = editing || p.buttons ? <>{editing && h.commitActions}{p.buttons}</> : null
 
   return (
     <div ref={p.rootRef} className={'mateu-page mateu-fiori-page' + (p.compactDensity ? ' mateu-compact' : '')} data-page-level={p.level}
@@ -40,7 +44,7 @@ function FioriDynamicPage(p: PageFrameProps & { h: NonNullable<PageFrameProps['h
       <DynamicPage
         className="mateu-dynamic-page"
         hidePinButton={!hasHeaderContent}
-        showFooter={!!p.buttons}
+        showFooter={!!footer}
         titleArea={(
           <DynamicPageTitle
             breadcrumbs={h.crumbs.length > 0 ? (
@@ -70,7 +74,7 @@ function FioriDynamicPage(p: PageFrameProps & { h: NonNullable<PageFrameProps['h
             )}
             subheading={h.subtitle ? <Ui5Text className="mateu-page-subtitle">{h.subtitle}</Ui5Text> : undefined}
             snappedSubheading={h.subtitle ? <Ui5Text className="mateu-page-subtitle">{h.subtitle}</Ui5Text> : undefined}
-            actionsBar={h.actions ? <div className="mateu-fiori-actions">{h.actions}</div> : undefined}
+            actionsBar={titleActions ? <div className="mateu-fiori-actions">{titleActions}</div> : undefined}
           >
             {h.trailing && <div className="mateu-fiori-status">{h.trailing}</div>}
           </DynamicPageTitle>
@@ -96,7 +100,7 @@ function FioriDynamicPage(p: PageFrameProps & { h: NonNullable<PageFrameProps['h
         ) : undefined}
         // Fiori's floating footer bar, drawn in its tokens: UI5's Bar labels its root with its design
         // name ("FloatingFooter") and gives it no role — an aria-label axe flags as prohibited
-        footerArea={p.buttons ? <div role="group" aria-label={tx('actions')} className="mateu-fiori-footer">{p.buttons}</div> : undefined}
+        footerArea={footer ? <div role="group" aria-label={tx('actions')} className="mateu-fiori-footer">{footer}</div> : undefined}
       >
         <div className="mateu-fiori-content">
           {p.toc && (
