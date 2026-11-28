@@ -34,7 +34,7 @@ public final class EmbeddedOrchestratorFieldBuilder {
    * tell it is running embedded (a mediator inside a host page) rather than as a top-level view.
    * Embedded orchestrators toggle their internal views in place instead of navigating the browser.
    */
-  static final String EMBEDDED_MARKER = "_embeddedMediator";
+  public static final String EMBEDDED_MARKER = "_embeddedMediator";
 
   /**
    * Additional marker (set when the host field carries {@link Inline}) that asks the embedded

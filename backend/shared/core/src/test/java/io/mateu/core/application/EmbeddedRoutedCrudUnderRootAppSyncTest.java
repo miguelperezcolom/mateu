@@ -55,7 +55,7 @@ class EmbeddedRoutedCrudUnderRootAppSyncTest {
 
   @Test
   void theSubresourceTabListsTheHotelsRooms() {
-    var island = onlyIsland(contentOf("/_ert/sub-contracts/5", SubresourceContractPage.class));
+    var island = onlyIsland(contentOf("/ertsubcontracts/5", SubresourceContractPage.class));
     assertListsTheHotelsRooms(mateu, island);
   }
 

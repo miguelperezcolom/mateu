@@ -77,7 +77,7 @@ class EmbeddedRoutedCrudInTabSyncTest {
   }
 
   /** A crud of the hotels' rows: all of them from its menu entry, one hotel's embedded. */
-  @UI("/_ert/room-types")
+  @UI("/ertroomtypes")
   @Title("Room types")
   public static class RoomTypes extends HotelScopedCrud<RoomType> {
 
@@ -127,12 +127,43 @@ class EmbeddedRoutedCrudInTabSyncTest {
     public RoomTypes rooms;
   }
 
+  /**
+   * The listing a contract is opened from: mounted at the page's own path, like the backoffice's.
+   */
+  @UI("/ertsubcontracts")
+  @Title("Contracts")
+  @io.mateu.uidl.annotations.RowRoute("/ertsubcontracts/${row.id}")
+  public static class Contracts extends AutoCrud<RoomType> {
+    @Override
+    public CrudStore<RoomType> store() {
+      return new CrudStore<>() {
+        @Override
+        public Optional<RoomType> findById(String id) {
+          return Optional.empty();
+        }
+
+        @Override
+        public String save(RoomType entity) {
+          return entity.id;
+        }
+
+        @Override
+        public List<RoomType> findAll() {
+          return List.of();
+        }
+
+        @Override
+        public void deleteAllById(List<String> selectedIds) {}
+      };
+    }
+  }
+
   public static class Routes implements RouteEntrySupplier {
     @Override
     public List<RouteEntry> routes() {
       return List.of(
           RouteEntry.of("_ert/contracts/:id", CallableContractPage.class.getName()),
-          RouteEntry.of("_ert/sub-contracts/:id", SubresourceContractPage.class.getName()));
+          RouteEntry.of("ertsubcontracts/:id", SubresourceContractPage.class.getName()));
     }
   }
 
@@ -140,7 +171,7 @@ class EmbeddedRoutedCrudInTabSyncTest {
 
   @BeforeAll
   static void boot() {
-    mateu = TestMateu.withUisAndBeans(List.of(new Routes()), RoomTypes.class);
+    mateu = TestMateu.withUisAndBeans(List.of(new Routes()), RoomTypes.class, Contracts.class);
   }
 
   @AfterAll
@@ -159,11 +190,44 @@ class EmbeddedRoutedCrudInTabSyncTest {
 
   @Test
   void aSubresourceWithARouteOfItsOwnRendersItsListingNotTheHostPage() {
-    var island = onlyIsland(mateu.sync("/_ert/sub-contracts/5"));
+    var island = onlyIsland(mateu.sync("/ertsubcontracts/5"));
 
     assertThat(island.serverSideType()).isEqualTo(RoomTypes.class.getName());
     assertThat(((Map<?, ?>) island.initialData()).get("hotelId")).isEqualTo("5");
     assertListsTheHotelsRooms(mateu, island);
+  }
+
+  @Test
+  void servedThroughAnotherMountTheIslandStillLoadsItsOwnCrudNotTheHost() {
+    // the page opened from the Contracts listing: its URL is under that crud's mount, so the
+    // request reaches it at /_ert/sub-contracts — where the island's home route used to resolve
+    // to the HOST page, and the island loaded the page inside itself, endlessly
+    for (var page : List.of("/ertsubcontracts/5", "/_ert/contracts/5")) {
+      var answer =
+          mateu.runAt(
+              "/ertsubcontracts",
+              RunActionRqDto.builder()
+                  .route(page)
+                  .consumedRoute("_empty")
+                  .actionId("")
+                  .initiatorComponentId("_ux")
+                  .componentState(Map.of())
+                  .parameters(Map.of())
+                  .build());
+      var island = onlyIsland(answer);
+      var apps = new ArrayList<io.mateu.dtos.AppDto>();
+      walk(
+          island,
+          node -> {
+            if (node instanceof io.mateu.dtos.AppDto a) {
+              apps.add(a);
+            }
+          });
+      assertThat(apps).hasSize(1);
+      assertThat(apps.get(0).homeServerSideType()).as(page).isEqualTo(RoomTypes.class.getName());
+      assertThat(apps.get(0).serverSideType()).as(page).isEqualTo(RoomTypes.class.getName());
+      assertThat(apps.get(0).homeRoute()).as(page).startsWith("/ertroomtypes?");
+    }
   }
 
   /**
