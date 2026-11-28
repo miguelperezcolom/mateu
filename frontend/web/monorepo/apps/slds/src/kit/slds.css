@@ -266,3 +266,6 @@ html, body { background: var(--slds-g-color-surface-1, #f3f3f3); }
 .mateu-list-view__controls .mateu-listing-search { justify-content: flex-end; }
 .mateu-list-view > .mateu-page-header { border-bottom-left-radius: 0; border-bottom-right-radius: 0; margin-bottom: 0; }
 .mateu-list-view > .mateu-listing-body { margin-block-start: 0; }
+/* the object's icon tile in a page header (a Lightning standard icon: white glyph on its colour) */
+.mateu-object-icon { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: .25rem; color: #fff; flex: none; }
+.mateu-object-icon svg { fill: currentColor; color: #fff; }

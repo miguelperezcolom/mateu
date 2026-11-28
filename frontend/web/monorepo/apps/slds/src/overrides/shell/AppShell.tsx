@@ -18,6 +18,7 @@ import { tx } from '@mr/i18n/texts'
 import { st } from '@app/i18n/st'
 import { ShellBand, useAppShell } from '@mr/views/shell/appShellState'
 import '@mr/views/shell/header/header.css'
+import { ObjectIconContext, objectIconOf } from '../../objectIcon'
 import '@app/kit/shell.css'
 
 type Dict = Record<string, unknown>
@@ -62,7 +63,9 @@ export function AppShell({ session, app, current, onNavigate, children }: {
   const sidePane = layout === 'side' && !narrow && menu.length > 0 && paneOpen
   // the Context Bar's items: the menu on top, the tabs, or the current section's entries
   const barItems = narrow ? [] : layout === 'top' || layout === 'tiles' || layout === 'tabs' ? menu : layout === 'sections' && section ? visibleItems(section.submenus) : []
-  const launcherOffered = menu.length > 0 && (narrow || layout === 'sections' || layout === 'side')
+  // Lightning's App Launcher (the waffle before the app's name) is always there: with tabs on the bar
+  // too, it opens every destination of the app, searchable
+  const launcherOffered = menu.length > 0
   const searchOn = app['globalSearchEnabled'] === true || !!app['globalSearchSource'] || app['commandCenterEnabled'] === true
 
   return (
@@ -149,7 +152,7 @@ export function AppShell({ session, app, current, onNavigate, children }: {
           </aside>
         )}
         <main id="mateu-main" tabIndex={-1} className="mateu-app-main">
-          {hub ? <TilesHub group={hub} h={h} /> : children}
+          <ObjectIconContext.Provider value={objectIconOf(menu, currentRoute)}>{hub ? <TilesHub group={hub} h={h} /> : children}</ObjectIconContext.Provider>
         </main>
       </div>
       {launcher && (
