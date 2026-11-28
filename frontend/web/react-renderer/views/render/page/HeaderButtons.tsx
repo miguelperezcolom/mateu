@@ -29,6 +29,15 @@ export function splitToolbar(toolbar: Dict[], backAsChevron: boolean): { back: D
   return { back, nav, actions }
 }
 
+/**
+ * A button that COMMITS the page's edit (save, create, submit, apply…) — what a floorplan with a
+ * footer bar (Fiori's object page in edit mode) puts there, with the Cancel-like ones.
+ */
+export function isCommitButton(b: Dict): boolean {
+  const COMMIT = /^(save|create|submit|update|apply|confirm|done|finish)(\b|[-_ ]|$)/i
+  return COMMIT.test(idOf(b)) || COMMIT.test(String(b['label'] ?? '').trim())
+}
+
 /** Runs a header button: a `route` navigates, anything else is the page's own action. */
 export function useHeaderPress(ctx: Ctx) {
   const controller = useController()
