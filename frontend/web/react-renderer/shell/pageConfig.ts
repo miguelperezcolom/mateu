@@ -1,22 +1,45 @@
+import { pageBackendOf } from '../../monorepo/libs/mateu/src/mateu/ui/infra/http/pageBackend.ts' // relative: node's test runner reads it too
+
 /**
  * What the served page says about where the UI lives.
  *
  * A Mateu server writes `<mateu-ui baseUrl="/crm/x" …>` between the page's AQUIUI / HASTAAQUIUI
  * markers (the same page contract the Vaadin and Redwood renderers read); a page served on its own
- * (the dev server, a static host) carries the renderer's own mount div instead
- * (`<div id="mateu-primer" data-base-url="…">` — `mountId` names it). Blank = same origin, at the root.
+ * (the dev server) carries the renderer's own mount div instead (`<div id="mateu-primer"
+ * data-base-url="…">` — `mountId` names it). Blank = same origin, at the root. The DEPLOYABLE page
+ * (the jar's index.html, for a CDN or a static host — scripts/static-site-page.mjs) writes neither:
+ * its backend is `<meta name="mateu-backend">`, the rule libs/mateu pageBackend.ts gives Vaadin.
  */
 export function baseUrlOfPage(doc: Document, mountId: string): string {
   // the dev server only: `?baseUrl=/shell-rail` reaches an app mounted under a path (a served page says it itself)
-  if (import.meta.env.DEV) {
+  if (import.meta.env?.DEV) {
     const dev = new URLSearchParams(doc.location?.search ?? '').get('baseUrl')
     if (dev && dev.startsWith('/')) return trimTrailingSlash(dev)
   }
+  const written = writtenMountOf(doc, mountId)
+  return written != null ? written : pageBackendOf(doc)
+}
+
+/**
+ * Where the routes live in the browser's address: the mount the page wrote (a server serves the UI
+ * at its own path), else the host's root — a deployable page's backend (the meta tag) is where the
+ * API answers, not where the site is.
+ */
+export function routeBaseOfPage(doc: Document, mountId: string): string {
+  if (import.meta.env?.DEV) {
+    const dev = new URLSearchParams(doc.location?.search ?? '').get('baseUrl')
+    if (dev && dev.startsWith('/')) return trimTrailingSlash(dev)
+  }
+  return writtenMountOf(doc, mountId) ?? ''
+}
+
+/** The mount the page itself wrote (`<mateu-ui baseUrl>`, else the mount div's data-base-url), or null. */
+function writtenMountOf(doc: Document, mountId: string): string | null {
   const ui = doc.querySelector('mateu-ui')
   const fromUi = ui?.getAttribute('baseUrl') ?? ui?.getAttribute('baseurl')
   if (fromUi != null) return trimTrailingSlash(fromUi)
   const fromDiv = doc.getElementById(mountId)?.getAttribute('data-base-url')
-  return trimTrailingSlash(fromDiv ?? '')
+  return fromDiv != null ? trimTrailingSlash(fromDiv) : null
 }
 
 /**
@@ -25,7 +48,7 @@ export function baseUrlOfPage(doc: Document, mountId: string): string {
  * Null for a page served by a Mateu backend. The dev server also takes `?bundleUrl=`.
  */
 export function bundleUrlOfPage(doc: Document): string | null {
-  if (import.meta.env.DEV) {
+  if (import.meta.env?.DEV) {
     const dev = new URLSearchParams(doc.location?.search ?? '').get('bundleUrl')
     if (dev) return dev
   }

@@ -32,6 +32,10 @@ gate, or silently behaves like Vaadin there. `<x>` = the renderer id, `mateu-<x>
 - [ ] The app's `npm run copy` writes `static/_index.html` (the page contract: AQUIELTITULODELAPAGINA,
       AQUIFAVICON, AQUIJS/HASTAAQUIJS, AQUIUI/HASTAAQUIUI) and `static/assets/…` incl.
       `THIRD-PARTY-LICENSES.txt`.
+- [ ] …and `static/index.html`, the DEPLOYABLE page for a CDN or static host (scripts/static-site-page.mjs —
+      package-renderer.mjs already writes it; its mount div loses data-base-url so `<meta name="mateu-backend">`
+      decides, shell/pageConfig.ts); add the renderer to `scripts/static-site-page.test.mjs` and the table in
+      `doc/…/deploy/renderer-on-a-cdn.md`.
 - [ ] A file ONLY this renderer ships, its marker (Primer: `static/assets/mateu-primer.js`).
 - [ ] `scripts/frontend-deps.mjs` (TARGET + BUNDLE), `scripts/check-frontend-licenses.mjs` (target,
       REVIEWED entries for anything outside the SPDX allowlist), `scripts/third-party-notices.mjs

@@ -1,6 +1,6 @@
 ---
 title: "Renderers"
-description: "Where a Mateu UI renders — Vaadin and Oracle Redwood / Visual Builder on the web, the Mateu mobile app, IntelliJ on the desktop — all from the same model."
+description: "Where a Mateu UI renders — Vaadin, Oracle Redwood / Visual Builder, GitHub Primer, SAP Fiori and Salesforce Lightning on the web, the Mateu mobile app, IntelliJ on the desktop — all from the same model."
 ---
 
 import YouTube from '../../../components/YouTube.astro';
@@ -21,6 +21,19 @@ whether a backend or a static bundle serves it — renders in any of them withou
 | [The Mateu mobile app](/native/react-native/) | iOS and Android | install the app and add the UI's address |
 | [IntelliJ](/native/) | desktop, inside IntelliJ IDEA | the Mateu plugin, pointed at the UI |
 
+The same app — `demo/demo-space`, authored in YAML — in the five web renderers, with nothing changed but
+the renderer dependency:
+
+| Vaadin | Oracle Redwood |
+|---|---|
+| ![Missions in Vaadin](/images/docs/design-systems/space-vaadin-list.png) | ![Missions in Oracle Redwood](/images/docs/design-systems/space-redwood-list.png) |
+| **GitHub Primer** | **SAP Fiori** |
+| ![Missions in Primer](/images/docs/design-systems/space-primer-list.png) | ![Missions in SAP Fiori](/images/docs/design-systems/space-ui5-list.png) |
+| **Salesforce Lightning** | |
+| ![Missions in Salesforce Lightning](/images/docs/design-systems/space-slds-list.png) | |
+
+<YouTube id="cM8dk_2Sog8" title="One Mateu app, five design systems" />
+
 For the web renderers, the project's choice lives in
 [`project.yaml`](/define/yaml/project-settings/); a static bundle ships that renderer, and a served
 app uses the renderer dependency on its classpath.
@@ -29,7 +42,7 @@ app uses the renderer dependency on its classpath.
 
 Each renderer family serves a different goal. The same UI can be rendered by all of them at once, so you pick per deployment — or offer several.
 
-- **Web renderers** (with multiple design systems) — best when you want a **zero-install** UI delivered through the browser, and when you need to **drop Mateu into an application you already have without breaking its UX**. Choose the design system that matches the host application — [Vaadin](/design-systems/vaadin/) or [Oracle Redwood](/design-systems/oracle-redwood/) — and the Mateu screens blend in seamlessly.
+- **Web renderers** (with multiple design systems) — best when you want a **zero-install** UI delivered through the browser, and when you need to **drop Mateu into an application you already have without breaking its UX**. Choose the design system that matches the host application — [Vaadin](/design-systems/vaadin/), [Oracle Redwood](/design-systems/oracle-redwood/), [GitHub Primer](/design-systems/github-primer/), [SAP Fiori](/design-systems/sap-fiori/) or [Salesforce Lightning](/design-systems/salesforce-lightning/) — and the Mateu screens blend in seamlessly.
 - **Native renderers** — best when you want **better performance** and an OS-native feel. The [desktop (IntelliJ plugin)](/native/) renderer runs your app inside IntelliJ IDEA and gives power users the IDE's productivity workspace — **docking, split editor tabs, Search Everywhere, keyboard-first navigation**. The [mobile (React Native)](/native/) renderer ships your app to iOS and Android.
 
 You don't have to pick just one: the same UI can be used from a browser, from IntelliJ and from a phone at the same time.
@@ -49,7 +62,10 @@ You don't have to pick just one: the same UI can be used from a browser, from In
 The supported renderers are Vaadin and the Redwood/VB line, with Primer, SAP Fiori and Salesforce Lightning in preview — and that list
 is short for a reason:
 four first-party renderers were built and retired, because one renderer per design system,
-maintained in first person, does not survive a single maintainer.
+maintained in first person, does not survive a single maintainer. Primer, SAP Fiori and Salesforce
+Lightning (3.0.8) are built the other way: one shared set of React views over the React Native
+renderer's core, and per design system only its kit and the screens whose structure is its own
+(Fiori's floorplans, Lightning's list view).
 
 So the useful question is not "which of ours matches your design system" but **"how cheaply can you
 own yours"**. See the [renderer contract](/design-systems/renderer-contract/): what a renderer has to
@@ -102,3 +118,9 @@ See [Native Renderers](/native/) for details.
 ## Bring your own
 
 If none of the available renderers fit, you can build your own frontend that consumes the Mateu API. See [Bring your own design system](/design-systems/bring-your-own-design-system/).
+
+## Trademarks
+
+GitHub and Primer are trademarks of GitHub, Inc.; SAP, SAP Fiori and UI5 of SAP SE; Salesforce and Lightning of
+Salesforce, Inc.; Oracle and Redwood of Oracle; Vaadin of Vaadin Ltd. Mateu is not affiliated with or endorsed by
+any of them: each renderer is built on that design system's open-source packages, under their licences.

@@ -18,13 +18,15 @@ import '../base.css'
  * confirmation dialog, its banners as toasts, its dialog overlays. `accentCss` writes
  * `@App(accentColor)` on the design system's own accent hooks (the renderer app supplies it).
  */
-export function MateuApp({ baseUrl, bundle, accentCss }: {
+export function MateuApp({ baseUrl, routeBase, bundle, accentCss }: {
   baseUrl: string
+  /** Where the routes live in the address bar (pageConfig routeBaseOfPage); the mount by default. */
+  routeBase?: string
   bundle?: StaticBundleLike | null
   accentCss: (color: string) => string
 }) {
   const { confirm, dialog } = useConfirmDialog()
-  const app = useMateuApp({ baseUrl, bundle, confirm, accentCss })
+  const app = useMateuApp({ baseUrl, routeBase, bundle, confirm, accentCss })
   const { session, boot, content, preview, go } = app
 
   const screen = preview

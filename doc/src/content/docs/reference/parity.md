@@ -422,6 +422,13 @@ exhaustively over the wire's types, so a missing renderer does not compile), Rea
 IntelliJ and Redwood. The gates exercise the real dispatcher or projection with a minimal component
 of each type and fail on a placeholder — not a string match on the source.
 
+**GitHub Primer, SAP Fiori and Salesforce Lightning** (web, preview since 3.0.8) are not columns
+here: they share one set of React views over the React Native core, so they draw the whole wire
+catalogue between them, gated by the same exhaustive wire-type test, and each passes the Core,
+Standard and Full conformance fixtures. What one of them does not draw yet is listed under "Known
+gaps" on its page: [Primer](/design-systems/github-primer/), [SAP Fiori](/design-systems/sap-fiori/),
+[Salesforce Lightning](/design-systems/salesforce-lightning/).
+
 | Feature | Vaadin (web) | Redwood (web) | IntelliJ plugin | React Native |
 |---|---|---|---|---|
 | Forms, CRUD, navigation | ✅ | ✅ | ✅ | ✅ |
@@ -822,7 +829,8 @@ and SLDS were **retired**, and their `apps/sapui5`, `apps/redhat` and `apps/slds
 since been deleted. They had a column here long after they stopped
 existing — which is the worst failure mode for this page, since a matrix that promises a renderer
 nobody can use is worse than one that admits a gap. **The supported web renderers are Vaadin and the
-Redwood/VB line.**
+Redwood/VB line**, with GitHub Primer, SAP Fiori and Salesforce Lightning in preview since 3.0.8 —
+new renderers built on a shared core, not the retired code (see the note above the table).
 
 `frontend/app/vscode-extension` is **not** a renderer: it hosts the visual editor (the same web
 bundle the IntelliJ JCEF host runs), so it belongs with the tooling, not in this table.
