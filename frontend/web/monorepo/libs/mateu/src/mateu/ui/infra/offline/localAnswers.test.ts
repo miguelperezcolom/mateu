@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
     answerLoad, answerLookupSearch, answerSearch, answersOffline, bindTemplate, changeForCreate, changeForSave, changesForDelete,
-    crudIdOf, lookupFieldOfAction, lookupOf, offlineRouteOf, searchQueryOf, searchSpecOf, validateLocally,
+    crudIdOf, lookupFieldOfAction, lookupKeysOf, lookupLabelOf, lookupOf, offlineRouteOf, recordTitleOf, withLookupData, searchQueryOf, searchSpecOf, validateLocally,
 } from './localAnswers'
 import type { OfflinePack, StoredRecord } from './types'
 
@@ -238,5 +238,34 @@ describe('writes', () => {
         expect(changeForCreate(pack, {})).toMatchObject({ ok: false })
         expect(changeForCreate({ ...pack, create: { fragments: [] } }, { a: 1, _b: 2 })).toEqual({ ok: true, change: { op: 'create', record: { a: 1 } } })
         expect(changesForDelete(['a', 'b'])).toEqual([{ op: 'delete', key: 'a' }, { op: 'delete', key: 'b' }])
+    })
+})
+
+describe('a record view as online', () => {
+    const lookups = { workOrderId: { dataset: 'wo', labelField: 'title' }, tags: 'tags' }
+    it('lookupKeysOf: the keys each lookup field holds, a list included; empty fields left out', () => {
+        expect(lookupKeysOf({ lookups }, { workOrderId: 'a', tags: ['t1', 't2'] })).toEqual([
+            { field: 'workOrderId', lookup: { dataset: 'wo', labelField: 'title' }, keys: ['a'] },
+            { field: 'tags', lookup: { dataset: 'tags' }, keys: ['t1', 't2'] },
+        ])
+        expect(lookupKeysOf({ lookups }, { workOrderId: '', tags: null })).toEqual([])
+        expect(lookupKeysOf({}, { workOrderId: 'a' })).toEqual([])
+    })
+    it('lookupLabelOf: the label field, else a name-like field, else the key', () => {
+        expect(lookupLabelOf({ dataset: 'wo', labelField: 'title' }, 'a', { id: 'a', title: 'Fix pump' })).toBe('Fix pump')
+        expect(lookupLabelOf({ dataset: 'wo' }, 'a', { id: 'a', name: 'Pump' })).toBe('Pump')
+        expect(lookupLabelOf({ dataset: 'wo' }, 'a', null)).toBe('a')
+    })
+    it('withLookupData lays <field>-label and the selected options next to the state, like LookupFieldDataWriter', () => {
+        const answer = { fragments: [{ state: { workOrderId: 'a' }, data: {}, component: {} }] } as never
+        const out = withLookupData(answer, [{ field: 'workOrderId', options: [{ value: 'a', label: 'Fix pump' }] }]) as unknown as { fragments: { data: Record<string, unknown> }[] }
+        expect(out.fragments[0].data['workOrderId-label']).toBe('Fix pump')
+        expect(out.fragments[0].data['workOrderId']).toMatchObject({ content: [{ value: 'a', label: 'Fix pump' }], totalElements: 1 })
+    })
+    it('recordTitleOf: the pack\'s titleField first, then title / name / label / description, then the key', () => {
+        expect(recordTitleOf({ titleField: 'readings' }, { readings: 'Pressure 1.5 bar', title: 'x' }, 'k')).toBe('Pressure 1.5 bar')
+        expect(recordTitleOf({ titleField: 'readings' }, { readings: '', name: 'n' }, 'k')).toBe('n')
+        expect(recordTitleOf({}, { title: 'Fix pump' }, 'k')).toBe('Fix pump')
+        expect(recordTitleOf({}, { workOrderId: 'a' }, 'k')).toBe('k')
     })
 })

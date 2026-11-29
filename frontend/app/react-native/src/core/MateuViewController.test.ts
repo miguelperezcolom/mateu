@@ -254,6 +254,15 @@ test('an embedded view never names the window, and says its chrome on every requ
   assert.equal(calls[0].embeddedChrome, 'COMPACT');
 });
 
+test('the screen tells its host each title it gives itself (the back bar names a record, not its key)', async () => {
+  const { c } = harness([{ commands: [{ type: 'SetWindowTitle', data: 'Pressure 1.5 bar' }] }]);
+  const told: string[] = [];
+  c.onTitle = (t) => told.push(t);
+  await c.runAction('save');
+  assert.deepEqual(told, ['Pressure 1.5 bar']);
+  assert.equal(c.shownTitle, 'Pressure 1.5 bar');
+});
+
 test('a failed action toasts unless it is a silent trigger', async () => {
   const { c, notes } = harness([new Error('HTTP 503'), new Error('HTTP 503')]);
   await c.runAction('go', undefined, true);

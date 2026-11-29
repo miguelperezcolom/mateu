@@ -249,6 +249,52 @@ const labelOf = (row: Row, lookup: OfflineLookup, key: string): string => {
     return v === null || v === undefined ? key : String(v)
 }
 
+/** What a lookup shows of the record `key` of its dataset (the key itself when the device has no such record). */
+export const lookupLabelOf = (lookup: OfflineLookup, key: string, row: Row | null): string => (row ? labelOf(row, lookup, key) : key)
+
+/** The keys a record's lookup fields hold (a single value or a list), per field — what a view must label. */
+export const lookupKeysOf = (pack: Pick<OfflinePack, 'lookups'>, record: Row): { field: string; lookup: OfflineLookup; keys: string[] }[] => {
+    const out: { field: string; lookup: OfflineLookup; keys: string[] }[] = []
+    for (const field of Object.keys(pack.lookups ?? {})) {
+        const lookup = lookupOf(pack, field)
+        const raw = record[field]
+        if (!lookup || raw === null || raw === undefined || raw === '') continue
+        const keys = (Array.isArray(raw) ? raw : [raw]).filter((v) => v !== null && v !== undefined && v !== '').map(String)
+        if (keys.length > 0) out.push({ field, lookup, keys })
+    }
+    return out
+}
+
+/**
+ * The data the server lays next to a record view / edit form for each lookup field
+ * (`LookupFieldDataWriter`): `<field>-label` — what the read-only field shows — and `<field>` — the
+ * selected options, for the editable one. A template drawn from an empty record carries neither.
+ */
+export const withLookupData = (answer: UIIncrement | null, labelled: { field: string; options: { value: string; label: string }[] }[]): UIIncrement | null => {
+    if (!answer || labelled.length === 0) return answer
+    const data: Json = {}
+    for (const { field, options } of labelled) {
+        if (options.length === 0) continue
+        const label = options.map((o) => o.label).join(', ')
+        data[`${field}-label`] = label
+        data[field] = { searchSignature: label, pageSize: options.length, pageNumber: 0, totalElements: options.length, content: options }
+    }
+    for (const f of answer.fragments ?? []) {
+        if (f.component || (f.state && typeof f.state === 'object')) f.data = { ...((f.data as Json | undefined) ?? {}), ...data }
+    }
+    return answer
+}
+
+/**
+ * What a record is called on its own view, as online: the pack's `titleField` (the field its
+ * `toString()` returns) — else the first of title / name / label / description — else its key.
+ */
+export const recordTitleOf = (pack: Pick<OfflinePack, 'titleField'>, record: Row, key: string): string => {
+    const fields = pack.titleField ? [pack.titleField, ...LABEL_FIELDS] : LABEL_FIELDS
+    for (const f of fields) if (typeof record[f] === 'string' && record[f] !== '') return record[f] as string
+    return key
+}
+
 /**
  * The local answer of a lookup search: the named dataset's records searched with the SAME rules as a
  * listing (every word contained, case-insensitive) over their text values — or the lookup's own

@@ -93,3 +93,20 @@ export function lookupLabelOf(data: unknown, state: Record<string, unknown> | un
   const v = ((data ?? {}) as Record<string, unknown>)[key] ?? (state ?? {})[key];
   return typeof v === 'string' && v.trim() ? v : undefined;
 }
+
+/**
+ * What a READ-ONLY lookup shows. A lookup's read-only field is `<field>-label` (FieldMetadataExtractor
+ * .getFieldId), whose text the server sends in the fragment DATA, not in the state — so reading the
+ * state alone showed an empty box. Then the label beside a raw value, then the raw value.
+ */
+export function readOnlyLookupText(data: unknown, state: Record<string, unknown> | undefined, fieldId: string): string {
+  const d = (data ?? {}) as Record<string, unknown>;
+  const s = state ?? {};
+  for (const v of [d[fieldId], s[fieldId]]) {
+    if (fieldId.endsWith('-label') && typeof v === 'string' && v.trim()) return v;
+  }
+  const label = lookupLabelOf(data, state, fieldId);
+  if (label) return label;
+  const raw = s[fieldId];
+  return raw === null || raw === undefined || typeof raw === 'object' ? '' : String(raw);
+}

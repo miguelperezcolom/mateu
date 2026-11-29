@@ -41,6 +41,8 @@ export interface OfflineTexts {
   notDownloaded: string;
   lastSynced: (ago: string) => string;
   stale: (ago: string) => string;
+  /** online, the copy on screen older than the dataset's keepFor */
+  outdated: (ago: string) => string;
   firstUse: string;
   notSynced: string;
   needsConnection: string;
@@ -101,6 +103,7 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
     notDownloaded: 'Not downloaded yet',
     lastSynced: (a) => `Last synced ${a}`,
     stale: (a) => `Offline — data from ${a}`,
+    outdated: (a) => `Data from ${a}`,
     firstUse: 'Connect once to download the data',
     notSynced: 'Not synced',
     needsConnection: 'Needs a connection',
@@ -157,6 +160,7 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
     notDownloaded: 'Aún no descargado',
     lastSynced: (a) => `Última sincronización ${a}`,
     stale: (a) => `Sin conexión — datos de ${a}`,
+    outdated: (a) => `Datos de ${a}`,
     firstUse: 'Conéctate una vez para descargar los datos',
     notSynced: 'Sin sincronizar',
     needsConnection: 'Necesita conexión',
@@ -213,6 +217,7 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
     notDownloaded: 'Pas encore téléchargé',
     lastSynced: (a) => `Dernière synchronisation ${a}`,
     stale: (a) => `Hors ligne — données d'${a}`,
+    outdated: (a) => `Données d'${a}`,
     firstUse: 'Connectez-vous une fois pour télécharger les données',
     notSynced: 'Non synchronisé',
     needsConnection: 'Connexion requise',
@@ -269,6 +274,7 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
     notDownloaded: 'Noch nicht heruntergeladen',
     lastSynced: (a) => `Zuletzt synchronisiert ${a}`,
     stale: (a) => `Offline — Daten von ${a}`,
+    outdated: (a) => `Daten von ${a}`,
     firstUse: 'Einmal verbinden, um die Daten herunterzuladen',
     notSynced: 'Nicht synchronisiert',
     needsConnection: 'Braucht eine Verbindung',
@@ -325,6 +331,7 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
     notDownloaded: 'Ainda não transferido',
     lastSynced: (a) => `Última sincronização ${a}`,
     stale: (a) => `Offline — dados de ${a}`,
+    outdated: (a) => `Dados de ${a}`,
     firstUse: 'Ligue-se uma vez para transferir os dados',
     notSynced: 'Não sincronizado',
     needsConnection: 'Precisa de ligação',
@@ -381,6 +388,7 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
     notDownloaded: 'Non ancora scaricato',
     lastSynced: (a) => `Ultima sincronizzazione ${a}`,
     stale: (a) => `Offline — dati di ${a}`,
+    outdated: (a) => `Dati di ${a}`,
     firstUse: 'Connettiti una volta per scaricare i dati',
     notSynced: 'Non sincronizzato',
     needsConnection: 'Serve una connessione',

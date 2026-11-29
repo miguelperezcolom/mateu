@@ -364,6 +364,44 @@ class OfflineSyncSyncTest {
         .doesNotContain(J1);
   }
 
+  /** A record titled by one of its fields, the way the device has to title it too. */
+  public static class TitledByReadings {
+    String id;
+    String workOrderId;
+    String readings;
+
+    @Override
+    public String toString() {
+      return readings != null ? readings : "New inspection";
+    }
+  }
+
+  /** A record titled by a composition: no one field is its title. */
+  public static class TitledByComposition {
+    String id;
+    String title;
+    String customer;
+
+    @Override
+    public String toString() {
+      return title + " · " + customer;
+    }
+  }
+
+  @Test
+  void thePackNamesTheFieldARecordIsTitledByOnlineWhenThereIsOne() {
+    assertThat(OfflineActionRunner.titleFieldOf(TitledByReadings.class, "id", null))
+        .isEqualTo("readings");
+    assertThat(OfflineActionRunner.titleFieldOf(TitledByComposition.class, "id", null)).isNull();
+    // lombok's / a record's generated toString is a field dump, never one field
+    assertThat(OfflineActionRunner.titleFieldOf(OfflineFixtures.Job.class, "id", null)).isNull();
+    assertThat(OfflineActionRunner.titleFieldOf(OfflineFixtures.Part.class, "id", null)).isNull();
+    assertThat(OfflineActionRunner.titleFieldOf(null, "id", null)).isNull();
+    // the jobs pack has none to name, so it names none
+    var pack = data(run(OfflineActions.PACK, Map.of("route", "/jobs")), OfflineActions.PACK_KEY);
+    assertThat(pack).doesNotContainKey("titleField");
+  }
+
   @Test
   @SuppressWarnings("unchecked")
   void aFieldTheCallerMayNotReadIsNoFilterNorIndexOfTheListingOrThePack() {

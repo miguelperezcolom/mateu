@@ -22,3 +22,12 @@ export function bodyRepeatsBar(bodyTitle: string | null | undefined, barTitle: s
   if (!bodyTitle || !barTitle) return false;
   return normal(bodyTitle) === normal(barTitle);
 }
+
+/**
+ * The title of a pushed screen's back bar: what the screen calls itself once it says (its window
+ * title — a record's name), else the label it was opened with. That label is only a guess from the
+ * route: for a record it is the record's KEY ("01a2…-da795"), which is no title to show.
+ */
+export function backBarTitleOf(screenTitle: string | null | undefined, openedAs: string | null | undefined): string {
+  return (screenTitle ?? '').trim() || (openedAs ?? '').trim();
+}

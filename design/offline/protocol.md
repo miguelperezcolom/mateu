@@ -195,6 +195,12 @@ load fails or answers an error. Also in the pack: `lookups` (above). `edit` is n
 The templates are produced by running the SAME mapping as an online load against a record whose
 fields are null and whose id is `templateId`; the client binds a local record by replacing the state
 (fragment `state`) — no value of any real record is in a template.
+`titleField` (optional): the field a record is titled by online — its `TitleSupplier.title()` /
+`Named.name()` / own `toString()` returns exactly that field (found by the server with a marker
+instance, `OfflineActionRunner.titleFieldOf`); absent when the title is anything else. A bound view
+is titled by it, else by the first of title/name/label/description, else by the key — and its lookup
+fields get the data the server lays beside a record (`<field>-label` + `<field>` as a one-option
+page, `LookupFieldDataWriter`), labelled from the lookup's dataset on the device.
 
 ### `_offline-pull {dataset, cursor, limit}` → `data._offline_pull`
 ```json

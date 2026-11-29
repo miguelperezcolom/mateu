@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setAppLocale } from './money.ts';
-import { humanizeConstant, lookupLabelOf, optionLabelOf, readOnlyFieldText, readOnlyStatus, toneOfStatusWord } from './readOnlyDisplay.ts';
+import { humanizeConstant, lookupLabelOf, readOnlyLookupText, optionLabelOf, readOnlyFieldText, readOnlyStatus, toneOfStatusWord } from './readOnlyDisplay.ts';
 
 const statusOptions = [
   { value: 'AVAILABLE', label: 'Available' },
@@ -53,4 +53,12 @@ test('a lookup shows the label the server sent beside its value', () => {
   assert.equal(lookupLabelOf({ 'guestId-label': 'Alan Turing' }, {}, 'guestId'), 'Alan Turing');
   assert.equal(lookupLabelOf(null, { 'guestId-label': 'Ada' }, 'guestId'), 'Ada');
   assert.equal(lookupLabelOf({}, {}, 'guestId'), undefined);
+});
+
+test('a read-only lookup (`<field>-label`) shows the label the server sent in the data, never an empty box', () => {
+  assert.equal(readOnlyLookupText({ 'workOrderId-label': 'Leak under kitchen sink' }, { workOrderId: 'a' }, 'workOrderId-label'), 'Leak under kitchen sink');
+  assert.equal(readOnlyLookupText({}, { 'workOrderId-label': 'Leak' }, 'workOrderId-label'), 'Leak');
+  assert.equal(readOnlyLookupText({ 'guestId-label': 'Alan Turing' }, { guestId: 'g2' }, 'guestId'), 'Alan Turing');
+  assert.equal(readOnlyLookupText({}, { guestId: 'g2' }, 'guestId'), 'g2');
+  assert.equal(readOnlyLookupText({}, {}, 'workOrderId-label'), '');
 });

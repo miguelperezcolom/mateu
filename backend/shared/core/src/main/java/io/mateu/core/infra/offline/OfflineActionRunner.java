@@ -568,6 +568,10 @@ public class OfflineActionRunner implements ActionRunner {
               pack.put("edit", valueOrNull(loads.getT3()));
               pack.put("create", valueOrNull(loads.getT4()));
               pack.put("templateId", OfflineTemplates.TEMPLATE_ID);
+              var titleField = titleFieldOf(dataset.type(), dataset.keyField(), httpRequest);
+              if (titleField != null) {
+                pack.put("titleField", titleField);
+              }
               pack.put(
                   "searchable",
                   rest == null
@@ -917,6 +921,60 @@ public class OfflineActionRunner implements ActionRunner {
       return "array";
     }
     return "object";
+  }
+
+  private static final String TITLE_MARKER = "\u0000mateu-title:";
+
+  /**
+   * The field a record of {@code type} is titled by online, when one field IS its title: the page
+   * header of a record view says what {@code TitleSupplier.title()}, {@code Named.name()} or its
+   * own {@code toString()} returns, code the device cannot run. Found by asking an instance whose
+   * String fields each hold a marker which marker comes back ({@code toString() { return readings;
+   * }} → {@code readings}); null when the title is anything else (a composition, a constant), and
+   * the device falls back to the first of title / name / label / description.
+   */
+  static String titleFieldOf(Class<?> type, String keyField, HttpRequest httpRequest) {
+    if (type == null) {
+      return null;
+    }
+    try {
+      var markers = new LinkedHashMap<String, Object>();
+      for (Field field : getAllFields(type)) {
+        if (!Modifier.isStatic(field.getModifiers())
+            && field.getType() == String.class
+            && !field.getName().equals(keyField)) {
+          markers.put(field.getName(), TITLE_MARKER + field.getName());
+        }
+      }
+      if (markers.isEmpty()) {
+        return null;
+      }
+      Object instance =
+          FieldAccess.asServer(
+              () ->
+                  MateuBeanProvider.getSingletonBean(InstanceFactory.class)
+                      .newInstance(type, markers, httpRequest));
+      if (instance == null) {
+        return null;
+      }
+      String title;
+      if (instance instanceof io.mateu.uidl.interfaces.TitleSupplier supplier) {
+        title = supplier.title();
+      } else if (instance instanceof io.mateu.uidl.interfaces.Named named) {
+        title = named.name();
+      } else if (instance.getClass().getMethod("toString").getDeclaringClass() != Object.class) {
+        title = instance.toString();
+      } else {
+        return null;
+      }
+      if (title == null || !title.startsWith(TITLE_MARKER)) {
+        return null;
+      }
+      var field = title.substring(TITLE_MARKER.length());
+      return markers.containsKey(field) ? field : null;
+    } catch (Exception | LinkageError cannotTell) {
+      return null;
+    }
   }
 
   /**
