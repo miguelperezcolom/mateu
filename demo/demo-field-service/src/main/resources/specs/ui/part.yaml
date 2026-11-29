@@ -10,7 +10,9 @@ toolbar:
   - type: Button
     label: Edit
     buttonStyle: primary
-    actionable: {type: RouteLink, route: parts/${state.id}/edit}
+    actionable:
+      type: RouteLink
+      route: "parts/${state.id}/edit"
   - type: Button
     label: Delete
     color: error

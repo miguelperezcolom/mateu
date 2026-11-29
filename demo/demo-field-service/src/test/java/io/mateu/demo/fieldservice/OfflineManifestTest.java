@@ -32,7 +32,7 @@ class OfflineManifestTest {
     var manifest = phone.manifest();
     var datasets = (List<Map<String, Object>>) manifest.get("datasets");
     assertEquals(
-        List.of("products", "work-orders", "inspections"),
+        List.of("products", "work-orders", "inspections", "parts"),
         datasets.stream().map(d -> d.get("name")).toList());
     assertEquals(30, phone.pull("products").size());
     assertEquals(15, phone.pull("work-orders").size());

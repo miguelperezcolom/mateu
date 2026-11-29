@@ -6,7 +6,9 @@ toolbar:
   - type: Button
     label: Cancel
     actionId: cancel-edit
-    actionable: {type: RouteLink, route: parts/${state.id}}
+    actionable:
+      type: RouteLink
+      route: "parts/${state.id}"
   - {type: Button, label: Save, actionId: save, buttonStyle: primary}
 content:
   - type: FormLayout
