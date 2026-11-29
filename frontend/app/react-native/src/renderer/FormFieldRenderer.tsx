@@ -30,9 +30,9 @@ import {
 } from './FieldWidgets';
 import { LookupField } from './LookupField';
 import { showsAsReadOnlyText } from './readOnlyText';
-import { lookupLabelOf } from '../core/readOnlyDisplay';
+import { lookupLabelOf, readOnlyLookupText } from '../core/readOnlyDisplay';
 import { interpolate, interpolateUrl } from '../core/expressions';
-import { fetchExternalJson, mapItemsToOptions, type FetchedOption } from '../core/restFetch';
+import { fetchExternalJson, mapItemsToOptions, restSourceCallOf, type FetchedOption } from '../core/restFetch';
 import { isMultiValued, pickedStrings, pickedValue, pickedValues, widgetOptionsOf } from '../core/fieldOptions';
 import { useViewController } from './MateuViewHost';
 import { theme, themed } from '../theme';
@@ -381,6 +381,9 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
 
     // Lookup / searchable selects: remote search through the `search-<fieldId>` action
     if (stereotype === 'searchable' || (stereotype === 'combobox' && metadata.remoteCoordinates)) {
+      // read-only (a record's view): plain text like every other read-only value — the label the
+      // server sent in the data, not a box with the field's name in it
+      if (!editable) return <ReadOnlyValue label={label || fieldId} text={readOnlyLookupText(controller.rendered.data, state, fieldId)} />;
       return (
         <LookupField
           {...a11y}
@@ -793,8 +796,8 @@ function useSourcedOptions(
     // direct fetch otherwise. Both resolve to the same JSON → mapItemsToOptions.
     // A sampled source (sample mode) is never proxied: fetchExternalJson answers it from the sample.
     const jsonPromise = controller.session.sources.viaProxy(source as Record<string, unknown>)
-      ? controller.fetchViaProxy('options', fieldId)
-      : fetchExternalJson(source as Record<string, unknown>, resolve, (t) => interpolateUrl(String(t ?? ''), { state, appState }), controller.session.sources);
+      ? controller.fetchViaProxy('options', fieldId, {}, restSourceCallOf(source as Record<string, unknown>, state, true, controller.session.sources))
+      : fetchExternalJson(source as Record<string, unknown>, resolve, (t) => interpolateUrl(String(t ?? ''), { state, appState }), controller.session.sources, state);
     jsonPromise
       .then((json) => { if (!cancelled) setOptions(mapItemsToOptions(json, resolved.itemsPath, resolved.valuePath, resolved.labelPath)); })
       .catch((e) => console.warn('mateu: external options fetch failed', e));

@@ -1,3 +1,5 @@
+import { offlineTexts } from '../../offline/offlineTexts';
+import { hubLang } from '../compat';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Modal, StyleSheet, View } from 'react-native';
 import { TouchableOpacity } from '../../ui/Touchable';
@@ -14,6 +16,8 @@ interface Props {
   openIds: string[];
   /** Changes waiting in each UI's offline send queue, by entry id. */
   pending?: Record<string, number>;
+  /** offline changes that need the user (a refusal, a conflict) */
+  attention?: Record<string, number>;
   onOpen: (entry: HubEntry) => void;
   onAdd: (mode: 'scan' | 'type') => void;
   onAddDemo: () => void;
@@ -30,7 +34,7 @@ interface Props {
  * Each row's actions (remove, reorder) are one tap away — its "⋮" button or a long press open them in a bottom sheet — besides the
  * edit mode, which shows them on every row at once.
  */
-export function HomeScreen({ entries, openIds, pending, onOpen, onAdd, onAddDemo, onRemove, onMove, onExport, onAbout, notice }: Props) {
+export function HomeScreen({ entries, openIds, pending, attention, onOpen, onAdd, onAddDemo, onRemove, onMove, onExport, onAbout, notice }: Props) {
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(false);
   const [fabOpen, setFabOpen] = useState(false);
@@ -91,6 +95,7 @@ export function HomeScreen({ entries, openIds, pending, onOpen, onAdd, onAddDemo
                 entry={item}
                 running={openIds.includes(item.id)}
                 pending={pending?.[item.id] ?? 0}
+                attention={attention?.[item.id] ?? 0}
                 editing={editing && !query}
                 first={index === 0}
                 last={index === shown.length - 1}
@@ -234,6 +239,7 @@ function EntryRow({
   entry,
   running,
   pending,
+  attention = 0,
   editing,
   first,
   last,
@@ -245,6 +251,7 @@ function EntryRow({
   entry: HubEntry;
   running: boolean;
   pending: number;
+  attention?: number;
   editing: boolean;
   first: boolean;
   last: boolean;
@@ -266,7 +273,7 @@ function EntryRow({
         onLongPress={editing ? undefined : onMore}
         delayLongPress={400}
         accessibilityRole="button"
-        accessibilityLabel={`${entry.name}, ${domain}${entry.invalid ? ', address no longer accepted' : ''}${running ? ', open' : ''}${pending ? `, ${pendingText(pending)}` : ''}`}
+        accessibilityLabel={`${entry.name}, ${domain}${entry.invalid ? ', address no longer accepted' : ''}${running ? ', open' : ''}${pending ? `, ${pendingText(pending)}` : ''}${attention ? `, ${offlineTexts(hubLang()).attention(attention)}` : ''}`}
         accessibilityHint={entry.invalid ? 'Explains why it cannot be opened' : 'Opens this UI'}
         accessibilityActions={[
           ...(!first ? [{ name: 'moveUp', label: 'Move up' }] : []),
@@ -289,6 +296,7 @@ function EntryRow({
             <Text style={styles.rowDomain} numberOfLines={1}>{running ? `${domain} · open` : domain}</Text>
             {!!entry.invalid && <Text style={styles.rowInvalidText} numberOfLines={2}>{`Can't be opened: ${entry.invalid}`}</Text>}
             {pending > 0 && <Text style={styles.rowPending} numberOfLines={1}>{pendingText(pending)}</Text>}
+            {attention > 0 && <Text style={styles.rowPending} numberOfLines={1}>{offlineTexts(hubLang()).attention(attention)}</Text>}
           </View>
         </View>
       </TouchableRipple>

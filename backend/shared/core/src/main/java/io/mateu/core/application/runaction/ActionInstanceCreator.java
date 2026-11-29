@@ -853,6 +853,10 @@ public class ActionInstanceCreator {
         || io.mateu.core.domain.act.LiveUpdatesActionRunner.ACTION_ID.equals(actionId)) {
       return true;
     }
+    // So is offline operation: the manifest, the packs, the pulls and the pushes of the datasets.
+    if (io.mateu.core.infra.offline.OfflineActions.isOfflineAction(actionId)) {
+      return true;
+    }
     // Record presence is the shell's too: a page reports itself, the app answers who else is there.
     if (io.mateu.core.application.presence.Presence.ACTION_ID.equals(actionId)) {
       return true;

@@ -67,6 +67,7 @@ Mateu.Uidl.Card
 Mateu.Uidl.CarouselLayout
 Mateu.Uidl.CatalogAction
 Mateu.Uidl.CatalogRestAction
+Mateu.Uidl.ChangeOp
 Mateu.Uidl.Chart
 Mateu.Uidl.ChartData
 Mateu.Uidl.ChartDataset
@@ -91,6 +92,7 @@ Mateu.Uidl.ComponentEntry
 Mateu.Uidl.ComponentRef
 Mateu.Uidl.ConfirmDialog
 Mateu.Uidl.ConfirmOnNavigationIfDirtyAttribute
+Mateu.Uidl.ConflictPolicy
 Mateu.Uidl.Container
 Mateu.Uidl.ContentSlot
 Mateu.Uidl.ContentSlotAttribute
@@ -98,6 +100,7 @@ Mateu.Uidl.ContextMenu
 Mateu.Uidl.CookieConsent
 Mateu.Uidl.CookieConsentPosition
 Mateu.Uidl.CrudDisplay
+Mateu.Uidl.CrudSyncSource`1
 Mateu.Uidl.Crud`1
 Mateu.Uidl.CssClassesAttribute
 Mateu.Uidl.CsvParser
@@ -261,6 +264,8 @@ Mateu.Uidl.IMasterDetailView
 Mateu.Uidl.IMicroFrontendResolutionListener
 Mateu.Uidl.INavigable`2
 Mateu.Uidl.INotificationsSupplier
+Mateu.Uidl.IOfflineDatasetSupplier
+Mateu.Uidl.IOfflineManifestSupplier
 Mateu.Uidl.IOptionsSupplier
 Mateu.Uidl.IOverlineSupplier
 Mateu.Uidl.IPageWidthSupplier
@@ -281,6 +286,7 @@ Mateu.Uidl.ISearchable
 Mateu.Uidl.ISecretsProvider
 Mateu.Uidl.ISelector`1
 Mateu.Uidl.ISmartSearchPage
+Mateu.Uidl.ISyncSource`1
 Mateu.Uidl.ITitlePlaceholderSupplier
 Mateu.Uidl.ITodoList
 Mateu.Uidl.ITranslationsSupplier
@@ -375,6 +381,13 @@ Mateu.Uidl.NoticeAttribute
 Mateu.Uidl.Notification
 Mateu.Uidl.NumberRange
 Mateu.Uidl.OfferCard
+Mateu.Uidl.OfflineAttribute
+Mateu.Uidl.OfflineDatasetAttribute
+Mateu.Uidl.OfflineDatasetDefinition
+Mateu.Uidl.OfflineManifest
+Mateu.Uidl.OfflineManifest+Builder
+Mateu.Uidl.OfflineManifest+Dataset
+Mateu.Uidl.OfflineManifest+Screen
 Mateu.Uidl.OfflinePolicy
 Mateu.Uidl.OnRowSelectedAttribute
 Mateu.Uidl.Option
@@ -405,6 +418,7 @@ Mateu.Uidl.PlanningBoard
 Mateu.Uidl.PlanningResource
 Mateu.Uidl.Popover
 Mateu.Uidl.PopoverTrigger
+Mateu.Uidl.Preload
 Mateu.Uidl.PresenceMember
 Mateu.Uidl.PricingPlan
 Mateu.Uidl.PricingTable
@@ -417,6 +431,10 @@ Mateu.Uidl.ProgressReporter
 Mateu.Uidl.ProgressSteps
 Mateu.Uidl.PushMessage
 Mateu.Uidl.PushNotifications
+Mateu.Uidl.PushOutcome
+Mateu.Uidl.PushOutcome+Accepted
+Mateu.Uidl.PushOutcome+Conflict
+Mateu.Uidl.PushOutcome+Rejected
 Mateu.Uidl.PushResult
 Mateu.Uidl.PushToken
 Mateu.Uidl.QueueGroup
@@ -424,6 +442,7 @@ Mateu.Uidl.QueueItem
 Mateu.Uidl.RangeFilterAttribute
 Mateu.Uidl.ReadOnlyAttribute
 Mateu.Uidl.ReadOnlyUnlessAttribute
+Mateu.Uidl.RecordChange`1
 Mateu.Uidl.RecordMerge
 Mateu.Uidl.RecordSwitcher
 Mateu.Uidl.RemoteDescriptor
@@ -490,6 +509,8 @@ Mateu.Uidl.SubscribeToAttribute
 Mateu.Uidl.SubscriptionSource
 Mateu.Uidl.SubtitleAttribute
 Mateu.Uidl.SwitcherType
+Mateu.Uidl.SyncDirection
+Mateu.Uidl.SyncPage`1
 Mateu.Uidl.TabAttribute
 Mateu.Uidl.TabLayout
 Mateu.Uidl.TabPanel

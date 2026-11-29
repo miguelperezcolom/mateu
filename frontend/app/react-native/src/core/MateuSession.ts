@@ -263,6 +263,16 @@ export class MateuSession {
   }
   private ownOutbox: OfflineQueue | null = null;
 
+  /** Offline operation of this UI (src/offline/offlineSession.ts): its datasets, change log and
+   *  local answers. Only the UI's own session has one (a derived session answers null). */
+  get offline(): import('../offline/offlineSession.ts').OfflineSession | null {
+    return this.storesFromSession ? null : this.ownOffline;
+  }
+  set offline(o: import('../offline/offlineSession.ts').OfflineSession | null) {
+    this.ownOffline = o;
+  }
+  private ownOffline: import('../offline/offlineSession.ts').OfflineSession | null = null;
+
   /** Host hook: who is signed in NOW (outboxOwner.ts) — the queue is sent only while it is the
    *  queue's owner. Unset: the anonymous owner (a UI with no sign-in). */
   outboxOwner?: () => Promise<string | null>;
@@ -276,6 +286,11 @@ export class MateuSession {
   async sendOutbox(): Promise<DrainResult | null> {
     const queue = this.outbox;
     if (!queue || this.api.local) return null;
+    // a UI working offline moved its queue into the change log: the sync sends it (offlineSession.ts)
+    if (this.offline?.active) {
+      void this.offline.sync();
+      return null;
+    }
     const result = await queue.drain(
       // background: the queue drains on its own, nobody waits on screen for it (core/serverActivity.ts)
       (request, idempotencyKey) => this.api.runAction({ ...request, idempotencyKey, silentReauth: true, background: true }),

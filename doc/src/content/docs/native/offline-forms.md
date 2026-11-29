@@ -19,6 +19,16 @@ of build of the app: the **hub** (the generic Mateu app, one queue per UI in its
 [Mobile app stores](/deploy/mobile-app-stores#hub-or-fixed-mateu_variant)), whose single UI has its
 queue.
 
+## From queue to offline data
+
+The queue keeps **requests**, not records: a screen cannot show a queued change until the server
+answers, and nothing can be opened or searched without connection beyond the last screens seen.
+When people must really **work offline** — open records they never opened, search, create and edit
+them, and sync later — declare **offline datasets** instead: see
+[Offline operation and sync](/native/offline-operation/). In a UI that has datasets, the queued
+actions described here go to the same ordered log as the record changes, so they are still sent
+once, in order, with their `Idempotency-Key`.
+
 ## Declare it
 
 ```java
@@ -213,3 +223,5 @@ after a timeout or a 5xx (the server deduplicates), which it never does for an o
 - **Streamed actions** (`@Action(sse = true)`, a `LongTask`) are not queued.
 - Nothing is merged: if the record changed on the server in between, your action's own rules decide
   (e.g. an optimistic `@Version` check refuses it, and the refusal is shown).
+  Record changes with conflict handling (ask, merge fields, server or client wins) are what
+  [offline datasets](/native/offline-operation/#conflicts) add.

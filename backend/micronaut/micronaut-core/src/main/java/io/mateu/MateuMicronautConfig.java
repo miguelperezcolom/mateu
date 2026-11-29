@@ -38,6 +38,8 @@ import io.micronaut.serde.annotation.SerdeImport;
       // io.mateu.core.infra.adapters is deliberately not scanned: AdapterInstanceFactory would
       // become a second InstanceFactory bean next to ReflectionInstanceFactory, breaking the
       // single-bean injection the micronaut integration relies on
+      // offline operation: the _offline-* runner
+      "io.mateu.core.infra.offline",
       "io.mateu.core.infra.out",
       "io.mateu.core.infra.reflection",
       "io.mateu.core.infra.reflection.write",

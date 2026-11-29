@@ -15,7 +15,7 @@ import { SavedView } from './savedViews';
 import { moveColumn, orderColumns } from './columnPrefs';
 import { listingScopeOf } from './persistedScopes';
 import { interpolate, interpolateUrl } from '../core/expressions';
-import { fetchExternalJson, getByPath, mapItemsToRows } from '../core/restFetch';
+import { fetchExternalJson, getByPath, mapItemsToRows, restSourceCallOf } from '../core/restFetch';
 import { FIT_CONTENT, useBarTitle, useFitsContent, useInsideVerticalScroll, usePageShowsToolbar } from './ScrollContext';
 import { routeQueryOf } from '../core/componentContext';
 import { restListingPage } from '../core/restListing';
@@ -24,6 +24,7 @@ import { FormFieldRenderer, GridRowForm } from './FormFieldRenderer';
 import { theme, themed } from '../theme';
 import { Button as PaperButton, Card, Chip, Dialog, FAB, IconButton, Portal, Searchbar, Text as PaperText, TextInput as PaperTextInput, TouchableRipple } from 'react-native-paper';
 import { MateuButton, MIcon, SelectBox, StatusChip } from '../ui/controls';
+import { notSyncedOf } from '../offline/offlineTexts';
 import {
   AggregatableColumn,
   buildAggregateFooters,
@@ -228,8 +229,8 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     // direct fetch otherwise. Both resolve to the same JSON → mapItemsToRows.
     // A sampled source (sample mode) is never proxied: fetchExternalJson answers it from the sample.
     const jsonPromise = controller.session.sources.viaProxy(rowsSource as Record<string, unknown>)
-      ? controller.fetchViaProxy('rows', String(component['id'] ?? 'crud'))
-      : fetchExternalJson(rowsSource, restResolve, (t) => interpolateUrl(String(t ?? ''), { state: restState(), appState: controller.session.appState }), controller.session.sources);
+      ? controller.fetchViaProxy('rows', String(component['id'] ?? 'crud'), {}, restSourceCallOf(rowsSource as Record<string, unknown>, restState(), true, controller.session.sources))
+      : fetchExternalJson(rowsSource, restResolve, (t) => interpolateUrl(String(t ?? ''), { state: restState(), appState: controller.session.appState }), controller.session.sources, restState());
     jsonPromise
       .then((json) => {
         if (cancelled) return;
@@ -378,7 +379,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     if (!rowOpen) return buttonA11y();
     const cellActions = colDefs.filter((c) => c.display && cellPress(c, row));
     return {
-      ...buttonA11y({ label: rowOpenLabel(cellText(row[colDefs[0]?.fieldId ?? ''], colDefs[0]?.valueLabels)) }),
+      ...buttonA11y({ label: [rowOpenLabel(cellText(row[colDefs[0]?.fieldId ?? ''], colDefs[0]?.valueLabels)), notSyncedOf(row, uiLocale())].filter(Boolean).join(', ') }),
       ...(cellActions.length ? {
         accessibilityActions: [{ name: 'activate' }, ...cellActions.map((c) => ({ name: c.fieldId, label: c.label }))],
         onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => {
@@ -822,6 +823,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                             {!!model.supporting && (
                               <PaperText variant="bodyMedium" style={styles.listSecondary} numberOfLines={2}>{model.supporting}</PaperText>
                             )}
+                            {!!notSyncedOf(item, uiLocale()) && <StatusChip label={notSyncedOf(item, uiLocale())!} tone="warning" />}
                             {model.chips.length > 0 && (
                               <View style={styles.listChips}>
                                 {model.chips.map((c, ci) => <StatusChip key={ci} label={c.label} tone={c.tone} />)}
@@ -931,7 +933,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                       />
                     )}
                     <TouchableOpacity {...rowA11y(item)} style={styles.tableRowCells} onPress={() => handleRowPress(item)}>
-                    {colDefs.map((col) => {
+                    {colDefs.map((col, colIndex) => {
                       const tip = cellTooltipText(item, col.tooltipPath);
                       const tone = cellTone(item[col.fieldId], col);
                       const tablePicture = isImageColumn(col) ? pictureUrlOf(item[col.fieldId]) : undefined;
@@ -940,7 +942,10 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                         : tone
                         ? <StatusChip label={cellText(item[col.fieldId], col.valueLabels, col)} tone={tone} />
                         : <Text style={styles.cellText} numberOfLines={2}>{cellText(item[col.fieldId], col.valueLabels, col)}</Text>;
-                      if (col.display) return renderDisplayCell(col, item, styles.cell, content);
+                      // a record changed on this device and not yet accepted by the server (src/offline)
+                      const notSynced = colIndex === 0 ? notSyncedOf(item, uiLocale()) : null;
+                      const marked = notSynced ? <View>{content}<StatusChip label={notSynced} tone="warning" /></View> : content;
+                      if (col.display) return renderDisplayCell(col, item, styles.cell, marked);
                       return tip ? (
                         <TouchableOpacity
                           {...buttonA11y({ hint: 'Long-press for details' })}
@@ -952,7 +957,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                           {content}
                         </TouchableOpacity>
                       ) : (
-                        <View key={col.fieldId} style={styles.cell}>{content}</View>
+                        <View key={col.fieldId} style={styles.cell}>{marked}</View>
                       );
                     })}
                     </TouchableOpacity>

@@ -359,7 +359,7 @@ final class RestProxyCalls {
    * caller decides how to surface it, rather than an empty body being mistaken for success. The
    * single unit both the single-fetch and bulk paths reuse.
    */
-  private Object performRestCall(
+  Object performRestCall(
       RestDataSource source,
       Map<String, Object> state,
       io.mateu.uidl.interfaces.HttpRequest httpRequest) {

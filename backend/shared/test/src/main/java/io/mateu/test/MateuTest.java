@@ -121,12 +121,41 @@ public final class MateuTest implements AutoCloseable {
     return answers.get(0);
   }
 
-  @SuppressWarnings("unchecked")
   List<Map<String, Object>> exchangeAll(RunActionRqDto request, Identity identity) {
+    return exchangeAll(request, identity, Map.of());
+  }
+
+  /**
+   * A device of this app that works offline: what it downloads and the changes it sends, for a test
+   * of the app's offline datasets (the {@code _offline-*} actions) — as an anonymous caller.
+   *
+   * @param app the app class ({@code @UI}) the device opened
+   * @return the device
+   */
+  @Experimental("offline sync (3.x)")
+  public Device device(Class<?> app) {
+    return new Device(this, app, Identity.anonymous());
+  }
+
+  /**
+   * The same, for the given caller.
+   *
+   * @param app the app class
+   * @param identity who uses the device
+   * @return the device
+   */
+  @Experimental("offline sync (3.x)")
+  public Device device(Class<?> app, Identity identity) {
+    return new Device(this, app, identity);
+  }
+
+  @SuppressWarnings("unchecked")
+  List<Map<String, Object>> exchangeAll(
+      RunActionRqDto request, Identity identity, Map<String, String> headers) {
     return withSpecs(
         () -> {
           var http =
-              new HarnessRequest(request, "", "/mateu/v3/sync", identity.principal(), Map.of());
+              new HarnessRequest(request, "", "/mateu/v3/sync", identity.principal(), headers);
           List<UIIncrementDto> increments;
           try {
             increments = service.runAction("", request, "", http).collectList().block();

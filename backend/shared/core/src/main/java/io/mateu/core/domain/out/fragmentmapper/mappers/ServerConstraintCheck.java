@@ -74,8 +74,34 @@ public final class ServerConstraintCheck {
         httpRequest, () -> check(instance, httpRequest, forCreationForm));
   }
 
+  /**
+   * The same check, per field: the field's id (an {@code @Inline} nested form's as {@code
+   * parent-child}) → its first violated message, in declaration order; empty when the instance is
+   * valid. What an offline push answers as its {@code fieldErrors}.
+   */
+  public static java.util.Map<String, String> fieldViolations(
+      Object instance, HttpRequest httpRequest, boolean forCreationForm) {
+    var out = new java.util.LinkedHashMap<String, String>();
+    io.mateu.core.domain.out.componentmapper.TranslatorContext.within(
+        httpRequest,
+        () -> {
+          check(instance, httpRequest, forCreationForm, "", out);
+          return out;
+        });
+    return out;
+  }
+
   private static List<String> check(
       Object instance, HttpRequest httpRequest, boolean forCreationForm) {
+    return check(instance, httpRequest, forCreationForm, "", null);
+  }
+
+  private static List<String> check(
+      Object instance,
+      HttpRequest httpRequest,
+      boolean forCreationForm,
+      String prefix,
+      java.util.Map<String, String> byField) {
     var violations = new ArrayList<String>();
     if (instance == null || instance instanceof ValidationSupplier) {
       return violations;
@@ -102,11 +128,15 @@ public final class ServerConstraintCheck {
       // them with the page, so the server checks them with the page too
       if (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Inline.class)) {
         if (value != null && !(value instanceof ValidationSupplier)) {
-          violations.addAll(check(value, httpRequest, forCreationForm));
+          violations.addAll(
+              check(value, httpRequest, forCreationForm, prefix + field.getName() + "-", byField));
         }
         continue;
       }
       for (String message : violatedMessages(field, value)) {
+        if (byField != null) {
+          byField.putIfAbsent(prefix + field.getName(), message);
+        }
         violations.add(
             FieldMetadataExtractor.getLabel(field, instance, httpRequest) + ": " + message);
       }

@@ -18,7 +18,7 @@ import {
   BoardCard, BoardColumn, ColumnGeometry, DropTarget, KanbanMove, cardRouteOf, cardsFromRows, dropTargetOf, edgeScrollStep,
   boardHeight, itemsOf, moveCard, moveOfDrop, moveParameters, movesOf,
 } from '../core/kanban';
-import { fetchExternalJson } from '../core/restFetch';
+import { fetchExternalJson, restSourceCallOf } from '../core/restFetch';
 import { isExternalRoute } from '../core/rowOpen';
 import { theme, themed } from '../theme';
 import { Text } from '../ui/Text';
@@ -76,8 +76,8 @@ export function KanbanRenderer({ component }: { component: unknown }) {
     const resolved = sources.resolve(rowsSource) as { itemsPath?: string };
     const ctx = { state: controller.currentComponentState, appState: controller.session.appState };
     const json = sources.viaProxy(rowsSource)
-      ? controller.fetchViaProxy('rows', String((component as Dict)?.['id'] ?? 'kanban'))
-      : fetchExternalJson(rowsSource, (t) => interpolate(String(t ?? ''), ctx), (t) => interpolateUrl(String(t ?? ''), ctx), sources);
+      ? controller.fetchViaProxy('rows', String((component as Dict)?.['id'] ?? 'kanban'), {}, restSourceCallOf(rowsSource, ctx.state, true, sources))
+      : fetchExternalJson(rowsSource, (t) => interpolate(String(t ?? ''), ctx), (t) => interpolateUrl(String(t ?? ''), ctx), sources, ctx.state);
     json
       .then((j) => {
         if (cancelled) return;

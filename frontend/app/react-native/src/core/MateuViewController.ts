@@ -9,7 +9,8 @@ import { evalCondition } from './legacyCondition.ts';
 import { asArray, detailLabel, errorText, getByPath, isErrorAnswer, str, trimSlashes } from './viewWire.ts';
 import { MateuSession, type NavTarget } from './MateuSession.ts';
 import { setAppLocale, uiLocale } from './money.ts';
-import { externalAuthHeaders, jsonBodyOf } from './restFetch.ts';
+import { externalAuthHeaders, jsonBodyOf, restSourceCallOf, throughRestInterceptor } from './restFetch.ts';
+import { hasRestSourceInterceptor, type RestSourceCall } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/http/restInterceptor.ts';
 import { declaresJson, jsonSafeContext } from './jsonTemplate.ts';
 import { resolvedPageTitle } from './windowTitle.ts';
 import { announce, announceLive } from '../a11y/a11y.ts';
@@ -277,6 +278,8 @@ export class MateuViewController {
    * embeddedChrome rule) — it used to rename the bar after the first embedded page and keep it.
    */
   windowless = false;
+  /** The screen's host, told each title the screen gives itself (the stack's back bar shows it). */
+  onTitle: ((title: string) => void) | null = null;
   /** An embedded micro frontend's chrome (MicroFrontend.chrome): sent on every request, so the
    *  remote's server leaves the window commands out (RunActionRqDto.embeddedChrome). */
   embeddedChrome: string | undefined = undefined;
@@ -383,7 +386,9 @@ export class MateuViewController {
         fromSnapshot = true;
         recordTiming('first screen', Date.now() - this.loadStarted, 'snapshot');
       }
-      const increment = await timed(`load ${route || '/'}`, () => this.session.api.initialLoad(route, this.session.appState));
+      const increment = await timed(`load ${route || '/'}`, () => this.viaOffline(
+        { route: route ?? '', consumedRoute: '_empty', actionId: '', serverSideType: null, initiatorComponentId: 'ux_main', componentState: {}, parameters: {} },
+        () => this.session.api.initialLoad(route, this.session.appState)));
       this.currentRoute = route ?? '';
       this.freshScreen = true;
       this.applyIncrement(increment as Json);
@@ -415,9 +420,10 @@ export class MateuViewController {
         this.applySnapshot(snapshot);
         fromSnapshot = true;
       }
-      const increment = await timed(`load ${route || '/'}`, () =>
-        this.session.api.navigate(route, consumedRoute, serverSideType, this.session.appState,
-          (consumedRoute ?? '') === this.mediatorConsumed ? { ...this.mediatorSeed } : {}, this.embeddedChrome));
+      const seed = (consumedRoute ?? '') === this.mediatorConsumed ? { ...this.mediatorSeed } : {};
+      const increment = await timed(`load ${route || '/'}`, () => this.viaOffline(
+        { route: route ?? '', consumedRoute: consumedRoute ?? '', actionId: '', serverSideType: serverSideType ?? null, initiatorComponentId: 'ux_main', componentState: seed, parameters: {} },
+        () => this.session.api.navigate(route, consumedRoute, serverSideType, this.session.appState, seed, this.embeddedChrome)));
       enter();
       this.freshScreen = true;
       this.applyIncrement(increment as Json);
@@ -622,12 +628,12 @@ export class MateuViewController {
       queueable = this.actionOffline[actionId] === true && !!this.session.outbox && !this.session.api.local
         ? { request, key: newIdempotencyKey() }
         : null;
-      const increment = await this.session.api.runAction({
+      const increment = await this.viaOffline(request, () => this.session.api.runAction({
         ...request,
         idempotent: this.actionIdempotent[actionId],
         idempotencyKey: queueable?.key,
         background,
-      });
+      }), this.actionOffline[actionId] === true);
       this.applyIncrement(increment as Json);
       // The server answers a handler that threw with an error message (its error boundary), not an
       // HTTP error: that action FAILED, like on the web — its caller (a Kanban move puts the card
@@ -642,6 +648,13 @@ export class MateuViewController {
       else if (queueable && shouldQueue(true, classifyFailure(e, connectivity.isOnline))) {
         // no connection: kept in the UI's send queue, sent with the same key when it is back
         const label = [this.windowTitle, this.actionLabelOf(actionId)].filter(Boolean).join(' · ');
+        const offline = this.session.offline;
+        if (offline?.active) {
+          const kept = await offline.enqueueAction(queueable.request as unknown as Json, queueable.key, label);
+          this.session.notify(null, kept ? OUTBOX_TEXTS.queued : OUTBOX_TEXTS.notYours, kept ? 'warning' : 'error');
+          if (kept) announce(OUTBOX_TEXTS.queued);
+          return false;
+        }
         const outbox = this.session.outbox!;
         // filed only in the queue of who is signed in NOW: after an in-session sign-in as somebody
         // else the session's queue is still the previous person's
@@ -662,6 +675,43 @@ export class MateuViewController {
           : undefined);
       }
       return false;
+    }
+  }
+
+  /**
+   * A request through the UI's offline session (src/offline): online the SERVER is asked first,
+   * always — its answer passes by the session (it keeps the shell, marks rows changed here,
+   * activates on an offline-capable app). When the request cannot reach the server (no connection,
+   * no answer in time), a route the offline manifest lists is answered on the device; with the
+   * connection known to be down it is answered at once, without waiting for the network to fail.
+   */
+  private async viaOffline(request: QueuedRequest | import('../offline/offlineSession.ts').OfflineRequest, send: () => Promise<unknown>, queueable = false): Promise<unknown> {
+    const offline = this.session.offline;
+    if (!offline || this.session.api.local) return send();
+    await offline.ready;
+    const top = !this.bubbleTo && request.initiatorComponentId === 'ux_main' && request.actionId === '';
+    const covered = offline.covers(request);
+    if (covered && !connectivity.isOnline) {
+      const local = await offline.answer(request, queueable);
+      if (local) {
+        if (top) void offline.noteScreen(request.route, true);
+        return local;
+      }
+    }
+    try {
+      const increment = await send();
+      if (top) void offline.noteScreen(request.route, false);
+      return await offline.observe(request, increment);
+    } catch (e) {
+      const kind = classifyFailure(e, connectivity.isOnline).kind;
+      if (covered && (kind === 'offline' || kind === 'timeout')) {
+        const local = await offline.answer(request, queueable);
+        if (local) {
+          if (top) void offline.noteScreen(request.route, true);
+          return local;
+        }
+      }
+      throw e;
     }
   }
 
@@ -715,7 +765,15 @@ export class MateuViewController {
           return false;
         }
         if (this.session.sources.viaProxy(source)) {
-          json = await this.fetchViaProxy(kind, actionId ?? '', { _forEachSelectedRow: true });
+          // the interceptor (offline YAML pages, protocol.md §7) sees one call per row, as the server
+          // loops; online it is still ONE __restfetch__ (shared by every row's call)
+          const call = restSourceCallOf(source, ctx.state, true, this.session.sources);
+          if (call && hasRestSourceInterceptor()) {
+            let once: Promise<unknown> | null = null;
+            const online = () => (once ??= this.fetchViaProxyNow(kind, actionId ?? '', { _forEachSelectedRow: true }));
+            for (const row of rows) json = await throughRestInterceptor({ ...call, state: { ...ctx.state, ...row } }, online);
+            json = once ? await once : null;
+          } else json = await this.fetchViaProxy(kind, actionId ?? '', { _forEachSelectedRow: true });
         } else {
           // one call per row, counted as ONE wait (the indicator does not restart between rows)
           const endWait = this.session.activity.begin();
@@ -729,8 +787,11 @@ export class MateuViewController {
               Object.assign(headers, await externalAuthHeaders({ url, method }));
               const init: RequestInit = { method, headers };
               if (method !== 'GET' && method !== 'HEAD' && target['body']) init.body = bodyOf(target, headers, rowCtx);
-              const res = await fetch(url, init);
-              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              await throughRestInterceptor(restSourceCallOf(source, rowCtx.state, false, this.session.sources, url), async () => {
+                const res = await fetch(url, init);
+                if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
+                return null;
+              });
             }
           } finally {
             endWait();
@@ -741,7 +802,7 @@ export class MateuViewController {
         // Proxy mode: route through the Mateu server (no CORS, secrets injected server-side) via
         // the reserved __restfetch__ action. The __restdata__ (screen-load) id resolves the class
         // @RestData source; any other id is a @RestAction method — hence the source kind.
-        json = await this.fetchViaProxy(kind, actionId ?? '', { ...(parameters ?? {}) });
+        json = await this.fetchViaProxy(kind, actionId ?? '', { ...(parameters ?? {}) }, restSourceCallOf(source, ctx.state, true, this.session.sources));
       } else {
         const url = this.session.sources.absolute(interpolateUrl(str(target['url']), ctx));
         const method = (str(target['method']) || 'GET').toUpperCase();
@@ -752,12 +813,12 @@ export class MateuViewController {
         const init: RequestInit = { method, headers };
         if (method !== 'GET' && method !== 'HEAD' && target['body']) init.body = bodyOf(target, headers, ctx);
         // counted by the "waiting for the server" indicator until the body is read
-        json = await this.session.activity.track(async () => {
+        json = await throughRestInterceptor(restSourceCallOf(source, ctx.state, false, this.session.sources, url), () => this.session.activity.track(async () => {
           const res = await fetch(url, init);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
           // a 204 (a DELETE) is a success with nothing to merge, never a parse error
           return jsonBodyOf(res);
-        });
+        }));
       }
       // resultPath: a string (possibly empty = whole response) merges into the state; null/absent
       // (a @RestAction fire-and-toast) merges nothing.
@@ -800,7 +861,12 @@ export class MateuViewController {
    * write that failed still showed its success message ("Deleted" while nothing was deleted).
    * Shared by the options/rows/action/data proxy paths (all of which catch).
    */
-  async fetchViaProxy(sourceKind: string, sourceId: string, extra: Json = {}): Promise<unknown> {
+  async fetchViaProxy(sourceKind: string, sourceId: string, extra: Json = {}, call: RestSourceCall | null = null): Promise<unknown> {
+    // a named source may be answered on the device (offline YAML pages, protocol.md §7)
+    return throughRestInterceptor(call, () => this.fetchViaProxyNow(sourceKind, sourceId, extra));
+  }
+
+  private async fetchViaProxyNow(sourceKind: string, sourceId: string, extra: Json): Promise<unknown> {
     const increment = (await this.session.api.runAction({
       route: this.currentRoute,
       consumedRoute: this.currentConsumedRoute,
@@ -1438,6 +1504,7 @@ export class MateuViewController {
         if (title && !title.startsWith('[')) {
           this.windowTitle = title;
           this.session.setTitle(title);
+          this.onTitle?.(title);
           // Navigating in a native app replaces the screen without any platform-level signal a
           // screen reader would pick up on its own, so it is announced here — the mobile
           // counterpart of the web renderers' live-region announcement.
@@ -1557,6 +1624,7 @@ export class MateuViewController {
     if (title && title !== this.windowTitle) {
       this.windowTitle = title;
       this.session.setTitle(title);
+      this.onTitle?.(title);
     }
   }
 

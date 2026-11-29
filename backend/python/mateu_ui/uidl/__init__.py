@@ -138,6 +138,11 @@ from .push import (  # noqa: F401
     PushTokenStore,
 )
 from .presence_store import InMemoryPresenceStore, PresenceMember, PresenceStore  # noqa: F401
+from .offline import (  # noqa: F401
+    ChangeOp, ConflictPolicy, OfflineDatasetDefinition, OfflineDatasetSupplier, OfflineManifest,
+    OfflineManifestBuilder, OfflineManifestSupplier, OfflineScreen, Preload, PushOutcome, RecordChange,
+    SyncDirection, SyncPage, SyncSource, offline, offline_dataset,
+)
 from .progress import LongTask, LongTaskRun, ProgressReporter  # noqa: F401
 from .suppliers import (  # noqa: F401
     AppShortcutEntry,
@@ -518,6 +523,10 @@ __all__ = [
     "PushToken", "PushMessage", "PushResult", "PushTokenStore", "PushSender",
     "InMemoryPushTokenStore", "PushNotifications",
     "PresenceStore", "PresenceMember", "InMemoryPresenceStore",
+    # offline operation + sync (EXPERIMENTAL; Java's io.mateu.uidl.offline)
+    "ChangeOp", "ConflictPolicy", "OfflineDatasetDefinition", "OfflineDatasetSupplier", "OfflineManifest",
+    "OfflineManifestBuilder", "OfflineManifestSupplier", "OfflineScreen", "Preload", "PushOutcome",
+    "RecordChange", "SyncDirection", "SyncPage", "SyncSource", "offline", "offline_dataset",
     # Server-resolved micro frontends + content slots (EXPERIMENTAL)
     "ContentSlot", "cacheable_fragment", "CorrelationIdProvider", "FragmentCachePolicy",
     "FragmentCachePolicySupplier", "FragmentCacheStore", "MicroFrontendResolutionEvent",

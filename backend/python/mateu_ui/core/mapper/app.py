@@ -225,6 +225,8 @@ class AppMapperMixin(MixinBase):
             header_values=self._header_values(cls, shell),
             live_updates=self._live_updates(cls, shell),
             presence=self._presence(cls, shell),
+            # offline operation (EXPERIMENTAL): the app has a dataset the caller may hold
+            offline=bool(self.offline_held(cls)) if getattr(self, "offline_held", None) else False,
             # the header's user menu: the signed-in user, None (omitted) when anonymous
             user=self.signed_in_user(),
             # OS-level notifications (experimental): opt-in, mirrors AppDto.osNotifications

@@ -90,6 +90,11 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
 
   /** The entity shown in the read-only view and the edit form. Override to customise the load. */
   public T buildNamedView(String id, HttpRequest httpRequest) {
+    if (io.mateu.core.infra.offline.OfflineTemplates.isTemplate(id, httpRequest)) {
+      // an offline pack's template: the record pages rendered with no real record's values
+      return io.mateu.core.infra.offline.OfflineTemplates.templateOf(
+          entityClass(), getIdFieldForRow(), httpRequest);
+    }
     return store().findById(id).orElseThrow();
   }
 

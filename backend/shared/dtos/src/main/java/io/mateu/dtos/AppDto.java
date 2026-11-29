@@ -189,7 +189,13 @@ public record AppDto(
      * it): read off the identity the framework authenticated, or an app's {@code
      * UserProfileSupplier}. Null for an anonymous caller. Display only.
      */
-    UserProfileDto user)
+    UserProfileDto user,
+    /**
+     * Whether the app has at least one offline dataset the caller may hold: a device may then ask
+     * for the offline manifest ({@code _offline-manifest}) and keep working without connection on
+     * the screens bound to it. False otherwise. Experimental.
+     */
+    boolean offline)
     implements ComponentMetadataDto {
 
   public AppDto {

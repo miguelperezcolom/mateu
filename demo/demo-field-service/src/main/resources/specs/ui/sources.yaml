@@ -1,0 +1,27 @@
+# The REST sources the YAML "Parts catalogue" pages read and write — the demo's own plain REST API
+# (PartsController). Offline, a phone answers them from its copy of the `parts` dataset
+# (offline.yaml, `rest:`): the url's ${state.x} names are what an offline search filters by.
+type: Sources
+sources:
+  - name: parts
+    description: The parts catalogue
+    source:
+      url: "/api/parts?page=${state.page ?? 0}&size=${state.size ?? 20}&search=${state.searchText ?? ''}&category=${state.category ?? ''}"
+      itemsPath: content
+    totalPath: totalElements
+  - name: part
+    source: {url: "/api/parts/${state.id}"}
+  - name: part-create
+    source:
+      url: /api/parts
+      method: POST
+      headers: {Content-Type: application/json}
+      body: '{"id": "${state.id ?? ''''}", "name": "${state.name}", "category": "${state.category ?? ''''}", "price": ${state.price ?? 0}}'
+  - name: part-update
+    source:
+      url: "/api/parts/${state.id}"
+      method: PUT
+      headers: {Content-Type: application/json}
+      body: '{"name": "${state.name}", "category": "${state.category ?? ''''}", "price": ${state.price ?? 0}}'
+  - name: part-delete
+    source: {url: "/api/parts/${state.id}", method: DELETE}

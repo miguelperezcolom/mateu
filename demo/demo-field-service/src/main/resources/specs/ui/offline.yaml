@@ -1,0 +1,35 @@
+# What this app takes offline — the one list a reviewer reads (design/offline/protocol.md §1).
+type: Offline
+datasets:
+  - name: products              # the catalogue: downloaded, read-only on the device
+    direction: down
+    source: io.mateu.demo.fieldservice.Products
+    preload: wifiOnly
+  - name: work-orders           # the technician's jobs: held, changed offline, synchronised
+    direction: both
+    source: io.mateu.demo.fieldservice.WorkOrders
+    conflicts: ask
+    keepFor: 7d
+    covers: [io.mateu.demo.fieldservice.WorkOrderLookup]
+  - name: inspections           # written in the field, uploaded when back online
+    direction: up
+    source: io.mateu.demo.fieldservice.Inspections
+    fileFields: [photo]
+  - name: parts                 # the YAML Parts catalogue: its REST sources, answered on the phone
+    direction: both
+    rest:                       # sources.yaml names — the server pulls `list`, pushes through the rest
+      list: parts
+      record: part
+      create: part-create
+      update: part-update
+      delete: part-delete
+      searchable: [code, name, category]
+screens:
+  - route: /workOrders
+    dataset: work-orders
+  - route: /inspections
+    dataset: inspections
+  - route: /products
+    dataset: products
+  - route: /parts               # a YAML route (routes.yaml)
+    dataset: parts

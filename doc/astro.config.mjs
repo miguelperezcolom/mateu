@@ -551,6 +551,8 @@ export default defineConfig({
 						{ slug: 'native/react-native', label: 'Mobile: the React Native renderer' },
 						{ slug: 'native/android-testers', label: 'Mobile: test the Android app' },
 						{ slug: 'native/offline-forms', label: 'Mobile: offline forms (send queue)' },
+						{ slug: 'native/offline-operation', label: 'Mobile: offline operation and sync' },
+						{ slug: 'native/offline-walkthrough', label: 'Mobile: offline walkthrough (field service)' },
 						{ slug: 'ux-patterns/mobile-app', label: 'Mobile: Open on mobile (QR)' },
 						{ slug: 'native', label: 'Desktop: IntelliJ (and native overview)' },
 						{ slug: 'native/desktop-app', label: 'Desktop: the Mateu app' },
@@ -619,6 +621,7 @@ export default defineConfig({
 					collapsed: true,
 					items: [
 						{ slug: 'reference/wire-specification', label: 'Wire specification & derivation' },
+						{ slug: 'reference/offline-sync-protocol', label: 'Offline sync protocol' },
 						{ slug: 'reference/agent-operability', label: 'Agent operability (MCP)' },
 						{ slug: 'reference/key-annotations' },
 						{ slug: 'reference/key-interfaces' },

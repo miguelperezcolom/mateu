@@ -3,14 +3,14 @@
     "name": "Mateu",
     "slug": "mateu-native",
     "scheme": "mateu",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "io.mateu.app",
-      "buildNumber": "200003",
+      "buildNumber": "200004",
       "associatedDomains": [
         "applinks:mateu.io"
       ],
@@ -26,7 +26,7 @@
         "backgroundColor": "#ffffff"
       },
       "package": "io.mateu.app",
-      "versionCode": 200004,
+      "versionCode": 200005,
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.POST_NOTIFICATIONS"
@@ -117,7 +117,13 @@
           "defaultChannel": "mateu"
         }
       ],
-      "./plugins/with-async-storage-size"
+      "./plugins/with-async-storage-size",
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ]
     ],
     "extra": {
       "mateuRegistryUrl": "",

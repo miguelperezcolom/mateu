@@ -184,6 +184,24 @@ public final class ClientWritableFields {
     return FieldAccess.asServer(() -> work.apply(narrowed));
   }
 
+  /**
+   * {@code posted} (a record as a client sent it, with no server record to lay it over) without
+   * every field the caller could not have written in the editor ({@code creation} = the creation
+   * form): read-only, hidden, locked by permission, the technical id of a create, the id of an
+   * edit. What an offline push may take from a device.
+   */
+  public static Map<String, Object> clientWritable(
+      Class<?> entityClass, Map<String, Object> posted, boolean creation, HttpRequest httpRequest) {
+    return restrict(
+        entityClass,
+        posted == null ? Map.of() : posted,
+        null,
+        null,
+        declaredIdOf(entityClass),
+        creation,
+        httpRequest);
+  }
+
   /** The declared id of a form ({@code @PrimaryKey}, else a field named {@code id}), or null. */
   public static String declaredIdOf(Class<?> type) {
     String named = null;

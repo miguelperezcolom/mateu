@@ -23,6 +23,8 @@ import { ConnectivityStrip } from './ConnectivityStrip';
 import { ServerActivityBar } from './ServerActivityBar';
 import { KeyboardShortcutsHost } from './KeyboardShortcutsHost';
 import { OutboxHost } from './OutboxHost';
+import { OfflineBar } from './OfflineHost';
+import { bootLoadThroughOffline } from '../offline/offlineWiring';
 import { RenderBoundary } from '../ui/RenderBoundary';
 
 /**
@@ -37,6 +39,8 @@ export function SessionContent({ initialRoute, visible = true }: { initialRoute:
   session.onScreen = visible;
   return (
     <>
+      {/* the offline line + sync indicator (only for a UI that works offline: src/offline) */}
+      <OfflineBar visible={visible} />
       {/* the app shell itself (a screen's own content has its boundary in MateuViewHost) */}
       <RenderBoundary where="app shell">
         <MateuRoot initialRoute={initialRoute} />
@@ -457,8 +461,7 @@ function MateuRoot({ initialRoute }: { initialRoute: string }) {
       });
     }
     loadingRef.current = true;
-    api
-      .initialLoad(initialRoute, appState)
+    bootLoadThroughOffline(session, initialRoute, appState)
       .then((result) => {
         if (!alive) return;
         recordTiming('shell', Date.now() - started, 'network');

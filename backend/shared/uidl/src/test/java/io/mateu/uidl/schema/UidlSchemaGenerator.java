@@ -955,6 +955,7 @@ public final class UidlSchemaGenerator {
     oneOf.add(environment);
     oneOf.add(typesEnvelope(typeList));
     oneOf.add(projectDescriptor(defs));
+    oneOf.add(offlineManifest(defs)); // the app's offline manifest (specs/ui/offline.yaml)
     oneOf.add(pageDefinition); // app shell / page
     oneOf.add(pageEnvelope); // a page as `layout:` / `layoutDelta:` + its own keys
     oneOf.add(partialEnvelope); // a multi-component partial
@@ -970,7 +971,8 @@ public final class UidlSchemaGenerator {
             + " route file, a `type: Sources` REST source catalogue, a `type: Actions` action"
             + " catalogue, a `type: Translations` message catalogue, a `type: Environment` source"
             + " overlay, a `type: Types` field type catalogue, the `type: Project` project"
-            + " descriptor (specs/ui/project.yaml), or a component definition"
+            + " descriptor (specs/ui/project.yaml), a `type: Offline` offline manifest"
+            + " (specs/ui/offline.yaml), or a component definition"
             + " (`type: AppShell` app shell / a page — bare, or as a `layout:`/`layoutDelta:`"
             + " envelope), a multi-component partial (`content:`) or the business component"
             + " catalogue (`components:`). The `type` field selects the branch."
@@ -1028,6 +1030,73 @@ public final class UidlSchemaGenerator {
     }
     project.putArray("required").add("type");
     return project;
+  }
+
+  /**
+   * The {@code type: Offline} branch: an app's offline manifest ({@code specs/ui/offline.yaml}),
+   * derived from {@link io.mateu.uidl.offline.OfflineManifest}. The enums are spelled as the wire
+   * spells them (lower camel case: {@code down}, {@code wifiOnly}, {@code serverWins}); the reader
+   * also takes the Java names. {@code type} is required, like the project descriptor's.
+   */
+  private static ObjectNode offlineManifest(ObjectNode defs) {
+    var gen = new UidlSchemaGenerator();
+    gen.defineValueRecord(io.mateu.uidl.offline.OfflineManifest.class);
+    var record = (ObjectNode) renamed(gen.defs.remove("OfflineManifest"));
+    gen.defs.forEach(
+        (rawName, rawNode) -> {
+          // the manifest's own parts get qualified names: "Dataset" alone says too little
+          var name =
+              rawName.equals("Dataset") || rawName.equals("Screen")
+                  ? "OfflineManifest" + rawName
+                  : rawName;
+          var node = renamed(rawNode);
+          if (node instanceof ObjectNode object && object.get("enum") instanceof ArrayNode values) {
+            var wire = MAPPER.createArrayNode();
+            values.forEach(v -> wire.add(lowerCamel(v.asText())));
+            object.set("enum", wire);
+          }
+          defs.set(name, node);
+        });
+    var manifest = MAPPER.createObjectNode().put("type", "object");
+    manifest.put(
+        "description",
+        "An app's offline manifest (specs/ui/offline.yaml): the datasets its devices download and"
+            + " upload, and the screens that keep working on them without connection. Wins over"
+            + " the app class's OfflineManifestSupplier and the @OfflineDataset/@Offline"
+            + " annotations. Experimental.");
+    var props = manifest.putObject("properties");
+    props.putObject("type").put("const", io.mateu.uidl.offline.OfflineManifest.TYPE);
+    if (record != null && record.get("properties") instanceof ObjectNode recordProps) {
+      recordProps.fields().forEachRemaining(e -> props.set(e.getKey(), e.getValue()));
+    }
+    manifest.putArray("required").add("type");
+    return manifest;
+  }
+
+  private static com.fasterxml.jackson.databind.JsonNode renamed(
+      com.fasterxml.jackson.databind.JsonNode node) {
+    if (node == null) {
+      return null;
+    }
+    try {
+      var text =
+          MAPPER
+              .writeValueAsString(node)
+              .replace("\"#/$defs/Dataset\"", "\"#/$defs/OfflineManifestDataset\"")
+              .replace("\"#/$defs/Screen\"", "\"#/$defs/OfflineManifestScreen\"");
+      return MAPPER.readTree(text);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  private static String lowerCamel(String constant) {
+    var parts = constant.toLowerCase().split("_");
+    var out = new StringBuilder(parts[0]);
+    for (int i = 1; i < parts.length; i++) {
+      out.append(Character.toUpperCase(parts[i].charAt(0))).append(parts[i].substring(1));
+    }
+    return out.toString();
   }
 
   /** Properties every component carries that say nothing about what the component is. */
