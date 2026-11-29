@@ -119,6 +119,7 @@ const RANGE = new Set(['dateRange', 'numberRange', 'dateTimeRange'])
 const fieldTypeOf = (f: NonNullable<OfflinePack['filters']>[number]): OfflineFieldType => {
     if (Array.isArray(f.options) && f.options.length > 0) return 'enum'
     switch (f.dataType) {
+        case 'booleanPrimitive': case 'integerPrimitive': case 'numberPrimitive': return f.dataType
         case 'integer': return 'integer'
         case 'number': case 'money': return 'number'
         case 'bool': case 'boolean': return 'boolean'
@@ -139,6 +140,7 @@ export const searchSpecOf = (pack: OfflinePack): OfflineSearchSpec => {
             enums[f.fieldId] = (f.options as unknown[]).map((o) => String((o as Json)?.['value'] ?? o))
         }
     }
+    Object.assign(fields, pack.fieldTypes ?? {})
     return { fields, enums, searchable: pack.searchable ?? [] }
 }
 

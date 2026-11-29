@@ -127,6 +127,10 @@ export interface OfflinePack {
     filters?: { fieldId: string; dataType?: string; stereotype?: string; options?: unknown[] }[]
     offlineActions?: string[]
     indexFields?: string[]
+    /** field → offline search type, when the wire FormFieldDto cannot say it (`booleanPrimitive`,
+     *  `integerPrimitive`: Java primitives, whose default filter value counts as unset) — wins over
+     *  the type read off `filters` */
+    fieldTypes?: Record<string, string>
     /** field → the local dataset that answers its lookup / options search */
     lookups?: Record<string, string | OfflineLookup>
 }

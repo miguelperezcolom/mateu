@@ -20,7 +20,8 @@
  */
 
 export type OfflineFieldType =
-    | 'string' | 'integer' | 'number' | 'boolean' | 'enum' | 'date' | 'datetime' | 'time' | string
+    | 'string' | 'integer' | 'number' | 'boolean' | 'enum' | 'date' | 'datetime' | 'time'
+    | 'booleanPrimitive' | 'integerPrimitive' | 'numberPrimitive' | string
 
 export type Row = Record<string, unknown>
 
@@ -65,6 +66,24 @@ const TEMPORAL = new Set(['date', 'datetime', 'dateTime', 'time'])
 const NUMERIC = new Set(['integer', 'number', 'decimal', 'double', 'long', 'float'])
 const DECIMAL = new Set(['number', 'decimal', 'double', 'float'])
 
+/**
+ * A Java PRIMITIVE field (`boolean`, `int`, `double`): it compares and prints like its boxed type, but
+ * a filter holding the primitive default (false / 0) is NOT set — Java's default `find` compares each
+ * filter with a freshly built filters object, and an untouched primitive keeps that default.
+ */
+const PRIMITIVES: Readonly<Record<string, { base: OfflineFieldType; unset: unknown }>> = {
+    booleanPrimitive: { base: 'boolean', unset: false },
+    integerPrimitive: { base: 'integer', unset: 0 },
+    numberPrimitive: { base: 'number', unset: 0 },
+}
+
+/** The type a value compares/prints as (a primitive's boxed type). */
+export const baseFieldType = (type: OfflineFieldType): OfflineFieldType => PRIMITIVES[type]?.base ?? type
+
+/** Whether a filter value is the primitive default of its field (= not set). */
+export const isPrimitiveDefault = (type: OfflineFieldType | undefined, value: unknown): boolean =>
+    !!type && type in PRIMITIVES && PRIMITIVES[type].unset === value
+
 const isBlank = (v: unknown): boolean => v === null || v === undefined || (typeof v === 'string' && v.trim() === '')
 
 /** `Double.toString`: integral values keep a `.0`, large/small ones use `E` notation. */
@@ -86,7 +105,7 @@ export const javaText = (value: unknown, type?: OfflineFieldType): string => {
 
 const typeOf = (spec: OfflineSearchSpec, field: string, value: unknown): OfflineFieldType => {
     const declared = spec.fields?.[field]
-    if (declared) return declared
+    if (declared) return baseFieldType(declared)
     if (typeof value === 'number') return Number.isInteger(value) ? 'integer' : 'number'
     if (typeof value === 'boolean') return 'boolean'
     return 'string'
@@ -135,10 +154,10 @@ export const compareValues = (a: unknown, b: unknown, type: OfflineFieldType = '
 /** The record's searchable text: the space-joined values of the searchable fields. */
 export const searchableTextOf = (row: Row, spec: OfflineSearchSpec): string => {
     const fields = spec.searchable
-        ?? Object.entries(spec.fields ?? {}).filter(([, t]) => t !== 'boolean').map(([f]) => f)
+        ?? Object.entries(spec.fields ?? {}).filter(([, t]) => baseFieldType(t) !== 'boolean').map(([f]) => f)
     return fields
         .filter((f) => row[f] !== null && row[f] !== undefined)
-        .map((f) => javaText(row[f], spec.fields?.[f]))
+        .map((f) => javaText(row[f], baseFieldType(spec.fields?.[f] ?? 'string')))
         .join(' ')
 }
 
@@ -152,6 +171,7 @@ const matchesFilters = (row: Row, filters: Record<string, unknown> | null | unde
     if (!filters) return true
     for (const [field, filterValue] of Object.entries(filters)) {
         if (isBlank(filterValue)) continue
+        if (isPrimitiveDefault(spec.fields?.[field], filterValue)) continue
         const type = typeOf(spec, field, filterValue)
         if (TEMPORAL.has(type)) continue // not a basic value in Java: the example object ignores it
         if (typeof filterValue === 'object') continue // lists/objects are criteria, not example values

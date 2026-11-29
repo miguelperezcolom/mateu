@@ -251,7 +251,11 @@ is written by the Java test (42 cases; the 32 hand-written ones agreed with Java
 types: `string`, `integer`, `number`, `enum` (the one Java enum OPEN|REOPENED|CLOSED), `date`,
 `boolean` (boxed) and `booleanPrimitive` / `integerPrimitive` (a Java `boolean` / `int`: a filter
 equal to the primitive default — `false`, `0` — is NOT set, because Java's default filters compare
-with a freshly built filters object; a boxed `false` IS set and never matches a null). Searchable
+with a freshly built filters object; a boxed `false` IS set and never matches a null). The TS engine reads the same names (also
+`numberPrimitive`); a pack's filters come as `FormFieldDto`s, whose `dataType` cannot say "primitive",
+so the pack MAY carry `fieldTypes: {field: "integerPrimitive"|"booleanPrimitive"|…}` (wins over the
+type read off `filters`) — without it a live listing's untouched primitive filter (`false` / `0` in
+the state) would filter offline where the server ignores it. Searchable
 text: the values of the `searchable` fields as Java prints them (`3.0` for a number, `2` for an
 integer), a NULL value contributes nothing (not the word "null"). Conformance:
 `conformance/offline/sync.json` is the scripted protocol scenario (Java: `OfflineProtocolCorpusTest`,

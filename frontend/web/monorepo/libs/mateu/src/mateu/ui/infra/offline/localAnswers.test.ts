@@ -138,6 +138,13 @@ describe('search', () => {
             searchable: ['title', 'customer'],
         })
         expect(searchSpecOf({ ...pack, filters: [{ fieldId: 'k', options: ['X'] }], searchable: undefined })).toEqual({ fields: { k: 'enum' }, enums: { k: ['X'] }, searchable: [] })
+        // Java primitives: from the filter's dataType, or the pack's fieldTypes (wins)
+        const prim = { ...pack, filters: [{ fieldId: 'done', dataType: 'booleanPrimitive' }, { fieldId: 'visits', dataType: 'integer' }], fieldTypes: { visits: 'integerPrimitive' } }
+        expect(searchSpecOf(prim).fields).toEqual({ done: 'booleanPrimitive', visits: 'integerPrimitive' })
+        const rows = [stored({ id: 'a', done: true, visits: 0 }), stored({ id: 'b', done: false, visits: 3 })]
+        const total = (state: Record<string, unknown>) => ((answerSearch(prim, rows, state).fragments![0].data as Record<string, { page: { totalElements: number } }>).orders.page.totalElements)
+        expect(total({ done: false, visits: 0 })).toBe(2)
+        expect(total({ done: true })).toBe(1)
     })
 
     it('answers the rows the server would, with _rowNumber and the total, deleted records left out', () => {

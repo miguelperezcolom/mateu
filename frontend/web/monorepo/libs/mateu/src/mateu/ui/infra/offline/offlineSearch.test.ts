@@ -74,3 +74,18 @@ describe('offlineSearch', () => {
         expect(offlineSearch(rows, { criteria: [{ field: 'n', operator: 'in', values: [null, 1] }] }).rows.map((r) => r.id)).toEqual(['a'])
     })
 })
+
+describe('Java primitives', () => {
+    const rows = [{ id: 'a', done: true, n: 0, x: 1.5 }, { id: 'b', done: false, n: 2, x: 0 }]
+    const spec = { fields: { done: 'booleanPrimitive', n: 'integerPrimitive', x: 'numberPrimitive' } }
+    it('a filter at the primitive default is not set; another value is', () => {
+        expect(offlineSearch(rows, { filters: { done: false, n: 0, x: 0 } }, spec).total).toBe(2)
+        expect(offlineSearch(rows, { filters: { done: true } }, spec).rows.map((r) => r.id)).toEqual(['a'])
+        expect(offlineSearch(rows, { filters: { n: 2 } }, spec).rows.map((r) => r.id)).toEqual(['b'])
+    })
+    it('compare, print and search like the boxed type; booleans stay out of the default searchable text', () => {
+        expect(offlineSearch(rows, { sort: [{ field: 'n', direction: 'descending' }] }, spec).rows.map((r) => r.id)).toEqual(['b', 'a'])
+        expect(searchableTextOf(rows[0], spec)).toBe('0 1.5')
+        expect(offlineSearch(rows, { criteria: [{ field: 'n', operator: 'gte', values: ['1'] }] }, spec).rows.map((r) => r.id)).toEqual(['b'])
+    })
+})
