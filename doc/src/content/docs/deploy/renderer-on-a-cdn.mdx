@@ -2,6 +2,7 @@
 title: Deploy a renderer to a CDN or static host
 description: Upload a Mateu web renderer's files (Vaadin, Redwood, Primer, SAP UI5 or Salesforce SLDS) to any CDN or static host and point it at a Mateu backend — through a /mateu/* proxy on the host, or directly with one meta tag and CORS. What works through which proxy, and what to watch with streamed answers.
 ---
+import YouTube from '../../../components/YouTube.astro';
 
 Your backend keeps serving the Mateu API (`/mateu/v3/…`), and the **page** — the renderer's
 HTML, JavaScript and CSS — comes from a CDN or any static host: Netlify, S3 + CloudFront,
@@ -11,6 +12,8 @@ renderer's files as they come in its jar, and, at most, write the backend's addr
 This is not the [static bundle](/deploy/static-bundle/): a bundle carries the screens themselves
 and can run with no backend at all. Here the backend is still the one that builds every screen;
 only the renderer's files move to the CDN.
+
+<YouTube id="aipjZV9OSWQ" title="Mateu deep dives: a renderer on any CDN" />
 
 ## The files
 

@@ -1,59 +1,43 @@
 #!/usr/bin/env bash
 # Builds the static Redwood front end (for Netlify) that talks to the Mateu backend at BACKEND_URL.
 #   front/build-site.sh https://mateu-native-demo-xxxx.run.app
-# The backend serves Mateu's default renderer. This script builds the SAME app with the Redwood
-# renderer instead (`-Predwood`, into target/redwood-app), runs it locally just long enough to take
-# its index page, and ships that page plus Redwood's static assets. The page has no <mateu-ui>
-# element, so the Redwood app runs in its hosted mode (hash routes, #/products) and calls the backend
-# named by the app constant mateuBaseUrl. The backend must allow the site's origin
-# (MATEU_CORS_ALLOWED_ORIGINS).
+# The backend serves Mateu's default renderer. The site is the Redwood renderer's ready-made site,
+# as it comes in the io.mateu:mateu-redwood jar (static/: index.html + _redwood/), of the same Mateu
+# version as the backend. Nothing is built or patched: the page names the backend in its one setting,
+# <meta name="mateu-backend">, so it calls Cloud Run directly. The backend must allow the site's
+# origin (MATEU_CORS_ALLOWED_ORIGINS). See https://mateu.io/deploy/renderer-on-a-cdn/
 set -euo pipefail
 BACKEND_URL="${1:?backend url}"; BACKEND_URL="${BACKEND_URL%/}"
 here="$(cd "$(dirname "$0")" && pwd)"
 project="$(cd "$here/.." && pwd)"
 SITE="$here/site"
-PORT="${PORT:-8199}"
 
-# 1. The app with the Redwood renderer (target/quarkus-app keeps the default renderer).
-(cd "$project" && mvn -B -q -Predwood package -DskipTests -Dquarkus.package.output-directory=redwood-app)
-APP="$project/target/redwood-app"
-JAR="$(ls "$APP"/lib/main/io.mateu.mateu-redwood-*.jar | head -1)"
+# The Mateu version the backend is built with (<mateu.version> in pom.xml), unless MATEU_VERSION says otherwise.
+VERSION="${MATEU_VERSION:-$(sed -n 's:.*<mateu.version>\(.*\)</mateu.version>.*:\1:p' "$project/pom.xml" | head -1)}"
+[ -n "$VERSION" ] || { echo "no <mateu.version> in pom.xml"; exit 1; }
 
-# 2. Its static assets.
-rm -rf "$SITE" "$here/.jar" && mkdir -p "$SITE" "$here/.jar"
+# 1. The renderer jar, from the local Maven repository or Maven Central.
+(cd "$project" && mvn -B -q dependency:copy -Dartifact="io.mateu:mateu-redwood:$VERSION" -DoutputDirectory="$here/.jar")
+JAR="$here/.jar/mateu-redwood-$VERSION.jar"
+
+# 2. Its static site. _index.html is the template a backend fills in; the site does not need it.
+rm -rf "$SITE" && mkdir -p "$SITE"
 unzip -q "$JAR" 'static/*' -d "$here/.jar" && cp -R "$here/.jar/static/." "$SITE/" && rm -rf "$here/.jar"
+rm -f "$SITE/_index.html"
 
-# 3. Its index page, as the server renders it. Serving the page touches no Firestore, so no
-#    credentials are needed.
-java -Dquarkus.http.port="$PORT" -jar "$APP/quarkus-run.jar" > "$here/.redwood-app.log" 2>&1 &
-pid=$!
-trap 'kill $pid 2>/dev/null || true' EXIT
-for _ in $(seq 1 60); do
-  curl -fsS "http://localhost:$PORT/" -o "$SITE/index.html" 2>/dev/null && break
-  sleep 1
-done
-[ -s "$SITE/index.html" ] || { echo "the Redwood app did not start, see $here/.redwood-app.log"; exit 1; }
-kill $pid 2>/dev/null || true; rm -f "$here/.redwood-app.log"
-
-# 4. Hosted mode, pointed at the backend.
-python3 - "$SITE" "$BACKEND_URL" <<'PY'
-import json, re, sys
-site, backend = sys.argv[1], sys.argv[2]
-p = f'{site}/index.html'; s = open(p).read()
-s = re.sub(r'<mateu-ui[^>]*>.*?</mateu-ui>', '', s, flags=re.S)
-s = re.sub(r'<link[^>]*/mateu/v3/pwa/[^>]*>\s*', '', s)
-s = re.sub(r'<script[^>]*/mateu/v3/pwa/[^>]*></script>\s*', '', s)
-open(p, 'w').write(s)
-p = f'{site}/_redwood/app-flow.json'; a = json.load(open(p))
-a['constants']['mateuBaseUrl']['defaultValue'] = backend; json.dump(a, open(p, 'w'))
-p = f'{site}/_redwood/bundles/vb-app-bundle.js'; s = open(p).read()
-old = '\\"mateuBaseUrl\\":{\\"type\\":\\"string\\",\\"defaultValue\\":\\"\\"'
-assert s.count(old) == 1, 'mateuBaseUrl constant not found in the bundle'
-open(p, 'w').write(s.replace(old, old[:-4] + '\\"' + backend + '\\"'))
+# 3. The backend, in the page's one setting.
+python3 - "$SITE/index.html" "$BACKEND_URL" <<'PY'
+import sys
+p, backend = sys.argv[1], sys.argv[2]
+s = open(p).read()
+old = '<meta name="mateu-backend" content="">'
+assert s.count(old) == 1, 'the mateu-backend meta tag was not found in index.html'
+open(p, 'w').write(s.replace(old, f'<meta name="mateu-backend" content="{backend}">'))
 PY
 
 # The site's own address also works for the Mateu phone/desktop app (a QR of the page, a pasted link):
 # it asks <site>/mateu/v3/manifest and then talks to <site>/mateu/v3/…, which Netlify proxies to the backend.
+# (The page itself does not use the proxy: Netlify buffers streamed answers, and a direct call is faster.)
 cat > "$SITE/_redirects" <<R
 /mateu/*  $BACKEND_URL/mateu/:splat  200
 R
@@ -61,4 +45,4 @@ cat > "$SITE/_headers" <<'H'
 /_redwood/*
   Cache-Control: public, max-age=300
 H
-echo "site ready in $SITE ($(du -sh "$SITE" | cut -f1)) -> $BACKEND_URL"
+echo "site ready in $SITE ($(du -sh "$SITE" | cut -f1)), Mateu $VERSION -> $BACKEND_URL"
