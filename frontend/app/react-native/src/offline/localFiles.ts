@@ -1,22 +1,16 @@
 /**
- * Files of offline records (phase 5 contract, branch feat/offline-sync-files — coded against it
- * until it lands): a file field (`@FileUpload`, a photo capture) edited OFFLINE keeps the file in the
- * app's documents folder and the record holds a LOCAL reference
- * `mateu-local-file:<id>?name=&type=&size=`. When the change is pushed, the engine's `files` port
- * uploads it against an upload ticket (`X-Mateu-Upload-Ticket` + `X-Mateu-File-Name`, the same
- * endpoint online uploads use) and the record carries the server's `mateu-file:` value; `release`
- * deletes the local copy once the server accepted the change.
+ * Files of offline records (protocol.md §6) on React Native. A file field (`@FileUpload`, a photo
+ * capture) written OFFLINE keeps its bytes in the app's documents folder and the record holds the
+ * engine's local reference (`localFileRef` → `mateu-local-file:<id>?name=&type=&size=`). At sync
+ * the engine asks a ticket and calls this `OfflineFiles` port: the bytes go up exactly like an
+ * online upload (core/fileUploader.ts — through Mateu with `X-Mateu-Upload-Ticket` +
+ * `X-Mateu-File-Name`, or to the store's pre-signed target first when the ticket says `direct`),
+ * the record then carries the server's `mateu-file:` value, and `release` deletes the local copy.
  *
  * Pure over a `FileBytes` port (fileBytes.ts: expo-file-system on a device), so it is tested here.
  */
-export const LOCAL_FILE_SCHEME = 'mateu-local-file:';
-
-export interface LocalFileRef {
-  id: string;
-  name: string;
-  type: string;
-  size: number;
-}
+import { localFileRef, parseLocalFileRef, type OfflineFiles, type UploadTicket } from '../shared/offlineEngine.ts';
+import { uploadFile, UploadError, type UploadApi, type UploadTransport } from '../core/fileUploader.ts';
 
 /** Where the bytes live (the app's documents folder on a device). */
 export interface FileBytes {
@@ -25,30 +19,8 @@ export interface FileBytes {
   remove(id: string): Promise<void>;
 }
 
-/** The ticket the server gives for one upload (`_offline-upload-ticket`). */
-export interface UploadTicket {
-  uploadUrl: string;
-  ticket: string;
-}
-
-export function localFileValue(ref: LocalFileRef): string {
-  const q = new URLSearchParams({ name: ref.name, type: ref.type, size: String(ref.size) });
-  return `${LOCAL_FILE_SCHEME}${encodeURIComponent(ref.id)}?${q.toString()}`;
-}
-
-export function isLocalFile(value: unknown): value is string {
-  return typeof value === 'string' && value.startsWith(LOCAL_FILE_SCHEME);
-}
-
-export function parseLocalFile(value: unknown): LocalFileRef | null {
-  if (!isLocalFile(value)) return null;
-  const rest = value.slice(LOCAL_FILE_SCHEME.length);
-  const [rawId, query = ''] = rest.split('?');
-  const q = new URLSearchParams(query);
-  const id = decodeURIComponent(rawId ?? '');
-  if (!/^[A-Za-z0-9._-]+$/.test(id)) return null; // a name of OUR folder, never a path
-  return { id, name: q.get('name') ?? id, type: q.get('type') ?? 'application/octet-stream', size: Number(q.get('size')) || 0 };
-}
+/** An id of OUR folder, never a path. */
+const safeId = (id: string | undefined): string | null => (id && /^[A-Za-z0-9._-]+$/.test(id) ? id : null);
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
@@ -95,32 +67,40 @@ export async function keepFilesLocally(record: Record<string, unknown>, fileFiel
     if (!data) continue;
     const id = newId().replace(/[^A-Za-z0-9._-]/g, '');
     await files.write(id, data.bytes);
-    out = { ...out, [field]: localFileValue({ id, name: `${field}.${extensionOf(data.type)}`, type: data.type, size: data.bytes.length }) };
+    out = { ...out, [field]: localFileRef({ id, name: `${field}.${extensionOf(data.type)}`, type: data.type, size: data.bytes.length }) };
   }
   return out;
 }
 
-/** The engine's `files` port: upload a local reference against a ticket; release it afterwards. */
-export function createFilesPort(files: FileBytes, send: (url: string, init: { method: string; headers: Record<string, string>; body: Uint8Array }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>) {
+/**
+ * The engine's `files` port. An upload refusal is thrown with its status (`response.status`: 413 /
+ * 415 become the engine's field errors) and the server's words (`fileRefusal`); a transport failure
+ * is thrown as it came (the engine waits and tries again).
+ */
+export function createFilesPort(files: FileBytes, api: UploadApi, transport: UploadTransport): OfflineFiles {
   return {
     async upload(localRef: string, ticket: UploadTicket): Promise<string> {
-      const ref = parseLocalFile(localRef);
-      if (!ref) throw new Error('not a local file reference');
-      const bytes = await files.read(ref.id);
-      const res = await send(ticket.uploadUrl, {
-        method: 'POST',
-        headers: { 'X-Mateu-Upload-Ticket': ticket.ticket, 'X-Mateu-File-Name': ref.name, 'Content-Type': ref.type },
-        body: bytes,
-      });
-      if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}: upload refused`), { status: res.status, response: { status: res.status } });
-      const body = (await res.json()) as { value?: string } | string;
-      const value = typeof body === 'string' ? body : body?.value;
-      if (typeof value !== 'string' || !value.startsWith('mateu-file:')) throw new Error('upload answered no file value');
-      return value;
+      const ref = parseLocalFileRef(localRef);
+      const id = safeId(ref?.id);
+      if (!ref || !id) throw Object.assign(new Error('not a local file reference'), { fileRefusal: 'The file could not be uploaded.' });
+      const bytes = await files.read(id);
+      try {
+        return await uploadFile(
+          api,
+          { uploadUrl: ticket.uploadUrl, uploadTicket: ticket.ticket, uploadDirect: !!ticket.direct, multiple: false },
+          { name: ref.name ?? id, contentType: ref.type, size: ref.size ?? bytes.length, body: bytes },
+          transport,
+        );
+      } catch (e) {
+        if (e instanceof UploadError && e.status > 0) throw Object.assign(e, { response: { status: e.status }, fileRefusal: e.message });
+        // never reached the server: a network failure (waits for the connection), not a refusal
+        if (e instanceof UploadError) throw new TypeError('Network request failed');
+        throw e;
+      }
     },
     async release(localRef: string): Promise<void> {
-      const ref = parseLocalFile(localRef);
-      if (ref) await files.remove(ref.id).catch(() => undefined);
+      const id = safeId(parseLocalFileRef(localRef)?.id);
+      if (id) await files.remove(id).catch(() => undefined);
     },
   };
 }

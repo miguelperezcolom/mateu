@@ -15,7 +15,7 @@ import { outboxRecoveryTexts } from '../core/offlineQueue';
 import type { MateuViewController } from '../core/MateuViewController';
 import type { OfflineScreen, OfflineSession, OfflineStatus } from '../offline/offlineSession';
 import type { LogEntry } from '../shared/offlineEngine';
-import { agoText, type OfflineTexts } from '../offline/offlineTexts';
+import { agoText, localizedRefusal, type OfflineTexts } from '../offline/offlineTexts';
 
 /** The session's offline status, live (null: this UI does not work offline). */
 function useOffline(): { offline: OfflineSession | null; status: OfflineStatus | null } {
@@ -99,6 +99,12 @@ const recordName = (e: LogEntry): string => {
   const r = (e.record ?? e.changedFields ?? {}) as Record<string, unknown>;
   for (const f of ['title', 'name', 'label', 'description']) if (typeof r[f] === 'string' && r[f]) return r[f] as string;
   return e.key;
+};
+
+/** A refusal in words: the server's message and each field's own (the engine's file texts localized). */
+const refusalText = (e: LogEntry, t: OfflineTexts): string => {
+  const fields = Object.entries(e.error?.fieldErrors ?? {}).map(([f, m]) => `${f}: ${localizedRefusal(m, t)}`);
+  return [localizedRefusal(e.error?.message, t), ...fields].filter(Boolean).join(' · ');
 };
 
 const actionLabel = (e: LogEntry): string => {
@@ -188,7 +194,7 @@ function SyncScreen({ offline, status, onClose }: { offline: OfflineSession; sta
                 <View key={e.changeId} style={styles.item} testID="sync-attention-item">
                   <Text style={styles.itemLabel}>{describe(e)}</Text>
                   <Text style={styles.itemMeta}>
-                    {e.status === 'conflict' ? t.conflict : e.status === 'blocked' ? t.blocked : t.rejected(e.error?.message ?? '')}
+                    {e.status === 'conflict' ? t.conflict : e.status === 'blocked' ? t.blocked : t.rejected(refusalText(e, t))}
                   </Text>
                   <View style={styles.actions}>
                     {e.status === 'conflict' && <MateuButton label={t.resolve} compact accessibilityLabel={`${t.resolve}: ${describe(e)}`} onPress={() => void resolve(e)} />}

@@ -15,6 +15,8 @@ import { createUuidV7 } from '../shared/offlineEngine.ts';
 import { secureRandomBytes } from '../core/secureRandom.ts';
 import { isUnmetered, offlineDatabases } from './platformDb';
 import { offlineFiles } from './fileBytes';
+import { createFilesPort } from './localFiles.ts';
+import { xhrTransport } from '../core/fileUploader.ts';
 
 export interface OfflineBinding {
   /** the UI's id (hub entry id, or `singleUiQueueId(baseUrl)` for a one-UI build) */
@@ -82,6 +84,7 @@ export function createOfflineSession(session: MateuSession, binding: OfflineBind
     // record keys + change ids: UUID v7 from the secure source (expo-crypto on Hermes, App.tsx)
     newId: createUuidV7({ random: (b) => secureRandomBytes(b) }),
     files: offlineFiles,
+    offlineFiles: offlineFiles ? createFilesPort(offlineFiles, session.api, xhrTransport) : undefined,
     notify: (text, tone) => session.notify(null, text, tone),
   });
   return offline;

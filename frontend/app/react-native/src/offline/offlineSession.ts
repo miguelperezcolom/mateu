@@ -25,7 +25,7 @@ import {
   changesForDelete, conflictRecordMerge, createSyncEngine, createWireTransport, discardEntry, discardRecord,
   lastSyncedAtKey, logCounts, lookupFieldOfAction, lookupOf, offlineRouteOf, preloadSkip, recordLocalChange,
   requestDataset, requestedKey, resolveFromMerge, retryEntry, blockDataset, UnknownRecordError,
-  type ClassifiedFailure, type LogEntry, type OfflineDataset, type OfflineManifest, type OfflinePack, type QueuedAction,
+  type ClassifiedFailure, type LogEntry, type OfflineFiles, type OfflineDataset, type OfflineManifest, type OfflinePack, type QueuedAction,
   type Row, type StoredRecord, type SyncEngine, type SyncResult, type WireTransport,
 } from '../shared/offlineEngine.ts';
 import { digest } from '../core/outboxOwner.ts';
@@ -82,6 +82,8 @@ export interface OfflineSessionPorts {
   newId?: () => string;
   /** where a file chosen offline is kept (localFiles.ts); absent: file values stay as they came */
   files?: FileBytes;
+  /** the engine's upload port for those files (localFiles.ts `createFilesPort`) */
+  offlineFiles?: OfflineFiles;
   /** a notice for the user (a toast) */
   notify?: (text: string, tone: 'info' | 'warning' | 'error') => void;
 }
@@ -364,6 +366,7 @@ export class OfflineSession {
         clock: this.ports.clock,
         newId: this.ports.newId,
         unmetered: () => this.ports.unmetered(),
+        files: this.ports.offlineFiles,
       });
       this.engine = engine;
       result = await engine.sync();

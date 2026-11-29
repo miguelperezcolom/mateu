@@ -6,6 +6,10 @@ import { chromeLanguageOf, type ChromeLanguage } from '../core/chromeLanguage.ts
 
 export interface OfflineTexts {
   synced: string;
+  fileTooLarge: string;
+  fileNotAccepted: string;
+  filesNotSupported: string;
+  fileNotUploaded: string;
   workingOffline: string;
   syncing: string;
   pending: (n: number) => string;
@@ -62,6 +66,10 @@ const pl = (n: number, one: string, many: string) => (n === 1 ? one : many).repl
 const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
   en: {
     synced: 'Synced',
+    fileTooLarge: 'This file is too large.',
+    fileNotAccepted: 'This type of file is not accepted.',
+    filesNotSupported: 'Files cannot be uploaded from this device.',
+    fileNotUploaded: 'The file could not be uploaded.',
     workingOffline: 'Offline — your changes are kept on this device',
     syncing: 'Syncing…',
     pending: (n) => pl(n, '{n} pending', '{n} pending'),
@@ -114,6 +122,10 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
   },
   es: {
     synced: 'Sincronizado',
+    fileTooLarge: 'Este archivo es demasiado grande.',
+    fileNotAccepted: 'Este tipo de archivo no se acepta.',
+    filesNotSupported: 'Desde este dispositivo no se pueden subir archivos.',
+    fileNotUploaded: 'No se ha podido subir el archivo.',
     workingOffline: 'Sin conexión: tus cambios se guardan en este dispositivo',
     syncing: 'Sincronizando…',
     pending: (n) => pl(n, '{n} pendiente', '{n} pendientes'),
@@ -166,6 +178,10 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
   },
   fr: {
     synced: 'Synchronisé',
+    fileTooLarge: 'Ce fichier est trop volumineux.',
+    fileNotAccepted: 'Ce type de fichier n’est pas accepté.',
+    filesNotSupported: 'Impossible d’envoyer des fichiers depuis cet appareil.',
+    fileNotUploaded: 'Le fichier n’a pas pu être envoyé.',
     workingOffline: 'Hors ligne — vos modifications sont gardées sur cet appareil',
     syncing: 'Synchronisation…',
     pending: (n) => pl(n, '{n} en attente', '{n} en attente'),
@@ -218,6 +234,10 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
   },
   de: {
     synced: 'Synchronisiert',
+    fileTooLarge: 'Diese Datei ist zu groß.',
+    fileNotAccepted: 'Dieser Dateityp wird nicht akzeptiert.',
+    filesNotSupported: 'Von diesem Gerät können keine Dateien hochgeladen werden.',
+    fileNotUploaded: 'Die Datei konnte nicht hochgeladen werden.',
     workingOffline: 'Offline — Ihre Änderungen bleiben auf diesem Gerät',
     syncing: 'Wird synchronisiert…',
     pending: (n) => pl(n, '{n} ausstehend', '{n} ausstehend'),
@@ -270,6 +290,10 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
   },
   pt: {
     synced: 'Sincronizado',
+    fileTooLarge: 'Este ficheiro é demasiado grande.',
+    fileNotAccepted: 'Este tipo de ficheiro não é aceite.',
+    filesNotSupported: 'Não é possível enviar ficheiros a partir deste dispositivo.',
+    fileNotUploaded: 'Não foi possível enviar o ficheiro.',
     workingOffline: 'Offline — as suas alterações ficam neste dispositivo',
     syncing: 'A sincronizar…',
     pending: (n) => pl(n, '{n} pendente', '{n} pendentes'),
@@ -322,6 +346,10 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
   },
   it: {
     synced: 'Sincronizzato',
+    fileTooLarge: 'Questo file è troppo grande.',
+    fileNotAccepted: 'Questo tipo di file non è accettato.',
+    filesNotSupported: 'Da questo dispositivo non si possono caricare file.',
+    fileNotUploaded: 'Non è stato possibile caricare il file.',
     workingOffline: 'Offline — le tue modifiche restano su questo dispositivo',
     syncing: 'Sincronizzazione…',
     pending: (n) => pl(n, '{n} in attesa', '{n} in attesa'),
@@ -393,4 +421,15 @@ export function agoText(texts: OfflineTexts, then: number, now = Date.now()): st
 /** The "Not synced" mark of a listing row the offline session flagged (`_mateuNotSynced`), else null. */
 export function notSyncedOf(row: Record<string, unknown> | null | undefined, locale: string | null | undefined): string | null {
   return row && row['_mateuNotSynced'] ? offlineTexts(locale).notSynced : null;
+}
+
+/** The engine's own (English) refusals of a file (protocol.md §6), in the UI's language. */
+export function localizedRefusal(message: string | undefined, texts: OfflineTexts): string {
+  switch (message) {
+    case 'This file is too large.': return texts.fileTooLarge;
+    case 'This type of file is not accepted.': return texts.fileNotAccepted;
+    case 'Files cannot be uploaded from this device.': return texts.filesNotSupported;
+    case 'The file could not be uploaded.': return texts.fileNotUploaded;
+    default: return message ?? '';
+  }
 }
