@@ -6,3 +6,11 @@
  * failure classifier, the UI) live in src/offline.
  */
 export * from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/offline/index.ts';
+// the hook every catalogue-source call goes through (protocol.md §7; core/restFetch.ts calls it)
+export {
+  interceptRestSource,
+  registerRestSourceInterceptor,
+  hasRestSourceInterceptor,
+  type RestSourceCall,
+  type RestSourceInterceptor,
+} from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/http/restInterceptor.ts';

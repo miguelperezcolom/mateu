@@ -105,3 +105,19 @@ test('connection known down: the device answers at once, nothing is sent', async
     connectivity.notePlatform(true);
   }
 });
+
+test('a proxied call of a named source goes through the REST interceptor; with none registered it is one __restfetch__', async () => {
+  const { registerRestSourceInterceptor } = await import('../shared/offlineEngine.ts');
+  const { restSourceCallOf } = await import('./restFetch.ts');
+  const h = harness(async () => ({ appData: { _restfetch: { online: true } } }));
+  h.session.sources.register([{ name: 'parts', source: { url: '/api/parts', proxy: true } }]);
+  const call = restSourceCallOf({ ref: 'parts' }, { searchText: 'v' }, true, h.session.sources);
+  assert.deepEqual(await h.c.fetchViaProxy('rows', 'crud', {}, call), { online: true });
+  registerRestSourceInterceptor(async (c) => ({ local: c.state['searchText'] }));
+  try {
+    assert.deepEqual(await h.c.fetchViaProxy('rows', 'crud', {}, call), { local: 'v' });
+    assert.equal(h.calls.length, 1, 'answered with no request');
+  } finally {
+    registerRestSourceInterceptor(null);
+  }
+});

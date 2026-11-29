@@ -4,6 +4,7 @@ import { OfflineSession, countsKeyOf, type LegacyQueue, type OfflineRequest, typ
 import { SqliteOfflineStore } from './sqliteOfflineStore.ts';
 import { nodeSqlDb } from './sqlDb.testkit.ts';
 import { classifyFailure } from '../core/requestPolicy.ts';
+import { interceptRestSource } from '../shared/offlineEngine.ts';
 import type { KeyValueStore } from '../core/sessionId.ts';
 
 type Json = Record<string, unknown>;
@@ -42,6 +43,7 @@ class FieldServer {
     ['b', { id: 'b', title: 'Boiler', customer: 'Spa Termal', status: 'DONE', version: 1 }],
   ]);
   inspections: Json[] = [];
+  parts: Json[] = [];
   calls: { actionId: string; parameters: Json; headers: Record<string, string> }[] = [];
   down = false;
 
@@ -55,6 +57,7 @@ class FieldServer {
       case '_offline-pack':
         return data('_offline_pack', parameters['route'] === '/workOrders' ? workOrdersPack : inspectionsPack);
       case '_offline-pull':
+        if (parameters['dataset'] === 'parts') return data('_offline_pull', { upserts: this.parts, deletedKeys: [], nextCursor: 'p', more: false, resetRequired: true, versionField: null });
         return data('_offline_pull', { upserts: [...this.workOrders.values()], deletedKeys: [], nextCursor: 'c', more: false, resetRequired: true, versionField: 'version' });
       case '_offline-push': {
         const change = parameters['change'] as Json;
@@ -346,4 +349,33 @@ test('the stale / first-use line', async () => {
   assert.equal(session.screenLine({ dataset: 'work-orders', local: true })?.kind, 'stale');
   assert.equal(session.screenLine({ dataset: 'inspections', local: true }), null); // up: nothing downloaded
   assert.equal(session.offlineLine()?.kind, 'stale');
+});
+
+test('YAML pages offline: the session answers the REST sources a dataset binds (protocol.md §7)', async () => {
+  const server = new FieldServer();
+  server.datasets = [...server.datasets, { name: 'parts', direction: 'both', key: 'id', rest: { list: 'parts', update: 'part-update', searchable: ['name'] } }];
+  server.parts = [{ id: 'p1', name: 'Ball valve', category: 'Valves' }, { id: 'p2', name: 'Copper pipe', category: 'Pipes' }];
+  const { session } = await setup({}, { server });
+  await session.activate(app, false);
+  await session.sync();
+  server.down = true;
+  const online = async () => { throw new TypeError('Network request failed'); };
+  const list = (await interceptRestSource(
+    { ref: 'parts', method: 'GET', state: { searchText: 'valve', page: 0, size: 20 }, itemsPath: 'content', totalPath: 'totalElements', proxied: false, template: { url: '/api/parts?search=${state.searchText}' } },
+    online,
+  )) as Json;
+  assert.deepEqual((list['content'] as Json[]).map((r) => r['id']), ['p1']);
+  assert.equal(list['totalElements'], 1);
+  await interceptRestSource(
+    { ref: 'part-update', method: 'PUT', state: { id: 'p2', name: 'Copper pipe 15mm' }, proxied: false, template: { url: '/api/parts/${state.id}', body: '{"name":"${state.name}"}' } },
+    online,
+  );
+  const [entry] = await session.entries();
+  assert.equal(entry.dataset, 'parts');
+  assert.equal(entry.key, 'p2');
+  // a ref no dataset binds goes online untouched
+  await assert.rejects(interceptRestSource({ ref: 'weather', method: 'GET', state: {}, proxied: false }, online), TypeError);
+  // closing the session takes its interceptor away
+  await session.close();
+  assert.equal(await interceptRestSource({ ref: 'parts', method: 'GET', state: {}, proxied: false }, async () => 'online'), 'online');
 });

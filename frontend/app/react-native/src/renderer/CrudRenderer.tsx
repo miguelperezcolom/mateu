@@ -15,7 +15,7 @@ import { SavedView } from './savedViews';
 import { moveColumn, orderColumns } from './columnPrefs';
 import { listingScopeOf } from './persistedScopes';
 import { interpolate, interpolateUrl } from '../core/expressions';
-import { fetchExternalJson, getByPath, mapItemsToRows } from '../core/restFetch';
+import { fetchExternalJson, getByPath, mapItemsToRows, restSourceCallOf } from '../core/restFetch';
 import { FIT_CONTENT, useBarTitle, useFitsContent, useInsideVerticalScroll, usePageShowsToolbar } from './ScrollContext';
 import { routeQueryOf } from '../core/componentContext';
 import { restListingPage } from '../core/restListing';
@@ -229,8 +229,8 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     // direct fetch otherwise. Both resolve to the same JSON → mapItemsToRows.
     // A sampled source (sample mode) is never proxied: fetchExternalJson answers it from the sample.
     const jsonPromise = controller.session.sources.viaProxy(rowsSource as Record<string, unknown>)
-      ? controller.fetchViaProxy('rows', String(component['id'] ?? 'crud'))
-      : fetchExternalJson(rowsSource, restResolve, (t) => interpolateUrl(String(t ?? ''), { state: restState(), appState: controller.session.appState }), controller.session.sources);
+      ? controller.fetchViaProxy('rows', String(component['id'] ?? 'crud'), {}, restSourceCallOf(rowsSource as Record<string, unknown>, restState(), true, controller.session.sources))
+      : fetchExternalJson(rowsSource, restResolve, (t) => interpolateUrl(String(t ?? ''), { state: restState(), appState: controller.session.appState }), controller.session.sources, restState());
     jsonPromise
       .then((json) => {
         if (cancelled) return;

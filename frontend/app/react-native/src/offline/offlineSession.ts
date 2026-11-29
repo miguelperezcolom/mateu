@@ -24,7 +24,7 @@ import {
   answerLoad, answerLookupSearch, answerSearch, answersOffline, appendAction, changeForCreate, changeForSave,
   changesForDelete, conflictRecordMerge, createSyncEngine, createWireTransport, discardEntry, discardRecord,
   lastSyncedAtKey, logCounts, lookupFieldOfAction, lookupOf, offlineRouteOf, preloadSkip, recordLocalChange,
-  requestDataset, requestedKey, resolveFromMerge, retryEntry, blockDataset, UnknownRecordError,
+  requestDataset, requestedKey, resolveFromMerge, createOfflineRestInterceptor, registerRestSourceInterceptor, retryEntry, blockDataset, UnknownRecordError,
   type ClassifiedFailure, type LogEntry, type OfflineFiles, type OfflineDataset, type OfflineManifest, type OfflinePack, type QueuedAction,
   type Row, type StoredRecord, type SyncEngine, type SyncResult, type WireTransport,
 } from '../shared/offlineEngine.ts';
@@ -223,6 +223,7 @@ export class OfflineSession {
         if (pack) this.packs.set(r.route, pack);
       }
       this.set({ active: true });
+      this.registerRestInterceptor();
       await this.migrateLegacyQueue();
       await this.refreshStatus();
     }
@@ -245,12 +246,44 @@ export class OfflineSession {
     return this.opening;
   }
 
+  /**
+   * YAML pages offline (protocol.md §7): every call of a REST source a dataset binds (`rest:` in
+   * offline.yaml) goes through the engine's interceptor — answered from this database when the
+   * connection is down or the call fails as a connection failure, a write recorded as a change.
+   * The hook is process-wide (core/restFetch.ts calls it): the UI that activated last holds it.
+   */
+  private registerRestInterceptor(): void {
+    const store = this.store;
+    if (!store) return;
+    const intercept = createOfflineRestInterceptor({
+      store,
+      datasets: () => this.manifest?.datasets ?? [],
+      isOffline: () => !this.ports.online(),
+      newId: this.ports.newId,
+      clock: this.ports.clock,
+    });
+    this.restInterceptor = async (call, online) => {
+      const out = await intercept(call, online);
+      // a write answered here is a change of the log: the indicator and the hub count it
+      if (call.method !== 'GET') void this.refreshStatus();
+      return out;
+    };
+    registerRestSourceInterceptor(this.restInterceptor);
+    currentRestInterceptor = this.restInterceptor;
+  }
+  private restInterceptor: Parameters<typeof registerRestSourceInterceptor>[0] = null;
+
   /** Sign-out / another person: the database is closed (it stays on the device, locked). */
   async close(): Promise<void> {
     this.closed = true;
     if (this.retryTimer) clearTimeout(this.retryTimer);
     this.retryTimer = null;
     await this.running?.catch(() => undefined); // a sync under way finishes first
+    if (this.restInterceptor && currentRestInterceptor === this.restInterceptor) {
+      registerRestSourceInterceptor(null);
+      currentRestInterceptor = null;
+    }
+    this.restInterceptor = null;
     this.store = null;
     this.opening = null;
     await this.ports.closeStore?.().catch(() => undefined);
@@ -809,6 +842,8 @@ export class OfflineSession {
 }
 
 const anyChange = new Set<(uiId: string) => void>();
+/** The REST interceptor registered now (an OfflineSession's), so closing another leaves it. */
+let currentRestInterceptor: unknown = null;
 
 /** The app of an answer whose App shell declares offline data (`AppDto.offline: true`), else null. */
 export function offlineAppOf(increment: unknown): AppTarget | null {
