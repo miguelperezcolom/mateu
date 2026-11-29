@@ -153,8 +153,8 @@ public final class Device {
   }
 
   /**
-   * Updates a record offline: the device sends its copy of the record (from the last pull) with
-   * the changes laid over it.
+   * Updates a record offline: the device sends its copy of the record (from the last pull) with the
+   * changes laid over it.
    *
    * @param dataset the dataset
    * @param key the record's key
