@@ -1,6 +1,6 @@
 # Working without connection, then syncing — design (mobile first)
 
-Status: **proposal, for review** · 2026-11-29 · Scope: the React Native app (hub and fixed builds)
+Status: **agreed, in progress** · 2026-11-29 · Scope: the React Native app (hub and fixed builds)
 first; web/desktop later on the same engine.
 
 ## 1. The goal
@@ -280,7 +280,7 @@ does not know datasets ignores them and keeps working online).
 
 | Phase | Content | Where |
 | --- | --- | --- |
-| 0 | This doc reviewed; answers to §12 | — |
+| 0 | This doc reviewed; answers to §12 (done 2026-11-29); the contract in `protocol.md` | — |
 | 1 | uidl: `@OfflineDataset`, `SyncSource`, records, `@Offline`; core: registry, the four actions, gates, `CrudStoreSyncSource`; `MateuTest` support (simulate a device: pull, push, conflict) | Java |
 | 2 | `libs/mateu`: pure offline search (+ corpus), change log logic, three-way merge — no storage | TS shared |
 | 3 | RN: SQLCipher store, log migration from the keychain queue, sync engine, local answers for crud actions, pack cache | RN |
