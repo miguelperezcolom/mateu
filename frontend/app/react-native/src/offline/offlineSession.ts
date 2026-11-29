@@ -451,6 +451,8 @@ export class OfflineSession {
       });
     }
     this.set({ pending: counts.pending, attention: counts.attention, datasets });
+    // the record on screen may have just been accepted (its "Not synced" goes)
+    if (this.screenAt) await this.noteScreen(this.screenAt.route, this.screenAt.local);
     await this.ports.meta.set(countsKeyOf(this.ports.uiId, this.ports.owner), JSON.stringify(counts)).catch(() => undefined);
     OfflineSession.changed(this.ports.uiId);
   }
@@ -649,7 +651,10 @@ export class OfflineSession {
   }
 
   /** The screen the main view now shows (for the stale / first-use line). */
+  private screenAt: { route: string; local: boolean } | null = null;
+
   async noteScreen(route: string, local: boolean): Promise<void> {
+    this.screenAt = { route, local };
     const pack = this.packOf(route);
     const next: OfflineScreen | null = pack ? { dataset: pack.dataset, local } : null;
     const at = pack ? offlineRouteOf(pack, route) : null;
