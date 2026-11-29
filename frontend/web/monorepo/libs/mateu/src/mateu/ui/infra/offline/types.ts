@@ -22,6 +22,10 @@ export interface OfflineDataset {
     canCreateOffline?: boolean
     fileFields?: string[]
     schema?: string
+    /** when the device downloads it: always (default), on an unmetered network, or once asked for */
+    preload?: 'always' | 'wifiOnly' | 'onDemand' | string
+    /** how many records to expect (for "Ready for offline · 1 234 records") */
+    estimatedRecords?: number | null
 }
 
 export interface OfflineManifest {
@@ -123,4 +127,13 @@ export interface OfflinePack {
     filters?: { fieldId: string; dataType?: string; stereotype?: string; options?: unknown[] }[]
     offlineActions?: string[]
     indexFields?: string[]
+    /** field → the local dataset that answers its lookup / options search */
+    lookups?: Record<string, string | OfflineLookup>
+}
+
+/** A lookup the pack names with more detail than the dataset alone (tolerated for later). */
+export interface OfflineLookup {
+    dataset: string
+    labelField?: string
+    searchable?: string[]
 }
