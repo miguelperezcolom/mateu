@@ -356,15 +356,6 @@ class OfflineSyncSyncTest {
         .containsEntry("version", "integerPrimitive")
         .doesNotContainKey("internalNote");
     var text = WireMapper.shared().valueToTree(pack).toString();
-    if (true) {
-      try {
-        java.nio.file.Files.writeString(
-            java.nio.file.Path.of("target", "offline-pack.json"),
-            WireMapper.shared().writerWithDefaultPrettyPrinter().writeValueAsString(pack));
-      } catch (Exception e) {
-        throw new RuntimeException(e);
-      }
-    }
     assertThat(text)
         .contains(OfflineTemplates.TEMPLATE_ID)
         .doesNotContain("Fix pump")
