@@ -6,6 +6,7 @@ import { chromeLanguageOf, type ChromeLanguage } from '../core/chromeLanguage.ts
 
 export interface OfflineTexts {
   synced: string;
+  workingOffline: string;
   syncing: string;
   pending: (n: number) => string;
   attention: (n: number) => string;
@@ -61,6 +62,7 @@ const pl = (n: number, one: string, many: string) => (n === 1 ? one : many).repl
 const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
   en: {
     synced: 'Synced',
+    workingOffline: 'Offline — your changes are kept on this device',
     syncing: 'Syncing…',
     pending: (n) => pl(n, '{n} pending', '{n} pending'),
     attention: (n) => pl(n, '{n} needs attention', '{n} need attention'),
@@ -112,6 +114,7 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
   },
   es: {
     synced: 'Sincronizado',
+    workingOffline: 'Sin conexión: tus cambios se guardan en este dispositivo',
     syncing: 'Sincronizando…',
     pending: (n) => pl(n, '{n} pendiente', '{n} pendientes'),
     attention: (n) => pl(n, '{n} requiere atención', '{n} requieren atención'),
@@ -163,6 +166,7 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
   },
   fr: {
     synced: 'Synchronisé',
+    workingOffline: 'Hors ligne — vos modifications sont gardées sur cet appareil',
     syncing: 'Synchronisation…',
     pending: (n) => pl(n, '{n} en attente', '{n} en attente'),
     attention: (n) => pl(n, '{n} demande votre attention', '{n} demandent votre attention'),
@@ -214,6 +218,7 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
   },
   de: {
     synced: 'Synchronisiert',
+    workingOffline: 'Offline — Ihre Änderungen bleiben auf diesem Gerät',
     syncing: 'Wird synchronisiert…',
     pending: (n) => pl(n, '{n} ausstehend', '{n} ausstehend'),
     attention: (n) => pl(n, '{n} braucht Ihre Aufmerksamkeit', '{n} brauchen Ihre Aufmerksamkeit'),
@@ -265,6 +270,7 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
   },
   pt: {
     synced: 'Sincronizado',
+    workingOffline: 'Offline — as suas alterações ficam neste dispositivo',
     syncing: 'A sincronizar…',
     pending: (n) => pl(n, '{n} pendente', '{n} pendentes'),
     attention: (n) => pl(n, '{n} precisa de atenção', '{n} precisam de atenção'),
@@ -316,6 +322,7 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
   },
   it: {
     synced: 'Sincronizzato',
+    workingOffline: 'Offline — le tue modifiche restano su questo dispositivo',
     syncing: 'Sincronizzazione…',
     pending: (n) => pl(n, '{n} in attesa', '{n} in attesa'),
     attention: (n) => pl(n, '{n} richiede attenzione', '{n} richiedono attenzione'),

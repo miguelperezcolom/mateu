@@ -44,7 +44,12 @@ export function OfflineBar({ visible = true }: { visible?: boolean }) {
   const { offline, status } = useOffline();
   const [screen, setScreen] = useState<OfflineScreen | null>(null);
   const [open, setOpen] = useState(false);
+  const [online, setOnline] = useState(connectivity.isOnline);
   useEffect(() => (offline ? offline.subscribeScreen(setScreen) : undefined), [offline]);
+  useEffect(() => connectivity.subscribe((now) => {
+    setOnline(now);
+    if (offline) announceLive(now ? offline.texts.syncing : offline.texts.workingOffline, !now);
+  }), [offline]);
 
   // the sync runs when the UI opens, when the connection comes back and when the app returns to the
   // foreground (a failure retries on its own, 30 s doubling to 10 min — offlineSession.ts)
@@ -61,7 +66,7 @@ export function OfflineBar({ visible = true }: { visible?: boolean }) {
 
   if (!offline || !status || !visible) return null;
   const t = offline.texts;
-  const line = offline.screenLine(screen);
+  const line = offline.screenLine(screen) ?? (online ? null : offline.offlineLine() ?? { kind: 'offline' as const, text: t.workingOffline });
   const label = indicatorText(t, status);
   const tone = status.attention > 0 ? 'error' : status.pending > 0 ? 'warning' : null;
   return (

@@ -684,6 +684,19 @@ export class OfflineSession {
   }
 
   /**
+   * The UI's line while it is offline and the screen on view says nothing of its own (a tab kept
+   * mounted, a screen of no dataset): its data as old as the OLDEST dataset copy — or, with nothing
+   * downloaded yet, "Connect once to download the data".
+   */
+  offlineLine(): { kind: 'stale' | 'firstUse'; text: string } | null {
+    const pulled = this.state.datasets.filter((d) => d.direction.toLowerCase() !== 'up' && d.skipped === null);
+    if (pulled.length === 0) return null;
+    const synced = pulled.map((d) => d.lastSyncedAt).filter((v): v is number => v !== null);
+    if (synced.length === 0) return { kind: 'firstUse', text: this.texts.firstUse };
+    return { kind: 'stale', text: this.texts.stale(agoText(this.texts, Math.min(...synced), this.now())) };
+  }
+
+  /**
    * The local answer of `request` (null: not one to answer here — the original failure stands).
    * `queueable`: the action declared `offline: "queue"` — its own path (the log) takes it.
    */
@@ -712,7 +725,7 @@ export class OfflineSession {
       const record = at.key ? await store.getRecord(pack.dataset, at.key) : null;
       const answer = answerLoad(pack, request.route, record);
       if (!answer) return messageAnswer(null, t.notOnDevice, 'warning');
-      return retarget(answer, initiator);
+      return retarget(at.kind === 'create' ? answer : relabel(answer, record ? recordLabel(record.record, record.key) : null), initiator);
     }
     if (id === 'search') {
       const answer = answerSearch(pack, await records(), request.componentState, initiator);
@@ -822,9 +835,38 @@ function validationAnswer(title: string, fieldErrors: Record<string, string>): J
 function flip(initiator: string, route: string, push: string, clean = false, saved?: string): Json {
   const out = emptyIncrement();
   out['commands'] = [{ targetComponentId: null, type: 'PushStateToHistory', data: push }, ...(clean ? [{ targetComponentId: null, type: 'MarkAsClean', data: null }] : [])];
-  out['fragments'] = [{ targetComponentId: initiator, component: null, state: { [ROUTE_FIELD]: route }, data: null, action: 'Replace', containerId: null }];
+  out['fragments'] = [{ targetComponentId: initiator, component: null, state: { [ROUTE_FIELD]: route, _componentRoute: '', _componentRouteEstablished: false }, data: null, action: 'Replace', containerId: null }];
   if (saved) out['messages'] = [message(null, saved, 'info')];
   return out;
+}
+
+/** What a record is called (the first of title / name / label / description, else its key). */
+function recordLabel(record: Json, key: string): string {
+  for (const f of ['title', 'name', 'label', 'description']) if (typeof record[f] === 'string' && record[f]) return record[f] as string;
+  return key;
+}
+
+/**
+ * A template drawn from an EMPTY record is titled as one (`toString()` of nulls — "New work order"):
+ * the window title, and every text equal to it, become the record's own name.
+ */
+function relabel(answer: unknown, label: string | null): unknown {
+  if (!answer || !label) return answer;
+  const inc = answer as Json;
+  const titleCmd = ((inc['commands'] as Json[] | undefined) ?? []).find((c) => c['type'] === 'SetWindowTitle');
+  const placeholder = typeof titleCmd?.['data'] === 'string' ? (titleCmd['data'] as string) : null;
+  if (!placeholder) return answer;
+  const swap = (v: unknown): unknown => {
+    if (v === placeholder) return label;
+    if (Array.isArray(v)) return v.map(swap);
+    if (v && typeof v === 'object') {
+      const out: Json = {};
+      for (const [k, x] of Object.entries(v as Json)) out[k] = k === 'state' ? x : swap(x);
+      return out;
+    }
+    return v;
+  };
+  return swap(answer);
 }
 
 /** A template answer aimed at the component that asked (the pack's were made with no initiator). */

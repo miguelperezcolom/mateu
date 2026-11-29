@@ -688,8 +688,10 @@ export class MateuViewController {
     await offline.ready;
     const top = !this.bubbleTo && request.initiatorComponentId === 'ux_main' && request.actionId === '';
     const covered = offline.covers(request);
+    console.log('[offline-dbg] req', request.actionId, request.route, request.consumedRoute, covered, connectivity.isOnline);
     if (covered && !connectivity.isOnline) {
       const local = await offline.answer(request, queueable);
+      console.log('[offline-dbg]', request.actionId, request.route, request.consumedRoute, request.initiatorComponentId, JSON.stringify(local).slice(0, 300));
       if (local) {
         if (top) void offline.noteScreen(request.route, true);
         return local;
