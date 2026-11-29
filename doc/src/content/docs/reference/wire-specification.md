@@ -348,6 +348,13 @@ limits are normative in `conformance/mcp/README.md` ("Live UI push") and pinned 
 `conformance/mcp/push.json`; the user-facing guide is
 [Agent operability → Drive a live UI](/reference/agent-operability/#drive-a-live-ui).
 
+## Offline sync
+
+A device that works offline talks to the server through five reserved app-level actions on the same
+sync endpoint — `_offline-manifest`, `_offline-pack`, `_offline-pull`, `_offline-push` (with an
+`Idempotency-Key`) and `_offline-upload-ticket` — and `AppDto.offline` says the app has datasets
+for the caller. Experimental. See [Offline sync protocol](/reference/offline-sync-protocol/).
+
 ## Conformance
 
 A renderer's coverage is measured, not asserted, by the harness in `e2e/conformance.*` against shared
