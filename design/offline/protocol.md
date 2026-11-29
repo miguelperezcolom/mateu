@@ -362,3 +362,71 @@ asking the server; local answers only when the request fails as offline/timeout 
 down). UX: app-bar sync indicator, Sync screen (replaces the outbox list), "not synced" marks,
 stale marks, "Needs a connection" on other actions, conflicts → RecordMerge screen built locally.
 Six chrome languages for every new text.
+
+## 6. Files in UP/BOTH datasets (phase 5)
+
+A field a dataset lists in `fileFields` (a `String` — or a list of strings — holding
+`mateu-file:<id>?name=&type=&size=&url=`, the value an online upload commits; uploads contract
+`design/uploads/file-uploads-contract.md`) is taken offline like this:
+
+- **On the device** the field holds a LOCAL reference until it is synced:
+  `mateu-local-file:<opaque id>?name=<name>&type=<media type>&size=<bytes>` (query percent-encoded,
+  like `StoredFile.toValue`). The platform keeps the bytes (React Native: the app's documents dir) and
+  only the platform can read them; the engine treats the reference as an opaque string.
+- **Tickets are asked at sync time** — an upload ticket lives 8 h, a device may stay offline for days.
+  New app-level action (exempt like the other four):
+
+  `_offline-upload-ticket {dataset, field, count}` → `data._offline_upload_ticket`
+  ```json
+  { "uploadUrl": "/mateu/v3/upload", "ticket": "<signed>", "maxBytes": 104857600,
+    "accept": "image/*", "direct": false }
+  ```
+  The ticket is the ordinary upload ticket (`UploadTickets`: HMAC, 8 h, bound to the CALLER, field id =
+  the field name), issued for the field's store (`@FileUpload(storage)` on the record type's field,
+  else the default store); `maxBytes` = the field's declared `maxBytes`, else the server default
+  (`mateu.uploads.max-bytes`, 100 MB); `accept` = the field's `accept` or `""`; `direct` = the store
+  issues pre-signed targets (the device asks `uploadUrl + "/target"` first, as online). `count` (default
+  1) = files the device will send with it: more than 1 issues a MULTIPLE ticket (its share is
+  `mateu.uploads.max-files-per-ticket`, 100), so one ticket serves every pending file of that field in
+  the run. Refused with **403** when the dataset is unknown / not held by the caller / DOWN, or `field`
+  is not one of its `fileFields`; answered with the error message **"Files cannot be uploaded here."**
+  (an error message, the transport reads it as 404) when no `FileStorage` matches the field (none
+  registered, the named store missing, or the field is `storage = INLINE`).
+- **Push-side check**: before anything else touches a create/update, every value of a `fileFields`
+  field in `record` and in `changedFields` must be null, `""` or a `mateu-file:` value (each element of
+  a list too). Anything else — a `mateu-local-file:` reference, a data URI, a path — answers
+  `{result: "rejected", message: "There are validation errors", fieldErrors: {<field>: "This file has
+  not been uploaded."}}` and the source is never called. Not remembered by the idempotency table
+  (like a validation refusal).
+
+### The engine (`syncEngine.ts`)
+
+New optional port `files: OfflineFiles`:
+```ts
+interface OfflineFiles {
+  upload(localRef: string, ticket: UploadTicket): Promise<string>  // → the mateu-file: value
+  release(localRef: string): Promise<void>                         // the bytes may be deleted
+}
+```
+and `SyncTransport.uploadTicket?(dataset, field, count)`. Before sending a change of a dataset with
+`fileFields`, for each such field whose value in `record`/`changedFields` is (or contains) a
+`mateu-local-file:` reference:
+
+1. a ticket for (dataset, field) — asked once per run and cached (`count` = the local references of
+   that field still in the log);
+2. `files.upload(localRef, ticket)` → the `mateu-file:` value;
+3. the reference is replaced by it in `record` and `changedFields` of the entry, and the entry is
+   WRITTEN BACK (same changeId: the body only gains the stored value) before the next upload — a retry
+   after a failure never uploads a file twice; the local reference is remembered on the entry
+   (`uploaded: {localRef: mateuFileValue}`) and the stored record gets the new value too;
+4. then the push. After `accepted`, `files.release(localRef)` for every reference the entry
+   uploaded — unless the dataset `keepAfterPush`, whose records keep showing the file (released when
+   the record is replaced/deleted is the platform's concern).
+
+Failures: an upload or ticket failure that the classifier calls offline/timeout/server → `waiting`
+(entry back to pending, already-uploaded files kept in the entry); 401 → `signInNeeded`; a 413, 415,
+403/404 on the ticket or the upload, or any other refusal → the change becomes `rejected` with
+`fieldErrors: {<field>: <message>}` (413 "This file is too large.", 415 "This type of file is not
+accepted.", else the failure's message). No `files` port or no `uploadTicket` on the transport and a
+local reference to send → rejected with "Files cannot be uploaded from this device.". A ticket refusal
+never wipes the dataset (unlike a 403 on push/pull).

@@ -149,7 +149,10 @@ class OfflineProtocolCorpusTest {
           .forEachRemaining(
               e -> {
                 var key = e.getKey();
-                if ((key.equals("nextCursor") || key.equals("schema") || key.equals("build"))
+                if ((key.equals("nextCursor")
+                        || key.equals("schema")
+                        || key.equals("build")
+                        || key.equals("ticket"))
                     && e.getValue().isTextual()) {
                   out.put(key, "<" + key + ">");
                 } else {

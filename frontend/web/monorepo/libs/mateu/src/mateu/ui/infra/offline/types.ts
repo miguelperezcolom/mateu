@@ -93,6 +93,9 @@ export interface LogEntry {
     error?: { message?: string; fieldErrors?: Record<string, string> }
     conflict?: { current?: Row | null; currentVersion?: unknown }
     action?: QueuedAction
+    /** local file reference → the `mateu-file:` value it was uploaded as (protocol.md §6): a retry
+     *  never uploads a file twice, and the references are released once the change is accepted */
+    uploaded?: Record<string, string>
 }
 
 export type LocalStatus = 'clean' | 'pending' | 'rejected' | 'conflict'

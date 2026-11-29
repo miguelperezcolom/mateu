@@ -63,12 +63,30 @@ public final class OfflineFixtures {
 
   public record Part(String id, String name, double price) implements Identifiable {}
 
+  /** An inspection made on site, with a photo taken offline (protocol.md §6). */
+  public record Inspection(
+      String id,
+      String jobId,
+      String notes,
+      @io.mateu.uidl.annotations.FileUpload(accept = "image/*", maxBytes = 5_000_000) String photo,
+      @io.mateu.uidl.annotations.FileUpload(storage = "elsewhere") String sketch) {}
+
+  /** A store that keeps nothing: what the fixture's uploads go to. */
+  public static class PhotoStorage implements io.mateu.uidl.interfaces.FileStorage {
+    @Override
+    public io.mateu.uidl.data.StoredFile store(
+        io.mateu.uidl.data.IncomingFile file, HttpRequest httpRequest) {
+      return new io.mateu.uidl.data.StoredFile("f1", file.name(), file.contentType(), 0, null);
+    }
+  }
+
   /** A record keyed by a server-assigned number: cannot be created offline. */
   public record Reading(Long id, String value) {}
 
   public static final Map<String, Job> JOBS = new LinkedHashMap<>();
   public static final Map<String, Part> PARTS = new LinkedHashMap<>();
   public static final List<Reading> READINGS = new ArrayList<>();
+  public static final List<Inspection> INSPECTIONS = new ArrayList<>();
 
   public static final String J1 = "0190a8a8-0000-7000-8000-000000000001";
   public static final String J2 = "0190a8a8-0000-7000-8000-000000000002";
@@ -83,6 +101,7 @@ public final class OfflineFixtures {
     PARTS.put("p1", new Part("p1", "Valve", 12.5));
     PARTS.put("p2", new Part("p2", "Filter", 4));
     READINGS.clear();
+    INSPECTIONS.clear();
   }
 
   public static final CrudStore<Job> JOB_STORE =
@@ -189,6 +208,23 @@ public final class OfflineFixtures {
     }
   }
 
+  @OfflineDataset(
+      name = "inspections",
+      direction = SyncDirection.UP,
+      fileFields = {"photo", "sketch"})
+  public static class InspectionsSync implements SyncSource<Inspection> {
+    @Override
+    public Class<Inspection> type() {
+      return Inspection.class;
+    }
+
+    @Override
+    public PushOutcome push(RecordChange<Inspection> change, HttpRequest httpRequest) {
+      INSPECTIONS.add(change.record());
+      return PushOutcome.accepted(null, change.record());
+    }
+  }
+
   /** Only managers may hold it. */
   @EyesOnly(roles = "manager")
   @OfflineDataset(name = "payroll", direction = SyncDirection.DOWN)
@@ -205,6 +241,12 @@ public final class OfflineFixtures {
   }
 
   public static List<Object> sources() {
-    return List.of(new JobsSync(), new PartsSync(), new ReadingsSync(), new PayrollSync());
+    return List.of(
+        new JobsSync(),
+        new PartsSync(),
+        new ReadingsSync(),
+        new InspectionsSync(),
+        new PayrollSync(),
+        new PhotoStorage());
   }
 }

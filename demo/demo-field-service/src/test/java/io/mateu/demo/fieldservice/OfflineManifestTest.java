@@ -17,7 +17,7 @@ class OfflineManifestTest {
 
   @BeforeEach
   void start() {
-    mateu = MateuTest.builder().ui(Shell.class).start();
+    mateu = MateuTest.builder().ui(Shell.class).bean(new PhotoStorage()).start();
   }
 
   @AfterEach
@@ -57,5 +57,35 @@ class OfflineManifestTest {
     var lookups = (Map<String, Map<String, Object>>) pack.get("lookups");
     assertEquals("work-orders", lookups.get("workOrderId").get("dataset"));
     assertTrue(((List<String>) pack.get("offlineActions")).contains("create"));
+  }
+
+  @Test
+  void anInspectionsPhotoTakenOfflineIsUploadedWithATicketAskedAtSyncTime() {
+    var phone = mateu.device(Shell.class);
+    var ticket = phone.uploadTicket("inspections", "photo", 1);
+    assertEquals("/mateu/v3/upload", ticket.get("uploadUrl"));
+    assertEquals("image/*", ticket.get("accept"));
+    assertTrue(((String) ticket.get("ticket")).contains("."));
+    var workOrder = Stores.uuid("work-order-3");
+    // the device still holding its own reference: the server cannot read it
+    var notYet =
+        phone.create(
+            "inspections",
+            Map.of(
+                "workOrderId", workOrder,
+                "readings", "1.5 bar",
+                "photo", "mateu-local-file:p1?name=boiler.jpg&type=image%2Fjpeg&size=3"));
+    assertEquals("rejected", notYet.get("result"));
+    assertEquals(
+        Map.of("photo", "This file has not been uploaded."), notYet.get("fieldErrors"));
+    // once uploaded, the stored file's value
+    var uploaded =
+        phone.create(
+            "inspections",
+            Map.of(
+                "workOrderId", workOrder,
+                "readings", "1.5 bar",
+                "photo", "mateu-file:f1?name=boiler.jpg&type=image%2Fjpeg&size=3"));
+    assertEquals("accepted", uploaded.get("result"));
   }
 }

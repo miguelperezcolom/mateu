@@ -44,8 +44,8 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /**
- * The four app-level actions of offline operation (design/offline/protocol.md §2), answered in the
- * first fragment's {@code data}:
+ * The app-level actions of offline operation (design/offline/protocol.md §2), answered in the first
+ * fragment's {@code data}:
  *
  * <ul>
  *   <li>{@value OfflineActions#MANIFEST} — the datasets the caller may hold and the offline-capable
@@ -55,7 +55,9 @@ import reactor.core.publisher.Mono;
  *   <li>{@value OfflineActions#PULL} {@code {dataset, cursor, limit}} — one page of records, each
  *       as a listing row (fields the caller may not read never leave);
  *   <li>{@value OfflineActions#PUSH} {@code {dataset, change}} — one change made on a device,
- *       checked like an online save before the dataset's source applies it.
+ *       checked like an online save before the dataset's source applies it;
+ *   <li>{@value OfflineActions#UPLOAD_TICKET} {@code {dataset, field, count}} — an upload ticket,
+ *       asked at sync time, for the files a device kept for one of a dataset's {@code fileFields}.
  * </ul>
  *
  * Logs carry dataset names, keys and counts only, never values.
@@ -91,6 +93,11 @@ public class OfflineActionRunner implements ActionRunner {
           Flux.just(answer(OfflineActions.PULL_KEY, pull(manifest, parameters, httpRequest)));
       case OfflineActions.PUSH ->
           Flux.just(answer(OfflineActions.PUSH_KEY, push(manifest, parameters, httpRequest)));
+      case OfflineActions.UPLOAD_TICKET ->
+          Flux.just(
+              answer(
+                  OfflineActions.UPLOAD_TICKET_KEY,
+                  uploadTicket(manifest, parameters, httpRequest)));
       case OfflineActions.PACK ->
           pack(manifest, command, parameters)
               .map(pack -> answer(OfflineActions.PACK_KEY, pack))
@@ -315,6 +322,22 @@ public class OfflineActionRunner implements ActionRunner {
     Object record = null;
     Map<String, Object> writableChanged = Map.of();
     if (op != ChangeOp.DELETE) {
+      // a file field holds a stored file: never the device's own reference, which the server
+      // cannot read (the device uploads it at sync time, protocol.md §6)
+      var notUploaded =
+          OfflineUploads.notUploaded(dataset.definition().fileFields(), posted, changed);
+      if (!notUploaded.isEmpty()) {
+        log.info(
+            "Offline push to {} refused: key {}, {} file field(s) not uploaded",
+            dataset.name(),
+            key,
+            notUploaded.size());
+        var answer = new LinkedHashMap<String, Object>();
+        answer.put("result", "rejected");
+        answer.put("message", ServerConstraintCheck.TITLE);
+        answer.put("fieldErrors", notUploaded);
+        return answer;
+      }
       if (type != null && !Map.class.isAssignableFrom(type)) {
         // what the device may send is what the caller could have written in the editor
         var writable = ClientWritableFields.clientWritable(type, posted, creation, httpRequest);
@@ -436,6 +459,25 @@ public class OfflineActionRunner implements ActionRunner {
     return (Crud<?, ?, ?, ?, ?, ?>)
         MateuBeanProvider.getSingletonBean(InstanceFactory.class)
             .newInstance(dataset.boundCrud(), Map.of(), httpRequest);
+  }
+
+  // ---------------------------------------------------------------------------- files
+
+  Map<String, Object> uploadTicket(
+      OfflineManifests.Resolved resolved, Map<String, Object> parameters, HttpRequest httpRequest) {
+    var dataset = datasetFor(resolved, parameters, httpRequest);
+    if (!dataset.pushes()) {
+      throw refused(
+          OfflineActions.UPLOAD_TICKET, dataset.name(), "the dataset takes no changes (DOWN)");
+    }
+    var field = text(parameters.get("field"));
+    if (field == null || !dataset.definition().fileFields().contains(field)) {
+      throw refused(OfflineActions.UPLOAD_TICKET, dataset.name(), "not one of its file fields");
+    }
+    int count = (int) number(text(parameters.get("count")), 1);
+    var ticket = OfflineUploads.ticket(dataset, field, Math.max(1, count), httpRequest);
+    log.info("Offline upload ticket for {}.{} ({} file(s))", dataset.name(), field, count);
+    return ticket;
   }
 
   // ---------------------------------------------------------------------------- pack

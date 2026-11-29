@@ -56,7 +56,7 @@ def names(manifest) -> list:
 
 def test_the_decorated_sources_and_the_menu_screens_make_the_manifest():
     m = run(handler(*fx.SOURCES), fx.Shell, offline.MANIFEST)
-    assert names(m) == ["jobs", "parts", "readings"]
+    assert names(m) == ["jobs", "parts", "readings", "inspections"]
     assert m["routes"] == [{"route": "/jobs", "dataset": "jobs"}, {"route": "/parts", "dataset": "parts"}]
 
 

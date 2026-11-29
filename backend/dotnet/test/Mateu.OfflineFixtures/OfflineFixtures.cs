@@ -39,6 +39,23 @@ public class Reading
     public string? Value { get; set; }
 }
 
+/// <summary>An inspection made on site, with a photo taken offline (protocol.md §6).</summary>
+public class Inspection
+{
+    public string Id { get; set; } = "";
+    public string? JobId { get; set; }
+    public string? Notes { get; set; }
+    [FileUpload("image/*", MaxBytes = 5_000_000)] public string? Photo { get; set; }
+    [FileUpload(Storage = "elsewhere")] public string? Sketch { get; set; }
+}
+
+/// <summary>A store that keeps nothing: what the fixture's uploads go to.</summary>
+public class PhotoStorage : IFileStorage
+{
+    public Task<StoredFile> StoreAsync(IncomingFile file, IncomingRequest request) =>
+        Task.FromResult(new StoredFile("f1", file.Name, file.ContentType, 0));
+}
+
 public static class FieldStore
 {
     public const string J1 = "0190a8a8-0000-7000-8000-000000000001";
@@ -48,6 +65,7 @@ public static class FieldStore
     public static readonly List<Job> Jobs = [];
     public static readonly List<Part> Parts = [];
     public static readonly List<Reading> Readings = [];
+    public static readonly List<Inspection> Inspections = [];
 
     public static void Reset()
     {
@@ -59,6 +77,7 @@ public static class FieldStore
         Parts.Add(new Part { Id = "p1", Name = "Valve", Price = 12.5 });
         Parts.Add(new Part { Id = "p2", Name = "Filter", Price = 4 });
         Readings.Clear();
+        Inspections.Clear();
     }
 
     /// <summary>Stores <paramref name="entity"/> in place of the record with its key, else at the end.</summary>
@@ -105,6 +124,16 @@ public class ReadingsSync : ISyncSource<Reading>
     public PushOutcome Push(RecordChange<Reading> change)
     {
         FieldStore.Readings.Add(change.Record!);
+        return PushOutcome.Accept(null, change.Record);
+    }
+}
+
+[OfflineDataset("inspections", SyncDirection.Up, FileFields = ["photo", "sketch"])]
+public class InspectionsSync : ISyncSource<Inspection>
+{
+    public PushOutcome Push(RecordChange<Inspection> change)
+    {
+        FieldStore.Inspections.Add(change.Record!);
         return PushOutcome.Accept(null, change.Record);
     }
 }

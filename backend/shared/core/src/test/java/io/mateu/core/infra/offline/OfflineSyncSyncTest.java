@@ -126,7 +126,7 @@ class OfflineSyncSyncTest {
     var manifest = manifest(Map.of());
     assertThat(list(manifest, "datasets"))
         .extracting(d -> d.get("name"))
-        .containsExactly("jobs", "parts", "readings");
+        .containsExactly("jobs", "parts", "readings", "inspections");
     var jobs = list(manifest, "datasets").get(0);
     assertThat(jobs)
         .containsEntry("direction", "both")
@@ -406,5 +406,83 @@ class OfflineSyncSyncTest {
     var answer = run(OfflineActions.PACK, Map.of("route", "/nowhere"));
     assertThat(answer.messages())
         .anySatisfy(m -> assertThat(m.text()).contains("does not work offline"));
+  }
+
+  // ------------------------------------------------------------------ files (protocol.md §6)
+
+  static Map<String, Object> ticket(String dataset, String field, Map<String, String> headers) {
+    return data(
+        run(
+            OfflineActions.UPLOAD_TICKET,
+            Map.of("dataset", dataset, "field", field, "count", 3),
+            headers),
+        OfflineActions.UPLOAD_TICKET_KEY);
+  }
+
+  @Test
+  void aFileFieldOfAnUpDatasetGetsAnUploadTicketBoundToTheCaller() {
+    var answer = ticket("inspections", "photo", Map.of());
+    assertThat(answer)
+        .containsEntry("uploadUrl", "/mateu/v3/upload")
+        .containsEntry("accept", "image/*")
+        .containsEntry("direct", false);
+    assertThat(((Number) answer.get("maxBytes")).longValue()).isEqualTo(5_000_000L);
+    var ticket = (String) answer.get("ticket");
+    var anonymous = new io.mateu.core.testutil.FakeHttpRequest(RunActionRqDto.builder().build());
+    var granted = io.mateu.core.infra.uploads.UploadTickets.verify(ticket, anonymous);
+    assertThat(granted).isNotNull();
+    assertThat(granted.fieldId()).isEqualTo("photo");
+    assertThat(granted.multiple()).isTrue();
+    // another caller cannot use it
+    var manager =
+        new io.mateu.core.testutil.FakeHttpRequest(RunActionRqDto.builder().build())
+            .withHeader(TestIdentities.ROLES_HEADER, "manager");
+    assertThat(io.mateu.core.infra.uploads.UploadTickets.verify(ticket, manager)).isNull();
+  }
+
+  @Test
+  void anUploadTicketIsRefusedForAFieldThatHoldsNoFilesOrADatasetThatTakesNoChanges() {
+    assertThatThrownBy(() -> ticket("inspections", "notes", Map.of()))
+        .isInstanceOf(MateuForbiddenException.class);
+    assertThatThrownBy(() -> ticket("parts", "name", Map.of()))
+        .isInstanceOf(MateuForbiddenException.class);
+    assertThatThrownBy(() -> ticket("nope", "photo", Map.of()))
+        .isInstanceOf(MateuForbiddenException.class);
+    var noStore =
+        run(OfflineActions.UPLOAD_TICKET, Map.of("dataset", "inspections", "field", "sketch"));
+    assertThat(noStore.messages())
+        .anySatisfy(m -> assertThat(m.text()).isEqualTo("Files cannot be uploaded here."));
+  }
+
+  @Test
+  void aPushWhoseFileFieldHoldsTheDevicesReferenceIsRejectedAndNeverReachesTheSource() {
+    var record = new LinkedHashMap<String, Object>();
+    record.put("id", "0190a8a8-0000-7000-8000-00000000aa01");
+    record.put("notes", "Leak");
+    record.put("photo", "mateu-local-file:abc?name=leak.jpg&type=image%2Fjpeg&size=3");
+    var answer =
+        push(
+            "inspections",
+            change("0190a8a8-0000-7000-8000-00000000aa01", "create", record, null, null));
+    assertThat(answer)
+        .containsEntry("result", "rejected")
+        .containsEntry("fieldErrors", Map.of("photo", "This file has not been uploaded."));
+    assertThat(OfflineFixtures.INSPECTIONS).isEmpty();
+  }
+
+  @Test
+  void aPushWhoseFileFieldHoldsAStoredFileIsAccepted() {
+    var record = new LinkedHashMap<String, Object>();
+    record.put("id", "0190a8a8-0000-7000-8000-00000000aa02");
+    record.put("notes", "Leak");
+    record.put("photo", "mateu-file:f1?name=leak.jpg&type=image%2Fjpeg&size=3");
+    var answer =
+        push(
+            "inspections",
+            change("0190a8a8-0000-7000-8000-00000000aa02", "create", record, null, null));
+    assertThat(answer).containsEntry("result", "accepted");
+    assertThat(OfflineFixtures.INSPECTIONS)
+        .extracting(OfflineFixtures.Inspection::photo)
+        .containsExactly("mateu-file:f1?name=leak.jpg&type=image%2Fjpeg&size=3");
   }
 }
