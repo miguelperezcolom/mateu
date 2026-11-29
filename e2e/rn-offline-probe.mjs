@@ -156,16 +156,13 @@ check(inspections.some((i) => i.readings === 'Pressure 1.5 bar'), 'the server ho
 await shot('7-synced')
 
 // 5 ─ a conflict, resolved on the Sync screen
-const victim = (await serverWorkOrders()).find((w) => w.title === 'Install water filter')
+// the work order edited before is still open in the Work orders tab: edit it again, offline
+const victim = (await serverWorkOrders()).find((w) => w.id === target.id)
 await context.setOffline(true)
 await context.route(`${BACKEND}/**`, (route) => route.abort('internetdisconnected'))
 await page.evaluate(() => window.dispatchEvent(new Event('offline')))
-await tab('Inspections')
-await page.waitForTimeout(1000)
 await tab('Work orders')
-await waitText('Install water filter')
-await page.getByText('Install water filter').first().click()
-await waitText('Bakery Forn Nou')
+await waitText('checked offline')
 await button(/^Edit/).click()
 await page.waitForTimeout(1500)
 await page.getByRole('textbox', { name: /^Technician/ }).locator('visible=true').first().fill('dani (offline)')
