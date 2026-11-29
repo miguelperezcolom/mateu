@@ -7,7 +7,7 @@ A field technician's app. What goes offline is declared once, in
 |---|---|---|
 | `products` | down (Wi-Fi only) | the parts catalogue, read-only on the phone |
 | `work-orders` | both | the jobs: listed, opened, changed and created offline, synchronised later (UUID keys, `@Version` → conflicts) |
-| `inspections` | up | written on site and uploaded; their `workOrderId` lookup is answered from the `work-orders` copy |
+| `inspections` | up | written on site and uploaded; their `workOrderId` lookup is answered from the `work-orders` copy; their `photo` (a `fileFields` entry) is kept on the phone and uploaded at the next sync |
 
 Tracks master: install the backend first (`cd backend && mvn install -DskipTests`), then
 `mvn spring-boot:run` here (port **8690**).
@@ -24,5 +24,12 @@ curl -s -X POST -H 'Content-Type: application/json' $B \
 # _offline-push {"dataset":"work-orders","change":{key, op, record, changedFields, baseVersion, changeId}}
 #   with the header Idempotency-Key: <changeId>
 ```
+
+Photos (`fileFields`, protocol §6): the phone keeps a taken photo as a local reference and, at
+sync time, asks `_offline-upload-ticket {"dataset":"inspections","field":"photo","count":1}`,
+uploads the bytes to `POST /mateu/v3/upload` (headers `X-Mateu-Upload-Ticket`,
+`X-Mateu-File-Name`) and pushes the `mateu-file:` value it got back. `PhotoStorage` is the demo's
+`FileStorage` (files under the temp dir, `-Dfield-service.uploads=<dir>` to move them), served back
+at `/field-photos/{id}`.
 
 `OfflineManifestTest` shows the same from a test, with `mateu-test`'s simulated device.

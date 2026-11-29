@@ -34,8 +34,8 @@ public class Inspection implements Identifiable {
   @Stereotype(FieldStereotype.textarea)
   String notes;
 
-  /** A photo of the installation (its upload from the device is phase 5). */
-  @FileUpload(accept = "image/*")
+  /** A photo of the installation: taken offline, uploaded at the next sync (PhotoStorage). */
+  @FileUpload(accept = "image/*", maxBytes = 10_000_000)
   String photo;
 
   @Override

@@ -182,6 +182,23 @@ public final class Device {
     return push(dataset, "delete", key, null, null, baseVersion, newChangeId());
   }
 
+  /**
+   * Asks, as the device does at sync time, the upload ticket of one of a dataset's file fields
+   * (design/offline/protocol.md §6).
+   *
+   * @param dataset the dataset
+   * @param field one of its {@code fileFields}
+   * @param count how many files the device will send with it
+   * @return {@code uploadUrl}, {@code ticket}, {@code maxBytes}, {@code accept}, {@code direct}
+   */
+  public Map<String, Object> uploadTicket(String dataset, String field, int count) {
+    var parameters = new HashMap<String, Object>();
+    parameters.put("dataset", dataset);
+    parameters.put("field", field);
+    parameters.put("count", count);
+    return call("_offline-upload-ticket", parameters, Map.of(), "_offline_upload_ticket");
+  }
+
   private static String newChangeId() {
     return "chg-" + UUID.randomUUID();
   }
