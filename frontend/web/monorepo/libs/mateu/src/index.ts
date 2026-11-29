@@ -8,3 +8,4 @@ export type { CustomComponentRenderer } from './mateu/ui/infra/ui/renderers/cust
 export { configureAuthToken, setAuthToken, getAuthToken } from './mateu/ui/infra/http/authToken.ts'
 export { configureCredentialOrigins } from './mateu/ui/infra/http/credentialScope.ts'
 export type { AuthTokenStorage } from './mateu/ui/infra/http/authToken.ts'
+export * from './mateu/ui/infra/offline/index.ts'

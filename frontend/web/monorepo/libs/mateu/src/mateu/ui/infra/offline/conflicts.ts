@@ -13,6 +13,7 @@ import { uuidv7 } from './uuidv7.ts'
 import { chromeText } from '../ui/chromeTexts.ts'
 import type RecordMerge from '../../../shared/apiClients/dtos/componentmetadata/RecordMerge.ts'
 import type { MergeField } from '../../../shared/apiClients/dtos/componentmetadata/RecordMerge.ts'
+import type { ComponentMetadataType } from '../../../shared/apiClients/dtos/ComponentMetadataType.ts'
 
 /** The action the RecordMerge's button sends; the platform answers it with `resolveFromMerge`. */
 export const OFFLINE_RESOLVE_ACTION = '_offline-resolve'
@@ -22,7 +23,7 @@ export const THEIRS = 'theirs'
 export interface ConflictView {
     type: 'ClientSide'
     id: string
-    metadata: RecordMerge & { type: 'RecordMerge' }
+    metadata: RecordMerge
 }
 
 export interface ConflictViewOptions {
@@ -54,7 +55,8 @@ export const conflictRecordMerge = (entry: LogEntry, local: StoredRecord | null,
         type: 'ClientSide',
         id: `offline-conflict-${entry.changeId}`,
         metadata: {
-            type: 'RecordMerge',
+            // the enum is type-only here (the module must load without the DTO modules)
+            type: 'RecordMerge' as unknown as ComponentMetadataType,
             title: chromeText('offlineConflictTitle', options.lang),
             records: [
                 { id: MINE, label: chromeText('offlineConflictMine', options.lang) },
@@ -65,7 +67,7 @@ export const conflictRecordMerge = (entry: LogEntry, local: StoredRecord | null,
             mergeLabel: chromeText('offlineConflictApply', options.lang),
             parameters: { dataset: entry.dataset, key: entry.key, changeId: entry.changeId },
             differencesOnly: true,
-        } as RecordMerge & { type: 'RecordMerge' },
+        },
     }
 }
 

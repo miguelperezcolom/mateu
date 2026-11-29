@@ -21,6 +21,10 @@ import { offlineSearch, type OfflineCriterion, type OfflineFieldType, type Offli
 import type { LocalChange } from './localChanges.ts'
 import type { OfflineLookup, OfflinePack, StoredRecord } from './types.ts'
 import type UIIncrement from '../../../shared/apiClients/dtos/UIIncrement.ts'
+import type { UIFragmentAction } from '../../../shared/apiClients/dtos/UIFragmentAction.ts'
+
+/** The wire's fragment action (its enum is type-only here: this module loads without the DTOs). */
+const REPLACE = 'Replace' as unknown as UIFragmentAction // i18n-ok: protocol value
 
 export type OfflineRouteKind = 'list' | 'view' | 'edit' | 'create'
 
@@ -204,7 +208,7 @@ export const answerSearch = (pack: OfflinePack, records: StoredRecord[], state: 
             containerId: undefined,
             component: undefined,
             state: undefined,
-            action: 'Replace' as never,
+            action: REPLACE,
             data: {
                 [crudIdOf(pack)]: {
                     page: { content, pageNumber: result.pageNumber, pageSize: result.pageSize, totalElements: result.total },
@@ -267,7 +271,7 @@ export const answerLookupSearch = (
         messages: [], commands: [], banners: undefined, appendBanners: undefined, appData: undefined, appState: undefined,
         fragments: [{
             targetComponentId: initiatorComponentId, containerId: undefined, component: undefined, state: undefined,
-            action: 'Replace' as never,
+            action: REPLACE,
             data: { [fieldId]: { content, pageNumber: result.pageNumber, pageSize: result.pageSize, totalElements: result.total } },
         }],
     }
