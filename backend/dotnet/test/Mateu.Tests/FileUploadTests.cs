@@ -182,7 +182,10 @@ public class StoredFileValueTests
         Assert.Null(uploads.Verify(ticket, FileUploads.CallerHash(null, null)));
         Assert.Null(uploads.Verify(ticket, caller, DateTimeOffset.UtcNow.AddHours(9)));
         Assert.Null(new FileUploads([], "another secret").Verify(ticket, caller));
-        Assert.Null(uploads.Verify(ticket[..^2] + "AA", caller));
+        // tamper with the signature away from its last characters: a base64 tail carries padding bits a
+        // lenient decoder ignores, so swapping the last two for "AA" sometimes left the signature intact
+        var i = ticket.Length - 4;
+        Assert.Null(uploads.Verify(ticket[..i] + (ticket[i] == 'A' ? 'B' : 'A') + ticket[(i + 1)..], caller));
         Assert.Null(uploads.Verify("garbage", caller));
     }
 }
