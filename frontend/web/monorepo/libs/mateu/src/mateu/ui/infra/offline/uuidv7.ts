@@ -8,8 +8,9 @@
  * and when it overflows the timestamp is moved forward by one (RFC 9562 §6.2, method 1 + 3).
  *
  * Pure and portable (React Native loads this file as it is): no imports, the clock and the random
- * source are injectable. The default random source is `crypto.getRandomValues` when the platform
- * has it, else `Math.random` (React Native without a crypto polyfill — an id, not a secret).
+ * source are injectable. The default random source is `crypto.getRandomValues`; a platform without
+ * it (React Native) passes its own secure source (expo-crypto's `getRandomValues`). There is no
+ * `Math.random` fallback: change ids are idempotency keys and must not be predictable.
  */
 
 export type RandomBytes = (bytes: Uint8Array) => Uint8Array
@@ -22,8 +23,7 @@ export interface UuidV7Options {
 const defaultRandom: RandomBytes = (bytes) => {
     const c = (globalThis as { crypto?: { getRandomValues?: (b: Uint8Array) => Uint8Array } }).crypto
     if (c?.getRandomValues) return c.getRandomValues(bytes)
-    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256)
-    return bytes
+    throw new Error('uuidv7: no secure random source; pass options.random')
 }
 
 const HEX = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, '0'))

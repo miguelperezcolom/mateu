@@ -42,11 +42,12 @@ describe('uuidv7', () => {
         ids.forEach((id) => expect(isUuidV7(id)).toBe(true))
     })
 
-    it('falls back to Math.random without crypto', () => {
+    it('refuses to make ids without a secure random source', () => {
         const saved = globalThis.crypto
         Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true })
         try {
-            expect(isUuidV7(createUuidV7()())).toBe(true)
+            expect(() => createUuidV7()()).toThrow(/secure random/)
+            expect(isUuidV7(createUuidV7({ random: (b) => b.fill(7) })())).toBe(true)
         } finally {
             Object.defineProperty(globalThis, 'crypto', { value: saved, configurable: true })
         }
