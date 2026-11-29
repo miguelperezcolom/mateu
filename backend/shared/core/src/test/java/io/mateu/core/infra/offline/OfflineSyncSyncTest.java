@@ -262,13 +262,11 @@ class OfflineSyncSyncTest {
     assertThat(current).containsEntry("title", "Fix pump").doesNotContainKey("internalNote");
     assertThat(JOBS.get(J1).getTitle()).isEqualTo("Fix pump");
 
-    // the device's change wins when it says so (CLIENT_WINS)
+    // CLIENT_WINS: the device re-sends its change based on the version the conflict answered
     var forced =
         push(
             "jobs",
-            change(J1, "update", Map.of("id", J1, "title", "Mine"), Map.of("title", "Mine"), 1),
-            Map.of("_forceOverwrite", true),
-            Map.of());
+            change(J1, "update", Map.of("id", J1, "title", "Mine"), Map.of("title", "Mine"), 3));
     assertThat(forced).containsEntry("result", "accepted");
     assertThat(JOBS.get(J1).getTitle()).isEqualTo("Mine");
   }

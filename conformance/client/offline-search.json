@@ -1,5 +1,5 @@
 {
-  "$comment": "PROVISIONAL — hand-written from CrudStore.find's default until OfflineSearchCorpusTest (Java) generates this file (-Doffline.corpus.write=true). Format: design/offline/protocol.md §3.",
+  "$comment": "GENERATED expectations: the inputs are curated here, the `expected` of every case is written by the Java reference (OfflineSearchCorpusTest, -Doffline.corpus.write=true) from CrudStore.find's default. Format: design/offline/protocol.md §3.",
   "cases": [
     {
       "name": "no query answers every record in stored order",
@@ -343,7 +343,7 @@
       ],
       "searchText": "pump valve",
       "expected": {
-        "keys": [],
+        "keys": [ ],
         "total": 0
       }
     },
@@ -1985,7 +1985,7 @@
         {
           "field": "priority",
           "operator": "in",
-          "values": []
+          "values": [ ]
         }
       ],
       "expected": {
@@ -2742,7 +2742,7 @@
       "page": 3,
       "size": 2,
       "expected": {
-        "keys": [],
+        "keys": [ ],
         "total": 5
       }
     },
@@ -2945,6 +2945,678 @@
           "d"
         ],
         "total": 2
+      }
+    },
+    {
+      "name": "a primitive boolean filter left false is not set",
+      "fields": {
+        "title": "string",
+        "done": "booleanPrimitive",
+        "visits": "integerPrimitive",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title"
+      ],
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "done": true,
+          "visits": 0,
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "done": false,
+          "visits": 2,
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "Inspect",
+          "done": false,
+          "visits": 0,
+          "urgent": null
+        }
+      ],
+      "filters": {
+        "done": false
+      },
+      "expected": {
+        "keys": [
+          "a",
+          "b",
+          "c"
+        ],
+        "total": 3
+      }
+    },
+    {
+      "name": "a primitive boolean filter true is a value",
+      "fields": {
+        "title": "string",
+        "done": "booleanPrimitive",
+        "visits": "integerPrimitive",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title"
+      ],
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "done": true,
+          "visits": 0,
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "done": false,
+          "visits": 2,
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "Inspect",
+          "done": false,
+          "visits": 0,
+          "urgent": null
+        }
+      ],
+      "filters": {
+        "done": true
+      },
+      "expected": {
+        "keys": [
+          "a"
+        ],
+        "total": 1
+      }
+    },
+    {
+      "name": "a primitive integer filter left 0 is not set",
+      "fields": {
+        "title": "string",
+        "done": "booleanPrimitive",
+        "visits": "integerPrimitive",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title"
+      ],
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "done": true,
+          "visits": 0,
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "done": false,
+          "visits": 2,
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "Inspect",
+          "done": false,
+          "visits": 0,
+          "urgent": null
+        }
+      ],
+      "filters": {
+        "visits": 0
+      },
+      "expected": {
+        "keys": [
+          "a",
+          "b",
+          "c"
+        ],
+        "total": 3
+      }
+    },
+    {
+      "name": "a primitive integer filter other than 0 is a value",
+      "fields": {
+        "title": "string",
+        "done": "booleanPrimitive",
+        "visits": "integerPrimitive",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title"
+      ],
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "done": true,
+          "visits": 0,
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "done": false,
+          "visits": 2,
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "Inspect",
+          "done": false,
+          "visits": 0,
+          "urgent": null
+        }
+      ],
+      "filters": {
+        "visits": 2
+      },
+      "expected": {
+        "keys": [
+          "b"
+        ],
+        "total": 1
+      }
+    },
+    {
+      "name": "a boxed boolean filter false does not match a null",
+      "fields": {
+        "title": "string",
+        "done": "booleanPrimitive",
+        "visits": "integerPrimitive",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title"
+      ],
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "done": true,
+          "visits": 0,
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "done": false,
+          "visits": 2,
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "Inspect",
+          "done": false,
+          "visits": 0,
+          "urgent": null
+        }
+      ],
+      "filters": {
+        "urgent": false
+      },
+      "expected": {
+        "keys": [
+          "b"
+        ],
+        "total": 1
+      }
+    },
+    {
+      "name": "a null value is not in the searchable text",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "searchText": "null",
+      "expected": {
+        "keys": [ ],
+        "total": 0
+      }
+    },
+    {
+      "name": "a whole decimal is printed with .0, so 3 finds it",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "searchText": "3.0 pump",
+      "expected": {
+        "keys": [
+          "a"
+        ],
+        "total": 1
+      }
+    },
+    {
+      "name": "an integer is printed without decimals",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "searchText": "2.0",
+      "expected": {
+        "keys": [ ],
+        "total": 0
+      }
+    },
+    {
+      "name": "nulls last ascending on dates, decimals second",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "sort": [
+        {
+          "field": "due",
+          "direction": "ascending"
+        },
+        {
+          "field": "cost",
+          "direction": "ascending"
+        }
+      ],
+      "expected": {
+        "keys": [
+          "e",
+          "a",
+          "d",
+          "b",
+          "c"
+        ],
+        "total": 5
+      }
+    },
+    {
+      "name": "nulls last ascending on strings",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "sort": [
+        {
+          "field": "customer",
+          "direction": "ascending"
+        }
+      ],
+      "expected": {
+        "keys": [
+          "a",
+          "b",
+          "d",
+          "c",
+          "e"
+        ],
+        "total": 5
       }
     }
   ]

@@ -494,13 +494,20 @@ public class OfflineActionRunner implements ActionRunner {
               pack.put(
                   "offlineActions", offlineActions(finalMayCreate, finalMayEdit, finalMayDelete));
               pack.put("indexFields", indexFields(filters));
-              var lookups = new LinkedHashMap<String, String>();
+              var lookups = new LinkedHashMap<String, Object>();
               if (dataset.type() != null) {
                 OfflineManifests.lookups(dataset.type(), resolved)
                     .forEach(
                         (field, covering) -> {
-                          if (covering != null) {
-                            lookups.put(field, covering);
+                          var answering =
+                              covering == null ? null : resolved.datasets().get(covering);
+                          if (answering != null) {
+                            var lookup = new LinkedHashMap<String, Object>();
+                            lookup.put("dataset", covering);
+                            lookup.put("labelField", labelFieldOf(answering));
+                            lookup.put(
+                                "searchable", searchableFields(answering.type(), httpRequest));
+                            lookups.put(field, lookup);
                           }
                         });
               }
@@ -729,6 +736,34 @@ public class OfflineActionRunner implements ActionRunner {
       }
     }
     return out;
+  }
+
+  /**
+   * The field a lookup shows of a record of {@code dataset}: the first of {@code name}, {@code
+   * title}, {@code label}, {@code description}, else the first String field that is not the key.
+   */
+  static String labelFieldOf(OfflineDatasets.Dataset dataset) {
+    var type = dataset.type();
+    if (type == null) {
+      return dataset.keyField();
+    }
+    var strings = new ArrayList<String>();
+    for (Field field : getAllFields(type)) {
+      if (!Modifier.isStatic(field.getModifiers()) && field.getType() == String.class) {
+        strings.add(field.getName());
+      }
+    }
+    for (var preferred : List.of("name", "title", "label", "description")) {
+      if (strings.contains(preferred)) {
+        return preferred;
+      }
+    }
+    for (var name : strings) {
+      if (!name.equals(dataset.keyField())) {
+        return name;
+      }
+    }
+    return dataset.keyField();
   }
 
   private static List<String> offlineActions(boolean create, boolean edit, boolean delete) {

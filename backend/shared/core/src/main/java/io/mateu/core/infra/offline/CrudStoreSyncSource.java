@@ -27,7 +27,8 @@ import java.util.TreeMap;
  *   <li><b>push</b> stores a create, lays an update's changed fields over the stored record (the
  *       fields the device could not write keep the stored values) and deletes — with the
  *       {@code @Version} check: a change made from an older version than the stored one answers a
- *       {@link PushOutcome.Conflict}, unless the device sends {@code _forceOverwrite}.
+ *       {@link PushOutcome.Conflict}. A device whose policy is {@code CLIENT_WINS} re-sends its
+ *       change based on the version the conflict answered, which then passes.
  * </ul>
  *
  * <pre>{@code
@@ -125,7 +126,7 @@ public class CrudStoreSyncSource<T extends Identifiable> implements SyncSource<T
 
   private static boolean isStale(
       Object stored, Field versionField, Object baseVersion, HttpRequest httpRequest) {
-    if (versionField == null || baseVersion == null || forceOverwrite(httpRequest)) {
+    if (versionField == null || baseVersion == null) {
       return false;
     }
     var current = versionOf(stored, versionField);
@@ -136,19 +137,6 @@ public class CrudStoreSyncSource<T extends Identifiable> implements SyncSource<T
       return a.longValue() > b.longValue();
     }
     return !String.valueOf(current).equals(String.valueOf(baseVersion));
-  }
-
-  /** Whether the device resends a change overwriting the server's ({@code CLIENT_WINS}). */
-  static boolean forceOverwrite(HttpRequest httpRequest) {
-    try {
-      var rq = httpRequest == null ? null : httpRequest.runActionRq();
-      var parameters = rq == null ? null : rq.parameters();
-      return parameters != null
-          && (Boolean.TRUE.equals(parameters.get("_forceOverwrite"))
-              || "true".equals(String.valueOf(parameters.get("_forceOverwrite"))));
-    } catch (RuntimeException e) {
-      return false;
-    }
   }
 
   static Object versionOf(Object record, Field versionField) {
