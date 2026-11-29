@@ -30,6 +30,7 @@ public class OfflineSyncCorpusTests
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddMateu(typeof(FieldShell).Assembly);
+        builder.Services.AddSingleton<Mateu.Uidl.IFileStorage, PhotoStorage>();
         var app = builder.Build();
         app.Use(async (ctx, next) =>
         {
@@ -80,7 +81,7 @@ public class OfflineSyncCorpusTests
     internal static JsonNode? Normalised(JsonNode? node) => node switch
     {
         JsonObject o => new JsonObject(o.Select(e => KeyValuePair.Create(e.Key,
-            e.Key is "nextCursor" or "schema" or "build" && e.Value is JsonValue v && v.GetValueKind() == JsonValueKind.String
+            e.Key is "nextCursor" or "schema" or "build" or "ticket" && e.Value is JsonValue v && v.GetValueKind() == JsonValueKind.String
                 ? JsonValue.Create("<" + e.Key + ">")
                 : Normalised(e.Value)))),
         JsonArray a => new JsonArray(a.Select(Normalised).ToArray()),

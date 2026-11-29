@@ -1,6 +1,6 @@
 """The fixture app of conformance/offline/sync.json (Java: core OfflineFixtures): a technician's
-jobs (BOTH, over a Crud), parts (DOWN), readings (UP, keyed by a number) and payroll (DOWN, managers
-only)."""
+jobs (BOTH, over a Crud), parts (DOWN), readings (UP, keyed by a number), inspections (UP, with
+file fields) and payroll (DOWN, managers only)."""
 
 from __future__ import annotations
 
@@ -11,6 +11,9 @@ from mateu_ui.core.offline import CrudSyncSource
 from mateu_ui.uidl import (
     Crud,
     EyesOnly,
+    FileStorage,
+    FileUpload,
+    StoredFile,
     PushOutcome,
     ReadOnly,
     Required,
@@ -59,9 +62,27 @@ class Reading:
     value: str | None = None
 
 
+class Inspection:
+    """An inspection made on site, with a photo taken offline (protocol.md §6)."""
+
+    id: str | None = None
+    job_id: str | None = None
+    notes: str | None = None
+    photo: Annotated[str | None, FileUpload(accept="image/*", max_bytes=5_000_000)] = None
+    sketch: Annotated[str | None, FileUpload(storage="elsewhere")] = None
+
+
+class PhotoStorage(FileStorage):
+    """A store that keeps nothing: what the fixture's uploads go to."""
+
+    async def store(self, file, request):
+        return StoredFile(id="f1", name=file.name, content_type=file.content_type, size=0)
+
+
 JOBS: dict[str, Job] = {}
 PARTS: dict[str, Part] = {}
 READINGS: list = []
+INSPECTIONS: list = []
 
 J1 = "0190a8a8-0000-7000-8000-000000000001"
 J2 = "0190a8a8-0000-7000-8000-000000000002"
@@ -90,6 +111,7 @@ def reset() -> None:
     PARTS["p1"] = _part("p1", "Valve", 12.5)
     PARTS["p2"] = _part("p2", "Filter", 4.0)
     READINGS.clear()
+    INSPECTIONS.clear()
 
 
 @ui("jobs")
@@ -156,6 +178,15 @@ class ReadingsSync(SyncSource):
         return PushOutcome.accepted(None, change.record)
 
 
+@offline_dataset(name="inspections", direction=SyncDirection.UP, file_fields=("photo", "sketch"))
+class InspectionsSync(SyncSource):
+    record_type = Inspection
+
+    def push(self, change):
+        INSPECTIONS.append(change.record)
+        return PushOutcome.accepted(None, change.record)
+
+
 @eyes_only(roles=["manager"])
 @offline_dataset(name="payroll", direction=SyncDirection.DOWN)
 class PayrollSync(SyncSource):
@@ -168,4 +199,4 @@ class PayrollSync(SyncSource):
 
 
 #: registration order = the manifest's dataset order (Java's bean order)
-SOURCES = [Shell, Jobs, Parts, JobsSync, PartsSync, ReadingsSync, PayrollSync]
+SOURCES = [Shell, Jobs, Parts, JobsSync, PartsSync, ReadingsSync, InspectionsSync, PayrollSync, PhotoStorage]

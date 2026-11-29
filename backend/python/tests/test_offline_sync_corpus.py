@@ -33,7 +33,7 @@ def _client() -> TestClient:
 def normalised(node):
     if isinstance(node, dict):
         return {
-            k: (f"<{k}>" if k in ("nextCursor", "schema", "build") and isinstance(v, str) else normalised(v))
+            k: (f"<{k}>" if k in ("nextCursor", "schema", "build", "ticket") and isinstance(v, str) else normalised(v))
             for k, v in node.items()
         }
     if isinstance(node, list):

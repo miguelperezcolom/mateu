@@ -17,6 +17,13 @@ internal sealed partial class SyncHandler
     internal const string OfflinePackAction = "_offline-pack";
     internal const string OfflinePullAction = "_offline-pull";
     internal const string OfflinePushAction = "_offline-push";
+    internal const string OfflineUploadTicketAction = "_offline-upload-ticket";
+
+    /// <summary>The error text when no store takes a file field's files (protocol.md §6).</summary>
+    internal const string OfflineFilesNotAvailable = "Files cannot be uploaded here.";
+
+    /// <summary>The field error of a file field whose value is not a stored file.</summary>
+    internal const string OfflineFileNotUploaded = "This file has not been uploaded.";
 
     /// <summary>The key of the template record of an offline pack's view/edit templates.</summary>
     internal const string OfflineTemplateId = "__mateu_offline_record__";
@@ -44,7 +51,8 @@ internal sealed partial class SyncHandler
     private OfflineCatalog? _offlineCatalogue;
 
     internal static bool IsOfflineAction(string? actionId) =>
-        actionId is OfflineManifestAction or OfflinePackAction or OfflinePullAction or OfflinePushAction;
+        actionId is OfflineManifestAction or OfflinePackAction or OfflinePullAction or OfflinePushAction
+            or OfflineUploadTicketAction;
 
     /// <summary>The empty template record of a pack's sub-request, else null.</summary>
     private static object? OfflineTemplateOf(Type element, string? id)
@@ -65,9 +73,10 @@ internal sealed partial class SyncHandler
             OfflineManifestAction => OfflineManifestOf(resolved),
             OfflinePullAction => OfflinePull(resolved, parameters),
             OfflinePushAction => OfflinePush(resolved, parameters),
+            OfflineUploadTicketAction => OfflineUploadTicket(resolved, parameters),
             _ => OfflinePack(resolved, parameters, rq),
         };
-        var key = "_offline_" + rq.ActionId![OfflinePrefix.Length..];
+        var key = "_offline_" + rq.ActionId![OfflinePrefix.Length..].Replace('-', '_');
         var data = new Dictionary<string, object?> { [key] = answer };
         return UIIncrementDto.Of(fragments: [new UIFragmentDto(rq.InitiatorComponentId ?? "", null, null, data, "Replace", null)]);
     }
@@ -216,6 +225,20 @@ internal sealed partial class SyncHandler
         {
             var posted = Fields(Member(change, "record"));
             var changed = Member(change, "changedFields") is { ValueKind: JsonValueKind.Object } c ? Fields(c) : null;
+            // a file field holds a stored file: never the device's own reference, which the server
+            // cannot read (the device uploads it at sync time, protocol.md §6)
+            var notUploaded = NotUploaded(dataset.Definition.FileFields, posted, changed);
+            if (notUploaded.Count > 0)
+            {
+                OfflineLog.LogInformation("Offline push to {Dataset} refused: key {Key}, {Count} file field(s) not uploaded",
+                    dataset.Name, MateuLogging.Safe(key), notUploaded.Count);
+                return new Dictionary<string, object?>
+                {
+                    ["result"] = "rejected",
+                    ["message"] = _mapper.Translate(ReflectionMapper.ValidationTitle),
+                    ["fieldErrors"] = notUploaded,
+                };
+            }
             var keyValue = JsonSerializer.SerializeToElement(key);
             if (IsMap(type))
             {
@@ -276,6 +299,65 @@ internal sealed partial class SyncHandler
             dataset.Name, op.ToString().ToLowerInvariant(), MateuLogging.Safe(key), answer["result"]);
         return answer;
     }
+
+    // ---------------------------------------------------------------------------- files
+
+    /// <summary><c>_offline-upload-ticket {dataset, field, count}</c>: an upload ticket asked at sync
+    /// time for one of a dataset's file fields, bound to the caller (protocol.md §6).</summary>
+    private Dictionary<string, object?> OfflineUploadTicket(ResolvedOffline resolved, Dictionary<string, object?> parameters)
+    {
+        var dataset = OfflineDatasetFor(resolved, parameters);
+        if (!dataset.Pushes) throw OfflineRefused(OfflineUploadTicketAction, dataset.Name, "the dataset takes no changes (DOWN)");
+        var field = StateString(GetState(parameters, "field"));
+        if (field is null || !dataset.Definition.FileFields.Contains(field))
+            throw OfflineRefused(OfflineUploadTicketAction, dataset.Name, "not one of its file fields");
+        var count = Math.Max(1, ToInt(GetState(parameters, "count"), 1));
+        var declared = IsMap(dataset.RecordType) ? null
+            : OfflineCatalog.PropertyNamed(dataset.RecordType, field)?.GetCustomAttribute<FileUploadAttribute>(true);
+        if (declared?.Storage == FileUploadAttribute.Inline || Uploads is not { } uploads
+            || uploads.Find(declared?.Storage) is not { } store)
+            throw new UserFacingException(OfflineFilesNotAvailable);
+        var maxBytes = declared is { MaxBytes: > 0 } ? declared.MaxBytes : FileUploads.DefaultMaxBytes;
+        var accept = declared?.Accept ?? "";
+        OfflineLog.LogInformation("Offline upload ticket for {Dataset}.{Field} ({Count} file(s))",
+            dataset.Name, MateuLogging.Safe(field), count);
+        return new Dictionary<string, object?>
+        {
+            ["uploadUrl"] = FileUploads.UploadPath,
+            ["ticket"] = uploads.Issue(store.Name, field, maxBytes, accept, count > 1, uploads.Caller()),
+            ["maxBytes"] = maxBytes,
+            ["accept"] = accept,
+            ["direct"] = store.DirectUploads,
+        };
+    }
+
+    /// <summary>The field errors of the file fields whose value (in the record or the changed fields)
+    /// is not a stored file (<c>mateu-file:</c>), null or blank.</summary>
+    private static SortedDictionary<string, string> NotUploaded(IEnumerable<string> fileFields,
+        Dictionary<string, object?> posted, Dictionary<string, object?>? changed)
+    {
+        var errors = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        foreach (var field in fileFields)
+            if (!HoldsStoredFiles(posted.GetValueOrDefault(field))
+                || !HoldsStoredFiles(changed?.GetValueOrDefault(field)))
+                errors[field] = OfflineFileNotUploaded;
+        return errors;
+    }
+
+    private static bool HoldsStoredFiles(object? value) => value switch
+    {
+        null => true,
+        JsonElement { ValueKind: JsonValueKind.Null or JsonValueKind.Undefined } => true,
+        JsonElement { ValueKind: JsonValueKind.Array } a => a.EnumerateArray().All(e => HoldsStoredFiles(e)),
+        JsonElement { ValueKind: JsonValueKind.String } s => IsStoredFileText(s.GetString()),
+        JsonElement e => IsStoredFileText(e.ToString()),
+        string s => IsStoredFileText(s),
+        IEnumerable list => list.Cast<object?>().All(HoldsStoredFiles),
+        var other => IsStoredFileText(other.ToString()),
+    };
+
+    private static bool IsStoredFileText(string? text) =>
+        string.IsNullOrWhiteSpace(text) || text.StartsWith(StoredFile.Scheme, StringComparison.Ordinal);
 
     /// <summary>The changed fields the caller may write, their values of the property types.</summary>
     private static Dictionary<string, object?> TypedChanges(Type type, Dictionary<string, object?> changes)

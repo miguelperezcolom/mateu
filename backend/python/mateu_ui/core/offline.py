@@ -65,12 +65,14 @@ MANIFEST = PREFIX + "manifest"
 PACK = PREFIX + "pack"
 PULL = PREFIX + "pull"
 PUSH = PREFIX + "push"
-ACTIONS = (MANIFEST, PACK, PULL, PUSH)
+UPLOAD_TICKET = PREFIX + "upload-ticket"
+ACTIONS = (MANIFEST, PACK, PULL, PUSH, UPLOAD_TICKET)
 KEYS = {
     MANIFEST: "_offline_manifest",
     PACK: "_offline_pack",
     PULL: "_offline_pull",
     PUSH: "_offline_push",
+    UPLOAD_TICKET: "_offline_upload_ticket",
 }
 
 #: The key of the template record a pack's view/edit templates are drawn for.
@@ -83,6 +85,10 @@ EXISTS = "A record with this key already exists."
 NOT_OFFLINE = "This screen does not work offline."
 #: The text of a validation refusal (Java's ServerConstraintCheck.TITLE).
 VALIDATION_TITLE = "There are validation errors"
+#: The error text when no store takes a file field's files (protocol.md §6).
+FILES_NOT_AVAILABLE = "Files cannot be uploaded here."
+#: The field error of a file field whose value is not a stored file.
+FILE_NOT_UPLOADED = "This file has not been uploaded."
 
 DEFAULT_LIMIT = 500
 MAX_PAGE_SIZE_ENV = "MATEU_OFFLINE_MAX_PAGE_SIZE"
@@ -103,7 +109,7 @@ _handler: ContextVar[Any] = ContextVar("mateu_offline_handler", default=None)
 
 
 def is_offline_action(action_id: str | None) -> bool:
-    """Whether ``action_id`` is one of the four offline actions."""
+    """Whether ``action_id`` is one of the offline actions."""
     return action_id in ACTIONS
 
 
@@ -828,6 +834,8 @@ def answer(handler, type_, rq):
             value = pull(handler, resolved, parameters)
         elif action == PUSH:
             value = push(handler, resolved, parameters)
+        elif action == UPLOAD_TICKET:
+            value = upload_ticket(handler, resolved, parameters)
         else:
             value = pack(handler, resolved, rq, parameters)
         data = {KEYS[action]: value}
@@ -1061,6 +1069,13 @@ def push(handler, resolved: Resolved, parameters: dict) -> dict:
     record: Any = None
     writable_changed: dict = {}
     if op != ChangeOp.DELETE:
+        # a file field holds a stored file: never the device's own reference, which the server
+        # cannot read (the device uploads it at sync time, protocol.md §6)
+        not_uploaded = _not_uploaded(dataset.definition.file_fields, posted, changed)
+        if not_uploaded:
+            log.info("Offline push to %s refused: key %s, %d file field(s) not uploaded",
+                     dataset.name, key, len(not_uploaded))
+            return {"result": "rejected", "message": VALIDATION_TITLE, "fieldErrors": not_uploaded}
         if isinstance(type_, type) and not issubclass(type_, dict) and _new(type_) is not None:
             writable = _writable(handler, type_, posted, creating)
             writable[_camel(dataset.key_field)] = key
@@ -1109,6 +1124,72 @@ def push(handler, resolved: Resolved, parameters: dict) -> dict:
         raise RuntimeError(f"The dataset {dataset.name} answered no outcome")
     log.info("Offline push to %s: %s %s -> %s", dataset.name, op.value, key, out["result"])
     return out
+
+
+# ------------------------------------------------------------------------------------------ files
+
+
+def _holds_stored_files(value) -> bool:
+    from mateu_ui.uidl.uploads import VALUE_PREFIX
+
+    if value is None:
+        return True
+    if isinstance(value, (list, tuple)):
+        return all(_holds_stored_files(v) for v in value)
+    text = str(value)
+    return not text.strip() or text.startswith(VALUE_PREFIX)
+
+
+def _not_uploaded(file_fields, posted: dict, changed: dict | None) -> dict:
+    """The field errors of the file fields whose value is not a stored file (``mateu-file:``),
+    None or blank, in the record or the changed fields."""
+    errors = {}
+    for field in file_fields or ():
+        if not _holds_stored_files(posted.get(field)) or not _holds_stored_files((changed or {}).get(field)):
+            errors[field] = FILE_NOT_UPLOADED
+    return {k: errors[k] for k in sorted(errors)}
+
+
+def upload_ticket(handler, resolved: Resolved, parameters: dict) -> dict:
+    """``_offline-upload-ticket {dataset, field, count}``: an upload ticket asked at sync time for one
+    of a dataset's file fields, bound to the caller (protocol.md §6)."""
+    from mateu_ui.uidl import FileUpload, UserFacingException
+
+    from .uploads import INLINE_STORAGE, UPLOAD_PATH
+
+    dataset = _dataset_for(handler, resolved, parameters)
+    if not dataset.pushes():
+        raise _refused(UPLOAD_TICKET, dataset.name, "the dataset takes no changes (DOWN)")
+    field = parameters.get("field")
+    if field is None or str(field) not in tuple(dataset.definition.file_fields or ()):
+        raise _refused(UPLOAD_TICKET, dataset.name, "not one of its file fields")
+    field = str(field)
+    try:
+        count = max(1, int(float(parameters.get("count") or 1)))
+    except (TypeError, ValueError):
+        count = 1
+    f = None
+    if isinstance(dataset.type_, type) and not issubclass(dataset.type_, dict):
+        f = _field_named(dataset.type_, field)
+    marker = f.marker(FileUpload) if f is not None and hasattr(f, "marker") else None
+    storage = (getattr(marker, "storage", "") or "") if marker is not None else ""
+    mapper = handler.mapper
+    uploads = getattr(mapper, "uploads", None)
+    store = None if storage.strip() == INLINE_STORAGE or uploads is None else uploads.store_for(storage)
+    if store is None:
+        raise UserFacingException(FILES_NOT_AVAILABLE)
+    declared = int(getattr(marker, "max_bytes", 0) or 0) if marker is not None else 0
+    max_bytes = declared if declared > 0 else uploads.default_max_bytes
+    accept = (getattr(marker, "accept", "") or "") if marker is not None else ""
+    identity = mapper.identity_provider() if getattr(mapper, "identity_provider", None) else None
+    log.info("Offline upload ticket for %s.%s (%d file(s))", dataset.name, field, count)
+    return {
+        "uploadUrl": UPLOAD_PATH,
+        "ticket": uploads.issue(getattr(store, "name", "") or "", field, max_bytes, accept, count > 1, identity),
+        "maxBytes": max_bytes,
+        "accept": accept,
+        "direct": bool(getattr(store, "direct_uploads", False)),
+    }
 
 
 # ------------------------------------------------------------------------------------------ pack
