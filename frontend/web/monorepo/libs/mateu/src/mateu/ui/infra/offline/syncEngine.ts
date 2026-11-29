@@ -135,9 +135,9 @@ const MAX_STEPS = 100_000
 /** 30 s doubling to 10 min (React Native `retryDelayAfter`). */
 export const retryDelay = (attempt: number): number => Math.min(30_000 * 2 ** Math.max(0, attempt), 10 * 60_000)
 
-/** `SERVER_WINS`, `server-wins`, `server_wins` → `server_wins`. */
+/** `serverWins` (the wire's spelling), `SERVER_WINS`, `server-wins`, `server_wins` → `server_wins`. */
 export const policyOf = (dataset: OfflineDataset | undefined): ConflictPolicy => {
-    const p = String(dataset?.conflicts ?? 'ask').toLowerCase().replace(/-/g, '_')
+    const p = String(dataset?.conflicts ?? 'ask').replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase().replace(/-/g, '_')
     return (['server_wins', 'client_wins', 'merge_fields'].includes(p) ? p : 'ask') as ConflictPolicy
 }
 
