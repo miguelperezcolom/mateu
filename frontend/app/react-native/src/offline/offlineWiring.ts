@@ -11,6 +11,8 @@ import { metaStore, secretStore } from '../hub/storage.ts';
 import { OfflineQueue } from '../core/offlineQueue.ts';
 import type { MateuSession } from '../core/MateuSession.ts';
 import { OfflineSession } from './offlineSession.ts';
+import { createUuidV7 } from '../shared/offlineEngine.ts';
+import { secureRandomBytes } from '../core/secureRandom.ts';
 import { isUnmetered, offlineDatabases } from './platformDb';
 
 export interface OfflineBinding {
@@ -76,7 +78,31 @@ export function createOfflineSession(session: MateuSession, binding: OfflineBind
     classify: classifyForEngine,
     locale: uiLocale,
     legacyQueue: () => new OfflineQueue(secretStore, binding.uiId, owner),
+    // record keys + change ids: UUID v7 from the secure source (expo-crypto on Hermes, App.tsx)
+    newId: createUuidV7({ random: (b) => secureRandomBytes(b) }),
     notify: (text, tone) => session.notify(null, text, tone),
   });
   return offline;
+}
+
+/**
+ * The UI's boot load (the app shell) through its offline session: the server first; its answer
+ * activates offline operation when the app has offline data and is kept for later; when the server
+ * cannot be reached, the shell kept on the device answers.
+ */
+export async function bootLoadThroughOffline(session: MateuSession, route: string, appState: Record<string, unknown>): Promise<unknown> {
+  const offline = session.offline;
+  if (!offline || session.api.local) return session.api.initialLoad(route, appState);
+  await offline.ready;
+  const request = { route: route ?? '', consumedRoute: '_empty', actionId: '', serverSideType: null, initiatorComponentId: 'ux_main', componentState: {}, parameters: {} };
+  try {
+    return await offline.observe(request, await session.api.initialLoad(route, appState));
+  } catch (e) {
+    const kind = classifyFailure(e, connectivity.isOnline).kind;
+    if (kind === 'offline' || kind === 'timeout') {
+      const local = await offline.answer(request);
+      if (local) return local;
+    }
+    throw e;
+  }
 }

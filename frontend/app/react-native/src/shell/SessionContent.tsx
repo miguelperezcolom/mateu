@@ -24,6 +24,7 @@ import { ServerActivityBar } from './ServerActivityBar';
 import { KeyboardShortcutsHost } from './KeyboardShortcutsHost';
 import { OutboxHost } from './OutboxHost';
 import { OfflineBar } from './OfflineHost';
+import { bootLoadThroughOffline } from '../offline/offlineWiring';
 import { RenderBoundary } from '../ui/RenderBoundary';
 
 /**
@@ -460,8 +461,7 @@ function MateuRoot({ initialRoute }: { initialRoute: string }) {
       });
     }
     loadingRef.current = true;
-    api
-      .initialLoad(initialRoute, appState)
+    bootLoadThroughOffline(session, initialRoute, appState)
       .then((result) => {
         if (!alive) return;
         recordTiming('shell', Date.now() - started, 'network');
