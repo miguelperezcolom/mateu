@@ -101,6 +101,11 @@ public record AppMetadataDto(
     /// EXPERIMENTAL. (Mirrors AppDto.presence.)</summary>
     public bool Presence { get; init; }
 
+    /// <summary>The app has at least one offline dataset the caller may hold: a device may ask for
+    /// its offline manifest (<c>_offline-manifest</c>) and keep working without connection on the
+    /// screens it names. EXPERIMENTAL. (Mirrors AppDto.offline.)</summary>
+    public bool Offline { get; init; }
+
     /// <summary>The signed-in user the header's user menu shows; null (omitted) for an anonymous
     /// caller. EXPERIMENTAL. (Mirrors AppDto.user.)</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

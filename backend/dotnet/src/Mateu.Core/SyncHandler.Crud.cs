@@ -776,7 +776,10 @@ internal sealed partial class SyncHandler
     }
 
     private static object GetOrNew(object crud, Type crudType, Type element, string? id) =>
-        (id is not null ? crudType.GetMethod("Get")!.Invoke(crud, [id]) : null) ?? New(element);
+        // an offline pack's template sub-request asks for the template record: an empty one under
+        // the template id, never a stored record (no value of a real record reaches a template)
+        OfflineTemplateOf(element, id)
+        ?? (id is not null ? crudType.GetMethod("Get")!.Invoke(crud, [id]) : null) ?? New(element);
 
     private static string? Delete(object crud, string id)
     {

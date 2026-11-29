@@ -68,6 +68,10 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
 
     private const string AppSourceAction = "_appsource";
 
+    /// <summary>Made with the handler so the app metadata's <c>offline</c> flag reads the same
+    /// specs directory (OfflineCatalog.Existing).</summary>
+    private readonly OfflineCatalog _offlineCatalogueAtStart = OfflineCatalog.For(registry, specsDir);
+
     /// <summary>Handles a sync call asynchronously — the entry point of the HTTP endpoint. The only
     /// step that does I/O of its own, the proxied REST fetch (<c>__restfetch__</c>), is awaited end
     /// to end instead of blocking a request thread on the remote API.</summary>
@@ -604,6 +608,9 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // The notification inbox's app-level actions — dispatched with the app's serverSideType,
         // like the app header actions (mirrors Java's NotificationsActionRunner).
         if (rq.ActionId?.StartsWith("_notifications-") == true) return Notifications(instance, rq);
+        // Offline operation: the manifest, a screen's pack, a dataset's pull and a device's change
+        // (mirrors Java's OfflineActionRunner) — app-level like the inbox.
+        if (IsOfflineAction(rq.ActionId)) return OfflineAction(type, rq);
         // The idle warning's keep-alive and the live-updates stream (its snapshot, on the sync
         // endpoint) are app-level too (mirrors Java's KeepAlive/LiveUpdates action runners).
         if (rq.ActionId == ReflectionMapper.KeepAliveActionId) return KeepAlive(instance);

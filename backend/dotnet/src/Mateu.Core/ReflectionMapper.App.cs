@@ -182,6 +182,8 @@ internal sealed partial class ReflectionMapper
             HeaderValues = MapHeaderValues(appType, app),
             LiveUpdates = app.LiveUpdates,
             Presence = app.Presence,
+            // a dataset the caller may hold: devices may take this app offline (AppDto.offline)
+            Offline = OfflineCatalog.Existing(registry)?.AnyHeld(appType) == true,
             IdleSession = MapIdleSession(app, appRoute),
             // "Open on mobile" (QR for the Mateu mobile app): opt-in, mirrors AppDto.mobileQr.
             MobileQr = app.MobileQr,
