@@ -2,13 +2,10 @@ package io.mateu.core.infra.offline;
 
 import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields;
 
-import io.mateu.core.domain.Authorizer;
 import io.mateu.core.infra.reflection.MetaAnnotations;
-import io.mateu.uidl.annotations.EyesOnly;
 import io.mateu.uidl.annotations.Menu;
 import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.di.MateuBeanProvider;
-import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.RoutedClassProvider;
 import io.mateu.uidl.offline.Offline;
 import java.lang.reflect.Field;
@@ -19,65 +16,58 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The offline-capable screens: classes annotated {@link Offline}, found where the app reaches them
- * — a {@code @UI} class of their own (its route), or a {@code @Menu} field of a shell (the field's
- * route, {@code /<field name>}, mount-relative like every menu route).
+ * The derived half of an app's offline screens: classes annotated {@link Offline}, found where the
+ * app reaches them — a {@code @Menu} field of the app (the field's route, {@code /<field name>},
+ * mount-relative like every menu route; submenus walked), or a {@code @UI} class of their own under
+ * the app's mount.
  */
 public final class OfflineRoutes {
 
   private OfflineRoutes() {}
 
-  /** An offline-capable route: the screen's class and the dataset it works on. */
+  /** An offline-capable route: the dataset it works on and the screen's class (null if unknown). */
   public record OfflineRoute(String route, String dataset, Class<?> screen) {}
 
-  /** The offline routes reachable from {@code app} (may be null) and the registered classes. */
-  public static List<OfflineRoute> of(Object app, HttpRequest httpRequest) {
+  /** The {@link Offline} routes the app class (may be null) reaches, under {@code mount}. */
+  public static List<OfflineRoute> derived(Class<?> appClass, String mount) {
     var found = new LinkedHashMap<String, OfflineRoute>();
     var visited = new HashSet<Class<?>>();
-    if (app != null) {
-      walk(app.getClass(), found, visited, httpRequest, 0);
+    if (appClass != null) {
+      walk(appClass, found, visited, 0);
     }
     if (MateuBeanProvider.isInitialized()) {
+      var mountPath = normalise(mount);
       for (var provider : MateuBeanProvider.getSingletonBeans(RoutedClassProvider.class)) {
         var type = provider.routedClass();
-        if (type == null) {
+        if (type == null || type == appClass) {
           continue;
         }
         var offline = MetaAnnotations.find(type, Offline.class);
         var ui = type.getAnnotation(UI.class);
         if (offline != null && ui != null) {
           var route = normalise(ui.value());
-          found.putIfAbsent(route, new OfflineRoute(route, offline.dataset(), type));
+          if ("/".equals(mountPath) || route.startsWith(mountPath + "/")) {
+            var relative = "/".equals(mountPath) ? route : route.substring(mountPath.length());
+            found.putIfAbsent(relative, new OfflineRoute(relative, offline.dataset(), type));
+          }
         }
-        walk(type, found, visited, httpRequest, 0);
       }
     }
     return new ArrayList<>(found.values());
   }
 
-  /** The offline route {@code route} names (a sub-route of it too), or null. */
-  public static OfflineRoute find(Object app, String route, HttpRequest httpRequest) {
-    var wanted = normalise(route);
-    for (var candidate : of(app, httpRequest)) {
-      if (candidate.route().equals(wanted)) {
-        return candidate;
-      }
-    }
-    return null;
-  }
-
   private static void walk(
-      Class<?> type,
-      LinkedHashMap<String, OfflineRoute> found,
-      Set<Class<?>> visited,
-      HttpRequest httpRequest,
-      int depth) {
+      Class<?> type, LinkedHashMap<String, OfflineRoute> found, Set<Class<?>> visited, int depth) {
     if (type == null || depth > 6 || !visited.add(type) || isPlatform(type)) {
       return;
     }
+    var own = MetaAnnotations.find(type, Offline.class);
+    var ui = type.getAnnotation(UI.class);
+    if (depth == 0 && own != null && ui != null) {
+      found.putIfAbsent("/", new OfflineRoute("/", own.dataset(), type));
+    }
     for (Field field : getAllFields(type)) {
-      if (!MetaAnnotations.isPresent(field, Menu.class)
-          || !Authorizer.isAuthorized(MetaAnnotations.find(field, EyesOnly.class), httpRequest)) {
+      if (!MetaAnnotations.isPresent(field, Menu.class)) {
         continue;
       }
       var target = field.getType();
@@ -87,7 +77,7 @@ public final class OfflineRoutes {
         found.putIfAbsent(route, new OfflineRoute(route, offline.dataset(), target));
       } else {
         // a submenu: a holder of further @Menu fields
-        walk(target, found, visited, httpRequest, depth + 1);
+        walk(target, found, visited, depth + 1);
       }
     }
   }
@@ -100,11 +90,15 @@ public final class OfflineRoutes {
         || name.startsWith("io.mateu.dtos.");
   }
 
+  /** {@code /x/y} form: a leading slash, no trailing one; {@code /} for the root. */
   static String normalise(String route) {
-    if (route == null || route.isBlank() || "/".equals(route.trim())) {
+    if (route == null || route.isBlank()) {
       return "/";
     }
     var trimmed = route.trim().replaceAll("/+$", "");
+    if (trimmed.isEmpty()) {
+      return "/";
+    }
     return trimmed.startsWith("/") ? trimmed : "/" + trimmed;
   }
 }

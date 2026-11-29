@@ -121,7 +121,9 @@ public final class AppMapper {
                     && io.mateu.core.application.push.Push.available())
             .presence(AppShellExtrasMapper.presence(app))
             .user(signedInUser(httpRequest))
-            .offline(io.mateu.core.infra.offline.OfflineDatasets.anyHeldBy(httpRequest))
+            .offline(
+                io.mateu.core.infra.offline.OfflineActionRunner.anyHeldBy(
+                    app.serverSideType(), baseUrl, httpRequest))
             .idleSession(AppShellExtrasMapper.idleSession(app))
             .notificationsSource(
                 app.notifications() != null

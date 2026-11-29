@@ -28,6 +28,14 @@ public interface SyncSource<T> {
     return SyncPage.unchanged(cursor);
   }
 
+  /**
+   * How many records the caller's copy will hold, roughly — shown on the device before it downloads
+   * ("Download for offline · 1 234 records"); null when unknown (the default).
+   */
+  default Long estimate(HttpRequest httpRequest) {
+    return null;
+  }
+
   /** Applies one change made on a device. */
   default PushOutcome push(RecordChange<T> change, HttpRequest httpRequest) {
     throw new UnsupportedOperationException("This dataset takes no changes");

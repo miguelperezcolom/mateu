@@ -20,7 +20,6 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -48,7 +47,9 @@ public final class OfflineDatasets {
       String keyField,
       String versionField,
       boolean canCreateOffline,
-      String schema) {
+      String schema,
+      String origin,
+      Class<?> boundCrud) {
 
     public String name() {
       return definition.name();
@@ -68,6 +69,12 @@ public final class OfflineDatasets {
       return direction() != SyncDirection.DOWN;
     }
 
+    /** The same dataset, bound to the crud of its offline screen (for the write gates). */
+    public Dataset boundTo(Class<?> crud) {
+      return new Dataset(
+          definition, source, type, keyField, versionField, canCreateOffline, schema, origin, crud);
+    }
+
     /**
      * Whether the caller may hold it: the source class's {@code @EyesOnly}, if any, admits them.
      */
@@ -77,9 +84,12 @@ public final class OfflineDatasets {
     }
   }
 
-  /** Every dataset, by name, in declaration order. */
+  /**
+   * The derived half: every {@link SyncSource} bean annotated {@link OfflineDataset}, then the
+   * definitions of the {@link OfflineDatasetSupplier} beans (a later name replaces an earlier one).
+   */
   @SuppressWarnings({"unchecked", "rawtypes"})
-  public static Map<String, Dataset> all() {
+  public static Map<String, Dataset> derived() {
     var out = new LinkedHashMap<String, Dataset>();
     if (!MateuBeanProvider.isInitialized()) {
       return out;
@@ -87,48 +97,40 @@ public final class OfflineDatasets {
     for (SyncSource<?> source : MateuBeanProvider.getSingletonBeans(SyncSource.class)) {
       var annotation = findOnHierarchy(source.getClass(), OfflineDataset.class);
       if (annotation != null) {
-        put(out, OfflineDatasetDefinition.of(annotation, source));
+        put(
+            out,
+            OfflineDatasetDefinition.of(annotation, source),
+            "@OfflineDataset on " + userClass(source.getClass()).getName(),
+            null);
       }
     }
     for (var supplier : MateuBeanProvider.getSingletonBeans(OfflineDatasetSupplier.class)) {
       var datasets = supplier.datasets();
       if (datasets != null) {
-        datasets.forEach(definition -> put(out, definition));
+        for (var definition : datasets) {
+          put(out, definition, userClass(supplier.getClass()).getName() + ".datasets()", null);
+        }
       }
     }
     return out;
   }
 
-  /** The dataset called {@code name}, or null. */
-  public static Dataset named(String name) {
-    return name == null ? null : all().get(name);
+  /** The class the app wrote ({@code Foo}, not a container's {@code Foo$$Proxy} subclass). */
+  static Class<?> userClass(Class<?> type) {
+    var c = type;
+    while (c != null && c.getName().contains("$$") && c.getSuperclass() != null) {
+      c = c.getSuperclass();
+    }
+    return c;
   }
 
-  /** The datasets the caller may hold. */
-  public static List<Dataset> heldBy(HttpRequest httpRequest) {
-    var out = new ArrayList<Dataset>();
-    for (var dataset : all().values()) {
-      if (dataset.mayBeHeldBy(httpRequest)) {
-        out.add(dataset);
-      }
-    }
-    return out;
-  }
-
-  /** Whether the application has a dataset the caller may hold ({@code AppDto.offline}). */
-  public static boolean anyHeldBy(HttpRequest httpRequest) {
-    if (!MateuBeanProvider.isInitialized()) {
-      return false;
-    }
-    if (MateuBeanProvider.getSingletonBeans(SyncSource.class).isEmpty()
-        && MateuBeanProvider.getSingletonBeans(OfflineDatasetSupplier.class).isEmpty()) {
-      return false;
-    }
-    return !heldBy(httpRequest).isEmpty();
-  }
-
+  /** Adds {@code definition} (declared at {@code origin}) to {@code out}, replacing its name. */
   @SuppressWarnings("unchecked")
-  private static void put(Map<String, Dataset> out, OfflineDatasetDefinition definition) {
+  static void put(
+      Map<String, Dataset> out,
+      OfflineDatasetDefinition definition,
+      String origin,
+      Class<?> boundCrud) {
     if (definition == null
         || definition.name() == null
         || definition.name().isBlank()
@@ -146,14 +148,23 @@ public final class OfflineDatasets {
         && !canCreate
         && WARNED.add(definition.name())) {
       log.warn(
-          "Offline dataset {} cannot create records offline: its key is not a UUID (a String or"
-              + " UUID field)",
-          definition.name());
+          "Offline dataset {} ({}) cannot create records offline: its key is not a UUID (a String"
+              + " or UUID field)",
+          definition.name(),
+          origin);
     }
     out.put(
         definition.name(),
         new Dataset(
-            definition, source, type, keyField, versionFieldOf(type), canCreate, schemaOf(type)));
+            definition,
+            source,
+            type,
+            keyField,
+            versionFieldOf(type),
+            canCreate,
+            schemaOf(type),
+            origin,
+            boundCrud));
   }
 
   /** The key field: the declared one, else {@code @PrimaryKey}, else {@code id}. */

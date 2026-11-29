@@ -48,8 +48,10 @@ public final class OfflineFixtures {
     String customer;
     Status status;
     Integer priority;
+
     @EyesOnly(roles = "manager")
     String internalNote;
+
     @ReadOnly String createdBy;
     @Version int version;
 

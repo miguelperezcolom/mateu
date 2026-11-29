@@ -57,4 +57,14 @@ public @interface OfflineDataset {
 
   /** {@code UP}/{@code BOTH}: the String fields holding {@code mateu-file:} values (photos…). */
   String[] fileFields() default {};
+
+  /** When a device downloads it. */
+  Preload preload() default Preload.ALWAYS;
+
+  /**
+   * What it answers locally besides its own screens: record types or {@code LookupOptionsSupplier}
+   * classes whose lookups (a {@code @Lookup} field of an offline screen) are answered from this
+   * dataset's copy on the device. A lookup no dataset covers is reported at startup.
+   */
+  Class<?>[] covers() default {};
 }

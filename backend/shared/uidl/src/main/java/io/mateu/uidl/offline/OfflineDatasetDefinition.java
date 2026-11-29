@@ -21,6 +21,8 @@ public record OfflineDatasetDefinition(
     boolean wipeOnSignOut,
     int maxRecords,
     List<String> fileFields,
+    Preload preload,
+    List<Class<?>> covers,
     SyncSource<?> source) {
 
   public OfflineDatasetDefinition {
@@ -30,6 +32,8 @@ public record OfflineDatasetDefinition(
     keepFor = keepFor != null ? keepFor : "";
     maxRecords = maxRecords > 0 ? maxRecords : 10000;
     fileFields = fileFields != null ? List.copyOf(fileFields) : List.of();
+    preload = preload != null ? preload : Preload.ALWAYS;
+    covers = covers != null ? List.copyOf(covers) : List.of();
   }
 
   /** The definition {@code annotation} declares for {@code source}. */
@@ -45,6 +49,8 @@ public record OfflineDatasetDefinition(
         annotation.wipeOnSignOut(),
         annotation.maxRecords(),
         List.of(annotation.fileFields()),
+        annotation.preload(),
+        List.of(annotation.covers()),
         source);
   }
 }

@@ -83,15 +83,16 @@ public class OfflineActionRunner implements ActionRunner {
   public Flux<?> run(Object instance, RunActionCommand command) {
     var httpRequest = command.httpRequest();
     var parameters = parametersOf(httpRequest);
+    var manifest = manifestFor(instance, command);
     return switch (command.actionId()) {
       case OfflineActions.MANIFEST ->
-          Flux.just(answer(OfflineActions.MANIFEST_KEY, manifest(instance, httpRequest)));
+          Flux.just(answer(OfflineActions.MANIFEST_KEY, manifest(manifest, httpRequest)));
       case OfflineActions.PULL ->
-          Flux.just(answer(OfflineActions.PULL_KEY, pull(parameters, httpRequest)));
+          Flux.just(answer(OfflineActions.PULL_KEY, pull(manifest, parameters, httpRequest)));
       case OfflineActions.PUSH ->
-          Flux.just(answer(OfflineActions.PUSH_KEY, push(parameters, httpRequest)));
+          Flux.just(answer(OfflineActions.PUSH_KEY, push(manifest, parameters, httpRequest)));
       case OfflineActions.PACK ->
-          pack(instance, command, parameters)
+          pack(manifest, command, parameters)
               .map(pack -> answer(OfflineActions.PACK_KEY, pack))
               .flux();
       default -> Flux.empty();
@@ -111,17 +112,52 @@ public class OfflineActionRunner implements ActionRunner {
 
   // ---------------------------------------------------------------------------- manifest
 
-  Map<String, Object> manifest(Object app, HttpRequest httpRequest) {
+  /** The resolved manifest of the app the request is aimed at. */
+  static OfflineManifests.Resolved manifestFor(Object instance, RunActionCommand command) {
+    var appClass = OfflineManifests.appClassOf(instance, command.serverSideType());
+    return OfflineManifests.of(appClass, mountOf(appClass, command.baseUrl()));
+  }
+
+  /** The app's mount: its {@code @UI} route, else the base url the request came to. */
+  public static String mountOf(Class<?> appClass, String baseUrl) {
+    var ui = appClass == null ? null : appClass.getAnnotation(io.mateu.uidl.annotations.UI.class);
+    if (ui != null) {
+      return OfflineRoutes.normalise(ui.value());
+    }
+    return OfflineRoutes.normalise(io.mateu.core.application.MountPaths.normalize(baseUrl));
+  }
+
+  /** Whether the app has a dataset the caller may hold ({@code AppDto.offline}). */
+  public static boolean anyHeldBy(String appType, String baseUrl, HttpRequest httpRequest) {
+    if (!MateuBeanProvider.isInitialized()) {
+      return false;
+    }
+    var appClass = OfflineManifests.appClassOf(null, appType);
+    var resolved = OfflineManifests.of(appClass, mountOf(appClass, baseUrl));
+    for (var dataset : resolved.datasets().values()) {
+      if (dataset.mayBeHeldBy(httpRequest)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Map<String, Object> manifest(OfflineManifests.Resolved resolved, HttpRequest httpRequest) {
     var datasets = new ArrayList<Map<String, Object>>();
     var held = new java.util.HashSet<String>();
-    for (var dataset : OfflineDatasets.heldBy(httpRequest)) {
+    for (var dataset : resolved.datasets().values()) {
+      if (!dataset.mayBeHeldBy(httpRequest)) {
+        continue;
+      }
       held.add(dataset.name());
       var definition = dataset.definition();
       var entry = new LinkedHashMap<String, Object>();
       entry.put("name", dataset.name());
-      entry.put("direction", definition.direction().name().toLowerCase());
+      entry.put("direction", OfflineManifests.wire(definition.direction()));
       entry.put("key", dataset.keyField());
-      entry.put("conflicts", definition.conflicts().name().toLowerCase());
+      entry.put("conflicts", OfflineManifests.wire(definition.conflicts()));
+      entry.put("preload", OfflineManifests.wire(definition.preload()));
+      entry.put("estimatedRecords", estimate(dataset, httpRequest));
       entry.put("keepForSeconds", OfflineActions.seconds(definition.keepFor()));
       entry.put("refuseStale", definition.refuseStale());
       entry.put("keepAfterPush", definition.keepAfterPush());
@@ -134,7 +170,7 @@ public class OfflineActionRunner implements ActionRunner {
       datasets.add(entry);
     }
     var routes = new ArrayList<Map<String, Object>>();
-    for (var route : OfflineRoutes.of(app, httpRequest)) {
+    for (var route : resolved.routes()) {
       if (held.contains(route.dataset())) {
         routes.add(Map.of("route", route.route(), "dataset", route.dataset()));
       }
@@ -145,10 +181,19 @@ public class OfflineActionRunner implements ActionRunner {
     return manifest;
   }
 
+  private static Long estimate(OfflineDatasets.Dataset dataset, HttpRequest httpRequest) {
+    try {
+      return dataset.source().estimate(httpRequest);
+    } catch (RuntimeException e) {
+      return null;
+    }
+  }
+
   // ---------------------------------------------------------------------------- pull
 
-  Map<String, Object> pull(Map<String, Object> parameters, HttpRequest httpRequest) {
-    var dataset = datasetFor(parameters, httpRequest);
+  Map<String, Object> pull(
+      OfflineManifests.Resolved resolved, Map<String, Object> parameters, HttpRequest httpRequest) {
+    var dataset = datasetFor(resolved, parameters, httpRequest);
     if (!dataset.pulls()) {
       throw refused(OfflineActions.PULL, dataset.name(), "the dataset is not pulled (UP)");
     }
@@ -231,8 +276,9 @@ public class OfflineActionRunner implements ActionRunner {
   // ---------------------------------------------------------------------------- push
 
   @SuppressWarnings("unchecked")
-  Map<String, Object> push(Map<String, Object> parameters, HttpRequest httpRequest) {
-    var dataset = datasetFor(parameters, httpRequest);
+  Map<String, Object> push(
+      OfflineManifests.Resolved resolved, Map<String, Object> parameters, HttpRequest httpRequest) {
+    var dataset = datasetFor(resolved, parameters, httpRequest);
     if (!dataset.pushes()) {
       throw refused(OfflineActions.PUSH, dataset.name(), "the dataset takes no changes (DOWN)");
     }
@@ -246,7 +292,7 @@ public class OfflineActionRunner implements ActionRunner {
       throw new UserFacingException("The change names no record.");
     }
     var type = dataset.type();
-    var bound = boundCrud(dataset.name(), httpRequest);
+    var bound = boundCrud(dataset, httpRequest);
     if (bound != null) {
       switch (op) {
         case CREATE -> CrudWriteGate.checkCreate(bound);
@@ -382,37 +428,35 @@ public class OfflineActionRunner implements ActionRunner {
   }
 
   /** The crud a dataset's offline screen is bound to ({@code @Offline}), for its write gates. */
-  static Crud<?, ?, ?, ?, ?, ?> boundCrud(String dataset, HttpRequest httpRequest) {
-    for (var route : OfflineRoutes.of(null, httpRequest)) {
-      if (route.dataset().equals(dataset) && Crud.class.isAssignableFrom(route.screen())) {
-        return (Crud<?, ?, ?, ?, ?, ?>)
-            MateuBeanProvider.getSingletonBean(InstanceFactory.class)
-                .newInstance(route.screen(), Map.of(), httpRequest);
-      }
+  static Crud<?, ?, ?, ?, ?, ?> boundCrud(
+      OfflineDatasets.Dataset dataset, HttpRequest httpRequest) {
+    if (dataset.boundCrud() == null) {
+      return null;
     }
-    return null;
+    return (Crud<?, ?, ?, ?, ?, ?>)
+        MateuBeanProvider.getSingletonBean(InstanceFactory.class)
+            .newInstance(dataset.boundCrud(), Map.of(), httpRequest);
   }
 
   // ---------------------------------------------------------------------------- pack
 
   Mono<Map<String, Object>> pack(
-      Object app, RunActionCommand command, Map<String, Object> parameters) {
+      OfflineManifests.Resolved resolved,
+      RunActionCommand command,
+      Map<String, Object> parameters) {
     var httpRequest = command.httpRequest();
     var routeText = text(parameters.get("route"));
-    var route = OfflineRoutes.find(app, routeText, httpRequest);
+    var route = routeText == null ? null : resolved.route(routeText);
     if (route == null) {
       throw new UserFacingException("This screen does not work offline.");
     }
-    var dataset = OfflineDatasets.named(route.dataset());
+    var dataset = resolved.datasets().get(route.dataset());
     if (dataset == null || !dataset.mayBeHeldBy(httpRequest)) {
       throw refused(OfflineActions.PACK, route.dataset(), "not a dataset the caller may hold");
     }
     var path = route.route();
     var base = path.endsWith("/") ? path : path + "/";
-    var bound =
-        Crud.class.isAssignableFrom(route.screen())
-            ? boundCrud(route.dataset(), httpRequest)
-            : null;
+    var bound = boundCrud(dataset, httpRequest);
     var mayCreate = dataset.pushes() && dataset.canCreateOffline();
     var mayEdit = dataset.pushes();
     var mayDelete = dataset.pushes();
@@ -450,6 +494,17 @@ public class OfflineActionRunner implements ActionRunner {
               pack.put(
                   "offlineActions", offlineActions(finalMayCreate, finalMayEdit, finalMayDelete));
               pack.put("indexFields", indexFields(filters));
+              var lookups = new LinkedHashMap<String, String>();
+              if (dataset.type() != null) {
+                OfflineManifests.lookups(dataset.type(), resolved)
+                    .forEach(
+                        (field, covering) -> {
+                          if (covering != null) {
+                            lookups.put(field, covering);
+                          }
+                        });
+              }
+              pack.put("lookups", lookups);
               log.info("Offline pack of {} ({})", path, dataset.name());
               return (Map<String, Object>) pack;
             });
@@ -461,14 +516,30 @@ public class OfflineActionRunner implements ActionRunner {
     return value == NONE ? null : value;
   }
 
-  /** The answer the server gives to a load of {@code route}, or {@link #NONE} when it fails. */
+  /**
+   * The answer that draws {@code route}'s screen, or {@link #NONE} when it fails: a load, following
+   * the crud's MEDIATOR shell to the screen it opens (what a renderer does next), at most 3 hops.
+   */
   private Mono<Object> load(RunActionCommand command, String route, boolean template) {
+    return load(command, route, "", null, Map.of(), template, 0);
+  }
+
+  @SuppressWarnings("unchecked")
+  private Mono<Object> load(
+      RunActionCommand command,
+      String route,
+      String consumedRoute,
+      String serverSideType,
+      Map<String, Object> state,
+      boolean template,
+      int hops) {
     var rq =
         RunActionRqDto.builder()
             .route(route)
-            .consumedRoute("")
+            .consumedRoute(consumedRoute)
             .actionId("")
-            .componentState(Map.of())
+            .serverSideType(serverSideType)
+            .componentState(state)
             .appState(command.appState())
             .build();
     var sub = SubRequest.of(command.httpRequest(), rq, template);
@@ -477,7 +548,28 @@ public class OfflineActionRunner implements ActionRunner {
       return service
           .runAction(command.uiId(), rq, command.baseUrl(), sub)
           .collectList()
-          .map(increments -> increments.isEmpty() ? NONE : (Object) plainIncrement(increments))
+          .flatMap(
+              increments -> {
+                if (increments.isEmpty()) {
+                  return Mono.just(NONE);
+                }
+                var answer = plainIncrement(increments);
+                var home = mediatorHome(answer);
+                if (home != null && hops < 3) {
+                  return load(
+                      command,
+                      (String) home.get("homeRoute"),
+                      (String) home.getOrDefault("homeConsumedRoute", ""),
+                      (String) home.get("homeServerSideType"),
+                      (Map<String, Object>) home.getOrDefault("_state", Map.of()),
+                      template,
+                      hops + 1);
+                }
+                if (hasErrors(answer)) {
+                  return Mono.just(NONE);
+                }
+                return Mono.just(answer);
+              })
           .onErrorResume(
               failure -> {
                 log.info("Offline pack: no template for {} ({})", route, failure.toString());
@@ -487,6 +579,46 @@ public class OfflineActionRunner implements ActionRunner {
       log.info("Offline pack: no template for {} ({})", route, failure.toString());
       return Mono.just(NONE);
     }
+  }
+
+  /** The MEDIATOR app metadata of an answer (a crud's own shell), with its state; else null. */
+  @SuppressWarnings("unchecked")
+  static Map<String, Object> mediatorHome(Object answer) {
+    if (!(answer instanceof Map<?, ?> map)
+        || !(map.get("fragments") instanceof List<?> fragments)) {
+      return null;
+    }
+    for (var fragment : fragments) {
+      if (!(fragment instanceof Map<?, ?> f) || !(f.get("component") instanceof Map<?, ?> c)) {
+        continue;
+      }
+      if (!(c.get("children") instanceof List<?> children)) {
+        continue;
+      }
+      for (var child : children) {
+        if (child instanceof Map<?, ?> ch
+            && ch.get("metadata") instanceof Map<?, ?> metadata
+            && "App".equals(metadata.get("type"))
+            && "MEDIATOR".equals(metadata.get("variant"))
+            && metadata.get("homeRoute") instanceof String) {
+          var home = new LinkedHashMap<String, Object>((Map<String, Object>) metadata);
+          if (f.get("state") instanceof Map<?, ?> state) {
+            home.put("_state", state);
+          }
+          return home;
+        }
+      }
+    }
+    return null;
+  }
+
+  private static boolean hasErrors(Object answer) {
+    return answer instanceof Map<?, ?> map
+        && map.get("messages") instanceof List<?> messages
+        && messages.stream()
+            .anyMatch(
+                m ->
+                    m instanceof Map<?, ?> mm && "error".equals(String.valueOf(mm.get("variant"))));
   }
 
   /** The first answer of a load (a route answers one increment; a shell may answer more). */
@@ -616,9 +748,9 @@ public class OfflineActionRunner implements ActionRunner {
   // ---------------------------------------------------------------------------- shared
 
   private static OfflineDatasets.Dataset datasetFor(
-      Map<String, Object> parameters, HttpRequest httpRequest) {
+      OfflineManifests.Resolved resolved, Map<String, Object> parameters, HttpRequest httpRequest) {
     var name = text(parameters.get("dataset"));
-    var dataset = OfflineDatasets.named(name);
+    var dataset = name == null ? null : resolved.datasets().get(name);
     if (dataset == null || !dataset.mayBeHeldBy(httpRequest)) {
       // an unknown dataset and one the caller may not hold are answered alike
       throw refused("offline", name, "no dataset the caller may hold");
