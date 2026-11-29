@@ -1,0 +1,1 @@
+export{h as setAuthToken}from"./mateu-ui5-signInBridge-C9Ek-bhS.js";
