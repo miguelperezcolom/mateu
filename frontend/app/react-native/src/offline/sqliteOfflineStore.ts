@@ -93,7 +93,7 @@ export class SqliteOfflineStore implements OfflineStore {
    * rebuilds that dataset's index.
    */
   async setIndexFields(dataset: string, fields: string[]): Promise<void> {
-    const next = [...new Set(fields)].sort();
+    const next = [...new Set(fields)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)); // code-unit order: stable across locales
     const current = this.indexFields.get(dataset) ?? [];
     if (next.join('\u0000') === current.join('\u0000')) return;
     await this.transaction(async () => {
