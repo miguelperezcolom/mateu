@@ -1,0 +1,23 @@
+# Edit a part. Save is a REST call; offline it becomes a change the phone sends at the next sync.
+type: Form
+title: Edit ${state.name}
+confirmOnNavigationIfDirty: true
+toolbar:
+  - type: Button
+    label: Cancel
+    actionId: cancel-edit
+    actionable: {type: RouteLink, route: parts/${state.id}}
+  - {type: Button, label: Save, actionId: save, buttonStyle: primary}
+content:
+  - type: FormLayout
+    content:
+      - {type: FormField, id: name, label: Name, required: true}
+      - {type: FormField, id: category, label: Category}
+      - {type: FormField, id: price, label: Price, dataType: number}
+actions:
+  - id: save
+    validationRequired: true
+    restAction:
+      source: {ref: part-update}
+      successMessage: Saved
+      successRoute: parts/${state.id}

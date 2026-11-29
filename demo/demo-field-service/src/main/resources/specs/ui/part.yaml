@@ -1,0 +1,30 @@
+# One part, read-only. The route's `data: part` fetches it (offline: from the phone's copy).
+type: Form
+title: ${state.name}
+subtitle: ${state.code}
+toolbar:
+  - type: Button
+    label: Back
+    actionId: back
+    actionable: {type: RouteLink, route: parts}
+  - type: Button
+    label: Edit
+    buttonStyle: primary
+    actionable: {type: RouteLink, route: parts/${state.id}/edit}
+  - type: Button
+    label: Delete
+    color: error
+    actionId: delete
+content:
+  - type: FormLayout
+    content:
+      - {type: FormField, id: name, label: Name, readOnly: true}
+      - {type: FormField, id: category, label: Category, readOnly: true}
+      - {type: FormField, id: price, label: Price, dataType: number, readOnly: true}
+actions:
+  - id: delete
+    confirmationRequired: true
+    restAction:
+      source: {ref: part-delete}
+      successMessage: Deleted
+      successRoute: parts

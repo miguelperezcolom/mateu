@@ -15,6 +15,15 @@ datasets:
     direction: up
     source: io.mateu.demo.fieldservice.Inspections
     fileFields: [photo]
+  - name: parts                 # the YAML Parts catalogue: its REST sources, answered on the phone
+    direction: both
+    rest:                       # sources.yaml names — the server pulls `list`, pushes through the rest
+      list: parts
+      record: part
+      create: part-create
+      update: part-update
+      delete: part-delete
+      searchable: [code, name, category]
 screens:
   - route: /workOrders
     dataset: work-orders
@@ -22,3 +31,5 @@ screens:
     dataset: inspections
   - route: /products
     dataset: products
+  - route: /parts               # a YAML route (routes.yaml)
+    dataset: parts

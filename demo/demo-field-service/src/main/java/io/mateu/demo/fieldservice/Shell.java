@@ -19,6 +19,11 @@ public class Shell implements HomeRouteSupplier {
 
   @Menu Products products;
 
+  /** The YAML Parts catalogue (specs/ui/parts*.yaml): no Java behind it, offline too. */
+  @Menu
+  @io.mateu.uidl.annotations.Label("Parts catalogue")
+  String partsCatalogue = "/parts";
+
   @Override
   public String homeRoute() {
     return "workOrders";

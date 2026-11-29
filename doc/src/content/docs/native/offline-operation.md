@@ -280,6 +280,8 @@ A screen works offline when the manifest binds it to a dataset. Today that means
 - **`AutoCrud`** screens, and **capability listings** (`Listing` with `Navigable`, `Editable`,
   `Creatable`, `Deletable`): the listing, search, filters, sort and paging, opening a record,
   creating, editing and deleting.
+- **YAML pages** with no view model (a `routes.yaml` entry with only a `layout:`), whose data comes
+  from REST sources: see [YAML pages offline](#yaml-pages-offline).
 
 While online, the server sends the device a **pack** for each offline route: the listing, the
 record page, the edit form and the create form as **templates** (the structure, never a real
@@ -301,6 +303,69 @@ offline (or the server does not answer in time) does the app answer it from the 
 A Java method with business logic cannot run on the phone, so a custom button on these screens, and
 any screen that is not bound to a dataset, keeps today's behaviour: it needs a connection (or is
 queued, if it declares it).
+
+### YAML pages offline
+
+A definition-only YAML page has no Java behind it: its listing reads `rowsSource: {ref: parts}`, its
+record page reads the route's `data: part`, and its forms save through `restAction`s. To take such a
+page offline, declare a dataset **over those REST sources** with `rest:` instead of `source:`:
+
+```yaml
+# specs/ui/offline.yaml
+type: Offline
+datasets:
+  - name: parts
+    direction: both
+    key: id                    # the record's key field (default id)
+    rest:                      # names in sources.yaml
+      list: parts              # the collection
+      record: part             # one record: its url reads ${state.id}
+      create: part-create      # leave a role out and that change is not possible offline
+      update: part-update
+      delete: part-delete
+      searchable: [code, name, category]   # what free text searches on the phone (default: every field)
+screens:
+  - route: /parts              # the YAML route
+    dataset: parts
+```
+
+The code twin is `OfflineManifest.Dataset.rest("parts", SyncDirection.BOTH, RestBinding.builder()
+.list("parts").record("part").create("part-create").update("part-update").delete("part-delete").build())`.
+
+**On the server**, nothing to write:
+
+- the **pull** calls `list` itself (like a proxied call: secrets, headers and a relative url resolve
+  on the server) for page 0, 1, … while the source's `totalPath` says more remain, and sends the whole
+  set; the device replaces its copy each time it changed;
+- a **push** calls `create`, `update` or `delete` with the record as the state their url and body
+  read. A `404` on an update is "This record no longer exists." (on a delete: already gone, fine),
+  another `4xx` is rejected with what the service said, and a `5xx` or no answer makes the phone keep
+  the change and try again later. An object the endpoint answers is the stored record (its key wins:
+  an endpoint that assigns its own ids is fine).
+
+**On the phone**, while it has no connection (or the endpoint does not answer), the page's calls of
+those sources are answered from the copy:
+
+| The page calls | Offline |
+| --- | --- |
+| `list` (search, filters, sort, page) | the copy, with the [same search rules](#search-offline-equals-search-online), answered in the endpoint's own shape (`itemsPath`, `totalPath`) |
+| `record` | the record whose key is in the url's `${state.id}` |
+| `create` / `update` / `delete` | a change in the log, sent at the next sync; the page shows it at once |
+
+How the search is read: the listing resolves the source's url with its state, and that state is what
+the phone searches with — `searchText`, `page`, `size`, `sort`, and every other `${state.x}` the url
+(or body) names is a filter on field `x`. `x_from` / `x_to` are a range on `x`, a list value (a
+multi-select) means "any of these", anything else is "contains" for text and "equals" for the rest. So
+**name the url's query parameters after the record's fields** (`category=${state.category}`), as the
+listing's filters already are.
+
+Limits of YAML pages offline: a REST dataset has **no version**, so there are no conflicts — the last
+change sent wins; the field errors an endpoint answers are not shown per field (its message is); a
+comma-separated value restored from a URL is a plain filter, not "any of". The renderer side is one
+hook, `registerRestSourceInterceptor` (libs/mateu), that every catalogue call goes through; the phone
+registers the offline engine's `createOfflineRestInterceptor` there. The demo
+`demo/demo-field-service` has a **Parts catalogue** built this way (`specs/ui/parts*.yaml` over the
+demo's own `/api/parts`).
 
 ### Search offline equals search online
 
@@ -558,9 +623,11 @@ answer other records than the same search made online. With a Java server they a
   engine, after the phone version has run in the field.
 - **The web build of the React Native app** (`npm run web`) keeps the offline copy in the browser's
   `localStorage`, **unencrypted**. It is for development and demos only.
-- **Only `AutoCrud` and capability listings** work offline. Definition-only YAML pages bound to a
-  dataset, custom forms and custom Java actions do not; their buttons need a connection or are
-  queued.
+- **`AutoCrud`, capability listings and YAML pages over REST sources** work offline. Custom forms
+  and custom Java actions do not; their buttons need a connection or are queued. A REST dataset has
+  no version, so its changes never conflict (the last one wins).
+- **YAML datasets on .NET and Python**: their servers do not read `rest:` yet (such a dataset is
+  left out, with a warning) — use a Java server for YAML pages offline.
 - **Row routes** of a listing are not checked against the datasets at startup yet.
 - `CrudStoreSyncSource` pulls everything every time the content changed: fine for thousands of
   records, not for hundreds of thousands. Write a `pull` with a real cursor for those.

@@ -174,7 +174,9 @@ public class OfflineActionRunner implements ActionRunner {
       entry.put("fileFields", definition.fileFields());
       entry.put("versionField", dataset.versionField());
       entry.put("schema", dataset.schema());
-      entry.put("rest", restOf(dataset.rest()));
+      if (dataset.rest() != null) {
+        entry.put("rest", restOf(dataset.rest())); // only a REST dataset names it (protocol §7)
+      }
       datasets.add(entry);
     }
     var routes = new ArrayList<Map<String, Object>>();

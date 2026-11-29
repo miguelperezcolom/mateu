@@ -555,5 +555,6 @@ Other platforms of the same engine (desktop) enable it the same way.
 
 ### .NET / Python
 
-Not implemented (gap): their `offline.yaml` readers ignore `rest:` with one WARN per dataset. Their
-REST proxy exists, so the port is mechanical when needed.
+Not implemented (gap): their `offline.yaml` readers ignore `rest:`, so such a dataset has no
+source and is left out with their usual one-time WARN ("its source is no SyncSource … ignored").
+Both have the REST proxy the Java adapter rides, so the port is mechanical when needed.
