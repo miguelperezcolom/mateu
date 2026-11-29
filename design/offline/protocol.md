@@ -430,3 +430,130 @@ Failures: an upload or ticket failure that the classifier calls offline/timeout/
 accepted.", else the failure's message). No `files` port or no `uploadTicket` on the transport and a
 local reference to send → rejected with "Files cannot be uploaded from this device.". A ticket refusal
 never wipes the dataset (unlike a 403 on push/pull).
+
+## 7. YAML pages over REST sources (phase 1)
+
+A definition-only YAML page (a `routes.yaml` entry with `layout:` and no `viewModel:`, the Star Wars
+demo's shape) has no Java behind it: its Listing reads `rowsSource: {ref: X}`, its record page reads
+the route's `data: Y`, its forms write with `actions: [{restAction: {source: {ref: Z}}}]` — every one
+a call of a REST SOURCE from the catalogue (`sources.yaml`), made by the client (direct leg) or by the
+server for it (`__restfetch__`, proxied leg). Offline, those calls are answered from a dataset.
+
+### Binding: a dataset over REST sources (`rest:` in `offline.yaml`)
+
+```yaml
+type: Offline
+datasets:
+  - name: parts
+    direction: both          # down | up | both, as any dataset
+    key: id                  # default id
+    rest:
+      list: parts            # the collection: pulled by the SERVER, answered on the device
+      record: part           # optional: one record, url with ${state.<key>}
+      create: part-create    # optional (UP/BOTH): absent = no create offline
+      update: part-update    # optional (UP/BOTH): absent = no edit offline
+      delete: part-delete    # optional (UP/BOTH): absent = no delete offline
+      searchable: [code, name, category]   # optional: the fields free text searches (default: every field)
+screens:
+  - route: /parts            # a YAML route: its pack is built like any other
+    dataset: parts
+```
+
+Code twin: `OfflineManifest.Dataset.rest("parts", SyncDirection.BOTH, RestBinding.builder().list("parts")…build())`.
+`source:` and `rest:` are alternatives (`rest:` wins when both are set). A REST dataset's records are
+maps in the ENDPOINT's shape (what an item of `list` looks like), its key is `key` (default `id`), it has
+no version field and `canCreateOffline` is `create != null` (the device makes a UUID v7 key; the
+endpoint may assign another — the accepted answer's key wins, §4 `applyAccepted`). Every source name it
+uses is a `sources.yaml` / `RestSourceCatalogSupplier` name; an unknown one → one WARN at startup and
+the dataset is left out.
+
+### Server (Java reference: `RestSourceSyncSource`, `io.mateu.core.infra.offline`)
+
+- **pull** — the server calls `list` itself (the proxied leg's `RestSourceCalls`, so `${secret.X}`,
+  headers and a relative url resolve as on `__restfetch__`, whatever the source's `proxy` flag) with the
+  state `{page, size, searchText: "", sort: []}`, `size` = the dataset's `maxRecords` capped at 1000,
+  page 0, 1, … while the entry's `totalPath` says more remain (no `totalPath`: one call); the items at
+  the request's `itemsPath`. Answered like `CrudStoreSyncSource`: the whole set every time
+  (`resetRequired: true`), cursor = a hash of it, an unchanged set answers `upserts: []`. An item without
+  its key is skipped (one WARN). `estimate` = the last pull's count.
+- **push** — create → `create` called with the state = the record (key included); update → `update`
+  with the record (the device's whole record; `changedFields` laid over it); delete → `delete` with the
+  record (or `{<key>: key}`). An answer that is an object is the stored record (laid over what was sent;
+  its key wins), anything else (204, `{}`) means the record as sent. Outcomes: 2xx → `accepted`
+  (`newVersion` null); 404 → `rejected` "This record no longer exists." (delete: `accepted`, already
+  gone); another 4xx → `rejected` with what the service said (else "The service refused this change
+  (HTTP n).") — field errors are not read; 5xx / no answer → the answer is the servers' busy refusal
+  ("Too many pending requests") so the device keeps the change and retries later (§4 `waiting`). An op
+  whose source is not declared → 403, like a DOWN push. No conflicts are detected (no version): last
+  write wins; the gates are the dataset's direction and the declared ops.
+- **manifest** entry gains `rest: {list, record, create, update, delete, searchable}` (null for other
+  datasets), so the device knows which source names it answers.
+- **pack** of a YAML route: the same four loads as a crud (§2), which for a YAML page return its
+  STRUCTURE (the layout, seeded; a route `data:` is fetched later by the client's `__restdata__`), so no
+  value of a record is in it; `view` / `edit` / `create` exist when the routes `{route}/:id`,
+  `{route}/:id/edit`, `{route}/new` do. `offlineActions` = `search, view` + `new, create` (create
+  declared) + `edit, save` (update) + `delete` (delete); `searchable` = the binding's `searchable`, else
+  the listing's column ids.
+
+### Client — the REST interceptor (`libs/mateu`, the hook every platform enables)
+
+`fetchExternalJson` (web) and RN's `restFetch` both route a call of a catalogue source through ONE
+registered interceptor, when there is one:
+
+```ts
+// libs/mateu/src/mateu/ui/infra/http/restInterceptor.ts
+interface RestSourceCall {
+  ref: string               // the catalogue name the surface declared
+  method: string            // GET, POST, PUT, DELETE…
+  url?: string              // resolved url (informative)
+  state: Record<string, unknown>   // the state the templates were resolved with (row merged in for a bulk call)
+  itemsPath?: string; totalPath?: string | null   // how the answer is read
+  proxied: boolean          // the source is called through __restfetch__
+  template?: { url?: string; body?: string }       // the source's templates (their ${state.x} names)
+}
+type RestSourceInterceptor = (call: RestSourceCall, online: () => Promise<unknown>) => Promise<unknown>
+registerRestSourceInterceptor(fn | null)
+interceptRestSource(call, online)   // = fn ? fn(call, online) : online()
+```
+
+`online()` is the call as it would have been made (the fetch, or the `__restfetch__` round trip on the
+proxied leg); the interceptor decides. Web wires it in `fetchExternalJson` (every direct call: options,
+rows, record loads, actions, bulk rows) and on the proxied legs of `mateu-table-crud` (rows) and
+`mateu-component` (`__restdata__`, REST actions, bulk). React Native's `src/core/restFetch.ts` must call
+`interceptRestSource` with the same `RestSourceCall` around its direct fetch AND its proxied
+`__restfetch__` (the RN agent plugs it; nothing else changes on RN).
+
+The engine's interceptor (`offline/restSources.ts`, pure, portable):
+`createOfflineRestInterceptor({store, datasets, isOffline, classify, newId?, clock?})` — a call whose
+`ref` is a role of a dataset (`restBindingsOf(datasets)`): when `isOffline()` → answered locally at
+once; else `online()`, and when that fails as offline/timeout (`classify`, default: status 0 /
+`TypeError` / timeout) → answered locally; any other failure (a 4xx) is rethrown. A ref no dataset
+binds → `online()` untouched. Online answers are not cached (the sync pulls).
+
+Local answers (`answerRestCall(ports, binding, call)`):
+- **list** (GET): the dataset's non-deleted records searched with §3's rules; the query is read off the
+  STATE the url was resolved with — `searchText`, `page`, `size`, `sort` (`[{fieldId|field, direction}]`)
+  and, as filters, every OTHER `${state.x}` the source's url/body template names: `x_from`/`x_to` →
+  between / gte / lte on `x`, a list value → `in`, else a plain filter (string contains, else equality);
+  a blank value is unset. Field types come from the values (no pack types for a map). The answer has
+  the endpoint's shape: rows at `itemsPath` (the array itself when blank) and, when the source has a
+  `totalPath`, that page with the total there; without `totalPath` every matching record, unpaged (the
+  listing then pages it itself, as online).
+- **record** (GET): the record whose key is `state[key]` (null → the endpoint's 404, an
+  `ExternalRestError(404)`-like error `{status: 404}`).
+- **create / update / delete** (any method): a change in the log (`recordLocalChange`). Create: the
+  record = the state's fields the create template names (`${state.x}` of url+body), else every state key
+  not starting with `_` (minus `crud_selected_items`); the answer is the record with its new key (so a
+  `resultPath` merges it and `successRoute: parts/${state.id}` lands on it). Update: key `state[key]`,
+  the stored record laid over by the state's template fields (else the state keys the record has).
+  Delete: key `state[key]` (a bulk delete calls once per row with the row merged into the state). An
+  unknown key → `{status: 404}`.
+- A **write while online** goes to the endpoint as always (online answers are the truth); only a failed
+  or offline write becomes a change.
+
+Other platforms of the same engine (desktop) enable it the same way.
+
+### .NET / Python
+
+Not implemented (gap): their `offline.yaml` readers ignore `rest:` with one WARN per dataset. Their
+REST proxy exists, so the port is mechanical when needed.

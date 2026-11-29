@@ -174,6 +174,7 @@ public class OfflineActionRunner implements ActionRunner {
       entry.put("fileFields", definition.fileFields());
       entry.put("versionField", dataset.versionField());
       entry.put("schema", dataset.schema());
+      entry.put("rest", restOf(dataset.rest()));
       datasets.add(entry);
     }
     var routes = new ArrayList<Map<String, Object>>();
@@ -186,6 +187,21 @@ public class OfflineActionRunner implements ActionRunner {
     manifest.put("datasets", datasets);
     manifest.put("routes", routes);
     return manifest;
+  }
+
+  /** A REST binding as the manifest carries it (protocol.md §7), or null. */
+  private static Map<String, Object> restOf(io.mateu.uidl.offline.RestBinding binding) {
+    if (binding == null) {
+      return null;
+    }
+    var out = new LinkedHashMap<String, Object>();
+    out.put("list", binding.list());
+    out.put("record", binding.record());
+    out.put("create", binding.create());
+    out.put("update", binding.update());
+    out.put("delete", binding.delete());
+    out.put("searchable", binding.searchable());
+    return out;
   }
 
   private static Long estimate(OfflineDatasets.Dataset dataset, HttpRequest httpRequest) {
@@ -299,6 +315,21 @@ public class OfflineActionRunner implements ActionRunner {
       throw new UserFacingException("The change names no record.");
     }
     var type = dataset.type();
+    var rest = dataset.rest();
+    if (rest != null) {
+      var served =
+          switch (op) {
+            case CREATE -> rest.create();
+            case UPDATE -> rest.update();
+            case DELETE -> rest.delete();
+          };
+      if (served == null) {
+        throw refused(
+            OfflineActions.PUSH,
+            dataset.name(),
+            "its REST binding has no " + op.name().toLowerCase() + " source");
+      }
+    }
     var bound = boundCrud(dataset, httpRequest);
     if (bound != null) {
       switch (op) {
@@ -502,6 +533,11 @@ public class OfflineActionRunner implements ActionRunner {
     var mayCreate = dataset.pushes() && dataset.canCreateOffline();
     var mayEdit = dataset.pushes();
     var mayDelete = dataset.pushes();
+    var rest = dataset.rest();
+    if (rest != null) {
+      mayEdit = mayEdit && rest.update() != null;
+      mayDelete = mayDelete && rest.delete() != null;
+    }
     if (bound != null) {
       mayCreate = mayCreate && CrudWriteGate.mayCreate(bound);
       mayEdit = mayEdit && CrudWriteGate.mayEdit(bound);
@@ -530,7 +566,11 @@ public class OfflineActionRunner implements ActionRunner {
               pack.put("edit", valueOrNull(loads.getT3()));
               pack.put("create", valueOrNull(loads.getT4()));
               pack.put("templateId", OfflineTemplates.TEMPLATE_ID);
-              pack.put("searchable", searchableFields(dataset.type(), httpRequest));
+              pack.put(
+                  "searchable",
+                  rest == null
+                      ? searchableFields(dataset.type(), httpRequest)
+                      : !rest.searchable().isEmpty() ? rest.searchable() : columnsOf(listAnswer));
               var filters = filtersOf(listAnswer);
               pack.put("filters", filters);
               pack.put(
@@ -738,6 +778,34 @@ public class OfflineActionRunner implements ActionRunner {
       }
     }
     return false;
+  }
+
+  /** The column ids of the listing's grid, in order (a YAML listing's searchable fields). */
+  static List<String> columnsOf(Object answer) {
+    var out = new ArrayList<String>();
+    collectColumns(answer, out, 0);
+    return out;
+  }
+
+  private static void collectColumns(Object node, List<String> out, int depth) {
+    if (depth > 60) {
+      return;
+    }
+    if (node instanceof Map<?, ?> map) {
+      if ("GridColumn".equals(map.get("type")) && map.get("id") instanceof String id) {
+        if (!out.contains(id)) {
+          out.add(id);
+        }
+        return;
+      }
+      for (var value : map.values()) {
+        collectColumns(value, out, depth + 1);
+      }
+    } else if (node instanceof List<?> list) {
+      for (var value : list) {
+        collectColumns(value, out, depth + 1);
+      }
+    }
   }
 
   @SuppressWarnings("unchecked")

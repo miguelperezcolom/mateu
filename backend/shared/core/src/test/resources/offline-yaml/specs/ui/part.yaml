@@ -1,0 +1,7 @@
+type: Form
+title: ${state.name}
+content:
+  - type: FormLayout
+    content:
+      - {type: FormField, id: name, label: Name, readOnly: true}
+      - {type: FormField, id: category, label: Category, readOnly: true}
