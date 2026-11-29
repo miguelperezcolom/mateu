@@ -328,6 +328,12 @@ class SyncHandler(
         self.mapper = ReflectionMapper(translator, identity_provider, self.rest_sources, self.components)
         self.mapper.action_catalog = self.action_catalog
         self.mapper.adapters = getattr(registry, "adapters", {})
+        #: AppMetadata.offline: whether an app has an offline dataset the caller may hold
+        from .. import offline as _offline
+
+        self.mapper.offline_held = lambda app_cls: _offline.any_held_by(self, app_cls)
+        #: the build id an offline pack names (add_mateu sets the version-skew one)
+        self.build_id_provider = None
         #: an EmbeddedView island's own data (its lookup labels), computed like a routed page's
         self.mapper.island_data = lambda view: self.lookup_labels(type(view), view, view)
         #: The listing exporters (the app's ListingExporter subclasses + the built-in CSV writer).

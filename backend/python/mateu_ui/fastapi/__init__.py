@@ -515,6 +515,17 @@ def add_mateu(
     pinned_locale.configure(locale)
     pinned_locale.pinned()
     app.add_middleware(version_skew.VersionSkewMiddleware, skew=skew)
+    # an offline pack names the build its templates were drawn by
+    handler.build_id_provider = lambda: skew.build_id
+    # the offline manifest of the app is resolved now: its startup checks (keys that cannot create
+    # offline, lookups no dataset covers) warn once at startup instead of at the first device
+    if registry.app_type is not None:
+        from mateu_ui.core import offline as _offline
+
+        try:
+            _offline.resolve(handler, registry.app_type)
+        except Exception as e:  # noqa: BLE001 - logged, never fatal
+            logging.getLogger("mateu.offline").warning("Offline manifest could not be resolved: %s", e)
 
     prefix = base_url.rstrip("/")
 

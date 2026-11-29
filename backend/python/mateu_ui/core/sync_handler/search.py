@@ -615,6 +615,17 @@ class SearchHandlerMixin(MixinBase):
 
     @staticmethod
     def get_or_new(crud, element, id_):
+        # an offline pack draws its record templates for an EMPTY record (no store read): no value
+        # of a real record ever reaches a template
+        from .. import offline
+
+        if id_ is not None and offline.is_template(id_):
+            template = element()
+            try:
+                setattr(template, "id", offline.TEMPLATE_ID)
+            except Exception:  # noqa: BLE001 - a record with no settable id
+                pass
+            return template
         return (crud.get(id_) if id_ is not None else None) or element()
 
     @staticmethod
