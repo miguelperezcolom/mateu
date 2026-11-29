@@ -205,3 +205,39 @@ def test_keep_for_reads_iso_and_short_forms():
     assert offline.seconds("P1DT1H") == 90000
     assert offline.seconds("") is None
     assert offline.seconds("soon") is None
+
+
+def _crud_filters_and_columns(node, filters=None, columns=None):
+    """Every filter fieldId and column of the listings a (dumped) answer draws."""
+    filters = [] if filters is None else filters
+    columns = [] if columns is None else columns
+    if isinstance(node, dict):
+        if node.get("type") == "Crud":
+            filters += [f.get("fieldId") for f in node.get("filters") or []]
+            columns += [str(c) for c in node.get("columns") or []]
+        for value in node.values():
+            _crud_filters_and_columns(value, filters, columns)
+    elif isinstance(node, list):
+        for value in node:
+            _crud_filters_and_columns(value, filters, columns)
+    return filters, columns
+
+
+def test_a_field_the_caller_may_not_read_is_no_filter_column_nor_offline_index():
+    def load(identity):
+        increment = handler(*fx.SOURCES, identity=identity).handle(
+            RunActionRq.model_validate({"route": "jobs", "consumedRoute": "", "actionId": "",
+                                        "initiatorComponentId": "app"}), "")
+        return increment.model_dump(by_alias=True)
+
+    filters, columns = _crud_filters_and_columns(load(None))
+    assert "title" in filters
+    assert "internalNote" not in filters
+    assert not any("internalNote" in c for c in columns)
+    manager_filters, _ = _crud_filters_and_columns(load(Identity(name="m", roles=("manager",))))
+    assert "internalNote" in manager_filters
+    # the offline pack copies what the listing offers the caller
+    pack = run(handler(*fx.SOURCES), fx.Shell, offline.PACK, route="/jobs")
+    assert "internalNote" not in [f.get("fieldId") if isinstance(f, dict) else f for f in pack["filters"]]
+    assert "internalNote" not in pack["indexFields"]
+    assert "internalNote" not in str(pack["list"])

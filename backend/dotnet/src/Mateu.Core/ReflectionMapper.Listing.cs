@@ -214,6 +214,7 @@ internal sealed partial class ReflectionMapper
 
     private static List<FormFieldMetadataDto> MapListingFilters(Type filters) => WithMainFilters(filters,
         EditableProperties(filters)
+            .Where(ReadableValues.MayRead) // an [EyesOnly] filter the caller may not read is not offered
             .Select(p =>
             {
                 var label = p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name);
@@ -609,6 +610,9 @@ internal sealed partial class ReflectionMapper
 
     private static List<FormFieldMetadataDto> MapCrudFiltersUnscoped(Type element) => WithMainFilters(element,
         EditableProperties(element)
+            // a field the caller may not read ([EyesOnly]) is no filter either: its label, options
+            // and the matching rows would tell what the hidden column holds (Java's FieldAccess)
+            .Where(ReadableValues.MayRead)
             .Select(p => (Property: p, Type: Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType))
             .Where(x => x.Type.IsEnum || x.Type == typeof(string) || x.Type == typeof(bool)
                         || IsNumeric(x.Type) || IsTemporal(x.Type))

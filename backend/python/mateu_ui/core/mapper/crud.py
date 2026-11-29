@@ -653,6 +653,9 @@ class CrudMapperMixin(MixinBase):
     def listing_filters(self, filters_type) -> list[FormFieldMetadata]:
         out: list[FormFieldMetadata] = []
         for f in view_fields(filters_type):
+            # an EyesOnly filter the caller may not read is not offered (Java's FieldAccess)
+            if not self._permitted(f):
+                continue
             fid = camel_case(f.name)
             label = f.marker(Label).value if f.has(Label) else humanize(f.name)
             t = f.type
@@ -685,6 +688,10 @@ class CrudMapperMixin(MixinBase):
         RangeFilter numerics to min-max ranges."""
         out: list[FormFieldMetadata] = []
         for f in view_fields(element):
+            # a field the caller may not read is no filter either: its label, options and the
+            # matching rows would tell what the hidden column holds (Java's FieldAccess)
+            if not self._permitted(f):
+                continue
             t = f.type
             if not (is_enum(t) or t in (str, bool, int, float, Decimal, date, datetime)):
                 continue

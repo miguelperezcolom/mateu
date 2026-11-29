@@ -375,6 +375,32 @@ class OfflineSyncSyncTest {
 
   @Test
   @SuppressWarnings("unchecked")
+  void aFieldTheCallerMayNotReadIsNoFilterNorIndexOfTheListingOrThePack() {
+    var anonymous =
+        data(run(OfflineActions.PACK, Map.of("route", "/jobs")), OfflineActions.PACK_KEY);
+    var filterIds =
+        ((List<Map<String, Object>>) anonymous.get("filters"))
+            .stream().map(f -> String.valueOf(f.get("fieldId"))).toList();
+    assertThat(filterIds).contains("title").doesNotContain("internalNote");
+    assertThat((List<String>) anonymous.get("indexFields")).doesNotContain("internalNote");
+    assertThat(WireMapper.shared().valueToTree(anonymous.get("list")).toString())
+        .doesNotContain("internalNote");
+    // a manager may read it: the listing offers it as a filter (FieldAccess, per caller)
+    var manager =
+        data(
+            run(
+                OfflineActions.PACK,
+                Map.of("route", "/jobs"),
+                TestIdentities.headersWithRoles("manager")),
+            OfflineActions.PACK_KEY);
+    assertThat(
+            ((List<Map<String, Object>>) manager.get("filters"))
+                .stream().map(f -> String.valueOf(f.get("fieldId"))).toList())
+        .contains("internalNote");
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
   void aDownDatasetsPackOffersNoWrites() {
     var pack = data(run(OfflineActions.PACK, Map.of("route", "/parts")), OfflineActions.PACK_KEY);
     assertThat((List<String>) pack.get("offlineActions")).containsExactly("search", "view");

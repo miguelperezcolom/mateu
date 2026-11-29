@@ -203,4 +203,46 @@ public class OfflineSyncTests
         Assert.Null(pack["lookups"]!["customerId"]);
         Assert.Contains("lookup:/visits:customerId", OfflineCatalog.For(registry).Warned);
     }
+
+    /// <summary>Every <c>fieldId</c> of the filters and every column id of the listing a load draws.</summary>
+    private static (List<string> Filters, List<string> Columns) ListingFields(JsonNode? answer)
+    {
+        var filters = new List<string>();
+        var columns = new List<string>();
+        void Walk(JsonNode? node)
+        {
+            if (node is JsonObject o)
+            {
+                if ((string?)(o["type"] as JsonValue) == "Crud")
+                {
+                    if (o["filters"] is JsonArray f) filters.AddRange(f.Select(x => (string)x!["fieldId"]!));
+                    if (o["columns"] is JsonArray c)
+                        columns.AddRange(c.Select(x => (string?)(x?["metadata"]?["dataKey"] ?? x?["metadata"]?["id"] ?? x?["id"]) ?? ""));
+                }
+                foreach (var (_, v) in o) Walk(v);
+            }
+            else if (node is JsonArray a) foreach (var v in a) Walk(v);
+        }
+        Walk(answer);
+        return (filters, columns);
+    }
+
+    [Fact]
+    public void A_field_the_caller_may_not_read_is_no_filter_column_nor_offline_index()
+    {
+        FieldStore.Reset();
+        JsonNode? Load(Identity? who) => JsonSerializer.SerializeToNode(Handler(identity: who).Handle(new RunActionRqDto
+            { Route = "jobs", ActionId = "", InitiatorComponentId = "app" }), Web);
+        var anonymous = ListingFields(Load(null));
+        Assert.Contains("title", anonymous.Filters);
+        Assert.DoesNotContain("internalNote", anonymous.Filters);
+        Assert.DoesNotContain(anonymous.Columns, c => c.Contains("internalNote"));
+        var manager = ListingFields(Load(new Identity(Roles: ["manager"])));
+        Assert.Contains("internalNote", manager.Filters);
+        // the offline pack copies what the listing offers the caller
+        var pack = Run(Handler(), typeof(FieldShell), "_offline-pack", new { route = "/jobs" })!;
+        Assert.DoesNotContain("internalNote", ((JsonArray)pack["filters"]!).Select(f => (string)f!["fieldId"]!));
+        Assert.DoesNotContain("internalNote", ((JsonArray)pack["indexFields"]!).Select(f => (string)f!));
+        Assert.DoesNotContain("internalNote", pack["list"]!.ToJsonString());
+    }
 }
