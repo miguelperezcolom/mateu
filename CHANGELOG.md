@@ -8,6 +8,31 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added — offline operation and sync on the phone (experimental)
+
+- **Work with no signal, sync later.** An app declares what goes offline in one place,
+  `specs/ui/offline.yaml` (`type: Offline`; code twin `OfflineManifestSupplier` on the app class;
+  `@OfflineDataset` / `@Offline` / `OfflineDatasetSupplier` as shorthands, YAML > supplier > annotations):
+  **datasets** that travel down, up or both, and the **screens** (`AutoCrud`, capability listings) that keep
+  working on them. The React Native app downloads them to an encrypted SQLite database (SQLCipher) per UI and
+  signed-in person, answers listing, search, record pages, create, edit and delete on the device, and syncs
+  when the connection is back: changes pushed in order with their `Idempotency-Key`, then pulled from an opaque
+  cursor. Sync indicator, Sync screen, "Not synced" marks, stale and first-use lines.
+- **The port is the app's**: `SyncSource<T>` (`pull` / `push` / `estimate`, `io.mateu.uidl.offline`), with a
+  zero-code default `CrudStoreSyncSource` over any `CrudStore` (and over an `AutoCrud` named as a source).
+  Every push is checked like an online save (write gates, client-writable fields, bean validation); unreadable
+  fields never leave the server.
+- **Ids made on the device** (UUID v7) are kept by the server; a dataset without a UUID key cannot create
+  offline (one WARN at startup). **Conflicts** (`@Version`): `ASK` (default, resolved in a `RecordMerge`),
+  `MERGE_FIELDS`, `SERVER_WINS`, `CLIENT_WINS`. **Photos** in `fileFields` are uploaded through the app's
+  `FileStorage` at sync time, with a ticket asked then (`_offline-upload-ticket`).
+- Wire: reserved app-level actions `_offline-manifest`, `_offline-pack`, `_offline-pull`, `_offline-push`,
+  `_offline-upload-ticket` on `/mateu/v3/sync`, and `AppDto.offline`. Same behaviour in .NET (`[OfflineDataset]`,
+  `ISyncSource<T>`, `CrudSyncSource<T>`) and Python (`@offline_dataset`, `SyncSource`, `CrudSyncSource`), pinned
+  by `conformance/offline/sync.json`; offline search pinned by `conformance/client/offline-search.json`.
+  `mateu-test` simulates a device (`MateuTest.device(app)`). Demo: `demo/demo-field-service` (:8690).
+  Docs: `native/offline-operation`, `native/offline-walkthrough`, `reference/offline-sync-protocol`.
+
 ### Added — Redwood closes its last gaps with the web renderer
 
 - **Record presence** (`@App(presence = true)`): the Redwood renderer shows who else is viewing or editing the
