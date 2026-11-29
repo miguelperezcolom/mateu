@@ -48,7 +48,9 @@ class OfflineManifestSourcesSyncTest {
       String id,
       String title,
       @Lookup(search = CustomerLookup.class) String customerId,
-      @Lookup(search = SiteLookup.class) String siteId)
+      @Lookup(search = SiteLookup.class) String siteId,
+      @io.mateu.uidl.annotations.RestOptions(source = "customers") String billTo,
+      @io.mateu.uidl.annotations.RestOptions(source = "regions") String region)
       implements Identifiable {}
 
   public static class CustomerLookup implements LookupOptionsSupplier {
@@ -63,7 +65,8 @@ class OfflineManifestSourcesSyncTest {
 
   static final List<Customer> CUSTOMERS =
       List.of(new Customer("c1", "Acme", "Palma"), new Customer("c2", "Globex", "Inca"));
-  static final List<Visit> VISITS = new ArrayList<>(List.of(new Visit("v1", "Yearly", "c1", null)));
+  static final List<Visit> VISITS =
+      new ArrayList<>(List.of(new Visit("v1", "Yearly", "c1", null, null, null)));
 
   static <T extends Identifiable> CrudStore<T> storeOf(Supplier<List<T>> rows) {
     return new CrudStore<>() {
@@ -198,14 +201,16 @@ class OfflineManifestSourcesSyncTest {
   void aLookupACoveringDatasetAnswersIsNamedInThePack() {
     var pack = call(FieldApp.class, "/field", OfflineActions.PACK, Map.of("route", "/visits"));
     var lookups = (Map<String, Map<String, Object>>) pack.get("lookups");
-    assertThat(lookups).containsOnlyKeys("customerId");
+    assertThat(lookups).containsOnlyKeys("customerId", "billTo");
+    assertThat(lookups.get("billTo")).containsEntry("dataset", "customers");
     assertThat(lookups.get("customerId"))
         .containsEntry("dataset", "customers")
         .containsEntry("labelField", "name");
     assertThat((List<String>) lookups.get("customerId").get("searchable")).contains("name", "city");
     // siteId: no dataset covers it — reported at startup, absent here
     assertThat(OfflineManifests.lookups(Visit.class, OfflineManifests.of(FieldApp.class, "/field")))
-        .containsEntry("siteId", null);
+        .containsEntry("siteId", null)
+        .containsEntry("region", null);
   }
 
   @Test

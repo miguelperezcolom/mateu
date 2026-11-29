@@ -512,6 +512,7 @@ public class OfflineActionRunner implements ActionRunner {
                         });
               }
               pack.put("lookups", lookups);
+              pack.put("fieldTypes", fieldTypesOf(dataset.type(), httpRequest));
               log.info("Offline pack of {} ({})", path, dataset.name());
               return (Map<String, Object>) pack;
             });
@@ -736,6 +737,74 @@ public class OfflineActionRunner implements ActionRunner {
       }
     }
     return out;
+  }
+
+  /**
+   * Every field of the record type → its type in the search corpus' names ({@code string}, {@code
+   * integer}, {@code integerPrimitive}, {@code number}, {@code numberPrimitive}, {@code boolean},
+   * {@code booleanPrimitive}, {@code enum}, {@code date}, {@code dateTime}, {@code time}; else
+   * {@code array} / {@code object}): what the device's search needs to know that a primitive's
+   * {@code false}/{@code 0} filter is unset (protocol.md §3). Fields the caller may not read are
+   * left out, as from the rows.
+   */
+  static Map<String, String> fieldTypesOf(Class<?> type, HttpRequest httpRequest) {
+    var out = new LinkedHashMap<String, String>();
+    if (type == null) {
+      return out;
+    }
+    for (Field field : getAllFields(type)) {
+      if (Modifier.isStatic(field.getModifiers())
+          || field.isSynthetic()
+          || !FieldAccess.mayRead(field, httpRequest)) {
+        continue; // a field the caller may not read is not named either
+      }
+      out.put(field.getName(), corpusType(field.getType()));
+    }
+    return out;
+  }
+
+  static String corpusType(Class<?> t) {
+    if (t == String.class || t == java.util.UUID.class || t == char.class || t == Character.class) {
+      return "string";
+    }
+    if (t == int.class || t == long.class || t == short.class || t == byte.class) {
+      return "integerPrimitive";
+    }
+    if (t == Integer.class
+        || t == Long.class
+        || t == Short.class
+        || t == Byte.class
+        || t == java.math.BigInteger.class) {
+      return "integer";
+    }
+    if (t == double.class || t == float.class) {
+      return "numberPrimitive";
+    }
+    if (t == Double.class || t == Float.class || t == java.math.BigDecimal.class) {
+      return "number";
+    }
+    if (t == boolean.class) {
+      return "booleanPrimitive";
+    }
+    if (t == Boolean.class) {
+      return "boolean";
+    }
+    if (t.isEnum()) {
+      return "enum";
+    }
+    if (t == java.time.LocalDate.class) {
+      return "date";
+    }
+    if (t == java.time.LocalTime.class) {
+      return "time";
+    }
+    if (java.time.temporal.Temporal.class.isAssignableFrom(t) || t == java.util.Date.class) {
+      return "dateTime";
+    }
+    if (t.isArray() || java.util.Collection.class.isAssignableFrom(t)) {
+      return "array";
+    }
+    return "object";
   }
 
   /**

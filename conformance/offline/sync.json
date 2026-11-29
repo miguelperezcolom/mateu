@@ -1,5 +1,5 @@
 {
-  "$comment": "GENERATED expectations: the steps are curated here, every step's `expect` is written by the Java reference (core OfflineProtocolCorpusTest, -Doffline.protocol.write=true). Normalised: nextCursor/schema/build → <nextCursor>/<schema>/<build>; a 403 → {status: 403}; an error message answer → {error: text}; keysOnly steps compare the answer's top-level keys. Format: design/offline/protocol.md §2.",
+  "$comment": "GENERATED expectations: the steps are curated here, every step's `expect` is written by the Java reference (core OfflineProtocolCorpusTest, -Doffline.protocol.write=true). Normalised: nextCursor/schema/build → <nextCursor>/<schema>/<build>; a 403 → {status: 403}; an error message answer → {error: text}; keysOnly steps compare the answer's top-level keys; a `member` step compares that member of the answer only. Format: design/offline/protocol.md §2.",
   "fixture": {
     "$comment": "The app the scenario runs against (Java: core test OfflineFixtures). A root app shell with @Menu entries jobs (AutoCrud of Job, @Offline jobs) and parts (AutoCrud of Part, @Offline parts). Datasets (all @OfflineDataset): jobs BOTH keepFor 7d (CrudStoreSyncSource over the job store), parts DOWN, readings UP over a Reading(Long id, String value) whose push appends, payroll DOWN restricted to role manager answering one Part x/Salary/1000. Steps run in order on ONE state; idempotency table empty at start. Identity: `as` = a caller with that role, absent = anonymous.",
     "Job": "id String (key), title String @NotEmpty, customer String, status enum OPEN|IN_PROGRESS|DONE, priority Integer, internalNote String @EyesOnly(roles=manager), createdBy String @ReadOnly, version int @Version",
@@ -227,8 +227,26 @@
           "filters",
           "offlineActions",
           "indexFields",
-          "lookups"
+          "lookups",
+          "fieldTypes"
         ]
+      }
+    },
+    {
+      "name": "the pack of /jobs: the record's field types (a primitive's false/0 filter is unset)",
+      "action": "_offline-pack",
+      "parameters": {
+        "route": "/jobs"
+      },
+      "member": "fieldTypes",
+      "expect": {
+        "id": "string",
+        "title": "string",
+        "customer": "string",
+        "status": "enum",
+        "priority": "integer",
+        "createdBy": "string",
+        "version": "integerPrimitive"
       }
     },
     {

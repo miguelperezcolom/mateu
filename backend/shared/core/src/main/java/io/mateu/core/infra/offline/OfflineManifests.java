@@ -311,8 +311,9 @@ public final class OfflineManifests {
         if (entry.getValue() == null
             && WARNED.add("lookup:" + route.route() + ":" + entry.getKey())) {
           log.warn(
-              "Offline screen {}: the lookup {} is answered by no offline dataset, so it is empty"
-                  + " without connection. Declare its data as a DOWN dataset that covers it.",
+              "Offline screen {}: the options of {} (a lookup or a REST options source) come from"
+                  + " no offline dataset, so they are empty without connection. Declare their data as"
+                  + " a DOWN dataset that covers the lookup (or is named like the source).",
               route.route(),
               entry.getKey());
         }
@@ -320,12 +321,19 @@ public final class OfflineManifests {
     }
   }
 
-  /** Each {@code @Lookup} field of {@code type} → the dataset answering it, or null. */
+  /**
+   * Each field of {@code type} whose options come from elsewhere → the dataset answering it on the
+   * device, or null: a {@code @Lookup} (covered by a pulled dataset that {@code covers} its search
+   * class or the field's type, or whose record type is the field's type) and a
+   * {@code @RestOptions(source = X)} (covered by the pulled dataset named X). Options an {@code
+   * OptionsSupplier} or an enum gives are rendered into the screen's templates, so they need none.
+   */
   public static Map<String, String> lookups(Class<?> type, Resolved resolved) {
     var out = new LinkedHashMap<String, String>();
     for (Field field : getAllFields(type)) {
       var lookup = MetaAnnotations.find(field, Lookup.class);
-      if (lookup == null) {
+      var rest = MetaAnnotations.find(field, io.mateu.uidl.annotations.RestOptions.class);
+      if (lookup == null && rest == null) {
         continue;
       }
       String covering = null;
@@ -334,9 +342,14 @@ public final class OfflineManifests {
           continue;
         }
         var covers = dataset.definition().covers();
-        if (covers.contains(lookup.search())
-            || covers.contains(field.getType())
-            || (dataset.type() != null && dataset.type() == field.getType())) {
+        if (lookup != null
+            && (covers.contains(lookup.search())
+                || covers.contains(field.getType())
+                || (dataset.type() != null && dataset.type() == field.getType()))) {
+          covering = dataset.name();
+          break;
+        }
+        if (lookup == null && rest != null && dataset.name().equals(rest.source())) {
           covering = dataset.name();
           break;
         }

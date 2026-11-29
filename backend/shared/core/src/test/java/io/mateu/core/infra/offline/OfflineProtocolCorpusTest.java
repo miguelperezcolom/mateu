@@ -119,6 +119,10 @@ class OfflineProtocolCorpusTest {
       var value = data.values().iterator().next();
       // through text, so numbers read back as the file has them
       var node = OM.readTree(OM.writeValueAsString(value));
+      if (step.hasNonNull("member")) {
+        // one member of the answer only (a pack's fieldTypes, say: its templates are too big)
+        return normalised(node.path(step.get("member").asText()));
+      }
       if (step.path("keysOnly").asBoolean(false)) {
         var keys = OM.createArrayNode();
         node.fieldNames().forEachRemaining(keys::add);

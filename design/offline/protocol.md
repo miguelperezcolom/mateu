@@ -80,7 +80,9 @@ pack (screen templates) is cached at the same moment. Nothing else is preloaded.
   locally: the pack names, per field, how
   (`lookups: {customerId: {dataset: "customers", labelField: "name", searchable: [...]}}`;
   labelField = the first of name/title/label/description, else the first String field that is not
-  the key). Phase 1 checks `@Lookup` fields only; options sources and row routes are not checked yet.
+  the key). Also checked: a `@RestOptions(source = X)` field, covered by the pulled dataset NAMED X
+  (it appears in `lookups` the same way). Options an `OptionsSupplier` or an enum gives are rendered
+  into the templates, so they need no dataset. Row routes are not checked yet.
 - Manifest per dataset gains `preload` and an `estimatedRecords` hint (from the last pull, or the
   app's optional `SyncSource.estimate(rq)`), so the device can show "Ready for offline · 1 234
   records" or "Download for offline (Wi-Fi)" in the hub row and the Sync screen.
@@ -253,7 +255,9 @@ types: `string`, `integer`, `number`, `enum` (the one Java enum OPEN|REOPENED|CL
 equal to the primitive default — `false`, `0` — is NOT set, because Java's default filters compare
 with a freshly built filters object; a boxed `false` IS set and never matches a null). The TS engine reads the same names (also
 `numberPrimitive`); a pack's filters come as `FormFieldDto`s, whose `dataType` cannot say "primitive",
-so the pack MAY carry `fieldTypes: {field: "integerPrimitive"|"booleanPrimitive"|…}` (wins over the
+so the pack carries `fieldTypes: {field: "integerPrimitive"|"booleanPrimitive"|…}` — every field of
+the dataset's record the caller may read, named string / integer / integerPrimitive / number /
+numberPrimitive / boolean / booleanPrimitive / enum / date / dateTime / time / array / object (wins over the
 type read off `filters`) — without it a live listing's untouched primitive filter (`false` / `0` in
 the state) would filter offline where the server ignores it. Searchable
 text: the values of the `searchable` fields as Java prints them (`3.0` for a number, `2` for an

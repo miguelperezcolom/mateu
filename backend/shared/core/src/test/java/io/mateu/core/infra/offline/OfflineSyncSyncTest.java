@@ -348,6 +348,13 @@ class OfflineSyncSyncTest {
         .contains("search", "view", "new", "create", "edit", "save", "delete");
     assertThat((List<String>) pack.get("searchable")).contains("title", "customer");
     assertThat((List<String>) pack.get("searchable")).doesNotContain("internalNote");
+    assertThat((Map<String, String>) pack.get("fieldTypes"))
+        .containsEntry("id", "string")
+        .containsEntry("title", "string")
+        .containsEntry("status", "enum")
+        .containsEntry("priority", "integer")
+        .containsEntry("version", "integerPrimitive")
+        .doesNotContainKey("internalNote");
     var text = WireMapper.shared().valueToTree(pack).toString();
     if (true) {
       try {
@@ -371,6 +378,8 @@ class OfflineSyncSyncTest {
   void aDownDatasetsPackOffersNoWrites() {
     var pack = data(run(OfflineActions.PACK, Map.of("route", "/parts")), OfflineActions.PACK_KEY);
     assertThat((List<String>) pack.get("offlineActions")).containsExactly("search", "view");
+    assertThat((Map<String, String>) pack.get("fieldTypes"))
+        .containsEntry("price", "numberPrimitive");
     assertThat(pack.get("create")).isNull();
     assertThat(pack.get("edit")).isNull();
   }
