@@ -221,8 +221,8 @@ def check_python(snippets: list[dict]) -> list[dict]:
     return list(results.values())
 
 
-SPEC_KINDS = ["UI", "Routes", None, "Sources", "Actions", "Translations", "Environment", "Types", "Project"]
-COMPONENT_BRANCH = 9
+SPEC_KINDS = ["UI", "Routes", None, "Sources", "Actions", "Translations", "Environment", "Types", "Project", "Offline"]
+COMPONENT_BRANCH = 10
 
 
 def wants_schema(code: str) -> bool:
@@ -293,7 +293,7 @@ def check_yaml(snippets: list[dict], schema_path: str) -> list[dict]:
                         r["errors"].append({"line": 0, "message":
                             f"routes[{i}]: `definition:` is the deprecated alias of `layout:` — use `layout:`"})
             branch = SPEC_KINDS.index(kind) if kind in SPEC_KINDS else (
-                COMPONENT_BRANCH if kind else 10 if "layout" in doc or "layoutDelta" in doc else None)
+                COMPONENT_BRANCH if kind else 11 if "layout" in doc or "layoutDelta" in doc else None)
             if branch is None:
                 r["status"] = "skipped"
                 continue
