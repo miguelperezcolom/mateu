@@ -159,7 +159,7 @@ test('offline: search, open, edit and save, create, delete — answered like the
 
   const view = (await session.answer(rq('/workOrders', 'view', { initiatorComponentId: 'ux_main_list', parameters: { id: 'a', title: 'Fix pump' } }))) as Json;
   assert.deepEqual(view['commands'], [{ targetComponentId: null, type: 'PushStateToHistory', data: '/workOrders/a' }]);
-  assert.deepEqual((view['fragments'] as Json[])[0]['state'], { _route: '/a', _componentRoute: '', _componentRouteEstablished: false });
+  assert.deepEqual((view['fragments'] as Json[])[0]['state'], { _route: '/a', _componentRoute: '/workOrders', _componentRouteEstablished: false });
 
   const loaded = (await session.answer(rq('/workOrders/a'))) as Json;
   const state = (loaded['fragments'] as Json[])[0]['state'] as Json;
@@ -169,13 +169,13 @@ test('offline: search, open, edit and save, create, delete — answered like the
   assert.deepEqual((loaded['commands'] as Json[])[0], { type: 'SetWindowTitle', data: 'Fix pump' });
 
   const edit = (await session.answer(rq('/workOrders/a', 'edit', { initiatorComponentId: 'ux_main_view' }))) as Json;
-  assert.deepEqual((edit['fragments'] as Json[])[0]['state'], { _route: '/a/edit', _componentRoute: '', _componentRouteEstablished: false });
+  assert.deepEqual((edit['fragments'] as Json[])[0]['state'], { _route: '/a/edit', _componentRoute: '/workOrders', _componentRouteEstablished: false });
 
   const refused = (await session.answer(rq('/workOrders/a/edit', 'save', { componentState: { ...state, title: '' } }))) as Json;
   assert.equal((refused['messages'] as Json[])[0]['variant'], 'error');
 
   const saved = (await session.answer(rq('/workOrders/a/edit', 'save', { componentState: { ...state, title: 'Fix the pump' } }))) as Json;
-  assert.deepEqual((saved['fragments'] as Json[])[0]['state'], { _route: '/a', _componentRoute: '', _componentRouteEstablished: false });
+  assert.deepEqual((saved['fragments'] as Json[])[0]['state'], { _route: '/a', _componentRoute: '/workOrders', _componentRouteEstablished: false });
   assert.ok((saved['commands'] as Json[]).some((c) => c['type'] === 'MarkAsClean'));
   assert.equal(session.status.pending, 1);
 

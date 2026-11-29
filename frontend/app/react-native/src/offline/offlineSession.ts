@@ -742,21 +742,24 @@ export class OfflineSession {
       return answerLookupSearch(lookupField, lookup, keyField, await store.getRecords(lookup.dataset), request.parameters, initiator);
     }
     const base = trim(pack.route);
+    // the crud's own route: the renderer composes the screen it moves to under it (a listing answered
+    // here may have skipped the shell's hop that would have set it)
+    const crudRoute = `/${base}`;
     const keyField = def.key ?? 'id';
     switch (id) {
       case 'view': {
         const key = String(request.parameters[keyField] ?? request.parameters['id'] ?? at.key ?? '');
         if (!key) return null;
-        return flip(initiator, `/${key}`, `/${base}/${key}`);
+        return flip(initiator, crudRoute, `/${key}`, `/${base}/${key}`);
       }
       case 'new':
-        return pack.create ? flip(initiator, '/new', `/${base}/new`) : messageAnswer(t.needsConnection, t.needsConnectionText, 'warning');
+        return pack.create ? flip(initiator, crudRoute, '/new', `/${base}/new`) : messageAnswer(t.needsConnection, t.needsConnectionText, 'warning');
       case 'edit':
-        return at.key && pack.edit ? flip(initiator, `/${at.key}/edit`, `/${at.key}/edit`) : null;
+        return at.key && pack.edit ? flip(initiator, crudRoute, `/${at.key}/edit`, `/${at.key}/edit`) : null;
       case 'cancel-edit':
-        return at.key ? flip(initiator, `/${at.key}`, `/${at.key}`, true) : null;
+        return at.key ? flip(initiator, crudRoute, `/${at.key}`, `/${at.key}`, true) : null;
       case 'cancel-new':
-        return flip(initiator, '/list', '', true);
+        return flip(initiator, crudRoute, '/list', '', true);
       case 'save': {
         if (!at.key) return null;
         const stored = await store.getRecord(pack.dataset, at.key);
@@ -765,14 +768,14 @@ export class OfflineSession {
         if (!write.ok) return validationAnswer(t.validation, write.fieldErrors);
         await recordLocalChange({ store, newId: this.ports.newId, clock: this.ports.clock }, def, await this.withLocalFiles(def, write.change));
         await this.refreshStatus();
-        return flip(initiator, `/${at.key}`, `/${at.key}`, true, t.savedOffline);
+        return flip(initiator, crudRoute, `/${at.key}`, `/${at.key}`, true, t.savedOffline);
       }
       case 'create': {
         const write = changeForCreate(pack, request.componentState, this.ports.locale() ?? undefined);
         if (!write.ok) return validationAnswer(t.validation, write.fieldErrors);
         const { key } = await recordLocalChange({ store, newId: this.ports.newId, clock: this.ports.clock }, def, await this.withLocalFiles(def, write.change));
         await this.refreshStatus();
-        return flip(initiator, `/${key}`, `/${base}/${key}`, true, t.savedOffline);
+        return flip(initiator, crudRoute, `/${key}`, `/${base}/${key}`, true, t.savedOffline);
       }
       case 'delete': {
         const selected = request.componentState['crud_selected_items'];
@@ -835,10 +838,10 @@ function validationAnswer(title: string, fieldErrors: Record<string, string>): J
  * The crud's own answer to view / new / edit / cancel / save / create: its `_route` moves (the
  * renderer then loads the screen it names) and the history follows — what the server answers.
  */
-function flip(initiator: string, route: string, push: string, clean = false, saved?: string): Json {
+function flip(initiator: string, componentRoute: string, route: string, push: string, clean = false, saved?: string): Json {
   const out = emptyIncrement();
   out['commands'] = [{ targetComponentId: null, type: 'PushStateToHistory', data: push }, ...(clean ? [{ targetComponentId: null, type: 'MarkAsClean', data: null }] : [])];
-  out['fragments'] = [{ targetComponentId: initiator, component: null, state: { [ROUTE_FIELD]: route, _componentRoute: '', _componentRouteEstablished: false }, data: null, action: 'Replace', containerId: null }];
+  out['fragments'] = [{ targetComponentId: initiator, component: null, state: { [ROUTE_FIELD]: route, _componentRoute: componentRoute, _componentRouteEstablished: false }, data: null, action: 'Replace', containerId: null }];
   if (saved) out['messages'] = [message(null, saved, 'info')];
   return out;
 }
