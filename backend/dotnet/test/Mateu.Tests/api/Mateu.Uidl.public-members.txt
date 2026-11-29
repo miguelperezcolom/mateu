@@ -377,6 +377,9 @@ Mateu.Uidl.CatalogRestAction ctor(Mateu.Uidl.RestDataSource, System.String = nul
 Mateu.Uidl.CatalogRestAction property Mateu.Uidl.RestDataSource Source { get;init; }
 Mateu.Uidl.CatalogRestAction property System.String ResultPath { get;init; }
 Mateu.Uidl.CatalogRestAction property System.String SuccessMessage { get;init; }
+Mateu.Uidl.ChangeOp enum Create
+Mateu.Uidl.ChangeOp enum Delete
+Mateu.Uidl.ChangeOp enum Update
 Mateu.Uidl.Chart ctor()
 Mateu.Uidl.Chart property Mateu.Uidl.ChartData ChartData { get;init; }
 Mateu.Uidl.Chart property System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> ChartOptions { get;init; }
@@ -479,6 +482,10 @@ Mateu.Uidl.ConfirmDialog property System.String OpenedCondition { get;init; }
 Mateu.Uidl.ConfirmDialog property System.String RejectActionId { get;init; }
 Mateu.Uidl.ConfirmDialog property System.String RejectText { get;init; }
 Mateu.Uidl.ConfirmOnNavigationIfDirtyAttribute ctor()
+Mateu.Uidl.ConflictPolicy enum Ask
+Mateu.Uidl.ConflictPolicy enum ClientWins
+Mateu.Uidl.ConflictPolicy enum MergeFields
+Mateu.Uidl.ConflictPolicy enum ServerWins
 Mateu.Uidl.Container ctor()
 Mateu.Uidl.Container property Mateu.Uidl.IComponent Content { get;init; }
 Mateu.Uidl.ContentSlot ctor(System.String)
@@ -542,6 +549,13 @@ Mateu.Uidl.CrudDisplay property Mateu.Uidl.Toggle Delete { get;init; }
 Mateu.Uidl.CrudDisplay property Mateu.Uidl.Toggle ErrorBanner { get;init; }
 Mateu.Uidl.CrudDisplay property Mateu.Uidl.Toggle SaveAndNext { get;init; }
 Mateu.Uidl.CrudDisplay static property Mateu.Uidl.CrudDisplay Defaults { get; }
+Mateu.Uidl.CrudSyncSource<T> const field System.String Exists
+Mateu.Uidl.CrudSyncSource<T> const field System.String Gone
+Mateu.Uidl.CrudSyncSource<T> ctor(Mateu.Uidl.Crud<T>)
+Mateu.Uidl.CrudSyncSource<T> property Mateu.Uidl.Crud<T> Crud { get; }
+Mateu.Uidl.CrudSyncSource<T> virtual method Mateu.Uidl.PushOutcome Push(Mateu.Uidl.RecordChange<T>)
+Mateu.Uidl.CrudSyncSource<T> virtual method Mateu.Uidl.SyncPage<T> Pull(System.String, System.Int32)
+Mateu.Uidl.CrudSyncSource<T> virtual method System.String ContentHash(System.Collections.Generic.IReadOnlyList<T>)
 Mateu.Uidl.CssClassesAttribute ctor(System.String)
 Mateu.Uidl.CssClassesAttribute property System.String Value { get; }
 Mateu.Uidl.CsvParser static method System.Char DetectSeparator(System.String)
@@ -1199,6 +1213,8 @@ Mateu.Uidl.INotificationsSupplier abstract method System.Void MarkNotificationsR
 Mateu.Uidl.INotificationsSupplier virtual method System.Object NotificationDetail(System.String)
 Mateu.Uidl.INotificationsSupplier virtual method System.Object OnNotificationAction(System.String, System.String)
 Mateu.Uidl.INotificationsSupplier virtual method System.Void DismissNotifications(System.Collections.Generic.IReadOnlyList<System.String>)
+Mateu.Uidl.IOfflineDatasetSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.OfflineDatasetDefinition> Datasets()
+Mateu.Uidl.IOfflineManifestSupplier abstract method Mateu.Uidl.OfflineManifest Offline()
 Mateu.Uidl.IOptionsSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> Options(System.String)
 Mateu.Uidl.IOverlineSupplier abstract method System.String Overline()
 Mateu.Uidl.IPageWidthSupplier abstract method Mateu.Uidl.PageWidthStyle? PageWidth()
@@ -1235,6 +1251,9 @@ Mateu.Uidl.ISecretsProvider abstract method System.String Secret(System.String)
 Mateu.Uidl.ISelector<TRow> abstract method Mateu.Uidl.SelectedItem Selected(TRow)
 Mateu.Uidl.ISmartSearchPage abstract method System.String PageSubtitle()
 Mateu.Uidl.ISmartSearchPage virtual method Mateu.Uidl.IComponent PreSearchContent()
+Mateu.Uidl.ISyncSource<T> virtual method Mateu.Uidl.PushOutcome Push(Mateu.Uidl.RecordChange<T>)
+Mateu.Uidl.ISyncSource<T> virtual method Mateu.Uidl.SyncPage<T> Pull(System.String, System.Int32)
+Mateu.Uidl.ISyncSource<T> virtual method System.Int64? Estimate()
 Mateu.Uidl.ITitlePlaceholderSupplier abstract method System.String TitlePlaceholder()
 Mateu.Uidl.ITodoList abstract method System.Object OpenTodoItem(System.String)
 Mateu.Uidl.ITranslationsSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Translations> Translations()
@@ -1737,6 +1756,68 @@ Mateu.Uidl.OfferCard property System.String PriceLabel { get;init; }
 Mateu.Uidl.OfferCard property System.String Subtitle { get;init; }
 Mateu.Uidl.OfferCard property System.String Tag { get;init; }
 Mateu.Uidl.OfferCard property System.String Title { get;init; }
+Mateu.Uidl.OfflineAttribute ctor(System.String)
+Mateu.Uidl.OfflineAttribute property System.String Dataset { get; }
+Mateu.Uidl.OfflineDatasetAttribute ctor(System.String, Mateu.Uidl.SyncDirection)
+Mateu.Uidl.OfflineDatasetAttribute property Mateu.Uidl.ConflictPolicy Conflicts { get;set; }
+Mateu.Uidl.OfflineDatasetAttribute property Mateu.Uidl.Preload Preload { get;set; }
+Mateu.Uidl.OfflineDatasetAttribute property Mateu.Uidl.SyncDirection Direction { get; }
+Mateu.Uidl.OfflineDatasetAttribute property System.Boolean KeepAfterPush { get;set; }
+Mateu.Uidl.OfflineDatasetAttribute property System.Boolean RefuseStale { get;set; }
+Mateu.Uidl.OfflineDatasetAttribute property System.Boolean WipeOnSignOut { get;set; }
+Mateu.Uidl.OfflineDatasetAttribute property System.Int32 MaxRecords { get;set; }
+Mateu.Uidl.OfflineDatasetAttribute property System.String KeepFor { get;set; }
+Mateu.Uidl.OfflineDatasetAttribute property System.String Key { get;set; }
+Mateu.Uidl.OfflineDatasetAttribute property System.String Name { get; }
+Mateu.Uidl.OfflineDatasetAttribute property System.String[] FileFields { get;set; }
+Mateu.Uidl.OfflineDatasetAttribute property System.Type[] Covers { get;set; }
+Mateu.Uidl.OfflineDatasetDefinition ctor(System.String, Mateu.Uidl.SyncDirection, System.Object)
+Mateu.Uidl.OfflineDatasetDefinition property Mateu.Uidl.ConflictPolicy Conflicts { get;init; }
+Mateu.Uidl.OfflineDatasetDefinition property Mateu.Uidl.Preload Preload { get;init; }
+Mateu.Uidl.OfflineDatasetDefinition property Mateu.Uidl.SyncDirection Direction { get;init; }
+Mateu.Uidl.OfflineDatasetDefinition property System.Boolean KeepAfterPush { get;init; }
+Mateu.Uidl.OfflineDatasetDefinition property System.Boolean RefuseStale { get;init; }
+Mateu.Uidl.OfflineDatasetDefinition property System.Boolean WipeOnSignOut { get;init; }
+Mateu.Uidl.OfflineDatasetDefinition property System.Collections.Generic.IReadOnlyList<System.String> FileFields { get;init; }
+Mateu.Uidl.OfflineDatasetDefinition property System.Collections.Generic.IReadOnlyList<System.Type> Covers { get;init; }
+Mateu.Uidl.OfflineDatasetDefinition property System.Int32 MaxRecords { get;init; }
+Mateu.Uidl.OfflineDatasetDefinition property System.Object Source { get;init; }
+Mateu.Uidl.OfflineDatasetDefinition property System.String KeepFor { get;init; }
+Mateu.Uidl.OfflineDatasetDefinition property System.String Key { get;init; }
+Mateu.Uidl.OfflineDatasetDefinition property System.String Name { get;init; }
+Mateu.Uidl.OfflineDatasetDefinition static method Mateu.Uidl.OfflineDatasetDefinition Of(Mateu.Uidl.OfflineDatasetAttribute, System.Object)
+Mateu.Uidl.OfflineManifest const field System.String FileName
+Mateu.Uidl.OfflineManifest const field System.String Type
+Mateu.Uidl.OfflineManifest ctor(System.String, System.Collections.Generic.IReadOnlyList<Mateu.Uidl.OfflineManifest+Dataset>, System.Collections.Generic.IReadOnlyList<Mateu.Uidl.OfflineManifest+Screen>)
+Mateu.Uidl.OfflineManifest property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.OfflineManifest+Dataset> Datasets { get;init; }
+Mateu.Uidl.OfflineManifest property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.OfflineManifest+Screen> Screens { get;init; }
+Mateu.Uidl.OfflineManifest property System.String Mount { get;init; }
+Mateu.Uidl.OfflineManifest static method Mateu.Uidl.OfflineManifest+Builder Create()
+Mateu.Uidl.OfflineManifest+Builder ctor()
+Mateu.Uidl.OfflineManifest+Builder method Mateu.Uidl.OfflineManifest Build()
+Mateu.Uidl.OfflineManifest+Builder method Mateu.Uidl.OfflineManifest+Builder Add(Mateu.Uidl.OfflineManifest+Dataset)
+Mateu.Uidl.OfflineManifest+Builder method Mateu.Uidl.OfflineManifest+Builder Mount(System.String)
+Mateu.Uidl.OfflineManifest+Builder method Mateu.Uidl.OfflineManifest+Builder Screen(System.String, System.String)
+Mateu.Uidl.OfflineManifest+Dataset ctor(System.String, Mateu.Uidl.SyncDirection, System.String)
+Mateu.Uidl.OfflineManifest+Dataset property Mateu.Uidl.ConflictPolicy Conflicts { get;init; }
+Mateu.Uidl.OfflineManifest+Dataset property Mateu.Uidl.Preload Preload { get;init; }
+Mateu.Uidl.OfflineManifest+Dataset property Mateu.Uidl.SyncDirection Direction { get;init; }
+Mateu.Uidl.OfflineManifest+Dataset property System.Boolean KeepAfterPush { get;init; }
+Mateu.Uidl.OfflineManifest+Dataset property System.Boolean RefuseStale { get;init; }
+Mateu.Uidl.OfflineManifest+Dataset property System.Boolean WipeOnSignOut { get;init; }
+Mateu.Uidl.OfflineManifest+Dataset property System.Collections.Generic.IReadOnlyList<System.String> Covers { get;init; }
+Mateu.Uidl.OfflineManifest+Dataset property System.Collections.Generic.IReadOnlyList<System.String> FileFields { get;init; }
+Mateu.Uidl.OfflineManifest+Dataset property System.Int32 MaxRecords { get;init; }
+Mateu.Uidl.OfflineManifest+Dataset property System.String KeepFor { get;init; }
+Mateu.Uidl.OfflineManifest+Dataset property System.String Key { get;init; }
+Mateu.Uidl.OfflineManifest+Dataset property System.String Name { get;init; }
+Mateu.Uidl.OfflineManifest+Dataset property System.String Source { get;init; }
+Mateu.Uidl.OfflineManifest+Dataset static method Mateu.Uidl.OfflineManifest+Dataset Both(System.String, System.Type)
+Mateu.Uidl.OfflineManifest+Dataset static method Mateu.Uidl.OfflineManifest+Dataset Down(System.String, System.Type)
+Mateu.Uidl.OfflineManifest+Dataset static method Mateu.Uidl.OfflineManifest+Dataset Up(System.String, System.Type)
+Mateu.Uidl.OfflineManifest+Screen ctor(System.String, System.String)
+Mateu.Uidl.OfflineManifest+Screen property System.String Dataset { get;init; }
+Mateu.Uidl.OfflineManifest+Screen property System.String Route { get;init; }
 Mateu.Uidl.OfflinePolicy enum Fail
 Mateu.Uidl.OfflinePolicy enum Queue
 Mateu.Uidl.OnRowSelectedAttribute ctor(System.String)
@@ -1863,6 +1944,9 @@ Mateu.Uidl.Popover property Mateu.Uidl.IComponent Wrapped { get;init; }
 Mateu.Uidl.Popover property Mateu.Uidl.PopoverTrigger Trigger { get;init; }
 Mateu.Uidl.PopoverTrigger enum Click
 Mateu.Uidl.PopoverTrigger enum Hover
+Mateu.Uidl.Preload enum Always
+Mateu.Uidl.Preload enum OnDemand
+Mateu.Uidl.Preload enum WifiOnly
 Mateu.Uidl.PresenceMember ctor(System.String, System.String, System.String, System.Boolean, System.DateTimeOffset, System.DateTimeOffset)
 Mateu.Uidl.PresenceMember property System.Boolean Editing { get;init; }
 Mateu.Uidl.PresenceMember property System.DateTimeOffset LastSeen { get;init; }
@@ -1929,6 +2013,19 @@ Mateu.Uidl.PushNotifications static method System.String SessionKey(System.Strin
 Mateu.Uidl.PushNotifications static method System.Void Send(System.String, Mateu.Uidl.AppNotification)
 Mateu.Uidl.PushNotifications static method System.Void Send(System.String, Mateu.Uidl.PushMessage)
 Mateu.Uidl.PushNotifications static method System.Void SendToSession(System.String, Mateu.Uidl.PushMessage)
+Mateu.Uidl.PushOutcome ctor(Mateu.Uidl.PushOutcome)
+Mateu.Uidl.PushOutcome static method Mateu.Uidl.PushOutcome Accept(System.Object, System.Object)
+Mateu.Uidl.PushOutcome static method Mateu.Uidl.PushOutcome Conflicting(System.Object, System.Object)
+Mateu.Uidl.PushOutcome static method Mateu.Uidl.PushOutcome Reject(System.String)
+Mateu.Uidl.PushOutcome+Accepted ctor(System.Object, System.Object)
+Mateu.Uidl.PushOutcome+Accepted property System.Object NewVersion { get;init; }
+Mateu.Uidl.PushOutcome+Accepted property System.Object Stored { get;init; }
+Mateu.Uidl.PushOutcome+Conflict ctor(System.Object, System.Object)
+Mateu.Uidl.PushOutcome+Conflict property System.Object Current { get;init; }
+Mateu.Uidl.PushOutcome+Conflict property System.Object CurrentVersion { get;init; }
+Mateu.Uidl.PushOutcome+Rejected ctor(System.String, System.Collections.Generic.IReadOnlyDictionary<System.String,System.String>)
+Mateu.Uidl.PushOutcome+Rejected property System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> FieldErrors { get;init; }
+Mateu.Uidl.PushOutcome+Rejected property System.String Message { get;init; }
 Mateu.Uidl.PushResult ctor(System.Int32, System.Collections.Generic.IReadOnlyList<System.String>)
 Mateu.Uidl.PushResult property System.Collections.Generic.IReadOnlyList<System.String> UnregisteredTokens { get;init; }
 Mateu.Uidl.PushResult property System.Int32 Accepted { get;init; }
@@ -1950,6 +2047,14 @@ Mateu.Uidl.QueueItem property System.String Title { get;init; }
 Mateu.Uidl.RangeFilterAttribute ctor()
 Mateu.Uidl.ReadOnlyAttribute ctor()
 Mateu.Uidl.ReadOnlyUnlessAttribute ctor()
+Mateu.Uidl.RecordChange<T> ctor(System.String, Mateu.Uidl.ChangeOp, T, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>, System.Object, System.DateTimeOffset?, System.String)
+Mateu.Uidl.RecordChange<T> property Mateu.Uidl.ChangeOp Op { get;init; }
+Mateu.Uidl.RecordChange<T> property System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> ChangedFields { get;init; }
+Mateu.Uidl.RecordChange<T> property System.DateTimeOffset? MadeAt { get;init; }
+Mateu.Uidl.RecordChange<T> property System.Object BaseVersion { get;init; }
+Mateu.Uidl.RecordChange<T> property System.String ChangeId { get;init; }
+Mateu.Uidl.RecordChange<T> property System.String Key { get;init; }
+Mateu.Uidl.RecordChange<T> property T Record { get;init; }
 Mateu.Uidl.RecordMerge ctor()
 Mateu.Uidl.RecordMerge property System.Boolean DifferencesOnly { get;init; }
 Mateu.Uidl.RecordMerge property System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> Parameters { get;init; }
@@ -2296,6 +2401,17 @@ Mateu.Uidl.SubtitleAttribute ctor(System.String)
 Mateu.Uidl.SubtitleAttribute property System.String Value { get; }
 Mateu.Uidl.SwitcherType enum Context
 Mateu.Uidl.SwitcherType enum Object
+Mateu.Uidl.SyncDirection enum Both
+Mateu.Uidl.SyncDirection enum Down
+Mateu.Uidl.SyncDirection enum Up
+Mateu.Uidl.SyncPage<T> ctor(System.Collections.Generic.IReadOnlyList<T>, System.Collections.Generic.IReadOnlyList<System.String>, System.String, System.Boolean, System.Boolean)
+Mateu.Uidl.SyncPage<T> property System.Boolean More { get;init; }
+Mateu.Uidl.SyncPage<T> property System.Boolean ResetRequired { get;init; }
+Mateu.Uidl.SyncPage<T> property System.Collections.Generic.IReadOnlyList<System.String> DeletedKeys { get;init; }
+Mateu.Uidl.SyncPage<T> property System.Collections.Generic.IReadOnlyList<T> Upserts { get;init; }
+Mateu.Uidl.SyncPage<T> property System.String NextCursor { get;init; }
+Mateu.Uidl.SyncPage<T> static method Mateu.Uidl.SyncPage<T> Full(System.Collections.Generic.IReadOnlyList<T>, System.String)
+Mateu.Uidl.SyncPage<T> static method Mateu.Uidl.SyncPage<T> Unchanged(System.String)
 Mateu.Uidl.TabAttribute ctor(System.String)
 Mateu.Uidl.TabAttribute property System.Boolean Open { get;init; }
 Mateu.Uidl.TabAttribute property System.String Key { get;init; }
