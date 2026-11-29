@@ -1,0 +1,2951 @@
+{
+  "$comment": "PROVISIONAL — hand-written from CrudStore.find's default until OfflineSearchCorpusTest (Java) generates this file (-Doffline.corpus.write=true). Format: design/offline/protocol.md §3.",
+  "cases": [
+    {
+      "name": "no query answers every record in stored order",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "expected": {
+        "keys": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e"
+        ],
+        "total": 5
+      }
+    },
+    {
+      "name": "one word, case-insensitive",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "searchText": "PuMp",
+      "expected": {
+        "keys": [
+          "a",
+          "c"
+        ],
+        "total": 2
+      }
+    },
+    {
+      "name": "words in any order",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "searchText": "pump fix",
+      "expected": {
+        "keys": [
+          "a"
+        ],
+        "total": 1
+      }
+    },
+    {
+      "name": "every word must be contained",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "searchText": "pump valve",
+      "expected": {
+        "keys": [],
+        "total": 0
+      }
+    },
+    {
+      "name": "blank search text matches everything",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "searchText": "   ",
+      "expected": {
+        "keys": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e"
+        ],
+        "total": 5
+      }
+    },
+    {
+      "name": "several spaces between words",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "searchText": "  inspect    room ",
+      "expected": {
+        "keys": [
+          "c"
+        ],
+        "total": 1
+      }
+    },
+    {
+      "name": "an integer value is searchable as printed (a date containing it too)",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "searchText": "10",
+      "expected": {
+        "keys": [
+          "a",
+          "b"
+        ],
+        "total": 2
+      }
+    },
+    {
+      "name": "a decimal value is searchable as Java prints it (3.0)",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "searchText": "3.0",
+      "expected": {
+        "keys": [
+          "a"
+        ],
+        "total": 1
+      }
+    },
+    {
+      "name": "string filter = case-insensitive contains",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "filters": {
+        "customer": "ACME"
+      },
+      "expected": {
+        "keys": [
+          "a",
+          "c"
+        ],
+        "total": 2
+      }
+    },
+    {
+      "name": "enum filter = equality, not contains",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "filters": {
+        "status": "OPEN"
+      },
+      "expected": {
+        "keys": [
+          "a",
+          "d"
+        ],
+        "total": 2
+      }
+    },
+    {
+      "name": "integer filter = equality",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "filters": {
+        "priority": 2
+      },
+      "expected": {
+        "keys": [
+          "a",
+          "d"
+        ],
+        "total": 2
+      }
+    },
+    {
+      "name": "blank and null filters are not set",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "filters": {
+        "customer": "  ",
+        "title": null
+      },
+      "expected": {
+        "keys": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e"
+        ],
+        "total": 5
+      }
+    },
+    {
+      "name": "boolean filter false is a value",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "filters": {
+        "urgent": false
+      },
+      "expected": {
+        "keys": [
+          "b",
+          "c",
+          "e"
+        ],
+        "total": 3
+      }
+    },
+    {
+      "name": "a date in the filters is ignored (not a basic value)",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "filters": {
+        "due": "2026-01-10"
+      },
+      "expected": {
+        "keys": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e"
+        ],
+        "total": 5
+      }
+    },
+    {
+      "name": "filters combine with AND",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "filters": {
+        "status": "OPEN",
+        "customer": "init"
+      },
+      "expected": {
+        "keys": [
+          "d"
+        ],
+        "total": 1
+      }
+    },
+    {
+      "name": "between dates, both ends inclusive",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "criteria": [
+        {
+          "field": "due",
+          "operator": "between",
+          "values": [
+            "2026-01-10",
+            "2026-01-31"
+          ]
+        }
+      ],
+      "expected": {
+        "keys": [
+          "a",
+          "d"
+        ],
+        "total": 2
+      }
+    },
+    {
+      "name": "between with one value is a lower bound",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "criteria": [
+        {
+          "field": "due",
+          "operator": "between",
+          "values": [
+            "2026-01-01"
+          ]
+        }
+      ],
+      "expected": {
+        "keys": [
+          "a",
+          "b",
+          "d"
+        ],
+        "total": 3
+      }
+    },
+    {
+      "name": "gte on numbers compares numerically",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "criteria": [
+        {
+          "field": "priority",
+          "operator": "gte",
+          "values": [
+            5
+          ]
+        }
+      ],
+      "expected": {
+        "keys": [
+          "b",
+          "e"
+        ],
+        "total": 2
+      }
+    },
+    {
+      "name": "lte on decimals",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "criteria": [
+        {
+          "field": "cost",
+          "operator": "lte",
+          "values": [
+            3
+          ]
+        }
+      ],
+      "expected": {
+        "keys": [
+          "a",
+          "e"
+        ],
+        "total": 2
+      }
+    },
+    {
+      "name": "in over enum constants",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "criteria": [
+        {
+          "field": "status",
+          "operator": "in",
+          "values": [
+            "REOPENED",
+            "CLOSED"
+          ]
+        }
+      ],
+      "expected": {
+        "keys": [
+          "b",
+          "c",
+          "e"
+        ],
+        "total": 3
+      }
+    },
+    {
+      "name": "a null row value never matches a criterion",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "criteria": [
+        {
+          "field": "priority",
+          "operator": "lte",
+          "values": [
+            100
+          ]
+        }
+      ],
+      "expected": {
+        "keys": [
+          "a",
+          "b",
+          "d",
+          "e"
+        ],
+        "total": 4
+      }
+    },
+    {
+      "name": "a criterion without values is skipped",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "criteria": [
+        {
+          "field": "priority",
+          "operator": "in",
+          "values": []
+        }
+      ],
+      "expected": {
+        "keys": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e"
+        ],
+        "total": 5
+      }
+    },
+    {
+      "name": "sort strings by code unit (upper case first)",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "sort": [
+        {
+          "field": "title",
+          "direction": "ascending"
+        }
+      ],
+      "expected": {
+        "keys": [
+          "a",
+          "b",
+          "d",
+          "e",
+          "c"
+        ],
+        "total": 5
+      }
+    },
+    {
+      "name": "sort ascending puts nulls last",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "sort": [
+        {
+          "field": "priority",
+          "direction": "ascending"
+        }
+      ],
+      "expected": {
+        "keys": [
+          "a",
+          "d",
+          "e",
+          "b",
+          "c"
+        ],
+        "total": 5
+      }
+    },
+    {
+      "name": "sort descending puts nulls first",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "sort": [
+        {
+          "field": "priority",
+          "direction": "descending"
+        }
+      ],
+      "expected": {
+        "keys": [
+          "c",
+          "b",
+          "e",
+          "a",
+          "d"
+        ],
+        "total": 5
+      }
+    },
+    {
+      "name": "sort is stable and field by field",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "sort": [
+        {
+          "field": "priority",
+          "direction": "ascending"
+        },
+        {
+          "field": "cost",
+          "direction": "descending"
+        }
+      ],
+      "expected": {
+        "keys": [
+          "d",
+          "a",
+          "e",
+          "b",
+          "c"
+        ],
+        "total": 5
+      }
+    },
+    {
+      "name": "sort enums by declaration order",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "sort": [
+        {
+          "field": "status",
+          "direction": "ascending"
+        }
+      ],
+      "expected": {
+        "keys": [
+          "a",
+          "d",
+          "b",
+          "c",
+          "e"
+        ],
+        "total": 5
+      }
+    },
+    {
+      "name": "sort dates",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "sort": [
+        {
+          "field": "due",
+          "direction": "ascending"
+        }
+      ],
+      "expected": {
+        "keys": [
+          "e",
+          "a",
+          "d",
+          "b",
+          "c"
+        ],
+        "total": 5
+      }
+    },
+    {
+      "name": "second page of two",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "page": 1,
+      "size": 2,
+      "expected": {
+        "keys": [
+          "c",
+          "d"
+        ],
+        "total": 5
+      }
+    },
+    {
+      "name": "a page past the end is empty, total kept",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "page": 3,
+      "size": 2,
+      "expected": {
+        "keys": [],
+        "total": 5
+      }
+    },
+    {
+      "name": "size 0 answers everything",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "page": 0,
+      "size": 0,
+      "expected": {
+        "keys": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e"
+        ],
+        "total": 5
+      }
+    },
+    {
+      "name": "search, filters, criteria, sort and page together",
+      "fields": {
+        "title": "string",
+        "customer": "string",
+        "priority": "integer",
+        "cost": "number",
+        "status": "enum",
+        "due": "date",
+        "urgent": "boolean"
+      },
+      "searchable": [
+        "title",
+        "customer",
+        "priority",
+        "cost",
+        "status",
+        "due"
+      ],
+      "enums": {
+        "status": [
+          "OPEN",
+          "REOPENED",
+          "CLOSED"
+        ]
+      },
+      "records": [
+        {
+          "id": "a",
+          "title": "Fix pump",
+          "customer": "Acme",
+          "priority": 2,
+          "cost": 3.0,
+          "status": "OPEN",
+          "due": "2026-01-10",
+          "urgent": true
+        },
+        {
+          "id": "b",
+          "title": "Replace valve",
+          "customer": "Globex",
+          "priority": 10,
+          "cost": 12.5,
+          "status": "REOPENED",
+          "due": "2026-02-01",
+          "urgent": false
+        },
+        {
+          "id": "c",
+          "title": "inspect PUMP room",
+          "customer": "acme corp",
+          "priority": null,
+          "cost": null,
+          "status": "CLOSED",
+          "due": null,
+          "urgent": false
+        },
+        {
+          "id": "d",
+          "title": "Zeta check",
+          "customer": "Initech",
+          "priority": 2,
+          "cost": 7.25,
+          "status": "OPEN",
+          "due": "2026-01-31",
+          "urgent": true
+        },
+        {
+          "id": "e",
+          "title": "alpha audit",
+          "customer": null,
+          "priority": 5,
+          "cost": 0.5,
+          "status": "CLOSED",
+          "due": "2025-12-31",
+          "urgent": false
+        }
+      ],
+      "searchText": "i",
+      "filters": {
+        "status": "OPEN"
+      },
+      "criteria": [
+        {
+          "field": "due",
+          "operator": "gte",
+          "values": [
+            "2026-01-01"
+          ]
+        }
+      ],
+      "sort": [
+        {
+          "field": "priority",
+          "direction": "descending"
+        },
+        {
+          "field": "title",
+          "direction": "descending"
+        }
+      ],
+      "page": 0,
+      "size": 1,
+      "expected": {
+        "keys": [
+          "d"
+        ],
+        "total": 2
+      }
+    }
+  ]
+}
