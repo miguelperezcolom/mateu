@@ -12,8 +12,8 @@ import { ServerActivityBar } from '../shell/ServerActivityBar';
 import { TouchableOpacity } from '../ui/Touchable';
 import { Text, TextInput } from '../ui/Text';
 import { FAB_MARGIN, fabInset, isCurrentDestination, stackAfterGoTo } from '../core/uxRules';
-import { BarTitle, ScreenHasBack } from './ScrollContext';
-import { barTitleOf } from '../core/barTitle';
+import { BarTitle, ScreenHasBack, useBarTitle } from './ScrollContext';
+import { backBarTitleOf, barTitleOf } from '../core/barTitle';
 import { useAppContext } from '../context/AppContext';
 import { BACK_HINT, NavTarget, ScreenBack, declareMenuRemotes, navigationSession } from '../core/MateuSession';
 import { firstComponentFragment, previewOverlayOf, type ChatScreenSnapshot } from '../core/chatStream';
@@ -184,6 +184,11 @@ function ContentScreen({ route: routeArg, consumedRoute, serverSideType, baseUrl
 
   const base: NavTarget = { label: '', route: routeArg, consumedRoute, serverSideType };
   const top = stack.length > 0 ? stack[stack.length - 1] : base;
+  // the back bar names the screen as the screen names itself (a record: its name, not its key)
+  const topKey = `${top.route}|${top.consumedRoute}|${stack.length}`;
+  const [topTitle, setTopTitle] = useState<{ key: string; title: string } | null>(null);
+  const inheritedBarTitle = useBarTitle();
+  const backTitle = backBarTitleOf(topTitle?.key === topKey ? topTitle.title : null, top.label);
 
   // Android's system Back must step back INSIDE the app (Material navigation principles): with a
   // detail pushed it pops it — through the same unsaved-changes guard as the on-screen "Back" — and
@@ -214,22 +219,26 @@ function ContentScreen({ route: routeArg, consumedRoute, serverSideType, baseUrl
       {stack.length > 0 && !hostBack && (
         <View style={styles.backBar}>
           <IconButton icon="arrow-left" accessibilityLabel="Back" accessibilityHint={BACK_HINT} onPress={() => void pop()} onLongPress={() => void popToStart()} iconColor={theme.ink} />
-          {!!top.label && <PaperText variant="titleMedium" numberOfLines={1} style={styles.backTitle}>{top.label}</PaperText>}
+          {!!backTitle && <PaperText variant="titleMedium" numberOfLines={1} style={styles.backTitle}>{backTitle}</PaperText>}
         </View>
       )}
       <ScreenHasBack.Provider value={stack.length > 0}>
+        {/* the screen's own bar names it: its page header does not say it twice (RN-22, core/barTitle.ts) */}
+        <BarTitle.Provider value={stack.length > 0 && !hostBack ? backTitle : inheritedBarTitle}>
         <MateuViewHost
-          key={`${top.route}|${top.consumedRoute}|${stack.length}`}
+          key={topKey}
           session={session}
           target={top}
           onOpenDetail={push}
           onStackNavigate={stackNavigate}
           onController={(c) => {
             topController.current = c;
+            c.onTitle = (title) => setTopTitle({ key: topKey, title });
             appSession.currentScreen = () => screenOf(c);
             appSession.agentScreen.page = c;
           }}
         />
+        </BarTitle.Provider>
       </ScreenHasBack.Provider>
     </View>
   );

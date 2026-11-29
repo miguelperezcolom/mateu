@@ -139,6 +139,8 @@ export interface OfflinePack {
     edit?: unknown
     create?: unknown
     templateId: string
+    /** the field a record is titled by online (its `toString()` / `name()` returns it), when one is */
+    titleField?: string | null
     searchable?: string[]
     filters?: { fieldId: string; dataType?: string; stereotype?: string; options?: unknown[] }[]
     offlineActions?: string[]

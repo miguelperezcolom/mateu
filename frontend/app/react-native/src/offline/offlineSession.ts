@@ -21,7 +21,7 @@
  *    queue that cannot be read (damaged) is NEVER emptied — left where it is for the user to see.
  */
 import {
-  answerLoad, answerLookupSearch, answerSearch, answersOffline, appendAction, changeForCreate, changeForSave,
+  answerLoad, answerLookupSearch, lookupKeysOf, lookupLabelOf, recordTitleOf, withLookupData, answerSearch, answersOffline, appendAction, changeForCreate, changeForSave,
   changesForDelete, conflictRecordMerge, createSyncEngine, createWireTransport, discardEntry, discardRecord,
   lastSyncedAtKey, logCounts, lookupFieldOfAction, lookupOf, offlineRouteOf, preloadSkip, recordLocalChange,
   requestDataset, requestedKey, resolveFromMerge, createOfflineRestInterceptor, registerRestSourceInterceptor, retryEntry, blockDataset, UnknownRecordError,
@@ -700,15 +700,24 @@ export class OfflineSession {
     for (const l of [...this.screenListeners]) l(next);
   }
 
-  /** The "Offline — data from 2 h ago" / "Connect once…" line of a dataset (null: nothing to say). */
-  screenLine(screen: OfflineScreen | null): { kind: 'stale' | 'firstUse'; text: string } | null {
+  /**
+   * The "Offline — data from 2 h ago" / "Connect once…" line of a dataset (null: nothing to say).
+   * "Offline — data from …" only while OFFLINE: once the connection is back (and the bar says "Synced")
+   * a screen still showing the device's copy says nothing — unless that copy is older than the
+   * dataset's `keepFor`, then "Data from …" (no "Offline").
+   */
+  screenLine(screen: OfflineScreen | null, online = false): { kind: 'stale' | 'firstUse'; text: string } | null {
     if (!screen) return null;
     const d = this.state.datasets.find((x) => x.name === screen.dataset);
     const def = this.datasetOf(screen.dataset);
     if (!def || String(def.direction).toLowerCase() === 'up') return null;
     if (!d || d.lastSyncedAt === null) return { kind: 'firstUse', text: this.texts.firstUse };
     if (!screen.local) return null;
-    return { kind: 'stale', text: this.texts.stale(agoText(this.texts, d.lastSyncedAt, this.now())) };
+    const ago = agoText(this.texts, d.lastSyncedAt, this.now());
+    if (!online) return { kind: 'stale', text: this.texts.stale(ago) };
+    const keepFor = def.keepForSeconds;
+    if (keepFor && keepFor > 0 && this.now() - d.lastSyncedAt > keepFor * 1000) return { kind: 'stale', text: this.texts.outdated(ago) };
+    return null;
   }
 
   /** A change about to be recorded: the files its file fields carry go to the device's folder. */
@@ -766,7 +775,16 @@ export class OfflineSession {
       const record = at.key ? await store.getRecord(pack.dataset, at.key) : null;
       const answer = answerLoad(pack, request.route, record);
       if (!answer) return messageAnswer(null, t.notOnDevice, 'warning');
-      return retarget(at.kind === 'create' ? answer : relabel(answer, record ? recordLabel(record.record, record.key) : null), initiator);
+      if (at.kind === 'create' || !record) return retarget(answer, initiator);
+      // as online: titled by what the record is called, its lookups showing the chosen records' labels
+      const labelled = await Promise.all(lookupKeysOf(pack, record.record).map(async ({ field, lookup, keys }) => ({
+        field,
+        options: await Promise.all(keys.map(async (key) => ({
+          value: key,
+          label: lookupLabelOf(lookup, key, (await store.getRecord(lookup.dataset, key).catch(() => null))?.record ?? null),
+        }))),
+      })));
+      return retarget(relabel(withLookupData(answer, labelled), recordTitleOf(pack, record.record, record.key)), initiator);
     }
     if (id === 'search') {
       const answer = answerSearch(pack, await records(), request.componentState, initiator);
@@ -884,12 +902,6 @@ function flip(initiator: string, componentRoute: string, route: string, push: st
   out['fragments'] = [{ targetComponentId: initiator, component: null, state: { [ROUTE_FIELD]: route, _componentRoute: componentRoute, _componentRouteEstablished: false }, data: null, action: 'Replace', containerId: null }];
   if (saved) out['messages'] = [message(null, saved, 'info')];
   return out;
-}
-
-/** What a record is called (the first of title / name / label / description, else its key). */
-function recordLabel(record: Json, key: string): string {
-  for (const f of ['title', 'name', 'label', 'description']) if (typeof record[f] === 'string' && record[f]) return record[f] as string;
-  return key;
 }
 
 /**

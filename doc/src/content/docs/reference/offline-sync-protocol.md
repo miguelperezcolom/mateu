@@ -74,6 +74,7 @@ is not a `String`/`UUID`, or that is `DOWN`. `estimatedRecords` comes from `Sync
   "edit": { "…": "the edit form, for templateId" },
   "create": { "…": "the create form" },
   "templateId": "__mateu_offline_record__",
+  "titleField": "title",
   "searchable": ["title", "customer"], "filters": [],
   "fieldTypes": { "title": "string", "priority": "enum", "dueDate": "date" },
   "lookups": { "workOrderId": { "dataset": "work-orders", "labelField": "title", "searchable": ["title"] } },
@@ -86,6 +87,10 @@ same mapping as an online load against a record whose fields are null and whose 
 No real record's value is ever in a template: the client binds a local record into the state.
 `edit` and `create` are `null` for a `DOWN` dataset; `create` also when the dataset cannot create
 offline or the crud's write gates refuse it. `build` ties the pack to the deployment.
+`titleField`, when present, is the field the record's own title (`toString()`, `Named.name()`,
+`TitleSupplier.title()`) returns as it is: the device titles a record page by it, as online. It is
+absent when the title is composed from several fields; the device then uses the first of title,
+name, label or description.
 
 ### `_offline-pull {dataset, cursor, limit}`
 

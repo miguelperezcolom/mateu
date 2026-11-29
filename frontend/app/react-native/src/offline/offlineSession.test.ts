@@ -44,6 +44,8 @@ class FieldServer {
   ]);
   inspections: Json[] = [];
   parts: Json[] = [];
+  /** packs that replace the default ones, by route */
+  packs: Record<string, Json> = {};
   calls: { actionId: string; parameters: Json; headers: Record<string, string> }[] = [];
   down = false;
 
@@ -55,7 +57,7 @@ class FieldServer {
       case '_offline-manifest':
         return data('_offline_manifest', { datasets: this.datasets, routes: [{ route: '/workOrders', dataset: 'work-orders' }, { route: '/inspections', dataset: 'inspections' }].filter((r) => this.datasets.some((d) => d['name'] === r.dataset)) });
       case '_offline-pack':
-        return data('_offline_pack', parameters['route'] === '/workOrders' ? workOrdersPack : inspectionsPack);
+        return data('_offline_pack', this.packs[String(parameters['route'])] ?? (parameters['route'] === '/workOrders' ? workOrdersPack : inspectionsPack));
       case '_offline-pull':
         if (parameters['dataset'] === 'parts') return data('_offline_pull', { upserts: this.parts, deletedKeys: [], nextCursor: 'p', more: false, resetRequired: true, versionField: null });
         return data('_offline_pull', { upserts: [...this.workOrders.values()], deletedKeys: [], nextCursor: 'c', more: false, resetRequired: true, versionField: 'version' });
@@ -223,6 +225,43 @@ test('a lookup on an offline screen is answered from the dataset that covers it'
   assert.deepEqual(((data['workOrderId'] as Json)['content'] as Json[]), [{ value: 'a', label: 'Fix pump' }]);
 });
 
+test('an inspection created offline opens titled and labelled as online: its title field, the chosen work order', async () => {
+  const server = new FieldServer();
+  // the server's view of an inspection: titled by `toString()` = readings; the work order shown read-only by its label
+  const inspectionView = {
+    commands: [{ type: 'SetWindowTitle', data: 'New inspection' }], messages: [],
+    fragments: [{ targetComponentId: null, action: 'Replace', data: {},
+      component: { type: 'ServerSide', id: 'null_view', metadata: { title: 'New inspection' }, children: [field('workOrderId-label'), field('readings')] },
+      state: { id: T, workOrderId: null, readings: null, _recordId: T } }],
+  };
+  const inspectionNew = {
+    commands: [{ type: 'SetWindowTitle', data: 'New inspection' }], messages: [],
+    fragments: [{ targetComponentId: null, action: 'Replace', component: { type: 'ServerSide', id: 'null_new', children: [field('workOrderId', true), field('readings', true)] },
+      state: { id: null, workOrderId: null, readings: null } }],
+  };
+  server.packs['/inspections'] = { ...inspectionsPack, view: inspectionView, create: inspectionNew, titleField: 'readings', offlineActions: [...inspectionsPack.offlineActions, 'view'] };
+  const { session } = await setup({}, { server });
+  await session.activate(app, false);
+  await session.sync();
+  server.down = true;
+  const created = (await session.answer(rq('/inspections/new', 'create', { componentState: { workOrderId: 'a', readings: 'Pressure 1.5 bar' } }))) as Json;
+  const route = ((created['fragments'] as Json[])[0]['state'] as Json)['_route'] as string;
+  const loaded = (await session.answer(rq(`/inspections${route}`))) as Json;
+  // the title is what online shows (readings), not the record's key
+  assert.deepEqual((loaded['commands'] as Json[])[0], { type: 'SetWindowTitle', data: 'Pressure 1.5 bar' });
+  const fragment = (loaded['fragments'] as Json[])[0];
+  assert.equal(((fragment['component'] as Json)['metadata'] as Json)['title'], 'Pressure 1.5 bar');
+  // the chosen work order was kept (it is what will be pushed) and is shown by its label, read on the device
+  assert.equal((fragment['state'] as Json)['workOrderId'], 'a');
+  const data = fragment['data'] as Json;
+  assert.equal(data['workOrderId-label'], 'Fix pump');
+  assert.deepEqual(((data['workOrderId'] as Json)['content'] as Json[]), [{ value: 'a', label: 'Fix pump' }]);
+  // and the push sends it
+  server.down = false;
+  await session.sync();
+  assert.equal(server.inspections[0]?.['workOrderId'], 'a');
+});
+
 test('only ever as the owner: someone else signed in → nothing is sent', async () => {
   let who = 'ana';
   const { session, server } = await setup({ currentOwner: async () => who });
@@ -349,6 +388,23 @@ test('the stale / first-use line', async () => {
   assert.equal(session.screenLine({ dataset: 'work-orders', local: true })?.kind, 'stale');
   assert.equal(session.screenLine({ dataset: 'inspections', local: true }), null); // up: nothing downloaded
   assert.equal(session.offlineLine()?.kind, 'stale');
+});
+
+test('the "Offline — data from" line shows only while offline; online, only a copy older than keepFor', async () => {
+  let now = 10_000_000;
+  const server = new FieldServer();
+  server.datasets = server.datasets.map((d) => (d['name'] === 'work-orders' ? { ...d, keepForSeconds: 3600 } : d));
+  const { session } = await setup({ clock: { now: () => now } }, { server });
+  await session.activate(app, false);
+  await session.sync();
+  const screen = { dataset: 'work-orders', local: true };
+  assert.equal(session.screenLine(screen, false)?.text, 'Offline — data from just now');
+  // back online (the bar says "Synced"): a screen still showing the device's copy says nothing
+  assert.equal(session.screenLine(screen, true), null);
+  // ...unless the copy outlived keepFor: "Data from …", never "Offline"
+  now += 2 * 3600_000;
+  assert.equal(session.screenLine(screen, true)?.text, 'Data from 2 h ago');
+  assert.equal(session.screenLine({ dataset: 'work-orders', local: false }, true), null);
 });
 
 test('YAML pages offline: the session answers the REST sources a dataset binds (protocol.md §7)', async () => {

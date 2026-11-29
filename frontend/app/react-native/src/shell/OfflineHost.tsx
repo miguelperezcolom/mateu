@@ -14,7 +14,7 @@ import { RecordMergeRenderer } from '../renderer/RecordMergeRenderer';
 import { outboxRecoveryTexts } from '../core/offlineQueue';
 import type { MateuViewController } from '../core/MateuViewController';
 import type { OfflineScreen, OfflineSession, OfflineStatus } from '../offline/offlineSession';
-import type { LogEntry } from '../shared/offlineEngine';
+import { recordTitleOf, type LogEntry } from '../shared/offlineEngine';
 import { agoText, localizedRefusal, type OfflineTexts } from '../offline/offlineTexts';
 
 /** The session's offline status, live (null: this UI does not work offline). */
@@ -66,7 +66,7 @@ export function OfflineBar({ visible = true }: { visible?: boolean }) {
 
   if (!offline || !status || !visible) return null;
   const t = offline.texts;
-  const line = offline.screenLine(screen) ?? (online ? null : offline.offlineLine() ?? { kind: 'offline' as const, text: t.workingOffline });
+  const line = offline.screenLine(screen, online) ?? (online ? null : offline.offlineLine() ?? { kind: 'offline' as const, text: t.workingOffline });
   const label = indicatorText(t, status);
   const tone = status.attention > 0 ? 'error' : status.pending > 0 ? 'warning' : null;
   return (
@@ -95,11 +95,9 @@ export function OfflineBar({ visible = true }: { visible?: boolean }) {
   );
 }
 
-const recordName = (e: LogEntry): string => {
-  const r = (e.record ?? e.changedFields ?? {}) as Record<string, unknown>;
-  for (const f of ['title', 'name', 'label', 'description']) if (typeof r[f] === 'string' && r[f]) return r[f] as string;
-  return e.key;
-};
+/** What a change's record is called — as its own view titles it (recordTitleOf). */
+const recordName = (e: LogEntry, offline: OfflineSession): string =>
+  recordTitleOf(offline.packOfDataset(e.dataset) ?? {}, (e.record ?? e.changedFields ?? {}) as Record<string, unknown>, e.key);
 
 /** A refusal in words: the server's message and each field's own (the engine's file texts localized). */
 const refusalText = (e: LogEntry, t: OfflineTexts): string => {
@@ -163,7 +161,7 @@ function SyncScreen({ offline, status, onClose }: { offline: OfflineSession; sta
 
   const describe = (e: LogEntry) => (e.kind === 'action'
     ? `${t.action} · ${actionLabel(e)}`
-    : `${e.op === 'create' ? t.opCreate : e.op === 'delete' ? t.opDelete : t.opUpdate} · ${recordName(e)}`);
+    : `${e.op === 'create' ? t.opCreate : e.op === 'delete' ? t.opDelete : t.opUpdate} · ${recordName(e, offline)}`);
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={merge ? () => setMerge(null) : onClose} {...modalA11y()}>

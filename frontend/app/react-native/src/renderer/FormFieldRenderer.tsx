@@ -30,7 +30,7 @@ import {
 } from './FieldWidgets';
 import { LookupField } from './LookupField';
 import { showsAsReadOnlyText } from './readOnlyText';
-import { lookupLabelOf } from '../core/readOnlyDisplay';
+import { lookupLabelOf, readOnlyLookupText } from '../core/readOnlyDisplay';
 import { interpolate, interpolateUrl } from '../core/expressions';
 import { fetchExternalJson, mapItemsToOptions, restSourceCallOf, type FetchedOption } from '../core/restFetch';
 import { isMultiValued, pickedStrings, pickedValue, pickedValues, widgetOptionsOf } from '../core/fieldOptions';
@@ -381,6 +381,9 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
 
     // Lookup / searchable selects: remote search through the `search-<fieldId>` action
     if (stereotype === 'searchable' || (stereotype === 'combobox' && metadata.remoteCoordinates)) {
+      // read-only (a record's view): plain text like every other read-only value — the label the
+      // server sent in the data, not a box with the field's name in it
+      if (!editable) return <ReadOnlyValue label={label || fieldId} text={readOnlyLookupText(controller.rendered.data, state, fieldId)} />;
       return (
         <LookupField
           {...a11y}

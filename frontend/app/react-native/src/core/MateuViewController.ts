@@ -278,6 +278,8 @@ export class MateuViewController {
    * embeddedChrome rule) — it used to rename the bar after the first embedded page and keep it.
    */
   windowless = false;
+  /** The screen's host, told each title the screen gives itself (the stack's back bar shows it). */
+  onTitle: ((title: string) => void) | null = null;
   /** An embedded micro frontend's chrome (MicroFrontend.chrome): sent on every request, so the
    *  remote's server leaves the window commands out (RunActionRqDto.embeddedChrome). */
   embeddedChrome: string | undefined = undefined;
@@ -1502,6 +1504,7 @@ export class MateuViewController {
         if (title && !title.startsWith('[')) {
           this.windowTitle = title;
           this.session.setTitle(title);
+          this.onTitle?.(title);
           // Navigating in a native app replaces the screen without any platform-level signal a
           // screen reader would pick up on its own, so it is announced here — the mobile
           // counterpart of the web renderers' live-region announcement.
@@ -1621,6 +1624,7 @@ export class MateuViewController {
     if (title && title !== this.windowTitle) {
       this.windowTitle = title;
       this.session.setTitle(title);
+      this.onTitle?.(title);
     }
   }
 
