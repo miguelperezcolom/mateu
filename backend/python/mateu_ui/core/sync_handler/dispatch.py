@@ -501,6 +501,12 @@ class DispatchMixin(MixinBase):
         # Java's PresenceActionRunner).
         if rq.action_id == "_presence":
             return self.presence_action(type_, rq)
+        # 2d''. Offline operation + sync: the manifest, a screen's pack, a dataset's pull and a
+        # device's change (mirrors Java's OfflineActionRunner; design/offline/protocol.md).
+        from .. import offline
+
+        if offline.is_offline_action(rq.action_id):
+            return offline.answer(self, type_, rq)
 
         # 3. A wizard.
         if issubclass(type_, Wizard):

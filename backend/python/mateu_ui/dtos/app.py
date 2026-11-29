@@ -137,6 +137,10 @@ class AppMetadata(Wire):
     #: (the ``_presence`` app-level action + PresenceChanged commands on the app event stream;
     #: EXPERIMENTAL — mirrors AppDto.presence).
     presence: bool = False
+    #: The app has at least one offline dataset the caller may hold: the device downloads it and
+    #: works without a connection (``_offline-*`` app-level actions; EXPERIMENTAL — mirrors
+    #: AppDto.offline).
+    offline: bool = False
     #: The signed-in user the header's user menu shows; None — OMITTED from the JSON, as Java/.NET
     #: do — for an anonymous caller (EXPERIMENTAL — mirrors AppDto.user).
     user: "UserProfileRecord | None" = None
