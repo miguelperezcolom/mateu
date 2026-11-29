@@ -1,7 +1,7 @@
 {
-  "$comment": "GENERATED expectations: the steps are curated here, every step's `expect` is written by the Java reference (core OfflineProtocolCorpusTest, -Doffline.protocol.write=true). Normalised: nextCursor/schema/build → <nextCursor>/<schema>/<build>; a 403 → {status: 403}; an error message answer → {error: text}; keysOnly steps compare the answer's top-level keys; a `member` step compares that member of the answer only. Format: design/offline/protocol.md §2.",
+  "$comment": "GENERATED expectations: the steps are curated here, every step's `expect` is written by the Java reference (core OfflineProtocolCorpusTest, -Doffline.protocol.write=true). Normalised: nextCursor/schema/build/ticket → <nextCursor>/<schema>/<build>/<ticket>; a 403 → {status: 403}; an error message answer → {error: text}; keysOnly steps compare the answer's top-level keys; a `member` step compares that member of the answer only. Format: design/offline/protocol.md §2.",
   "fixture": {
-    "$comment": "The app the scenario runs against (Java: core test OfflineFixtures). A root app shell with @Menu entries jobs (AutoCrud of Job, @Offline jobs) and parts (AutoCrud of Part, @Offline parts). Datasets (all @OfflineDataset): jobs BOTH keepFor 7d (CrudStoreSyncSource over the job store), parts DOWN, readings UP over a Reading(Long id, String value) whose push appends, payroll DOWN restricted to role manager answering one Part x/Salary/1000. Steps run in order on ONE state; idempotency table empty at start. Identity: `as` = a caller with that role, absent = anonymous.",
+    "$comment": "The app the scenario runs against (Java: core test OfflineFixtures). A root app shell with @Menu entries jobs (AutoCrud of Job, @Offline jobs) and parts (AutoCrud of Part, @Offline parts). Datasets (all @OfflineDataset): jobs BOTH keepFor 7d (CrudStoreSyncSource over the job store), parts DOWN, readings UP over a Reading(Long id, String value) whose push appends, inspections UP over an Inspection(String id, String jobId, String notes, photo String @FileUpload(accept image/*, maxBytes 5000000), sketch String @FileUpload(storage \"elsewhere\")) with fileFields [photo, sketch] whose push appends, payroll DOWN restricted to role manager answering one Part x/Salary/1000. Steps run in order on ONE state; idempotency table empty at start. Identity: `as` = a caller with that role, absent = anonymous. One FileStorage is registered: the default one (name \"\"), so the sketch field (store \"elsewhere\") has none.",
     "Job": "id String (key), title String @NotEmpty, customer String, status enum OPEN|IN_PROGRESS|DONE, priority Integer, internalNote String @EyesOnly(roles=manager), createdBy String @ReadOnly, version int @Version",
     "jobs": [
       {
@@ -105,6 +105,26 @@
             "fileFields": [ ],
             "versionField": null,
             "schema": "<schema>"
+          },
+          {
+            "name": "inspections",
+            "direction": "up",
+            "key": "id",
+            "conflicts": "ask",
+            "preload": "always",
+            "estimatedRecords": null,
+            "keepForSeconds": null,
+            "refuseStale": false,
+            "keepAfterPush": false,
+            "wipeOnSignOut": false,
+            "maxRecords": 10000,
+            "canCreateOffline": true,
+            "fileFields": [
+              "photo",
+              "sketch"
+            ],
+            "versionField": null,
+            "schema": "<schema>"
           }
         ],
         "routes": [
@@ -173,6 +193,26 @@
             "maxRecords": 10000,
             "canCreateOffline": false,
             "fileFields": [ ],
+            "versionField": null,
+            "schema": "<schema>"
+          },
+          {
+            "name": "inspections",
+            "direction": "up",
+            "key": "id",
+            "conflicts": "ask",
+            "preload": "always",
+            "estimatedRecords": null,
+            "keepForSeconds": null,
+            "refuseStale": false,
+            "keepAfterPush": false,
+            "wipeOnSignOut": false,
+            "maxRecords": 10000,
+            "canCreateOffline": true,
+            "fileFields": [
+              "photo",
+              "sketch"
+            ],
             "versionField": null,
             "schema": "<schema>"
           },
@@ -775,6 +815,120 @@
         "more": false,
         "resetRequired": true,
         "versionField": null
+      }
+    },
+    {
+      "name": "an upload ticket for a file field, asked at sync time",
+      "action": "_offline-upload-ticket",
+      "parameters": {
+        "dataset": "inspections",
+        "field": "photo",
+        "count": 2
+      },
+      "expect": {
+        "uploadUrl": "/mateu/v3/upload",
+        "ticket": "<ticket>",
+        "maxBytes": 5000000,
+        "accept": "image/*",
+        "direct": false
+      }
+    },
+    {
+      "name": "no ticket for a field that holds no files",
+      "action": "_offline-upload-ticket",
+      "parameters": {
+        "dataset": "inspections",
+        "field": "notes",
+        "count": 1
+      },
+      "expect": {
+        "status": 403
+      }
+    },
+    {
+      "name": "no ticket for a DOWN dataset",
+      "action": "_offline-upload-ticket",
+      "parameters": {
+        "dataset": "parts",
+        "field": "name",
+        "count": 1
+      },
+      "expect": {
+        "status": 403
+      }
+    },
+    {
+      "name": "no ticket when no file storage takes the field",
+      "action": "_offline-upload-ticket",
+      "parameters": {
+        "dataset": "inspections",
+        "field": "sketch",
+        "count": 1
+      },
+      "expect": {
+        "error": "Files cannot be uploaded here."
+      }
+    },
+    {
+      "name": "a push still holding the device's file reference is rejected",
+      "action": "_offline-push",
+      "idempotencyKey": "chg-0011-create",
+      "parameters": {
+        "dataset": "inspections",
+        "change": {
+          "key": "0190a8a8-0000-7000-8000-00000000aa01",
+          "op": "create",
+          "record": {
+            "id": "0190a8a8-0000-7000-8000-00000000aa01",
+            "jobId": "0190a8a8-0000-7000-8000-000000000001",
+            "notes": "Leak",
+            "photo": "mateu-local-file:abc?name=leak.jpg&type=image%2Fjpeg&size=3"
+          },
+          "changedFields": null,
+          "baseVersion": null,
+          "madeAt": "2026-11-29T10:00:00Z",
+          "changeId": "chg-0011-create"
+        }
+      },
+      "expect": {
+        "result": "rejected",
+        "message": "There are validation errors",
+        "fieldErrors": {
+          "photo": "This file has not been uploaded."
+        }
+      }
+    },
+    {
+      "name": "a push holding the stored file is accepted",
+      "action": "_offline-push",
+      "idempotencyKey": "chg-0012-create",
+      "parameters": {
+        "dataset": "inspections",
+        "change": {
+          "key": "0190a8a8-0000-7000-8000-00000000aa02",
+          "op": "create",
+          "record": {
+            "id": "0190a8a8-0000-7000-8000-00000000aa02",
+            "jobId": "0190a8a8-0000-7000-8000-000000000001",
+            "notes": "Leak",
+            "photo": "mateu-file:f1?name=leak.jpg&type=image%2Fjpeg&size=3"
+          },
+          "changedFields": null,
+          "baseVersion": null,
+          "madeAt": "2026-11-29T10:00:00Z",
+          "changeId": "chg-0012-create"
+        }
+      },
+      "expect": {
+        "result": "accepted",
+        "newVersion": null,
+        "stored": {
+          "id": "0190a8a8-0000-7000-8000-00000000aa02",
+          "jobId": "0190a8a8-0000-7000-8000-000000000001",
+          "notes": "Leak",
+          "photo": "mateu-file:f1?name=leak.jpg&type=image%2Fjpeg&size=3",
+          "sketch": null
+        }
       }
     }
   ]

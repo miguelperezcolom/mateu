@@ -11,22 +11,28 @@ public final class OfflineActions {
   public static final String PACK = PREFIX + "pack";
   public static final String PULL = PREFIX + "pull";
   public static final String PUSH = PREFIX + "push";
+  public static final String UPLOAD_TICKET = PREFIX + "upload-ticket";
 
   public static final String MANIFEST_KEY = "_offline_manifest";
   public static final String PACK_KEY = "_offline_pack";
   public static final String PULL_KEY = "_offline_pull";
   public static final String PUSH_KEY = "_offline_push";
+  public static final String UPLOAD_TICKET_KEY = "_offline_upload_ticket";
+
+  /** The value a device's file field holds until the file is uploaded at sync time. */
+  public static final String LOCAL_FILE_SCHEME = "mateu-local-file:";
 
   private static final Pattern SHORT = Pattern.compile("(\\d+)\\s*([dhms])");
 
   private OfflineActions() {}
 
-  /** Whether {@code actionId} is one of the four offline actions. */
+  /** Whether {@code actionId} is one of the offline actions. */
   public static boolean isOfflineAction(String actionId) {
     return MANIFEST.equals(actionId)
         || PACK.equals(actionId)
         || PULL.equals(actionId)
-        || PUSH.equals(actionId);
+        || PUSH.equals(actionId)
+        || UPLOAD_TICKET.equals(actionId);
   }
 
   /**
