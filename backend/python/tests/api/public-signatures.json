@@ -678,6 +678,13 @@
     ]
    ]
   },
+  "ChangeOp": {
+   "enum": [
+    "CREATE",
+    "DELETE",
+    "UPDATE"
+   ]
+  },
   "CloseOverlay": {
    "class": [
     [
@@ -838,6 +845,14 @@
     "component": [],
     "style": []
    }
+  },
+  "ConflictPolicy": {
+   "enum": [
+    "ASK",
+    "CLIENT_WINS",
+    "MERGE_FIELDS",
+    "SERVER_WINS"
+   ]
   },
   "ContentSlot": {
    "class": [
@@ -3670,10 +3685,212 @@
     "is_empty": "property"
    }
   },
+  "OfflineDatasetDefinition": {
+   "class": [
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "direction",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "source",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "key",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "conflicts",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "keep_for",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "refuse_stale",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "keep_after_push",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "wipe_on_sign_out",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "max_records",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "file_fields",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "preload",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "covers",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ],
+   "members": {
+    "both": [
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "source",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "options",
+      "VAR_KEYWORD",
+      false
+     ]
+    ],
+    "down": [
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "source",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "options",
+      "VAR_KEYWORD",
+      false
+     ]
+    ],
+    "up": [
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "source",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "options",
+      "VAR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
+  "OfflineDatasetSupplier": {
+   "class": [],
+   "members": {
+    "datasets": []
+   }
+  },
+  "OfflineManifest": {
+   "class": [
+    [
+     "mount",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "datasets",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "screens",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ],
+   "members": {
+    "builder": []
+   }
+  },
+  "OfflineManifestBuilder": {
+   "class": [],
+   "members": {
+    "build": [],
+    "dataset": [
+     [
+      "definition",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "mount": [
+     [
+      "mount",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "screen": [
+     [
+      "route",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "dataset",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
+  "OfflineManifestSupplier": {
+   "class": [],
+   "members": {
+    "offline": []
+   }
+  },
   "OfflinePolicy": {
    "enum": [
     "FAIL",
     "QUEUE"
+   ]
+  },
+  "OfflineScreen": {
+   "class": [
+    [
+     "route",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "dataset",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
    ]
   },
   "OnRowSelected": {
@@ -3913,6 +4130,13 @@
    "members": {
     "on_hydrated": []
    }
+  },
+  "Preload": {
+   "enum": [
+    "ALWAYS",
+    "ON_DEMAND",
+    "WIFI_ONLY"
+   ]
   },
   "PresenceMember": {
    "class": [
@@ -4176,6 +4400,47 @@
     ]
    }
   },
+  "PushOutcome": {
+   "class": [],
+   "members": {
+    "accepted": [
+     [
+      "new_version",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ],
+     [
+      "stored",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ]
+    ],
+    "conflict": [
+     [
+      "current",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "current_version",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "rejected": [
+     [
+      "message",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "field_errors",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ]
+    ]
+   }
+  },
   "PushResult": {
    "class": [
     [
@@ -4299,6 +4564,45 @@
     ],
     [
      "permissions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "RecordChange": {
+   "class": [
+    [
+     "key",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "op",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "record",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "changed_fields",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "base_version",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "made_at",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "change_id",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -5159,6 +5463,89 @@
     "context",
     "object"
    ]
+  },
+  "SyncDirection": {
+   "enum": [
+    "BOTH",
+    "DOWN",
+    "UP"
+   ]
+  },
+  "SyncPage": {
+   "class": [
+    [
+     "upserts",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "deleted_keys",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "next_cursor",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "more",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "reset_required",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ],
+   "members": {
+    "full": [
+     [
+      "records",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "cursor",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "unchanged": [
+     [
+      "cursor",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
+  "SyncSource": {
+   "class": [],
+   "members": {
+    "estimate": [],
+    "pull": [
+     [
+      "cursor",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "limit",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "push": [
+     [
+      "change",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "type": []
+   }
   },
   "Tab": {
    "class": [
@@ -6313,6 +6700,79 @@
   },
   "no_breadcrumbs": {
    "function": []
+  },
+  "offline": {
+   "function": [
+    [
+     "dataset",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
+  "offline_dataset": {
+   "function": [
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "direction",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "key",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "conflicts",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "keep_for",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "refuse_stale",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "keep_after_push",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "wipe_on_sign_out",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "max_records",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "file_fields",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "preload",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "covers",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "overline": {
    "function": [
