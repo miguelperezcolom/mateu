@@ -24,19 +24,22 @@ public @interface OfflineDataset {
   int maxRecords() default 10000;
   String[] fileFields() default {};                // UP/BOTH: String fields holding mateu-file: values (phase 5)
   Preload preload() default Preload.ALWAYS;        // ALWAYS, WIFI_ONLY, ON_DEMAND
+  Class<?>[] covers() default {};                  // record types / LookupOptionsSupplier classes whose lookups it answers
 }
 
 public interface SyncSource<T> {
   Class<T> type();
   SyncPage<T> pull(String cursor, int limit, HttpRequest rq);      // DOWN/BOTH
-  PushResult push(RecordChange<T> change, HttpRequest rq);         // UP/BOTH
+  PushOutcome push(RecordChange<T> change, HttpRequest rq);        // UP/BOTH
+  Long estimate(HttpRequest rq);                                   // optional hint, default null
 }
 record SyncPage<T>(List<T> upserts, List<String> deletedKeys, String nextCursor,
                    boolean more, boolean resetRequired) {}
 enum ChangeOp { CREATE, UPDATE, DELETE }
 record RecordChange<T>(String key, ChangeOp op, T record, Map<String,Object> changedFields,
                        Object baseVersion, Instant madeAt, String changeId) {}
-sealed interface PushResult permits PushResult.Accepted, PushResult.Rejected, PushResult.Conflict
+sealed interface PushOutcome permits PushOutcome.Accepted, PushOutcome.Rejected, PushOutcome.Conflict
+  // named PushOutcome, not PushResult: io.mateu.uidl.push.PushResult (remote push) already exists
   record Accepted(Object newVersion, Object stored)
   record Rejected(String message, Map<String,String> fieldErrors)
   record Conflict(Object current, Object currentVersion)
@@ -45,10 +48,16 @@ sealed interface PushResult permits PushResult.Accepted, PushResult.Rejected, Pu
 interface OfflineDatasetSupplier { List<OfflineDatasetDefinition> datasets(); }    // code-authored
 ```
 
-`CrudStoreSyncSource<T>` (uidl or core): adapter over a `CrudStore<T>` — pull = one full page
+`CrudStoreSyncSource<T>` (core, `io.mateu.core.infra.offline` — it needs `ClientWritableFields` /
+`OptimisticLock`, like `AutoCrud`): adapter over a `CrudStore<T>` — pull = one full page
 (`findAll()`, `resetRequired=true` when cursor is null… i.e. the device REPLACES its copy each time,
 cursor = a hash of the content so an unchanged set answers `upserts: []`, `more: false`); push =
-save/deleteAllById with the `@Version` check (`OptimisticLock`).
+save/deleteAllById with the `@Version` check: an update lays its `changedFields` over the STORED
+record (what the caller could not write keeps the stored value) and stores version+1; a base
+version older than the stored one → `conflict`; an update/delete of a key not stored → `rejected`
+("This record no longer exists.") for an update, `accepted` for a delete (already gone); a create of
+a stored key → `rejected` ("A record with this key already exists."). An AutoCrud class named as a
+manifest `source` is served by a `CrudStoreSyncSource` over its `store()`.
 
 A dataset whose direction is UP or BOTH and whose key is NOT a `String`/`UUID` field → one WARN at
 startup ("dataset X cannot create records offline: its key is not a UUID") and its pack says
@@ -66,9 +75,12 @@ pack (screen templates) is cached at the same moment. Nothing else is preloaded.
 - **Coverage check at startup** (one WARN per gap, never a failure): an `@Offline` screen whose
   lookups, options sources (`@Lookup`, `OptionsSupplier`, `optionsSource` refs) or row routes point
   at data that no dataset covers — offline that select would be empty. Declare the referenced type
-  as a `DOWN` dataset (`@OfflineDataset(for = Customer.class)` on its SyncSource) and the lookup is
-  answered locally: the pack names, per field, the dataset that answers it
-  (`lookups: {customerId: "customers"}`).
+  as a `DOWN` dataset that `covers` it (`@OfflineDataset(covers = CustomerLookup.class)` — the
+  `@Lookup(search=…)` class or the record type; `for` is a Java keyword) and the lookup is answered
+  locally: the pack names, per field, how
+  (`lookups: {customerId: {dataset: "customers", labelField: "name", searchable: [...]}}`;
+  labelField = the first of name/title/label/description, else the first String field that is not
+  the key). Phase 1 checks `@Lookup` fields only; options sources and row routes are not checked yet.
 - Manifest per dataset gains `preload` and an `estimatedRecords` hint (from the last pull, or the
   app's optional `SyncSource.estimate(rq)`), so the device can show "Ready for offline · 1 234
   records" or "Download for offline (Wi-Fi)" in the hub row and the Sync screen.
@@ -149,12 +161,22 @@ fragment's `data` under the key named below (same shape as `_notifications-list`
   "routes": [ { "route": "/work-orders", "dataset": "work-orders" } ] }
 ```
 Only the datasets the caller may hold (a dataset whose `pull` would be refused — class `@EyesOnly` on
-the SyncSource — is left out). Directions/policies lower-case on the wire.
+the SyncSource — is left out). Enums on the wire (and in `offline.yaml`) are the constant in lower camel case: `down|up|both`,
+`ask|serverWins|clientWins|mergeFields`, `always|wifiOnly|onDemand` (the YAML reader also takes the
+Java names). Each entry also carries `preload`, `estimatedRecords` (`SyncSource.estimate`, else null)
+and `versionField` (null without `@Version`). The resolved manifest is the APP's: precedence
+offline.yaml (any `type: Offline` file whose `mount` is the app's or blank) > the app class's
+`OfflineManifestSupplier` > `OfflineDatasetSupplier` beans > `@OfflineDataset` beans, by name; screens
+by route (the derived ones = `@Offline` classes the app's `@Menu` reaches, `/<field>`). When the app
+has an authored manifest (YAML or supplier), only its datasets plus the derived ones one of its
+screens names travel. pull/push/pack are resolved against the same manifest (the app the request
+targets): an unknown dataset, one of another app, one the caller may not hold, an UP pull and a DOWN
+push are all a 403.
 
 ### `_offline-pack {route}` → `data._offline_pack`
 ```json
 { "route": "/work-orders", "dataset": "work-orders", "build": "<X-Mateu-Build>",
-  "list":  <UIIncrementDto the server answers for a load of {route}, rows left out>,
+  "list":  <UIIncrementDto that draws {route}, rows left out>,
   "view":  <UIIncrementDto for {route}/{TEMPLATE_ID}>  or null,
   "edit":  <UIIncrementDto for {route}/{TEMPLATE_ID}/edit> or null,
   "create": <UIIncrementDto for {route}/new> or null,
@@ -163,6 +185,11 @@ the SyncSource — is left out). Directions/policies lower-case on the wire.
   "offlineActions": ["search","create","save","delete","cancel-edit","cancel-new","edit","view","new"],
   "indexFields": ["status","dueDate"] }
 ```
+Each of list/view/edit/create is the answer that DRAWS the screen: the load of the route, following a
+crud's MEDIATOR shell to the screen it opens (the renderer's next load: its homeRoute /
+homeConsumedRoute / homeServerSideType with the shell's fragment state), at most 3 hops; null when the
+load fails or answers an error. Also in the pack: `lookups` (above). `edit` is null for a DOWN dataset,
+`create` too and for a dataset that cannot create offline or whose crud's write gates refuse it.
 The templates are produced by running the SAME mapping as an online load against a record whose
 fields are null and whose id is `templateId`; the client binds a local record by replacing the state
 (fragment `state`) — no value of any real record is in a template.
@@ -173,7 +200,8 @@ fields are null and whose id is `templateId`; the client binds a local record by
   "deletedKeys": ["…"], "nextCursor": "…", "more": false, "resetRequired": false,
   "versionField": "version" | null }
 ```
-`limit` defaults to 500, capped at `mateu.offline.max-page-size` (1000). Upserts beyond the
+`limit` defaults to 500, capped at `mateu.offline.max-page-size` (1000). A page whose upserts exceed the dataset's `maxRecords` is cut there (`more: false`, one WARN) — the
+server cannot count across pages, so the ceiling is per page. Upserts beyond the
 dataset's `maxRecords` in total → the server stops with `more: false` and logs one WARN.
 Records are serialized exactly as a listing row (`DataMapper`/`FieldAccess.forRead`), so `@EyesOnly`
 fields never leave.
@@ -189,7 +217,11 @@ Before calling the app's `push`, the server applies: dataset direction (DOWN ref
 403), `CrudWriteGate` for the bound crud if any (create/update/delete allowed?), `ClientWritableFields`
 (fields the caller could not write are dropped from `record`/`changedFields`), `ServerConstraintCheck`
 (→ `rejected` with field errors, never calling the app), and the idempotency table (a replayed
-changeId answers the remembered result). Values are never logged; ids and counts only.
+changeId answers the remembered result — the replay table is keyed by the `Idempotency-Key` HEADER,
+which the device sets to the changeId; a validation refusal is not remembered, an accepted/rejected/
+conflict answer is). A validation refusal is `{result: "rejected", message: "There are validation
+errors", fieldErrors: {field: first message}}` (an `@Inline` nested field as `parent-child`).
+Values are never logged; ids and counts only.
 
 ### Wire members
 `AppDto.offline: boolean` (true when the app has at least one dataset the caller may hold). Generated
@@ -214,7 +246,16 @@ changeId answers the remembered result). Values are never logged; ids and counts
 Optional per case: `searchable` (the fields whose space-joined values are the searchable text —
 the Java test implements `SearchableText` with them; default every non-boolean field of `fields`),
 `enums` (field → constants in DECLARATION order: Java compares enums by ordinal) and `key` (default
-`id`). A provisional hand-written corpus (32 cases) sits at that path until the Java test writes it.
+`id`; the Java fixture's key is always `id`). The inputs are curated in the file; every `expected`
+is written by the Java test (42 cases; the 32 hand-written ones agreed with Java unchanged). Field
+types: `string`, `integer`, `number`, `enum` (the one Java enum OPEN|REOPENED|CLOSED), `date`,
+`boolean` (boxed) and `booleanPrimitive` / `integerPrimitive` (a Java `boolean` / `int`: a filter
+equal to the primitive default — `false`, `0` — is NOT set, because Java's default filters compare
+with a freshly built filters object; a boxed `false` IS set and never matches a null). Searchable
+text: the values of the `searchable` fields as Java prints them (`3.0` for a number, `2` for an
+integer), a NULL value contributes nothing (not the word "null"). Conformance:
+`conformance/offline/sync.json` is the scripted protocol scenario (Java: `OfflineProtocolCorpusTest`,
+`-Doffline.protocol.write=true`) the .NET/Python ports replay against the fixture it describes.
 
 Rules (from the Java default, `CrudStore.find` / `compareValues`): every whitespace word of
 searchText contained (case-insensitive) in the record's searchable text, values printed as Java
