@@ -73,8 +73,42 @@ pack (screen templates) is cached at the same moment. Nothing else is preloaded.
   app's optional `SyncSource.estimate(rq)`), so the device can show "Ready for offline · 1 234
   records" or "Download for offline (Wi-Fi)" in the hub row and the Sync screen.
 
-YAML: `type: Datasets` file (`datasets.yaml`) with `datasets: [{name, direction, source: <SyncSource
-bean name or crud class>, key, conflicts, keepFor, …}]` — optional in phase 1, code/annotation first.
+### The offline manifest of an app — one list, authored (phase 1, not optional)
+
+What an app takes offline is written in ONE place, readable at a glance and reviewable in a PR:
+`specs/ui/offline.yaml` (`type: Offline`, a new kind in `specs-schema.json`, like `routes.yaml`):
+
+```yaml
+type: Offline
+datasets:
+  - name: products        # what to download / upload, and how
+    direction: down
+    source: productsSync  # SyncSource bean name, or a CrudStore-backed crud class
+    preload: wifiOnly
+  - name: work-orders
+    direction: both
+    source: io.example.WorkOrders
+    conflicts: ask
+    keepFor: 7d
+  - name: inspections
+    direction: up
+    source: io.example.Inspections
+    fileFields: [photo]
+screens:                  # which routes work without connection
+  - route: /work-orders
+    dataset: work-orders
+  - route: /products
+    dataset: products
+  - route: /inspections
+    dataset: inspections
+```
+
+Same two-producers rule as routes and sources: this file is the AUTHORED half and wins;
+`@OfflineDataset`/`@Offline` annotations and `OfflineDatasetSupplier` beans are the derived/code
+halves merged under it (YAML > code > annotations). `_offline-manifest` is the RESOLVED list for the
+caller, so the device always downloads exactly what the list says and nothing else. The startup
+check (lookup coverage, non-UUID keys) reports against this resolved list, naming the file entry.
+.NET/Python read the same file.
 
 ## 2. Wire — reserved app-level actions on `POST …/mateu/v3/sync/{route}`
 
