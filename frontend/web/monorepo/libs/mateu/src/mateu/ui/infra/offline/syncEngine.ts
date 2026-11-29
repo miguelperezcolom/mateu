@@ -13,6 +13,9 @@
  *    10 min, like the React Native outbox; offline = wait for the connection). 401 waits for a
  *    sign-in. 403 on a dataset = the caller may no longer hold it: its records are wiped and its
  *    log entries kept `blocked` (shown, never sent).
+ *    A change holding local file references uploads them first (protocol.md §6): a ticket per
+ *    dataset+field per run, the platform's `files.upload`, the stored value written into the entry
+ *    before the push; released after `accepted`.
  *  - Pull, from each dataset's cursor: upserts/deletes of a page applied in ONE transaction; a
  *    record with a pending local change is kept, flagged `serverChanged` when the server's version
  *    moved; `resetRequired` replaces the dataset (pending records survive).
@@ -26,6 +29,10 @@ import {
     markSending, nextToSend, replaceEntry, toWireChange,
 } from './changeLog.ts'
 import { changedFieldsBetween, merge3, sameValue } from './merge.ts'
+import {
+    FILE_NOT_ACCEPTED, FILE_NOT_UPLOADED, FILE_TOO_LARGE, FILES_NOT_SUPPORTED, entryWithUploads, localRefsOf, pendingFileCount,
+    withStoredFiles, type OfflineFiles, type UploadTicket,
+} from './offlineFiles.ts'
 import type { OfflineStore } from './offlineStore.ts'
 import type { Row } from './offlineSearch.ts'
 import type { ConflictPolicy, LogEntry, OfflineDataset, PullPage, PushResult, QueuedAction, StoredRecord, WireChange } from './types.ts'
@@ -39,6 +46,8 @@ export interface SyncTransport {
     pull(dataset: string, cursor: string | null, limit: number): Promise<PullPage>
     push(dataset: string, change: WireChange, idempotencyKey: string): Promise<PushResult>
     action?(action: QueuedAction, idempotencyKey: string): Promise<ActionOutcome>
+    /** `_offline-upload-ticket` (protocol.md §6): asked at sync time, never kept across runs */
+    uploadTicket?(dataset: string, field: string, count: number): Promise<UploadTicket>
 }
 
 /** The kinds of `requestPolicy.RequestFailureKind`. */
@@ -76,6 +85,9 @@ export interface SyncPorts {
     /** whether the network is unmetered now (Wi-Fi / ethernet): `wifiOnly` datasets wait for it.
      *  Absent = unknown = metered (a phone on cellular must not download a big catalogue). */
     unmetered?: () => boolean | Promise<boolean>
+    /** uploads the files a change holds as local references (protocol.md §6); absent = a change
+     *  carrying one is rejected */
+    files?: OfflineFiles
 }
 
 export interface SyncResult {
@@ -216,6 +228,75 @@ export const runSync = async (ports: SyncPorts): Promise<SyncResult> => {
         })
     }
 
+    /** The references the entry uploaded may go now, unless the dataset keeps its records. */
+    const release = async (entry: LogEntry) => {
+        const def = defs.get(entry.dataset)
+        if (!ports.files || !entry.uploaded || def?.keepAfterPush) return
+        for (const ref of Object.keys(entry.uploaded)) {
+            try {
+                await ports.files.release(ref)
+            } catch {
+                // the bytes stay: the platform may clean them later
+            }
+        }
+    }
+
+    const tickets = new Map<string, Promise<UploadTicket>>()
+
+    /** The field error of a failed ticket/upload; throws Stop when the run must wait. */
+    const fileFailure = (error: unknown): string => {
+        const status = (error as { response?: { status?: number } } | null)?.response?.status
+        if (status === 413) return FILE_TOO_LARGE
+        if (status === 415) return FILE_NOT_ACCEPTED
+        const f = failure(error)
+        const own = (error as { fileRefusal?: string } | null)?.fileRefusal
+        return own ?? f.message ?? FILE_NOT_UPLOADED
+    }
+
+    /**
+     * Uploads the local files of `entry` (protocol.md §6) and writes the entry back carrying the
+     * stored values, one file at a time; answers the entry to send, or the field errors that
+     * reject it.
+     */
+    const uploadFiles = async (entry: LogEntry): Promise<{ entry: LogEntry } | { fieldErrors: Record<string, string> }> => {
+        const fileFields = defs.get(entry.dataset)?.fileFields ?? []
+        const refs = localRefsOf(entry, fileFields)
+        if (refs.length === 0) return { entry }
+        const files = ports.files
+        let current = entry
+        const pendingUploads = refs.filter((r) => !(current.uploaded && r.ref in current.uploaded))
+        if (pendingUploads.length > 0 && (!files || !transport.uploadTicket)) {
+            return { fieldErrors: Object.fromEntries(pendingUploads.map((r) => [r.field, FILES_NOT_SUPPORTED])) }
+        }
+        for (const { field, ref } of refs) {
+            let value = current.uploaded?.[ref]
+            if (value === undefined) {
+                const cacheKey = `${entry.dataset}\u0000${field}`
+                try {
+                    let ticket = tickets.get(cacheKey)
+                    if (!ticket) {
+                        const count = Math.max(1, pendingFileCount(await store.readLog(), entry.dataset, field))
+                        ticket = (transport.uploadTicket as NonNullable<SyncTransport['uploadTicket']>)(entry.dataset, field, count)
+                        tickets.set(cacheKey, ticket)
+                        // a refused ticket is asked again by the next run, not reused
+                        ticket.catch(() => tickets.delete(cacheKey))
+                    }
+                    value = await (files as OfflineFiles).upload(ref, await ticket)
+                } catch (e) {
+                    return { fieldErrors: { [field]: fileFailure(e) } }
+                }
+            }
+            const next = entryWithUploads(current, fileFields, { [ref]: value })
+            await store.transaction(async () => {
+                await store.writeLog((await store.readLog()).map((e) => (e.changeId === entry.changeId ? next : e)))
+                const local = await store.getRecord(entry.dataset, entry.key)
+                if (local) await store.putRecord({ ...local, record: withStoredFiles(local.record, fileFields, next.uploaded ?? {}) ?? local.record })
+            })
+            current = next
+        }
+        return { entry: current }
+    }
+
     const onConflict = async (entry: LogEntry, res: Extract<PushResult, { result: 'conflict' }>): Promise<boolean> => {
         const def = defs.get(entry.dataset)
         const policy = policyOf(def)
@@ -275,9 +356,22 @@ export const runSync = async (ports: SyncPorts): Promise<SyncResult> => {
                 result.stoppedAt = next.entry
                 return
             }
-            const entry = next.entry
+            let entry = next.entry
+            if (entry.kind === 'change') {
+                const prepared = await uploadFiles(entry)
+                if ('fieldErrors' in prepared) {
+                    const errors = prepared.fieldErrors
+                    await store.transaction(async () => {
+                        await store.writeLog(markRejected(await store.readLog(), entry.changeId, { message: Object.values(errors)[0], fieldErrors: errors }))
+                        await setRecord(entry, { localStatus: 'rejected' })
+                    })
+                    result.stoppedAt = (await store.readLog()).find((e) => e.changeId === entry.changeId)
+                    return
+                }
+                entry = prepared.entry
+            }
             progress({ phase: 'push', dataset: entry.dataset, done: result.pushed, remaining: log.filter((e) => e.status === 'pending' || e.status === 'sending').length })
-            await store.writeLog(markSending(log, entry.changeId))
+            await store.writeLog(markSending(await store.readLog(), entry.changeId))
             if (entry.kind === 'action') {
                 let outcome: ActionOutcome
                 try {
@@ -311,6 +405,7 @@ export const runSync = async (ports: SyncPorts): Promise<SyncResult> => {
             }
             if (res.result === 'accepted') {
                 await onAccepted(entry, res)
+                await release(entry)
                 result.pushed++
                 continue
             }

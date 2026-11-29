@@ -1,6 +1,6 @@
 /**
  * The transport port over the wire of protocol.md §2: the reserved app-level actions
- * `_offline-manifest`, `_offline-pack`, `_offline-pull` and `_offline-push` on the ordinary sync
+ * `_offline-manifest`, `_offline-pack`, `_offline-pull`, `_offline-push` and `_offline-upload-ticket` on the ordinary sync
  * endpoint, each answering in the FIRST fragment's `data` under its key. The platform supplies the
  * one call it already makes (`call(actionId, parameters, headers)` → the UIIncrement), with its
  * credentials and base url.
@@ -10,6 +10,7 @@
  * rule). Any other error message on a push is a refusal. Portable: no runtime imports.
  */
 import type { ActionOutcome, SyncTransport } from './syncEngine.ts'
+import type { UploadTicket } from './offlineFiles.ts'
 import type { OfflineManifest, OfflinePack, PullPage, PushResult, QueuedAction, WireChange } from './types.ts'
 
 export type WireCall = (actionId: string, parameters: Record<string, unknown>, headers?: Record<string, string>) => Promise<unknown>
@@ -79,6 +80,19 @@ export const createWireTransport = (call: WireCall, sendAction?: ActionCall): Wi
             const refusal = refusalOf(increment)
             if (refusal !== null) return { result: 'rejected', message: refusal }
             throw malformed('_offline-push', increment)
+        },
+        uploadTicket: async (dataset: string, field: string, count: number): Promise<UploadTicket> => {
+            const increment = await call('_offline-upload-ticket', { dataset, field, count })
+            if (isServerBusy(increment)) throw busy()
+            const data = dataOf<UploadTicket>(increment, '_offline_upload_ticket')
+            if (data) return data
+            const refusal = refusalOf(increment)
+            // "Files cannot be uploaded here." (no store takes the field): a refusal of the file,
+            // never of the dataset
+            if (refusal !== null) {
+                throw Object.assign(new Error(refusal), { response: { status: 404 }, fileRefusal: refusal })
+            }
+            throw malformed('_offline-upload-ticket', increment)
         },
         action: sendAction
             ? async (action: QueuedAction, idempotencyKey: string): Promise<ActionOutcome> => {
