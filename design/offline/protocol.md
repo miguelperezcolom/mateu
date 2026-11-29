@@ -23,6 +23,7 @@ public @interface OfflineDataset {
   boolean wipeOnSignOut() default false;
   int maxRecords() default 10000;
   String[] fileFields() default {};                // UP/BOTH: String fields holding mateu-file: values (phase 5)
+  Preload preload() default Preload.ALWAYS;        // ALWAYS, WIFI_ONLY, ON_DEMAND
 }
 
 public interface SyncSource<T> {
@@ -52,6 +53,25 @@ save/deleteAllById with the `@Version` check (`OptimisticLock`).
 A dataset whose direction is UP or BOTH and whose key is NOT a `String`/`UUID` field → one WARN at
 startup ("dataset X cannot create records offline: its key is not a UUID") and its pack says
 `canCreateOffline: false`.
+
+### What gets downloaded ahead of time
+
+The declaration IS the preload list: every dataset the caller may hold (manifest) is downloaded by
+the device on its first online open of the UI and kept fresh at every sync; every `@Offline` route's
+pack (screen templates) is cached at the same moment. Nothing else is preloaded.
+
+- `@OfflineDataset(preload = Preload.ALWAYS | WIFI_ONLY | ON_DEMAND)` (default `ALWAYS`).
+  `WIFI_ONLY` waits for an unmetered network (big catalogues, product images); `ON_DEMAND` is
+  downloaded the first time one of its screens is opened online (rarely used reference data).
+- **Coverage check at startup** (one WARN per gap, never a failure): an `@Offline` screen whose
+  lookups, options sources (`@Lookup`, `OptionsSupplier`, `optionsSource` refs) or row routes point
+  at data that no dataset covers — offline that select would be empty. Declare the referenced type
+  as a `DOWN` dataset (`@OfflineDataset(for = Customer.class)` on its SyncSource) and the lookup is
+  answered locally: the pack names, per field, the dataset that answers it
+  (`lookups: {customerId: "customers"}`).
+- Manifest per dataset gains `preload` and an `estimatedRecords` hint (from the last pull, or the
+  app's optional `SyncSource.estimate(rq)`), so the device can show "Ready for offline · 1 234
+  records" or "Download for offline (Wi-Fi)" in the hub row and the Sync screen.
 
 YAML: `type: Datasets` file (`datasets.yaml`) with `datasets: [{name, direction, source: <SyncSource
 bean name or crud class>, key, conflicts, keepFor, …}]` — optional in phase 1, code/annotation first.
