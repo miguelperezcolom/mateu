@@ -57,7 +57,7 @@ const lookedLikeOurs = (url: string): boolean => /^mateu:/i.test(url) || /\/(add
 export function HubApp() {
   const [entries, setEntries] = useState<HubEntry[] | null>(null);
   // the changes each UI keeps in its offline send queue (the list's "pending" badge)
-  const pending = usePendingCounts(secretStore, entries ?? []);
+  const { pending, attention } = usePendingCounts(secretStore, entries ?? [], metaStore);
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
   const [sessions, setSessions] = useState<OpenSession[]>([]);
   const [activeId, setActiveId] = useState<string | undefined>();
@@ -280,6 +280,7 @@ export function HubApp() {
             entries={entries}
             openIds={sessions.map((s) => s.id)}
             pending={pending}
+            attention={attention}
             notice={healthNotice(uiStore.health())}
             onOpen={(e) => (e.invalid ? void explainInvalid(e) : open(e))}
             onAdd={(mode) => setScreen({ name: 'add', mode })}
