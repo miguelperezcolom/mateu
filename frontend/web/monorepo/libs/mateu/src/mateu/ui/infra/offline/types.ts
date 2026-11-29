@@ -26,6 +26,19 @@ export interface OfflineDataset {
     preload?: 'always' | 'wifiOnly' | 'onDemand' | string
     /** how many records to expect (for "Ready for offline · 1 234 records") */
     estimatedRecords?: number | null
+    /** the REST sources serving it — a YAML page's data (protocol.md §7); null for any other dataset */
+    rest?: OfflineRestBinding | null
+}
+
+/** The catalogue sources a REST dataset is read and written through (protocol.md §7). */
+export interface OfflineRestBinding {
+    list: string
+    record?: string | null
+    create?: string | null
+    update?: string | null
+    delete?: string | null
+    /** the fields free text searches (empty = every text/number field) */
+    searchable?: string[]
 }
 
 export interface OfflineManifest {

@@ -555,6 +555,22 @@ describe('listings fed by an external endpoint', () => {
         expect(el.data.crud.page.content[0]).toMatchObject({ id: 'Z9', customer: 'Zoe', _rowNumber: 'Z9' })
     })
 
+    it('a proxied catalogue source is asked through the platform interceptor, which may answer it itself', async () => {
+        const { registerRestSourceInterceptor } = await import('@infra/http/restInterceptor')
+        setRestSourceCatalogue([{ name: 'orders', source: { url: 'https://api.test/orders', proxy: true } } as never])
+        const seen: unknown[] = []
+        registerRestSourceInterceptor(async (call) => { seen.push(call); return [{ id: 'L1', customer: 'Local' }] })
+        try {
+            const { el, actions } = await mount(external({ rowsSource: { ref: 'orders' } }), undefined)
+            await settle()
+            expect(actions().find(a => a.actionId === '__restfetch__')).toBeUndefined()
+            expect(seen[0]).toMatchObject({ ref: 'orders', method: 'GET', proxied: true })
+            expect(el.data.crud.page.content[0]).toMatchObject({ id: 'L1', customer: 'Local' })
+        } finally {
+            registerRestSourceInterceptor(null)
+        }
+    })
+
     it('a tree keeps each row\'s children (not a column) and draws them under their parent', async () => {
         registerExternalJsonMock(() => [
             { id: 'A1', customer: 'Ana', children: [{ id: 'A1.1', customer: 'Child', children: [] }] },

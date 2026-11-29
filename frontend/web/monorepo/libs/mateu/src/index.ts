@@ -9,3 +9,5 @@ export { configureAuthToken, setAuthToken, getAuthToken } from './mateu/ui/infra
 export { configureCredentialOrigins } from './mateu/ui/infra/http/credentialScope.ts'
 export type { AuthTokenStorage } from './mateu/ui/infra/http/authToken.ts'
 export * from './mateu/ui/infra/offline/index.ts'
+export { registerRestSourceInterceptor, interceptRestSource } from './mateu/ui/infra/http/restInterceptor.ts'
+export type { RestSourceCall, RestSourceInterceptor } from './mateu/ui/infra/http/restInterceptor.ts'
