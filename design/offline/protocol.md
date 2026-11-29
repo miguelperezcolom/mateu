@@ -211,34 +211,95 @@ changeId answers the remembered result). Values are never logged; ids and counts
                "page": 0, "size": 10,
                "expected": { "keys": ["a"], "total": 1 } } ] }
 ```
-Rules (from the Java default): every whitespace word of searchText contained (case-insensitive) in the
-record's searchable text (`SearchableText.searchableText()` else the concatenated `toString` of
-fields — the corpus fixes the searchable text as the space-joined values of `searchable` fields);
-string filters = case-insensitive contains, others equality, blank/absent = not set; criteria
-between/gte/lte/in; sort stable, nulls first ascending as Java's comparator does; numbers compared
-numerically. The TS implementation in `libs/mateu/src/infra/offline/offlineSearch.ts` must pass every case.
+Optional per case: `searchable` (the fields whose space-joined values are the searchable text —
+the Java test implements `SearchableText` with them; default every non-boolean field of `fields`),
+`enums` (field → constants in DECLARATION order: Java compares enums by ordinal) and `key` (default
+`id`). A provisional hand-written corpus (32 cases) sits at that path until the Java test writes it.
 
-## 4. The shared engine (`libs/mateu/src/infra/offline/`, pure TS, no storage, no DOM)
+Rules (from the Java default, `CrudStore.find` / `compareValues`): every whitespace word of
+searchText contained (case-insensitive) in the record's searchable text, values printed as Java
+prints them (a `number` field's `3` is `3.0`); filters count only when set (not null/absent, not a
+blank string — `false` IS a value): a `string` field by case-insensitive contains, other basic types
+(integer/number/boolean/enum) by equality, temporal fields ignored (not basic values in Java);
+criteria between/gte/lte/in, a null row value never matches, a null BOUND counts as greater than
+everything (so `gte null` / `between [null, …]` match nothing); sort stable, field by field, **nulls
+LAST ascending and FIRST descending** (Java's `compareValues` puts nulls last and the descending
+comparator is `reversed()`), numbers numerically, strings by UTF-16 code unit (`Zeta` < `alpha`),
+enums by ordinal, booleans false < true; page size ≤ 0 = everything, total = filtered count. The TS
+implementation `libs/mateu/src/mateu/ui/infra/offline/offlineSearch.ts` passes every case
+(`offlineSearch.conformance.test.ts`).
+
+## 4. The shared engine (`libs/mateu/src/mateu/ui/infra/offline/`, pure TS, no storage, no DOM)
+
+Portable by rule (`portable.test.ts`): runtime imports relative with `.ts`, aliases only in
+`import type`, no parameter properties / runtime enums — React Native loads the folder as it is
+(Metro + `node --test` type stripping). Exported from the lib index.
 
 - `offlineSearch.ts` — §3.
 - `changeLog.ts` — entries `{seq, changeId (uuid v7), kind: 'change'|'action', dataset, key, op,
-  record, changedFields, baseVersion, madeAt, status: 'pending'|'sending'|'rejected'|'conflict'|'done',
-  error?, conflict?}`; `append`, coalescing (update after create → create with the merged record;
-  update after update → merged changedFields, first baseVersion kept; delete after create → both
-  dropped; delete after update → delete; never across an `action` entry for the same key… simplest:
-  never coalesce across ANY action entry), `nextToSend` (head pending; blocked by a rejected/conflict
-  head), `apply result`.
-- `merge.ts` — three-way merge per field: `{merged, conflicts: [field…]}` from base/mine/theirs.
-- `syncEngine.ts` — `runSync(ports)` with ports `{store, transport, clock, onProgress}`: push in
-  order (stop at rejected / conflict(ask)); policies SERVER_WINS/CLIENT_WINS(_forceOverwrite param)/
-  MERGE_FIELDS(auto when no field conflict else ask); then pull every DOWN/BOTH dataset page by page
-  (a record with a pending local change is kept, flagged `serverChanged` if its version moved);
-  resetRequired → replace; 403 on a dataset → wipe its records, keep its log entries `blocked`.
-- `uuidv7.ts`, `localAnswers.ts` — given a pack + a store query result, build the UIIncrementDto
-  the server would have sent for search / view / edit / new, and the change for save/create/delete.
-- `OfflineStore` interface the platforms implement: `getRecords(dataset, query)`, `put/delete`,
-  `transaction`, `cursor get/set`, `log read/write`, `meta (lastSyncedAt)`.
-Tests with an in-memory store + fake transport (vitest).
+  record, changedFields, baseVersion, madeAt (epoch ms; ISO on the wire), status:
+  'pending'|'sending'|'rejected'|'conflict'|'blocked'|'done', attempts, forced?, error?, conflict?,
+  action? (a queued request: route, actionId, state, parameters)}`. `appendChange` coalesces with the
+  record's previous OPEN change: update after create → the create with the newer record; update after
+  update → merged changedFields (later wins), first baseVersion kept; delete after create → both
+  dropped; delete after update → delete with the update's baseVersion. Never across an action entry
+  (any action after the earlier change), never INTO an entry that was ever sent (`attempts > 0`: a
+  timed-out send may have landed, so its changeId keeps its body for every retry). `nextToSend`: the
+  head `pending`/`sending` entry; a `rejected`/`conflict` head blocks; `blocked` entries (dataset
+  refused) are skipped — kept for the user, never sent. `applyAccepted` removes the entry and rebases
+  the record's later changes on the answered version (and key). Plus `replaceEntry` (NEW changeId at
+  the same place: merged/forced re-send, a resolution), `retryEntry`, `discardEntry`, `logCounts`.
+- `merge.ts` — `merge3(base, mine, theirs, ignore)` → `{merged, conflicts, fromMine}` (a conflicted
+  field keeps theirs), `changedFieldsBetween`.
+- `syncEngine.ts` — `runSync(ports)`, ports `{store, transport, datasets, classify, clock?, newId?,
+  onProgress?, pageSize?, unmetered?}`. `classify` is a port (web: `requestPolicy.classifyRequestFailure`;
+  RN: its own) because requestPolicy imports the page notifier. Push in order: accepted → record adopts
+  `stored`/`newVersion` (an UP dataset forgets it unless `keepAfterPush`); rejected → stop, record
+  `rejected`; conflict → SERVER_WINS drops the record's local changes + `discarded` notice; CLIENT_WINS
+  re-sends ONCE with `baseVersion = currentVersion` and a NEW changeId (no `_forceOverwrite` param —
+  the server sees its current version and accepts; a second conflict → ASK); MERGE_FIELDS merges
+  (base = the stored base) when no field collides, re-sent once as a new change, else ASK; ASK stops,
+  record `conflict` with `serverRecord`. Transport failure: offline/timeout/server → `waiting`, entry
+  back to pending with the same changeId, `retryAfterMs` 30 s doubling to 10 min (null when offline);
+  401 → `signInNeeded`; 403 → wipe the dataset (records + cursor), its entries `blocked`, run goes
+  on; other 4xx → rejected with the policy text. Pull every DOWN/BOTH dataset from its cursor, each
+  page in one transaction (pending records kept, flagged `serverChanged` + `serverRecord` when the
+  version — `versionField`, else the value — moved; deletedKeys likewise); `resetRequired` → delete
+  every non-pending record first; a page that does not move the cursor ends the loop; 403 → wipe;
+  `lastSyncedAt` per dataset in meta. **Preload**: `wifiOnly` datasets are pulled only when
+  `ports.unmetered()` says so (absent = metered), `onDemand` only once `requestDataset(store, name)`
+  (or `engine.requestDataset(name)`) asked for them — remembered in meta; `SyncResult.skipped` says
+  which and why. `createSyncEngine` = one run at a time. `SyncResult {outcome
+  synced|stopped|waiting|signInNeeded, pushed, pulled, stoppedAt, notices, skipped, retryAfterMs}`.
+- `wireTransport.ts` — `createWireTransport(call, sendAction?)` over the §2 actions (`manifest`,
+  `pack`, `pull`, `push` with `Idempotency-Key`); the servers' "Too many pending requests" answer is
+  thrown as a 503 (wait), any other error message on a push = rejected.
+- `localChanges.ts` — `recordLocalChange(ports, dataset, {op, key?, record?, changedFields?})`: store +
+  log in one transaction (create makes a v7 key; update's changedFields vs the base; delete hides the
+  record, or drops a never-sent one); `wipeOnSignOut`.
+- `localAnswers.ts` — `offlineRouteOf` (list / `new` / `{key}` / `{key}/edit`), `answerLoad` (list
+  as is; templates bound: every `templateId` string replaced by the key, the record laid over each
+  fragment `state`), `answerSearch` (state → query like `FilterCriteriaBuilder`: `_from`/`_to` →
+  between/gte/lte, enum list or comma string → in, a bare enum value = equality; rows with
+  `_rowNumber` = position in the whole result, under `data[<crud id>].page`), `answerLookupSearch`
+  (the pack's `lookups[field]` dataset searched with the same rules, answered like
+  `SearchFieldActionRunner`: `data[<field>]` = a page of `{value: key, label}`; the label is the
+  lookup's `labelField` else the first of name/title/label/description, else the key — the pack MAY
+  give `lookups: {field: {dataset, labelField, searchable}}` instead of the bare name), `answersOffline`,
+  `changeForSave`/`changeForCreate`/`changesForDelete` with `validateLocally` (the template's
+  validations run by the sandboxed `expression.ts`; none declared → its `required` fields; texts from
+  chromeTexts).
+- `conflicts.ts` — `conflictRecordMerge(entry, local)` → a ClientSide `RecordMerge` (records `mine` /
+  `theirs`, picks = what the merge would do, `mergeActionId: "_offline-resolve"`, parameters
+  `{dataset, key, changeId}`); `resolveFromMerge(ports, params)` / `resolveConflict` turn the
+  decision into a new pending change on `currentVersion`. The platform answers `_offline-resolve`
+  locally (it never reaches a server).
+- `OfflineStore` + `InMemoryOfflineStore` — `getRecord/getRecords(dataset, {equals?, includeDeleted?})`
+  (`equals` = an index hint; the engine re-checks with offlineSearch), `putRecord/deleteRecord/
+  clearDataset`, cursor get/set, log read/write, meta, `transaction` (rolls back on a throw).
+  `StoredRecord {dataset, key, record, base, version, localStatus clean|pending|rejected|conflict,
+  deleted?, serverChanged?, serverRecord?}`.
+Tests with the in-memory store + a fake versioned server (vitest).
 
 ## 5. React Native
 
