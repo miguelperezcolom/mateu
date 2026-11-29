@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { OfflineSession, countsKeyOf, type LegacyQueue, type OfflineRequest, type OfflineSessionPorts } from './offlineSession.ts';
+import { OfflineSession, countsKeyOf, offlineAppOf, type LegacyQueue, type OfflineRequest, type OfflineSessionPorts } from './offlineSession.ts';
 import { SqliteOfflineStore } from './sqliteOfflineStore.ts';
 import { nodeSqlDb } from './sqlDb.testkit.ts';
 import { classifyFailure } from '../core/requestPolicy.ts';
@@ -434,4 +434,118 @@ test('YAML pages offline: the session answers the REST sources a dataset binds (
   // closing the session takes its interceptor away
   await session.close();
   assert.equal(await interceptRestSource({ ref: 'parts', method: 'GET', state: {}, proxied: false }, async () => 'online'), 'online');
+});
+
+test('the shell activates offline from an online answer; the UI follows status and screen; the shell answers offline', async () => {
+  const { session, server, meta } = await setup();
+  const statuses: boolean[] = [];
+  const offStatus = session.subscribe((st) => statuses.push(st.active));
+  const screens: unknown[] = [];
+  const offScreen = session.subscribeScreen((sc) => screens.push(sc));
+  assert.equal(session.owner, 'ana');
+  assert.equal(session.active, false);
+  // an answer whose App does not declare offline data changes nothing
+  const plain = { fragments: [{ component: { metadata: { type: 'App' } } }] };
+  assert.equal(offlineAppOf(plain), null);
+  const shellRq: OfflineRequest = { ...rq(''), consumedRoute: '_empty' };
+  assert.equal(await session.observe(shellRq, plain), plain);
+  assert.equal(session.active, false);
+  assert.equal(session.covers(rq('/workOrders')), false);
+  // the App says it works offline: activated (and remembered), the shell kept for offline loads
+  const shell = { fragments: [{ component: { metadata: { type: 'App', offline: true, rootRoute: '', serverSideType: 'Shell' } } }] };
+  assert.deepEqual(offlineAppOf(shell), { route: '', serverSideType: 'Shell' });
+  await session.observe(shellRq, shell);
+  await session.sync();
+  assert.equal(session.active, true);
+  assert.ok(statuses.includes(true));
+  assert.ok([...meta.map.keys()].some((k) => k.includes('.active.')));
+  assert.equal(session.covers(rq('/workOrders')), true);
+  assert.equal(session.covers(shellRq), true);
+  assert.equal(session.covers(rq('/elsewhere')), false);
+  assert.equal(session.packOfDataset('work-orders')?.route, '/workOrders');
+  assert.equal(session.packOfDataset('nope'), null);
+  await session.observe(shellRq, shell);
+  server.down = true;
+  assert.deepEqual(await session.answer(shellRq), shell);
+  // an online listing answer passes through with the rows changed here marked
+  await session.answer(rq('/workOrders/a/edit', 'save', { componentState: { id: 'a', title: 'Mine', version: 1 } }));
+  const online = { fragments: [{ data: { crud: { page: { content: [{ id: 'a' }, { id: 'b' }] } } } }] } as Json;
+  const marked = (await session.observe(rq('/workOrders', 'search'), online)) as Json;
+  const rows = ((((marked['fragments'] as Json[])[0]['data'] as Json)['crud'] as Json)['page'] as Json)['content'] as Json[];
+  assert.equal(rows[0]['_mateuNotSynced'], 'pending');
+  assert.equal(await session.observe(rq('/elsewhere'), online), online);
+  // the screen on view: a record changed here says "Not synced"; the same screen again tells nobody
+  await session.noteScreen('/workOrders/a', true);
+  await session.noteScreen('/workOrders/a', true);
+  await session.noteScreen('/elsewhere', false);
+  assert.deepEqual(screens, [null, { dataset: 'work-orders', local: true, notSynced: true }, null]);
+  offStatus();
+  offScreen();
+});
+
+test('the Sync screen: retry, discard (a never-sent create goes with its record), the recovery notice, a download on demand', async () => {
+  const { session, server } = await setup();
+  const changed: string[] = [];
+  const off = OfflineSession.onAnyChange((ui) => changed.push(ui));
+  await session.activate(app, false);
+  await session.sync();
+  server.down = true;
+  const created = (await session.answer(rq('/workOrders/new', 'create', { componentState: { title: 'New job', customer: 'Bar' } }))) as Json;
+  const key = (((created['fragments'] as Json[])[0]['state'] as Json)['_route'] as string).slice(1);
+  await session.answer(rq('/workOrders/a/edit', 'save', { componentState: { id: 'a', title: 'Mine', version: 1 } }));
+  assert.equal((await session.entries()).length, 2);
+  const createEntry = (await session.entries()).find((e) => e.key === key)!;
+  await session.discard(createEntry.changeId);
+  const gone = (await session.answer(rq(`/workOrders/${key}`))) as Json;
+  assert.equal((gone['messages'] as Json[])[0]['text'], 'This record is not on this device.');
+  assert.equal((await session.entries()).length, 1);
+  // discarding an edit gives the record back its server value
+  const edit = (await session.entries())[0];
+  await session.discard(edit.changeId);
+  await session.discard('unknown');
+  const back = (await session.answer(rq('/workOrders/a'))) as Json;
+  assert.equal(((back['fragments'] as Json[])[0]['state'] as Json)['title'], 'Fix pump');
+  assert.equal(session.status.pending, 0);
+  // retry puts a change back in line and syncs
+  await session.answer(rq('/workOrders/a/edit', 'save', { componentState: { id: 'a', title: 'Again', version: 1 } }));
+  server.down = false;
+  await session.retry((await session.entries())[0].changeId);
+  await session.sync();
+  assert.equal(server.workOrders.get('a')?.['title'], 'Again');
+  session.acknowledgeRecovery();
+  assert.equal(session.status.legacyRecovered, false);
+  const before = server.calls.length;
+  await session.download('work-orders');
+  assert.ok(server.calls.length > before);
+  assert.ok(changed.includes('field'));
+  off();
+});
+
+test('a database that cannot be opened leaves the UI online-only; an unreadable "was active" mark is no activation', async () => {
+  let opens = 0;
+  const { session } = await setup({ openStore: async () => { opens++; throw new Error('locked'); } });
+  assert.equal(await session.activate(app, false), false);
+  assert.equal(session.active, false);
+  assert.equal(await session.answer(rq('/workOrders')), null);
+  // the failure is not kept: the next activation tries again
+  assert.equal(await session.activate(app, false), false);
+  assert.equal(opens, 2);
+  const meta = memoryKv();
+  const { session: other } = await setup({ meta: { ...meta, get: async () => '{not json' } });
+  assert.equal(await other.resume(), false);
+});
+
+test('offline crud moves: new / cancel-new / edit / cancel-edit flip the crud route, and a record route without a key answers nothing', async () => {
+  const { session, server } = await setup();
+  await session.activate(app, false);
+  await session.sync();
+  server.down = true;
+  const route = async (r: string, id: string) => (((await session.answer(rq(r, id))) as Json)?.['fragments'] as Json[] | undefined)?.[0]?.['state'] as Json | undefined;
+  assert.equal((await route('/workOrders', 'new'))?.['_route'], '/new');
+  assert.equal((await route('/workOrders/new', 'cancel-new'))?.['_route'], '/list');
+  assert.equal((await route('/workOrders/a', 'edit'))?.['_route'], '/a/edit');
+  assert.equal((await route('/workOrders/a/edit', 'cancel-edit'))?.['_route'], '/a');
+  assert.equal(await session.answer(rq('/workOrders', 'edit')), null);
+  assert.equal(await session.answer(rq('/workOrders', 'cancel-edit')), null);
+  assert.equal(await session.answer(rq('/workOrders', 'save')), null);
 });

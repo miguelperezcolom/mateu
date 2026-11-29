@@ -76,3 +76,32 @@ test('a platform without SQLite answers null: offline off, nothing indexed', asy
   assert.equal(await dbs.storeFor('field', 'ana'), null);
   assert.equal(meta.map.size, 0);
 });
+
+test('a database that cannot be opened (a wrong key, a broken file) turns offline off and is tried again later', async () => {
+  const keys = kv();
+  const meta = kv();
+  let attempts = 0;
+  let broken = true;
+  const dbs = new OfflineDatabases({
+    keys, meta,
+    openStore: async () => {
+      attempts++;
+      if (broken) throw Object.assign(new Error('file is not a database'), { name: 'SQLiteError' });
+      return Object.assign(await SqliteOfflineStore.open(nodeSqlDb()), { close: async () => { throw new Error('already closed'); } }) as unknown as OpenOfflineStore;
+    },
+    deleteStore: async () => { throw new Error('busy'); },
+    random: (b) => b.fill(1),
+  });
+  assert.equal(await dbs.storeFor('field', 'ana'), null);
+  await new Promise((r) => setTimeout(r, 0));
+  broken = false;
+  // the failure was not kept: the next ask opens it
+  assert.ok(await dbs.storeFor('field', 'ana'));
+  assert.equal(attempts, 2);
+  // an index that cannot be read is an empty one; a store that fails to close or delete does not stop the removal
+  await dbs.close('field', 'ana');
+  meta.map.set('mateu.offline.field.databases', '{broken');
+  await dbs.storeFor('field', 'ana');
+  await dbs.removeUi('field');
+  assert.equal(meta.map.has('mateu.offline.field.databases'), false);
+});
