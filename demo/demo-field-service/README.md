@@ -8,6 +8,7 @@ A field technician's app. What goes offline is declared once, in
 | `products` | down (Wi-Fi only) | the parts catalogue, read-only on the phone |
 | `work-orders` | both | the jobs: listed, opened, changed and created offline, synchronised later (UUID keys, `@Version` → conflicts) |
 | `inspections` | up | written on site and uploaded; their `workOrderId` lookup is answered from the `work-orders` copy; their `photo` (a `fileFields` entry) is kept on the phone and uploaded at the next sync |
+| `parts` | both | the **Parts catalogue**: definition-only YAML pages (`specs/ui/parts*.yaml`, no Java) over the demo's own plain REST API `/api/parts` (`PartsController`, sources in `sources.yaml`). The dataset is declared with `rest:` (protocol §7): the server pulls the `list` source and sends the phone's changes to `create`/`update`/`delete`; on the phone the pages' REST calls are answered from the copy |
 
 Tracks master: install the backend first (`cd backend && mvn install -DskipTests`), then
 `mvn spring-boot:run` here (port **8690**).
@@ -32,4 +33,5 @@ uploads the bytes to `POST /mateu/v3/upload` (headers `X-Mateu-Upload-Ticket`,
 `FileStorage` (files under the temp dir, `-Dfield-service.uploads=<dir>` to move them), served back
 at `/field-photos/{id}`.
 
-`OfflineManifestTest` shows the same from a test, with `mateu-test`'s simulated device.
+`OfflineManifestTest` shows the same from a test, with `mateu-test`'s simulated device;
+`PartsCatalogueOfflineTest` does it over HTTP for the YAML Parts catalogue.

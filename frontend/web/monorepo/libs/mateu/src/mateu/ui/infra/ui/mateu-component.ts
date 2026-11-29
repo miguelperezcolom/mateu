@@ -60,7 +60,8 @@ import Validation from "@mateu/shared/apiClients/dtos/componentmetadata/Validati
 import {evaluateExpression, interpolate, interpolateAndEvaluate, templateResolver} from "@infra/ui/interpolation.ts";
 import {leaveToRoute, navigateToRoute} from "@infra/ui/rowRoute.ts";
 import { restActionSettlesTheForm } from "./restActionSettles";
-import {fetchExternalJson, getByPath} from "@infra/http/externalOptions.ts";
+import {fetchExternalJson, getByPath, proxiedCallOf} from "@infra/http/externalOptions.ts";
+import { hasRestSourceInterceptor, interceptRestSource } from '@infra/http/restInterceptor.ts'
 import RestActionDto from "@mateu/shared/apiClients/dtos/componentmetadata/RestActionDto.ts";
 import {pendingActions, pendingKey} from "@infra/ui/pendingActions.ts";
 import {isIdempotentAction} from "@infra/http/retryPolicy.ts";
@@ -804,6 +805,30 @@ export class MateuComponent extends ComponentElement {
         // not `__restfetch__`'s, which several sources share.
         const proxiedBackground = kind === 'action' ? false : undefined
 
+        // With a platform interceptor (offline sync, restInterceptor.ts) a proxied call of a catalogue
+        // source is made as a promise it can stand in for: one `__restfetch__`, its parameters over
+        // the state (the server lays them over it too — RestProxyCalls.callState).
+        const intercepted = isProxy && !!rest.source?.ref && hasRestSourceInterceptor()
+        const proxiedOnce = (extra: Record<string, unknown>): Promise<unknown> => new Promise((resolve, reject) => {
+            this.manageActionRequestedEvent(new CustomEvent('action-requested', {
+                detail: {
+                    actionId: '__restfetch__',
+                    parameters: { ...(call.parameters ?? {}), ...extra, _sourceKind: kind, _sourceId: actionId },
+                    callback: (uiIncrement: any) => {
+                        const err = uiIncrement?.appData?.['_restfetchError']
+                        if (err) {
+                            const detail = typeof err?.detail === 'string' && err.detail.trim() ? err.detail : undefined
+                            reject(new ExternalRestError(typeof err?.status === 'number' ? err.status : 0, detail))
+                        } else resolve(uiIncrement?.appData?.['_restfetch'])
+                    },
+                    callbackonly: true,
+                    background: proxiedBackground,
+                },
+                bubbles: true,
+                composed: true
+            }))
+        })
+
         // Bulk: run the call once per checked row (crud_selected_items). For a PROXY source the loop
         // runs server-side (one __restfetch__ with _forEachSelectedRow — one round trip, the secret
         // stays on the server). For a DIRECT source the browser loops, the calls concurrently.
@@ -811,6 +836,15 @@ export class MateuComponent extends ComponentElement {
         if (rest.forEachSelectedRow) {
             const rows = (this.state['crud_selected_items'] as Record<string, unknown>[] | undefined) ?? []
             if (!rows.length) { this.notify(chromeText('selectRowsFirst')); call.settled?.(false); return }
+            if (intercepted) {
+                // one row after the other (identical writes in flight would be refused as doubles)
+                rows.reduce<Promise<unknown>>((done, row) => done.then(() =>
+                    interceptRestSource(proxiedCallOf(rest.source, undefined, { ...callState, ...row }), () => proxiedOnce(row))),
+                Promise.resolve())
+                    .then(() => { announce(); call.settled?.(true) })
+                    .catch(onError)
+                return
+            }
             if (isProxy) {
                 this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                     detail: {
@@ -835,6 +869,12 @@ export class MateuComponent extends ComponentElement {
         // Single call. Proxy mode routes through the Mateu server (no CORS, secrets injected
         // server-side) via the reserved __restfetch__ action; the __restdata__ (screen-load) id
         // resolves the class @RestData source, any other id is a @RestAction method.
+        if (intercepted) {
+            interceptRestSource(proxiedCallOf(rest.source, undefined, callState), () => proxiedOnce({}))
+                .then(applyResult)
+                .catch(onError)
+            return
+        }
         if (isProxy) {
             this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                 detail: {

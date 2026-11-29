@@ -506,6 +506,8 @@ export function interpolateUrl(
 /** A `${…}` resolver for a REST call: interpolates a header/body, and — through `.url` — a url. */
 export type TemplateResolver = ((tpl: string | undefined) => string | undefined) & {
     url?: (tpl: string | undefined) => string | undefined
+    /** the state it resolves against (what an offline answer reads its query from) */
+    state?: Record<string, unknown>
 }
 
 /**
@@ -516,5 +518,6 @@ export type TemplateResolver = ((tpl: string | undefined) => string | undefined)
 export function templateResolver(state?: ComponentState, data?: ComponentData, extra?: InterpolationContext): TemplateResolver {
     const resolve: TemplateResolver = (t) => interpolate(t, state, data, extra)
     resolve.url = (t) => interpolateUrl(t, state, data, extra)
+    resolve.state = (state ?? {}) as Record<string, unknown>
     return resolve
 }

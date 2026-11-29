@@ -1,0 +1,11 @@
+type: Listing
+title: Parts
+rowRoute: parts/${row.id}
+searchable: true
+filters:
+  - {type: FormField, id: category, label: Category}
+rowsSource: {ref: parts}
+columns:
+  - {type: GridColumn, id: code, label: Code, identifier: true}
+  - {type: GridColumn, id: name, label: Name}
+  - {type: GridColumn, id: category, label: Category}

@@ -59,6 +59,11 @@ public final class OfflineDatasets {
       return definition.direction();
     }
 
+    /** The REST sources serving it (a YAML page's data), or null for any other source. */
+    public io.mateu.uidl.offline.RestBinding rest() {
+      return (Object) source instanceof RestSourceSyncSource r ? r.binding() : null;
+    }
+
     /** Whether devices pull it (DOWN / BOTH). */
     public boolean pulls() {
       return direction() != SyncDirection.UP;
@@ -139,12 +144,16 @@ public final class OfflineDatasets {
     }
     var source = (SyncSource<Object>) definition.source();
     var type = source.type();
-    var keyField = keyFieldOf(type, definition.key());
+    var rest = (Object) source instanceof RestSourceSyncSource r ? r : null;
+    var keyField = rest != null ? rest.keyField() : keyFieldOf(type, definition.key());
     var keyType = fieldType(type, keyField);
     var canCreate =
         definition.direction() != SyncDirection.DOWN
-            && (keyType == String.class || keyType == UUID.class);
-    if (definition.direction() != SyncDirection.DOWN
+            && (rest != null
+                ? rest.binding().create() != null
+                : keyType == String.class || keyType == UUID.class);
+    if (rest == null
+        && definition.direction() != SyncDirection.DOWN
         && !canCreate
         && WARNED.add(definition.name())) {
       log.warn(
@@ -160,9 +169,9 @@ public final class OfflineDatasets {
             source,
             type,
             keyField,
-            versionFieldOf(type),
+            rest != null ? null : versionFieldOf(type),
             canCreate,
-            schemaOf(type),
+            rest != null ? sha256("rest:" + rest.binding()) : schemaOf(type),
             origin,
             boundCrud));
   }

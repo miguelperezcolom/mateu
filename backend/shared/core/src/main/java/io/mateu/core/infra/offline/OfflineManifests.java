@@ -230,7 +230,12 @@ public final class OfflineManifests {
     SyncSource<?> source = null;
     Class<?> crud = null;
     var name = dataset.source();
-    if (name != null && !name.isBlank()) {
+    if (dataset.rest() != null) {
+      source = restSourceOf(dataset, origin);
+      if (source == null) {
+        return null;
+      }
+    } else if (name != null && !name.isBlank()) {
       for (SyncSource<?> bean : MateuBeanProvider.getSingletonBeans(SyncSource.class)) {
         var type = OfflineDatasets.userClass(bean.getClass());
         if (type.getName().equals(name) || decapitalise(type.getSimpleName()).equals(name)) {
@@ -293,6 +298,35 @@ public final class OfflineManifests {
             covers,
             source),
         crud);
+  }
+
+  /**
+   * The source of a dataset over REST sources, or null (one WARN) when it names no {@code list} or
+   * a source the catalogue does not hold.
+   */
+  private static SyncSource<?> restSourceOf(OfflineManifest.Dataset dataset, String origin) {
+    var binding = dataset.rest();
+    if (binding.list() == null) {
+      warnOnce(
+          origin + ":" + dataset.name() + ":nolist",
+          "Offline dataset {} ({}): its rest binding names no list source: ignored",
+          dataset.name(),
+          origin);
+      return null;
+    }
+    for (var source : binding.sourceNames()) {
+      if (io.mateu.core.application.runaction.RestSourceCalls.entry(source).isEmpty()) {
+        warnOnce(
+            origin + ":" + dataset.name() + ":" + source,
+            "Offline dataset {} ({}): the REST source {} is not in the catalogue (sources.yaml):"
+                + " ignored",
+            dataset.name(),
+            origin,
+            source);
+        return null;
+      }
+    }
+    return new RestSourceSyncSource(dataset.name(), binding, dataset.key(), dataset.maxRecords());
   }
 
   // ------------------------------------------------------------------ coverage
@@ -393,12 +427,27 @@ public final class OfflineManifests {
               node.path("maxRecords").asInt(0),
               strings(node, "fileFields"),
               enumOf(Preload.class, text(node, "preload", null)),
-              strings(node, "covers")));
+              strings(node, "covers"),
+              restOf(node.get("rest"))));
     }
     for (var node : list(root, "screens")) {
       builder.screen(text(node, "route", null), text(node, "dataset", null));
     }
     return builder.build();
+  }
+
+  /** The {@code rest:} node of a dataset, or null. */
+  static io.mateu.uidl.offline.RestBinding restOf(JsonNode node) {
+    if (node == null || !node.isObject()) {
+      return null;
+    }
+    return new io.mateu.uidl.offline.RestBinding(
+        text(node, "list", null),
+        text(node, "record", null),
+        text(node, "create", null),
+        text(node, "update", null),
+        text(node, "delete", null),
+        strings(node, "searchable"));
   }
 
   private static List<JsonNode> list(JsonNode node, String key) {

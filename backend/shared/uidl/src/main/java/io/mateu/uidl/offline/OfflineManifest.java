@@ -58,6 +58,7 @@ public record OfflineManifest(String mount, List<Dataset> datasets, List<Screen>
    * @param fileFields String fields holding {@code mateu-file:} values
    * @param preload when a device downloads it
    * @param covers class names whose lookups it answers (record types, lookup suppliers)
+   * @param rest the REST sources serving it instead of {@code source} (YAML pages); null = none
    */
   public record Dataset(
       String name,
@@ -72,7 +73,8 @@ public record OfflineManifest(String mount, List<Dataset> datasets, List<Screen>
       int maxRecords,
       List<String> fileFields,
       Preload preload,
-      List<String> covers) {
+      List<String> covers,
+      RestBinding rest) {
 
     public Dataset {
       direction = direction != null ? direction : SyncDirection.DOWN;
@@ -83,6 +85,44 @@ public record OfflineManifest(String mount, List<Dataset> datasets, List<Screen>
       fileFields = fileFields != null ? List.copyOf(fileFields) : List.of();
       preload = preload != null ? preload : Preload.ALWAYS;
       covers = covers != null ? List.copyOf(covers) : List.of();
+    }
+
+    /** A dataset served by {@code source} (no REST binding). */
+    public Dataset(
+        String name,
+        SyncDirection direction,
+        String source,
+        String key,
+        ConflictPolicy conflicts,
+        String keepFor,
+        boolean refuseStale,
+        boolean keepAfterPush,
+        boolean wipeOnSignOut,
+        int maxRecords,
+        List<String> fileFields,
+        Preload preload,
+        List<String> covers) {
+      this(
+          name,
+          direction,
+          source,
+          key,
+          conflicts,
+          keepFor,
+          refuseStale,
+          keepAfterPush,
+          wipeOnSignOut,
+          maxRecords,
+          fileFields,
+          preload,
+          covers,
+          null);
+    }
+
+    /** A dataset served by the REST sources of {@code binding} (a YAML page's). */
+    public static Dataset rest(String name, SyncDirection direction, RestBinding binding) {
+      return new Dataset(
+          name, direction, null, "", null, "", false, false, false, 0, null, null, null, binding);
     }
 
     private static Dataset of(String name, SyncDirection direction, String source) {
@@ -120,7 +160,8 @@ public record OfflineManifest(String mount, List<Dataset> datasets, List<Screen>
           maxRecords,
           fileFields,
           preload,
-          covers);
+          covers,
+          rest);
     }
 
     /** This dataset with another conflict policy. */
@@ -138,7 +179,8 @@ public record OfflineManifest(String mount, List<Dataset> datasets, List<Screen>
           maxRecords,
           fileFields,
           preload,
-          covers);
+          covers,
+          rest);
     }
 
     /** This dataset kept usable that long without a pull. */
@@ -156,7 +198,8 @@ public record OfflineManifest(String mount, List<Dataset> datasets, List<Screen>
           maxRecords,
           fileFields,
           preload,
-          covers);
+          covers,
+          rest);
     }
 
     /** This dataset refusing edits on a stale copy. */
@@ -174,7 +217,8 @@ public record OfflineManifest(String mount, List<Dataset> datasets, List<Screen>
           maxRecords,
           fileFields,
           preload,
-          covers);
+          covers,
+          rest);
     }
 
     /** This (UP) dataset keeping accepted records on the device. */
@@ -192,7 +236,8 @@ public record OfflineManifest(String mount, List<Dataset> datasets, List<Screen>
           maxRecords,
           fileFields,
           preload,
-          covers);
+          covers,
+          rest);
     }
 
     /** This dataset deleted from the device on sign-out. */
@@ -210,7 +255,8 @@ public record OfflineManifest(String mount, List<Dataset> datasets, List<Screen>
           maxRecords,
           fileFields,
           preload,
-          covers);
+          covers,
+          rest);
     }
 
     /** This dataset sending at most that many records to a device. */
@@ -228,7 +274,8 @@ public record OfflineManifest(String mount, List<Dataset> datasets, List<Screen>
           maxRecords,
           fileFields,
           preload,
-          covers);
+          covers,
+          rest);
     }
 
     /** This dataset with these file fields. */
@@ -246,7 +293,8 @@ public record OfflineManifest(String mount, List<Dataset> datasets, List<Screen>
           maxRecords,
           List.of(fileFields),
           preload,
-          covers);
+          covers,
+          rest);
     }
 
     /** This dataset downloaded when {@code preload} says. */
@@ -264,7 +312,8 @@ public record OfflineManifest(String mount, List<Dataset> datasets, List<Screen>
           maxRecords,
           fileFields,
           preload,
-          covers);
+          covers,
+          rest);
     }
 
     /** This dataset answering the lookups of these record types / lookup suppliers. */
@@ -286,7 +335,8 @@ public record OfflineManifest(String mount, List<Dataset> datasets, List<Screen>
           maxRecords,
           fileFields,
           preload,
-          names);
+          names,
+          rest);
     }
   }
 

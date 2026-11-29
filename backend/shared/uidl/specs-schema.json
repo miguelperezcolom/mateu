@@ -10065,12 +10065,41 @@
           "items" : {
             "type" : "string"
           }
+        },
+        "rest" : {
+          "$ref" : "#/$defs/RestBinding"
         }
       }
     },
     "Preload" : {
       "type" : "string",
       "enum" : [ "always", "wifiOnly", "onDemand" ]
+    },
+    "RestBinding" : {
+      "type" : "object",
+      "properties" : {
+        "list" : {
+          "type" : "string"
+        },
+        "record" : {
+          "type" : "string"
+        },
+        "create" : {
+          "type" : "string"
+        },
+        "update" : {
+          "type" : "string"
+        },
+        "delete" : {
+          "type" : "string"
+        },
+        "searchable" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string"
+          }
+        }
+      }
     },
     "OfflineManifestScreen" : {
       "type" : "object",

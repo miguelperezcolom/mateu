@@ -14,7 +14,8 @@ import './mateu-content-header'
 import { ColumnLike, applyColumnPrefs, isProtectedColumn, readColumnPrefs } from '../columnPrefsStore.ts'
 import { defaultView } from '../savedViewsStore.ts'
 import { interpolate, templateResolver } from './interpolation'
-import { fetchExternalPage, fetchExternalRows, pageOf } from '@infra/http/externalOptions.ts'
+import { fetchExternalPage, fetchExternalRows, pageOf, proxiedCallOf } from '@infra/http/externalOptions.ts'
+import { interceptRestSource } from '@infra/http/restInterceptor.ts'
 import { filterExternalRows, sortExternalRows } from '@infra/http/restRowFilters.ts'
 import { rowRouteFields, leaveToRoute } from '@infra/ui/rowRoute.ts'
 import { rowOpenTargetOf } from '@infra/ui/rowOpen.ts'
@@ -867,24 +868,29 @@ export class MateuTableCrud extends LitElement {
         // A tree keeps each row's next level under `children` (the source's field map may point it
         // at another response field) — not a column, so it is carried through the projection.
         const childrenId = this.effectiveGridLayout === 'tree' ? 'children' : undefined
-        const pagePromise: Promise<{ rows: Record<string, unknown>[]; total: number | null }> = viaProxy(src)
-            ? new Promise((resolve, reject) => {
-                this.dispatchEvent(new CustomEvent('action-requested', {
-                    detail: {
-                        actionId: '__restfetch__',
-                        parameters: { _sourceKind: 'rows', _sourceId: this.id },
-                        // a failure the server reports (_restfetchError) is a failure, not an empty page
-                        callback: (uiIncrement: any) => {
-                            const failure = proxiedFailureOf(uiIncrement)
-                            if (failure) reject(failure)
-                            else resolve(pageOf(uiIncrement?.appData?.['_restfetch'], src, columnIds, childrenId))
-                        },
-                        callbackonly: true
+        // the proxied leg's answer, as JSON — through the platform's interceptor for a catalogue
+        // source (offline sync answers it from the device's copy, restInterceptor.ts)
+        const proxiedJson = (): Promise<unknown> => new Promise((resolve, reject) => {
+            this.dispatchEvent(new CustomEvent('action-requested', {
+                detail: {
+                    actionId: '__restfetch__',
+                    parameters: { _sourceKind: 'rows', _sourceId: this.id },
+                    // a failure the server reports (_restfetchError) is a failure, not an empty page
+                    callback: (uiIncrement: any) => {
+                        const failure = proxiedFailureOf(uiIncrement)
+                        if (failure) reject(failure)
+                        else resolve(uiIncrement?.appData?.['_restfetch'])
                     },
-                    bubbles: true,
-                    composed: true
-                }))
-            })
+                    callbackonly: true
+                },
+                bubbles: true,
+                composed: true
+            }))
+        })
+        const pagePromise: Promise<{ rows: Record<string, unknown>[]; total: number | null }> = viaProxy(src)
+            ? (src.ref
+                ? interceptRestSource(proxiedCallOf(src, 'GET', this.state as Record<string, unknown>), proxiedJson)
+                : proxiedJson()).then((json) => pageOf(json, src, columnIds, childrenId))
             : serverPaged
                 ? fetchExternalPage(src, columnIds, templateResolver(this.state, this.data), fetch, childrenId)
                 : fetchExternalRows(src, columnIds, templateResolver(this.state, this.data), fetch, childrenId)

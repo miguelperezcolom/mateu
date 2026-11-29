@@ -1,0 +1,24 @@
+type: Offline
+datasets:
+  - name: parts
+    direction: both
+    rest:
+      list: parts
+      record: part
+      create: part-create
+      update: part-update
+      delete: part-delete
+  - name: notes
+    direction: down
+    rest:
+      list: parts
+      searchable: [name]
+  - name: broken
+    direction: down
+    rest:
+      list: not-in-the-catalogue
+screens:
+  - route: /parts
+    dataset: parts
+  - route: /notes
+    dataset: notes
