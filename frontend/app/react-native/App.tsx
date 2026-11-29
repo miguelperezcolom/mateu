@@ -388,6 +388,11 @@ function SignedInSession({ config, route, sessionId, bundle, provider }: {
     () => (owner ? new OfflineQueue(platformStore, singleUiQueueId(config.baseUrl), owner) : null),
     [config.baseUrl, owner],
   );
+  // offline operation (src/offline): the same owner's database, locked for anyone else
+  const offline = useMemo(
+    () => (owner ? { uiId: singleUiQueueId(config.baseUrl), owner, currentOwner: ownerNow } : null),
+    [config.baseUrl, owner, ownerNow],
+  );
   const onSession = useCallback(
     (session: MateuSession) => {
       session.outboxOwner = ownerNow;
@@ -406,7 +411,7 @@ function SignedInSession({ config, route, sessionId, bundle, provider }: {
   return (
     // a UI that cannot be drawn shows "Try again" instead of taking the app down
     <RenderBoundary key={generation} where="app">
-      <MateuAppProvider config={{ baseUrl: config.baseUrl, sessionId, appState: config.appState, bundle, auth: provider, outbox, onSession }}>
+      <MateuAppProvider config={{ baseUrl: config.baseUrl, sessionId, appState: config.appState, bundle, auth: provider, outbox, onSession, offline }}>
         <SessionContent initialRoute={route} />
       </MateuAppProvider>
     </RenderBoundary>

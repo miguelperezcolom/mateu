@@ -383,7 +383,9 @@ export class MateuViewController {
         fromSnapshot = true;
         recordTiming('first screen', Date.now() - this.loadStarted, 'snapshot');
       }
-      const increment = await timed(`load ${route || '/'}`, () => this.session.api.initialLoad(route, this.session.appState));
+      const increment = await timed(`load ${route || '/'}`, () => this.viaOffline(
+        { route: route ?? '', consumedRoute: '_empty', actionId: '', serverSideType: null, initiatorComponentId: 'ux_main', componentState: {}, parameters: {} },
+        () => this.session.api.initialLoad(route, this.session.appState)));
       this.currentRoute = route ?? '';
       this.freshScreen = true;
       this.applyIncrement(increment as Json);
@@ -415,9 +417,10 @@ export class MateuViewController {
         this.applySnapshot(snapshot);
         fromSnapshot = true;
       }
-      const increment = await timed(`load ${route || '/'}`, () =>
-        this.session.api.navigate(route, consumedRoute, serverSideType, this.session.appState,
-          (consumedRoute ?? '') === this.mediatorConsumed ? { ...this.mediatorSeed } : {}, this.embeddedChrome));
+      const seed = (consumedRoute ?? '') === this.mediatorConsumed ? { ...this.mediatorSeed } : {};
+      const increment = await timed(`load ${route || '/'}`, () => this.viaOffline(
+        { route: route ?? '', consumedRoute: consumedRoute ?? '', actionId: '', serverSideType: serverSideType ?? null, initiatorComponentId: 'ux_main', componentState: seed, parameters: {} },
+        () => this.session.api.navigate(route, consumedRoute, serverSideType, this.session.appState, seed, this.embeddedChrome)));
       enter();
       this.freshScreen = true;
       this.applyIncrement(increment as Json);
@@ -622,12 +625,12 @@ export class MateuViewController {
       queueable = this.actionOffline[actionId] === true && !!this.session.outbox && !this.session.api.local
         ? { request, key: newIdempotencyKey() }
         : null;
-      const increment = await this.session.api.runAction({
+      const increment = await this.viaOffline(request, () => this.session.api.runAction({
         ...request,
         idempotent: this.actionIdempotent[actionId],
         idempotencyKey: queueable?.key,
         background,
-      });
+      }), this.actionOffline[actionId] === true);
       this.applyIncrement(increment as Json);
       // The server answers a handler that threw with an error message (its error boundary), not an
       // HTTP error: that action FAILED, like on the web — its caller (a Kanban move puts the card
@@ -642,6 +645,13 @@ export class MateuViewController {
       else if (queueable && shouldQueue(true, classifyFailure(e, connectivity.isOnline))) {
         // no connection: kept in the UI's send queue, sent with the same key when it is back
         const label = [this.windowTitle, this.actionLabelOf(actionId)].filter(Boolean).join(' · ');
+        const offline = this.session.offline;
+        if (offline?.active) {
+          const kept = await offline.enqueueAction(queueable.request as unknown as Json, queueable.key, label);
+          this.session.notify(null, kept ? OUTBOX_TEXTS.queued : OUTBOX_TEXTS.notYours, kept ? 'warning' : 'error');
+          if (kept) announce(OUTBOX_TEXTS.queued);
+          return false;
+        }
         const outbox = this.session.outbox!;
         // filed only in the queue of who is signed in NOW: after an in-session sign-in as somebody
         // else the session's queue is still the previous person's
@@ -662,6 +672,43 @@ export class MateuViewController {
           : undefined);
       }
       return false;
+    }
+  }
+
+  /**
+   * A request through the UI's offline session (src/offline): online the SERVER is asked first,
+   * always — its answer passes by the session (it keeps the shell, marks rows changed here,
+   * activates on an offline-capable app). When the request cannot reach the server (no connection,
+   * no answer in time), a route the offline manifest lists is answered on the device; with the
+   * connection known to be down it is answered at once, without waiting for the network to fail.
+   */
+  private async viaOffline(request: QueuedRequest | import('../offline/offlineSession.ts').OfflineRequest, send: () => Promise<unknown>, queueable = false): Promise<unknown> {
+    const offline = this.session.offline;
+    if (!offline || this.session.api.local) return send();
+    await offline.ready;
+    const top = !this.bubbleTo && request.initiatorComponentId === 'ux_main' && request.actionId === '';
+    const covered = offline.covers(request);
+    if (covered && !connectivity.isOnline) {
+      const local = await offline.answer(request, queueable);
+      if (local) {
+        if (top) void offline.noteScreen(request.route, true);
+        return local;
+      }
+    }
+    try {
+      const increment = await send();
+      if (top) void offline.noteScreen(request.route, false);
+      return await offline.observe(request, increment);
+    } catch (e) {
+      const kind = classifyFailure(e, connectivity.isOnline).kind;
+      if (covered && (kind === 'offline' || kind === 'timeout')) {
+        const local = await offline.answer(request, queueable);
+        if (local) {
+          if (top) void offline.noteScreen(request.route, true);
+          return local;
+        }
+      }
+      throw e;
     }
   }
 

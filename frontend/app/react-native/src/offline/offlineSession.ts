@@ -54,7 +54,7 @@ export interface AppTarget {
 
 /** What the old keychain queue offers the migration (OfflineQueue's own API). */
 export interface LegacyQueue {
-  list(): Promise<{ key: string; request: Json; label: string; createdAt: number; state: 'pending' | 'refused'; error?: string }[]>;
+  list(): Promise<{ key: string; request: object; label: string; createdAt: number; state: 'pending' | 'refused'; error?: string }[]>;
   readonly status: 'ok' | 'recovered' | 'damaged' | 'unavailable';
   cancel(key: string): Promise<void>;
 }
@@ -109,6 +109,8 @@ export interface OfflineStatus {
 export interface OfflineScreen {
   dataset: string;
   local: boolean;
+  /** the record on screen was changed here and not yet accepted */
+  notSynced?: boolean;
 }
 
 const ACTIVE_KEY = (uiId: string, owner: string) => `mateu.offline.${uiId.replace(/[^A-Za-z0-9._-]/g, '_')}.active.${digest(owner)}`;
@@ -143,6 +145,8 @@ export class OfflineSession {
   private state: OfflineStatus = { active: false, syncing: false, pending: 0, attention: 0, datasets: [], legacyDamaged: false, legacyRecovered: false, lastOutcome: null };
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private closed = false;
+  /** Settles once `resume` has looked for an earlier activation (a first load waits for it). */
+  ready: Promise<unknown> = Promise.resolve();
 
   constructor(ports: OfflineSessionPorts) {
     this.ports = ports;
@@ -289,7 +293,7 @@ export class OfflineSession {
       let log = await store.readLog();
       for (const item of items) {
         if (log.some((e) => e.changeId === item.key)) continue; // moved before, not yet cancelled there
-        const request = item.request as Json;
+        const request = item.request as unknown as Json;
         const action = { ...request, label: item.label } as unknown as QueuedAction;
         // the item's key stays its changeId: the first attempt already carried it as Idempotency-Key
         log = appendAction(log, action, { newId: () => item.key, now: () => item.createdAt });
@@ -576,6 +580,11 @@ export class OfflineSession {
     return null;
   }
 
+  /** The screen pack of a dataset (the Sync screen's Edit goes to its record). */
+  packOfDataset(dataset: string): OfflinePack | null {
+    return [...this.packs.values()].find((p) => p.dataset === dataset) ?? null;
+  }
+
   /** Whether this request is one this session may answer when the server cannot. */
   covers(request: OfflineRequest): boolean {
     if (!this.state.active) return false;
@@ -588,6 +597,11 @@ export class OfflineSession {
 
   /** An online answer passed by: the shell is kept for offline, onDemand datasets asked for, rows marked. */
   async observe(request: OfflineRequest, increment: unknown): Promise<unknown> {
+    // the app shell says it has offline data (`AppDto.offline`): activate on the first such answer
+    if (!this.state.active) {
+      const app = offlineAppOf(increment);
+      if (app) await this.activate(app, true);
+    }
     const store = this.store;
     if (!this.state.active || !store) return increment;
     if (this.isShellLoad(request)) {
@@ -629,9 +643,14 @@ export class OfflineSession {
   }
 
   /** The screen the main view now shows (for the stale / first-use line). */
-  noteScreen(route: string, local: boolean): void {
+  async noteScreen(route: string, local: boolean): Promise<void> {
     const pack = this.packOf(route);
-    const next = pack ? { dataset: pack.dataset, local } : null;
+    const next: OfflineScreen | null = pack ? { dataset: pack.dataset, local } : null;
+    const at = pack ? offlineRouteOf(pack, route) : null;
+    if (next && at?.key && this.store) {
+      const record = await this.store.getRecord(pack!.dataset, at.key).catch(() => null);
+      if (record && record.localStatus !== 'clean') next.notSynced = true;
+    }
     if (JSON.stringify(next) === JSON.stringify(this.currentScreen)) return;
     this.currentScreen = next;
     for (const l of [...this.screenListeners]) l(next);
@@ -750,6 +769,17 @@ export class OfflineSession {
 }
 
 const anyChange = new Set<(uiId: string) => void>();
+
+/** The app of an answer whose App shell declares offline data (`AppDto.offline: true`), else null. */
+export function offlineAppOf(increment: unknown): AppTarget | null {
+  for (const f of ((increment as Json | null)?.['fragments'] as Json[] | undefined) ?? []) {
+    const meta = (f?.['component'] as Json | null | undefined)?.['metadata'] as Json | undefined;
+    if (meta?.['type'] === 'App' && meta['offline'] === true) {
+      return { route: typeof meta['rootRoute'] === 'string' ? (meta['rootRoute'] as string) : '', serverSideType: (meta['serverSideType'] as string | null) ?? null };
+    }
+  }
+  return null;
+}
 
 // ── answers in the server's shape ───────────────────────────────────────────────────────────
 

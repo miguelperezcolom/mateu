@@ -382,3 +382,8 @@ export function agoText(texts: OfflineTexts, then: number, now = Date.now()): st
   if (hours < 48) return texts.hoursAgo(hours);
   return texts.daysAgo(Math.floor(hours / 24));
 }
+
+/** The "Not synced" mark of a listing row the offline session flagged (`_mateuNotSynced`), else null. */
+export function notSyncedOf(row: Record<string, unknown> | null | undefined, locale: string | null | undefined): string | null {
+  return row && row['_mateuNotSynced'] ? offlineTexts(locale).notSynced : null;
+}

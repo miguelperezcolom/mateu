@@ -25,6 +25,7 @@ import type { StaticBundle } from '../core/staticBundle';
 import type { ScreenSnapshots } from '../core/screenSnapshots';
 import type { OfflineQueue } from '../core/offlineQueue';
 import type { ServerActivity } from '../core/serverActivity';
+import { createOfflineSession, type OfflineBinding } from '../offline/offlineWiring';
 
 export interface MateuConfig {
   baseUrl: string;
@@ -43,6 +44,18 @@ export interface MateuConfig {
   /** This UI's "waiting for the server" counter, when the host already counted on it (the hub
    *  opening the UI: its manifest, its bundle). Absent: the session's own. */
   activity?: ServerActivity;
+  /** Offline operation (src/offline): whose database this UI uses. Absent / no owner: none. */
+  offline?: OfflineBinding | null;
+}
+
+/** The offline session of `binding` on `session` (an earlier activation resumes at once). */
+function bindOffline(session: MateuSession, binding: OfflineBinding | null | undefined): void {
+  const current = session.offline;
+  if (current && binding?.owner === current.owner) return;
+  if (current) void current.close();
+  const next = binding ? createOfflineSession(session, binding) : null;
+  session.offline = next;
+  if (next) next.ready = next.resume().catch(() => false);
 }
 
 interface AppContextValue {
@@ -78,6 +91,7 @@ export function MateuAppProvider({ config, children }: Props) {
     if (config.bundle) ref.current.openStaticBundle(config.bundle);
     if (config.snapshots) ref.current.snapshots = config.snapshots;
     if (config.outbox) ref.current.outbox = config.outbox;
+    if (config.offline) bindOffline(ref.current, config.offline);
     config.onSession?.(ref.current);
   }
   const session = ref.current;
@@ -85,6 +99,7 @@ export function MateuAppProvider({ config, children }: Props) {
   // opened) gets their queue on the SAME session — the screen stays where it is
   // (core/outboxOwner.ts `sameSessionFor`; a different PERSON gets a new session instead)
   if (config.outbox !== undefined && session.outbox !== config.outbox) session.outbox = config.outbox;
+  if (config.offline !== undefined) bindOffline(session, config.offline);
 
   const value: AppContextValue = {
     session,
