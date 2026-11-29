@@ -363,6 +363,28 @@ down). UX: app-bar sync indicator, Sync screen (replaces the outbox list), "not 
 stale marks, "Needs a connection" on other actions, conflicts → RecordMerge screen built locally.
 Six chrome languages for every new text.
 
+As built (`frontend/app/react-native/src/offline/`):
+- `OfflineSession` (one per UI session and owner) stays dormant until an answer carries an App with
+  `offline: true`; it then remembers the app (plain metadata) so the next open — offline too —
+  resumes at once. Sync = `_offline-manifest` (datasets it no longer lists are wiped, their entries
+  `blocked`), `_offline-pack` per manifest route (kept in the database), then the engine run; every
+  request first re-checks the signed-in owner (another person → `signInNeeded`, nothing sent).
+- The controller asks the server first; for a route a pack covers, a request failing as
+  offline/timeout (or made while connectivity is known down) is answered by the session in the
+  server's shape: list load = `pack.list` re-aimed at the initiator (`null_*` ids → `<initiator>_*`),
+  the crud's `view/new/edit/cancel-*` = the `_route` flip + `PushStateToHistory` the server sends,
+  `save/create/delete` = a local change + the same flip (+`MarkAsClean`), `search` / `search-<field>`
+  from the engine; rows of records changed here carry `_mateuNotSynced`. The boot load (shell) is
+  kept per route and answered from the database offline.
+- Keys: database per UI + owner (`databases.ts`), SQLCipher raw key (`PRAGMA key = "x'…'"`) of 32
+  random bytes in SecureStore `WHEN_UNLOCKED_THIS_DEVICE_ONLY`; a binary without expo-sqlite answers
+  no database → offline off. Web build: no SQLCipher — localStorage copy, unencrypted (dev/demo).
+- The keychain queue moves into the log on activation keeping each key as the changeId; a damaged
+  queue is left untouched (shown). Queued `offline: "queue"` actions of an offline UI go to the log.
+- Files (§6): a data URI in a `fileFields` field written offline is stored in the documents folder
+  and replaced by `localFileRef(...)`; `createFilesPort` is the `OfflineFiles` port (a direct
+  ticket asks `<uploadUrl>/target` first, like an online upload).
+
 ## 6. Files in UP/BOTH datasets (phase 5)
 
 A field a dataset lists in `fileFields` (a `String` — or a list of strings — holding
