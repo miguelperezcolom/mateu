@@ -14,6 +14,7 @@ import { OfflineSession } from './offlineSession.ts';
 import { createUuidV7 } from '../shared/offlineEngine.ts';
 import { secureRandomBytes } from '../core/secureRandom.ts';
 import { isUnmetered, offlineDatabases } from './platformDb';
+import { offlineFiles } from './fileBytes';
 
 export interface OfflineBinding {
   /** the UI's id (hub entry id, or `singleUiQueueId(baseUrl)` for a one-UI build) */
@@ -80,6 +81,7 @@ export function createOfflineSession(session: MateuSession, binding: OfflineBind
     legacyQueue: () => new OfflineQueue(secretStore, binding.uiId, owner),
     // record keys + change ids: UUID v7 from the secure source (expo-crypto on Hermes, App.tsx)
     newId: createUuidV7({ random: (b) => secureRandomBytes(b) }),
+    files: offlineFiles,
     notify: (text, tone) => session.notify(null, text, tone),
   });
   return offline;

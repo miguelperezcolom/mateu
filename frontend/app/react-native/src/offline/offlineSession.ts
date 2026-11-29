@@ -32,6 +32,7 @@ import { digest } from '../core/outboxOwner.ts';
 import type { KeyValueStore } from '../core/sessionId.ts';
 import type { OpenOfflineStore } from './databases.ts';
 import { agoText, offlineTexts } from './offlineTexts.ts';
+import { keepFilesLocally, type FileBytes } from './localFiles.ts';
 
 type Json = Record<string, unknown>;
 
@@ -79,6 +80,8 @@ export interface OfflineSessionPorts {
   legacyQueue?: () => LegacyQueue | null;
   clock?: { now(): number };
   newId?: () => string;
+  /** where a file chosen offline is kept (localFiles.ts); absent: file values stay as they came */
+  files?: FileBytes;
   /** a notice for the user (a toast) */
   notify?: (text: string, tone: 'info' | 'warning' | 'error') => void;
 }
@@ -667,6 +670,19 @@ export class OfflineSession {
     return { kind: 'stale', text: this.texts.stale(agoText(this.texts, d.lastSyncedAt, this.now())) };
   }
 
+  /** A change about to be recorded: the files its file fields carry go to the device's folder. */
+  private async withLocalFiles<T extends { record?: Row | null; changedFields?: Row | null }>(def: OfflineDataset, change: T): Promise<T> {
+    const fields = def.fileFields ?? [];
+    if (!this.ports.files || fields.length === 0) return change;
+    const newId = this.ports.newId ?? (() => String(this.now()));
+    const out = { ...change };
+    if (out.record) out.record = await keepFilesLocally(out.record, fields, this.ports.files, newId);
+    if (out.changedFields) {
+      for (const f of fields) if (f in out.changedFields && out.record && f in out.record) out.changedFields = { ...out.changedFields, [f]: out.record[f] };
+    }
+    return out;
+  }
+
   /**
    * The local answer of `request` (null: not one to answer here — the original failure stands).
    * `queueable`: the action declared `offline: "queue"` — its own path (the log) takes it.
@@ -731,14 +747,14 @@ export class OfflineSession {
         if (!stored) return messageAnswer(null, t.notOnDevice, 'warning');
         const write = changeForSave(pack, stored, request.componentState, this.ports.locale() ?? undefined);
         if (!write.ok) return validationAnswer(t.validation, write.fieldErrors);
-        await recordLocalChange({ store, newId: this.ports.newId, clock: this.ports.clock }, def, write.change);
+        await recordLocalChange({ store, newId: this.ports.newId, clock: this.ports.clock }, def, await this.withLocalFiles(def, write.change));
         await this.refreshStatus();
         return flip(initiator, `/${at.key}`, `/${at.key}`, true, t.savedOffline);
       }
       case 'create': {
         const write = changeForCreate(pack, request.componentState, this.ports.locale() ?? undefined);
         if (!write.ok) return validationAnswer(t.validation, write.fieldErrors);
-        const { key } = await recordLocalChange({ store, newId: this.ports.newId, clock: this.ports.clock }, def, write.change);
+        const { key } = await recordLocalChange({ store, newId: this.ports.newId, clock: this.ports.clock }, def, await this.withLocalFiles(def, write.change));
         await this.refreshStatus();
         return flip(initiator, `/${key}`, `/${base}/${key}`, true, t.savedOffline);
       }
