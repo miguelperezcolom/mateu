@@ -35,7 +35,13 @@ export interface OfflineRoute {
 
 type Json = Record<string, unknown>
 
-const trimSlashes = (s: string): string => s.replace(/^\/+|\/+$/g, '')
+const trimSlashes = (s: string): string => {
+    let start = 0
+    let end = s.length
+    while (start < end && s[start] === '/') start++
+    while (end > start && s[end - 1] === '/') end--
+    return s.slice(start, end)
+}
 
 /** Which local answer a route needs: `{pack}` list, `{pack}/new`, `{pack}/{key}`, `{pack}/{key}/edit`. */
 export const offlineRouteOf = (pack: Pick<OfflinePack, 'route'>, route: string): OfflineRoute | null => {
