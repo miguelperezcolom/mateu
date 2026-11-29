@@ -75,6 +75,14 @@
       "singleton": true
     },
     {
+      "id": "offline",
+      "label": "Offline Manifest",
+      "description": "What the app takes offline (type: Offline, specs/ui/offline.yaml): the datasets devices download and upload, and the screens that keep working on them without connection. Experimental.",
+      "fileName": "offline",
+      "template": "Mateu Offline",
+      "schemaType": "Offline"
+    },
+    {
       "id": "page",
       "label": "Page…",
       "description": "A page / component definition, started from a page template.",

@@ -507,7 +507,9 @@ def manifest_of(doc: dict) -> OfflineManifest:
         )
     for node in doc.get("screens") or []:
         if isinstance(node, dict):
-            builder.screen(node.get("route"), node.get("dataset"))
+            route, dataset = node.get("route"), node.get("dataset")
+            if route is not None and dataset is not None:  # a screen naming neither is never served
+                builder.screen(str(route), str(dataset))
     return builder.build()
 
 
@@ -1063,8 +1065,10 @@ def push(handler, resolved: Resolved, parameters: dict) -> dict:
     if op == ChangeOp.CREATE and not dataset.can_create_offline:
         raise _refused(PUSH, dataset.name, "its key is not a UUID")
     creating = op == ChangeOp.CREATE
-    posted = dict(change.get("record")) if isinstance(change.get("record"), dict) else {}
-    changed = dict(change.get("changedFields")) if isinstance(change.get("changedFields"), dict) else None
+    posted_record = change.get("record")
+    posted: dict = dict(posted_record) if isinstance(posted_record, dict) else {}
+    changed_fields = change.get("changedFields")
+    changed: dict | None = dict(changed_fields) if isinstance(changed_fields, dict) else None
     type_ = dataset.type_
     record: Any = None
     writable_changed: dict = {}
@@ -1100,7 +1104,7 @@ def push(handler, resolved: Resolved, parameters: dict) -> dict:
             posted[dataset.key_field] = key
             record = posted
             writable_changed = changed or {}
-    record_change = RecordChange(
+    record_change: RecordChange[Any] = RecordChange(
         key=key,
         op=op,
         record=record,
@@ -1176,7 +1180,7 @@ def upload_ticket(handler, resolved: Resolved, parameters: dict) -> dict:
     mapper = handler.mapper
     uploads = getattr(mapper, "uploads", None)
     store = None if storage.strip() == INLINE_STORAGE or uploads is None else uploads.store_for(storage)
-    if store is None:
+    if store is None or uploads is None:
         raise UserFacingException(FILES_NOT_AVAILABLE)
     declared = int(getattr(marker, "max_bytes", 0) or 0) if marker is not None else 0
     max_bytes = declared if declared > 0 else uploads.default_max_bytes
@@ -1200,7 +1204,8 @@ def _load(handler, rq, route: str, template: bool):
     following a crud's MEDIATOR shell to the screen it opens, at most 3 hops."""
     from .sync_handler._common import RunActionRq
 
-    consumed, server_side_type, state = "", None, {}
+    consumed, server_side_type = "", None
+    state: dict[str, Any] = {}
     token = _template.set(template)
     try:
         for _ in range(4):

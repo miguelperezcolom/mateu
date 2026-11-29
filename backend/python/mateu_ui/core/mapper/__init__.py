@@ -4,6 +4,8 @@ The Python port of C#'s ReflectionMapper.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from ._common import (  # noqa: F401 - the public import path of every helper
     AccordionLayoutMetadata,
     AccordionPanelMetadata,
@@ -311,7 +313,7 @@ class ReflectionMapper(
         #: Live UI push is on (set by SyncHandler.enable_agent_push): the app says so on the wire.
         self.agent_push_enabled: bool = False
         #: app class → whether it has an offline dataset the caller may hold (set by the handler)
-        self.offline_held = None
+        self.offline_held: Callable[[Any], bool] | None = None
         #: Remote push can be sent (a push sender is configured) — AppDto.pushNotifications.
         self.push_enabled: bool = False
         #: The app's field type catalogue (a FieldTypeRegistry) for FieldType() markers on
