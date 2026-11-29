@@ -1,0 +1,648 @@
+package io.mateu.core.infra.offline;
+
+import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields;
+
+import io.mateu.core.application.MateuService;
+import io.mateu.core.application.runaction.RunActionCommand;
+import io.mateu.core.application.security.MateuForbiddenException;
+import io.mateu.core.domain.FieldAccess;
+import io.mateu.core.domain.act.ActionRunner;
+import io.mateu.core.domain.out.fragmentmapper.mappers.DataMapper;
+import io.mateu.core.domain.out.fragmentmapper.mappers.ServerConstraintCheck;
+import io.mateu.core.infra.MateuSettings;
+import io.mateu.core.infra.WireMapper;
+import io.mateu.core.infra.declarative.orchestrators.crud.ClientWritableFields;
+import io.mateu.core.infra.declarative.orchestrators.crud.Crud;
+import io.mateu.core.infra.declarative.orchestrators.crud.CrudWriteGate;
+import io.mateu.core.infra.idempotency.IdempotencyKeys;
+import io.mateu.dtos.RunActionRqDto;
+import io.mateu.dtos.UIIncrementDto;
+import io.mateu.uidl.UserFacingException;
+import io.mateu.uidl.data.Data;
+import io.mateu.uidl.di.MateuBeanProvider;
+import io.mateu.uidl.interfaces.HttpRequest;
+import io.mateu.uidl.interfaces.InstanceFactory;
+import io.mateu.uidl.interfaces.MateuInstanceFactory;
+import io.mateu.uidl.offline.ChangeOp;
+import io.mateu.uidl.offline.PushOutcome;
+import io.mateu.uidl.offline.RecordChange;
+import io.mateu.uidl.offline.SyncPage;
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
+import lombok.extern.slf4j.Slf4j;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+/**
+ * The four app-level actions of offline operation (design/offline/protocol.md §2), answered in the
+ * first fragment's {@code data}:
+ *
+ * <ul>
+ *   <li>{@value OfflineActions#MANIFEST} — the datasets the caller may hold and the offline-capable
+ *       routes;
+ *   <li>{@value OfflineActions#PACK} {@code {route}} — what a device needs to answer that route's
+ *       screens itself: the listing and the record pages as templates, the filters, the actions;
+ *   <li>{@value OfflineActions#PULL} {@code {dataset, cursor, limit}} — one page of records, each
+ *       as a listing row (fields the caller may not read never leave);
+ *   <li>{@value OfflineActions#PUSH} {@code {dataset, change}} — one change made on a device,
+ *       checked like an online save before the dataset's source applies it.
+ * </ul>
+ *
+ * Logs carry dataset names, keys and counts only, never values.
+ */
+@Slf4j
+@Named
+@Singleton
+public class OfflineActionRunner implements ActionRunner {
+
+  static final String MAX_PAGE_SIZE = "mateu.offline.max-page-size";
+  static final int DEFAULT_LIMIT = 500;
+  private static final Set<String> CAPPED = ConcurrentHashMap.newKeySet();
+
+  @Override
+  public int priority() {
+    return 100;
+  }
+
+  @Override
+  public boolean supports(Object instance, String actionId, HttpRequest httpRequest) {
+    return OfflineActions.isOfflineAction(actionId);
+  }
+
+  @Override
+  public Flux<?> run(Object instance, RunActionCommand command) {
+    var httpRequest = command.httpRequest();
+    var parameters = parametersOf(httpRequest);
+    return switch (command.actionId()) {
+      case OfflineActions.MANIFEST ->
+          Flux.just(answer(OfflineActions.MANIFEST_KEY, manifest(instance, httpRequest)));
+      case OfflineActions.PULL ->
+          Flux.just(answer(OfflineActions.PULL_KEY, pull(parameters, httpRequest)));
+      case OfflineActions.PUSH ->
+          Flux.just(answer(OfflineActions.PUSH_KEY, push(parameters, httpRequest)));
+      case OfflineActions.PACK ->
+          pack(instance, command, parameters)
+              .map(pack -> answer(OfflineActions.PACK_KEY, pack))
+              .flux();
+      default -> Flux.empty();
+    };
+  }
+
+  private static Data answer(String key, Object value) {
+    var data = new LinkedHashMap<String, Object>();
+    data.put(key, plain(value));
+    return new Data(data);
+  }
+
+  /** The value as the wire JSON would carry it (maps, lists, strings, numbers, booleans). */
+  static Object plain(Object value) {
+    return WireMapper.shared().convertValue(value, Object.class);
+  }
+
+  // ---------------------------------------------------------------------------- manifest
+
+  Map<String, Object> manifest(Object app, HttpRequest httpRequest) {
+    var datasets = new ArrayList<Map<String, Object>>();
+    var held = new java.util.HashSet<String>();
+    for (var dataset : OfflineDatasets.heldBy(httpRequest)) {
+      held.add(dataset.name());
+      var definition = dataset.definition();
+      var entry = new LinkedHashMap<String, Object>();
+      entry.put("name", dataset.name());
+      entry.put("direction", definition.direction().name().toLowerCase());
+      entry.put("key", dataset.keyField());
+      entry.put("conflicts", definition.conflicts().name().toLowerCase());
+      entry.put("keepForSeconds", OfflineActions.seconds(definition.keepFor()));
+      entry.put("refuseStale", definition.refuseStale());
+      entry.put("keepAfterPush", definition.keepAfterPush());
+      entry.put("wipeOnSignOut", definition.wipeOnSignOut());
+      entry.put("maxRecords", definition.maxRecords());
+      entry.put("canCreateOffline", dataset.canCreateOffline());
+      entry.put("fileFields", definition.fileFields());
+      entry.put("versionField", dataset.versionField());
+      entry.put("schema", dataset.schema());
+      datasets.add(entry);
+    }
+    var routes = new ArrayList<Map<String, Object>>();
+    for (var route : OfflineRoutes.of(app, httpRequest)) {
+      if (held.contains(route.dataset())) {
+        routes.add(Map.of("route", route.route(), "dataset", route.dataset()));
+      }
+    }
+    var manifest = new LinkedHashMap<String, Object>();
+    manifest.put("datasets", datasets);
+    manifest.put("routes", routes);
+    return manifest;
+  }
+
+  // ---------------------------------------------------------------------------- pull
+
+  Map<String, Object> pull(Map<String, Object> parameters, HttpRequest httpRequest) {
+    var dataset = datasetFor(parameters, httpRequest);
+    if (!dataset.pulls()) {
+      throw refused(OfflineActions.PULL, dataset.name(), "the dataset is not pulled (UP)");
+    }
+    var cursor = text(parameters.get("cursor"));
+    var limit = limitOf(parameters.get("limit"));
+    SyncPage<Object> page = dataset.source().pull(cursor, limit, httpRequest);
+    if (page == null) {
+      page = SyncPage.unchanged(cursor);
+    }
+    var upserts = page.upserts();
+    var more = page.more();
+    var cap = Math.max(0, dataset.definition().maxRecords());
+    if (upserts.size() > cap) {
+      if (CAPPED.add(dataset.name())) {
+        log.warn(
+            "Offline dataset {}: its source answered {} records, more than its maxRecords ({}):"
+                + " the rest are not sent",
+            dataset.name(),
+            upserts.size(),
+            cap);
+      }
+      upserts = upserts.subList(0, cap);
+      more = false;
+    }
+    var rows = new ArrayList<Map<String, Object>>();
+    for (var record : upserts) {
+      if (record != null) {
+        rows.add(rowOf(record, httpRequest));
+      }
+    }
+    var answer = new LinkedHashMap<String, Object>();
+    answer.put("upserts", rows);
+    answer.put("deletedKeys", page.deletedKeys());
+    answer.put("nextCursor", page.nextCursor());
+    answer.put("more", more);
+    answer.put("resetRequired", page.resetRequired());
+    answer.put("versionField", dataset.versionField());
+    log.info(
+        "Offline pull of {}: {} records, {} deleted, more={}",
+        dataset.name(),
+        rows.size(),
+        page.deletedKeys().size(),
+        more);
+    return answer;
+  }
+
+  /** A record as a listing row: the fields the caller may read, keys sorted. */
+  static Map<String, Object> rowOf(Object record, HttpRequest httpRequest) {
+    if (record == null) {
+      return null;
+    }
+    if (record instanceof Map<?, ?> map) {
+      var out = new TreeMap<String, Object>();
+      map.forEach((k, v) -> out.put(String.valueOf(k), v));
+      return out;
+    }
+    return new TreeMap<>(DataMapper.mapPojo(record, httpRequest));
+  }
+
+  private static int limitOf(Object value) {
+    int max = (int) number(MateuSettings.get(MAX_PAGE_SIZE), 1000);
+    int limit = value == null ? DEFAULT_LIMIT : (int) number(String.valueOf(value), DEFAULT_LIMIT);
+    if (limit <= 0) {
+      limit = DEFAULT_LIMIT;
+    }
+    return Math.min(limit, Math.max(1, max));
+  }
+
+  private static long number(String text, long fallback) {
+    if (text == null || text.isBlank()) {
+      return fallback;
+    }
+    try {
+      return (long) Double.parseDouble(text.trim());
+    } catch (NumberFormatException e) {
+      return fallback;
+    }
+  }
+
+  // ---------------------------------------------------------------------------- push
+
+  @SuppressWarnings("unchecked")
+  Map<String, Object> push(Map<String, Object> parameters, HttpRequest httpRequest) {
+    var dataset = datasetFor(parameters, httpRequest);
+    if (!dataset.pushes()) {
+      throw refused(OfflineActions.PUSH, dataset.name(), "the dataset takes no changes (DOWN)");
+    }
+    if (!(parameters.get("change") instanceof Map<?, ?> rawChange)) {
+      throw new UserFacingException("Which change?");
+    }
+    var change = (Map<String, Object>) rawChange;
+    var op = opOf(text(change.get("op")));
+    var key = text(change.get("key"));
+    if (key == null || key.isBlank()) {
+      throw new UserFacingException("The change names no record.");
+    }
+    var type = dataset.type();
+    var bound = boundCrud(dataset.name(), httpRequest);
+    if (bound != null) {
+      switch (op) {
+        case CREATE -> CrudWriteGate.checkCreate(bound);
+        case UPDATE -> CrudWriteGate.checkEdit(bound);
+        case DELETE -> CrudWriteGate.checkDelete(bound);
+      }
+    }
+    if (op == ChangeOp.CREATE && !dataset.canCreateOffline()) {
+      throw refused(OfflineActions.PUSH, dataset.name(), "its key is not a UUID");
+    }
+    var creation = op == ChangeOp.CREATE;
+    var posted =
+        change.get("record") instanceof Map<?, ?> r
+            ? new LinkedHashMap<>((Map<String, Object>) r)
+            : new LinkedHashMap<String, Object>();
+    var changed =
+        change.get("changedFields") instanceof Map<?, ?> c
+            ? new LinkedHashMap<>((Map<String, Object>) c)
+            : null;
+    Object record = null;
+    Map<String, Object> writableChanged = Map.of();
+    if (op != ChangeOp.DELETE) {
+      if (type != null && !Map.class.isAssignableFrom(type)) {
+        // what the device may send is what the caller could have written in the editor
+        var writable = ClientWritableFields.clientWritable(type, posted, creation, httpRequest);
+        writable.put(dataset.keyField(), key);
+        writableChanged =
+            changed == null || changed.isEmpty()
+                ? withoutKey(writable, dataset.keyField())
+                : retainOnly(
+                    ClientWritableFields.clientWritable(type, changed, creation, httpRequest),
+                    changed.keySet());
+        // bean validation, as an online save: refused with the field errors, the source never
+        // called
+        var checked = new LinkedHashMap<String, Object>(posted);
+        checked.put(dataset.keyField(), key);
+        var candidate = MateuInstanceFactory.newInstance(type, checked, httpRequest);
+        var errors = ServerConstraintCheck.fieldViolations(candidate, httpRequest, creation);
+        if (!errors.isEmpty()) {
+          log.info(
+              "Offline push to {} refused by validation: key {}, {} field(s)",
+              dataset.name(),
+              key,
+              errors.size());
+          var answer = new LinkedHashMap<String, Object>();
+          answer.put("result", "rejected");
+          answer.put("message", ServerConstraintCheck.TITLE);
+          answer.put("fieldErrors", errors);
+          return answer;
+        }
+        record = MateuInstanceFactory.newInstance(type, writable, httpRequest);
+      } else {
+        posted.put(dataset.keyField(), key);
+        record = posted;
+        writableChanged = changed == null ? Map.of() : changed;
+      }
+    }
+    var recordChange =
+        new RecordChange<Object>(
+            key,
+            op,
+            record,
+            writableChanged,
+            change.get("baseVersion"),
+            instantOf(change.get("madeAt")),
+            text(change.get("changeId")));
+    // every check passed: a repeat of this change id answers the first run's result
+    IdempotencyKeys.checkpoint(httpRequest);
+    var outcome = dataset.source().push(recordChange, httpRequest);
+    var answer = new LinkedHashMap<String, Object>();
+    if (outcome instanceof PushOutcome.Accepted accepted) {
+      answer.put("result", "accepted");
+      answer.put("newVersion", accepted.newVersion());
+      answer.put("stored", rowOf(accepted.stored(), httpRequest));
+    } else if (outcome instanceof PushOutcome.Rejected rejected) {
+      answer.put("result", "rejected");
+      answer.put("message", rejected.message());
+      answer.put("fieldErrors", new TreeMap<>(rejected.fieldErrors()));
+    } else if (outcome instanceof PushOutcome.Conflict conflict) {
+      answer.put("result", "conflict");
+      answer.put("current", rowOf(conflict.current(), httpRequest));
+      answer.put("currentVersion", conflict.currentVersion());
+    } else {
+      throw new IllegalStateException("The dataset " + dataset.name() + " answered no outcome");
+    }
+    log.info(
+        "Offline push to {}: {} {} → {}",
+        dataset.name(),
+        op.name().toLowerCase(),
+        key,
+        answer.get("result"));
+    return answer;
+  }
+
+  private static Map<String, Object> withoutKey(Map<String, Object> map, String key) {
+    var out = new LinkedHashMap<>(map);
+    out.remove(key);
+    return out;
+  }
+
+  private static Map<String, Object> retainOnly(Map<String, Object> map, Set<String> keys) {
+    var out = new LinkedHashMap<String, Object>();
+    map.forEach(
+        (k, v) -> {
+          if (keys.contains(k)) {
+            out.put(k, v);
+          }
+        });
+    return out;
+  }
+
+  private static ChangeOp opOf(String op) {
+    if (op == null) {
+      throw new UserFacingException("The change says nothing of what it does.");
+    }
+    return switch (op.trim().toLowerCase()) {
+      case "create" -> ChangeOp.CREATE;
+      case "update" -> ChangeOp.UPDATE;
+      case "delete" -> ChangeOp.DELETE;
+      default -> throw new UserFacingException("Unknown change: " + op);
+    };
+  }
+
+  private static Instant instantOf(Object value) {
+    if (value == null) {
+      return null;
+    }
+    try {
+      return Instant.parse(String.valueOf(value));
+    } catch (RuntimeException e) {
+      return null;
+    }
+  }
+
+  /** The crud a dataset's offline screen is bound to ({@code @Offline}), for its write gates. */
+  static Crud<?, ?, ?, ?, ?, ?> boundCrud(String dataset, HttpRequest httpRequest) {
+    for (var route : OfflineRoutes.of(null, httpRequest)) {
+      if (route.dataset().equals(dataset) && Crud.class.isAssignableFrom(route.screen())) {
+        return (Crud<?, ?, ?, ?, ?, ?>)
+            MateuBeanProvider.getSingletonBean(InstanceFactory.class)
+                .newInstance(route.screen(), Map.of(), httpRequest);
+      }
+    }
+    return null;
+  }
+
+  // ---------------------------------------------------------------------------- pack
+
+  Mono<Map<String, Object>> pack(
+      Object app, RunActionCommand command, Map<String, Object> parameters) {
+    var httpRequest = command.httpRequest();
+    var routeText = text(parameters.get("route"));
+    var route = OfflineRoutes.find(app, routeText, httpRequest);
+    if (route == null) {
+      throw new UserFacingException("This screen does not work offline.");
+    }
+    var dataset = OfflineDatasets.named(route.dataset());
+    if (dataset == null || !dataset.mayBeHeldBy(httpRequest)) {
+      throw refused(OfflineActions.PACK, route.dataset(), "not a dataset the caller may hold");
+    }
+    var path = route.route();
+    var base = path.endsWith("/") ? path : path + "/";
+    var bound =
+        Crud.class.isAssignableFrom(route.screen())
+            ? boundCrud(route.dataset(), httpRequest)
+            : null;
+    var mayCreate = dataset.pushes() && dataset.canCreateOffline();
+    var mayEdit = dataset.pushes();
+    var mayDelete = dataset.pushes();
+    if (bound != null) {
+      mayCreate = mayCreate && CrudWriteGate.mayCreate(bound);
+      mayEdit = mayEdit && CrudWriteGate.mayEdit(bound);
+      mayDelete = mayDelete && CrudWriteGate.mayDelete(bound);
+    }
+    var list = load(command, path, false);
+    var view = load(command, base + OfflineTemplates.TEMPLATE_ID, true);
+    var edit =
+        mayEdit
+            ? load(command, base + OfflineTemplates.TEMPLATE_ID + "/edit", true)
+            : Mono.just(NONE);
+    var create = mayCreate ? load(command, base + "new", true) : Mono.just(NONE);
+    var finalMayCreate = mayCreate;
+    var finalMayEdit = mayEdit;
+    var finalMayDelete = mayDelete;
+    return Mono.zip(list, view, edit, create)
+        .map(
+            loads -> {
+              var listAnswer = withoutRows(loads.getT1());
+              var pack = new LinkedHashMap<String, Object>();
+              pack.put("route", path);
+              pack.put("dataset", dataset.name());
+              pack.put("build", io.mateu.core.infra.versioning.AppBuild.id());
+              pack.put("list", listAnswer);
+              pack.put("view", valueOrNull(loads.getT2()));
+              pack.put("edit", valueOrNull(loads.getT3()));
+              pack.put("create", valueOrNull(loads.getT4()));
+              pack.put("templateId", OfflineTemplates.TEMPLATE_ID);
+              pack.put("searchable", searchableFields(dataset.type(), httpRequest));
+              var filters = filtersOf(listAnswer);
+              pack.put("filters", filters);
+              pack.put(
+                  "offlineActions", offlineActions(finalMayCreate, finalMayEdit, finalMayDelete));
+              pack.put("indexFields", indexFields(filters));
+              log.info("Offline pack of {} ({})", path, dataset.name());
+              return (Map<String, Object>) pack;
+            });
+  }
+
+  private static final Object NONE = new Object();
+
+  private static Object valueOrNull(Object value) {
+    return value == NONE ? null : value;
+  }
+
+  /** The answer the server gives to a load of {@code route}, or {@link #NONE} when it fails. */
+  private Mono<Object> load(RunActionCommand command, String route, boolean template) {
+    var rq =
+        RunActionRqDto.builder()
+            .route(route)
+            .consumedRoute("")
+            .actionId("")
+            .componentState(Map.of())
+            .appState(command.appState())
+            .build();
+    var sub = SubRequest.of(command.httpRequest(), rq, template);
+    try {
+      var service = MateuBeanProvider.getSingletonBean(MateuService.class);
+      return service
+          .runAction(command.uiId(), rq, command.baseUrl(), sub)
+          .collectList()
+          .map(increments -> increments.isEmpty() ? NONE : (Object) plainIncrement(increments))
+          .onErrorResume(
+              failure -> {
+                log.info("Offline pack: no template for {} ({})", route, failure.toString());
+                return Mono.just(NONE);
+              });
+    } catch (Throwable failure) {
+      log.info("Offline pack: no template for {} ({})", route, failure.toString());
+      return Mono.just(NONE);
+    }
+  }
+
+  /** The first answer of a load (a route answers one increment; a shell may answer more). */
+  private static Object plainIncrement(List<UIIncrementDto> increments) {
+    return plain(increments.get(0));
+  }
+
+  /** The listing's answer without any rows it may already carry. */
+  @SuppressWarnings("unchecked")
+  static Object withoutRows(Object answer) {
+    if (answer == NONE) {
+      return null;
+    }
+    stripRows(answer, 0);
+    return answer;
+  }
+
+  @SuppressWarnings("unchecked")
+  private static void stripRows(Object node, int depth) {
+    if (depth > 40) {
+      return;
+    }
+    if (node instanceof Map<?, ?> map) {
+      var m = (Map<String, Object>) map;
+      if (m.get("page") instanceof Map<?, ?> page && page.containsKey("content")) {
+        ((Map<String, Object>) page).put("content", List.of());
+        ((Map<String, Object>) page).put("totalElements", 0);
+      }
+      for (var value : m.values()) {
+        stripRows(value, depth + 1);
+      }
+    } else if (node instanceof List<?> list) {
+      for (var value : list) {
+        stripRows(value, depth + 1);
+      }
+    }
+  }
+
+  /** The listing's filter fields (the crud metadata's {@code filters}), as the wire has them. */
+  @SuppressWarnings("unchecked")
+  static List<Object> filtersOf(Object answer) {
+    var found = new ArrayList<Object>();
+    findFilters(answer, found, 0);
+    return found;
+  }
+
+  @SuppressWarnings("unchecked")
+  private static boolean findFilters(Object node, List<Object> found, int depth) {
+    if (depth > 60) {
+      return false;
+    }
+    if (node instanceof Map<?, ?> map) {
+      if ("Crud".equals(map.get("type")) && map.get("filters") instanceof List<?> filters) {
+        found.addAll(filters);
+        return true;
+      }
+      for (var value : map.values()) {
+        if (findFilters(value, found, depth + 1)) {
+          return true;
+        }
+      }
+    } else if (node instanceof List<?> list) {
+      for (var value : list) {
+        if (findFilters(value, found, depth + 1)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  @SuppressWarnings("unchecked")
+  private static List<String> indexFields(List<Object> filters) {
+    var out = new ArrayList<String>();
+    for (var filter : filters) {
+      if (filter instanceof Map<?, ?> map && map.get("fieldId") instanceof String id) {
+        var name = id.replaceAll("_(from|to)$", "");
+        if (!out.contains(name)) {
+          out.add(name);
+        }
+      }
+    }
+    return out;
+  }
+
+  /** The fields the default search reads: the record's plain values the caller may read. */
+  static List<String> searchableFields(Class<?> type, HttpRequest httpRequest) {
+    var out = new ArrayList<String>();
+    if (type == null) {
+      return out;
+    }
+    for (Field field : getAllFields(type)) {
+      if (Modifier.isStatic(field.getModifiers()) || field.isSynthetic()) {
+        continue;
+      }
+      if (io.mateu.core.infra.reflection.MetaAnnotations.isPresent(
+              field, io.mateu.uidl.annotations.EyesOnly.class)
+          || !FieldAccess.mayRead(field, httpRequest)) {
+        continue;
+      }
+      var t = field.getType();
+      if (t == String.class
+          || t.isEnum()
+          || Number.class.isAssignableFrom(t)
+          || (t.isPrimitive() && t != boolean.class)
+          || java.time.temporal.Temporal.class.isAssignableFrom(t)) {
+        out.add(field.getName());
+      }
+    }
+    return out;
+  }
+
+  private static List<String> offlineActions(boolean create, boolean edit, boolean delete) {
+    var out = new ArrayList<String>(List.of("search", "view"));
+    if (create) {
+      out.addAll(List.of("new", "create", "cancel-new"));
+    }
+    if (edit) {
+      out.addAll(List.of("edit", "save", "cancel-edit"));
+    }
+    if (delete) {
+      out.add("delete");
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------------------- shared
+
+  private static OfflineDatasets.Dataset datasetFor(
+      Map<String, Object> parameters, HttpRequest httpRequest) {
+    var name = text(parameters.get("dataset"));
+    var dataset = OfflineDatasets.named(name);
+    if (dataset == null || !dataset.mayBeHeldBy(httpRequest)) {
+      // an unknown dataset and one the caller may not hold are answered alike
+      throw refused("offline", name, "no dataset the caller may hold");
+    }
+    return dataset;
+  }
+
+  private static MateuForbiddenException refused(String action, String dataset, String why) {
+    log.warn("Refused {} of offline dataset {}: {}", action, dataset, why);
+    return new MateuForbiddenException(action + ": " + why);
+  }
+
+  @SuppressWarnings("unchecked")
+  private static Map<String, Object> parametersOf(HttpRequest httpRequest) {
+    var rq = httpRequest == null ? null : httpRequest.runActionRq();
+    return rq != null && rq.parameters() != null ? rq.parameters() : Map.of();
+  }
+
+  static String text(Object value) {
+    return value == null ? null : value.toString();
+  }
+
+  /** Forgets the one-time warnings (tests). */
+  static void reset() {
+    CAPPED.clear();
+  }
+}

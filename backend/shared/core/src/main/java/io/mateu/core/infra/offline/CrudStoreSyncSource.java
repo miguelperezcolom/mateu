@@ -1,0 +1,183 @@
+package io.mateu.core.infra.offline;
+
+import io.mateu.core.domain.out.fragmentmapper.mappers.DataMapper;
+import io.mateu.core.infra.declarative.orchestrators.crud.ClientWritableFields;
+import io.mateu.core.infra.declarative.orchestrators.crud.OptimisticLock;
+import io.mateu.uidl.annotations.Experimental;
+import io.mateu.uidl.interfaces.CrudStore;
+import io.mateu.uidl.interfaces.HttpRequest;
+import io.mateu.uidl.interfaces.Identifiable;
+import io.mateu.uidl.offline.PushOutcome;
+import io.mateu.uidl.offline.RecordChange;
+import io.mateu.uidl.offline.SyncPage;
+import io.mateu.uidl.offline.SyncSource;
+import java.lang.reflect.Field;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.TreeMap;
+
+/**
+ * A {@link SyncSource} over a {@link CrudStore} — zero code for the simple case:
+ *
+ * <ul>
+ *   <li><b>pull</b> answers the whole {@code findAll()} as one page the device REPLACES its copy
+ *       with ({@code resetRequired}), keyed by a hash of the content: a device whose cursor is that
+ *       hash is answered "unchanged" with nothing. Fine for reference data up to a few thousand
+ *       records; override {@code pull} for deltas.
+ *   <li><b>push</b> stores a create, lays an update's changed fields over the stored record (the
+ *       fields the device could not write keep the stored values) and deletes — with the
+ *       {@code @Version} check: a change made from an older version than the stored one answers a
+ *       {@link PushOutcome.Conflict}, unless the device sends {@code _forceOverwrite}.
+ * </ul>
+ *
+ * <pre>{@code
+ * @OfflineDataset(name = "work-orders", direction = SyncDirection.BOTH)
+ * @Service
+ * public class WorkOrdersSync extends CrudStoreSyncSource<WorkOrder> {
+ *   public WorkOrdersSync() { super(WorkOrder.class, WorkOrderStore.INSTANCE); }
+ * }
+ * }</pre>
+ *
+ * @param <T> the record type
+ */
+@Experimental("offline sync (3.x)")
+public class CrudStoreSyncSource<T extends Identifiable> implements SyncSource<T> {
+
+  /** The text a change to a record that is no longer there is rejected with. */
+  public static final String GONE = "This record no longer exists.";
+
+  /** The text a create of a key that is already stored is rejected with. */
+  public static final String EXISTS = "A record with this key already exists.";
+
+  private final Class<T> type;
+  private final CrudStore<T> store;
+
+  public CrudStoreSyncSource(Class<T> type, CrudStore<T> store) {
+    this.type = type;
+    this.store = store;
+  }
+
+  /** The store it reads and writes. */
+  public CrudStore<T> store() {
+    return store;
+  }
+
+  @Override
+  public Class<T> type() {
+    return type;
+  }
+
+  @Override
+  public SyncPage<T> pull(String cursor, int limit, HttpRequest httpRequest) {
+    var all = store.findAll();
+    var hash = contentHash(all);
+    if (hash.equals(cursor)) {
+      return SyncPage.unchanged(cursor);
+    }
+    return SyncPage.full(all, hash);
+  }
+
+  @Override
+  public PushOutcome push(RecordChange<T> change, HttpRequest httpRequest) {
+    var stored = change.key() == null ? null : store.findById(change.key()).orElse(null);
+    var versionField = OptimisticLock.versionField(type).orElse(null);
+    switch (change.op()) {
+      case CREATE -> {
+        if (stored != null) {
+          return PushOutcome.rejected(EXISTS);
+        }
+        store.save(change.record());
+        return PushOutcome.accepted(versionOf(change.record(), versionField), change.record());
+      }
+      case DELETE -> {
+        if (stored == null) {
+          return PushOutcome.accepted(null, null); // already gone: the device's wish holds
+        }
+        if (isStale(stored, versionField, change.baseVersion(), httpRequest)) {
+          return PushOutcome.conflict(stored, versionOf(stored, versionField));
+        }
+        store.deleteAllById(List.of(change.key()));
+        return PushOutcome.accepted(null, null);
+      }
+      default -> {
+        if (stored == null) {
+          return PushOutcome.rejected(GONE);
+        }
+        if (isStale(stored, versionField, change.baseVersion(), httpRequest)) {
+          return PushOutcome.conflict(stored, versionOf(stored, versionField));
+        }
+        var posted = new LinkedHashMap<String, Object>(change.changedFields());
+        Object next = null;
+        if (versionField != null) {
+          next = nextVersion(versionOf(stored, versionField), versionField);
+          posted.put(versionField.getName(), next);
+        }
+        var idField = ClientWritableFields.declaredIdOf(type);
+        var entity =
+            ClientWritableFields.entityFor(
+                type, posted, stored, idField != null ? idField : "id", false, httpRequest);
+        store.save(entity);
+        return PushOutcome.accepted(
+            versionField != null ? versionOf(entity, versionField) : null, entity);
+      }
+    }
+  }
+
+  private static boolean isStale(
+      Object stored, Field versionField, Object baseVersion, HttpRequest httpRequest) {
+    if (versionField == null || baseVersion == null || forceOverwrite(httpRequest)) {
+      return false;
+    }
+    var current = versionOf(stored, versionField);
+    if (current == null) {
+      return false;
+    }
+    if (current instanceof Number a && baseVersion instanceof Number b) {
+      return a.longValue() > b.longValue();
+    }
+    return !String.valueOf(current).equals(String.valueOf(baseVersion));
+  }
+
+  /** Whether the device resends a change overwriting the server's ({@code CLIENT_WINS}). */
+  static boolean forceOverwrite(HttpRequest httpRequest) {
+    try {
+      var rq = httpRequest == null ? null : httpRequest.runActionRq();
+      var parameters = rq == null ? null : rq.parameters();
+      return parameters != null
+          && (Boolean.TRUE.equals(parameters.get("_forceOverwrite"))
+              || "true".equals(String.valueOf(parameters.get("_forceOverwrite"))));
+    } catch (RuntimeException e) {
+      return false;
+    }
+  }
+
+  static Object versionOf(Object record, Field versionField) {
+    if (record == null || versionField == null) {
+      return null;
+    }
+    try {
+      versionField.setAccessible(true);
+      return versionField.get(record);
+    } catch (IllegalAccessException | RuntimeException e) {
+      return null;
+    }
+  }
+
+  private static Object nextVersion(Object current, Field versionField) {
+    long value = current instanceof Number number ? number.longValue() + 1 : 1;
+    var fieldType = versionField.getType();
+    if (fieldType == int.class || fieldType == Integer.class) {
+      return (int) value;
+    }
+    return value;
+  }
+
+  /** A hash of every record's values: the cursor of a full page. */
+  String contentHash(List<T> records) {
+    var text = new StringBuilder();
+    for (T record : records) {
+      text.append(new TreeMap<>(DataMapper.mapPojo(record, null))).append('\n');
+    }
+    return OfflineDatasets.sha256(text.toString());
+  }
+}
