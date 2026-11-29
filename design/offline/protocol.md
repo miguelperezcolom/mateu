@@ -103,6 +103,30 @@ screens:                  # which routes work without connection
     dataset: inspections
 ```
 
+**It belongs to the APP (the mount), not to screens.** `offline.yaml` carries `mount: /field` (the
+`type: UI` mount or `@UI` class it serves; may be omitted when the project has one mount). Its code
+twin is on the app class itself:
+
+```java
+@UI("/field")
+public class FieldApp implements OfflineManifestSupplier {
+  public OfflineManifest offline() {
+    return OfflineManifest.builder()
+        .dataset(Dataset.down("products", ProductsSync.class).preload(Preload.WIFI_ONLY))
+        .dataset(Dataset.both("work-orders", WorkOrders.class).keepFor("7d"))
+        .dataset(Dataset.up("inspections", Inspections.class).fileFields("photo"))
+        .screen("/work-orders", "work-orders")
+        .screen("/products", "products")
+        .screen("/inspections", "inspections")
+        .build();
+  }
+}
+```
+
+`_offline-manifest` answers the manifest of the app the request is aimed at; datasets of another
+mount never travel. `@OfflineDataset`/`@Offline` on individual classes remain a shorthand that joins
+the manifest of the app whose menu/routes reach them.
+
 Same two-producers rule as routes and sources: this file is the AUTHORED half and wins;
 `@OfflineDataset`/`@Offline` annotations and `OfflineDatasetSupplier` beans are the derived/code
 halves merged under it (YAML > code > annotations). `_offline-manifest` is the RESOLVED list for the
