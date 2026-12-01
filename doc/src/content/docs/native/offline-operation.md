@@ -18,6 +18,10 @@ changes and fetches what changed on the server.
 To do that, **some data has to live on the device**. You say which data, and which screens work on
 it. Nothing goes to a device unless the app declares it.
 
+The same works in the **browser** with the Vaadin renderer — see
+[Offline operation in the browser](/deploy/offline-on-the-web/) for what is different there (where
+the data lives, encryption, the service worker).
+
 This page is the guide. The wire actions are in
 [the offline sync protocol](/reference/offline-sync-protocol/), and
 [the field service walkthrough](/native/offline-walkthrough/) runs the demo end to end.
@@ -618,9 +622,11 @@ answer other records than the same search made online. With a Java server they a
 
 ## Limits and known gaps
 
-- **Only the React Native app** works offline today (hub and fixed builds). The web renderers and
-  the desktop app ignore the manifest and keep working online only; they are planned on the same
-  engine, after the phone version has run in the field.
+- **Where it works**: the React Native app (hub and fixed builds), the web renderers Vaadin,
+  Primer, SAP UI5 and Salesforce SLDS — the browser keeps an encrypted SQLite copy and opens the
+  page with no network ([Offline operation in the browser](/deploy/offline-on-the-web/)) — and the
+  desktop app ([Offline operation on the desktop](/native/offline-desktop/)). The Redwood renderer
+  ignores the manifest and keeps working online only for now.
 - **The web build of the React Native app** (`npm run web`) keeps the offline copy in the browser's
   `localStorage`, **unencrypted**. It is for development and demos only.
 - **`AutoCrud`, capability listings and YAML pages over REST sources** work offline. Custom forms

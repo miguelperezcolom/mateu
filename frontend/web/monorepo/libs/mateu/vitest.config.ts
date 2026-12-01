@@ -30,7 +30,13 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       // allIcons is a generated icon-name table, testbench is a dev-only harness with canned messages
       exclude: ['src/**/*.test.ts', 'src/**/*.d.ts', 'src/test/**', 'src/mateu/shared/apiClients/dtos/**',
-        'src/mateu/ui/infra/ui/allIcons.ts', 'src/mateu/ui/infra/ui/testbench/**'],
+        'src/mateu/ui/infra/ui/allIcons.ts', 'src/mateu/ui/infra/ui/testbench/**',
+        // the web offline client's browser wiring: SQLite-in-WebAssembly in a worker on OPFS, and the
+        // lazily loaded module plugging the browser in (Worker, Web Locks, BroadcastChannel, the api
+        // client) — both run only in a real browser and are covered by e2e/web-offline-probe.mjs; the
+        // behaviour they wire (sqlServer.ts, webOfflineController.ts…) is unit-tested
+        'src/mateu/ui/infra/offline/web/sqliteWorker.ts', 'src/mateu/ui/infra/offline/web/webOffline.ts',
+        'src/mateu/ui/infra/offline/web/webOfflinePlatform.ts'],
       reporter: ['text-summary', 'json-summary'],
       // re-measured 2026-10-17 (coverage stream S5: DOM-level suites for mateu-component, the app
       // shell, mateu-ui, the listing, the rich components, capture fields and the neutral renderers):

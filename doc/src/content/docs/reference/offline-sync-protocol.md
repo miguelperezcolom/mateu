@@ -13,6 +13,11 @@ datasets, works on them without connection and sends its changes back, using **f
 app-level actions** on the ordinary sync endpoint. There is no new HTTP endpoint. Java, .NET and
 Python answer them identically (pinned by the scenario `conformance/offline/sync.json`).
 
+The clients are the React Native app and the Vaadin web renderer
+([in the browser](/deploy/offline-on-the-web/)); both run the same engine (`libs/mateu`,
+`infra/offline`) and send the same requests — the web sends them through the page's own API client,
+with the push's `Idempotency-Key` header, from one tab of the browser at a time.
+
 The full contract — every rule, the search semantics, the shared client engine — is
 [`design/offline/protocol.md`](https://github.com/miguelperezcolom/mateu/blob/master/design/offline/protocol.md)
 on GitHub.
@@ -143,5 +148,6 @@ no `FileStorage` matches the field.
 ## See also
 
 - [Offline operation and sync](/native/offline-operation/) — the guide.
+- [Offline operation in the browser](/deploy/offline-on-the-web/) — the web client.
 - [Offline forms (send queue)](/native/offline-forms/) — the `Idempotency-Key` contract.
 - [Wire specification](/reference/wire-specification/).

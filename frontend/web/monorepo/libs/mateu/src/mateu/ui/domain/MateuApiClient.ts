@@ -64,6 +64,8 @@ export interface RunActionOptions {
      * a refusal (cachedLayoutRecovery.ts).
      */
     cachedLayout?: CachedLayoutGuard
+    /** Extra request headers (the offline sync's `Idempotency-Key` — the change id of a push). */
+    headers?: Record<string, string>
 }
 
 export interface MateuApiClient {

@@ -71,7 +71,9 @@ export function useCellRenderer(ctx: CellContext) {
     const picture = col.leadingPath ? pictureUrlOf(row[col.leadingPath]) : undefined
     const caption = col.captionPath ? String(row[col.captionPath] ?? '') : ''
     const tone = rowToneOf(row, ctx.rowStatusField || undefined)
-    const main = handle(row, link(row, text))
+    const linked = handle(row, link(row, text))
+    // a record changed offline and not accepted by the server yet (OfflineSession marks the search answer)
+    const main = row['_mateuNotSynced'] ? <span className="mateu-not-synced-cell">{linked} <Label variant="attention" size="small">{tx('offlineNotSynced')}</Label></span> : linked
     if (!picture && !caption && !tone) return main
     return (
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--base-size-8)', minWidth: 0 }}>

@@ -5,6 +5,7 @@ import { delayedBusyOf } from '@rn/core/serverActivity'
 import { announceLive } from '@rn/a11y/a11y'
 import { trackPressedControls } from './pressedControl'
 import { tx } from '../i18n/texts'
+import { offlineBannerText, subscribeOfflineBannerText } from '../offline/bannerText'
 
 /**
  * What a slow or broken connection does, without the drawing (the web renderer's
@@ -41,6 +42,9 @@ export interface ConnectivityStatus {
 export function useConnectivityStatus(): ConnectivityStatus {
   const [online, setOnline] = useState(connectivity.isOnline)
   const [restored, setRestored] = useState(false)
+  // an app that works offline says how old its data is instead (offline/bannerText.ts)
+  const [offlineText, setOfflineText] = useState(offlineBannerText)
+  useEffect(() => subscribeOfflineBannerText(setOfflineText), [])
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
     const off = connectivity.subscribe((now: boolean) => {
@@ -51,7 +55,7 @@ export function useConnectivityStatus(): ConnectivityStatus {
         setRestored(true)
         timer = setTimeout(() => setRestored(false), 4000)
       } else {
-        announceLive(tx('offlineBanner'), true)
+        announceLive(offlineBannerText() ?? tx('offlineBanner'), true)
         setRestored(false)
       }
     })
@@ -71,5 +75,5 @@ export function useConnectivityStatus(): ConnectivityStatus {
     document.body.classList.toggle('mateu-has-connectivity-banner', shown !== null)
     return () => document.body.classList.remove('mateu-has-connectivity-banner')
   }, [shown])
-  return { shown, text: shown === 'offline' ? tx('offlineBanner') : shown === 'restored' ? tx('connectionRestored') : '' }
+  return { shown, text: shown === 'offline' ? offlineText ?? tx('offlineBanner') : shown === 'restored' ? tx('connectionRestored') : '' }
 }

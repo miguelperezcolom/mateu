@@ -1,7 +1,7 @@
 # Working without connection, then syncing — design (mobile first)
 
 Status: **agreed, in progress** · 2026-11-29 · Scope: the React Native app (hub and fixed builds)
-first; web/desktop later on the same engine.
+first; web/desktop later on the same engine. **Web client (Vaadin) built 2026-12-01** — see §10.1.
 
 ## 1. The goal
 
@@ -292,6 +292,28 @@ does not know datasets ignores them and keeps working online).
 All `@Experimental` until a real app has run it in the field.
 
 ### 10.1 Web and desktop (after the phone)
+
+**Status (2026-12-01): the web part is built** for the Vaadin renderer (`libs/mateu/src/mateu/ui/infra/offline/web/`,
+docs `deploy/offline-on-the-web.md`, probe `e2e/web-offline-probe.mjs`). Decisions taken while building it:
+- The device layer moved from React Native into `libs/mateu/infra/offline` (SqliteOfflineStore, OfflineDatabases,
+  OfflineSession, offlineTexts, local files); RN re-exports it. The store gained an optional `StoreCodec` (the
+  web's encryption) — with none it writes exactly what it did.
+- SQLite-wasm runs the `opfs-sahpool` VFS (no COOP/COEP). Its files are open in one tab at a time, so the worker
+  takes a Web Lock per burst of work (kept across a transaction, released after 150 ms idle: connections closed,
+  VFS paused) — every tab shares the one database.
+- Fallback = the engine's in-memory store as a sealed IndexedDB snapshot, and then ONE tab per UI (a Web Lock):
+  per-tab snapshots would diverge.
+- Encryption: AES-GCM per value + HMAC-SHA-256 for index values (equality still works), non-extractable keys in
+  IndexedDB. Owner = the id token / JWT Bearer `iss`+`sub`+tenant, `anonymous` without sign-in, NONE (online
+  only) for a session the page cannot name (cookie / opaque token).
+- The web's crud reaches its screens through a MEDIATOR (and sends record actions from it at the crud's route):
+  the client keeps the mediator's online answer per crud (structure + routing state, no record values) and the
+  last app shell, and rebuilds the record route from the mediator's `_route` / the record key.
+- The existing PWA service worker (network-first, `?v=` per build, never the API) is reused as it is; the client
+  hands it the lazy chunk, the SQL worker and the `.wasm` (`mateu-pwa-warm`). It is registered for every app, as
+  before (not only offline-capable ones).
+- Not yet: the React-based previews (Primer, UI5, SLDS run the RN core — `MateuViewController.viaOffline` is there,
+  the web storage + their UI are not wired), Redwood, desktop.
 
 The server side (phases 1, 6) is already client-neutral: the four actions, the gates and the corpora
 do not know who calls them. What each client adds is storage, the sync trigger and the UX.

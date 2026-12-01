@@ -155,6 +155,9 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
         if (s.contextSelectorsInToolbar) s.onAssistant = { assistant -> MateuAssistantToolWindow.show(project, s, assistant) }
         // route loads from the UI's static bundle, when it ships one (hub entries only)
         if (hubEntryId != null) s.apiClient.bundle = hubBundle
+        // Offline operation: dormant until the app says it has offline data (AppDto.offline); a UI
+        // that worked offline before opens from this computer's copy even with no connection.
+        s.offline = MateuOffline.install(project, s, hubEntryId, io.mateu.ijp.auth.MateuAuthService.getInstance(project))
         session = s
         val viewManager = MateuViewManager(project, s)
         s.openViewHandler = viewManager::openView
@@ -265,6 +268,7 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
         s.onSignedOut = { loadRoot() }
         // The user menu's Sign out (AppDto.user): this UI's session only — the other UIs keep theirs.
         val auth = io.mateu.ijp.auth.MateuAuthService.getInstance(project)
+
         s.signOutAvailable = { auth.isSignedIn() }
         s.signOutHandler = { auth.signOut() }
         // Development mode ("Run Mateu App (Live)"): the backend's manifest names its live-reload

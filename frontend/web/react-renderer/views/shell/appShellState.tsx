@@ -10,6 +10,7 @@ import { ContextPickers } from './header/ContextPickers'
 import { HeaderValues, useLiveUpdates } from './header/LiveHeader'
 import { AgentOperatingNotice, useAgentChannel } from './header/AgentPush'
 import { useColorControl } from './header/theme'
+import { OfflineBand } from './offline/OfflineSlots'
 
 const MobileQrDialog = React.lazy(() => import('./header/MobileQr'))
 
@@ -71,13 +72,14 @@ export type AppShellState = ReturnType<typeof useAppShell>
 
 /**
  * Under the shell's header, the same in every renderer: the "an AI agent is operating this screen"
- * strip, the phone QR dialog, and — on a narrow screen — the header values and @AppContext pickers
+ * strip, the offline line (an app that works offline), the phone QR dialog, and — on a narrow screen — the header values and @AppContext pickers
  * on a band of their own.
  */
 export function ShellBand({ session, app, s }: { session: MateuSession; app: Dict; s: AppShellState }) {
   return (
     <>
       <AgentOperatingNotice session={session} app={s.agentMeta} />
+      <OfflineBand session={session} />
       {s.qr && (
         <React.Suspense fallback={null}>
           <MobileQrDialog appTitle={s.title} baseUrl={session.api.baseUrl} onClose={() => s.setQr(false)} />

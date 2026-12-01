@@ -107,7 +107,7 @@ const TITLE_SIZE: Record<string, string> = { small: 'H5', medium: 'H4', large: '
 
 /** A ui5-title: the level the document outline needs, the size the design asks for. */
 export function Heading({ as = 'h2', variant, children, className, style, id }: AnyProps & { as?: string; variant?: string; className?: string; style?: React.CSSProperties; id?: string }) {
-  const level = String(as).toUpperCase().replace(/^H/, 'H') as 'H1'
+  const level = String(as).toUpperCase() as 'H1'
   const size = (variant ? TITLE_SIZE[variant] : level) as 'H1'
   return <Title level={/^H[1-6]$/.test(level) ? level : 'H2'} size={size} className={className} style={style} id={id} wrappingType="Normal">{children}</Title>
 }
@@ -731,7 +731,7 @@ export function SelectPanel({ title, open, onOpenChange, items, selected, onSele
         <Input value={filter} placeholder={placeholder} accessibleName={inputLabel} showClearIcon style={{ width: '100%' }}
           onInput={(e: Event) => { const v = (e.target as HTMLInputElement).value; setOwn(v); onFilterChange?.(v) }} />
         {loading ? <BusyIndicator active size="S" /> : null}
-        <List selectionMode={multiple ? 'Multiple' : 'SingleSelect' as never} style={{ maxHeight: '20rem', overflow: 'auto' }}
+        <List selectionMode={multiple ? 'Multiple' : 'Single'} style={{ maxHeight: '20rem', overflow: 'auto' }}
           onSelectionChange={(e: CustomEvent<{ selectedItems: HTMLElement[] }>) => {
             const ids = new Set(e.detail.selectedItems.map((el) => el.getAttribute('data-id')))
             const picked = items.filter((it) => ids.has(String(it.id)))

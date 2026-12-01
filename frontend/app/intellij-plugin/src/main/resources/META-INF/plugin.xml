@@ -55,6 +55,12 @@ YAML plugins): the binding checks resolve view models through Java PSI.</p>
         <toolWindow id="Mateu Assistant" anchor="right" canCloseContents="false"
                     factoryClass="io.mateu.ijp.plugin.MateuAssistantToolWindowFactory"
                     icon="AllIcons.Toolwindows.ToolWindowMessages"/>
+        <!-- Offline operation (io.mateu.ijp.offline): what waits to be sent, what needs the user, the
+             data kept on this computer; the status bar shows the sync state of the open UI. -->
+        <toolWindow id="Mateu Sync" anchor="bottom" canCloseContents="false"
+                    factoryClass="io.mateu.ijp.plugin.MateuSyncToolWindowFactory"
+                    icon="AllIcons.Actions.Refresh"/>
+        <statusBarWidgetFactory id="MateuSyncStatus" implementation="io.mateu.ijp.plugin.MateuSyncStatusWidgetFactory"/>
         <fileEditorProvider implementation="io.mateu.ijp.plugin.MateuFileEditorProvider"/>
         <!-- Cross-IDE web visual editor (JCEF) for specs/ui/*.yaml pages: palette + WYSIWYG canvas
              + properties in one view. Successor to the retired Swing split-preview. -->

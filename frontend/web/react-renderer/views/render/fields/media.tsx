@@ -5,6 +5,7 @@ import {
   fallbackMaxBytes, fileRefLabel, isHttpUrl, isUploadMode, parseFileRef, tooLargeMessage, valuesOf, withFile, withoutFile,
   type UploadConfig,
 } from '@rn/core/fileUploads'
+import { parseLocalFileRef } from '@infra/offline/offlineFiles.ts'
 import { UploadCancelled, UploadError, uploadFile, xhrTransport, type UploadApi } from '@rn/core/fileUploader'
 import { fileValueSummary } from '@rn/renderer/fileUpload'
 import { safeHref } from '@infra/ui/safeNavigate.ts'
@@ -87,6 +88,9 @@ export function UploadableImage({ value, label, editable, onChange, buttonRef }:
 function entryLabel(value: string): { text: string; href?: string } {
   const ref = parseFileRef(value)
   if (ref) return { text: fileRefLabel(ref), href: ref.url && isHttpUrl(ref.url) ? ref.url : undefined }
+  // a file kept on this device by the offline copy, not uploaded yet (no link: the bytes are in the copy)
+  const local = parseLocalFileRef(value)
+  if (local) return { text: local.name || local.id }
   const name = /^data:[^,]*;name=([^;,]*)/i.exec(value)?.[1]
   return { text: fileValueSummary(value, name ? decodeURIComponent(name) : undefined) }
 }
@@ -96,8 +100,10 @@ function entryLabel(value: string): { text: string; href?: string } {
  * a ticket (the RN core's uploader: streamed or pre-signed, with progress and cancel), else read into
  * a data URI carrying the file name (`data:<mime>;name=<n>;base64,…`), refused over the size limit.
  */
-export function FileUpload({ value, config, editable, api, onChange, buttonRef }: {
+export function FileUpload({ value, config, editable, api, onChange, buttonRef, keptOffline }: {
   value: unknown; config: UploadConfig; editable: boolean; api: UploadApi; onChange: (v: unknown) => void; buttonRef?: React.Ref<HTMLButtonElement>
+  /** The app works offline and the server cannot be reached now: the file stays on this device (below). */
+  keptOffline?: () => boolean
 }) {
   const [progress, setProgress] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -110,12 +116,16 @@ export function FileUpload({ value, config, editable, api, onChange, buttonRef }
     for (const f of files) {
       try {
         let committed: string
-        if (isUploadMode(config)) {
+        // an app working OFFLINE keeps the file on the device: as a data URI the offline session stores
+        // (sealed, in IndexedDB) and uploads through this field's store at the next sync
+        const offline = isUploadMode(config) && !!keptOffline?.()
+        if (offline && config.maxBytes !== undefined && f.size > config.maxBytes) { setError(tooLargeMessage(config.maxBytes)); continue }
+        if (isUploadMode(config) && !offline) {
           abort.current = new AbortController()
           setProgress(0)
           committed = await uploadFile(api, config, { name: f.name, contentType: f.type || undefined, size: f.size, body: f }, xhrTransport, setProgress, abort.current.signal)
         } else {
-          const max = fallbackMaxBytes(config)
+          const max = offline ? (config.maxBytes ?? fallbackMaxBytes(config)) : fallbackMaxBytes(config)
           if (f.size > max) { setError(tooLargeMessage(max)); continue }
           const uri = await readDataUri(f)
           if (dataUriBytes(uri) > max) { setError(tooLargeMessage(max)); continue }

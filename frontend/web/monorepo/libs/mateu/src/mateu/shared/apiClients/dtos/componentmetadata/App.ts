@@ -51,6 +51,8 @@ export default interface App extends ComponentMetadata {
     contextActions: AppHeaderAction[] | undefined
     rootRoute: string | undefined
     notificationsEnabled?: boolean
+    /** The app has offline data the caller may hold (AppDto.offline): its pages work without a connection. */
+    offline?: boolean
     /** @App(osNotifications): the app opts in to OS-level notifications (osNotifications.ts) */
     osNotifications?: boolean
     globalSearchEnabled?: boolean

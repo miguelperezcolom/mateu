@@ -3,6 +3,7 @@ import { Checkbox, CheckboxGroup, FormControl, Label, Radio, RadioGroup, Select,
 import { readOnlyStatus as statusOf, lookupLabelOf } from '@rn/core/readOnlyDisplay'
 import { moneyText } from '@rn/core/uxRules'
 import { uploadConfigOf } from '@rn/core/fileUploads'
+import { connectivity } from '@rn/core/connectivity'
 import { FieldShell, ReadOnlyShell, UnlabelledField } from './fields/shell'
 import { ColorField, LinkValue, RangeInputs, Slider, Stars, useMoneyInput } from './fields/basic'
 import { ListBox, Lookup, MultiSelect, TokenList, TreeSelect, type TreeOption } from './fields/choices'
@@ -268,7 +269,8 @@ const media: Rule = ({ stereotype, m, text, raw, label, editable, commit, ref, c
   switch (stereotype) {
     case 'image': return <ReadOnlyShell label={label}><ImageValue value={text} alt={label} /></ReadOnlyShell>
     case 'uploadableImage': return shell(() => <UploadableImage value={text} label={label} editable={editable} onChange={commit} buttonRef={ref} />)
-    case 'fileUpload': return shell(() => <FileUpload value={raw} config={uploadConfigOf(m['attributes'])} editable={editable} api={controller.session.api} onChange={commit} buttonRef={ref} />)
+    case 'fileUpload': return shell(() => <FileUpload value={raw} config={uploadConfigOf(m['attributes'])} editable={editable} api={controller.session.api} onChange={commit} buttonRef={ref}
+      keptOffline={() => !!controller.session.offline?.active && !connectivity.isOnline} />)
     case 'signature': return shell(() => <Signature value={text} label={label} editable={editable} onChange={commit} buttonRef={ref} />)
     case 'camera': return shell(() => <PhotoCapture value={text} label={label} editable={editable} onChange={commit} buttonRef={ref} />)
     default: return NOT_MINE

@@ -15,6 +15,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "@tiptap/core": "^3.32.2",
     "@tiptap/pm": "^3.32.0",
     "@tiptap/starter-kit": "^3.32.2",
@@ -83,6 +84,7 @@
   "devDependencies": {
     "@types/sortablejs": "^1.15.9",
     "@vitest/coverage-v8": "^5.0.3",
+    "fake-indexeddb": "6.2.7",
     "jsdom": "^30.1.2",
     "jsqr": "^1.4.0",
     "lit": "^3.3.1",

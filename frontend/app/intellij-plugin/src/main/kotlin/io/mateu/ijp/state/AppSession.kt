@@ -662,6 +662,8 @@ class AppSession(
 
     /** The user menu's Sign out: the host forgets the session, then the app restarts from its root. */
     fun requestSignOut() {
+        // the offline data is locked (closed, kept on disk) before the session goes
+        offline?.signOut()
         signOutHandler?.invoke()
         onSignedOut?.invoke()
     }
@@ -712,8 +714,15 @@ class AppSession(
 
     @Synchronized fun forgetIsland(island: AppContext) { islands.remove(island) }
 
+    /** Offline operation of this UI (io.mateu.ijp.offline), when the host set it up — the Sync tool
+     *  window and the status widget read it; it is also [MateuApiClient.offline]. */
+    @Volatile var offline: io.mateu.ijp.offline.OwnerBoundOffline? = null
+        set(value) { field = value; apiClient.offline = value }
+
     /** The session ends (project closed): the stream, the idle watcher, its islands and the pool stop. */
     fun dispose() {
+        offline?.dispose()
+        offline = null
         synchronized(this) { islands.toList() }.forEach { it.dispose() }
         liveReload?.stop()
         liveReload = null

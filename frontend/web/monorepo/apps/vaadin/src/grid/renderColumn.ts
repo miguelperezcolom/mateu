@@ -2,6 +2,7 @@ import { numericCommitValue } from '@components/fieldValue'
 import { datePickerI18n } from "../fields/dateLocale.ts";
 import { appRouteHref, isExternalRoute, leaveToRoute, rowRouteOf } from '@infra/ui/rowRoute.ts'
 import { safeHref } from '@infra/ui/safeNavigate.ts'
+import { chromeText } from '@infra/ui/chromeTexts.ts'
 import GridGroupColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridGroupColumn.ts";
 import { html, LitElement, nothing } from "lit";
 import { interpolate } from "@infra/ui/interpolation.ts";
@@ -395,7 +396,7 @@ export const renderColumn = (mateuColumn: GridColumn,
     }
 }
 
-export const columnRenderer = (item: any,
+const cellContent = (item: any,
                                                    model: GridItemModel<any>,
                                                    vaadinColumn: VaadinGridColumn,
                                column: GridColumn,
@@ -531,4 +532,23 @@ export const columnRenderer = (item: any,
         }
     }
     return html`<span title="${cellValue}" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block;">${uuidAwareText(cellValue)}</span>`
+}
+/**
+ * A cell. The first link column of a row the offline session marked (`_mateuNotSynced`: a record
+ * changed on this device and not yet accepted by the server — offline-sync.md §7) also carries the
+ * "Not synced" mark.
+ */
+export const columnRenderer = (item: any,
+                               model: GridItemModel<any>,
+                               vaadinColumn: VaadinGridColumn,
+                               column: GridColumn,
+                               container: LitElement,
+                               baseUrl: string | undefined,
+                               state: ComponentState,
+                               data: ComponentData,
+                               appState: ComponentState,
+                               appData: ComponentData) => {
+    const content = cellContent(item, model, vaadinColumn, column, container, baseUrl, state, data, appState, appData)
+    if (!item?._mateuNotSynced || column.actionId !== 'view') return content
+    return html`<span style="display: inline-flex; align-items: center; gap: var(--lumo-space-s, .5rem); max-width: 100%;">${content}<span class="mateu-not-synced" data-testid="not-synced" style="flex-shrink: 0; padding: 0 .4rem; border-radius: var(--lumo-border-radius-s, .25rem); background: var(--mateu-sync-pending-bg, #fff4ce); color: var(--mateu-sync-ink, #1a1a1a); font-size: var(--lumo-font-size-xs, .75rem);">${chromeText('offlineNotSynced')}</span></span>`
 }

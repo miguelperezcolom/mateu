@@ -1,0 +1,303 @@
+package io.mateu.ijp.offline
+
+import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.ObjectMapper
+import io.mateu.ijp.api.MateuApiClient
+import java.io.File
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.time.Duration
+import java.util.Base64
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
+
+/**
+ * Whether the backend is reachable — our own traffic is the evidence (a success = reachable, a
+ * connection failure = not), and while it is not, a probe every [probeSeconds] asks again (any HTTP
+ * answer at all counts). The way back fires [onBack]: the sync trigger "connection back".
+ */
+class Connectivity(private val baseUrl: String, private val probeSeconds: Long = 15) {
+    @Volatile var online: Boolean = true
+        private set
+    private val listeners = CopyOnWriteArrayList<(Boolean) -> Unit>()
+    private val scheduler = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "mateu-offline-probe").apply { isDaemon = true } }
+    private var probe: ScheduledFuture<*>? = null
+    private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()
+
+    fun subscribe(listener: (Boolean) -> Unit) { listeners += listener }
+
+    fun reachable() = change(true)
+    fun unreachable() = change(false)
+
+    @Synchronized
+    private fun change(now: Boolean) {
+        if (online == now) return
+        online = now
+        if (!now) probe = scheduler.scheduleWithFixedDelay({ if (probeOnce()) reachable() }, probeSeconds, probeSeconds, TimeUnit.SECONDS)
+        else { probe?.cancel(false); probe = null }
+        listeners.forEach { runCatching { it(now) } }
+    }
+
+    /** Any answer from the backend's root counts as reachable. */
+    fun probeOnce(): Boolean = runCatching {
+        http.send(HttpRequest.newBuilder(URI.create(baseUrl.trimEnd('/') + "/")).timeout(Duration.ofSeconds(5)).GET().build(), HttpResponse.BodyHandlers.discarding())
+        true
+    }.getOrDefault(false)
+
+    fun dispose() = scheduler.shutdownNow()
+}
+
+/**
+ * The desktop's offline operation for ONE AppSession: the [OfflineSession] of its UI and owner, wired to
+ * the plugin's HTTP client. [MateuApiClient.runAction] hands every Mateu request to [via], which does
+ * what React Native's `viaOffline` does: the server is asked first; a route a pack covers is answered
+ * HERE when the connection is known to be down, or when the request fails as offline / timeout.
+ */
+class DesktopOffline(
+    private val api: MateuApiClient,
+    private val mapper: ObjectMapper,
+    uiKey: String,
+    owner: String,
+    private val currentOwner: () -> String?,
+    databases: OfflineDatabases,
+    locale: () -> java.util.Locale?,
+    notify: (String, String) -> Unit,
+    filesDir: File,
+    val connectivity: Connectivity = Connectivity(api.baseUrl),
+) : OfflineGate {
+    private val local = LocalFileBytes(File(filesDir, "files"))
+
+    val session = OfflineSession(OfflineSession.Ports(
+        uiId = uiKey, owner = owner,
+        openStore = { create -> databases.open(uiKey, owner, create) },
+        call = { app, actionId, parameters, headers -> toMap(api.runActionWithHeaders(app.route, "", actionId, app.serverSideType, "mateu-offline", emptyMap(), emptyMap(), parameters, headers)) },
+        sendAction = { action, headers -> sendQueued(action, headers) },
+        currentOwner = currentOwner,
+        online = { connectivity.online },
+        locale = locale,
+        notify = notify,
+        files = DesktopFilesPort(api, local),
+        keepFilesLocally = local::keep,
+    ))
+
+    init {
+        connectivity.subscribe { online -> if (online) session.syncLater() }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun toMap(node: JsonNode): Row = mapper.convertValue(node, Map::class.java) as Row
+
+    private fun toNode(map: Row): JsonNode = mapper.valueToTree(map)
+
+    private fun sendQueued(action: Row, headers: Map<String, String>): Row = toMap(api.runActionWithHeaders(
+        action.str("route"), action.str("consumedRoute") ?: "", action.str("actionId"), action.str("serverSideType"),
+        action.str("initiatorComponentId"), action["componentState"].asRow().orEmpty(), emptyMap(), action["parameters"].asRow().orEmpty(), headers,
+    ))
+
+    /** A catalogue REST source call (a YAML page): answered here when a dataset binds it and the connection is down. */
+    fun interceptRest(call: RestSources.Call, online: () -> JsonNode): JsonNode {
+        if (!session.active) return online()
+        val out = session.interceptRest(call) { mapper.convertValue(online(), Any::class.java) }
+        return mapper.valueToTree(out) ?: com.fasterxml.jackson.databind.node.NullNode.instance
+    }
+
+    /** Picks an earlier activation up (its database exists): this UI opens offline from its first screen. */
+    fun resume(): Boolean = session.resume()
+
+    /** Is the answer an App that declares offline data? (cheap: no conversion of other answers) */
+    private fun declaresOffline(increment: JsonNode): Boolean =
+        increment.path("fragments").any { f -> f.path("component").path("metadata").let { it.path("type").asText() == "App" && it.path("offline").asBoolean(false) } }
+
+    /** Where a request meets offline operation (MateuApiClient.runAction calls it). */
+    override fun via(rq: OfflineSession.Request, send: () -> JsonNode): JsonNode {
+        // the sync's own requests go to the server as they are
+        if (rq.actionId.startsWith("_offline-") && rq.actionId != Conflicts.RESOLVE_ACTION) return send()
+        val covered = session.covers(rq)
+        if (rq.actionId == Conflicts.RESOLVE_ACTION && covered) localAnswer(rq)?.let { return it }
+        if (covered && !connectivity.online) localAnswer(rq)?.let { return it }
+        val increment = try {
+            send().also { connectivity.reachable() }
+        } catch (e: Exception) {
+            val kind = Failures.classify(e).kind
+            if (kind == "offline" || kind == "timeout") {
+                connectivity.unreachable()
+                if (covered) localAnswer(rq)?.let { return it }
+            }
+            throw e
+        }
+        if (!session.active && !declaresOffline(increment)) return increment
+        if (session.active && !covered) return increment
+        return runCatching { toNode(session.observe(rq, toMap(increment))) }
+            .onFailure { println("[Mateu] offline: an answer could not be observed (${it.javaClass.simpleName}: ${it.message?.take(200)})") }
+            .getOrDefault(increment)
+    }
+
+    private fun localAnswer(rq: OfflineSession.Request): JsonNode? =
+        runCatching { session.answer(rq) }.onFailure { println("[Mateu] offline: local answer failed (${it.javaClass.simpleName})") }
+            .getOrNull()?.let { toNode(withoutUploadTickets(it)) }
+
+    /**
+     * A template answered here carries the upload tickets the server issued when it built the pack (long
+     * expired, and unusable offline anyway): without them a file field keeps the file IN the value (a data
+     * URI), which the session moves to a local file ([LocalFileBytes.keep]) and the sync uploads.
+     */
+    @Suppress("UNCHECKED_CAST")
+    private fun withoutUploadTickets(answer: Row): Row {
+        fun walk(n: Any?) {
+            when (n) {
+                is List<*> -> n.forEach(::walk)
+                is MutableMap<*, *> -> {
+                    (n["attributes"] as? MutableMap<String, Any?>)?.let { a ->
+                        if (a.containsKey("uploadTicket")) { a.remove("uploadTicket"); a.remove("uploadUrl"); a.remove("uploadDirect") }
+                    }
+                    n.values.forEach(::walk)
+                }
+            }
+        }
+        walk(answer)
+        return answer
+    }
+
+    fun dispose() {
+        session.close()
+    }
+
+    companion object {
+        private val JSON = ObjectMapper()
+
+        /**
+         * The owner a database belongs to: a digest of iss + sub + tenant of the signed-in person, read
+         * off a JWT access token (never verified here — the server verifies it; this only partitions the
+         * device's data). No sign-in configured → "anonymous". An opaque token → the session scope
+         * (issuer + client): one person per IdP and OS account on this computer — a documented gap.
+         */
+        fun ownerOf(token: String?, scope: String?): String? {
+            if (scope == null) return "anonymous"
+            val claims = token?.split('.')?.takeIf { it.size == 3 }?.let {
+                runCatching { JSON.readValue(Base64.getUrlDecoder().decode(it[1].trimEnd('=')), Map::class.java) }.getOrNull()
+            }
+            val sub = claims?.get("sub")?.toString()
+            if (sub != null) {
+                val tenant = (claims["tid"] ?: claims["tenant"] ?: claims["tenant_id"] ?: "").toString()
+                return OfflineDatabases.digest("${claims["iss"] ?: ""}|$sub|$tenant")
+            }
+            if (token != null) return OfflineDatabases.digest("scope|$scope")
+            return null
+        }
+    }
+}
+
+/** Where a Mateu request meets offline operation ([MateuApiClient.offline]). */
+fun interface OfflineGate {
+    fun via(rq: OfflineSession.Request, send: () -> JsonNode): JsonNode
+}
+
+/**
+ * The offline operation of an AppSession across sign-ins: one [DesktopOffline] per OWNER, made when a
+ * person is known and closed (its database locked, left on disk) when nobody or someone else is —
+ * signing in after the app opened, signing out and another person signing in all just work. The
+ * owner is read on every request ([owner]: cheap, a token's claims).
+ */
+class OwnerBoundOffline(
+    private val owner: () -> String?,
+    private val make: (owner: String, connectivity: Connectivity) -> DesktopOffline,
+    val connectivity: Connectivity,
+) : OfflineGate {
+    @Volatile var current: DesktopOffline? = null
+        private set
+    private val listeners = CopyOnWriteArrayList<(DesktopOffline?) -> Unit>()
+    @Volatile private var disposed = false
+
+    fun subscribe(listener: (DesktopOffline?) -> Unit): () -> Unit {
+        listeners += listener
+        listener(current)
+        return { listeners -= listener }
+    }
+
+    /** The offline operation of whoever is signed in now (opening / closing as the person changes). */
+    @Synchronized
+    fun refresh(): DesktopOffline? {
+        if (disposed) return null
+        val now = runCatching(owner).getOrNull()
+        val cur = current
+        if (cur != null && cur.session.owner == now) return cur
+        cur?.dispose()
+        current = now?.let { make(it, connectivity) }?.also { it.resume() }
+        listeners.forEach { runCatching { it(current) } }
+        return current
+    }
+
+    override fun via(rq: OfflineSession.Request, send: () -> JsonNode): JsonNode {
+        val offline = refresh() ?: return send()
+        return offline.via(rq, send)
+    }
+
+    /** [MateuApiClient.restInterceptor]: the current person's offline operation, if any. */
+    fun interceptRest(call: RestSources.Call, online: () -> JsonNode): JsonNode =
+        refresh()?.interceptRest(call, online) ?: online()
+
+    /** Sign-out: the `wipeOnSignOut` datasets go, the database is closed (locked until the same person is back). */
+    @Synchronized
+    fun signOut() {
+        current?.session?.signOut()
+        current = null
+        listeners.forEach { runCatching { it(null) } }
+    }
+
+    @Synchronized
+    fun dispose() {
+        disposed = true
+        current?.dispose()
+        current = null
+        connectivity.dispose()
+    }
+}
+
+/** The bytes of files chosen offline, one file per id, in the UI's offline folder. */
+class LocalFileBytes(private val dir: File) {
+    private fun safe(id: String?) = id?.takeIf { Regex("^[A-Za-z0-9._-]{1,128}$").matches(it) }
+
+    fun write(id: String, bytes: ByteArray) { dir.mkdirs(); File(dir, safe(id)!!).writeBytes(bytes) }
+    fun file(id: String?): File? = safe(id)?.let { File(dir, it) }?.takeIf { it.isFile }
+    fun remove(id: String?) { safe(id)?.let { File(dir, it).delete() } }
+
+    /** Every data URI in a file field becomes a local reference (the bytes go to [dir]). */
+    fun keep(record: Row, fileFields: List<String>, newId: () -> String): Row {
+        var out = record
+        for (field in fileFields) {
+            val value = record[field] as? String ?: continue
+            val m = Regex("^data:([^;,]*)(;[^,]*)?,(.*)$", RegexOption.DOT_MATCHES_ALL).find(value) ?: continue
+            val type = m.groupValues[1].ifBlank { "application/octet-stream" }
+            val bytes = if (m.groupValues[2].contains(";base64", true)) Base64.getMimeDecoder().decode(m.groupValues[3])
+            else java.net.URLDecoder.decode(m.groupValues[3], Charsets.UTF_8).toByteArray()
+            val id = newId().replace(Regex("[^A-Za-z0-9._-]"), "")
+            write(id, bytes)
+            val ext = type.substringAfter('/').substringBefore('+').substringBefore(';').let { if (it == "jpeg") "jpg" else it.replace(Regex("[^a-zA-Z0-9]"), "").ifBlank { "bin" } }
+            out = LinkedHashMap(out).apply { put(field, OfflineFiles.localFileRef(OfflineFiles.LocalFile(id, "$field.$ext", type, bytes.size.toLong()))) }
+        }
+        return out
+    }
+}
+
+/** The engine's upload port on the desktop: the plugin's own [io.mateu.ijp.ui.FileUploader]. */
+class DesktopFilesPort(private val api: MateuApiClient, private val bytes: LocalFileBytes) : OfflineFiles.Port {
+    override fun upload(localRef: String, ticket: UploadTicket): String {
+        val ref = OfflineFiles.parseLocalFileRef(localRef) ?: throw TransportException(400, OfflineFiles.FILE_NOT_UPLOADED, OfflineFiles.FILE_NOT_UPLOADED)
+        val file = bytes.file(ref.id) ?: throw TransportException(400, OfflineFiles.FILE_NOT_UPLOADED, OfflineFiles.FILE_NOT_UPLOADED)
+        val config = io.mateu.ijp.ui.FileUploads.Config(uploadUrl = ticket.uploadUrl, uploadTicket = ticket.ticket, uploadDirect = ticket.direct, maxBytes = ticket.maxBytes)
+        try {
+            return io.mateu.ijp.ui.FileUploader(api.baseUrl, { api.credentialHeaders(it) })
+                .upload(config, file.toPath(), ref.name ?: ref.id, ref.type, ref.size ?: file.length())
+        } catch (e: io.mateu.ijp.ui.UploadException) {
+            // never reached the server: a connection failure (the run waits), else the server's refusal
+            if (e.status == 0) throw java.io.IOException("upload: no answer", e)
+            throw TransportException(e.status, e.message ?: OfflineFiles.FILE_NOT_UPLOADED, e.message)
+        }
+    }
+
+    override fun release(localRef: String) = bytes.remove(OfflineFiles.parseLocalFileRef(localRef)?.id)
+}

@@ -1,13 +1,5 @@
 /**
- * The part of expo-sqlite's `SQLiteDatabase` the offline store uses — a port, so the store runs on
- * expo-sqlite on a device and on node's own SQLite in tests (sqlDb.testkit.ts) with no change.
+ * Moved to the shared lib (libs/mateu infra/offline/sqlDb.ts) so the web renderers run the same
+ * implementation (offline-sync.md §10.1); kept here so the app's imports stay as they were.
  */
-export type SqlValue = string | number | null;
-
-export interface SqlDb {
-  execAsync(sql: string): Promise<void>;
-  runAsync(sql: string, ...params: SqlValue[]): Promise<unknown>;
-  getAllAsync<T>(sql: string, ...params: SqlValue[]): Promise<T[]>;
-  getFirstAsync<T>(sql: string, ...params: SqlValue[]): Promise<T | null>;
-  closeAsync?(): Promise<void>;
-}
+export * from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/offline/sqlDb.ts';

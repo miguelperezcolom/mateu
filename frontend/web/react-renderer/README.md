@@ -22,6 +22,9 @@ It is source, not a package: no `package.json`, no install. The consuming app
   in tsconfig — so there is ONE React;
 - aliases `react-native`, `expo-web-browser`, `expo-file-system` to `@mr/shims/*` (the two RN core
   modules that import them get web versions);
+- depends on `@sqlite.org/sqlite-wasm` (exact version, the one libs/mateu names) and maps it in tsconfig
+  `paths`: the offline client (`offline/`, lazy — only an app with `AppDto.offline` loads it) runs SQLite
+  in an ES module worker (rendererConfig's `worker.format: 'es'`) — see deploy/offline-on-the-web.md;
 - lists `frontend/web/react-renderer` among its sources in `scripts/check-bundle-freshness.sh`;
 - runs this tree's tests with its own (`node --test "src/**/*.test.ts"
   "../../../react-renderer/**/*.test.ts"` — Primer's `npm test`, run by CI's frontend-lib job).

@@ -8,6 +8,62 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added — offline operation in the browser (experimental)
+
+- **The Vaadin web renderer works offline** for an app that declares offline data, exactly like the phone:
+  listing, search, opening a record, create / edit / delete answered in the browser when the server cannot
+  be reached, the same sync when it can (push in order with `Idempotency-Key`, then pull), conflicts resolved
+  in a `RecordMerge`. Reloading or opening the page with no network works (the existing PWA service worker
+  serves the page; the offline client hands it its worker and `.wasm`).
+- **Storage**: official SQLite compiled to WebAssembly (`@sqlite.org/sqlite-wasm` 3.54.1, Apache-2.0) in a
+  dedicated worker on the Origin Private File System (`opfs-sahpool`, no COOP/COEP needed) — the phone's own
+  store, schema and queries. One database per origin + UI + signed-in person; tabs share it through a Web
+  Lock, one leader tab syncs (`BroadcastChannel` for the others). Fallback when the browser cannot run it: a
+  sealed IndexedDB snapshot, one tab at a time.
+- **Encrypted at rest** with non-extractable WebCrypto keys kept in IndexedDB: AES-GCM per stored value,
+  HMAC for indexed values. The docs say it plainly: a shared computer is not a safe place for offline data.
+- **UI**: a sync indicator in the app header (synced · syncing · N pending · N need attention), a Sync panel
+  (pending in order, refusals with Try again / Edit / Discard, conflicts → Resolve, the data kept, Sync now),
+  the connection banner says how old the data is and whether the record is "Not synced", listing rows changed
+  here carry "Not synced". Six languages, accessible (named controls, a modal dialog, live announcements).
+- **Lazy**: the whole client (~105 KB, plus the SQLite worker and its 880 KB `.wasm`) is its own chunk, loaded
+  only for an app that declares offline data; the eager entry grows ~5 KB gzipped (the choke point, the header
+  tag, the "Not synced" mark) and stays within the bundle budget. Under a CSP, add `'wasm-unsafe-eval'` (else:
+  the IndexedDB fallback).
+- The device layer (SQLite store, databases, session, texts, local files) moved from React Native to
+  `libs/mateu` (`infra/offline`): one implementation for the phone and the web; the app re-exports it.
+- **The React renderers work offline too** (Primer, SAP Fiori / UI5, Salesforce / SLDS — previews): the
+  React Native core they run on already answered covered requests from `session.offline`; in the browser
+  that session is now the same OfflineSession over the same SQLite-in-WebAssembly copy, WebCrypto keys,
+  leader tab and service worker (one copy per UI and person, shared with the Vaadin renderer). The boot load
+  goes through it (a page opened with no network opens from the copy). Each shell shows the sync indicator
+  with its header controls (a Primer header button, an item of SAP's shell bar, a Salesforce global action),
+  an offline line under the header, the Sync panel and RecordMerge in its design system's dialog, and
+  "Not synced" on changed listing rows; a file chosen offline is kept and uploaded at sync. Lazy like
+  Vaadin's: the eager entry grows ~3 KB; the client, its UI, the SQLite worker and `.wasm` load only for an
+  app that works offline, which also hands the service worker every file of the renderer (packaged list
+  `assets/mateu-<renderer>-assets.json`), so a screen whose chunks were never loaded online opens offline.
+- **Redwood** (Visual Builder) does not work offline yet (its own transport and runtime); documented.
+- Fixed on the way: the SAP renderer's lookups (and every single-choice select panel) could not pick an item
+  (`ui5-list` was given UI5 1's `SingleSelect` mode; UI5 2 calls it `Single`).
+- Docs: `deploy/offline-on-the-web.md`. Probe: `e2e/web-offline-probe.mjs` (`RENDERER=vaadin|primer|ui5|slds`,
+  34 checks each).
+
+### Added — offline operation on the desktop (experimental)
+
+- **The desktop app (and the IntelliJ plugin) works offline** with the same protocol: a Kotlin port of the
+  engine held to the shared corpora (`offline-search.json`, `offline/sync.json`). SQLite on disk
+  (`sqlite-jdbc` 3.54.1.0, Apache-2.0) in the IDE's config folder, one database per UI and person,
+  every stored value encrypted (AES-256-GCM, index values HMAC) with a key per database in the OS
+  password safe; sign-out locks it, removing the UI deletes it.
+- Listing, search, record pages, create / edit / delete and YAML pages over REST sources answered from
+  the copy when the server cannot be reached; sync on opening, connection back, window focus and Sync
+  now. A status bar indicator and a **Mateu Sync** tool window (pending, refused with Try again /
+  Discard, conflicts → RecordMerge, last sync per dataset). Six languages.
+- Not yet on the desktop: `@Action(offline = QUEUE)`, "Not synced" marks in listings; with an opaque
+  (non-JWT) access token every person of one OS account shares one copy. Guide:
+  `native/offline-desktop.md`.
+
 ### Added — offline operation and sync on the phone (experimental)
 
 - **Work with no signal, sync later.** An app declares what goes offline in one place,
