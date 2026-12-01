@@ -46,7 +46,7 @@ class FakeOfflineServer {
                 "nextCursor" to "c${records.hashCode()}", "more" to false, "resetRequired" to true, "versionField" to "version",
             ))
             "_offline-push" -> {
-                val key = headers[WireTransport.IDEMPOTENCY_HEADER] ?: error("a push without an Idempotency-Key")
+                val key = headers[WireTransport.IDEMPOTENCY_HEADER]?.toString() ?: error("a push without an Idempotency-Key")
                 idempotency[key]?.let { return answer("_offline_push", it) }
                 val result = push(parameters["change"] as Row)
                 if (result["result"] != "rejected" || result["fieldErrors"] == null) idempotency[key] = result

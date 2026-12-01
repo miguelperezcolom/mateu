@@ -550,5 +550,5 @@ export const columnRenderer = (item: any,
                                appData: ComponentData) => {
     const content = cellContent(item, model, vaadinColumn, column, container, baseUrl, state, data, appState, appData)
     if (!item?._mateuNotSynced || column.actionId !== 'view') return content
-    return html`<span style="display: inline-flex; align-items: center; gap: var(--lumo-space-s, .5rem); max-width: 100%;">${content}<span class="mateu-not-synced" data-testid="not-synced" style="flex-shrink: 0; padding: 0 .4rem; border-radius: var(--lumo-border-radius-s, .25rem); background: #fff4ce; color: #1a1a1a; font-size: var(--lumo-font-size-xs, .75rem);">${chromeText('offlineNotSynced')}</span></span>`
+    return html`<span style="display: inline-flex; align-items: center; gap: var(--lumo-space-s, .5rem); max-width: 100%;">${content}<span class="mateu-not-synced" data-testid="not-synced" style="flex-shrink: 0; padding: 0 .4rem; border-radius: var(--lumo-border-radius-s, .25rem); background: var(--mateu-sync-pending-bg, #fff4ce); color: var(--mateu-sync-ink, #1a1a1a); font-size: var(--lumo-font-size-xs, .75rem);">${chromeText('offlineNotSynced')}</span></span>`
 }

@@ -215,7 +215,7 @@ export class MateuSyncPanel extends LitElement {
             position: fixed; inset: 0; z-index: 2500;
             display: flex; align-items: center; justify-content: center;
             padding: 1rem;
-            background: rgba(0, 0, 0, .4);
+            background: var(--lumo-shade-40pct, rgba(0, 0, 0, .4));
         }
         .dialog {
             display: flex; flex-direction: column; gap: .75rem;
