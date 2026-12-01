@@ -622,11 +622,11 @@ answer other records than the same search made online. With a Java server they a
 
 ## Limits and known gaps
 
-- **The React Native app** (hub and fixed builds) and **the Vaadin web renderer** work offline —
-  the browser keeps an encrypted SQLite copy and opens the page with no network
-  ([Offline operation in the browser](/deploy/offline-on-the-web/)). The React-based web previews
-  (Primer, SAP, Salesforce), Redwood and the desktop app ignore the manifest and keep working online
-  only for now.
+- **Where it works**: the React Native app (hub and fixed builds), the web renderers Vaadin,
+  Primer, SAP UI5 and Salesforce SLDS — the browser keeps an encrypted SQLite copy and opens the
+  page with no network ([Offline operation in the browser](/deploy/offline-on-the-web/)) — and the
+  desktop app ([Offline operation on the desktop](/native/offline-desktop/)). The Redwood renderer
+  ignores the manifest and keeps working online only for now.
 - **The web build of the React Native app** (`npm run web`) keeps the offline copy in the browser's
   `localStorage`, **unencrypted**. It is for development and demos only.
 - **`AutoCrud`, capability listings and YAML pages over REST sources** work offline. Custom forms
