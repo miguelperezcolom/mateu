@@ -16,6 +16,22 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, r
 import { basename, join, resolve } from 'node:path'
 import { reactSitePage } from './site-page.mjs'
 
+/** The commit checked out at `dir`, read off .git (no git process: a bare command name resolves through PATH). */
+function headCommit(dir) {
+  let gitDir = join(dir, '.git')
+  if (!existsSync(join(gitDir, 'HEAD'))) {
+    const pointer = /^gitdir: (.+)$/m.exec(readFileSync(gitDir, 'utf8'))
+    gitDir = resolve(dir, pointer[1].trim())
+  }
+  const head = readFileSync(join(gitDir, 'HEAD'), 'utf8').trim()
+  if (!head.startsWith('ref: ')) return head
+  const ref = head.slice(5)
+  const common = existsSync(join(gitDir, 'commondir')) ? resolve(gitDir, readFileSync(join(gitDir, 'commondir'), 'utf8').trim()) : gitDir
+  for (const base of [gitDir, common]) if (existsSync(join(base, ref))) return readFileSync(join(base, ref), 'utf8').trim()
+  const packed = readFileSync(join(common, 'packed-refs'), 'utf8').split('\n').find((l) => l.endsWith(` ${ref}`))
+  return packed ? packed.split(' ')[0] : 'unknown'
+}
+
 // the React renderer apps this script packages — a new one is added here (and to the checklist)
 const RENDERERS = new Set(['primer', 'ui5', 'slds'])
 const app = process.cwd()
@@ -39,7 +55,7 @@ writeFileSync(join(app, 'dist/assets', `mateu-${assetList}`), JSON.stringify(rea
   .filter((f) => f !== 'THIRD-PARTY-LICENSES.txt' && f !== `mateu-${assetList}` && f !== 'mateu-build-info.json').sort()))
 // the commit the bundle was built from: a rebuild whose output is byte-identical (a libs/mateu change it
 // does not use) still lands as a commit, which is what scripts/check-bundle-freshness.sh compares
-writeFileSync(join(app, 'dist/assets', 'mateu-build-info.json'), JSON.stringify({ renderer: name, builtFrom: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8', env: { PATH: '/usr/bin:/bin' } }).trim() }) + '\n')
+writeFileSync(join(app, 'dist/assets', 'mateu-build-info.json'), JSON.stringify({ renderer: name, builtFrom: headCommit(repo) }) + '\n')
 renameSync(join(app, 'dist/index.html'), join(app, 'dist/_index.html'))
 // the DEPLOYABLE page (any CDN or static host): the template without markers, the backend in one meta tag
 writeFileSync(join(app, 'dist/index.html'), reactSitePage(readFileSync(join(app, 'dist/_index.html'), 'utf8'), name))
