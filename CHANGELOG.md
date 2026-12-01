@@ -8,6 +8,32 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added — offline operation in the browser (experimental)
+
+- **The Vaadin web renderer works offline** for an app that declares offline data, exactly like the phone:
+  listing, search, opening a record, create / edit / delete answered in the browser when the server cannot
+  be reached, the same sync when it can (push in order with `Idempotency-Key`, then pull), conflicts resolved
+  in a `RecordMerge`. Reloading or opening the page with no network works (the existing PWA service worker
+  serves the page; the offline client hands it its worker and `.wasm`).
+- **Storage**: official SQLite compiled to WebAssembly (`@sqlite.org/sqlite-wasm` 3.54.1, Apache-2.0) in a
+  dedicated worker on the Origin Private File System (`opfs-sahpool`, no COOP/COEP needed) — the phone's own
+  store, schema and queries. One database per origin + UI + signed-in person; tabs share it through a Web
+  Lock, one leader tab syncs (`BroadcastChannel` for the others). Fallback when the browser cannot run it: a
+  sealed IndexedDB snapshot, one tab at a time.
+- **Encrypted at rest** with non-extractable WebCrypto keys kept in IndexedDB: AES-GCM per stored value,
+  HMAC for indexed values. The docs say it plainly: a shared computer is not a safe place for offline data.
+- **UI**: a sync indicator in the app header (synced · syncing · N pending · N need attention), a Sync panel
+  (pending in order, refusals with Try again / Edit / Discard, conflicts → Resolve, the data kept, Sync now),
+  the connection banner says how old the data is and whether the record is "Not synced", listing rows changed
+  here carry "Not synced". Six languages, accessible (named controls, a modal dialog, live announcements).
+- **Lazy**: the whole client (~105 KB, plus the SQLite worker and its 880 KB `.wasm`) is its own chunk, loaded
+  only for an app that declares offline data; the eager entry grows ~5 KB gzipped (the choke point, the header
+  tag, the "Not synced" mark) and stays within the bundle budget. Under a CSP, add `'wasm-unsafe-eval'` (else:
+  the IndexedDB fallback).
+- The device layer (SQLite store, databases, session, texts, local files) moved from React Native to
+  `libs/mateu` (`infra/offline`): one implementation for the phone and the web; the app re-exports it.
+- Docs: `deploy/offline-on-the-web.md`. Probe: `e2e/web-offline-probe.mjs`.
+
 ### Added — offline operation and sync on the phone (experimental)
 
 - **Work with no signal, sync later.** An app declares what goes offline in one place,

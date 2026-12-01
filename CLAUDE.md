@@ -923,6 +923,26 @@ Each renderer in `frontend/web/monorepo/apps/<name>/` is a standalone Vite app. 
 
 The shared lib (`libs/mateu`) contains: `MateuApiClient`, SSE support, `mateu-ux` (root web component), `mateu-dialog`, `mateu-grid`, `mateu-choice`, and base infrastructure. Renderers import from `mateu` workspace package and provide renderer-specific web-components for each DTO type.
 
+**Offline operation in the browser (2026-12-01, `@Experimental`, `deploy/offline-on-the-web.md`, design §10.1)**: the
+phone's device layer now lives in `libs/mateu/src/mateu/ui/infra/offline/` (SqliteOfflineStore, OfflineDatabases,
+OfflineSession, offlineTexts, localFiles — React Native's `src/offline/*` files re-export them; portable rule of the folder
+applies, `engine.ts` = the pure engine the device modules import, never `index.ts`). Web-only code is `offline/web/`:
+`offlineHook.ts` (EAGER, tiny — `AxiosMateuApiClient.runAction` sends every call through `viaOffline`; starts the rest
+lazily on an App with `offline: true` or a remembered app, localStorage `mateu.offline.web.apps`), `webOffline.ts` (the
+LAZY chunk: browser wiring, excluded from unit coverage), `webOfflineController.ts` (answerer, triggers, leader relay,
+banner text; keeps the crud MEDIATOR's online answer + the last app shell, and rebuilds a record route from the mediator's
+`_route`/the record key — the web sends record actions from the mediator at the crud's route), `sqliteWorker.ts`
+(@sqlite.org/sqlite-wasm, `opfs-sahpool`, no COOP/COEP) + `sqlServer.ts` (Web Lock `mateu-offline-db` held per burst/
+transaction, 150 ms idle → close + pauseVfs, so every tab shares one DB) + `workerSql.ts` (the `SqlDb` port), `webCrypto.ts`
+(non-extractable AES-GCM + HMAC keys in IndexedDB → `StoreCodec`), `webDatabases.ts` (fallback = sealed IndexedDB snapshot,
+ONE tab via a Web Lock), `webOwner.ts`, `leader.ts` (liveUpdates' `shouldLead`), UI `mateu-sync-indicator` (drawn by
+appRenderer for `App.offline`), `mateu-sync-panel`, `offlineBannerText.ts` (the connectivity banner's words). Vaadin's
+`renderColumn` marks `_mateuNotSynced` rows on the `view` column. GOTCHAS: the vaadin `worker.format: 'es'` (sqlite-wasm
+finds its .wasm via import.meta.url); a CSP needs `'wasm-unsafe-eval'`; rebuild the renderer jar with `mvn clean install`
+(a stale target/classes served the OLD bundle while debugging). Not yet: Primer/UI5/SLDS (RN core: `viaOffline` exists,
+web storage + UI unwired), Redwood, desktop. Tests: `offline/web/*.test.ts` (node:sqlite engine `src/test/nodeSqlEngine.ts`,
+fake worker, fake-indexeddb), probe `e2e/web-offline-probe.mjs` (BASE=…, demo-field-service).
+
 **Renderer on a CDN (2026-11-22, `deploy/renderer-on-a-cdn.md`)**: each renderer jar ships `static/index.html`, the
 DEPLOYABLE page (no markers; written from `_index.html` by `scripts/static-site-page.mjs` in both `copy` steps, pinned
 by `scripts/static-site-page.test.mjs` — regenerate with `npm run copy`). The backend is named in ONE place,
