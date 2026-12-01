@@ -3,6 +3,8 @@ import {css, html, LitElement, nothing, TemplateResult} from "lit";
 import { safeHref } from '@infra/ui/safeNavigate.ts'
 import { ifDefined } from 'lit/directives/if-defined.js'
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
+import { offlineBannerText } from '@infra/offline/web/offlineBannerText.ts'
+import { parseLocalFileRef } from '@infra/offline/offlineFiles.ts'
 import { icon as dsIcon } from '@infra/ui/renderers/neutralIcon.ts'
 import { credentialHeadersFor } from '@infra/http/credentialScope.ts'
 import {
@@ -80,6 +82,9 @@ export class MateuFileUpload extends LitElement {
         if (!value) return ''
         const ref = parseFileRef(value)
         if (ref) return ref.name || ref.id
+        // a file kept on this device by the offline copy, not uploaded yet
+        const local = parseLocalFileRef(value)
+        if (local) return local.name || local.id
         if (value.startsWith('data:')) {
             const comma = value.indexOf(',')
             const meta = value.substring(5, comma < 0 ? value.length : comma)
@@ -131,14 +136,18 @@ export class MateuFileUpload extends LitElement {
                 this.error = chromeText('fileNotAccepted')
                 continue
             }
-            if (isUploadMode(config)) {
+            // an app working OFFLINE keeps the file on the device: as a data URI the offline session
+            // stores (sealed, in IndexedDB) and uploads through this field's store at the next sync
+            // (offline/web — the banner's words are set exactly while that copy answers)
+            const keptOffline = isUploadMode(config) && offlineBannerText() !== null
+            if (isUploadMode(config) && !keptOffline) {
                 if (config.maxBytes !== undefined && file.size > config.maxBytes) {
                     this.error = tooLargeMessage(config.maxBytes)
                     continue
                 }
                 this.upload(config, file)
             } else {
-                const max = fallbackMaxBytes(config)
+                const max = keptOffline ? (config.maxBytes ?? fallbackMaxBytes(config)) : fallbackMaxBytes(config)
                 if (file.size > max) {
                     this.error = tooLargeMessage(max)
                     continue
@@ -203,6 +212,10 @@ export class MateuFileUpload extends LitElement {
             return html`<span class="file" title="${label}">${dsIcon('vaadin:file-o', iconStyle)} ${isHttpUrl(ref.url)
                 ? html`<a href="${ifDefined(safeHref(ref.url))}" target="_blank" rel="noopener noreferrer">${label}</a>`
                 : html`<span>${label}</span>`}</span>`
+        }
+        if (parseLocalFileRef(value)) {
+            // on this device only (no link: the bytes are in the offline copy)
+            return html`<span class="file" title="${name}">${dsIcon('vaadin:file-o', iconStyle)} <span>${name}</span></span>`
         }
         const isDataUri = value.startsWith('data:')
         return html`<span class="file" title="${name}">${dsIcon('vaadin:file-o', iconStyle)} ${isDataUri

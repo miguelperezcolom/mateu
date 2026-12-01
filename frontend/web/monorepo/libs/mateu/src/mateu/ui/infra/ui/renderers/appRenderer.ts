@@ -87,8 +87,10 @@ const renderContextSelectors = (metadata: App, container: MateuApp) => {
     const selectors = metadata.contextSelectors ?? []
     const actions = metadata.contextActions ?? []
     const liveValues = (metadata.headerValues?.length ?? 0) > 0
-    if (selectors.length === 0 && actions.length === 0 && !metadata.notificationsEnabled && !liveValues && !metadata.agentPush) return nothing
-    return html`${liveValues ? html`<mateu-header-values .ids="${(metadata.headerValues ?? []).map(v => v.id)}"></mateu-header-values>` : nothing}${metadata.agentPush ? html`
+    if (selectors.length === 0 && actions.length === 0 && !metadata.notificationsEnabled && !liveValues && !metadata.agentPush && !metadata.offline) return nothing
+    // the sync indicator of an app that works offline: defined by the offline machinery, which loads
+    // lazily for such an app (offline/web/offlineHook.ts) — until then an empty unknown element
+    return html`${metadata.offline ? html`<mateu-sync-indicator></mateu-sync-indicator>` : nothing}${liveValues ? html`<mateu-header-values .ids="${(metadata.headerValues ?? []).map(v => v.id)}"></mateu-header-values>` : nothing}${metadata.agentPush ? html`
         <mateu-agent-connect .app="${metadata}" .baseUrl="${container.baseUrl ?? ''}"></mateu-agent-connect>` : nothing}${metadata.notificationsEnabled ? html`
         <mateu-notification-bell .app="${metadata}" .baseUrl="${container.baseUrl ?? ''}"></mateu-notification-bell>` : nothing}${selectors.map(selector => html`
         <mateu-app-context-picker .selector="${selector}" .app="${metadata}" .baseUrl="${container.baseUrl ?? ''}"></mateu-app-context-picker>`)}${actions.map(action => (action.children?.length ?? 0) > 0 ? html`
@@ -299,6 +301,7 @@ export const hasHeaderWidgets = (metadata: App, container: Pick<MateuApp, 'compo
     || signOutAvailable()
     || !!metadata.mobileQr
     || !!metadata.notificationsEnabled
+    || !!metadata.offline
     || !!metadata.agentPush
     || (metadata.contextSelectors?.length ?? 0) > 0
     || (metadata.contextActions?.length ?? 0) > 0

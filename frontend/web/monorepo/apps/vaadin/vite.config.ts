@@ -145,6 +145,19 @@ export default defineConfig({
             '@vaadin/component-base'
         ]
     },
+    // The web offline client's SQLite worker (libs/mateu offline/web/sqliteWorker.ts) is an ES module
+    // worker: @sqlite.org/sqlite-wasm finds its .wasm through import.meta.url, which an iife worker
+    // would not keep. It is its own bundle (sqlite-wasm never reaches the page's chunks).
+    worker: {
+        format: 'es',
+        rollupOptions: {
+            output: {
+                entryFileNames: 'assets/[name].js',
+                chunkFileNames: 'assets/[name].js',
+                assetFileNames: 'assets/[name].[ext]',
+            },
+        },
+    },
     build: {
         // After the manualChunks split below, the remaining >500 kB chunks are
         // single third-party libraries (vendor-vaadin 1.6 MB eager; vendor-diagrams 1.6 MB, vendor-highcharts 0.8 MB and

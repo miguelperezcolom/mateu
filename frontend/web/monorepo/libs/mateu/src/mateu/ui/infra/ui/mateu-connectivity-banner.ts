@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing } from 'lit'
 import { customElement, state } from 'lit/decorators.js'
 import { connectivity } from '@infra/http/connectivity.ts'
 import { chromeText } from '@infra/ui/chromeTexts.ts'
+import { offlineBannerText, onOfflineBannerText } from '@infra/offline/web/offlineBannerText.ts'
 
 /**
  * Offline banner — a persistent, page-level statement that the app cannot reach the backend.
@@ -27,11 +28,14 @@ export class MateuConnectivityBanner extends LitElement {
     private recovered = false
 
     private unsubscribe?: () => void
+    private unsubscribeOffline?: () => void
     private recoveredTimer?: ReturnType<typeof setTimeout>
 
     connectedCallback() {
         super.connectedCallback()
         this.online = connectivity.isOnline()
+        // an app that works offline says what it has instead (offline/web/offlineBannerText.ts)
+        this.unsubscribeOffline = onOfflineBannerText(() => this.requestUpdate())
         this.unsubscribe = connectivity.subscribe((online) => {
             const wasOffline = !this.online
             this.online = online
@@ -46,6 +50,7 @@ export class MateuConnectivityBanner extends LitElement {
     disconnectedCallback() {
         super.disconnectedCallback()
         this.unsubscribe?.()
+        this.unsubscribeOffline?.()
         clearTimeout(this.recoveredTimer)
         this.releaseSpace()
     }
@@ -76,10 +81,10 @@ export class MateuConnectivityBanner extends LitElement {
     render() {
         if (this.online && !this.recovered) return nothing
         const offline = !this.online
-        return html`<div class="bar ${offline ? 'offline' : 'back'}" role="status" aria-live="polite">
+        return html`<div class="bar ${offline ? 'offline' : 'back'}" role="status" aria-live="polite" data-testid="connectivity-banner">
             <span class="dot"></span>
             <span>${offline
-                ? chromeText('offlineBanner')
+                ? offlineBannerText() ?? chromeText('offlineBanner')
                 : chromeText('connectionRestored')}</span>
         </div>`
     }
