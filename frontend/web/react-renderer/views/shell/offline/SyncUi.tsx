@@ -8,6 +8,15 @@ import { connectivity } from '@rn/core/connectivity'
 import { uiLocale } from '@rn/core/money'
 import { outboxRecoveryTexts } from '@rn/core/offlineQueue'
 import { announceLive } from '@rn/a11y/a11y'
+
+/** Without leading/trailing slashes — a loop, not a regex (CodeQL: polynomial on runs of `/`). */
+function trimSlashes(s: string): string {
+  let a = 0
+  let b = s.length
+  while (a < b && s[a] === '/') a++
+  while (b > a && s[b - 1] === '/') b--
+  return s.slice(a, b)
+}
 import type { OfflineScreen, OfflineSession, OfflineStatus } from '@infra/offline/offlineSession.ts'
 import { recordTitleOf, type LogEntry } from '@infra/offline/engine.ts'
 import { agoText, localizedRefusal, type OfflineTexts } from '@infra/offline/offlineTexts.ts'
@@ -149,7 +158,7 @@ function SyncPanel({ session, offline, status, onClose }: { session: MateuSessio
     const pack = offline.packOfDataset(e.dataset)
     if (!pack) return
     onClose()
-    session.openView({ label: '', route: `/${pack.route.replace(/^\/+|\/+$/g, '')}/${e.key}/edit`, consumedRoute: '', serverSideType: '' } as never)
+    session.openView({ label: '', route: `/${trimSlashes(pack.route)}/${e.key}/edit`, consumedRoute: '', serverSideType: '' } as never)
   }
   const resolve = async (e: LogEntry) => {
     const component = await offline.conflictView(e.changeId)

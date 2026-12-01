@@ -20,6 +20,7 @@
  *  - MIGRATION: today's keychain send queue moves into the log once (§5.2), keeping its keys; a
  *    queue that cannot be read (damaged) is NEVER emptied — left where it is for the user to see.
  */
+import { trimSlashes } from './localAnswers.ts';
 import {
   answerLoad, answerLookupSearch, lookupKeysOf, lookupLabelOf, recordTitleOf, withLookupData, answerSearch, answersOffline, appendAction, changeForCreate, changeForSave,
   changesForDelete, conflictRecordMerge, createSyncEngine, createWireTransport, discardEntry, discardRecord,
@@ -134,7 +135,7 @@ const PACK_META = (route: string) => `offline.pack.${route}`;
 const SHELL_META = (route: string) => `offline.shell.${route}`;
 const MIGRATED_META = 'offline.legacyMigrated';
 
-const trim = (s: string): string => (s ?? '').replace(/^\/+|\/+$/g, '');
+const trim = (s: string): string => trimSlashes(s);
 
 /** The fragment state field a crud keeps its sub-route in. */
 const ROUTE_FIELD = '_route';

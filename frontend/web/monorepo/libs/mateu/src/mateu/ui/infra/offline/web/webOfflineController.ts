@@ -14,6 +14,7 @@
  *
  * Pure over ports, so it is tested without a browser; webOffline.ts supplies the real ones.
  */
+import { trimSlashes } from '../localAnswers.ts'
 import type UIIncrement from '@mateu/shared/apiClients/dtos/UIIncrement'
 import type { OfflineRequest, OfflineScreen, OfflineSession, OfflineStatus } from '../offlineSession.ts'
 import type { OfflineAnswerer, OfflineCall } from './offlineCall.ts'
@@ -78,7 +79,6 @@ export const isMediatorAnswer = (increment: unknown): boolean => {
     return found
 }
 
-const trimSlashes = (s: string): string => (s ?? '').replace(/^\/+|\/+$/g, '')
 
 /** A kept answer aimed at another initiator: its fragments and the ids made from that initiator move. */
 const reaimed = (increment: Json, from: string, to: string): Json => {

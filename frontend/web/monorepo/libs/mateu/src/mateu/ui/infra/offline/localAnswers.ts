@@ -35,7 +35,7 @@ export interface OfflineRoute {
 
 type Json = Record<string, unknown>
 
-const trimSlashes = (s: string): string => {
+export const trimSlashes = (s: string): string => {
     let start = 0
     let end = s.length
     while (start < end && s[start] === '/') start++

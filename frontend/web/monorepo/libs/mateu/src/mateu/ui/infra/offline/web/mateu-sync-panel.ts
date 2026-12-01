@@ -6,13 +6,12 @@ import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts'
 import '@infra/ui/mateu-record-merge.ts'
 import type RecordMerge from '@mateu/shared/apiClients/dtos/componentmetadata/RecordMerge'
 import type { LogEntry } from '../types.ts'
-import { recordTitleOf } from '../localAnswers.ts'
+import { recordTitleOf, trimSlashes } from '../localAnswers.ts'
 import { OFFLINE_RESOLVE_ACTION } from '../conflicts.ts'
 import type { OfflineStatus } from '../offlineSession.ts'
 import { agoText, indicatorText, localizedRefusal, type OfflineTexts } from '../offlineTexts.ts'
 import { OPEN_SYNC_PANEL, offlineUi, pageLocale, type OfflineUi } from './offlineUi.ts'
 
-const trimSlashes = (s: string): string => (s ?? '').replace(/^\/+|\/+$/g, '')
 
 /**
  * The Sync panel (offline-sync.md §7), the web twin of the phone's Sync screen: what waits to be sent,
