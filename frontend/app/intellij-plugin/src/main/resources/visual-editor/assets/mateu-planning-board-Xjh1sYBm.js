@@ -1,4 +1,4 @@
-import{i as e,n as t,r as n,t as r}from"./decorate-D1ynBJn5.js";import{a as i,d as a,n as o,t as s}from"./lit-DSH4rRgP.js";import{i as c,r as l}from"./chromeTexts-H3kF_lzN.js";import{Pt as u,bt as d,j as f}from"./index-HCmqRbX1.js";var p,m=(e,t,n,r)=>{if(t.length){let n=Math.max(e.startIdx,Math.min(r-1,e.endIdx+t.length));return{...e,mode:`resize`,resourceId:e.originResourceId,endIdx:n}}let i=e.endIdx-e.startIdx,a=Math.max(0,Math.min(r-1-i,e.startIdx+(t.days??0))),o=n.indexOf(e.resourceId),s=Math.max(0,Math.min(n.length-1,o+(t.rows??0)));return{...e,mode:`move`,startIdx:a,endIdx:a+i,resourceId:n[s]??e.resourceId}},h=e=>!!e&&(e.resourceId!==e.originResourceId||e.startIdx!==e.originStartIdx||e.endIdx!==e.originEndIdx),g=(e,t)=>({startIdx:Math.min(e,t),endIdx:Math.max(e,t)}),_=(e,t,n,r)=>e===`start`?{startIdx:Math.min(r,n),endIdx:n}:{startIdx:t,endIdx:Math.max(r,t)},v=class extends s{static{p=this}constructor(...e){super(...e),this.resources=[],this.blocks=[],this.attributeColumns=[],this.resize=null,this.range=null,this.drag=null,this.pending=null,this.activeBlockId=null,this.dragStartX=0,this.dragStartY=0,this.laneRects=[],this.onDragKeydown=e=>{e.key===`Escape`&&(this.drag||this.resize||this.range)&&(e.stopPropagation(),this.endDrag())}}static{this.styles=[d,a`
+import{i as e,n as t,r as n,t as r}from"./decorate-D1ynBJn5.js";import{a as i,d as a,n as o,t as s}from"./lit-DSH4rRgP.js";import{i as c,r as l}from"./chromeTexts-CkdJpZ2a.js";import{Ft as u,K as d,Xt as f}from"./index-v5Mw2q8I.js";var p,m=(e,t,n,r)=>{if(t.length){let n=Math.max(e.startIdx,Math.min(r-1,e.endIdx+t.length));return{...e,mode:`resize`,resourceId:e.originResourceId,endIdx:n}}let i=e.endIdx-e.startIdx,a=Math.max(0,Math.min(r-1-i,e.startIdx+(t.days??0))),o=n.indexOf(e.resourceId),s=Math.max(0,Math.min(n.length-1,o+(t.rows??0)));return{...e,mode:`move`,startIdx:a,endIdx:a+i,resourceId:n[s]??e.resourceId}},h=e=>!!e&&(e.resourceId!==e.originResourceId||e.startIdx!==e.originStartIdx||e.endIdx!==e.originEndIdx),g=(e,t)=>({startIdx:Math.min(e,t),endIdx:Math.max(e,t)}),_=(e,t,n,r)=>e===`start`?{startIdx:Math.min(r,n),endIdx:n}:{startIdx:t,endIdx:Math.max(r,t)},v=class extends s{static{p=this}constructor(...e){super(...e),this.resources=[],this.blocks=[],this.attributeColumns=[],this.resize=null,this.range=null,this.drag=null,this.pending=null,this.activeBlockId=null,this.dragStartX=0,this.dragStartY=0,this.laneRects=[],this.onDragKeydown=e=>{e.key===`Escape`&&(this.drag||this.resize||this.range)&&(e.stopPropagation(),this.endDrag())}}static{this.styles=[u,a`
         :host {
             display: block;
             width: 100%;
@@ -217,7 +217,7 @@ import{i as e,n as t,r as n,t as r}from"./decorate-D1ynBJn5.js";import{a as i,d 
             </div>
         `}isWeekend(e){return e.getDay()===0||e.getDay()===6}renderRow(e,t,n,r){let a=100/t.days,s=this.blocks.filter(t=>t.resourceId===e.id&&t.start&&t.end),c=this.drag?.moved&&this.drag.targetResourceId===e.id?this.drag:null,l=this.pending&&h(this.pending)&&this.pending.resourceId===e.id?this.pending:null;return i`
             <div class="label" title="${e.label??``}">
-                <span class="res-name">${e.icon?u(e.icon):o}${e.label}</span>
+                <span class="res-name">${e.icon?f(e.icon):o}${e.label}</span>
                 ${this.attributeColumns.map((t,n)=>i`<span class="attr">${(e.attributes??[])[n]??``}</span>`)}
             </div>
             <div class="lane" data-resource-id="${e.id}">
@@ -229,7 +229,7 @@ import{i as e,n as t,r as n,t as r}from"./decorate-D1ynBJn5.js";import{a as i,d 
                     ${n.map(e=>i`<div class="cell ${this.isWeekend(e)?`weekend`:``}"></div>`)}
                 </div>
                 ${r==null?o:i`<div class="today-line" style="left: ${(r+.5)*a}%;"></div>`}
-                ${s.map(e=>{let n=p.daysBetween(t.from,p.parse(e.start)),r=p.daysBetween(t.from,p.parse(e.end));if(r<0||n>=t.days)return o;let s=Math.max(0,n),c=Math.min(t.days-1,r),l=this.drag?.moved&&this.drag.blockId===e.id,d=this.resize?.blockId===e.id?this.resize:null,m=d?Math.max(0,d.startIdx):s,h=d?Math.min(t.days-1,d.endIdx):c,g=e.summary??`${e.label??``} · ${e.start} → ${e.end}${e.status?` · ${e.status}`:``}`;return i`
+                ${s.map(e=>{let n=p.daysBetween(t.from,p.parse(e.start)),r=p.daysBetween(t.from,p.parse(e.end));if(r<0||n>=t.days)return o;let s=Math.max(0,n),c=Math.min(t.days-1,r),l=this.drag?.moved&&this.drag.blockId===e.id,u=this.resize?.blockId===e.id?this.resize:null,m=u?Math.max(0,u.startIdx):s,h=u?Math.min(t.days-1,u.endIdx):c,g=e.summary??`${e.label??``} · ${e.start} → ${e.end}${e.status?` · ${e.status}`:``}`;return i`
                         <div class="block ${this.selectActionId?`clickable`:``} ${this.moveActionId?`draggable`:``} ${l?`dragging`:``}"
                              title="${g}"
                              tabindex="0" role="button"
@@ -237,7 +237,7 @@ import{i as e,n as t,r as n,t as r}from"./decorate-D1ynBJn5.js";import{a as i,d 
                              aria-describedby="${this.moveActionId||this.resizeActionId?`planning-keys`:o}"
                              @keydown="${t=>this.onBlockKeydown(t,e)}"
                              @focus="${()=>{this.activeBlockId=e.id}}"
-                             style="left: ${m*a}%; width: ${(h-m+1)*a}%; ${e.color?`--mateu-planning-block: ${e.color}; ${f(e.color)?`--mateu-planning-block-ink: ${f(e.color)};`:``}`:``}"
+                             style="left: ${m*a}%; width: ${(h-m+1)*a}%; ${e.color?`--mateu-planning-block: ${e.color}; ${d(e.color)?`--mateu-planning-block-ink: ${d(e.color)};`:``}`:``}"
                              @dblclick="${this.openActionId?()=>this.emit(this.openActionId,{_blockId:e.id}):o}"
                              @pointerdown="${t=>this.onBlockPointerDown(t,e,n)}"
                              @pointermove="${e=>this.onBlockPointerMove(e)}"
@@ -246,7 +246,7 @@ import{i as e,n as t,r as n,t as r}from"./decorate-D1ynBJn5.js";import{a as i,d 
                         >${this.resizeActionId?i`<span class="handle start"
                                 @pointerdown="${t=>this.onHandlePointerDown(t,e,`start`,n,r)}"
                                 @pointermove="${e=>this.onHandlePointerMove(e)}"
-                                @pointerup="${e=>this.onHandlePointerUp(e)}"></span>`:o}${e.icon?u(e.icon):o}${e.label}${this.resizeActionId?i`<span class="handle end"
+                                @pointerup="${e=>this.onHandlePointerUp(e)}"></span>`:o}${e.icon?f(e.icon):o}${e.label}${this.resizeActionId?i`<span class="handle end"
                                 @pointerdown="${t=>this.onHandlePointerDown(t,e,`end`,n,r)}"
                                 @pointermove="${e=>this.onHandlePointerMove(e)}"
                                 @pointerup="${e=>this.onHandlePointerUp(e)}"></span>`:o}</div>

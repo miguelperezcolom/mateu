@@ -4,7 +4,7 @@ import{i as e,n as t,r as n,t as r}from"./decorate-D1ynBJn5.js";import{a as i,d 
                 @click="${()=>this.dispatch(n.cellActionId,e.id,t,r.value??``)}">${r.value}</button></td>`:i`<td class="cell ${s} ${c?`editable`:``}" tabindex="${c?`0`:o}"
             aria-label="${c?l:o}"
             @dblclick="${c?u:o}"
-            @keydown="${c?e=>{(e.key===`Enter`||e.key===`F2`)&&(e.preventDefault(),u())}:o}">${r.value}</td>`}updated(){this.renderRoot.querySelector(`td.editing input`)?.focus()}render(){let e=this.grid;if(!e)return o;let t=e.columns??[],n=u(e);return i`
+            @keydown="${c?e=>{(e.key===`Enter`||e.key===`F2`)&&(e.preventDefault(),u())}:o}">${r.value}</td>`}updated(e){let t=this.renderRoot.querySelector(`td.editing input`);t&&(t.focus(),e.has(`editing`)&&t.select())}render(){let e=this.grid;if(!e)return o;let t=e.columns??[],n=u(e);return i`
             <div class="scroller">
                 <table>
                     <thead>

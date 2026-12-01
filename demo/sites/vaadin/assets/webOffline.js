@@ -31,13 +31,13 @@ CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
             border-radius: 1rem;
             font: inherit;
             font-size: var(--lumo-font-size-s, .875rem);
-            color: #1a1a1a;
+            color: var(--mateu-sync-ink, #1a1a1a);
             cursor: pointer;
-            background: #e3f4e8;
+            background: var(--mateu-sync-ok-bg, #e3f4e8);
             white-space: nowrap;
         }
-        .indicator.pending { background: #fff4ce; }
-        .indicator.attention { background: #fde7e9; }
+        .indicator.pending { background: var(--mateu-sync-pending-bg, #fff4ce); }
+        .indicator.attention { background: var(--mateu-sync-attention-bg, #fde7e9); }
         .indicator:focus-visible { outline: 2px solid var(--lumo-primary-color, #1a73e8); outline-offset: 2px; }
         .glyph { font-weight: 700; }
         .spin { display: inline-block; animation: spin 1s linear infinite; }
@@ -89,7 +89,7 @@ CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
             position: fixed; inset: 0; z-index: 2500;
             display: flex; align-items: center; justify-content: center;
             padding: 1rem;
-            background: rgba(0, 0, 0, .4);
+            background: var(--lumo-shade-40pct, rgba(0, 0, 0, .4));
         }
         .dialog {
             display: flex; flex-direction: column; gap: .75rem;
