@@ -33,7 +33,8 @@ public final class RequestOverride {
         rq.serverSideType(),
         rq.serverSideComponentRoute(),
         rq.knownStructureHash(),
-        rq.embeddedChrome());
+        rq.embeddedChrome(),
+        rq.origin());
   }
 
   public static HttpRequest withRunActionRq(HttpRequest httpRequest, RunActionRqDto rq) {
