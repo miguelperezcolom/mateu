@@ -78,19 +78,24 @@ front/build-site.sh https://<your-service>.run.app
 netlify deploy --prod --dir front/site
 ```
 
-The backend no longer ships Redwood, so `build-site.sh` builds its own copy of it, in these steps:
+The site is the Redwood renderer's ready-made site, as it comes in its jar
+([Deploy a renderer to a CDN](https://mateu.io/deploy/renderer-on-a-cdn/)). `build-site.sh` builds
+nothing and patches no code:
 
-1. It builds the app with `-Predwood` into `target/redwood-app`, leaving `target/quarkus-app` with
-   the default renderer.
-2. It unpacks Redwood's static assets from the `mateu-redwood` jar.
-3. It runs that build locally for a few seconds and takes the index page it serves. Serving that page
-   does not touch Firestore, so no credentials are needed. It then removes the page's `<mateu-ui>`
-   element, so the Redwood app runs in hosted mode, with hash routes such as `#/products`.
-4. It points the app constant `mateuBaseUrl` at the backend URL, so the page calls Cloud Run
-   directly. CORS allows that origin through `MATEU_CORS_ALLOWED_ORIGINS`.
-5. It writes a `_redirects` file that proxies `/mateu/*` to the backend. Because of that, the
+1. It fetches `io.mateu:mateu-redwood` of the Mateu version in `pom.xml` (`<mateu.version>`, or the
+   `MATEU_VERSION` environment variable), so the page and the backend speak the same wire version.
+2. It copies the jar's `static/` folder (`index.html` and `_redwood/`) into `front/site`. That
+   `index.html` is the deployable page: the Redwood app in hosted mode, with hash routes such as
+   `#/products`.
+3. It writes the backend URL in the page's one setting, `<meta name="mateu-backend">`, so the page
+   calls Cloud Run directly. CORS allows that origin through `MATEU_CORS_ALLOWED_ORIGINS`.
+4. It writes a `_redirects` file that proxies `/mateu/*` to the backend. Because of that, the
    site's own address also works in the Mateu phone and desktop apps (a QR code of the page or a
    pasted link): they call `<site>/mateu/v3/…`, and Netlify forwards the calls.
+
+The page could use that proxy too (leave the meta tag empty), with no CORS at all. It calls the
+backend directly instead because each call through Netlify's proxy takes about 150–300 ms longer,
+and Netlify holds back streamed answers (SSE) until they end and cuts them at about 30 s.
 
 ## Nightly data reset
 
