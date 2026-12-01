@@ -49,6 +49,21 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Docs: `deploy/offline-on-the-web.md`. Probe: `e2e/web-offline-probe.mjs` (`RENDERER=vaadin|primer|ui5|slds`,
   34 checks each).
 
+### Added — offline operation on the desktop (experimental)
+
+- **The desktop app (and the IntelliJ plugin) works offline** with the same protocol: a Kotlin port of the
+  engine held to the shared corpora (`offline-search.json`, `offline/sync.json`). SQLite on disk
+  (`sqlite-jdbc` 3.54.1.0, Apache-2.0) in the IDE's config folder, one database per UI and person,
+  every stored value encrypted (AES-256-GCM, index values HMAC) with a key per database in the OS
+  password safe; sign-out locks it, removing the UI deletes it.
+- Listing, search, record pages, create / edit / delete and YAML pages over REST sources answered from
+  the copy when the server cannot be reached; sync on opening, connection back, window focus and Sync
+  now. A status bar indicator and a **Mateu Sync** tool window (pending, refused with Try again /
+  Discard, conflicts → RecordMerge, last sync per dataset). Six languages.
+- Not yet on the desktop: `@Action(offline = QUEUE)`, "Not synced" marks in listings; with an opaque
+  (non-JWT) access token every person of one OS account shares one copy. Guide:
+  `native/offline-desktop.md`.
+
 ### Added — offline operation and sync on the phone (experimental)
 
 - **Work with no signal, sync later.** An app declares what goes offline in one place,
