@@ -16,36 +16,14 @@
  * server cannot be reached (offline / timeout). Anything else fails as it always did.
  */
 import type UIIncrement from '@mateu/shared/apiClients/dtos/UIIncrement'
+import { offlineAppOf, rememberedOfflineApps, rememberOfflineApp, type OfflineApp } from './rememberedApps.ts'
 
-/** What the session needs of a request (the phone's `OfflineRequest`). */
-export interface OfflineCall {
-    route: string
-    consumedRoute: string
-    actionId: string
-    serverSideType: string | null
-    initiatorComponentId: string
-    componentState: Record<string, unknown>
-    parameters: Record<string, unknown>
-}
+export { REMEMBERED_KEY, offlineAppOf, rememberOfflineApp, type OfflineApp } from './rememberedApps.ts'
 
-export interface OfflineAnswerer {
-    covers(call: OfflineCall): boolean
-    /** the connection is known to be down: covered requests are answered here at once */
-    offlineNow(): boolean
-    observe(call: OfflineCall, increment: UIIncrement): Promise<UIIncrement>
-    answer(call: OfflineCall): Promise<UIIncrement | null>
-}
-
-/** Where the app's app-level actions go (its root route and class). */
-export interface OfflineApp {
-    route: string
-    serverSideType: string | null
-}
+export type { OfflineCall, OfflineAnswerer } from './offlineCall.ts'
+import type { OfflineCall, OfflineAnswerer } from './offlineCall.ts'
 
 export type OfflineStarter = (baseUrl: string, app: OfflineApp) => Promise<OfflineAnswerer | null>
-
-/** localStorage: base url → the app that said it works offline (plain metadata, no record value). */
-export const REMEMBERED_KEY = 'mateu.offline.web.apps'
 
 const answerers = new Map<string, OfflineAnswerer>()
 const starting = new Map<string, Promise<OfflineAnswerer | null>>()
@@ -59,49 +37,6 @@ export const setOfflineStarter = (s: OfflineStarter | null): void => {
     starter = s ?? lazyStarter
     answerers.clear()
     starting.clear()
-}
-
-const storage = (): Storage | null => {
-    try {
-        return globalThis.localStorage ?? null
-    } catch {
-        return null
-    }
-}
-
-const remembered = (): Record<string, OfflineApp> => {
-    try {
-        const parsed = JSON.parse(storage()?.getItem(REMEMBERED_KEY) ?? '{}') as unknown
-        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, OfflineApp> : {}
-    } catch {
-        return {}
-    }
-}
-
-/** The app at `baseUrl` works offline (or, with null, no longer does). */
-export const rememberOfflineApp = (baseUrl: string, app: OfflineApp | null): void => {
-    const all = remembered()
-    if (app) all[baseUrl] = { route: app.route ?? '', serverSideType: app.serverSideType ?? null }
-    else delete all[baseUrl]
-    try {
-        storage()?.setItem(REMEMBERED_KEY, JSON.stringify(all))
-    } catch {
-        // blocked storage: the next open learns it again from the server
-    }
-}
-
-/** The app of an answer whose App shell declares offline data (`AppDto.offline: true`), else null. */
-export const offlineAppOf = (increment: unknown): OfflineApp | null => {
-    for (const f of ((increment as { fragments?: unknown[] } | null)?.fragments ?? []) as Record<string, unknown>[]) {
-        const meta = (f?.['component'] as Record<string, unknown> | null | undefined)?.['metadata'] as Record<string, unknown> | undefined
-        if (meta?.['type'] === 'App' && meta['offline'] === true) {
-            return {
-                route: typeof meta['rootRoute'] === 'string' ? meta['rootRoute'] as string : '',
-                serverSideType: (meta['serverSideType'] as string | null | undefined) ?? null,
-            }
-        }
-    }
-    return null
 }
 
 const start = (baseUrl: string, app: OfflineApp): Promise<OfflineAnswerer | null> => {
@@ -127,7 +62,7 @@ export const offlineAnswererFor = async (baseUrl: string): Promise<OfflineAnswer
     if (ready) return ready
     const pending = starting.get(baseUrl)
     if (pending) return pending
-    const app = remembered()[baseUrl]
+    const app = rememberedOfflineApps()[baseUrl]
     return app ? start(baseUrl, app) : null
 }
 

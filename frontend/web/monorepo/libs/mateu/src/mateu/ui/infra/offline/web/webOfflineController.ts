@@ -16,7 +16,7 @@
  */
 import type UIIncrement from '@mateu/shared/apiClients/dtos/UIIncrement'
 import type { OfflineRequest, OfflineScreen, OfflineSession, OfflineStatus } from '../offlineSession.ts'
-import type { OfflineAnswerer, OfflineCall } from './offlineHook.ts'
+import type { OfflineAnswerer, OfflineCall } from './offlineCall.ts'
 import type { Leader } from './leader.ts'
 import { setOfflineBannerText } from './offlineBannerText.ts'
 import { offlineRouteOf } from '../localAnswers.ts'

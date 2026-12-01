@@ -35,7 +35,8 @@ export default defineConfig({
         // lazily loaded module plugging the browser in (Worker, Web Locks, BroadcastChannel, the api
         // client) — both run only in a real browser and are covered by e2e/web-offline-probe.mjs; the
         // behaviour they wire (sqlServer.ts, webOfflineController.ts…) is unit-tested
-        'src/mateu/ui/infra/offline/web/sqliteWorker.ts', 'src/mateu/ui/infra/offline/web/webOffline.ts'],
+        'src/mateu/ui/infra/offline/web/sqliteWorker.ts', 'src/mateu/ui/infra/offline/web/webOffline.ts',
+        'src/mateu/ui/infra/offline/web/webOfflinePlatform.ts'],
       reporter: ['text-summary', 'json-summary'],
       // re-measured 2026-10-17 (coverage stream S5: DOM-level suites for mateu-component, the app
       // shell, mateu-ui, the listing, the rich components, capture fields and the neutral renderers):

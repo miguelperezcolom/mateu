@@ -7,6 +7,7 @@ import { scopeHeaderValues, updateHeaderValue } from '@infra/ui/headerValues.ts'
 import { tabsShareIdentity } from '@infra/http/authToken.ts'
 import { inboxStore, notificationChangesOf } from '@infra/notify/inboxStore.ts'
 import type { NotificationsChanged } from '@mateu/shared/apiClients/dtos/Progress.ts'
+import { shouldLead, HEARTBEAT_MS, type LeaderRecord } from '@infra/ui/tabLeader.ts'
 import { applyPresenceChange, presenceChangesOf, type PresenceChange } from '@infra/presence/presence.ts'
 
 /**
@@ -39,14 +40,7 @@ export const PRESENCE_CHANGE_KEY = 'mateu-presence-change'
 export const liveScopeOf = (baseUrl: string, serverSideType: string): string => `${baseUrl}|${serverSideType}`
 /** Pure: a storage key of one app (`LEADER_KEY`, `INBOX_CHANGE_KEY`). */
 export const scopedKey = (key: string, scope: string): string => `${key}:${scope}`
-export const HEARTBEAT_MS = 5_000
-export const STALE_MS = 15_000
-
-export interface LeaderRecord { tab: string, at: number }
-
-/** Pure: should `tab` take (or keep) the lead, given the current record and the time? */
-export const shouldLead = (record: LeaderRecord | null, tab: string, now: number): boolean =>
-    !record || record.tab === tab || now - record.at > STALE_MS
+export { HEARTBEAT_MS, STALE_MS, shouldLead, type LeaderRecord } from '@infra/ui/tabLeader.ts'
 
 /** Pure: the wait before reconnecting after `failures` consecutive errors (0 = a clean end). */
 export const reconnectDelay = (failures: number): number =>

@@ -4,7 +4,7 @@
  * `shouldLead`): a heartbeat record in localStorage, a leader silent for longer than STALE_MS is
  * replaced; the last writer of a tie wins and the other yields.
  */
-import { HEARTBEAT_MS, shouldLead, type LeaderRecord } from '@infra/ui/liveUpdates.ts'
+import { HEARTBEAT_MS, shouldLead, type LeaderRecord } from '@infra/ui/tabLeader.ts'
 
 export interface LeaderPorts {
     key: string
