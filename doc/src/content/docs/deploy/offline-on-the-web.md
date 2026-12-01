@@ -10,7 +10,8 @@ manifest, the `SyncSource` port, conflicts — which is the same whatever the cl
 :::
 
 An app that declares offline data (`specs/ui/offline.yaml` or its code twin) works offline in the
-**browser** too, with the Vaadin renderer: the same screens as on the phone — listings, search and
+**browser** too — with the Vaadin renderer and with the React ones (Primer, SAP Fiori, Salesforce):
+the same screens as on the phone — listings, search and
 filters, opening a record, creating, editing and deleting — answered from a copy kept in the browser
 when the server cannot be reached, and the same sync when it can. Nothing to configure on the page:
 the renderer reads `AppDto.offline` and does the rest.
@@ -20,7 +21,8 @@ the renderer reads `AppDto.offline` and does the rest.
 1. **First online visit.** The app shell says it has offline data. The renderer loads its offline
    client — a separate chunk, never part of the page's first load — opens the browser's copy for
    this UI and this user, downloads the offline manifest, the screens' packs and the data, and the
-   header shows the sync indicator (**Synced**).
+   header shows the sync indicator (**Synced**), drawn with the renderer's own widgets (a header
+   button in Primer, an item of SAP's shell bar, a global action of Salesforce's header).
 2. **Online, the server is always asked first.** Every answer still comes from the server; the
    client only keeps what it needs for later (the screens' structure, never a record's values
    outside the dataset copy).
@@ -83,7 +85,10 @@ Mateu already serves every UI as a [Progressive Web App](/deploy/install-as-app/
 worker that caches the page and its static files and never the Mateu API. Offline operation relies
 on it: the offline client, its worker and the SQLite `.wasm` are static files under the renderer's
 `assets/`, cached on the first online visits (the client hands them to the service worker as soon as
-they are loaded). The data never goes through the service worker's cache — it lives in the database
+they are loaded). The React renderers (Primer, SAP Fiori, Salesforce) load parts of a screen lazily
+(a date picker, a select); for an app that works offline their client hands the service worker
+EVERY file of the renderer (the list `assets/mateu-<renderer>-assets.json` is written when the
+renderer is packaged), so a form never opened online still opens offline. The data never goes through the service worker's cache — it lives in the database
 above. A new build gets a new cache (the worker's `?v=`), so a deploy is never hidden.
 
 Turning the PWA off (`mateu.pwa.enabled=false`) leaves offline operation working **while the page is
@@ -111,9 +116,18 @@ application/wasm`.
 ## Which renderers
 
 - **Vaadin** (the default web renderer): everything on this page.
-- **Primer, SAP Fiori (UI5), Salesforce (SLDS)** — the previews built on the React Native core: not
-  yet. They keep working online only.
-- **Redwood**: not yet.
+- **Primer, SAP Fiori (UI5), Salesforce (SLDS)** — the previews built on the React Native core:
+  everything on this page. They run the phone's own offline path (the core answers a covered request
+  from the session when the server cannot be reached) over the same browser storage, encryption,
+  leader tab and service worker as Vaadin, and open the **same copy** of a UI: switching renderers
+  keeps the data and the pending changes. The sync indicator sits with the shell's header controls,
+  the offline line ("Connect once to download the data", "Not synced") under the header, the Sync
+  panel and its RecordMerge in the design system's own dialog and controls.
+- **Redwood** (Oracle Visual Builder): **not yet** — it works online only. Its transport and its
+  screens are Visual Builder's (its own client, action chains and page variables, not the shared web
+  client nor the React Native core), so the offline session, the local answers and the Sync UI would
+  have to be wired into that runtime on their own. Use Vaadin or a React renderer for a UI that must
+  work offline in the browser.
 
 ## Limits and known gaps
 

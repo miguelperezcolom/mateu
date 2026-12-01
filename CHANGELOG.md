@@ -32,7 +32,22 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   the IndexedDB fallback).
 - The device layer (SQLite store, databases, session, texts, local files) moved from React Native to
   `libs/mateu` (`infra/offline`): one implementation for the phone and the web; the app re-exports it.
-- Docs: `deploy/offline-on-the-web.md`. Probe: `e2e/web-offline-probe.mjs`.
+- **The React renderers work offline too** (Primer, SAP Fiori / UI5, Salesforce / SLDS — previews): the
+  React Native core they run on already answered covered requests from `session.offline`; in the browser
+  that session is now the same OfflineSession over the same SQLite-in-WebAssembly copy, WebCrypto keys,
+  leader tab and service worker (one copy per UI and person, shared with the Vaadin renderer). The boot load
+  goes through it (a page opened with no network opens from the copy). Each shell shows the sync indicator
+  with its header controls (a Primer header button, an item of SAP's shell bar, a Salesforce global action),
+  an offline line under the header, the Sync panel and RecordMerge in its design system's dialog, and
+  "Not synced" on changed listing rows; a file chosen offline is kept and uploaded at sync. Lazy like
+  Vaadin's: the eager entry grows ~3 KB; the client, its UI, the SQLite worker and `.wasm` load only for an
+  app that works offline, which also hands the service worker every file of the renderer (packaged list
+  `assets/mateu-<renderer>-assets.json`), so a screen whose chunks were never loaded online opens offline.
+- **Redwood** (Visual Builder) does not work offline yet (its own transport and runtime); documented.
+- Fixed on the way: the SAP renderer's lookups (and every single-choice select panel) could not pick an item
+  (`ui5-list` was given UI5 1's `SingleSelect` mode; UI5 2 calls it `Single`).
+- Docs: `deploy/offline-on-the-web.md`. Probe: `e2e/web-offline-probe.mjs` (`RENDERER=vaadin|primer|ui5|slds`,
+  34 checks each).
 
 ### Added — offline operation and sync on the phone (experimental)
 

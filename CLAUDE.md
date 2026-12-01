@@ -939,9 +939,25 @@ ONE tab via a Web Lock), `webOwner.ts`, `leader.ts` (liveUpdates' `shouldLead`),
 appRenderer for `App.offline`), `mateu-sync-panel`, `offlineBannerText.ts` (the connectivity banner's words). Vaadin's
 `renderColumn` marks `_mateuNotSynced` rows on the `view` column. GOTCHAS: the vaadin `worker.format: 'es'` (sqlite-wasm
 finds its .wasm via import.meta.url); a CSP needs `'wasm-unsafe-eval'`; rebuild the renderer jar with `mvn clean install`
-(a stale target/classes served the OLD bundle while debugging). Not yet: Primer/UI5/SLDS (RN core: `viaOffline` exists,
-web storage + UI unwired), Redwood, desktop. Tests: `offline/web/*.test.ts` (node:sqlite engine `src/test/nodeSqlEngine.ts`,
-fake worker, fake-indexeddb), probe `e2e/web-offline-probe.mjs` (BASE=…, demo-field-service).
+(a stale target/classes served the OLD bundle while debugging). The renderer-neutral browser parts are
+`webOfflinePlatform.ts` (owner, SQL worker, fallback lock, IndexedDB files, channel, page triggers, SW warm-up —
+`webOfflineParts(uiId, owner)`), `rememberedApps.ts` (eager, no imports), `offlineCall.ts` (types), and the leader
+election is `infra/ui/tabLeader.ts` (pure; liveUpdates re-exports it) — keep the React path free of the Vaadin
+client: tsc of the React apps follows every import, `@application/*` does not resolve there.
+**React renderers (Primer/UI5/SLDS, 2026-12-01)**: `react-renderer/offline/offlineBoot.ts` (EAGER: `bootLoad` = the
+boot load through the copy, `startOffline` → lazy `webOfflineSession.ts`, which builds the OfflineSession over
+`webOfflineParts` + the RN session's api client and sets `session.offline` — the RN core's `viaOffline` does the
+rest — plus libs' `createWebOfflineController` for triggers/leader/kept shell; same uiId as Vaadin → same copy).
+UI = `views/shell/offline/` (OfflineSlots eager → lazy SyncUi: indicator with each shell's header controls — the
+SLDS/UI5 AppShell overrides place it —, OfflineLine in ShellBand, Sync panel in the kit Dialog via a portal,
+RecordMerge from the catalogue) + `offline/bannerText.ts` (the connectivity strip's words offline); "Not synced"
+in `listing/cells.tsx` (chromeText `offlineNotSynced`); FileUpload `keptOffline` keeps a data URI offline.
+`package-renderer.mjs` writes `assets/mateu-<name>-assets.json` — the lazy client warms the SW with it (a UI5
+form's chunks were never loaded online → "could not be drawn" offline). rendererConfig: worker `format: 'es'` +
+alias `@sqlite.org/sqlite-wasm` (each app depends on it; tsconfig `paths`). Not yet: Redwood (own VB transport),
+desktop web. Tests: `offline/web/*.test.ts` (node:sqlite engine `src/test/nodeSqlEngine.ts`, fake worker,
+fake-indexeddb), probe `e2e/web-offline-probe.mjs` (BASE=…, RENDERER=vaadin|primer|ui5|slds, demo-field-service;
+another renderer = its jar on the demo's classpath instead of mateu-vaadin).
 
 **Desktop offline (IntelliJ plugin, 2026-12-01, `io.mateu.ijp.offline`, doc `native/offline-desktop.md`)**: Kotlin port of the libs/mateu offline engine + session, held to `offline-search.json` (`OfflineSearchConformanceTest`) and `offline/sync.json` replayed from the client side (`SyncProtocolCorpusTest`). Storage = sqlite-jdbc (3.54.1.0, slf4j excluded) at `<IDE config>/mateu-offline/<hub entry id | b+digest(baseUrl)>/<digest(owner)>.db`, the phone's schema, record-level AES-256-GCM (index values HMAC), key per db in PasswordSafe (`offline-key@<ui>/<owner>`); wrong/missing key → refused, file untouched. Owner = digest(iss|sub|tenant) of the JWT access token, "anonymous" without sign-in, last-seen remembered in PropertiesComponent for offline opens; `OwnerBoundOffline` (= `MateuApiClient.offline` + `.restInterceptor`) opens/closes per owner; sign-out (`AppSession.requestSignOut`) locks; HubUi remove → `MateuOffline.forgetUi`. Request path: `MateuApiClient.runAction` → `DesktopOffline.via` (server first; local answer when `Connectivity` says down or the call fails offline/timeout); `_offline-*` sync calls go through `runActionWithHeaders` (Idempotency-Key), never the gate; YAML REST sources via `MateuApiClient.interceptRest`. UX: status bar widget `MateuSyncStatus` + tool window "Mateu Sync" (in focused-mode KEEP); texts `resources/mateu/offline/texts.json` generated from libs/mateu `offlineTexts.ts`. E2E: `MATEU_OFFLINE_PROBE=http://localhost:8690 ./gradlew test --tests '*FieldServiceProbeTest'`. Gaps: desktop = unmetered; no QUEUE; opaque tokens share one db per IdP + OS account; no not-synced mark in listings yet.
 

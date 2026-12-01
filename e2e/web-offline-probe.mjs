@@ -1,5 +1,6 @@
 /**
- * End-to-end probe of OFFLINE OPERATION + SYNC in the WEB renderer (Vaadin) against
+ * End-to-end probe of OFFLINE OPERATION + SYNC in the WEB renderers (Vaadin, and the React ones:
+ * Primer, SAP UI5, Salesforce SLDS — RENDERER=…) against
  * demo/demo-field-service (design/offline/offline-sync.md §10.1, protocol.md §4):
  *
  *   1. the page opens online: the app says it works offline (AppDto.offline), the offline client
@@ -17,12 +18,17 @@
  * Usage:
  *   cd demo/demo-field-service && mvn spring-boot:run            (port 8690, the Vaadin renderer)
  *   cd e2e && node web-offline-probe.mjs
- * Env: BASE (default http://localhost:8690), SHOTS (dir, optional), HEADED=1.
+ * Env: BASE (default http://localhost:8690), RENDERER (vaadin | primer | ui5 | slds — the renderer the
+ * app serves; default vaadin), SHOTS (dir, optional), HEADED=1.
+ * To serve the demo with another renderer, put that renderer's jar on its classpath instead of
+ * mateu-vaadin (io.mateu:mateu-primer / mateu-ui5 / mateu-slds).
  */
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 
 const BASE = process.env.BASE ?? 'http://localhost:8690'
+const RENDERER = process.env.RENDERER ?? 'vaadin'
+const VAADIN = RENDERER === 'vaadin'
 const SHOTS = process.env.SHOTS
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 const SHELL = 'io.mateu.demo.fieldservice.Shell'
@@ -75,8 +81,11 @@ const waitIndicator = async (re, timeout = 30000, p = page) => {
 }
 const waitText = async (s, timeout = 15000, p = page) => p.getByText(s, { exact: false }).locator('visible=true').first().waitFor({ timeout }).then(() => true, () => false)
 const button = (name, p = page) => p.getByRole('button', { name }).locator('visible=true').first()
-const field = (label, p = page) => p.getByRole('textbox', { name: new RegExp(`^${label}`) }).locator('visible=true').first()
-const banner = async () => (await page.getByTestId('connectivity-banner').innerText({ timeout: 2000 }).catch(() => '')).replace(/\s+/g, ' ').trim()
+// a required field's name may start with its mark ("* Title" in SLDS)
+const field = (label, p = page) => p.getByRole('textbox', { name: new RegExp(`^\\*?\\s*${label}`) }).locator('visible=true').first()
+const BANNER = VAADIN ? '[data-testid="connectivity-banner"]' : '[data-mateu-connectivity]'
+// the connectivity strip (offline it says how old the data is, and "Not synced" for the record on screen)
+const banner = async () => (await page.locator(BANNER).first().innerText({ timeout: 2000 }).catch(() => '')).replace(/\s+/g, ' ').trim()
 const goOffline = async () => {
     await context.setOffline(true)
     await page.evaluate(() => window.dispatchEvent(new Event('offline')))
@@ -86,11 +95,30 @@ const goOnline = async () => {
     await page.evaluate(() => window.dispatchEvent(new Event('online')))
 }
 const search = async (text) => {
-    const box = page.locator('mateu-filter-bar input, input[type="search"]').locator('visible=true').first()
+    const box = page.locator('mateu-filter-bar input, input[type="search"], .mateu-listing-search input, form[role="search"] input').locator('visible=true').first()
     await box.fill(text)
     await box.press('Enter')
     await page.waitForTimeout(1200)
 }
+
+/** The new work order's status: Vaadin's select, a native select, or the design system's own picker. */
+const chooseStatus = async (value) => {
+    if (VAADIN) {
+        await page.locator('vaadin-select').locator('visible=true').first().click()
+        await page.getByRole('option', { name: value, exact: true }).first().click().catch((e) => errors.push(`status: ${e.message}`))
+        return
+    }
+    const native = page.locator('select').locator('visible=true').first()
+    if (await native.count()) {
+        await native.selectOption({ label: value }).catch((e) => errors.push(`status: ${e.message}`))
+        return
+    }
+    const picker = page.getByRole('combobox', { name: /^Status/ }).or(page.getByRole('button', { name: /^Status/ })).locator('visible=true').first()
+    await picker.click().catch((e) => errors.push(`status: ${e.message}`))
+    await page.getByRole('option', { name: value, exact: true }).locator('visible=true').first().click().catch((e) => errors.push(`status: ${e.message}`))
+}
+
+console.log(`renderer: ${RENDERER} at ${BASE}`)
 
 // 1 ─ online: activation + first sync
 await page.goto(`${BASE}/workOrders`, { timeout: 120000 })
@@ -125,7 +153,7 @@ await shot('2-offline-reloaded')
 // 3 ─ working offline
 await search('kitchen')
 const afterSearch = await page.evaluate(() => document.body.innerText)
-const gridText = await page.locator('vaadin-grid').first().innerText().catch(() => '')
+const gridText = await page.locator(VAADIN ? 'vaadin-grid' : '#mateu-main').first().innerText().catch(() => '')
 check(/Leak under kitchen sink/.test(gridText + afterSearch) && !/Boiler does not ignite/.test(gridText), 'search runs offline, with the server\'s rules')
 await shot('3-offline-search')
 
@@ -149,8 +177,7 @@ await page.waitForTimeout(1500)
 const created = `Offline order ${Date.now()}`
 await field('Title').fill(created)
 await field('Customer').fill('Hotel Offline')
-await page.locator('vaadin-select').locator('visible=true').first().click()
-await page.getByRole('option', { name: 'Open', exact: true }).first().click().catch((e) => errors.push(`status: ${e.message}`))
+await chooseStatus('Open')
 await page.waitForTimeout(400)
 await shot('5-offline-new')
 await button(/^(Create|Save)/).click()
@@ -164,16 +191,26 @@ await shot('6-offline-not-synced-rows')
 await page.goto(`${BASE}/inspections/new`).catch(() => undefined)
 await page.waitForTimeout(1500)
 await field('Readings').fill('Pressure 1.5 bar')
-const lookup = page.getByRole('combobox', { name: /^Work order/ }).locator('visible=true').first()
-await lookup.click().catch(() => undefined)
-await lookup.pressSequentially('kitchen', { delay: 60 }).catch(() => undefined)
-const option = page.getByRole('option', { name: /Leak under kitchen sink/ }).first()
+if (VAADIN) {
+    const lookup = page.getByRole('combobox', { name: /^Work order/ }).locator('visible=true').first()
+    await lookup.click().catch(() => undefined)
+    await lookup.pressSequentially('kitchen', { delay: 60 }).catch(() => undefined)
+} else {
+    // the React renderers' lookup: a button opening the design system's select panel, with its filter
+    // (SAP's anchor is named by its placeholder, not by the field's label: the form's only "Select…")
+    await page.getByRole('button', { name: /Work order/ }).or(page.getByRole('combobox', { name: /Work order/ }))
+        .or(page.getByRole('button', { name: /^Select/ })).locator('visible=true').first().click().catch((e) => errors.push(`lookup: ${e.message}`))
+    await page.waitForTimeout(600)
+    await page.keyboard.type('kitchen', { delay: 60 })
+}
+const option = page.getByRole('option', { name: /Leak under kitchen sink/ })
+    .or(page.locator('ui5-li').filter({ hasText: /Leak under kitchen sink/ })).locator('visible=true').first()
 check(await option.waitFor({ timeout: 10000 }).then(() => true, () => false), 'the work-order lookup is answered from the device')
 await option.click().catch(() => undefined)
 await page.waitForTimeout(500)
 // a photo taken offline: kept on the device, uploaded through the field's FileStorage at the next sync
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64')
-await page.locator('mateu-file-upload input[type=file]').first().setInputFiles({ name: 'installation.png', mimeType: 'image/png', buffer: png })
+await page.locator(VAADIN ? 'mateu-file-upload input[type=file]' : 'input[type=file]').first().setInputFiles({ name: 'installation.png', mimeType: 'image/png', buffer: png })
 await page.waitForTimeout(800)
 check(await waitText('installation.png', 5000), 'a photo chosen offline is attached to the inspection')
 await shot('7-offline-inspection')
@@ -246,5 +283,5 @@ await shot('11-resolved')
 
 check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join(' | ') : ''}`)
 await browser.close()
-console.log(failures === 0 ? `\nALL ${checks} CHECKS PASSED` : `\n${failures} OF ${checks} CHECK(S) FAILED`)
+console.log(failures === 0 ? `\nALL ${checks} CHECKS PASSED (${RENDERER})` : `\n${failures} OF ${checks} CHECK(S) FAILED (${RENDERER})`)
 process.exit(failures === 0 ? 0 : 1)
