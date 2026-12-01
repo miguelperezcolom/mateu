@@ -73,6 +73,15 @@ public class NavigableBooks : IListing<CapBook>, INavigable<CapBook, string>
     public CapBook View(string id) => CapBooks.All().First(b => b.Id == id);
 }
 
+/// <summary>Each book lives on another page: View answers where (mirrors Java's URI).</summary>
+[UI("elsewhere-books"), Title("Elsewhere Books")]
+public class ElsewhereBooks : IListing<CapBook>, INavigable<Uri, string>
+{
+    public ListingData<CapBook> Search(SearchRequest request) => ListingData.From(CapBooks.All());
+
+    public Uri View(string id) => new($"/library/{id}", UriKind.Relative);
+}
+
 [UI("editable-books"), Title("Editable Books")]
 public class EditableBooks : IListing<CapBook>, IEditable<CapBook, string>
 {
@@ -279,6 +288,14 @@ public class CapabilityListingTests
         Assert.Contains("\"readOnly\":true", detail);
         Assert.Contains("\"actionId\":\"cancel-view\"", detail);
         Assert.DoesNotContain("\"actionId\":\"edit\"", detail);
+    }
+
+    [Fact]
+    public void A_navigable_view_that_answers_a_uri_navigates_there()
+    {
+        var inc = Load(typeof(ElsewhereBooks), "/elsewhere-books/b1");
+        var navigate = Assert.Single(inc.Commands, c => c.Type == "NavigateTo");
+        Assert.Equal("/library/b1", navigate.Data);
     }
 
     // ── + IEditable (without INavigable) ──────────────────────────────────────

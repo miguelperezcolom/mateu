@@ -278,6 +278,10 @@ class ListingHandlerMixin(MixinBase):
                 )
             if mode == "view" and navigable and id_ is not None:
                 detail = self._invoke(view.view, id_, rq)
+                # a record that lives on another page: view answers where it is (a route string
+                # or a whole url), and the row goes there (mirrors Java's Navigable returning a URI)
+                if isinstance(detail, str) and (detail.startswith("/") or "://" in detail):
+                    return self.navigate(detail, None, rq)
                 return self.fragment_response(
                     self.record_title(type(detail), detail),
                     self.mapper.map_entity_form(
