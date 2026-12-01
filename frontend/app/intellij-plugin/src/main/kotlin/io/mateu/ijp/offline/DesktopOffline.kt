@@ -98,6 +98,13 @@ class DesktopOffline(
         action.str("initiatorComponentId"), action["componentState"].asRow().orEmpty(), emptyMap(), action["parameters"].asRow().orEmpty(), headers,
     ))
 
+    /** A catalogue REST source call (a YAML page): answered here when a dataset binds it and the connection is down. */
+    fun interceptRest(call: RestSources.Call, online: () -> JsonNode): JsonNode {
+        if (!session.active) return online()
+        val out = session.interceptRest(call) { mapper.convertValue(online(), Any::class.java) }
+        return mapper.valueToTree(out) ?: com.fasterxml.jackson.databind.node.NullNode.instance
+    }
+
     /** Picks an earlier activation up (its database exists): this UI opens offline from its first screen. */
     fun resume(): Boolean = session.resume()
 
@@ -228,6 +235,10 @@ class OwnerBoundOffline(
         val offline = refresh() ?: return send()
         return offline.via(rq, send)
     }
+
+    /** [MateuApiClient.restInterceptor]: the current person's offline operation, if any. */
+    fun interceptRest(call: RestSources.Call, online: () -> JsonNode): JsonNode =
+        refresh()?.interceptRest(call, online) ?: online()
 
     /** Sign-out: the `wipeOnSignOut` datasets go, the database is closed (locked until the same person is back). */
     @Synchronized

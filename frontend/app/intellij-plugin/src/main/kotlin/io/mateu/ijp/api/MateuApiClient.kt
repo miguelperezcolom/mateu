@@ -104,6 +104,18 @@ class MateuApiClient(
         return gate.via(rq) { post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome) }
     }
 
+    /**
+     * Every call of a catalogue REST source (a YAML page's rows, record, writes) passes here: offline
+     * operation answers the ones a dataset binds from this computer when the connection is down
+     * (design/offline/protocol.md §7); null = straight to [online].
+     */
+    @Volatile var restInterceptor: ((io.mateu.ijp.offline.RestSources.Call, () -> JsonNode) -> JsonNode)? = null
+
+    fun interceptRest(call: io.mateu.ijp.offline.RestSources.Call?, online: () -> JsonNode): JsonNode {
+        val hook = restInterceptor
+        return if (call == null || call.ref.isBlank() || hook == null) online() else hook(call, online)
+    }
+
     /** The UI's offline operation, when it works offline (set by the host once the UI is known). */
     @Volatile var offline: io.mateu.ijp.offline.OfflineGate? = null
 

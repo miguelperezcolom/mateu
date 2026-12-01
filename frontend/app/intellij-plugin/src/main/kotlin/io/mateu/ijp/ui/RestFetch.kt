@@ -55,7 +55,22 @@ object RestFetch {
         val body = source.get("body")?.asText("").orEmpty().let { if (it.isBlank()) null else Expressions.interpolateBody(it, headers, ctx) }
         // A registered client-side auth provider supplies dynamic headers (merged last, so it wins).
         headers.putAll(authHeaders(url, method))
-        return apiClient.fetchExternal(url, method, headers, body)
+        return apiClient.interceptRest(restCall(declared, source, method, ctx, sources)) { apiClient.fetchExternal(url, method, headers, body) }
+    }
+
+    /** The call offline operation sees ([io.mateu.ijp.offline.RestSources]): the source's catalogue name,
+     *  the state its templates read and where its answer keeps the rows. Null for an inline source. */
+    @Suppress("UNCHECKED_CAST")
+    fun restCall(declared: JsonNode?, source: JsonNode, method: String, ctx: Map<String, Any?>, sources: RestSourceCatalogue): io.mateu.ijp.offline.RestSources.Call? {
+        val ref = declared?.path("ref")?.asText("").orEmpty().ifBlank { source.path("ref").asText("") }
+        if (ref.isBlank()) return null
+        val state = (ctx["state"] as? Map<String, Any?>).orEmpty().mapValues { (_, v) ->
+            if (v is JsonNode) com.fasterxml.jackson.databind.ObjectMapper().convertValue(v, Any::class.java) else v
+        }
+        return io.mateu.ijp.offline.RestSources.Call(
+            ref, method, state, source.path("itemsPath").asText("").ifBlank { null }, sources.serverTotalPath(declared),
+            source.path("url").asText("").ifBlank { null }, source.path("body").asText("").ifBlank { null },
+        )
     }
 }
 

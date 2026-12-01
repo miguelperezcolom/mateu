@@ -23,6 +23,7 @@ import io.mateu.ijp.state.AppContext
 import io.mateu.ijp.state.AppSession
 import io.mateu.ijp.ui.accessibleDescription
 import io.mateu.ijp.ui.accessibleName
+import io.mateu.ijp.ui.plain
 import java.awt.BorderLayout
 import java.awt.FlowLayout
 import java.awt.Font
@@ -131,13 +132,13 @@ class MateuSyncPanel(private val project: Project) {
         }
     }
 
-    private fun heading(text: String) = JBLabel(text).apply {
+    private fun heading(text: String) = JBLabel(plain(text)).apply {
         font = font.deriveFont(Font.BOLD)
         border = JBUI.Borders.empty(10, 0, 4, 0)
         alignmentX = 0f
     }
 
-    private fun line(text: String, muted: Boolean = false) = JBLabel(text).apply {
+    private fun line(text: String, muted: Boolean = false) = JBLabel(plain(text)).apply {
         if (muted) foreground = UIUtil.getContextHelpForeground()
         alignmentX = 0f
     }
@@ -148,7 +149,7 @@ class MateuSyncPanel(private val project: Project) {
         parts.forEach(::add)
     }
 
-    private fun button(text: String, describe: String? = null, run: () -> Unit) = JButton(text).apply {
+    private fun button(text: String, describe: String? = null, run: () -> Unit) = JButton(plain(text)).apply {
         accessibleName(describe?.let { "$text: $it" } ?: text)
         addActionListener { ApplicationManager.getApplication().executeOnPooledThread { run(); ApplicationManager.getApplication().invokeLater { signature = null; refresh() } } }
     }
@@ -169,7 +170,7 @@ class MateuSyncPanel(private val project: Project) {
             val indicator = SyncIndicator.text(status, offline.connectivity.online, session.offlineLine(), t).orEmpty()
             val sync = button(t["syncNow"]) { session.sync() }
             sync.isEnabled = !status.syncing
-            body.add(row(JBLabel(indicator).apply { accessibleName(t.text("indicatorLabel", indicator)) }, sync))
+            body.add(row(JBLabel(plain(indicator)).apply { accessibleName(t.text("indicatorLabel", indicator)) }, sync))
             status.lastRunAt?.let { body.add(line(t.text("lastRun", t.ago(it)), muted = true)) }
             if (!offline.connectivity.online) body.add(line(t["workingOffline"], muted = true))
 
@@ -216,7 +217,7 @@ class MateuSyncPanel(private val project: Project) {
                     d.direction.lowercase() == "up" -> t.text("records", d.records.toString())
                     else -> t["firstUse"]
                 }
-                val parts = arrayListOf<JComponent>(JBLabel(d.name).apply { font = font.deriveFont(Font.BOLD) }, line(state, muted = true))
+                val parts = arrayListOf<JComponent>(JBLabel(plain(d.name)).apply { font = font.deriveFont(Font.BOLD) }, line(state, muted = true))
                 if (d.skipped != null) parts += button(t["downloadOnDemand"], d.name) { session.download(d.name) }
                 body.add(row(*parts.toTypedArray()))
             }

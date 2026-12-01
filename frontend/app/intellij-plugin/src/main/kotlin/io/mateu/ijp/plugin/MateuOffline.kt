@@ -78,6 +78,8 @@ object MateuOffline {
             },
             connectivity = Connectivity(s.baseUrl),
         )
+        // a YAML page's REST source calls meet offline operation too (protocol.md §7)
+        s.apiClient.restInterceptor = offline::interceptRest
         // the UI opens: an earlier activation resumes now (offline too), off the EDT
         ApplicationManager.getApplication().executeOnPooledThread { offline.refresh() }
         // the IDE window gains focus: sync (the hook of the previous UI of this project goes)

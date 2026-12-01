@@ -361,6 +361,12 @@ class OfflineSession(private val ports: Ports) {
         return change.copy(record = record, changedFields = changed)
     }
 
+    /** A YAML page's REST source call (protocol.md §7): through [RestSources.intercept] with this copy. */
+    fun interceptRest(call: RestSources.Call, online: () -> Any?): Any? {
+        val s = store ?: return online()
+        return RestSources.intercept(LocalChanges.Ports(s, ports.newId, ports.now), manifest?.datasets.orEmpty(), { !ports.online() }, call, online) { refreshStatus() }
+    }
+
     // ── local answers ─────────────────────────────────────────────────────────────────────
 
     fun datasetOf(name: String): OfflineDataset? = manifest?.datasets?.find { it.name == name }
