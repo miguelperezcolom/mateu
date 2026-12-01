@@ -626,8 +626,12 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
                     // Proxy mode: route through the Mateu server via __restfetch__ (no CORS, secrets
                     // server-side); direct fetch otherwise. Both resolve to the same JSON.
                     // A sampled source (sample mode) is never proxied: RestFetch.fetch answers it from the sample.
-                    val json = if (ctx.session.sources.viaProxy(rowsSource)) ctx.fetchViaProxy("rows", crudId)
-                               else RestFetch.fetch(ctx.apiClient, rowsSource, exprCtx, ctx.session.sources)
+                    val json = if (ctx.session.sources.viaProxy(rowsSource)) {
+                        // offline operation answers a dataset's rows here too (the direct leg: in RestFetch)
+                        ctx.apiClient.interceptRest(RestFetch.restCall(rowsSource, ctx.session.sources.resolveRestSource(rowsSource), "GET", exprCtx, ctx.session.sources)) {
+                            ctx.fetchViaProxy("rows", crudId)
+                        }
+                    } else RestFetch.fetch(ctx.apiClient, rowsSource, exprCtx, ctx.session.sources)
                     val arr = RestFetch.valueAtPath(json, rowsResolved.text("itemsPath"))
                     val rows = ArrayList<JsonNode>()
                     if (arr != null && arr.isArray) for (item in arr) {

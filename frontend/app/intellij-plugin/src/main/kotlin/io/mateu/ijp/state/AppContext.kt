@@ -706,9 +706,12 @@ class AppContext(val session: AppSession) {
                 // SAMPLE mode: a sampled source is neither fetched nor proxied — a read answers with a
                 // copy of the sample, a write succeeds with null (nothing persisted, nothing to merge).
                 val sampled = session.sources.sampledResponse(source)
+                val resolvedSource = session.sources.resolveRestSource(source)
+                val offlineCall = io.mateu.ijp.ui.RestFetch.restCall(source, resolvedSource,
+                    resolvedSource.text("method").ifBlank { "GET" }.uppercase(), ctx, session.sources)
                 if (sampled != null) {
                     sampled
-                } else if (session.sources.viaProxy(source)) {
+                } else apiClient.interceptRest(offlineCall) { if (session.sources.viaProxy(source)) {
                     // Proxy mode: route through the Mateu server (no CORS, secrets injected
                     // server-side) via the reserved __restfetch__ action. The __restdata__
                     // (screen-load) id resolves the class @RestData source; any other id is a
@@ -731,7 +734,7 @@ class AppContext(val session: AppSession) {
                     // A registered client-side auth provider supplies dynamic headers (merged last).
                     headers.putAll(io.mateu.ijp.ui.RestFetch.authHeaders(url, method))
                     apiClient.fetchExternal(url, method, headers, body)
-                }
+                } }
             },
             onOk = { json ->
                 // resultPath: a string (possibly empty = whole response) merges into the state;

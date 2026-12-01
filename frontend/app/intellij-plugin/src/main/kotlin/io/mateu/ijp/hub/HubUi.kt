@@ -155,6 +155,8 @@ class HubPanel(
         if (ok == Messages.YES) {
             store.edit { it.remove(entry.id) }
             forgetSignIn(entry)
+            // its offline databases (every person's) and their keys go with it (offline-sync.md §8)
+            io.mateu.ijp.plugin.MateuOffline.forgetUi(entry.id, entry.baseUrl)
         }
     }
 
