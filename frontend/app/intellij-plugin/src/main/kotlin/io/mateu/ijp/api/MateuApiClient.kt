@@ -80,6 +80,8 @@ class MateuApiClient(
         /** `MicroFrontend.chrome` of the island asking (NONE / COMPACT / PAGE), else null: the
          *  remote's server then sends no window commands ([io.mateu.ijp.state.EmbeddedChrome]). */
         embeddedChrome: String? = null,
+        /** Where the action came from ([ActionOrigin]): the request's `origin`. */
+        origin: ActionOrigin? = null,
     ): JsonNode {
         // A static bundle answers the LOADS, as on the web; an ACTION goes on to the server (a hybrid
         // site has one) — a host that only serves files has none, and that is what the user reads.
@@ -87,7 +89,7 @@ class MateuApiClient(
         if (local != null) {
             if (actionId.isNullOrEmpty()) local.answer(route, consumedRoute)?.let { return it }
             try {
-                return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome)
+                return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, origin = origin)
             } catch (e: NoServerException) {
                 throw RuntimeException(
                     if (actionId.isNullOrEmpty()) "Not found: ${route?.ifEmpty { "/" } ?: "/"}"
@@ -95,13 +97,13 @@ class MateuApiClient(
                 )
             }
         }
-        val gate = offline ?: return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome)
+        val gate = offline ?: return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, origin = origin)
         // offline operation (io.mateu.ijp.offline): the server first; a route a pack covers is answered
         // on this computer when the connection is down or the request fails as offline / timeout
         val rq = io.mateu.ijp.offline.OfflineSession.Request(
             route ?: "", consumedRoute ?: "", actionId ?: "", serverSideType, initiatorComponentId ?: "", componentState, parameters,
         )
-        return gate.via(rq) { post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome) }
+        return gate.via(rq) { post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, origin = origin) }
     }
 
     /**
@@ -154,6 +156,7 @@ class MateuApiClient(
         parameters: Map<String, Any?>,
         embeddedChrome: String?,
         extraHeaders: Map<String, String> = emptyMap(),
+        origin: ActionOrigin? = null,
     ): JsonNode {
         val routeStripped = when {
             route == null -> ""
@@ -173,6 +176,7 @@ class MateuApiClient(
         body["appState"] = appState
         body["parameters"] = parameters
         body["embeddedChrome"] = embeddedChrome
+        body["origin"] = origin?.toWire()
         // Omit null values so the JSON matches the web frontend's behaviour.
         body.values.removeIf { it == null }
 
@@ -239,6 +243,7 @@ class MateuApiClient(
         appState: Map<String, Any?>,
         parameters: Map<String, Any?>,
         embeddedChrome: String? = null,
+        origin: ActionOrigin? = null,
         onIncrement: (JsonNode) -> Unit,
     ) {
         val routeStripped = (route ?: "").removePrefix("/")
@@ -253,6 +258,7 @@ class MateuApiClient(
             "appState" to appState,
             "parameters" to parameters,
             "embeddedChrome" to embeddedChrome,
+            "origin" to origin?.toWire(),
         ).filterValues { it != null }
         val url = "$baseUrl/mateu/v3/sse/$urlSegment"
         log("[Mateu] --> POST (stream) $url")

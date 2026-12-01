@@ -493,8 +493,11 @@ class AppContext(val session: AppSession) {
         actionId: String,
         parameters: Map<String, Any?>?,
         silent: Boolean = false,
+        origin: io.mateu.ijp.api.ActionOrigin? = null,
         onDone: ((Boolean) -> Unit)? = null,
     ) {
+        // where it came from (RunActionRqDto.origin): the caller's say, else silent = a trigger
+        val told = io.mateu.ijp.api.ActionOrigin.defaultFor(origin, silent)
         if (contentPane == null || disposed) { onDone?.invoke(false); return }
 
         // A blocking task covers this view: nothing the user presses (a toolbar button outside the
@@ -613,12 +616,12 @@ class AppContext(val session: AppSession) {
             // session's task center (platform tasks), which outlives this view
             val taskIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
             val streamRoute = currentRoute
-            val retry: () -> Unit = { runAction(actionId, parameters, silent) }
+            val retry: () -> Unit = { runAction(actionId, parameters, silent, origin) }
             background(
                 work = {
                     apiClient.runActionStream(
                         currentRoute, currentConsumedRoute, actionId, serverSideType,
-                        currentComponentId, currentComponentState, appState, parameters ?: emptyMap(), embeddedChrome,
+                        currentComponentId, currentComponentState, appState, parameters ?: emptyMap(), embeddedChrome, told,
                     ) { increment ->
                         val reported = ProgressTasks.commandsOf(increment)
                         reported.forEach { taskIds.add(it.taskId) }
@@ -658,7 +661,7 @@ class AppContext(val session: AppSession) {
             work = {
                 apiClient.runAction(
                     rqRoute, rqConsumedRoute, actionId, serverSideType,
-                    rqComponentId, rqState, appState, parameters ?: emptyMap(), embeddedChrome,
+                    rqComponentId, rqState, appState, parameters ?: emptyMap(), embeddedChrome, told,
                 )
             },
             onOk = { increment ->
@@ -864,7 +867,7 @@ class AppContext(val session: AppSession) {
             if (id.isBlank()) continue
             val action = object : com.intellij.openapi.actionSystem.AnAction() {
                 override fun actionPerformed(e: com.intellij.openapi.actionSystem.AnActionEvent) {
-                    runAction(id, null)
+                    runAction(id, null, origin = io.mateu.ijp.api.ActionOrigin.SHORTCUT)
                 }
             }
             action.registerCustomShortcutSet(
@@ -1640,7 +1643,7 @@ class AppContext(val session: AppSession) {
                 } else {
                     emptyMap()
                 }
-                SwingUtilities.invokeLater { runAction(actionId, params, silent = true) }
+                SwingUtilities.invokeLater { runAction(actionId, params, silent = true, origin = io.mateu.ijp.api.ActionOrigin.EVENT) }
             }
         }
     }

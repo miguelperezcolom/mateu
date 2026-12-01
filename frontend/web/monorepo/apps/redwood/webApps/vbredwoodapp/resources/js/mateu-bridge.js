@@ -32027,10 +32027,107 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // Where an action request came from — the request's `origin` (RunActionRqDto.origin), read on the
+  // server as `httpRequest.actionOrigin()`: how it was set off, the control that fired it and the
+  // field it belongs to. Informative only (client data, never an authorisation input). Port of
+  // libs/mateu infra/ui/actionOrigin.ts: actions are fired from many VB chains, so the KIND comes from
+  // the user's last input (a click just before → click, a key with no click after it → shortcut);
+  // a caller that knows better passes `origin` in the action's extra, an agent runs inside
+  // `withOriginKind('agent', …)`.
+
+  const INPUT_WINDOW_MS = 400
+
+  let lastInput = null
+  let forcedKind = null
+  let installed = false
+
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
+
+  /** Remembers the user's last click/key (capture phase) and the control it landed on. */
+  function installActionOriginTracker(doc) {
+    const d = doc || (typeof document !== 'undefined' ? document : null)
+    if (installed || !d) return
+    installed = true
+    d.addEventListener('click', (e) => { lastInput = { kind: 'pointer', at: now(), target: controlOf(e) } }, true)
+    d.addEventListener('keydown', (e) => { lastInput = { kind: 'keyboard', at: now(), target: controlOf(e) } }, true)
+  }
+
+  function controlOf(e) {
+    const path = e && typeof e.composedPath === 'function' ? e.composedPath() : []
+    for (const el of path) {
+      if (el && el.getAttribute && (el.getAttribute('data-action-id') || el.id)) return el
+    }
+    return null
+  }
+
+  /** Runs `body` with every action it requests marked as `kind` (an agent's operations). */
+  function withOriginKind(kind, body) {
+    const previous = forcedKind
+    forcedKind = kind
+    try { return body() } finally { forcedKind = previous }
+  }
+
+  /**
+   * Marks every action requested until `release()` as `kind` — for work that goes through async
+   * VB chains (an agent's press settles a while later). Returns the release function.
+   */
+  function holdOriginKind(kind) {
+    const previous = forcedKind
+    forcedKind = kind
+    let released = false
+    return () => { if (!released) { released = true; forcedKind = previous } }
+  }
+
+  /** The kind the last input gives an action requested at `at`; null when none is recent. */
+  function kindOfInput(input, at) {
+    if (!input || at - input.at > INPUT_WINDOW_MS || at < input.at) return null
+    return input.kind === 'pointer' ? 'click' : 'shortcut'
+  }
+
+  /** The id a control is known by: its own id, else the action it carries. */
+  function controlIdOf(el) {
+    if (!el) return undefined
+    const id = (el.id || (el.getAttribute && el.getAttribute('data-action-id')) || '').trim()
+    return id || undefined
+  }
+
+  /** The field a control belongs to: `_fieldId` in the parameters, else the nearest `data-field-id`. */
+  function fieldIdOf(parameters, el) {
+    const declared = parameters && parameters._fieldId
+    if (typeof declared === 'string' && declared.trim()) return declared.trim()
+    const host = el && el.closest ? el.closest('[data-field-id]') : null
+    const id = host && host.getAttribute('data-field-id')
+    return id || undefined
+  }
+
+  /**
+   * The origin of a request: the caller's explicit one, then an agent scope, then the last input.
+   * Undefined when nothing is known (the request then carries none: the server reads `unknown`).
+   */
+  function actionOriginOf(explicit, parameters, at = now(), input = lastInput) {
+    if (explicit && explicit.kind) return cleanOrigin(explicit)
+    const kind = forcedKind || kindOfInput(input, at)
+    if (!kind) return undefined
+    const control = input && kindOfInput(input, at) ? input.target : null
+    return cleanOrigin({ kind, controlId: controlIdOf(control), fieldId: fieldIdOf(parameters, control) })
+  }
+
+  function cleanOrigin(o) {
+    const out = { kind: o.kind }
+    if (o.controlId) out.controlId = o.controlId
+    if (o.fieldId) out.fieldId = o.fieldId
+    return out
+  }
+
+  /** Test hook. */
+  function resetActionOrigin() { lastInput = null; forcedKind = null }
+
+
   // Bridge transport — contract CONFIRMED against demo/demo-vb (see DESIGN-NOTES
   // "Transport"): shell bootstrap through sync/_no_route with actionId '__load__'; everything else
   // through sync/{route|_no_route} with actionId '' on loads. SINGLE source: this file is
   // tested in Node (capture.mjs) and packaged as AMD for VB (make-amd.mjs).
+
 
 
 
@@ -32062,6 +32159,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    *  It goes out TIED to the current screen (resilience.currentView): if another one is showing by
    *  the time it answers, the response is dropped silently. Background ones (quiet/isolated: widgets,
    *  remote menus) belong to no screen; `options.view` sets it by hand (null: none). */
+  /** The request's `origin` member (actionOrigin.mjs): the caller's, else what the last input says. */
+  function withOrigin(extra) {
+    const origin = actionOriginOf(extra && extra.origin, extra && extra.parameters)
+    return origin ? { origin } : {}
+  }
+
   async function callMateu(base, body, options = {}) {
     // a root-relative base the server named (a sibling mount) under the app's public base (mount.mjs)
     base = underPublicBase(base)
@@ -32382,6 +32485,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // an EMBEDDED MicroFrontend (chrome) says so on every request: its server sends no window commands
       ...(outbound.embeddedChrome ? { embeddedChrome: outbound.embeddedChrome } : {}),
       ...extra,
+      ...withOrigin(extra),
       appState: requestAppStateOf(outbound, extra && extra.appState),
     }, { timeoutMillis: extra && extra.timeoutMillis, idempotent: extra && extra.idempotent, ...(proxiedWrite ? { local: false } : {}) })
       .then((inc) => {
@@ -32478,6 +32582,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         serverSideType: outbound.serverSideType || (ctx && ctx.tree && ctx.tree.serverSideType),
         ...(outbound.embeddedChrome ? { embeddedChrome: outbound.embeddedChrome } : {}),
         ...bodyExtra,
+        ...withOrigin(bodyExtra),
         appState: requestAppStateOf(outbound, bodyExtra.appState),
         route: bare ? `/${bare}` : '',
         actionId,
@@ -37749,6 +37854,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // LIVE UI PUSH (phase C, conformance/mcp/README.md "Live UI push"): an agent speaking MCP sends UI
   // to THIS browser tab — a screen (render), a navigation or a custom event — once the user paired the
   // tab with it ("Connect AI" → a one-time code the agent passes to mateu_pair_session).
@@ -38569,8 +38675,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (plan.kind === 'app') return await answer({ error: screenRefusalOf('unsupported') })
       // not awaited: a confirmation the action asks for waits for the USER, who answers it
       let refused = false
+      // what it sets off is the agent's (RunActionRqDto.origin), until the screen settles
+      const release = holdOriginKind('agent')
       Promise.resolve().then(() => ops.press(plan)).then((r) => { if (r === false) refused = true }).catch(agentWarn)
-      await settleAgentScreen(ops, opts.settle)
+      try { await settleAgentScreen(ops, opts.settle) } finally { release() }
       if (refused) return await answer({ error: screenRefusalOf('unsupported') })
       return await answer({ screen: buildScreenSummary(ops.describe()) })
     } catch (e) {
@@ -40248,7 +40356,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'installRules', 'installPlanningRange', 'installPlanningTools', 'installActionPanels', 'installTileReorder', 'installRichText',
     'installMatrixGrids', 'installCalendars', 'installMaps', 'installRowTones', 'installStickyHeader',
     'installKeys', 'installHover', 'installBpmn', 'installCookieConsent', 'installContextMenus',
-    'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installInputPurpose',
+    'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installActionOriginTracker', 'installInputPurpose',
     'trackPressedControls', 'installRecordMerges', 'installFactActions', 'installToc', 'installScoreboards', 'installPaymentPickers', 'installRowClickSelectionGuard',
     'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection',
   ])
@@ -41221,6 +41329,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // accesibilidad: lo que los componentes oj-* no traen (una SPA no cambia de página, así
     // que no hay nada que un lector de pantalla anuncie por su cuenta)
     installAnnouncer,
+    // the request's origin (actionOrigin.mjs): remembers the last click/key
+    installActionOriginTracker,
     installInputPurpose,
     applyInputPurpose,
     installPrintSupport,
