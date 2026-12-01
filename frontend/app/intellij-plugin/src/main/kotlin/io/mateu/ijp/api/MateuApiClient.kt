@@ -95,8 +95,33 @@ class MateuApiClient(
                 )
             }
         }
-        return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome)
+        val gate = offline ?: return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome)
+        // offline operation (io.mateu.ijp.offline): the server first; a route a pack covers is answered
+        // on this computer when the connection is down or the request fails as offline / timeout
+        val rq = io.mateu.ijp.offline.OfflineSession.Request(
+            route ?: "", consumedRoute ?: "", actionId ?: "", serverSideType, initiatorComponentId ?: "", componentState, parameters,
+        )
+        return gate.via(rq) { post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome) }
     }
+
+    /** The UI's offline operation, when it works offline (set by the host once the UI is known). */
+    @Volatile var offline: io.mateu.ijp.offline.OfflineGate? = null
+
+    /**
+     * A Mateu action with extra request headers (the offline sync's `Idempotency-Key`), straight to the
+     * server: never answered on this computer, never through the static bundle.
+     */
+    fun runActionWithHeaders(
+        route: String?,
+        consumedRoute: String?,
+        actionId: String?,
+        serverSideType: String?,
+        initiatorComponentId: String?,
+        componentState: Map<String, Any?>,
+        appState: Map<String, Any?>,
+        parameters: Map<String, Any?>,
+        headers: Map<String, String>,
+    ): JsonNode = post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, null, headers)
 
     /** The UI's static bundle, when it ships one ([StaticBundle]): route loads are answered from it. */
     @Volatile var bundle: StaticBundle? = null
@@ -116,6 +141,7 @@ class MateuApiClient(
         appState: Map<String, Any?>,
         parameters: Map<String, Any?>,
         embeddedChrome: String?,
+        extraHeaders: Map<String, String> = emptyMap(),
     ): JsonNode {
         val routeStripped = when {
             route == null -> ""
@@ -151,6 +177,7 @@ class MateuApiClient(
                 .header("Accept", "application/json")
                 .header(BuildSkew.RENDERER_HEADER, BuildSkew.rendererHeaderValue())
             credentialHeaders(url, token).forEach { (k, v) -> b.header(k, v) }
+            extraHeaders.forEach { (k, v) -> b.header(k, v) }
             return b.POST(HttpRequest.BodyPublishers.ofString(json)).build()
         }
 

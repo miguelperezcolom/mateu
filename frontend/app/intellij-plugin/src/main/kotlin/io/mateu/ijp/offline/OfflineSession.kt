@@ -55,6 +55,8 @@ class OfflineSession(private val ports: Ports) {
         /** runs syncs and retry timers (a single daemon thread by default) */
         val scheduler: ScheduledExecutorService? = null,
         val unmetered: () -> Boolean = { true },
+        /** moves the files a change carries (data URIs in `fileFields`) to the device: local references */
+        val keepFilesLocally: ((record: Row, fileFields: List<String>, newId: () -> String) -> Row)? = null,
     )
 
     data class DatasetStatus(val name: String, val direction: String, val records: Int, val lastSyncedAt: Long?, val skipped: String?, val estimatedRecords: Long?)
@@ -348,6 +350,17 @@ class OfflineSession(private val ports: Ports) {
         refreshStatus()
     }
 
+    /** A change about to be recorded: the files its file fields carry go to this computer's folder. */
+    private fun withLocalFiles(def: OfflineDataset, change: LocalChanges.Change): LocalChanges.Change {
+        val keep = ports.keepFilesLocally
+        if (keep == null || def.fileFields.isEmpty()) return change
+        val record = change.record?.let { keep(it, def.fileFields, ports.newId) }
+        val changed = change.changedFields?.let { cf ->
+            LinkedHashMap(cf).apply { for (f in def.fileFields) if (containsKey(f) && record != null && record.containsKey(f)) put(f, record[f]) }
+        }
+        return change.copy(record = record, changedFields = changed)
+    }
+
     // ── local answers ─────────────────────────────────────────────────────────────────────
 
     fun datasetOf(name: String): OfflineDataset? = manifest?.datasets?.find { it.name == name }
@@ -468,7 +481,7 @@ class OfflineSession(private val ports: Ports) {
                 when (val w = LocalAnswers.changeForSave(pack, stored, rq.componentState, t["fieldRequired"])) {
                     is LocalAnswers.Write.Invalid -> validationAnswer(t["validation"], w.fieldErrors)
                     is LocalAnswers.Write.Ok -> {
-                        LocalChanges.record(changePorts, def, w.change)
+                        LocalChanges.record(changePorts, def, withLocalFiles(def, w.change))
                         refreshStatus()
                         flip(initiator, crudRoute, "/$key", "/$key", clean = true, saved = t["savedOffline"])
                     }
@@ -477,7 +490,7 @@ class OfflineSession(private val ports: Ports) {
             "create" -> when (val w = LocalAnswers.changeForCreate(pack, rq.componentState, t["fieldRequired"])) {
                 is LocalAnswers.Write.Invalid -> validationAnswer(t["validation"], w.fieldErrors)
                 is LocalAnswers.Write.Ok -> {
-                    val key = LocalChanges.record(changePorts, def, w.change).key
+                    val key = LocalChanges.record(changePorts, def, withLocalFiles(def, w.change)).key
                     refreshStatus()
                     flip(initiator, crudRoute, "/$key", "/$base/$key", clean = true, saved = t["savedOffline"])
                 }
