@@ -47,6 +47,26 @@ nested_bundles() {
     | awk -F/ '{ print NF "\t" $0 }' | sort -rn -k1,1 | cut -f2-
 }
 
+# Native libraries INSIDE the jars of our own plugin (sqlite-jdbc carries one libsqlitejdbc.dylib per
+# architecture, extracted and loaded at run time). Notarization opens every jar and refuses a Mach-O in
+# it that has no Developer ID signature with a secure timestamp (3.0.12: "The binary is not signed with
+# a valid Developer ID certificate"). JetBrains' own jars come signed; ours are signed here: each
+# Mach-O entry is extracted, signed, and written back into the jar in place (`zip` keeps the rest).
+plugin_dir="$app/Contents/Resources/mateu-plugin"
+if [[ -d "$plugin_dir" ]]; then
+  while IFS= read -r -d '' jar; do
+    entries=()
+    while IFS= read -r e; do entries+=("$e"); done < <(unzip -Z1 "$jar" | grep -E '\.(dylib|jnilib)$' || true)
+    [[ "${#entries[@]}" -gt 0 ]] || continue
+    work=$(mktemp -d)
+    unzip -q -o "$jar" "${entries[@]}" -d "$work"
+    echo "Signing ${#entries[@]} native librar(ies) inside ${jar#"$app"/}…"
+    (cd "$work" && codesign "${opts[@]}" "${entries[@]}")
+    (cd "$work" && zip -q "$jar" "${entries[@]}")
+    rm -rf "$work"
+  done < <(find "$plugin_dir" -type f -name '*.jar' -print0)
+fi
+
 files=()
 while IFS= read -r f; do files+=("$f"); done < <(macho_files "$app")
 [[ "${#files[@]}" -gt 0 ]] || { echo "no Mach-O file in $app" >&2; exit 1; }

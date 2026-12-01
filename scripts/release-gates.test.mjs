@@ -358,6 +358,9 @@ test('the macOS re-sign is inside-out with the entitlements kept, never --deep',
     assert.match(sign, /--preserve-metadata=entitlements/, 'JetBrains entitlements (allow-jit, disable-library-validation) survive')
     assert.match(sign, /--options runtime --timestamp/)
     assert.doesNotMatch(sign.replace(/codesign --verify --deep --strict/g, ''), /--deep/, 'no --deep signing')
+    // 3.0.12: notarization refused the unsigned libsqlitejdbc.dylib inside the plugin's sqlite-jdbc jar
+    assert.match(sign, /Resources\/mateu-plugin/, 'the natives inside the plugin jars are signed')
+    assert.match(repoText('scripts/macos-signature-check.sh'), /inside \$\{jar#/, 'and checked')
 })
 
 // 3.0-beta.64's plugin LOADED on the 2026.3 base and the hub never came up (Jackson out of the core
