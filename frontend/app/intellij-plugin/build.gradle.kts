@@ -140,6 +140,13 @@ dependencies {
     // (no such module there), so the plugin carries its own: databind + core + annotations, nothing
     // else, all from our jar — the platform never sees our Jackson objects.
     implementation("com.fasterxml.jackson.core:jackson-databind:2.22.2")
+    // Offline operation (io.mateu.ijp.offline): SQLite for the datasets a UI keeps on this computer.
+    // Apache-2.0; ships its native libraries inside the jar and loads them through ITS classloader (the
+    // plugin's). slf4j is left out: the driver falls back to java.util.logging without it, and the
+    // platform carries its own slf4j (two copies across classloaders is a LinkageError waiting to happen).
+    implementation("org.xerial:sqlite-jdbc:3.54.1.0") {
+        exclude(group = "org.slf4j")
+    }
     testImplementation("junit:junit:4.13.2")
 }
 
