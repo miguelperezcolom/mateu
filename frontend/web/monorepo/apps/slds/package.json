@@ -2,7 +2,7 @@
   "name": "mateu-slds",
   "private": true,
   "version": "0.0.1",
-  "description": "Mateu's Salesforce Lightning Design System web renderer (SLDS blueprints, drawn in React) \u2014 PREVIEW. Draws any Mateu UI served on the /mateu/v3 wire, on the React Native renderer's platform-free core.",
+  "description": "Mateu's Salesforce Lightning Design System web renderer (SLDS blueprints, drawn in React) — PREVIEW. Draws any Mateu UI served on the /mateu/v3 wire, on the React Native renderer's platform-free core.",
   "type": "module",
   "license": "Apache-2.0",
   "scripts": {
@@ -14,13 +14,14 @@
     "notices": "node ../../../../../scripts/third-party-notices.mjs slds --out dist/assets/THIRD-PARTY-LICENSES.txt"
   },
   "dependencies": {
+    "@salesforce-ux/design-system": "2.264.3",
+    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "dompurify": "^3.5.0",
     "marked": "^18.2.1",
     "nanoid": "^6.0.2",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
-    "react-is": "^19.2.3",
-    "@salesforce-ux/design-system": "2.264.3"
+    "react-is": "^19.2.3"
   },
   "devDependencies": {
     "@types/react": "^19.2.0",

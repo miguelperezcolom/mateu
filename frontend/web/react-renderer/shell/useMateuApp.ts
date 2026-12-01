@@ -10,6 +10,7 @@ import { storedAppContext } from './appLevel'
 import { useToasts, type ToastsState } from './toasts'
 import { useOverlays, type OverlaysState } from './overlays'
 import { tx } from '../i18n/texts'
+import { bootLoad } from '../offline/offlineBoot'
 
 type Dict = Record<string, unknown>
 
@@ -131,7 +132,8 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
   useEffect(() => {
     let alive = true
     setBoot((b) => ({ ...b, loading: true, failure: null }))
-    session.api.initialLoad(route, session.appState)
+    // through the offline copy: an app with offline data opens from this browser when there is no server
+    bootLoad(session, route, session.appState)
       .then((result) => {
         if (!alive) return
         const failure = bootFailureOf(result)

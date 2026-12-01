@@ -9,6 +9,8 @@ import { isCardsGroup } from '@rn/renderer/menuCards'
 import { ContextPickers } from '@mr/views/shell/header/ContextPickers'
 import { HeaderActions } from '@mr/views/shell/header/HeaderActions'
 import { NotificationBell } from '@mr/views/shell/header/NotificationBell'
+import { OfflineIndicator } from '@mr/views/shell/offline/OfflineSlots'
+import { useOfflineBound } from '@mr/offline/offlineBoot'
 import { HeaderValues } from '@mr/views/shell/header/LiveHeader'
 import { UserMenu } from '@mr/views/shell/header/UserMenu'
 import { ConnectAi } from '@mr/views/shell/header/AgentPush'
@@ -90,6 +92,7 @@ export function AppShell({ session, app, current, onNavigate, children }: {
           <div className="slds-global-header__item">
             <ul className="slds-global-actions mateu-global-actions">
               {narrow && <li className="slds-global-actions__item"><HeaderActions session={session} app={target} actions={(app['contextActions'] as HeaderAction[] | undefined) ?? []} narrow={narrow} onNavigate={navigate} /></li>}
+              <OfflineIndicatorItem session={session} />
               {app['notificationsEnabled'] === true && (
                 <li className="slds-global-actions__item slds-global-actions__notifications"><NotificationBell session={session} app={{ ...app, ...target }} onNavigate={navigate} /></li>
               )}
@@ -214,4 +217,10 @@ function ContextBarItem({ item, h, flat, hub, onHub }: { item: MenuItem; h: Menu
       </a>
     </li>
   )
+}
+
+/** The sync indicator as a global action of the Global Header (only for an app that works offline). */
+function OfflineIndicatorItem({ session }: { session: MateuSession }) {
+  if (!useOfflineBound(session)) return null
+  return <li className="slds-global-actions__item mateu-sync-action"><OfflineIndicator session={session} /></li>
 }

@@ -7,6 +7,7 @@ import type { HeaderValue } from '@rn/core/appShellExtras'
 import { ContextPickers } from './header/ContextPickers'
 import { HeaderActions } from './header/HeaderActions'
 import { NotificationBell } from './header/NotificationBell'
+import { OfflineIndicator } from './offline/OfflineSlots'
 import { HeaderValues } from './header/LiveHeader'
 import { UserMenu } from './header/UserMenu'
 import { ConnectAi } from './header/AgentPush'
@@ -21,7 +22,7 @@ type Dict = Record<string, unknown>
 /**
  * An App shell in Primer's own grammar (github.com's header): the app's name, its menu, and on the
  * right the app-wide controls — header values, @AppContext pickers, header actions, the
- * notification bell, the theme toggle, the signed-in user. The menu follows the app's variant:
+ * sync indicator (an app that works offline), the notification bell, the theme toggle, the signed-in user. The menu follows the app's variant:
  * a side NavList (HAMBURGER_MENU — togglable —, MENU_ON_LEFT, RAIL), a bar of links and dropdowns
  * (MENU_ON_TOP), tabs (TABS), the sections behind ☰ with the current one's entries as tabs
  * (HAMBURGER_SECTIONS), or a bar whose groups open a page of tiles (TILES). A MEDIATOR shell (a
@@ -64,6 +65,7 @@ export function AppShell({ session, app, current, onNavigate, children }: {
           {!narrow && <HeaderValues session={session} declared={app['headerValues'] as HeaderValue[] | undefined} />}
           {!narrow && <ContextPickers session={session} app={target} selectors={(app['contextSelectors'] as never[] | undefined) ?? []} />}
           <HeaderActions session={session} app={target} actions={(app['contextActions'] as HeaderAction[] | undefined) ?? []} narrow={narrow} onNavigate={navigate} />
+          <OfflineIndicator session={session} />
           {app['notificationsEnabled'] === true && <NotificationBell session={session} app={{ ...app, ...target }} onNavigate={navigate} />}
           {themeToggle && color && (
             <IconButton icon={color.resolved === 'dark' ? SunIcon : MoonIcon} variant="invisible" size="small"

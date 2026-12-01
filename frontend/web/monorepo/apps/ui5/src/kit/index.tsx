@@ -731,7 +731,7 @@ export function SelectPanel({ title, open, onOpenChange, items, selected, onSele
         <Input value={filter} placeholder={placeholder} accessibleName={inputLabel} showClearIcon style={{ width: '100%' }}
           onInput={(e: Event) => { const v = (e.target as HTMLInputElement).value; setOwn(v); onFilterChange?.(v) }} />
         {loading ? <BusyIndicator active size="S" /> : null}
-        <List selectionMode={multiple ? 'Multiple' : 'SingleSelect' as never} style={{ maxHeight: '20rem', overflow: 'auto' }}
+        <List selectionMode={multiple ? 'Multiple' : 'Single'} style={{ maxHeight: '20rem', overflow: 'auto' }}
           onSelectionChange={(e: CustomEvent<{ selectedItems: HTMLElement[] }>) => {
             const ids = new Set(e.detail.selectedItems.map((el) => el.getAttribute('data-id')))
             const picked = items.filter((it) => ids.has(String(it.id)))

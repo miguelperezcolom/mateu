@@ -11,6 +11,8 @@ import { type InboxHandle } from '@app/ui5/NotificationInbox'
 import { HeaderValues } from '@mr/views/shell/header/LiveHeader'
 import { accountOf, ProfileAvatar, SignOutButton } from '@app/ui5/Account'
 import { ConnectAi } from '@mr/views/shell/header/AgentPush'
+import { OfflineIndicator } from '@mr/views/shell/offline/OfflineSlots'
+import { useOfflineBound } from '@mr/offline/offlineBoot'
 import { CardsDialog, SideNav, TabsNav, TilesHub } from '@app/overrides/shell/header/MenuNav'
 import { ShellBand, useAppShell } from '@mr/views/shell/appShellState'
 import '@ui5/webcomponents-icons/dist/menu2.js'
@@ -89,6 +91,7 @@ export function AppShell({ session, app, current, onNavigate, children }: {
             {!narrow && <div slot="content" className="mateu-shell-content"><ContextPickers session={session} app={target} selectors={(app['contextSelectors'] as never[] | undefined) ?? []} /></div>}
             <div slot="content" className="mateu-shell-content"><HeaderActions session={session} app={target} actions={(app['contextActions'] as HeaderAction[] | undefined) ?? []} narrow={narrow} onNavigate={navigate} /></div>
             <div slot="content" className="mateu-shell-content"><ConnectAi session={session} app={agentMeta} /></div>
+            <OfflineIndicatorContent session={session} />
             {account.control === 'signOut' && <SignOutButton account={account} />}
           </>
         )}
@@ -127,4 +130,10 @@ export function AppShell({ session, app, current, onNavigate, children }: {
       {cards && <CardsDialog group={cards} h={h} baseUrl={session.api.baseUrl} onClose={() => setCards(null)} />}
     </div>
   )
+}
+
+/** The sync indicator in the shell bar's content area (only for an app that works offline). */
+function OfflineIndicatorContent({ session }: { session: MateuSession }) {
+  if (!useOfflineBound(session)) return null
+  return <div slot="content" className="mateu-shell-content"><OfflineIndicator session={session} /></div>
 }

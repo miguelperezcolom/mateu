@@ -4,14 +4,15 @@
  * (backend/shared/frontend/<name>/src/main/resources/static): `index.html` (the deployable page, see
  * scripts/static-site-page.mjs), `_index.html` (the page template the
  * server fills — title, favicon, the <mateu-ui> root between AQUIUI / HASTAAQUIUI) and `assets/`
- * (the bundle + THIRD-PARTY-LICENSES.txt). The folder is emptied first, so a file the build no
+ * (the bundle + THIRD-PARTY-LICENSES.txt + mateu-<name>-assets.json, the list the offline client warms
+ * the service worker with). The folder is emptied first, so a file the build no
  * longer makes does not ship. ONE copy for every renderer app: its `npm run copy` names itself.
  *
  * Usage (from the app's folder, after its `npm ci`): node ../../../react-renderer/scripts/package-renderer.mjs
  * The renderer is the app's folder name, and only a known renderer is packaged (no argument is read).
  */
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { reactSitePage } from './site-page.mjs'
 
@@ -31,6 +32,11 @@ const run = (cmd, args) => execFileSync(cmd, args, { cwd: app, stdio: 'inherit' 
 run(bin('tsc'), ['-p', '.'])
 run(bin('vite'), ['build'])
 run(process.execPath, [join(repo, 'scripts/third-party-notices.mjs'), name, '--out', join(app, 'dist/assets/THIRD-PARTY-LICENSES.txt')])
+// every file of the renderer, for an app that works offline: its offline client hands them to the
+// service worker, so a screen whose lazy chunks were never loaded online still opens offline
+const assetList = `${name}-assets.json`
+writeFileSync(join(app, 'dist/assets', `mateu-${assetList}`), JSON.stringify(readdirSync(join(app, 'dist/assets'))
+  .filter((f) => f !== 'THIRD-PARTY-LICENSES.txt' && f !== `mateu-${assetList}`).sort()))
 renameSync(join(app, 'dist/index.html'), join(app, 'dist/_index.html'))
 // the DEPLOYABLE page (any CDN or static host): the template without markers, the backend in one meta tag
 writeFileSync(join(app, 'dist/index.html'), reactSitePage(readFileSync(join(app, 'dist/_index.html'), 'utf8'), name))
