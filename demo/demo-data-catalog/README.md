@@ -23,11 +23,16 @@ How it is put together:
 
 - `CatalogApp` is the shell (`@UI("")`, top tabs); every screen is a route of it in
   `specs/ui/routes.yaml`, so the tabs stay on screen.
-- A page with a tree is a plain view (`DataExtensionsPage`, `AutomationsPage`, `ActivitiesPage`):
-  the tree is `FolderTree` (one button per folder) and the listing on its right is an **island**
-  (`Island`): a routed `Listing` (`FolderContents`…) mounted with its own route
-  (`data-extensions/folders/:folder`), so its search, paging, selection and toolbar act on their
-  own and its capabilities (`Deletable`, `Creatable`, `Navigable`) are honoured.
+- A page with a tree is a plain view (`DataExtensionsPage`, `AutomationsPage`, `ActivitiesPage`)
+  whose folder comes on the route (`data-extensions/in/:folder` seeds its `folder` field). Beside it
+  live two **islands** — `MicroFrontend`s of this same app (`Island`), which every renderer draws:
+  - the folder tree, `FolderTreeListing`: a `Listing` in `GridLayout.tree` (rows carry `children`), so
+    each renderer draws its design system's own tree (SLDS `slds-tree`, Vaadin's tree grid, Redwood,
+    native trees on mobile and in the IDE); a folder's `view` answers the folder's page (a `URI`), so a
+    click opens it and every folder has its own URL;
+  - the folder's contents, `FolderContents`…: a routed `Listing` (`data-extensions/folders/:folder`),
+    so its search, paging, selection and toolbar act on their own and its capabilities (`Deletable`,
+    `Creatable`, `Navigable`) are honoured.
 - Side-by-side panes are a `ResponsiveGrid` with declared tracks (`Columns`), not a
   `HorizontalLayout`: a horizontal layout wraps its children when they do not fit, so a wide table
   dropped below the tree (the React renderers do not take `flex-wrap` from a wire style).

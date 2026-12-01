@@ -3,6 +3,7 @@ package com.example.datacatalog.ui;
 import com.example.datacatalog.Catalog;
 import io.mateu.uidl.annotations.Action;
 import io.mateu.uidl.annotations.Hidden;
+import io.mateu.uidl.data.EmbeddedChrome;
 import io.mateu.uidl.annotations.Label;
 import io.mateu.uidl.annotations.Section;
 import io.mateu.uidl.annotations.Title;
@@ -25,17 +26,9 @@ public class ActivitiesPage {
       () ->
           Columns.of(
               List.of(Columns.fixed("17rem"), Columns.fill()),
-              FolderTree.of(null, "act-root", folder, "openFolder"),
+              Island.of("/folder-trees/activities", FolderTreeListing.class, EmbeddedChrome.NONE),
               Island.of("/activities/folders/" + folder, ActivityList.class));
 
-  @Action
-  Object openFolder(HttpRequest httpRequest) {
-    var picked = httpRequest.runActionRq().parameters().get("folder");
-    if (picked != null && Catalog.folder(picked.toString()).isPresent()) {
-      folder = picked.toString();
-    }
-    return this;
-  }
 
   @Toolbar
   @Label("Create Activity")

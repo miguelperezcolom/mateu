@@ -1,29 +1,31 @@
 package com.example.datacatalog.ui;
 
-import io.mateu.uidl.fluent.AppShell;
-import io.mateu.uidl.fluent.AppVariant;
+import io.mateu.uidl.data.EmbeddedChrome;
+import io.mateu.uidl.data.MicroFrontend;
 import io.mateu.uidl.fluent.Component;
 
 /**
- * Mounts a routed view as an INDEPENDENT island inside a host page: the frontend gives it its own
- * {@code <mateu-ux>} bound to the route, so it loads and acts on its own (search, paging,
- * selection, toolbar) without re-rendering the host. A new route mounts a fresh island.
+ * Mounts a routed view of this same app as an INDEPENDENT island inside a page — a {@link
+ * MicroFrontend} with no base url (same origin), which every renderer draws: it loads and acts on
+ * its own (search, paging, selection, toolbar) without re-rendering the page around it.
  */
 final class Island {
 
-  static Component of(String route, Class<?> type) {
-    var marked = route + (route.contains("?") ? "&" : "?") + "_embeddedMediator=1";
-    return AppShell.builder()
-        .clientSideComponentId("island" + route.replaceAll("[^A-Za-z0-9]", "_"))
-        .serverSideType(type.getName())
-        .homeServerSideType(type.getName())
-        .homeRoute(marked)
-        .homeConsumedRoute(route)
-        .homeBaseUrl("")
+  /** The view at {@code route}, with the chrome it keeps of its own page header. */
+  static Component of(String route, Class<?> type, EmbeddedChrome chrome) {
+    return MicroFrontend.builder()
+        .baseUrl("")
         .route(route)
-        .variant(AppVariant.MEDIATOR)
-        .style("flex: 1 1 0; min-width: 0;")
+        .consumedRoute("")
+        .serverSideType(type.getName())
+        .chrome(chrome)
+        .style("min-width: 0;")
         .build();
+  }
+
+  /** A listing island: its title and actions, no breadcrumb of its own. */
+  static Component of(String route, Class<?> type) {
+    return of(route, type, EmbeddedChrome.PAGE);
   }
 
   private Island() {}

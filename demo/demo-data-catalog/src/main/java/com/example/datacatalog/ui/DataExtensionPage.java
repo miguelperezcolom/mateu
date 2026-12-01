@@ -78,7 +78,7 @@ public class DataExtensionPage implements TitleSupplier, BreadcrumbsSupplier {
     id(httpRequest);
     var crumbs = new ArrayList<Breadcrumb>();
     for (var f : Catalog.path(record().folderId())) {
-      crumbs.add(new Breadcrumb(f.name(), "/data-extensions"));
+      crumbs.add(new Breadcrumb(f.name(), "/data-extensions/in/" + f.id()));
     }
     return crumbs;
   }

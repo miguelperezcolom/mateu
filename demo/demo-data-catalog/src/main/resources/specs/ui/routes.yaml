@@ -35,3 +35,13 @@ routes:
     viewModel: com.example.datacatalog.ui.ActivitiesPage
   - route: activities/folders/:folder
     viewModel: com.example.datacatalog.ui.ActivityList
+  # a folder's own page (the folder comes as the path parameter, seeding the page's `folder`)
+  - route: data-extensions/in/:folder
+    viewModel: com.example.datacatalog.ui.DataExtensionsPage
+  - route: automations/in/:folder
+    viewModel: com.example.datacatalog.ui.AutomationsPage
+  - route: activities/in/:folder
+    viewModel: com.example.datacatalog.ui.ActivitiesPage
+  # the folder trees (a Listing in tree layout), one per area
+  - route: folder-trees/:tree
+    viewModel: com.example.datacatalog.ui.FolderTreeListing
