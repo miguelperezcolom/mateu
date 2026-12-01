@@ -1,5 +1,5 @@
 {
- "$comment": "The desktop offline texts in the six chrome languages: generated from frontend/app/react-native/src/offline/offlineTexts.ts (+ the conflict words of libs/mateu chromeTexts.ts, + the desktop-only keys). {n} = a count (.one / .many), {0} = a text.",
+ "$comment": "The desktop offline texts in the six chrome languages: generated from frontend/web/monorepo/libs/mateu/src/mateu/ui/infra/offline/offlineTexts.ts (+ the conflict words of libs/mateu chromeTexts.ts, + the desktop-only keys). {n} = a count (.one / .many), {0} = a text.",
  "en": {
   "synced": "Synced",
   "fileTooLarge": "This file is too large.",

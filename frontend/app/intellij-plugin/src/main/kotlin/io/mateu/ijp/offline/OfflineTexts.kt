@@ -6,7 +6,7 @@ import java.util.Locale
 
 /**
  * The words of offline operation (offline-sync.md §7) in the six chrome languages
- * ([ChromeLanguage]) — `resources/mateu/offline/texts.json`, the React Native app's `offlineTexts.ts`
+ * ([ChromeLanguage]) — `resources/mateu/offline/texts.json`, libs/mateu's `offlineTexts.ts` (shared by the phone and the web)
  * plus the conflict screen's words of the web's chromeTexts and a few the desktop alone shows. Every
  * key is in every language (OfflineTextsTest).
  */

@@ -552,6 +552,7 @@ export default defineConfig({
 						{ slug: 'native/android-testers', label: 'Mobile: test the Android app' },
 						{ slug: 'native/offline-forms', label: 'Mobile: offline forms (send queue)' },
 						{ slug: 'native/offline-operation', label: 'Offline operation and sync' },
+						{ slug: 'native/offline-desktop', label: 'Offline operation on the desktop' },
 						{ slug: 'native/offline-walkthrough', label: 'Mobile: offline walkthrough (field service)' },
 						{ slug: 'ux-patterns/mobile-app', label: 'Mobile: Open on mobile (QR)' },
 						{ slug: 'native', label: 'Desktop: IntelliJ (and native overview)' },
