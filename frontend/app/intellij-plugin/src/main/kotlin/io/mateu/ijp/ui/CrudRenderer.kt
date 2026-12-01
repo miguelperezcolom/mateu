@@ -1177,12 +1177,43 @@ private fun renderTreeCrud(r: ComponentRenderer, component: JsonNode, metadata: 
         }
     }
 
+    // A NAVIGABLE tree (a rowRoute, or a `view` column) opens a node like the table opens a row
+    // (RowOpen, U1): one click on the node — not on its expand handle — or Enter on it. Any other
+    // tree (a selector's lookup tree) keeps the double click that runs its first link action.
+    val treeOpen = RowOpen.openOf(
+        metadata.text("rowRoute"),
+        metadata.leafColumns().map { RowOpen.Column(actionId = it.path("metadata").text("actionId")) },
+    )
+    val openNode: (JsonNode) -> Unit = { row ->
+        when (val target = RowOpen.targetOf(treeOpen, row)) {
+            is RowOpen.Target.Route -> ctx.openRoute(target.route)
+            is RowOpen.Target.Url -> SafeHtml.browse(target.url)
+            is RowOpen.Target.Action -> ctx.runAction(target.actionId, rowAsParams(ctx, row))
+            null -> Unit
+        }
+    }
     tree.addMouseListener(object : MouseAdapter() {
         override fun mouseClicked(e: MouseEvent) {
+            if (treeOpen != null) {
+                if (e.clickCount != 1 || e.isControlDown || e.isShiftDown || e.isMetaDown) return
+                // only a click ON the node: the expand handle has no path at that point
+                val path = tree.getPathForLocation(e.x, e.y) ?: return
+                val row = (path.lastPathComponent as? javax.swing.tree.DefaultMutableTreeNode)?.userObject as? JsonNode ?: return
+                openNode(row)
+                return
+            }
             if (e.clickCount < 2) return
             val node = tree.lastSelectedPathComponent as? javax.swing.tree.DefaultMutableTreeNode ?: return
             val row = node.userObject as? JsonNode ?: return
             ctx.runAction("action-on-row-$linkActionId", mapOf("_clickedRow" to row))
+        }
+    })
+    tree.addKeyListener(object : java.awt.event.KeyAdapter() {
+        override fun keyPressed(e: java.awt.event.KeyEvent) {
+            if (treeOpen == null || e.keyCode != java.awt.event.KeyEvent.VK_ENTER) return
+            val row = (tree.lastSelectedPathComponent as? javax.swing.tree.DefaultMutableTreeNode)?.userObject as? JsonNode ?: return
+            e.consume()
+            openNode(row)
         }
     })
     panel.add(javax.swing.JScrollPane(tree), BorderLayout.CENTER)
