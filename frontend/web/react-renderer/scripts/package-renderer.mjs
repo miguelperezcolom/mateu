@@ -36,7 +36,10 @@ run(process.execPath, [join(repo, 'scripts/third-party-notices.mjs'), name, '--o
 // service worker, so a screen whose lazy chunks were never loaded online still opens offline
 const assetList = `${name}-assets.json`
 writeFileSync(join(app, 'dist/assets', `mateu-${assetList}`), JSON.stringify(readdirSync(join(app, 'dist/assets'))
-  .filter((f) => f !== 'THIRD-PARTY-LICENSES.txt' && f !== `mateu-${assetList}`).sort()))
+  .filter((f) => f !== 'THIRD-PARTY-LICENSES.txt' && f !== `mateu-${assetList}` && f !== 'mateu-build-info.json').sort()))
+// the commit the bundle was built from: a rebuild whose output is byte-identical (a libs/mateu change it
+// does not use) still lands as a commit, which is what scripts/check-bundle-freshness.sh compares
+writeFileSync(join(app, 'dist/assets', 'mateu-build-info.json'), JSON.stringify({ renderer: name, builtFrom: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim() }) + '\n')
 renameSync(join(app, 'dist/index.html'), join(app, 'dist/_index.html'))
 // the DEPLOYABLE page (any CDN or static host): the template without markers, the backend in one meta tag
 writeFileSync(join(app, 'dist/index.html'), reactSitePage(readFileSync(join(app, 'dist/_index.html'), 'utf8'), name))
