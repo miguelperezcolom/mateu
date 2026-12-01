@@ -37,7 +37,7 @@ let failures = 0
 let checks = 0
 const check = (ok, what) => {
     checks++
-    console.log(`${ok ? '✓' : '✗'} ${what}`)
+    console.log(`${ok ? '✓' : '✗'} ${String(what).replace(/[\r\n]+/g, ' ')}`)
     if (!ok) failures++
 }
 

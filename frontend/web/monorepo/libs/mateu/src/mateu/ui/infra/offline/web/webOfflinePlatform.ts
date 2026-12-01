@@ -18,7 +18,9 @@ import { webOwnerOf } from './webOwner.ts'
 import { createLeader, type Leader } from './leader.ts'
 import type { OfflineChannel, OfflineChannelMessage } from './webOfflineController.ts'
 
-export const tabId = Math.random().toString(36).slice(2) + Date.now().toString(36)
+/** This tab's id among the tabs of the origin (crypto, not Math.random: Sonar S2245). */
+export const tabId = Array.from(globalThis.crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')
+// getRandomValues, not randomUUID: it also exists on a plain-http page, where this module may still load
 
 /** Who the page acts as now (webOwner.ts). */
 export const currentWebOwner = (): string | null => {

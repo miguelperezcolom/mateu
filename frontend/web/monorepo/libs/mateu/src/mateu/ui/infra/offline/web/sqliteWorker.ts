@@ -57,5 +57,7 @@ const engine: SqlEngine = {
 const server = createSqlServer({ engine, locks: webLocks(navigator.locks) })
 
 self.addEventListener('message', (event: MessageEvent) => {
+    // a dedicated worker only hears its own page; anything from another origin is not ours
+    if (event.origin && event.origin !== self.location.origin) return
     void server.handle(event.data as SqlRequest).then((answer) => (self as unknown as Worker).postMessage(answer))
 })
