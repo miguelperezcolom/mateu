@@ -162,4 +162,35 @@ class OfflineSessionTest : TestCase() {
     override fun tearDown() {
         session.close()
     }
+
+    fun testWhileTheUiStaysOpenItSyncsAgainOnItsOwn() {
+        val periodic = OfflineSession(OfflineSession.Ports(
+            uiId = "ui2", owner = "ana",
+            openStore = { _ -> InMemoryOfflineStore() },
+            call = { _, a, p, h -> server.call(a, p, h) },
+            currentOwner = { "ana" },
+            online = { online },
+            scheduler = Executors.newSingleThreadScheduledExecutor(),
+            periodicSyncMs = 40,
+        ))
+        fun pulls() = server.calls.count { it.actionId == "_offline-pull" }
+        try {
+            periodic.observe(rq("", consumed = "_empty"), shell)
+            periodic.sync()
+            val first = pulls()
+            Thread.sleep(250)
+            assertTrue("a periodic sync ran (${pulls()} pulls, $first after the first)", pulls() > first)
+            online = false
+            Thread.sleep(80)
+            val before = pulls()
+            Thread.sleep(200)
+            assertEquals("nothing is tried while offline", before, pulls())
+        } finally {
+            periodic.close()
+        }
+        online = true
+        val closed = pulls()
+        Thread.sleep(150)
+        assertEquals("a closed session never syncs", closed, pulls())
+    }
 }

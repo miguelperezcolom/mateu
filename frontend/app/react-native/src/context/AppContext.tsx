@@ -25,6 +25,7 @@ import type { StaticBundle } from '../core/staticBundle';
 import type { ScreenSnapshots } from '../core/screenSnapshots';
 import type { OfflineQueue } from '../core/offlineQueue';
 import type { ServerActivity } from '../core/serverActivity';
+import { syncOfflineSessionInBackground } from '../offline/backgroundSync';
 import { createOfflineSession, type OfflineBinding } from '../offline/offlineWiring';
 
 export interface MateuConfig {
@@ -48,14 +49,27 @@ export interface MateuConfig {
   offline?: OfflineBinding | null;
 }
 
-/** The offline session of `binding` on `session` (an earlier activation resumes at once). */
+/** Each offline session's remover from the background sync (src/offline/backgroundSync.ts). */
+const backgroundSyncOf = new WeakMap<object, () => void>();
+
+/**
+ * The offline session of `binding` on `session` (an earlier activation resumes at once). While it is
+ * bound it also syncs on its own when the OS wakes the app in the background (best effort; the OS
+ * decides when).
+ */
 function bindOffline(session: MateuSession, binding: OfflineBinding | null | undefined): void {
   const current = session.offline;
   if (current && binding?.owner === current.owner) return;
-  if (current) void current.close();
+  if (current) {
+    backgroundSyncOf.get(current)?.();
+    void current.close();
+  }
   const next = binding ? createOfflineSession(session, binding) : null;
   session.offline = next;
-  if (next) next.ready = next.resume().catch(() => false);
+  if (next) {
+    next.ready = next.resume().catch(() => false);
+    backgroundSyncOf.set(next, syncOfflineSessionInBackground(next));
+  }
 }
 
 interface AppContextValue {

@@ -595,3 +595,36 @@ test('refresh before activation does nothing', async () => {
   await session.refresh();
   assert.equal(session.active, false);
 });
+
+test('while the UI stays open it syncs again on its own; with no connection it waits another period; closing stops it', async () => {
+  const { session, server } = await setup({ periodicSyncMs: 40 });
+  assert.equal(await session.activate(app, false), true);
+  await session.sync();
+  const pulls = () => server.calls.filter((c) => c.actionId === '_offline-pull').length;
+  assert.equal(pulls(), 1);
+  await new Promise((r) => setTimeout(r, 120));
+  assert.ok(pulls() >= 2, `a periodic sync ran (${pulls()} pulls)`);
+
+  server.down = true;
+  const before = pulls();
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(pulls(), before, 'nothing is tried while offline');
+
+  server.down = false;
+  await new Promise((r) => setTimeout(r, 120));
+  assert.ok(pulls() > before, 'it picks up again when the connection is back');
+
+  await session.close();
+  const closed = pulls();
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(pulls(), closed, 'a closed session never syncs');
+});
+
+test('periodicSyncMs 0 switches the periodic sync off', async () => {
+  const { session, server } = await setup({ periodicSyncMs: 0 });
+  await session.activate(app, false);
+  await session.sync();
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(server.calls.filter((c) => c.actionId === '_offline-pull').length, 1);
+  await session.close();
+});

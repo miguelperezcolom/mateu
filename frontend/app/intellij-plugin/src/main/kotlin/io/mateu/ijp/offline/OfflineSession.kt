@@ -7,6 +7,9 @@ import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 
+/** The sync that runs on its own while an offline-capable UI stays open: every 15 minutes (libs/mateu `PERIODIC_SYNC_MS`). */
+const val PERIODIC_SYNC_MS: Long = 15 * 60_000L
+
 /**
  * Offline operation of ONE UI for ONE owner on the desktop — the Kotlin twin of React Native's
  * `offlineSession.ts` (offline-sync.md §5, §7, §8; protocol.md §5), pure over ports so the tests drive
@@ -57,6 +60,8 @@ class OfflineSession(private val ports: Ports) {
         val unmetered: () -> Boolean = { true },
         /** moves the files a change carries (data URIs in `fileFields`) to the device: local references */
         val keepFilesLocally: ((record: Row, fileFields: List<String>, newId: () -> String) -> Row)? = null,
+        /** the sync that runs on its own while the UI stays open, this long after the last one (0 = never) */
+        val periodicSyncMs: Long = PERIODIC_SYNC_MS,
     )
 
     data class DatasetStatus(val name: String, val direction: String, val records: Int, val lastSyncedAt: Long?, val skipped: String?, val estimatedRecords: Long?)
@@ -83,6 +88,7 @@ class OfflineSession(private val ports: Ports) {
         private set
     private val listeners = CopyOnWriteArrayList<(Status) -> Unit>()
     private var retry: ScheduledFuture<*>? = null
+    private var periodic: ScheduledFuture<*>? = null
     private val syncLock = Any()
     private var running: java.util.concurrent.Future<SyncEngine.Result?>? = null
 
@@ -146,6 +152,7 @@ class OfflineSession(private val ports: Ports) {
     fun close() {
         closed = true
         retry?.cancel(false)
+        periodic?.cancel(false)
         runCatching { running?.get(30, TimeUnit.SECONDS) }
         synchronized(this) { store?.close(); store = null }
         if (ports.scheduler == null) scheduler.shutdownNow()
@@ -162,6 +169,22 @@ class OfflineSession(private val ports: Ports) {
             }
         }
         close()
+    }
+
+    /**
+     * The next sync on its own ([Ports.periodicSyncMs]) while the UI stays open and active: new server
+     * data reaches an open screen without a focus, a reconnection or "Sync now". With no connection at
+     * that moment it waits another period (reconnection has its own trigger).
+     */
+    private fun schedulePeriodic() {
+        val every = ports.periodicSyncMs
+        if (closed || !status.active || every <= 0) return
+        periodic?.cancel(false)
+        periodic = runCatching {
+            scheduler.schedule({
+                if (!closed && status.active) { if (ports.online()) syncLater() else schedulePeriodic() }
+            }, every, TimeUnit.MILLISECONDS)
+        }.getOrNull()
     }
 
     fun pendingCount(): Int = store?.readLog()?.let { ChangeLog.counts(it) }?.let { it.pending + it.attention } ?: 0
@@ -203,6 +226,7 @@ class OfflineSession(private val ports: Ports) {
     private fun syncOnce(): SyncEngine.Result? {
         val s = store ?: return null
         retry?.cancel(false)
+        periodic?.cancel(false)
         set { it.copy(syncing = true) }
         var result: SyncEngine.Result? = null
         try {
@@ -220,6 +244,7 @@ class OfflineSession(private val ports: Ports) {
         }
         val after = result?.retryAfterMs
         if (after != null && !closed) retry = scheduler.schedule({ syncLater() }, after, TimeUnit.MILLISECONDS)
+        else schedulePeriodic()
         return result
     }
 

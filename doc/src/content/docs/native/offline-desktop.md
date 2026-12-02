@@ -29,7 +29,9 @@ opened with a connection; from then on it opens from this computer's copy even w
   `Idempotency-Key` (a retried send is never applied twice), stops at a refused change or a conflict
   the user has to decide, then pulls every Down / Both dataset. It runs when the UI opens, when the
   connection comes back (the app keeps trying the server every 15 s while it is unreachable), when
-  the window gains focus, on **Sync now**, and on its own after a failure (30 s, doubling to 10 min).
+  the window gains focus, on **Sync now**, every **15 minutes** while the UI stays open (with no
+  connection at that moment it waits for the next period or the reconnection), and on its own after a
+  failure (30 s, doubling to 10 min).
 - **Conflicts** follow the dataset's policy; `ask` (the default) opens the familiar compare-and-merge
   screen from the Sync tool window, and the decision is sent as a new change on the server's
   current version.

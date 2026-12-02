@@ -36,6 +36,9 @@ the renderer reads `AppDto.offline` and does the rest.
 5. **The connection comes back**: the changes are sent in order, then what changed on the server is
    pulled. Conflicts wait for the user in the **Sync** panel (the indicator opens it), where
    **Resolve** shows the two versions side by side (`RecordMerge`).
+6. **While the page stays open** the leader tab also syncs on its own every 15 minutes, so a screen
+   left open gets the server's changes without a reload. A browser has no background sync for a
+   closed page: the next sync runs when the UI is opened again.
 
 ## Where the data lives
 
