@@ -80,14 +80,18 @@ class MateuApiClient(
         /** `MicroFrontend.chrome` of the island asking (NONE / COMPACT / PAGE), else null: the
          *  remote's server then sends no window commands ([io.mateu.ijp.state.EmbeddedChrome]). */
         embeddedChrome: String? = null,
+        /** An `@Action(offline = QUEUE)` call: its first attempt already carries the key a queued retry
+         *  would send, so an answer lost on the way never applies the change twice. */
+        idempotencyKey: String? = null,
     ): JsonNode {
+        val headers = idempotencyKey?.let { mapOf("Idempotency-Key" to it) } ?: emptyMap()
         // A static bundle answers the LOADS, as on the web; an ACTION goes on to the server (a hybrid
         // site has one) — a host that only serves files has none, and that is what the user reads.
         val local = bundle
         if (local != null) {
             if (actionId.isNullOrEmpty()) local.answer(route, consumedRoute)?.let { return it }
             try {
-                return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome)
+                return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers)
             } catch (e: NoServerException) {
                 throw RuntimeException(
                     if (actionId.isNullOrEmpty()) "Not found: ${route?.ifEmpty { "/" } ?: "/"}"
@@ -95,13 +99,14 @@ class MateuApiClient(
                 )
             }
         }
-        val gate = offline ?: return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome)
+        val gate = offline ?: return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers)
         // offline operation (io.mateu.ijp.offline): the server first; a route a pack covers is answered
         // on this computer when the connection is down or the request fails as offline / timeout
         val rq = io.mateu.ijp.offline.OfflineSession.Request(
             route ?: "", consumedRoute ?: "", actionId ?: "", serverSideType, initiatorComponentId ?: "", componentState, parameters,
+            queueable = idempotencyKey != null,
         )
-        return gate.via(rq) { post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome) }
+        return gate.via(rq) { post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers) }
     }
 
     /**

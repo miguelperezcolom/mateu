@@ -76,7 +76,9 @@
   "storageProblem": "The offline data on this computer cannot be opened.",
   "lastRun": "Last sync: {0}",
   "never": "never",
-  "records": "{0} records"
+  "records": "{0} records",
+  "actionQueued": "Pending — it will be sent when you are back online.",
+  "actionNotKept": "No connection, and this action could not be kept for later."
  },
  "es": {
   "synced": "Sincronizado",
@@ -154,7 +156,9 @@
   "storageProblem": "No se pueden abrir los datos sin conexión de este ordenador.",
   "lastRun": "Última sincronización: {0}",
   "never": "nunca",
-  "records": "{0} registros"
+  "records": "{0} registros",
+  "actionQueued": "Pendiente: se enviará cuando vuelvas a tener conexión.",
+  "actionNotKept": "Sin conexión, y esta acción no se ha podido guardar para más tarde."
  },
  "fr": {
   "synced": "Synchronisé",
@@ -232,7 +236,9 @@
   "storageProblem": "Les données hors ligne de cet ordinateur ne peuvent pas être ouvertes.",
   "lastRun": "Dernière synchronisation : {0}",
   "never": "jamais",
-  "records": "{0} enregistrements"
+  "records": "{0} enregistrements",
+  "actionQueued": "En attente — elle sera envoyée dès que vous serez de nouveau en ligne.",
+  "actionNotKept": "Pas de connexion, et cette action n'a pas pu être conservée pour plus tard."
  },
  "de": {
   "synced": "Synchronisiert",
@@ -310,7 +316,9 @@
   "storageProblem": "Die Offline-Daten auf diesem Computer können nicht geöffnet werden.",
   "lastRun": "Letzte Synchronisierung: {0}",
   "never": "nie",
-  "records": "{0} Datensätze"
+  "records": "{0} Datensätze",
+  "actionQueued": "Ausstehend — wird gesendet, sobald Sie wieder online sind.",
+  "actionNotKept": "Keine Verbindung, und diese Aktion konnte nicht für später aufbewahrt werden."
  },
  "pt": {
   "synced": "Sincronizado",
@@ -388,7 +396,9 @@
   "storageProblem": "Os dados offline deste computador não podem ser abertos.",
   "lastRun": "Última sincronização: {0}",
   "never": "nunca",
-  "records": "{0} registros"
+  "records": "{0} registros",
+  "actionQueued": "Pendente — será enviada quando voltar a ter ligação.",
+  "actionNotKept": "Sem ligação, e esta ação não pôde ser guardada para mais tarde."
  },
  "it": {
   "synced": "Sincronizzato",
@@ -466,6 +476,8 @@
   "storageProblem": "I dati offline di questo computer non possono essere aperti.",
   "lastRun": "Ultima sincronizzazione: {0}",
   "never": "mai",
-  "records": "{0} record"
+  "records": "{0} record",
+  "actionQueued": "In sospeso — verrà inviata quando tornerai online.",
+  "actionNotKept": "Nessuna connessione, e questa azione non è stata conservata per dopo."
  }
 }

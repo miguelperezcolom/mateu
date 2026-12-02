@@ -35,6 +35,8 @@ class OfflineSession(private val ports: Ports) {
         val initiator: String,
         val componentState: Row,
         val parameters: Row,
+        /** The action declared `offline = QUEUE`: its own path (the log) takes it, never "Needs a connection". */
+        val queueable: Boolean = false,
     )
 
     class Ports(
@@ -162,6 +164,25 @@ class OfflineSession(private val ports: Ports) {
             }
         }
         close()
+    }
+
+    /**
+     * An `@Action(offline = QUEUE)` request that could not reach the server, kept in the log (the phone's
+     * and the web's `enqueueAction`): sent later, once, in order, with [key] as its Idempotency-Key — the
+     * key its first attempt already carried. False = not kept (nothing open, or not the database's owner).
+     */
+    fun enqueueAction(request: Row, key: String, label: String): Boolean {
+        val s = store ?: return false
+        if (!status.active) return false
+        if (runCatching(ports.currentOwner).getOrNull() != ports.owner) return false
+        s.transaction {
+            val log = s.readLog()
+            if (log.none { it.changeId == key }) {
+                s.writeLog(ChangeLog.appendAction(log, LinkedHashMap(request).apply { put("label", label) }, ChangeLog.Ids({ key }, ports.now)))
+            }
+        }
+        refreshStatus()
+        return true
     }
 
     fun pendingCount(): Int = store?.readLog()?.let { ChangeLog.counts(it) }?.let { it.pending + it.attention } ?: 0
@@ -452,7 +473,7 @@ class OfflineSession(private val ports: Ports) {
         val at = LocalAnswers.routeOf(pack, rq.route)!!
         val id = rq.actionId
         val initiator = rq.initiator
-        if (!LocalAnswers.answersOffline(pack, id)) return messageAnswer(t["needsConnection"], t["needsConnectionText"], "warning")
+        if (!LocalAnswers.answersOffline(pack, id)) return if (rq.queueable) null else messageAnswer(t["needsConnection"], t["needsConnectionText"], "warning")
         if (id == "" || id == "__load__") {
             if (at.kind == "list") return retarget(LocalAnswers.answerLoad(pack, rq.route, null), initiator)
             val record = at.key?.let { s.getRecord(pack.dataset, it) }
@@ -515,7 +536,7 @@ class OfflineSession(private val ports: Ports) {
                 answer["messages"] = listOf(message(null, t.count("deletedOffline", done), "info"))
                 answer
             }
-            else -> messageAnswer(t["needsConnection"], t["needsConnectionText"], "warning")
+            else -> if (rq.queueable) null else messageAnswer(t["needsConnection"], t["needsConnectionText"], "warning")
         }
     }
 

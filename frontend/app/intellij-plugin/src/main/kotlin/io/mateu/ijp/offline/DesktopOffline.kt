@@ -105,6 +105,9 @@ class DesktopOffline(
         return mapper.valueToTree(out) ?: com.fasterxml.jackson.databind.node.NullNode.instance
     }
 
+    /** Keeps a queued action in the log (see [OfflineSession.enqueueAction]). */
+    fun enqueueAction(request: Row, key: String, label: String): Boolean = session.enqueueAction(request, key, label)
+
     /** Picks an earlier activation up (its database exists): this UI opens offline from its first screen. */
     fun resume(): Boolean = session.resume()
 
@@ -119,6 +122,9 @@ class DesktopOffline(
         val covered = session.covers(rq)
         if (rq.actionId == Conflicts.RESOLVE_ACTION && covered) localAnswer(rq)?.let { return it }
         if (covered && !connectivity.online) localAnswer(rq)?.let { return it }
+        // an `offline = QUEUE` action with the connection known to be down: kept at once (AppContext
+        // files it in the log), without waiting for the network to fail
+        if (rq.queueable && !connectivity.online && session.active) throw java.io.IOException("offline: the action is kept for later")
         val increment = try {
             send().also { connectivity.reachable() }
         } catch (e: Exception) {
@@ -235,6 +241,13 @@ class OwnerBoundOffline(
         val offline = refresh() ?: return send()
         return offline.via(rq, send)
     }
+
+    /** Whether whoever is signed in now works offline (an `offline = QUEUE` action can be kept). */
+    fun canQueue(): Boolean = refresh()?.session?.status?.active == true
+
+    /** Keeps an `offline = QUEUE` action that could not reach the server; false = not kept. */
+    fun enqueueAction(request: Row, key: String, label: String): Boolean =
+        refresh()?.enqueueAction(request, key, label) ?: false
 
     /** [MateuApiClient.restInterceptor]: the current person's offline operation, if any. */
     fun interceptRest(call: RestSources.Call, online: () -> JsonNode): JsonNode =

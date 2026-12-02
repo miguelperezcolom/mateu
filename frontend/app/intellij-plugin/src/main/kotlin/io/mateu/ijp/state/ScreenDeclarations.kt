@@ -28,6 +28,8 @@ class ScreenDeclarations private constructor(
     private val validations: JsonNode?,
     /** Client-side rules of the component (RuleMapper wire shape); null when it has none. */
     val rules: JsonNode?,
+    /** Actions declared `@Action(offline = QUEUE)` (wire `ActionDto.offline: "queue"`). */
+    private val queued: Set<String> = emptySet(),
 ) {
     fun owns(actionId: String?): Boolean {
         if (actionId == null) return false
@@ -56,6 +58,13 @@ class ScreenDeclarations private constructor(
     fun confirmation(actionId: String): ConfirmationTexts? = confirmations[actionId]
 
     fun isStreamed(actionId: String): Boolean = actionId in streamed
+
+    /** The label an action is drawn with (its declaration's `label`), for the Sync window's list. */
+    fun labelOf(actionId: String): String? =
+        actionDefs?.firstOrNull { it.path("id").asText() == actionId }?.path("label")?.asText()?.takeIf { it.isNotBlank() }
+
+    /** Kept for later when it cannot reach the server (`@Action(offline = QUEUE)`). */
+    fun isQueued(actionId: String): Boolean = actionId in queued
 
     fun restAction(actionId: String): JsonNode? = restActions[actionId]
 
@@ -89,6 +98,7 @@ class ScreenDeclarations private constructor(
             val rowsSelectedFlags = HashMap<String, Boolean>()
             val confirmations = HashMap<String, ConfirmationTexts>()
             val sseActions = HashSet<String>()
+            val queuedActions = HashSet<String>()
             val restData = HashMap<String, JsonNode>()
             val actionNodes = sscNode.path("actions")
             if (actionNodes.isArray) {
@@ -101,6 +111,7 @@ class ScreenDeclarations private constructor(
                         rowsSelectedFlags[id] = a.bool("rowsSelectedRequired")
                         ActionConfirmation.of(a)?.let { confirmations[id] = it }
                         if (a.bool("sse")) sseActions.add(id)
+                        if (a.path("offline").asText("") == "queue") queuedActions.add(id)
                         val rest = a.path("restAction")
                         if (rest.isObject) restData[id] = rest
                     }
@@ -113,6 +124,7 @@ class ScreenDeclarations private constructor(
                 rowsSelectedRequired = rowsSelectedFlags,
                 confirmations = confirmations,
                 streamed = sseActions,
+                queued = queuedActions,
                 restActions = restData,
                 actionDefs = actionNodes.takeIf { it.isArray },
                 validations = sscNode.path("validations"),

@@ -24,7 +24,14 @@ opened with a connection; from then on it opens from this computer's copy even w
   and writes are answered from the copy).
 - **Online, the server is always asked first.** A covered screen is answered on this computer only
   when the connection is known to be down, or when the request fails as a connection failure or a
-  timeout. Any other action on such a screen answers *Needs a connection*.
+  timeout. Any other action on such a screen answers *Needs a connection* — unless it declares
+  `@Action(offline = QUEUE)`.
+- **Actions kept for later (`@Action(offline = QUEUE)`)**: an action that cannot reach the server
+  is kept in the same log as the record changes (*Pending — it will be sent when you are back
+  online.*), listed in the Sync tool window with its screen and label, and sent by the sync in the
+  order it was made — after a record created before it, so it can refer to it. Its first attempt
+  already carries the `Idempotency-Key` the later send uses, so an answer lost on the way never runs
+  it twice. Only the signed-in owner's log takes it.
 - **The sync** pushes the changes in the order they were made, each with its change id as
   `Idempotency-Key` (a retried send is never applied twice), stops at a refused change or a conflict
   the user has to decide, then pulls every Down / Both dataset. It runs when the UI opens, when the
@@ -44,6 +51,8 @@ opened with a connection; from then on it opens from this computer's copy even w
 - The **Mateu Sync** tool window: the changes waiting to be sent, the ones that need attention (the
   server's message, **Try again**, **Discard**, **Resolve** for a conflict), the data kept on this
   computer per dataset with its last sync, and **Sync now**.
+- Records changed on this computer and not yet accepted by the server say **Not synced** after their
+  link in the listings (with a tooltip), as on the web and the phone.
 - Every text is in the six chrome languages (en, es, fr, de, pt, it), following the app's language.
 
 ## Where the data lives
@@ -74,7 +83,5 @@ by several people under one account.
 - With a non-JWT (opaque) access token the person cannot be told apart: everyone signing in to the
   same identity provider under one computer account shares one database.
 - `wifiOnly` datasets are downloaded on any network (a desktop is treated as unmetered).
-- Only the screens the server lists work offline; any other action shows *Needs a connection*. The
-  desktop has no send queue: `@Action(offline = QUEUE)` actions are not kept for later here.
-- Records changed offline are not yet marked *Not synced* inside the desktop's listings (the rows
-  carry the mark; the desktop renderer does not draw it yet).
+- Only the screens the server lists work offline; any other action shows *Needs a connection*
+  (or is kept for later when it declares `offline = QUEUE`).

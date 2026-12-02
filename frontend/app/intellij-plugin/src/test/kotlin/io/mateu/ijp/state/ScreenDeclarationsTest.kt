@@ -179,4 +179,12 @@ class ScreenDeclarationsTest : TestCase() {
             ClientRules.requiredErrors(mapOf("x" to mutableMapOf("required" to true, "hidden" to true)), mapOf()).isEmpty(),
         )
     }
+
+    fun testAnActionDeclaredOfflineQueueIsKeptForLater() {
+        val screen = ScreenDeclarations.of(json("""{"actions":[{"id":"approve","offline":"queue","label":"Approve"},{"id":"save"}]}"""))
+        assertTrue(screen.isQueued("approve"))
+        assertFalse(screen.isQueued("save"))
+        assertEquals("Approve", screen.labelOf("approve"))
+        assertNull(screen.labelOf("save"))
+    }
 }
