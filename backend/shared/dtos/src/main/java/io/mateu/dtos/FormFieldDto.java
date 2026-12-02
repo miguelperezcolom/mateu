@@ -22,6 +22,7 @@ import lombok.Builder;
  * @param link Navigation link rendered as an icon at the right side of this field
  * @param autocomplete The HTML autocomplete token naming the input's purpose (WCAG 1.3.5), e.g.
  *     {@code email}, {@code given-name}; null when undeclared
+ * @param fieldActions The field's own actions (buttons drawn with it); null when it has none
  */
 @Builder
 public record FormFieldDto(
@@ -68,7 +69,8 @@ public record FormFieldDto(
     boolean multiline,
     boolean propertyRow,
     NavLinkDto link,
-    String autocomplete)
+    String autocomplete,
+    List<FieldActionDto> fieldActions)
     implements ComponentMetadataDto {
 
   public FormFieldDto {

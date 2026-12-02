@@ -98,6 +98,7 @@ public class GridColumnBuilder {
         .itemIdPath("_rowNumber")
         .onItemSelectionActionId(getOnItemSelectionActionId(field, prefix, readOnly))
         .rowSelectionShortcut(getRowSelectionShortcut(field))
+        .fieldActions(FieldActionsReader.buttonsOf(field, prefix))
         .formPosition(getFormPosition(field))
         .formStyle(getFormStyle(field))
         .formTheme(getFormTheme(field))

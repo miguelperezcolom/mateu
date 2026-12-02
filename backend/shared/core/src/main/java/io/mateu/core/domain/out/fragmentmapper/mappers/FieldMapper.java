@@ -89,6 +89,7 @@ public class FieldMapper {
             .propertyRow(formField.propertyRow())
             .link(mapLink(formField.link()))
             .autocomplete(autocompleteOf(formField))
+            .fieldActions(mapFieldActions(formField))
             .build(),
         formField.id(),
         List.of(),
@@ -106,6 +107,15 @@ public class FieldMapper {
           .toList();
     }
     return null;
+  }
+
+  private static List<FieldActionDto> mapFieldActions(FormField formField) {
+    if (formField.fieldActions() == null || formField.fieldActions().isEmpty()) {
+      return null;
+    }
+    return formField.fieldActions().stream()
+        .map(a -> new FieldActionDto(a.actionId(), a.label(), a.icon()))
+        .toList();
   }
 
   private static NavLinkDto mapLink(NavLink link) {

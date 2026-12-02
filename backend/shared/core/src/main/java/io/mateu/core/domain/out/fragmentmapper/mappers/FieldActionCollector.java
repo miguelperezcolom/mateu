@@ -3,6 +3,7 @@ package io.mateu.core.domain.out.fragmentmapper.mappers;
 import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields;
 import static io.mateu.core.infra.reflection.read.AllMethodsProvider.getAllMethods;
 
+import io.mateu.core.domain.out.componentmapper.FieldActionsReader;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.Button;
 import io.mateu.uidl.annotations.InlineEditing;
@@ -133,6 +134,14 @@ final class FieldActionCollector {
                 Action.builder()
                     .id(MetaAnnotations.find(field, OnRowSelected.class).value())
                     .build())
+        .forEach(fieldActions::add);
+
+    // A field's own actions (@FieldAction): the buttons drawn with it.
+    getAllFields(serverSideObject.getClass()).stream()
+        .flatMap(
+            field ->
+                FieldActionsReader.of(field).stream().map(a -> FieldActionsReader.idOf(field, a)))
+        .map(id -> Action.builder().id(id).build())
         .forEach(fieldActions::add);
 
     // Register the per-column lookup search action for inline-editing grids, so a @Lookup cell's
