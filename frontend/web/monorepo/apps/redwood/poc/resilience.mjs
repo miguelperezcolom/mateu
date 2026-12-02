@@ -647,6 +647,13 @@ export async function fetchWithPolicy(url, init, options = {}) {
       // that server is down, not that the user is offline — «You're offline» was wrong in its box
       if (failure.kind === 'offline' && isolated && connectivity.isOnline()) failure = { ...failure, message: chromeText('errUnreachable') }
       attempt++
+      // a request the app's OFFLINE copy answers when the server cannot be reached (offline.mjs):
+      // not news for the user — the screen is answered on the device, the band says it is offline
+      if (options.offlineCovered && (failure.kind === 'offline' || failure.kind === 'timeout')) {
+        error.failure = failure
+        notifyUnlessQuiet('onSettle', { actionId, failure: null })
+        throw error
+      }
       if (!shouldRetry(failure, attempt, { idempotent })) {
         // The error travels CLASSIFIED: the UI shows `failure.message` instead of "Failed to
         // fetch", and decides whether to offer a retry.

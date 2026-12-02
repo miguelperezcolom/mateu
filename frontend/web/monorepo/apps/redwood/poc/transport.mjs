@@ -5,7 +5,7 @@
 
 import { actionFailed, actionSucceeded, isErrorAnswer } from './polling.mjs'
 import { heldAppState, reduceContexts, mediatorOf, HOST_ID, formLookupsOf, markLookupsLoaded, actionTransportOf, splitNestedApps, onLoadTriggers, listingOf, pendingSubresourcesOf, withSubresources, withInitialValues, inlineIslandOf, withoutWindowCommands, returnedConfirmDialogsOf, findByType, pageListingNodeOf } from './reduceContexts.mjs'
-import { fetchWithPolicy, pendingActions, isIdempotentAction, currentView, isViewStale, staleResponseError, isStaleResponse, duplicateAnswer, duplicateStream } from './resilience.mjs'
+import { fetchWithPolicy, classifyRequestFailure, connectivity, pendingActions, isIdempotentAction, currentView, isViewStale, staleResponseError, isStaleResponse, duplicateAnswer, duplicateStream } from './resilience.mjs'
 import { awaitBundle, hasBundle, bundledIncrementFor } from './bundle.mjs'
 import { staticRemoteLoad } from './staticRemotes.mjs'
 import { asSection, labelledByShell, markHidden, unavailableMount, localMenuOptionOf, routeCollisionsOf, routeCollisionMessage, mountPrefix } from './navTree.mjs'
@@ -19,6 +19,7 @@ import { neutralizeUntrusted } from './untrusted.mjs'
 import { noteProgress, progressCommandsOf, withoutProgressCommands, isEmptyIncrement, setTaskTransport, recoverUnfinishedTasks } from './tasks.mjs'
 import { noteDetachedMessages } from './inbox.mjs'
 import { pageFlowOf } from './shellFlows.mjs'
+import { viaOffline, offlineCallOf, setOfflinePorts, setOfflineModuleLoader } from './offline.mjs'
 
 /** An absolute base url on another origin than the page's (false outside a browser). */
 export function isForeignBase(base) {
@@ -61,9 +62,31 @@ export async function callMateu(base, body, options = {}) {
   const bare = routeForRemote(base, body.route || '').replace(/^\//, '')
   noteDocumentBase(base) // a parked Document is requested from THIS backend
   const query = typeof options.urlQuery === 'string' && options.urlQuery[0] === '?' ? options.urlQuery : ''
-  const res = await fetchWithPolicy(`${base}/mateu/v3/sync/${bare || '_no_route'}${query}`, {
+  // `covered`: the app's offline copy answers it when the server cannot be reached (offline.mjs)
+  const send = async (covered) => {
+    const res = await postSync(base, bare, query, body, {}, { ...options, view, offlineCovered: covered })
+    // R1: an origin the shell does not trust (an agent-named base, a remote's own remote) answers
+    // through the untrusted strip: what it sends cannot run code in this tab
+    return answeredBy(base, await res.json())
+  }
+  // offline operation (offline.mjs): an app that works offline is answered from this browser's copy
+  // when the server cannot be reached; another origin's island never is
+  const increment = options.isolated ? await send(false)
+    : await viaOffline(base, offlineCallOf({ ...body, route: bare ? `/${bare}` : '' }), send, isUnreachableFailure)
+  observeWireVersion(increment)
+  if (answerObserver) { try { answerObserver(increment) } catch (e) { /* an observer cannot break a call */ } }
+  // the catalogue entries this response names by ref (a page with no app shell gets them no other way)
+  adoptReferencedSources(increment)
+  // the body takes time too: whatever arrives after the screen changed is not applied either
+  if (isViewStale(view)) throw staleResponseError(body.actionId)
+  return increment
+}
+
+/** POST {base}/mateu/v3/sync/{bare}: the body as the server reads it, with these extra headers. */
+function postSync(base, bare, query, body, headers, options) {
+  return fetchWithPolicy(`${base}/mateu/v3/sync/${bare || '_no_route'}${query}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify({
       appState: {},
       componentState: {},
@@ -74,17 +97,40 @@ export async function callMateu(base, body, options = {}) {
       ...body,
       route: bare ? `/${bare}` : '',
     }),
-  }, { actionId: body.actionId, timeoutMillis: options.timeoutMillis, idempotent: options.idempotent, quiet: options.quiet, isolated: options.isolated, local: options.local, view, readsJson: true })
-  // R1: an origin the shell does not trust (an agent-named base, a remote's own remote) answers
-  // through the untrusted strip: what it sends cannot run code in this tab
-  const increment = answeredBy(base, await res.json())
-  observeWireVersion(increment)
-  if (answerObserver) { try { answerObserver(increment) } catch (e) { /* an observer cannot break a call */ } }
-  // the catalogue entries this response names by ref (a page with no app shell gets them no other way)
-  adoptReferencedSources(increment)
-  // the body takes time too: whatever arrives after the screen changed is not applied either
-  if (isViewStale(view)) throw staleResponseError(body.actionId)
-  return increment
+  }, { actionId: body.actionId, timeoutMillis: options.timeoutMillis, idempotent: options.idempotent, quiet: options.quiet, isolated: options.isolated, local: options.local, view: options.view, readsJson: true, offlineCovered: !!options.offlineCovered })
+}
+
+/** A failure that means "the server cannot be reached" (the offline copy answers it instead). */
+export function isUnreachableFailure(error) {
+  const kind = error && error.failure && error.failure.kind
+  return kind === 'offline' || kind === 'timeout'
+}
+
+/**
+ * The ports the offline machinery of `base` is started with (libs/mateu redwoodOffline.ts): its
+ * Mateu calls straight to the server — quiet, tied to no screen, never through the offline copy (a
+ * queued action answered by the copy would count as sent) —, the bridge's classifier and
+ * connectivity; the notices, the language and the router come from the shell (`shell`).
+ */
+export function offlinePortsFor(base, shell) {
+  return {
+    async call(body, headers) {
+      const bare = routeForRemote(base, body.route || '').replace(/^\//, '')
+      const res = await postSync(underPublicBase(base), bare, '', body, headers || {}, { quiet: true, view: null })
+      return answeredBy(base, await res.json())
+    },
+    classify: (error) => (error && error.failure) || classifyRequestFailure(error, { online: connectivity.isOnline() }),
+    connectivity: { isOnline: () => connectivity.isOnline(), subscribe: (l) => connectivity.subscribe(l) },
+    locale: () => (shell && shell.locale ? shell.locale() : undefined),
+    notify: (text, tone) => { if (shell && shell.notify) shell.notify(text, tone) },
+    openRoute: (route) => { if (shell && shell.openRoute) shell.openRoute(route) },
+  }
+}
+
+/** Offline operation on this page: the machinery's loader and the shell's ports (loadMateuShell). */
+export function enableOffline(loader, shell) {
+  setOfflineModuleLoader(loader)
+  setOfflinePorts((base) => offlinePortsFor(base, shell))
 }
 
 /**
@@ -131,15 +177,21 @@ export async function bootstrapShell(base, initiator = 'shell', appState = null)
   // its absence is the normal case, not an error band nor a sign of being offline
   const fallback = hasBundle() ? bundledIncrementFor('', initiator) : undefined
   try {
-    const res = await fetchWithPolicy(`${base}/mateu/v3/sync/_no_route`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        route: '', actionId: '__load__', componentState: {}, initiatorComponentId: initiator,
-        ...(appState && typeof appState === 'object' && Object.keys(appState).length ? { appState } : {}),
-      }),
-    }, fallback ? { actionId: '__load__', quiet: true, isolated: true, readsJson: true } : { actionId: '__load__', readsJson: true })
-    const increment = await res.json()
+    const send = async (covered) => {
+      const res = await fetchWithPolicy(`${base}/mateu/v3/sync/_no_route`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          route: '', actionId: '__load__', componentState: {}, initiatorComponentId: initiator,
+          ...(appState && typeof appState === 'object' && Object.keys(appState).length ? { appState } : {}),
+        }),
+      }, fallback ? { actionId: '__load__', quiet: true, isolated: true, readsJson: true } : { actionId: '__load__', readsJson: true, offlineCovered: covered })
+      return res.json()
+    }
+    // the shell's load is where an app says it works offline (AppDto.offline): through the offline
+    // copy (offline.mjs) as the web's shell load — the copy keeps it, and answers it with no server
+    const increment = fallback ? await send(false)
+      : await viaOffline(base, offlineCallOf({ route: '', consumedRoute: '_empty', actionId: '', initiatorComponentId: initiator }), send, isUnreachableFailure)
     observeWireVersion(increment)
     adoptReferencedSources(increment)
     // the App carries the REST source catalogue (restSources) and the sample-mode opt-in
