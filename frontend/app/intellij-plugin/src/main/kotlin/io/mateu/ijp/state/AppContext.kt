@@ -657,11 +657,17 @@ class AppContext(val session: AppSession) {
         val rqConsumedRoute = currentConsumedRoute
         val rqComponentId = currentComponentId
         val rqState = HashMap(currentComponentState)
+        // @Action(offline = QUEUE) on a UI that works offline: the first attempt already carries the
+        // key a queued retry sends, and a failure to reach the server keeps it in the offline log
+        val queue = (apiClient.offline as? io.mateu.ijp.offline.OwnerBoundOffline)?.takeIf { screen.isQueued(actionId) && it.canQueue() }
+        val idempotencyKey = queue?.let { java.util.UUID.randomUUID().toString() }
+        val rqAppState = HashMap(appState)
         background(
             work = {
                 apiClient.runAction(
                     rqRoute, rqConsumedRoute, actionId, serverSideType,
-                    rqComponentId, rqState, appState, parameters ?: emptyMap(), embeddedChrome, told,
+                    rqComponentId, rqState, rqAppState, parameters ?: emptyMap(), embeddedChrome, told,
+                    idempotencyKey = idempotencyKey,
                 )
             },
             onOk = { increment ->
@@ -680,6 +686,21 @@ class AppContext(val session: AppSession) {
                 }
             },
             onErr = {
+                val kind = io.mateu.ijp.offline.Failures.classify(it).kind
+                if (queue != null && idempotencyKey != null && (kind == "offline" || kind == "timeout")) {
+                    val request = linkedMapOf<String, Any?>(
+                        "route" to rqRoute, "consumedRoute" to rqConsumedRoute, "actionId" to actionId,
+                        "serverSideType" to serverSideType, "initiatorComponentId" to rqComponentId,
+                        "componentState" to rqState, "appState" to rqAppState, "parameters" to (parameters ?: emptyMap<String, Any?>()),
+                    )
+                    val label = listOfNotNull(lastWindowTitle?.takeIf { t -> t.isNotBlank() }, screen.labelOf(actionId)).joinToString(" · ").ifBlank { actionId }
+                    val kept = runCatching { queue.enqueueAction(request, idempotencyKey, label) }.getOrDefault(false)
+                    val texts = queue.current?.session?.texts ?: io.mateu.ijp.offline.OfflineTexts(io.mateu.ijp.ui.MoneyValues.uiLocale())
+                    if (kept) showMessage(texts["actionQueued"], "warning") else showError(texts["actionNotKept"])
+                    contentPane?.let { pane -> if (kept) io.mateu.ijp.ui.announce(pane, texts["actionQueued"]) }
+                    onDone?.invoke(false)
+                    return@background
+                }
                 if (silent) println("[Mateu] action '$actionId' failed: ${it.message}")
                 else showError("Action failed: ${it.message}")
                 onDone?.invoke(false)

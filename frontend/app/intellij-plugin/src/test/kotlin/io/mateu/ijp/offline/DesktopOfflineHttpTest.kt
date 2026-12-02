@@ -99,11 +99,33 @@ class DesktopOfflineHttpTest : TestCase() {
             assertEquals(1, offline.session.status.pending)
             assertEquals("1 pending", SyncIndicator.text(offline.session.status, true, null, OfflineTexts(null)))
 
+            // an @Action(offline = QUEUE): with the connection known to be down it fails at once as
+            // offline (never "Needs a connection"), and AppContext files it in the log with its key
+            val approve = mapOf("id" to "1")
+            val failed = runCatching { api.runAction("/jobs/1", "", "approve", null, "ux_main", approve, emptyMap(), emptyMap(), idempotencyKey = "key-approve-1") }
+            assertTrue("the queueable action must fail as offline: $failed", failed.exceptionOrNull() is java.io.IOException)
+            assertEquals("offline", Failures.classify(failed.exceptionOrNull()!!).kind)
+            assertTrue(gate.canQueue())
+            val request = linkedMapOf<String, Any?>("route" to "/jobs/1", "consumedRoute" to "", "actionId" to "approve", "serverSideType" to null,
+                "initiatorComponentId" to "ux_main", "componentState" to approve, "parameters" to emptyMap<String, Any?>())
+            assertTrue(gate.enqueueAction(request, "key-approve-1", "Fix pump · Approve"))
+            assertTrue("the same key is kept once", gate.enqueueAction(request, "key-approve-1", "Fix pump · Approve"))
+            assertEquals(2, offline.session.status.pending)
+            assertEquals("Fix pump · Approve", offline.session.entries().last().action?.get("label"))
+            // not queueable: the same unknown action is answered "Needs a connection" on this computer
+            val refused = api.runAction("/jobs/1", "", "approve", null, "ux_main", approve, emptyMap(), emptyMap())
+            assertEquals("warning", refused.path("messages").path(0).path("variant").asText())
+
             start() // back
             assertTrue(offline.connectivity.probeOnce())
             offline.connectivity.reachable()
             offline.session.sync()
             assertEquals("Fixed offline", fake.records["1"]!!["title"])
+            // the queued action went out after the save (log order), once, with the key of its first attempt
+            val sent = fake.calls.filter { it.actionId == "approve" }
+            assertEquals(1, sent.size)
+            assertEquals("key-approve-1", sent[0].headers[WireTransport.IDEMPOTENCY_HEADER])
+            assertTrue(fake.calls.indexOfFirst { it.actionId == "_offline-push" } < fake.calls.indexOfFirst { it.actionId == "approve" })
             assertEquals(0, offline.session.status.pending)
         } finally {
             gate.dispose()

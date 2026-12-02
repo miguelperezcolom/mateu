@@ -53,6 +53,8 @@ class FakeOfflineServer {
                 answer("_offline_push", result)
             }
             "_offline-upload-ticket" -> answer("_offline_upload_ticket", linkedMapOf("uploadUrl" to "/mateu/v3/upload", "ticket" to "t", "maxBytes" to 100, "accept" to "", "direct" to false))
+            // an ordinary @Action(offline = QUEUE) of the app (sent again by the sync)
+            "approve" -> linkedMapOf("messages" to emptyList<Any>(), "fragments" to emptyList<Any>())
             else -> error("Not found.")
         }
     }
