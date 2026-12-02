@@ -107,6 +107,7 @@
       ],
       "expo-web-browser",
       "expo-secure-store",
+      "expo-background-task",
       "./plugins/with-optional-portrait-screen",
       "./plugins/with-local-notifications-only",
       [

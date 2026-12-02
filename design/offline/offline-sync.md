@@ -203,7 +203,11 @@ less traffic), but never across an `action` entry that might depend on the inter
 ### 5.3 The sync cycle
 
 Triggered by: connectivity back, app to foreground, opening the UI, "Sync now", and best-effort
-background fetch (`expo-background-task`; iOS decides when).
+background fetch (`expo-background-task`; iOS decides when). **Built 2026-12-02**: every open
+session also syncs every `PERIODIC_SYNC_MS` (15 min; `OfflineSessionPorts.periodicSyncMs`, Kotlin
+`Ports.periodicSyncMs`; offline at that moment → the next period), and RN registers the task
+`mateu-offline-sync` (`src/offline/backgroundSync.ts`, minimumInterval 15 min) that syncs the sessions
+the app holds in memory (`backgroundSyncCore.ts`, 25 s budget) — a killed app syncs nothing until opened.
 
 1. **Push first**, in log order, one change at a time (as the queue does today), each with its
    `changeId` as `Idempotency-Key`. Results:

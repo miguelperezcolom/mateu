@@ -94,7 +94,16 @@ export interface OfflineSessionPorts {
    */
   maySync?: () => boolean;
   syncElsewhere?: () => void;
+  /**
+   * How long after a sync the next one runs on its own while the UI stays open (default
+   * {@link PERIODIC_SYNC_MS}; 0 = never): new server data reaches an open screen without a focus, a
+   * reconnection or "Sync now".
+   */
+  periodicSyncMs?: number;
 }
+
+/** The sync that runs on its own while an offline-capable UI stays open: every 15 minutes. */
+export const PERIODIC_SYNC_MS = 15 * 60_000;
 
 export interface DatasetStatus {
   name: string;
@@ -156,6 +165,7 @@ export class OfflineSession {
   private currentScreen: OfflineScreen | null = null;
   private state: OfflineStatus = { active: false, syncing: false, pending: 0, attention: 0, datasets: [], legacyDamaged: false, legacyRecovered: false, lastOutcome: null };
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private periodicTimer: ReturnType<typeof setTimeout> | null = null;
   private closed = false;
   /** Settles once `resume` has looked for an earlier activation (a first load waits for it). */
   ready: Promise<unknown> = Promise.resolve();
@@ -285,6 +295,8 @@ export class OfflineSession {
     this.closed = true;
     if (this.retryTimer) clearTimeout(this.retryTimer);
     this.retryTimer = null;
+    if (this.periodicTimer) clearTimeout(this.periodicTimer);
+    this.periodicTimer = null;
     await this.running?.catch(() => undefined); // a sync under way finishes first
     if (this.restInterceptor && currentRestInterceptor === this.restInterceptor) {
       registerRestSourceInterceptor(null);
@@ -397,6 +409,8 @@ export class OfflineSession {
     const store = this.store!;
     if (this.retryTimer) clearTimeout(this.retryTimer);
     this.retryTimer = null;
+    if (this.periodicTimer) clearTimeout(this.periodicTimer);
+    this.periodicTimer = null;
     this.set({ syncing: true });
     let result: SyncResult | null = null;
     try {
@@ -421,7 +435,26 @@ export class OfflineSession {
       this.set({ syncing: false, lastOutcome: result?.outcome ?? this.state.lastOutcome });
     }
     if (result?.retryAfterMs && !this.closed) this.retryTimer = setTimeout(() => void this.sync(), result.retryAfterMs);
+    else this.schedulePeriodic();
     return result;
+  }
+
+  /**
+   * The next sync on its own (`periodicSyncMs`), while the UI stays open and active. With no
+   * connection at that moment it waits another period: reconnection has its own trigger.
+   */
+  private schedulePeriodic(): void {
+    const every = this.ports.periodicSyncMs ?? PERIODIC_SYNC_MS;
+    if (this.closed || !this.state.active || !(every > 0)) return;
+    if (this.periodicTimer) clearTimeout(this.periodicTimer);
+    this.periodicTimer = setTimeout(() => {
+      this.periodicTimer = null;
+      if (this.closed || !this.state.active) return;
+      if (this.ports.online()) void this.sync();
+      else this.schedulePeriodic();
+    }, every);
+    // never what keeps a process alive (node tests, a closing app)
+    (this.periodicTimer as { unref?: () => void }).unref?.();
   }
 
   private logFailure(what: string, e: unknown): void {
