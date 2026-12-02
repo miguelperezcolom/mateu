@@ -21,7 +21,7 @@ const thirdPartyNotices = (emit = true): Plugin => {
     },
     generateBundle() {
       if (!emit) return
-      const sections = [...packages.keys()].sort().map((dir) => {
+      const sections = [...packages.keys()].sort((a, b) => a.localeCompare(b)).map((dir) => {
         const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
         const licenceFile = readdirSync(dir).find((f) => /^(licen[cs]e|copying)(\.|$)/i.test(f))
         const text = licenceFile ? readFileSync(join(dir, licenceFile), 'utf8').trim() : `License: ${pkg.license ?? 'see the package'}`
