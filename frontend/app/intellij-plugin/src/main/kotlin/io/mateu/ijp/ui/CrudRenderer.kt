@@ -928,7 +928,7 @@ private class LinkCellRenderer(private val fixedText: String, private val notSyn
         val marked = notSyncedMark(table, row)
         val c = super.getTableCellRendererComponent(table, if (marked) NotSyncedMark.text(cellText, notSynced) else cellText, isSelected, hasFocus, row, column) as JLabel
         if (!isSelected) c.foreground = JBUI.CurrentTheme.Link.Foreground.ENABLED
-        c.toolTipText = if (marked) notSynced else null
+        c.toolTipText = plainTip(if (marked) notSynced else null)
         return c
     }
 
