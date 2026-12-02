@@ -151,6 +151,9 @@
           <oj-bind-text value="[[ $application.translations.appBundle.mobileQrAction ]]"></oj-bind-text>
         </oj-button>
       </oj-bind-if>
+      <!-- offline operation (poc/offline.mjs): the sync indicator (synced · N pending · N need
+           attention), painted by the bridge for an app that works offline; it opens the Sync panel -->
+      <span id="mateuSyncIndicator" class="mateu-sync-slot oj-sm-margin-1x-start" hidden></span>
       <!-- inbox BELL (the App's NotificationsSupplier): oj-button with the unread
            badge and an oj-popup with the inbox panel the bridge paints (poc/inbox.mjs) -->
       <oj-bind-if test="[[ $application.variables.mateuNotifications.enabled ]]">
@@ -831,7 +834,7 @@
              wins and a flash would be worse than showing nothing. -->
         <oj-bind-if test="[[ $application.variables.mateuOffline ]]">
           <div class="mateu-offline-band" role="status">
-            <oj-bind-text value="[[ $application.translations.appBundle.offlineBand ]]"></oj-bind-text>
+            <oj-bind-text value="[[ $application.variables.mateuOfflineText || $application.translations.appBundle.offlineBand ]]"></oj-bind-text>
           </div>
         </oj-bind-if>
         <oj-bind-if test="[[ $application.variables.mateuBusy ]]">

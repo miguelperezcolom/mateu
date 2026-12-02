@@ -19327,6 +19327,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // that server is down, not that the user is offline — «You're offline» was wrong in its box
         if (failure.kind === 'offline' && isolated && connectivity.isOnline()) failure = { ...failure, message: chromeText('errUnreachable') }
         attempt++
+        // a request the app's OFFLINE copy answers when the server cannot be reached (offline.mjs):
+        // not news for the user — the screen is answered on the device, the band says it is offline
+        if (options.offlineCovered && (failure.kind === 'offline' || failure.kind === 'timeout')) {
+          error.failure = failure
+          notifyUnlessQuiet('onSettle', { actionId, failure: null })
+          throw error
+        }
         if (!shouldRetry(failure, attempt, { idempotent })) {
           // The error travels CLASSIFIED: the UI shows `failure.message` instead of "Failed to
           // fetch", and decides whether to offer a retry.
@@ -31569,6 +31576,209 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function resetStaticRemotesForTests() { staticRemoteBundles.clear() }
 
 
+  // Offline operation on the Redwood renderer (offline-sync.md §10.1) — the EAGER half, in the bridge:
+  // small, it imports nothing of the offline machinery. The machinery is the web's own (libs/mateu
+  // infra/offline: the phone's OfflineSession over SQLite in WebAssembly, WebCrypto at rest, the
+  // leader tab, the Sync panel), built as ONE module of the VB app (resources/offline/mateu-offline.js,
+  // libs/mateu `vite.redwood-offline.config.ts`) and loaded the first time either
+  //  - an answer carries an App shell with `offline: true` (AppDto.offline), or
+  //  - this browser remembers the app at this base url works offline (the Vaadin and React renderers
+  //    remember it under the same key: the copy is the same one).
+  // Then callMateu (transport.mjs) does what libs/mateu offlineHook.ts does: ONLINE the server is always
+  // asked first and its answer observed (the shell kept, rows changed here marked); a request the copy
+  // covers is answered on the device when the connection is known to be down, or when the server cannot
+  // be reached (offline / timeout). An app that never declared offline data pays one localStorage read.
+
+  /** localStorage: base url → the app that said it works offline (libs/mateu rememberedApps.ts). */
+  const REMEMBERED_OFFLINE_KEY = 'mateu.offline.web.apps'
+
+  function offlineStorage() {
+    try { return globalThis.localStorage || null } catch (e) { return null }
+  }
+
+  /** The apps this browser knows work offline (plain metadata, never a record value). */
+  function rememberedOfflineApps() {
+    try {
+      const parsed = JSON.parse((offlineStorage() && offlineStorage().getItem(REMEMBERED_OFFLINE_KEY)) || '{}')
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+    } catch (e) {
+      return {}
+    }
+  }
+
+  /** The app at `base` works offline (or, with null, no longer does). */
+  function rememberOfflineApp(base, app) {
+    const all = rememberedOfflineApps()
+    if (app) all[base] = { route: app.route || '', serverSideType: app.serverSideType || null }
+    else delete all[base]
+    try { offlineStorage() && offlineStorage().setItem(REMEMBERED_OFFLINE_KEY, JSON.stringify(all)) } catch (e) { /* blocked: learnt again */ }
+  }
+
+  /** The app of an answer whose App shell declares offline data (`AppDto.offline`), else null. */
+  function offlineAppOf(increment) {
+    for (const f of (increment && increment.fragments) || []) {
+      const meta = f && f.component && f.component.metadata
+      if (meta && meta.type === 'App' && meta.offline === true) {
+        return { route: typeof meta.rootRoute === 'string' ? meta.rootRoute : '', serverSideType: meta.serverSideType || null }
+      }
+    }
+    return null
+  }
+
+  /** What the session needs of a Mateu request (libs/mateu offlineCall.ts `OfflineCall`). */
+  function offlineCallOf(body) {
+    return {
+      route: body.route || '',
+      consumedRoute: body.consumedRoute || '',
+      actionId: body.actionId || '',
+      serverSideType: body.serverSideType || null,
+      initiatorComponentId: body.initiatorComponentId || '',
+      componentState: body.componentState || {},
+      parameters: body.parameters || {},
+    }
+  }
+
+  // The machinery's loader (loadMateuShell: a dynamic import of resources/offline/mateu-offline.js) and
+  // the ports it is started with (transport.mjs: the bridge's own Mateu calls, notices, router).
+  let offlineModuleLoader = null
+  let offlinePortsOf = null
+  let offlineModule = null
+
+  /** Where the offline module comes from (null: offline operation is off on this page). */
+  function setOfflineModuleLoader(loader) {
+    offlineModuleLoader = typeof loader === 'function' ? loader
+      : typeof loader === 'string' && loader ? () => loadOfflineModule(loader) : null
+  }
+
+  /**
+   * Loads the offline module (an ES module) with a `<script type="module" src>` — not a dynamic
+   * `import()`, which the VB build's optimizer cannot parse — and takes what it hands over on `window`.
+   */
+  function loadOfflineModule(url, doc = typeof document !== 'undefined' ? document : null) {
+    const ready = () => (typeof window !== 'undefined' && window.__mateuRedwoodOffline) || null
+    if (ready()) return Promise.resolve(ready())
+    return new Promise((resolve, reject) => {
+      if (!doc) { reject(new Error('no document')); return }
+      const script = doc.createElement('script')
+      script.type = 'module'
+      script.src = url
+      script.addEventListener('load', () => (ready() ? resolve(ready()) : reject(new Error('the offline module did not load'))))
+      script.addEventListener('error', () => reject(new Error('the offline module did not load')))
+      doc.head.appendChild(script)
+    })
+  }
+
+  /** The ports a session of `base` is started with (`(base) => RedwoodOfflinePorts`). */
+  function setOfflinePorts(factory) { offlinePortsOf = typeof factory === 'function' ? factory : null }
+
+  // What the shell shows: whether an app of this page works offline (the header's sync indicator) and
+  // the offline line's words while there is no connection ("Offline — data from 2 h ago").
+  const offlineListeners = new Set()
+  let offlineView = { capable: false, text: null }
+
+  function setOfflineView(next) {
+    offlineView = { ...offlineView, ...next }
+    for (const l of [...offlineListeners]) { try { l(offlineView) } catch (e) { /* a listener cannot break the others */ } }
+  }
+
+  /** Subscribes to `{capable, text}` (called at once); returns the unsubscriber. */
+  function subscribeOffline(listener) {
+    offlineListeners.add(listener)
+    listener(offlineView)
+    return () => offlineListeners.delete(listener)
+  }
+
+  /** Opens the Sync panel (the header indicator's click). */
+  function openOfflineSyncPanel() {
+    if (offlineModule && offlineModule.openSyncPanel) offlineModule.openSyncPanel()
+  }
+
+  const offlineAnswerers = new Map()
+  const offlineStarting = new Map()
+
+  function startOffline(base, app) {
+    let s = offlineStarting.get(base)
+    if (!s) {
+      s = (async () => {
+        if (!offlineModuleLoader || !offlinePortsOf) return null
+        const mod = await offlineModuleLoader()
+        offlineModule = mod
+        const answerer = await mod.startRedwoodOffline(base, app, offlinePortsOf(base))
+        if (!answerer) return null
+        rememberOfflineApp(base, app)
+        mod.onOfflineBannerText(() => setOfflineView({ text: mod.offlineBannerText() }))
+        setOfflineView({ capable: true, text: mod.offlineBannerText() })
+        return answerer
+      })().then((a) => {
+        if (a) offlineAnswerers.set(base, a)
+        else offlineStarting.delete(base)
+        return a
+      }, (e) => {
+        if (typeof console !== 'undefined') console.warn('[Mateu] offline: could not start — the app works online only', (e && e.name) || '')
+        offlineStarting.delete(base)
+        return null
+      })
+      offlineStarting.set(base, s)
+    }
+    return s
+  }
+
+  /** The answerer of `base`, starting it first when this browser remembers the app works offline. */
+  async function offlineAnswererFor(base) {
+    const ready = offlineAnswerers.get(base)
+    if (ready) return ready
+    const pending = offlineStarting.get(base)
+    if (pending) return pending
+    const app = rememberedOfflineApps()[base]
+    return app && offlineModuleLoader ? startOffline(base, app) : null
+  }
+
+  /**
+   * One Mateu call of `base` through its offline copy (see the header). `send(covered)` is the network
+   * call as it would have run (`covered`: the copy answers it if the server cannot be reached — its
+   * failure is not reported to the user); `isUnreachable` tells a failure that means "the server cannot
+   * be reached".
+   */
+  async function viaOffline(base, call, send, isUnreachable) {
+    if (String(call.actionId || '').startsWith('_offline-')) return send(false)
+    const answerer = await offlineAnswererFor(base)
+    const covered = !!answerer && answerer.covers(call)
+    if (answerer && covered && answerer.offlineNow()) {
+      const local = await answerer.answer(call)
+      if (local) return local
+    }
+    let increment
+    try {
+      increment = await send(covered)
+    } catch (error) {
+      if (answerer && covered && isUnreachable(error)) {
+        const local = await answerer.answer(call)
+        if (local) return local
+      }
+      throw error
+    }
+    if (answerer) return answerer.observe(call, increment).catch(() => increment)
+    const app = offlineModuleLoader ? offlineAppOf(increment) : null
+    if (app) {
+      rememberOfflineApp(base, app)
+      // started in the background: this answer is not held back; the session keeps it (the shell)
+      startOffline(base, app).then((a) => a && a.observe(call, increment)).catch(() => undefined)
+    }
+    return increment
+  }
+
+  /** Tests: back to a page that never started anything. */
+  function resetOfflineForTests() {
+    offlineAnswerers.clear()
+    offlineStarting.clear()
+    offlineModuleLoader = null
+    offlinePortsOf = null
+    offlineModule = null
+    offlineListeners.clear()
+    offlineView = { capable: false, text: null }
+  }
+
+
   // The mount path of the packaged app (the jar io.mateu:mateu-redwood served by a Mateu backend).
   //
   // The controller the annotation processor generates for an @UI serves _index.html at the UI's
@@ -32145,6 +32355,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   /** An absolute base url on another origin than the page's (false outside a browser). */
   function isForeignBase(base) {
     if (!base || !/^https?:\/\//i.test(String(base))) return false
@@ -32192,9 +32403,31 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const bare = routeForRemote(base, body.route || '').replace(/^\//, '')
     noteDocumentBase(base) // a parked Document is requested from THIS backend
     const query = typeof options.urlQuery === 'string' && options.urlQuery[0] === '?' ? options.urlQuery : ''
-    const res = await fetchWithPolicy(`${base}/mateu/v3/sync/${bare || '_no_route'}${query}`, {
+    // `covered`: the app's offline copy answers it when the server cannot be reached (offline.mjs)
+    const send = async (covered) => {
+      const res = await postSync(base, bare, query, body, {}, { ...options, view, offlineCovered: covered })
+      // R1: an origin the shell does not trust (an agent-named base, a remote's own remote) answers
+      // through the untrusted strip: what it sends cannot run code in this tab
+      return answeredBy(base, await res.json())
+    }
+    // offline operation (offline.mjs): an app that works offline is answered from this browser's copy
+    // when the server cannot be reached; another origin's island never is
+    const increment = options.isolated ? await send(false)
+      : await viaOffline(base, offlineCallOf({ ...body, route: bare ? `/${bare}` : '' }), send, isUnreachableFailure)
+    observeWireVersion(increment)
+    if (answerObserver) { try { answerObserver(increment) } catch (e) { /* an observer cannot break a call */ } }
+    // the catalogue entries this response names by ref (a page with no app shell gets them no other way)
+    adoptReferencedSources(increment)
+    // the body takes time too: whatever arrives after the screen changed is not applied either
+    if (isViewStale(view)) throw staleResponseError(body.actionId)
+    return increment
+  }
+
+  /** POST {base}/mateu/v3/sync/{bare}: the body as the server reads it, with these extra headers. */
+  function postSync(base, bare, query, body, headers, options) {
+    return fetchWithPolicy(`${base}/mateu/v3/sync/${bare || '_no_route'}${query}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify({
         appState: {},
         componentState: {},
@@ -32205,17 +32438,40 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         ...body,
         route: bare ? `/${bare}` : '',
       }),
-    }, { actionId: body.actionId, timeoutMillis: options.timeoutMillis, idempotent: options.idempotent, quiet: options.quiet, isolated: options.isolated, local: options.local, view, readsJson: true })
-    // R1: an origin the shell does not trust (an agent-named base, a remote's own remote) answers
-    // through the untrusted strip: what it sends cannot run code in this tab
-    const increment = answeredBy(base, await res.json())
-    observeWireVersion(increment)
-    if (answerObserver) { try { answerObserver(increment) } catch (e) { /* an observer cannot break a call */ } }
-    // the catalogue entries this response names by ref (a page with no app shell gets them no other way)
-    adoptReferencedSources(increment)
-    // the body takes time too: whatever arrives after the screen changed is not applied either
-    if (isViewStale(view)) throw staleResponseError(body.actionId)
-    return increment
+    }, { actionId: body.actionId, timeoutMillis: options.timeoutMillis, idempotent: options.idempotent, quiet: options.quiet, isolated: options.isolated, local: options.local, view: options.view, readsJson: true, offlineCovered: !!options.offlineCovered })
+  }
+
+  /** A failure that means "the server cannot be reached" (the offline copy answers it instead). */
+  function isUnreachableFailure(error) {
+    const kind = error && error.failure && error.failure.kind
+    return kind === 'offline' || kind === 'timeout'
+  }
+
+  /**
+   * The ports the offline machinery of `base` is started with (libs/mateu redwoodOffline.ts): its
+   * Mateu calls straight to the server — quiet, tied to no screen, never through the offline copy (a
+   * queued action answered by the copy would count as sent) —, the bridge's classifier and
+   * connectivity; the notices, the language and the router come from the shell (`shell`).
+   */
+  function offlinePortsFor(base, shell) {
+    return {
+      async call(body, headers) {
+        const bare = routeForRemote(base, body.route || '').replace(/^\//, '')
+        const res = await postSync(underPublicBase(base), bare, '', body, headers || {}, { quiet: true, view: null })
+        return answeredBy(base, await res.json())
+      },
+      classify: (error) => (error && error.failure) || classifyRequestFailure(error, { online: connectivity.isOnline() }),
+      connectivity: { isOnline: () => connectivity.isOnline(), subscribe: (l) => connectivity.subscribe(l) },
+      locale: () => (shell && shell.locale ? shell.locale() : undefined),
+      notify: (text, tone) => { if (shell && shell.notify) shell.notify(text, tone) },
+      openRoute: (route) => { if (shell && shell.openRoute) shell.openRoute(route) },
+    }
+  }
+
+  /** Offline operation on this page: the machinery's loader and the shell's ports (loadMateuShell). */
+  function enableOffline(loader, shell) {
+    setOfflineModuleLoader(loader)
+    setOfflinePorts((base) => offlinePortsFor(base, shell))
   }
 
   /**
@@ -32262,15 +32518,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // its absence is the normal case, not an error band nor a sign of being offline
     const fallback = hasBundle() ? bundledIncrementFor('', initiator) : undefined
     try {
-      const res = await fetchWithPolicy(`${base}/mateu/v3/sync/_no_route`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          route: '', actionId: '__load__', componentState: {}, initiatorComponentId: initiator,
-          ...(appState && typeof appState === 'object' && Object.keys(appState).length ? { appState } : {}),
-        }),
-      }, fallback ? { actionId: '__load__', quiet: true, isolated: true, readsJson: true } : { actionId: '__load__', readsJson: true })
-      const increment = await res.json()
+      const send = async (covered) => {
+        const res = await fetchWithPolicy(`${base}/mateu/v3/sync/_no_route`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            route: '', actionId: '__load__', componentState: {}, initiatorComponentId: initiator,
+            ...(appState && typeof appState === 'object' && Object.keys(appState).length ? { appState } : {}),
+          }),
+        }, fallback ? { actionId: '__load__', quiet: true, isolated: true, readsJson: true } : { actionId: '__load__', readsJson: true, offlineCovered: covered })
+        return res.json()
+      }
+      // the shell's load is where an app says it works offline (AppDto.offline): through the offline
+      // copy (offline.mjs) as the web's shell load — the copy keeps it, and answers it with no server
+      const increment = fallback ? await send(false)
+        : await viaOffline(base, offlineCallOf({ route: '', consumedRoute: '_empty', actionId: '', initiatorComponentId: initiator }), send, isUnreachableFailure)
       observeWireVersion(increment)
       adoptReferencedSources(increment)
       // the App carries the REST source catalogue (restSources) and the sample-mode opt-in
@@ -41296,6 +41558,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     classifyRequestFailure,
     isIdempotentAction,
     connectivity,
+    // offline operation (offline.mjs): the machinery's loader + the shell's ports, the header's
+    // sync indicator state and its Sync panel
+    enableOffline,
+    subscribeOffline,
+    openOfflineSyncPanel,
     isNarrowViewport,
     watchNarrowViewport,
     pendingActions,
