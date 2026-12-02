@@ -9,6 +9,14 @@ import { chromeText } from '@infra/ui/chromeTexts.ts'
 
 type Row = Record<string, unknown> & { children?: Row[] }
 
+/** Whether the event landed on a control of its own: the caret (expand/collapse) or a button. */
+export function opensItsOwnThing(e: Event): boolean {
+    return (e.composedPath?.() ?? []).some((n) => {
+        const tag = (n as Element)?.tagName?.toLowerCase?.()
+        return tag === 'vaadin-grid-tree-toggle' || tag === 'vaadin-button' || tag === 'button' || tag === 'a'
+    })
+}
+
 /**
  * Vaadin-flavoured crud `tree` layout (a Selector Listing with gridLayout=tree — e.g. a tree lookup
  * dialog). A real `vaadin-grid` with a `vaadin-grid-tree-column` (collapsible carets) whose Select /
@@ -18,14 +26,6 @@ type Row = Record<string, unknown> & { children?: Row[] }
  * crud wire contract is unchanged. Nodes start expanded (matching the shared always-open tree) but
  * can be collapsed/expanded.
  */
-/** Whether the event landed on a control of its own: the caret (expand/collapse) or a button. */
-export function opensItsOwnThing(e: Event): boolean {
-    return (e.composedPath?.() ?? []).some((n) => {
-        const tag = (n as Element)?.tagName?.toLowerCase?.()
-        return tag === 'vaadin-grid-tree-toggle' || tag === 'vaadin-button' || tag === 'button' || tag === 'a'
-    })
-}
-
 @customElement('mateu-vaadin-tree')
 export class MateuVaadinTree extends LitElement {
 
@@ -119,6 +119,12 @@ export class MateuVaadinTree extends LitElement {
         }))
     }
 
+    /** The row an event landed on (`activeItem` stays null on an ordinary click). */
+    private rowOf(e: Event): Row | undefined {
+        const grid = this._grid as unknown as { getEventContext?: (e: Event) => { item?: Row } | undefined } | undefined
+        return grid?.getEventContext?.(e)?.item
+    }
+
     /**
      * The whole row opens the record (U1, like the table and the other renderers' trees): a click
      * anywhere on a navigable row — not on its caret, nor on one of its own buttons — runs `view`,
@@ -127,13 +133,13 @@ export class MateuVaadinTree extends LitElement {
     private onRowClick = (e: MouseEvent) => {
         if (!this.navigable || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return
         if (opensItsOwnThing(e)) return
-        const item = (this._grid as any)?.getEventContext?.(e)?.item as Row | undefined
+        const item = this.rowOf(e)
         if (item && item.viewable !== false) this.dispatch('view', item)
     }
 
     private onRowKey = (e: KeyboardEvent) => {
         if (!this.navigable || e.key !== 'Enter' || opensItsOwnThing(e)) return
-        const item = (this._grid as any)?.getEventContext?.(e)?.item as Row | undefined
+        const item = this.rowOf(e)
         if (item && item.viewable !== false) {
             e.preventDefault()
             this.dispatch('view', item)

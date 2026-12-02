@@ -1,7 +1,7 @@
 // The request's origin (actionOrigin.mjs): what the last input says, the caller's own word, an
 // agent's hold — the port of libs/mateu infra/ui/actionOrigin.test.ts.
 import assert from 'node:assert/strict'
-import { actionOriginOf, controlIdOf, holdOriginKind, kindOfInput, resetActionOrigin, withOriginKind, INPUT_WINDOW_MS } from './actionOrigin.mjs'
+import { actionOriginOf, controlIdOf, fieldIdOf, holdOriginKind, installActionOriginTracker, kindOfInput, resetActionOrigin, withOriginKind, INPUT_WINDOW_MS } from './actionOrigin.mjs'
 
 let passed = 0
 const test = (name, fn) => { resetActionOrigin(); fn(); passed++; console.log('  ✓', name) }
@@ -28,5 +28,22 @@ test('an agent scope or hold marks everything as the agent\'s', () => {
   assert.deepEqual(actionOriginOf(null, {}, 150, null), { kind: 'agent' })
   release()
   assert.equal(actionOriginOf(null, {}, 150, null), undefined)
+})
+test('the tracker remembers the last click or key and the first identified control on its path', () => {
+  const on = {}
+  const doc = { addEventListener: (type, l) => { assert.ok(!on[type], 'installed once'); on[type] = l } }
+  installActionOriginTracker(doc)
+  installActionOriginTracker(doc)
+  on.click({ composedPath: () => [el({}), el({ 'data-action-id': 'save' })] })
+  assert.deepEqual(actionOriginOf(null, {}), { kind: 'click', controlId: 'save' })
+  on.keydown({ composedPath: () => [] })
+  assert.deepEqual(actionOriginOf(null, {}), { kind: 'shortcut' })
+  on.click({})
+  assert.deepEqual(actionOriginOf(null, {}), { kind: 'click' })
+})
+test('the field is the declared one, else the control\'s nearest field', () => {
+  assert.equal(fieldIdOf({ _fieldId: ' name ' }, null), 'name')
+  assert.equal(fieldIdOf({}, { closest: () => ({ getAttribute: () => 'email' }) }), 'email')
+  assert.equal(fieldIdOf({}, null), undefined)
 })
 console.log(`test-action-origin: ${passed} passed`)

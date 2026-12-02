@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import {
   REMEMBERED_OFFLINE_KEY, offlineAppOf, offlineCallOf, rememberedOfflineApps, rememberOfflineApp, resetOfflineForTests,
-  setOfflineModuleLoader, setOfflinePorts, subscribeOffline, viaOffline, offlineAnswererFor,
+  loadOfflineModule, openOfflineSyncPanel, setOfflineModuleLoader, setOfflinePorts, subscribeOffline, viaOffline, offlineAnswererFor,
 } from './offline.mjs'
 import { callMateu, isUnreachableFailure, offlinePortsFor } from './transport.mjs'
 import { connectivity } from './resilience.mjs'
@@ -157,6 +157,74 @@ test('the ports: the machinery\'s calls go straight to the server with its heade
   } finally {
     globalThis.fetch = realFetch
   }
+})
+
+/** A document whose scripts load (handing the module over) or fail when they are appended. */
+function fakeDocument(outcome, handOver) {
+  const scripts = []
+  return {
+    scripts,
+    createElement: () => {
+      const listeners = {}
+      return { listeners, addEventListener: (type, l) => { listeners[type] = l } }
+    },
+    head: { appendChild: (s) => { scripts.push(s); if (handOver) handOver(); s.listeners[outcome]() } },
+  }
+}
+
+test('the module is loaded with a module script, once; a script that fails or hands nothing over is an error', async () => {
+  const realWindow = globalThis.window
+  globalThis.window = {}
+  try {
+    await assert.rejects(loadOfflineModule('/o.js', null), /no document/)
+    await assert.rejects(loadOfflineModule('/o.js', fakeDocument('error')), /did not load/)
+    await assert.rejects(loadOfflineModule('/o.js', fakeDocument('load')), /did not load/)
+    const mod = { startRedwoodOffline: () => null }
+    const doc = fakeDocument('load', () => { globalThis.window.__mateuRedwoodOffline = mod })
+    assert.equal(await loadOfflineModule('/o.js', doc), mod)
+    assert.equal(doc.scripts[0].type, 'module')
+    assert.equal(doc.scripts[0].src, '/o.js')
+    assert.equal(await loadOfflineModule('/o.js', null), mod, 'already there: no second script')
+    // a loader given as a url is that script
+    resetOfflineForTests()
+    globalThis.localStorage = new MemoryStorage()
+    rememberOfflineApp('', { route: '' })
+    setOfflineModuleLoader('/o.js')
+    setOfflinePorts(() => ({}))
+    assert.equal(await offlineAnswererFor(''), null, 'the machinery that answers nothing leaves the app online')
+  } finally {
+    globalThis.window = realWindow
+  }
+})
+
+test('a machinery that cannot start leaves the app online; the indicator opens the Sync panel of one that did', async () => {
+  resetOfflineForTests()
+  globalThis.localStorage = new MemoryStorage()
+  openOfflineSyncPanel() // nothing started: nothing happens
+  rememberOfflineApp('', { route: '' })
+  setOfflineModuleLoader(async () => { throw new Error('blocked') })
+  setOfflinePorts(() => ({}))
+  assert.equal(await viaOffline('', offlineCallOf({ route: '/orders' }), async () => plainAnswer, isUnreachableFailure), plainAnswer)
+
+  let opened = 0
+  let bannerChanged = null
+  const views = []
+  const unsubscribe = subscribeOffline((v) => views.push(v))
+  setOfflineModuleLoader(async () => ({
+    startRedwoodOffline: async () => ({ covers: () => false }),
+    offlineBannerText: () => 'words',
+    onOfflineBannerText: (l) => { bannerChanged = l },
+    openSyncPanel: () => { opened++ },
+  }))
+  assert.ok(await offlineAnswererFor(''))
+  openOfflineSyncPanel()
+  assert.equal(opened, 1)
+  bannerChanged()
+  assert.deepEqual(views.at(-1), { capable: true, text: 'words' })
+  const seen = views.length
+  unsubscribe()
+  bannerChanged()
+  assert.equal(views.length, seen)
 })
 
 for (const { name, fn } of queue) {
