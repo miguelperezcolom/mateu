@@ -270,7 +270,10 @@ public interface HttpRequest {
   @Experimental("action origin (since 3.0)")
   default io.mateu.uidl.data.ActionOrigin actionOrigin() {
     var runActionRq = runActionRq();
-    return io.mateu.uidl.data.ActionOrigin.of(runActionRq != null ? runActionRq.origin() : null);
+    var origin = runActionRq != null ? runActionRq.origin() : null;
+    return origin == null
+        ? io.mateu.uidl.data.ActionOrigin.UNKNOWN
+        : io.mateu.uidl.data.ActionOrigin.of(origin.kind(), origin.controlId(), origin.fieldId());
   }
 
   default <T> T getComponentState(Class<T> componentStateType) {

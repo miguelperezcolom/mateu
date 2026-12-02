@@ -1,7 +1,7 @@
 package io.mateu.uidl.data;
 
-import io.mateu.dtos.ActionOriginDto;
 import io.mateu.uidl.annotations.Experimental;
+import lombok.Builder;
 
 /**
  * Where the running action came from, as the client tells it: how it was set off, the control that
@@ -12,6 +12,7 @@ import io.mateu.uidl.annotations.Experimental;
  * to authorisation — a caller can send any origin it likes.
  */
 @Experimental("action origin (since 3.0)")
+@Builder
 public record ActionOrigin(ActionTrigger trigger, String controlId, String fieldId) {
 
   /** An origin the client did not tell. */
@@ -23,12 +24,12 @@ public record ActionOrigin(ActionTrigger trigger, String controlId, String field
     fieldId = blankToNull(fieldId);
   }
 
-  /** The origin a request carries; {@link #UNKNOWN} when it carries none or an unknown kind. */
-  public static ActionOrigin of(ActionOriginDto dto) {
-    if (dto == null) {
-      return UNKNOWN;
-    }
-    return new ActionOrigin(triggerOf(dto.kind()), dto.controlId(), dto.fieldId());
+  /**
+   * The origin a request carries, from the wire's members ({@code kind}, {@code controlId}, {@code
+   * fieldId}); an unknown or missing kind reads as {@link ActionTrigger#unknown}.
+   */
+  public static ActionOrigin of(String kind, String controlId, String fieldId) {
+    return new ActionOrigin(triggerOf(kind), controlId, fieldId);
   }
 
   private static ActionTrigger triggerOf(String kind) {

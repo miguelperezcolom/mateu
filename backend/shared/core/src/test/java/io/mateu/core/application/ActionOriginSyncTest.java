@@ -77,7 +77,6 @@ class ActionOriginSyncTest {
   @Test
   void aKindNobodyKnowsIsUnknownAndBlanksAreNull() {
     assertThat(echo(new ActionOriginDto("telepathy", " ", ""))).isEqualTo("unknown|null|null");
-    assertThat(ActionOrigin.of(new ActionOriginDto("AGENT", null, null)).trigger())
-        .isEqualTo(ActionTrigger.agent);
+    assertThat(ActionOrigin.of("AGENT", null, null).trigger()).isEqualTo(ActionTrigger.agent);
   }
 }
