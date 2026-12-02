@@ -18,3 +18,12 @@ export function subscribeOfflineBannerText(listener: (text: string | null) => vo
   listeners.add(listener)
   return () => { listeners.delete(listener) }
 }
+
+/**
+ * What the strip shows: nothing while an app that works offline has not said its words yet (within
+ * the grace), else its words, else the plain text. Pure, for the test.
+ */
+export function connectivityShown(online: boolean, restored: boolean, offlineText: string | null, waitingForOfflineText: boolean): 'offline' | 'restored' | null {
+  if (!online) return offlineText === null && waitingForOfflineText ? null : 'offline'
+  return restored ? 'restored' : null
+}
