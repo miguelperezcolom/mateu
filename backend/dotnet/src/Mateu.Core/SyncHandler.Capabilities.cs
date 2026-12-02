@@ -80,9 +80,14 @@ internal sealed partial class SyncHandler
                 "new" when profile.CanCreate => CapabilityEntity(
                     profile, profile.FormType, CapabilityCreationForm(profile, listing),
                     "new", $"{baseRoute}/new", rq),
-                "view" when profile.CanView && id is not null => CapabilityEntity(
-                    profile, profile.DetailType, CapabilityView(profile, listing, id),
-                    "view", $"{baseRoute}/{id}", rq),
+                // a record that lives on another page: View answers where it is (a Uri), and the
+                // row goes there (mirrors Java's Navigable returning a URI)
+                "view" when profile.CanView && id is not null => CapabilityView(profile, listing, id) switch
+                {
+                    Uri uri => Navigate(uri.IsAbsoluteUri ? uri.AbsoluteUri : uri.OriginalString, null, rq),
+                    var detail => CapabilityEntity(profile, profile.DetailType, detail,
+                        "view", $"{baseRoute}/{id}", rq),
+                },
                 "edit" when profile.CanEdit && profile.CanView && id is not null => CapabilityEntity(
                     profile, profile.EditorType, CapabilityEdit(profile, listing, id),
                     "edit", $"{baseRoute}/{id}/edit", rq),

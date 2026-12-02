@@ -19,6 +19,7 @@ import { neutralizeUntrusted } from './untrusted.mjs'
 import { noteProgress, progressCommandsOf, withoutProgressCommands, isEmptyIncrement, setTaskTransport, recoverUnfinishedTasks } from './tasks.mjs'
 import { noteDetachedMessages } from './inbox.mjs'
 import { pageFlowOf } from './shellFlows.mjs'
+import { actionOriginOf } from './actionOrigin.mjs'
 
 /** An absolute base url on another origin than the page's (false outside a browser). */
 export function isForeignBase(base) {
@@ -34,6 +35,12 @@ export function isForeignBase(base) {
  *  It goes out TIED to the current screen (resilience.currentView): if another one is showing by
  *  the time it answers, the response is dropped silently. Background ones (quiet/isolated: widgets,
  *  remote menus) belong to no screen; `options.view` sets it by hand (null: none). */
+/** The request's `origin` member (actionOrigin.mjs): the caller's, else what the last input says. */
+function withOrigin(extra) {
+  const origin = actionOriginOf(extra && extra.origin, extra && extra.parameters)
+  return origin ? { origin } : {}
+}
+
 export async function callMateu(base, body, options = {}) {
   // a root-relative base the server named (a sibling mount) under the app's public base (mount.mjs)
   base = underPublicBase(base)
@@ -354,6 +361,7 @@ export function runMateuAction(base, ctx, route, actionId, componentState, extra
     // an EMBEDDED MicroFrontend (chrome) says so on every request: its server sends no window commands
     ...(outbound.embeddedChrome ? { embeddedChrome: outbound.embeddedChrome } : {}),
     ...extra,
+    ...withOrigin(extra),
     appState: requestAppStateOf(outbound, extra && extra.appState),
   }, { timeoutMillis: extra && extra.timeoutMillis, idempotent: extra && extra.idempotent, ...(proxiedWrite ? { local: false } : {}) })
     .then((inc) => {
@@ -450,6 +458,7 @@ async function streamMateuAction(base, ctx, route, actionId, componentState, { o
       serverSideType: outbound.serverSideType || (ctx && ctx.tree && ctx.tree.serverSideType),
       ...(outbound.embeddedChrome ? { embeddedChrome: outbound.embeddedChrome } : {}),
       ...bodyExtra,
+      ...withOrigin(bodyExtra),
       appState: requestAppStateOf(outbound, bodyExtra.appState),
       route: bare ? `/${bare}` : '',
       actionId,

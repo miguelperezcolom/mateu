@@ -49,6 +49,11 @@ export interface RunActionOptions {
      * history, favicon) — the window belongs to the host page. Undefined for a top-level request.
      */
     embeddedChrome?: string
+    /**
+     * Where the action came from (how it was set off, the control, the field): the request's
+     * `origin`, read on the server as `httpRequest.actionOrigin()`. Undefined = not known.
+     */
+    origin?: import('@infra/ui/actionOrigin.ts').ActionOriginWire
     /** Streams only: this run is the re-run that follows a re-authentication (one per action). */
     afterReauthentication?: boolean
     /** Streams only: Retry pressed in the task center — a failure is told even with no screen left. */

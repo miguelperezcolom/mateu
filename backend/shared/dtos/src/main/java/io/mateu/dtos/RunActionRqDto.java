@@ -39,12 +39,45 @@ public record RunActionRqDto(
      * server sends no window commands ({@code SetWindowTitle}, {@code SetFavicon}, {@code
      * PushStateToHistory}). Null for a top-level request (and for every older client).
      */
-    String embeddedChrome) {
+    String embeddedChrome,
+    /**
+     * Where the request came from (how it was triggered, which control, which field), as the client
+     * tells it. Null for older clients. Informative only: never an authorisation input.
+     */
+    ActionOriginDto origin) {
 
   public RunActionRqDto {
     componentState =
         componentState != null ? Collections.unmodifiableMap(componentState) : Map.of();
     appState = appState != null ? Collections.unmodifiableMap(appState) : Map.of();
+  }
+
+  /** The request as it was before {@code origin}: an origin nobody told. */
+  public RunActionRqDto(
+      Map<String, Object> componentState,
+      Map<String, Object> appState,
+      Map<String, Object> parameters,
+      String initiatorComponentId,
+      String consumedRoute,
+      String actionId,
+      String route,
+      String serverSideType,
+      String serverSideComponentRoute,
+      String knownStructureHash,
+      String embeddedChrome) {
+    this(
+        componentState,
+        appState,
+        parameters,
+        initiatorComponentId,
+        consumedRoute,
+        actionId,
+        route,
+        serverSideType,
+        serverSideComponentRoute,
+        knownStructureHash,
+        embeddedChrome,
+        null);
   }
 
   /** The request as it was before {@code embeddedChrome}: a top-level one. */
@@ -70,6 +103,7 @@ public record RunActionRqDto(
         serverSideType,
         serverSideComponentRoute,
         knownStructureHash,
+        null,
         null);
   }
 
@@ -105,6 +139,7 @@ public record RunActionRqDto(
         + ", serverSideComponentRoute="
         + serverSideComponentRoute
         + (embedded() ? ", embeddedChrome=" + embeddedChrome : "")
+        + (origin != null ? ", origin=" + origin : "")
         + ", initiatorComponentId="
         + initiatorComponentId
         + ", componentState="
