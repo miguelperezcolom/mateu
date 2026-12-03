@@ -107,6 +107,12 @@ solo aparece si la app lo pide con `@App(askLabel, askIcon)`.
   apuntar a un proveedor de teselas propio o contratado, y eso se configura por mapa en el wire:
   `Map.tileUrl` (plantilla de Leaflet) + `Map.attribution` (`tileLayerOf` en `poc/map.mjs`).
 
+- **El módulo offline** (`_redwood/resources/offline/` en el jar, construido desde libs/mateu en
+  `offline-module/` — `npm run offline`): **incluido en el jar**, se carga solo para una app con datos
+  offline. Lleva **SQLite compilado a WebAssembly** (`@sqlite.org/sqlite-wasm`, Apache-2.0 / dominio
+  público), **Lit** (`lit`, `lit-html`, `lit-element`, `@lit/reactive-element`, BSD-3-Clause) y
+  **nanoid** (MIT); sus licencias viajan a su lado en `THIRD-PARTY-LICENSES.txt`.
+
 ## Qué necesita quien lo ejecute
 
 Este renderer está diseñado para aplicaciones de Oracle Visual Builder **alojadas en

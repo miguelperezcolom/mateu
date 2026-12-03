@@ -102,6 +102,12 @@ look only appears if the app asks for it with `@App(askLabel, askIcon)`.
   contracted tile provider, configured per map on the wire: `Map.tileUrl` (a Leaflet URL template)
   + `Map.attribution` (`tileLayerOf` in `poc/map.mjs`).
 
+- **The offline module** (`_redwood/resources/offline/` in the jar, built from libs/mateu into
+  `offline-module/` — `npm run offline`): **vendored**, loaded only for an app with offline data. It
+  bundles **SQLite compiled to WebAssembly** (`@sqlite.org/sqlite-wasm`, Apache-2.0 / public domain),
+  **Lit** (`lit`, `lit-html`, `lit-element`, `@lit/reactive-element`, BSD-3-Clause) and **nanoid**
+  (MIT); their licence texts travel next to it in `THIRD-PARTY-LICENSES.txt`.
+
 Everything else the renderer paints without an Oracle component — the BPMN diagram (an SVG drawn
 from the process' own BPMN-DI), the rich text editor, the board, timeline, heatmap and org
 outline — is Mateu code: no further third-party library is loaded. (bpmn-js, which the web

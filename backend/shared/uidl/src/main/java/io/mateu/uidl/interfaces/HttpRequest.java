@@ -261,6 +261,21 @@ public interface HttpRequest {
     return value instanceof String text && text.isBlank() ? null : value;
   }
 
+  /**
+   * Where the running action came from — how it was set off (click, shortcut, trigger, event,
+   * agent…), the control that fired it and the field it belongs to — as the client tells it. {@link
+   * io.mateu.uidl.data.ActionOrigin#UNKNOWN} when the client said nothing. Client data: never use
+   * it to decide what the caller may do.
+   */
+  @Experimental("action origin (since 3.0)")
+  default io.mateu.uidl.data.ActionOrigin actionOrigin() {
+    var runActionRq = runActionRq();
+    var origin = runActionRq != null ? runActionRq.origin() : null;
+    return origin == null
+        ? io.mateu.uidl.data.ActionOrigin.UNKNOWN
+        : io.mateu.uidl.data.ActionOrigin.of(origin.kind(), origin.controlId(), origin.fieldId());
+  }
+
   default <T> T getComponentState(Class<T> componentStateType) {
     return MateuInstanceFactory.newInstance(
         componentStateType, runActionRq().componentState(), this);

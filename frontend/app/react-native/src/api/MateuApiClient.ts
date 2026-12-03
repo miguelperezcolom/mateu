@@ -39,6 +39,9 @@ export interface RunActionParams {
   /** The chrome of the embedded micro frontend this request comes from (MicroFrontend.chrome): the
    *  server then sends it no window commands (title, favicon, history). */
   embeddedChrome?: string;
+  /** Where the action came from (how it was set off, the control, the field) — the request's
+   *  `origin`, read on the server as `httpRequest.actionOrigin()`. Undefined = not known. */
+  origin?: import('../core/actionOrigin').ActionOrigin;
   /** `@Action(timeoutMillis)`: give up after this long (else DEFAULT_TIMEOUT_MS). */
   timeoutMillis?: number;
   /** `@Action(idempotent)`: the action may be repeated after a timeout / 5xx, like a load or a search. */
@@ -283,6 +286,7 @@ export class MateuApiClient {
       appState: params.appState ?? {},
       parameters: params.parameters ?? {},
       embeddedChrome: params.embeddedChrome,
+      origin: params.origin,
     };
     for (const key of Object.keys(body)) {
       if (body[key] === null || body[key] === undefined) delete body[key];
@@ -322,6 +326,7 @@ export class MateuApiClient {
       appState: params.appState ?? {},
       parameters: params.parameters ?? {},
       embeddedChrome: params.embeddedChrome,
+      origin: params.origin,
     };
 
     // Drop null values to match web frontend behaviour

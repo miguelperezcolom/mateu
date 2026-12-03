@@ -94,6 +94,17 @@ class NavigableBooks(Listing[Book], Navigable[Book, str]):
         return next(b for b in BOOKS if b.id == id)
 
 
+@ui("elsewhere-books")
+class ElsewhereBooks(Listing[Book], Navigable[str, str]):
+    """Each book lives on another page: view answers where (mirrors Java's URI)."""
+
+    def search(self, request, http=None):
+        return list(BOOKS)
+
+    def view(self, id, http=None):
+        return f"/library/{id}"
+
+
 @ui("editable-books")
 class EditableBooks(Listing[Book], Editable[Book, str]):
     last_saved_title: str | None = None
@@ -312,6 +323,16 @@ def test_navigable_makes_rows_clickable_and_serves_the_detail_route():
 def test_navigable_row_click_navigates_to_the_detail():
     inc = run(NavigableBooks, "navigable-books", "view", parameters={"id": "b1"})
     assert any(c.type == "NavigateTo" and c.data == "/navigable-books/b1" for c in inc.commands)
+
+
+def test_a_navigable_view_that_answers_a_route_navigates_there():
+    inc = handler().handle(RunActionRq(
+        route="elsewhere-books/b1",
+        consumed_route="elsewhere-books",
+        server_side_type=type_name(ElsewhereBooks),
+        initiator_component_id="cap_app",
+    ))
+    assert any(c.type == "NavigateTo" and c.data == "/library/b1" for c in inc.commands)
 
 
 # ── + Editable (without Navigable) ────────────────────────────────────────────

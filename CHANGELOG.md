@@ -26,6 +26,31 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   the renderer-agnostic specs, the shared accessibility spec (axe wcag22aa), the slow-network, sign-in
   and theming-isolation probes against it. Docs: `design-systems/vaadin-aura`.
 
+### Added — offline gaps closed (experimental)
+
+- **Redwood works offline** for an app that declares offline data: the same machinery as the other web
+  renderers (same copy per UI and person), loaded as one module through Redwood's own transport, with the sync
+  indicator and the offline band. Not covered: reloading with no network (the runtime comes from Oracle's CDN),
+  embedded mode and files chosen offline.
+- **Desktop**: `@Action(offline = QUEUE)` is kept for later and sent once, in order, by the sync; listings mark
+  rows "Not synced".
+- **Sync on its own**: an open offline UI syncs again 15 minutes after its last sync on every client (the leader
+  tab on the web). On the phone an OS background task also syncs the UIs held in memory. It adds native modules
+  (`expo-background-task`, `expo-task-manager`): app **1.2.0**, which needs a store build.
+- **React renderers**: no flash of "No connection — changes will not be saved" when an app that works offline is
+  reloaded with no network.
+
+### Added — where an action came from (experimental)
+
+- Every action request carries its origin (`kind`, `controlId`, `fieldId`): Java `HttpRequest.actionOrigin()`,
+  .NET `RunActionRqDto.Origin`, Python `request.origin`. Client data, never an authorisation input. Docs:
+  "Where an action came from" in `annotations/actions.md`.
+
+### Fixed
+
+- A navigable tree listing opens the record when the node is clicked (or Enter) on Vaadin and IntelliJ.
+- .NET and Python: a `Navigable` view that answers a URI navigates there, as in Java.
+
 ### Added — offline operation in the browser (experimental)
 
 - **The Vaadin web renderer works offline** for an app that declares offline data, exactly like the phone:
@@ -61,7 +86,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   Vaadin's: the eager entry grows ~3 KB; the client, its UI, the SQLite worker and `.wasm` load only for an
   app that works offline, which also hands the service worker every file of the renderer (packaged list
   `assets/mateu-<renderer>-assets.json`), so a screen whose chunks were never loaded online opens offline.
-- **Redwood** (Visual Builder) does not work offline yet (its own transport and runtime); documented.
+- **Redwood** (Visual Builder): see "offline gaps closed" above.
 - Fixed on the way: the SAP renderer's lookups (and every single-choice select panel) could not pick an item
   (`ui5-list` was given UI5 1's `SingleSelect` mode; UI5 2 calls it `Single`).
 - Docs: `deploy/offline-on-the-web.md`. Probe: `e2e/web-offline-probe.mjs` (`RENDERER=vaadin|primer|ui5|slds`,
@@ -78,7 +103,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   the copy when the server cannot be reached; sync on opening, connection back, window focus and Sync
   now. A status bar indicator and a **Mateu Sync** tool window (pending, refused with Try again /
   Discard, conflicts → RecordMerge, last sync per dataset). Six languages.
-- Not yet on the desktop: `@Action(offline = QUEUE)`, "Not synced" marks in listings; with an opaque
+- Known limit on the desktop: with an opaque
   (non-JWT) access token every person of one OS account shares one copy. Guide:
   `native/offline-desktop.md`.
 

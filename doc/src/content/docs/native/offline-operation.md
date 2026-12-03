@@ -499,8 +499,13 @@ Italian).
 
 ## When syncing happens
 
-When the connection comes back, when the app returns to the foreground, when the UI is opened, and
-on **Sync now**. Each sync **pushes first** (in log order) and then **pulls** every `DOWN`/`BOTH`
+When the connection comes back, when the app returns to the foreground, when the UI is opened, on
+**Sync now**, every **15 minutes** while the UI stays open, and **in the background**: the app asks
+the operating system to wake it (iOS background tasks, Android WorkManager) at most every 15 minutes
+to sync every UI it holds — the OS decides when, usually less often, and an app the user closed
+completely (or the OS killed) is not woken until it is opened again. The background sync needs the
+app build that ships `expo-background-task` (Mateu app 1.2 or later; a fixed build of yours needs
+the same plugin, which `app.json` already lists). Each sync **pushes first** (in log order) and then **pulls** every `DOWN`/`BOTH`
 dataset from its cursor, so the pull already reflects your changes. A server that fails, is busy or
 does not answer in time is tried again on its own (30 seconds, doubling up to 10 minutes). An
 expired sign-in asks the user to sign in again before anything is sent.

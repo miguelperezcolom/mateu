@@ -387,6 +387,7 @@ export class AxiosMateuApiClient implements MateuApiClient {
             // an embedded micro frontend says so: its server sends no window commands (only when set,
             // so a top-level request keeps the shape it always had)
             ...(options.embeddedChrome ? { embeddedChrome: options.embeddedChrome } : {}),
+            ...(options.origin ? { origin: options.origin } : {}),
         }
         const idempotent = isIdempotentAction(actionId, options.idempotent)
         // the retry of a request a cached screen made (cachedLayoutRecovery.ts) claims no structure

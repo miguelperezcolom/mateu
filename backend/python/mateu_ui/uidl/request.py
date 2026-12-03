@@ -28,3 +28,7 @@ class ActionRequest(Protocol):
     initiator_component_id: str | None
     #: The server-side type the component names.
     server_side_type: str | None
+    #: Where the action came from, as the client tells it (``origin.trigger``: click, shortcut,
+    #: trigger, event, agent, system or unknown; ``origin.control_id``; ``origin.field_id``). None
+    #: when the client said nothing. Client data: never use it to decide what the caller may do.
+    origin: Any

@@ -2612,3 +2612,19 @@ body:has(.mateu-message-card-host) .oj-sp-rw-chat-icon-cont { display: none !imp
 .mateu-planning-tool:focus-visible, .mateu-planning-pick:focus-visible { outline: 2px solid var(--oj-core-focus-border-color, #227e9e); outline-offset: 2px; }
 .mateu-planning-apply { background: var(--oj-button-call-to-action-chrome-bg-color, #227e9e); color: #fff; border-color: transparent; } /* design-token-ok: text on the call-to-action fill */
 .mateu-planning-pending { font-size: var(--oj-typography-body-sm-font-size, .875rem); color: var(--oj-core-text-color-secondary, #6f6a66); }
+
+/* OFFLINE operation (poc/offline.mjs): the web's sync indicator and Sync panel (libs/mateu
+   offline/web), drawn with Redwood's tokens — they read Lumo custom properties with plain fallbacks */
+.mateu-sync-slot { display: inline-flex; align-items: center; }
+.mateu-sync-slot[hidden] { display: none; }
+mateu-sync-indicator, mateu-sync-panel {
+  --lumo-font-family: var(--oj-typography-font-family, inherit);
+  --lumo-primary-color: var(--oj-core-brand-color, #227e9e);
+  --lumo-primary-text-color: var(--oj-core-brand-color, #227e9e);
+  --lumo-base-color: var(--oj-core-bg-color-content, #fff);
+  --lumo-body-text-color: var(--oj-core-text-color-primary, #161513);
+  --lumo-header-text-color: var(--oj-core-text-color-primary, #161513);
+  --lumo-secondary-text-color: var(--oj-core-text-color-secondary, #5d5b59);
+  --lumo-contrast-10pct: rgb(var(--oj-palette-neutral-rgb-20, 233, 230, 226));
+  --lumo-border-radius-m: var(--oj-core-border-radius-md, 6px);
+}

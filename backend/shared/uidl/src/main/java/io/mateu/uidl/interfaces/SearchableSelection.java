@@ -186,7 +186,8 @@ public final class SearchableSelection {
                   original.serverSideType(),
                   original.serverSideComponentRoute(),
                   original.knownStructureHash(),
-                  original.embeddedChrome()));
+                  original.embeddedChrome(),
+                  original.origin()));
       var item = selector.selected(rowRequest);
       if (item != null) {
         out.add(item);

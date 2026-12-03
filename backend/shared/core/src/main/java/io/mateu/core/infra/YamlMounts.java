@@ -308,6 +308,7 @@ public final class YamlMounts {
         rq.serverSideType(),
         rq.serverSideComponentRoute(),
         rq.knownStructureHash(),
-        rq.embeddedChrome());
+        rq.embeddedChrome(),
+        rq.origin());
   }
 }

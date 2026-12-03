@@ -36,6 +36,9 @@ the renderer reads `AppDto.offline` and does the rest.
 5. **The connection comes back**: the changes are sent in order, then what changed on the server is
    pulled. Conflicts wait for the user in the **Sync** panel (the indicator opens it), where
    **Resolve** shows the two versions side by side (`RecordMerge`).
+6. **While the page stays open** the leader tab also syncs on its own every 15 minutes, so a screen
+   left open gets the server's changes without a reload. A browser has no background sync for a
+   closed page: the next sync runs when the UI is opened again.
 
 ## Where the data lives
 
@@ -123,11 +126,16 @@ application/wasm`.
   keeps the data and the pending changes. The sync indicator sits with the shell's header controls,
   the offline line ("Connect once to download the data", "Not synced") under the header, the Sync
   panel and its RecordMerge in the design system's own dialog and controls.
-- **Redwood** (Oracle Visual Builder): **not yet** — it works online only. Its transport and its
-  screens are Visual Builder's (its own client, action chains and page variables, not the shared web
-  client nor the React Native core), so the offline session, the local answers and the Sync UI would
-  have to be wired into that runtime on their own. Use Vaadin or a React renderer for a UI that must
-  work offline in the browser.
+- **Redwood** (Oracle Visual Builder): the same offline machinery — the session, SQLite in
+  WebAssembly, WebCrypto, the leader tab, the Sync panel — as one module of the renderer, loaded only
+  for an app with offline data, plugged into Redwood's own transport. It opens the **same copy** as
+  the other renderers. The sync indicator sits in the global header next to the bell, the offline band
+  says how old the data is, the Sync panel opens over the page. One difference: Redwood's runtime
+  (JET, Spectra, Visual Builder) is always loaded from Oracle's CDN, so a Redwood page **cannot be
+  reloaded or opened with no network**; a page that is already open keeps working offline (screens
+  answered from the copy, changes kept and sent when the connection is back). Offline operation is not
+  available in the embedded `<mateu-ui>` component, and files chosen offline (`fileFields`) are not
+  kept on the device yet.
 
 ## Limits and known gaps
 

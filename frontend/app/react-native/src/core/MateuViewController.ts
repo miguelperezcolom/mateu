@@ -1,3 +1,4 @@
+import { defaultOrigin, type ActionOrigin } from './actionOrigin.ts';
 import { recordTiming, timed } from './timing.ts';
 import { embeddedAppExtrasOf, type EmbeddedAppExtras } from './embeddedAppExtras.ts';
 import { evaluateExpression, interpolate, interpolateUrl } from './expressions.ts';
@@ -459,21 +460,25 @@ export class MateuViewController {
   }
 
   /** Runs an action; resolves whether it went through (a kanban move puts its card back otherwise). */
-  async runAction(actionId: string, parameters?: Json, silent = false, background = false): Promise<boolean> {
+  async runAction(actionId: string, parameters?: Json, silent = false, background = false,
+                  origin?: ActionOrigin): Promise<boolean> {
+    // where it came from: the caller's say, else a silent run is a trigger's and the rest a press
+    const told = defaultOrigin(origin, silent);
     // No double submit: a second press of an action still in flight is dropped (a slow Save sent
     // twice saved twice). Triggers (silent) and reads (a type-ahead search) are never held back.
     const exclusive = !silent && !isIdempotentAction(actionId, this.actionIdempotent[actionId]);
     if (exclusive && this.pending.has(actionId)) return false;
-    if (!exclusive) return this.runActionNow(actionId, parameters, silent, background);
+    if (!exclusive) return this.runActionNow(actionId, parameters, silent, background, told);
     this.setPending(actionId, true);
     try {
-      return await this.runActionNow(actionId, parameters, silent, background);
+      return await this.runActionNow(actionId, parameters, silent, background, told);
     } finally {
       this.setPending(actionId, false);
     }
   }
 
-  private async runActionNow(actionId: string, parameters: Json | undefined, silent: boolean, background = false): Promise<boolean> {
+  private async runActionNow(actionId: string, parameters: Json | undefined, silent: boolean, background = false,
+                             actionOrigin?: ActionOrigin): Promise<boolean> {
     // Dirty guard on discarding actions (Cancel on an edit form).
     // The host may confirm asynchronously; a synchronous confirm hook keeps it simple here.
     if (this.trackDirty && this.dirty && isLeaveAction(actionId, this.currentComponentActions)) {
@@ -525,7 +530,7 @@ export class MateuViewController {
 
     // an action this nested view does not own goes up to the view it is drawn in, carrying our state
     if (this.bubbleTo && !this.ownsAction(actionId)) {
-      return this.bubbleTo.runAction(actionId, { ...(parameters ?? {}), initiatorState: { ...this.currentComponentState } }, silent, background);
+      return this.bubbleTo.runAction(actionId, { ...(parameters ?? {}), initiatorState: { ...this.currentComponentState } }, silent, background, actionOrigin);
     }
 
     // @Action(confirmationRequired): ask first, with the declared texts — same order as the web's
@@ -594,6 +599,7 @@ export class MateuViewController {
             serverSideType: this.resolveActionTarget(actionId) || null,
             initiatorComponentId: this.currentComponentId,
             embeddedChrome: this.embeddedChrome,
+            origin: actionOrigin,
             componentState: this.actionState(),
             appState: this.session.appState,
             parameters: parameters ?? {},
@@ -618,6 +624,7 @@ export class MateuViewController {
         serverSideType: this.resolveActionTarget(actionId) || null,
         initiatorComponentId: this.currentComponentId,
         embeddedChrome: this.embeddedChrome,
+        origin: actionOrigin,
         componentState: this.actionState(),
         appState: this.session.appState,
         parameters: parameters ?? {},
@@ -904,7 +911,7 @@ export class MateuViewController {
     // options follow the Country) — like every trigger, silent on failure and never held back
     if (changed) {
       for (const actionId of valueChangeActionsOf(this.valueChanges, fieldId, (c) => this.evalValidationCondition(c))) {
-        void this.runAction(actionId, undefined, true);
+        void this.runAction(actionId, undefined, true, false, { kind: 'trigger', fieldId });
       }
     }
     // @AutoSave: fire the configured action once the user has been idle for the debounce window.
@@ -935,7 +942,7 @@ export class MateuViewController {
     // @Action(shortcut): the screen's keys, in the session's registry while this view shows them
     this.offShortcuts?.();
     this.offShortcuts = this.session.keyShortcuts?.register(...actionShortcutsOf(sscNode['actions'])
-      .map(({ actionId, shortcut }) => ({ shortcut, scope: 'screen' as const, actionId, label: actionIdInWords(actionId), run: () => void this.runAction(actionId) })));
+      .map(({ actionId, shortcut }) => ({ shortcut, scope: 'screen' as const, actionId, label: actionIdInWords(actionId), run: () => void this.runAction(actionId, undefined, false, false, { kind: 'shortcut' }) })));
     this.actionValidationRequired = flags.validationRequired;
     this.actionRowsSelectedRequired = flags.rowsSelectedRequired;
     this.actionConfirmation = flags.confirmation;
@@ -975,7 +982,7 @@ export class MateuViewController {
       this.session.subscribe(this, sub.eventName, (payload) => {
         const params = subscriptionParameters(sub, payload);
         if (!params) return false; // a COMPONENT-scoped subscription that listens to another emitter
-        void this.runAction(sub.actionId, params, true);
+        void this.runAction(sub.actionId, params, true, false, { kind: 'event' });
         return true;
       });
     }
