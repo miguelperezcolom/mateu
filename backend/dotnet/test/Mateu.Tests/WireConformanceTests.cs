@@ -303,6 +303,7 @@ public class WireConformanceTests
         { "button-groups", typeof(Wire.ButtonGroupsPage) },
         { "field-actions", typeof(Wire.FieldActionsForm) },
         { "field-action-run", typeof(Wire.FieldActionsForm) },
+        { "multilingual-field", typeof(Wire.MultilingualFieldForm) },
         { "more-components", typeof(Wire.MoreComponentsPage) },
         { "dialog-placement", typeof(Wire.DialogPlacementPage) },
         { "action-extras", typeof(Wire.ActionExtrasPage) },

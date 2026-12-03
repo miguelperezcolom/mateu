@@ -141,6 +141,12 @@ public sealed class MateuOptions
     /// ticket one instance issued is refused by the others. EXPERIMENTAL. Java: <c>mateu.uploads.secret</c>.</summary>
     public string? UploadsSecret { get; set; }
 
+    /// <summary>The languages of the multilingual fields that declare none (<c>[Multilingual]</c>), a
+    /// comma list with the main one first — an <see cref="Mateu.Uidl.ILanguagesSupplier"/> service
+    /// wins. Null (the default) reads <c>MATEU_LANGUAGES</c>; none → English. EXPERIMENTAL. Java:
+    /// <c>mateu.languages</c>.</summary>
+    public string? Languages { get; set; }
+
     /// <summary>The client proxied REST fetches use (null → a shared client with a 60 s timeout that
     /// does not follow redirects). A client of your own should not follow them either
     /// (<c>AllowAutoRedirect = false</c>): a redirect would carry the source's headers, secrets

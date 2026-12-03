@@ -906,3 +906,30 @@ public sealed class FieldActionAttribute(string method) : Attribute
 /// <para>The value and the origin are CLIENT DATA: never an input to authorisation.</para>
 /// Experimental (since 3.1).</summary>
 public sealed record FieldActionEvent(string? FieldId, object? Value, string? Language, Mateu.Dtos.ActionOriginDto Origin);
+
+/// <summary>A text written in several languages (Java's <c>@Multilingual</c>): on a
+/// <c>Dictionary&lt;string, string&gt;</c> property (language code → text), drawn as ONE field with a
+/// language switch, a "show all" view and — while the app registers an <see cref="ITextTranslator"/> —
+/// a Translate action and an "auto" switch. The languages are <see cref="Languages"/>, else the app's
+/// (<see cref="ILanguagesSupplier"/> service, else <c>MateuOptions.Languages</c> /
+/// <c>MATEU_LANGUAGES</c>), else English. [Required] requires the FIRST language. Experimental (since 3.1).
+/// <code>
+/// [Multilingual(Languages = ["es", "en", "de"])]
+/// [Required]
+/// public Dictionary&lt;string, string&gt; Description { get; set; } = new();
+/// </code></summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class MultilingualAttribute : Attribute
+{
+    /// <summary>The language codes, the first one the main one.</summary>
+    public string[] Languages { get; set; } = [];
+
+    /// <summary>A text area per language instead of a one-line input.</summary>
+    public bool Multiline { get; set; }
+
+    /// <summary>Whether the field offers machine translation while a translator is registered.</summary>
+    public bool Translatable { get; set; } = true;
+
+    /// <summary>Whether the "auto" switch starts on.</summary>
+    public bool AutoTranslate { get; set; }
+}

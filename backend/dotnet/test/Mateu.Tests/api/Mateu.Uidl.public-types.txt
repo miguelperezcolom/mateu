@@ -258,6 +258,7 @@ Mateu.Uidl.IHeroSearch
 Mateu.Uidl.IHomeRouteSupplier
 Mateu.Uidl.IInboxStore
 Mateu.Uidl.IKeepAliveHandler
+Mateu.Uidl.ILanguagesSupplier
 Mateu.Uidl.ILinkSupplier
 Mateu.Uidl.IListingExporter
 Mateu.Uidl.IListing`1
@@ -289,6 +290,7 @@ Mateu.Uidl.ISecretsProvider
 Mateu.Uidl.ISelector`1
 Mateu.Uidl.ISmartSearchPage
 Mateu.Uidl.ISyncSource`1
+Mateu.Uidl.ITextTranslator
 Mateu.Uidl.ITitlePlaceholderSupplier
 Mateu.Uidl.ITodoList
 Mateu.Uidl.ITranslationsSupplier
@@ -372,6 +374,7 @@ Mateu.Uidl.MicroFrontendResolutionOutcome
 Mateu.Uidl.MobileAppAttribute
 Mateu.Uidl.MoneyAttribute
 Mateu.Uidl.MultilineAttribute
+Mateu.Uidl.MultilingualAttribute
 Mateu.Uidl.MultimediaContentPage
 Mateu.Uidl.NavLink
 Mateu.Uidl.Navigate

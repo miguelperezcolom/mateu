@@ -1241,6 +1241,19 @@ public class FailingActionPage
     public object Explode() => throw new InvalidOperationException("database is down at db-01");
 }
 
+// A multilingual field ([Multilingual]): its languages (the main one first), how it is drawn and a
+// required MAIN language; no translator registered, so no translate action.
+[UI("conformance/multilingual-field"), Title("Multilingual field")]
+public class MultilingualFieldForm
+{
+    [Multilingual(Languages = ["es", "en", "de"], Multiline = true)]
+    [System.ComponentModel.DataAnnotations.Required]
+    public Dictionary<string, string> Description { get; set; } = new() { ["es"] = "Mesa" };
+
+    [Multilingual(Languages = ["en", "fr"], Translatable = false, AutoTranslate = true)]
+    public Dictionary<string, string> Slogan { get; set; } = new();
+}
+
 // A field's own actions ([FieldAction]): two buttons on one field (the second's label is its
 // method's name humanized), the view advertising both; the first answers what it was told.
 [UI("conformance/field-actions"), Title("Field actions")]

@@ -835,6 +835,11 @@ internal sealed partial class ReflectionMapper
                 var id = FieldActionIds.IdOf(p, fieldAction);
                 if (actions.All(x => x.Id != id)) actions.Add(new ActionDto(id, ValidationRequired: false));
             }
+        // a multilingual field's machine translation, while a translator is registered (a read)
+        if (MultilingualSupport.Current.Translator is not null)
+            foreach (var p in props.Where(p => p.Find<MultilingualAttribute>() is { Translatable: true }))
+                actions.Add(new ActionDto(MultilingualSupport.ActionPrefix + Naming.CamelCase(p.Name),
+                    ValidationRequired: false) { Idempotent = true });
         foreach (var p in props.Where(p => p.Find<LookupAttribute>() != null))
             actions.Add(new ActionDto("search-" + Naming.CamelCase(p.Name), ValidationRequired: false));
         return actions;
