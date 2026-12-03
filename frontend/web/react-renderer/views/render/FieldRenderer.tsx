@@ -16,6 +16,7 @@ import { FieldButton, PopoverChoice } from './fields/stereotypes'
 import { SearchableField, SearchableMultiField } from './fields/selector'
 import { NOT_MINE } from './fields/rule'
 import { NATIVE_RULES } from './fields/native'
+import { FieldActions } from './fields/fieldActions'
 import { interpolate, interpolateUrl } from '@rn/core/expressions'
 import { fieldPlaceholder } from '@rn/core/uxRules'
 import { readOnlyFieldText } from '@rn/core/readOnlyDisplay'
@@ -147,11 +148,15 @@ function FieldBody({ metadata, state }: { metadata: Dict; state: Dict }) {
     caption: help ? <FormControl.Caption>{help}</FormControl.Caption> : null,
     validation: error ? <FormControl.Validation variant="error">{error}</FormControl.Validation> : null,
   }
+  // @FieldAction: the field's own buttons, after whatever draws it (a property row has none)
+  const actions = m.propertyRow ? null : (
+    <FieldActions metadata={m} fieldId={fieldId} label={label} value={raw} disabled={disabled} controller={controller} />
+  )
   for (const rule of RULES) {
     const drawn = rule(c)
-    if (drawn !== NOT_MINE) return <>{drawn}</>
+    if (drawn !== NOT_MINE) return <>{drawn}{actions}</>
   }
-  return <>{textInput(c)}</>
+  return <>{textInput(c)}{actions}</>
 }
 
 const isBoolType = (t: string) => t === 'bool' || t === 'boolean' || t === 'Boolean'

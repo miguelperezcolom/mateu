@@ -41,6 +41,8 @@ import { fieldPlaceholder } from '../core/uxRules';
 import { moneyInputCommit, moneyInputText, stepperValue } from '../core/uxRules';
 import { flattenColumnGroups } from './columnGroups';
 import { uploadConfigOf } from '../core/fileUploads.ts';
+import { fieldActionAccessibleName, fieldActionLabel, fieldActionRun, fieldActionsOf, type FieldAction } from '../core/fieldActions.ts';
+import { materialIconOf } from '../ui/wireIcons';
 
 interface Option {
   children?: Option[];
@@ -99,6 +101,8 @@ interface FieldMeta {
   propertyRow?: boolean;
   /** @OnRowSelected on grid fields: routed action id run with parameters._clickedRow. */
   onItemSelectionActionId?: string | null;
+  /** @FieldAction: the field's own buttons, drawn after its input (FormFieldDto.fieldActions). */
+  fieldActions?: FieldAction[] | null;
 }
 
 interface Props {
@@ -151,6 +155,9 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
   if (ruleAttrs['hidden']) return null;
 
   const editable = !readOnly && !disabled && !ruleAttrs['disabled'];
+  // @FieldAction buttons: shown on a read-only field too (copy, look up…), off on a disabled one
+  const fieldActions = fieldActionsOf(metadata);
+  const fieldDisabled = disabled || Boolean(ruleAttrs['disabled']);
   // RN-10: only a declared placeholder — the label echoed inside the box made empty fields look filled.
   const placeholder = fieldPlaceholder(metadata);
   const help = (metadata.description ?? '').trim();
@@ -565,6 +572,27 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
             {!!help && !error && (
               <HelperText type="info" visible style={styles.fieldHelp} importantForAccessibility="no" accessibilityElementsHidden>{help}</HelperText>
             )}
+            {fieldActions.length > 0 && (
+              <View style={styles.fieldActions}>
+                {fieldActions.map((action) => (
+                  <MateuButton
+                    key={action.actionId}
+                    label={fieldActionLabel(action)}
+                    icon={materialIconOf(action.icon)}
+                    accessibilityLabel={fieldActionAccessibleName(action, label || fieldId)}
+                    buttonStyle="tertiary"
+                    size="small"
+                    compact
+                    disabled={fieldDisabled}
+                    onPress={() => {
+                      // the value the field holds on screen now (a typed value not yet sent included)
+                      const run = fieldActionRun(action, fieldId, localValue !== undefined ? localValue : state[fieldId] ?? metadata.initialValue);
+                      void controller.runAction(run.actionId, run.parameters, false, false, run.origin);
+                    }}
+                  />
+                ))}
+              </View>
+            )}
           </>
         );
       })()}
@@ -951,6 +979,7 @@ function TreeSelectField({ label, options, leavesOnly, value, editable, onChange
 const styles = themed(() => StyleSheet.create({
   fieldError: { paddingHorizontal: 0 },
   fieldHelp: { paddingHorizontal: 0, color: theme.muted },
+  fieldActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 2 },
   markupTabs: { marginBottom: 6, alignSelf: 'flex-start' },
   markupPreview: { borderWidth: 1, borderColor: theme.border, borderRadius: 8, padding: 12, minHeight: 120 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 50, marginTop: 6, gap: 12 },
