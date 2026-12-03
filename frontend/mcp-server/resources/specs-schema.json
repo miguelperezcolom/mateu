@@ -10012,7 +10012,7 @@
     },
     "ProjectRenderer" : {
       "type" : "string",
-      "enum" : [ "vaadin", "redwood", "primer", "ui5", "slds" ]
+      "enum" : [ "vaadin", "redwood", "primer", "ui5", "slds", "aura" ]
     },
     "ConflictPolicy" : {
       "type" : "string",
