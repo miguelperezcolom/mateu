@@ -42,7 +42,28 @@ const isLazyOnly = (id: string) => LAZY_ONLY_PACKAGES.some(pkg => id.includes(`/
 const bypassHtml = (req: IncomingMessage) =>
     req.headers.accept?.includes('text/html') ? '/index.html' : undefined
 
-export default defineConfig({
+// Two renderers from these sources (2026-12): the default build is the Lumo renderer
+// (io.mateu:mateu-vaadin, assets/mateu-vaadin.js); `vite build --mode aura` (apps/vaadin-aura) is the
+// same app themed with Vaadin's Aura (io.mateu:mateu-vaadin-aura): the page loads src/aura.js
+// instead of src/lumo.js, the entry is assets/mateu-vaadin-aura.js and the renderer names itself
+// `vaadin-aura` in X-Mateu-Renderer. Nothing else differs, so the Lumo build is what it always was.
+const AURA = 'aura'
+
+/** In the Aura build, the page loads the Aura theme entry instead of Lumo's. */
+const auraThemeEntry = () => ({
+    name: 'mateu-aura-theme-entry',
+    // 'pre': on the source page, before Vite resolves its module scripts
+    transformIndexHtml: {
+        order: 'pre' as const,
+        handler(html: string) {
+            if (!html.includes('./src/lumo.js')) throw new Error('index.html no longer loads ./src/lumo.js — fix the Aura build')
+            return html.replace('./src/lumo.js', './src/aura.js')
+        },
+    },
+})
+
+export default defineConfig(({ mode }) => ({
+    plugins: mode === AURA ? [auraThemeEntry()] : [],
     // URLs the BUNDLE names (a lazy chunk's preload list, a font in a stylesheet) are written
     // relative to the file that names them, never root-relative: an app served under a public base
     // (a servlet context path, a prefix-stripping proxy at /crm/) fetches its assets at
@@ -57,6 +78,7 @@ export default defineConfig({
     // the renderer's own version, announced to the server in X-Mateu-Renderer (rendererIdentity.ts)
     define: {
         __MATEU_RENDERER_VERSION__: JSON.stringify(rendererVersion),
+        __MATEU_RENDERER_NAME__: JSON.stringify(mode === AURA ? 'vaadin-aura' : 'vaadin'),
     },
     resolve: {
         // 1. DEDUPE: Obliga a Vite a usar una única instancia de estas librerías críticas.
@@ -159,6 +181,7 @@ export default defineConfig({
         },
     },
     build: {
+        outDir: mode === AURA ? 'dist-aura' : 'dist',
         // After the manualChunks split below, the remaining >500 kB chunks are
         // single third-party libraries (vendor-vaadin 1.6 MB eager; vendor-diagrams 1.6 MB, vendor-highcharts 0.8 MB and
         // vendor-chartjs 0.25 MB are lazy-loaded async chunks — see mateu-bpmn.ts,
@@ -169,7 +192,7 @@ export default defineConfig({
         chunkSizeWarningLimit: 2048,
         rollupOptions: {
             output: {
-                entryFileNames: `assets/mateu-vaadin.js`,
+                entryFileNames: mode === AURA ? `assets/mateu-vaadin-aura.js` : `assets/mateu-vaadin.js`,
                 postBanner: (chunk) => (chunk.isEntry ? `/* mateu sources ${sourcesHash()} */` : ''),
                 chunkFileNames: `assets/[name].js`,
                 assetFileNames: `assets/[name].[ext]`,
@@ -180,4 +203,4 @@ export default defineConfig({
             }
         },
     },
-})
+}))

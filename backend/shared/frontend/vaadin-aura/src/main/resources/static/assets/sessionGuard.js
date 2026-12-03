@@ -1,0 +1,2 @@
+
+import{d as e}from"./authToken.js";var t,n=e=>{t=e},r=(n,r)=>(e(),new Promise((e,i)=>{let a=!1,o={retry:()=>{a||(a=!0,r().then(e,i))},giveUp:()=>{a||(a=!0,i(n))}},s=new CustomEvent(`mateu-session-expired`,{detail:o,cancelable:!0,bubbles:!1});if(typeof document>`u`||document.dispatchEvent(s)){if(t){t(o);return}o.giveUp()}}));export{n,r as t};
