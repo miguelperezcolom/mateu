@@ -85,6 +85,7 @@ version (latest release).
 | `demo-admin-panel` | 8595 | Kitchen sink: most archetypes, components and UX patterns (dashboards, gantt, foldout, wizards, inline CRUD, drawers…). |
 | [`demo-field-service`](demo-field-service) | 8690 | **Offline operation and sync** (experimental): a technician's work orders — products downloaded read-only (DOWN), work orders changed offline and synchronised (BOTH), inspections written in the field and uploaded (UP), all declared in `specs/ui/offline.yaml`. Server side only so far (the phone app's offline mode is the next phase). |
 | `demo-microfrontends` | 8623 | Micro frontends resolved in the server (`resolve = SERVER`): a fast remote embedded in the host's response, a slow and a down one degraded to the browser, and `@ContentSlot`s filled by a content service or their fallback. |
+| [`demo-data-catalog`](demo-data-catalog) | 8630 | A marketing-data back office in Java: folder trees with the folder's listing beside them (islands), a record page with tabs, an automation workflow board — SLDS by default, any renderer with `-P`. |
 | `demo-front-office` | 8594 | Hotel front-office UX (check-in queue + wizard, folio/payment, `@AppContext` Staff/Cliente audiences). |
 | `demo-front-office-evolution` | 8596 | The same front office, evolved (foldout reservation overview, operations panels). |
 | `demo-app-definition` | 8099 | A mount defined entirely in YAML (`type: UI` + app block + routes). |
