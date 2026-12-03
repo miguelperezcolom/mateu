@@ -24,6 +24,7 @@ RENDERERS = {
     "primer": "io.mateu:mateu-primer",
     "ui5": "io.mateu:mateu-ui5",
     "slds": "io.mateu:mateu-slds",
+    "aura": "io.mateu:mateu-vaadin-aura",
 }
 #: A file only the Redwood (Visual Builder) renderer ships (Java's REDWOOD_MARKER, minus static/).
 REDWOOD_MARKER = "_redwood/app-flow.json"
@@ -33,6 +34,8 @@ PRIMER_MARKER = "assets/mateu-primer.js"
 UI5_MARKER = "assets/mateu-ui5.js"
 #: A file only the Salesforce (SLDS) renderer ships (Java's SLDS_MARKER, minus static/).
 SLDS_MARKER = "assets/mateu-slds.js"
+#: A file only the Vaadin/Aura renderer ships (Java's AURA_MARKER, minus static/).
+AURA_MARKER = "assets/mateu-vaadin-aura.js"
 
 
 def _specs_dir(specs_dir: str | os.PathLike[str] | None) -> Path:
@@ -104,6 +107,8 @@ def served(renderer_files) -> str | None:
         return "ui5"
     if renderer_files.read(SLDS_MARKER) is not None:
         return "slds"
+    if renderer_files.read(AURA_MARKER) is not None:
+        return "aura"
     return "vaadin"
 
 

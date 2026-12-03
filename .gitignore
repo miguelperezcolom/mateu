@@ -3,6 +3,8 @@
 target
 # the e2e SUT built a second time with the Redwood renderer (-Dsut.build.dir=target-vb)
 target-vb
+# … and with the Vaadin Aura renderer (-Dsut.build.dir=target-aura)
+target-aura
 overlays
 *.iml
 mdd-vaadin/src/main/webapp/tmp

@@ -19,6 +19,7 @@ Each renderer jar carries a ready site in its `static/` folder:
 | Renderer | Jar | What is in `static/` |
 |---|---|---|
 | Vaadin | `io.mateu:mateu-vaadin` | `index.html`, `assets/`, `myassets/` |
+| Vaadin (Aura theme) | `io.mateu:mateu-vaadin-aura` | `index.html`, `assets/` |
 | Redwood | `io.mateu:mateu-redwood` | `index.html`, `_redwood/` (the Visual Builder app) |
 | Primer | `io.mateu:mateu-primer` | `index.html`, `assets/` |
 | SAP UI5 | `io.mateu:mateu-ui5` | `index.html`, `assets/` |

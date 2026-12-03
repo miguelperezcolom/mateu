@@ -14,6 +14,7 @@ whether a backend or a static bundle serves it — renders in any of them withou
 | Renderer | Where | How you choose it |
 |---|---|---|
 | [Vaadin](/design-systems/vaadin/) | web browser (the default) | `renderer: vaadin` in `project.yaml`, or the `mateu-vaadin` dependency |
+| [Vaadin with Aura](/design-systems/vaadin-aura/) | web browser: the Vaadin renderer with Vaadin's Aura theme | `renderer: aura`, or the `mateu-vaadin-aura` dependency |
 | [Oracle Redwood / Visual Builder](/design-systems/oracle-redwood/) | web browser, standalone or **embedded in an existing Visual Builder app** | `renderer: redwood`, or the `mateu-redwood` dependency |
 | [GitHub Primer](/design-systems/github-primer/) (preview) | web browser | `renderer: primer`, or the `mateu-primer` dependency |
 | [SAP Fiori](/design-systems/sap-fiori/) (preview) | web browser | `renderer: ui5`, or the `mateu-ui5` dependency |
@@ -42,7 +43,7 @@ app uses the renderer dependency on its classpath.
 
 Each renderer family serves a different goal. The same UI can be rendered by all of them at once, so you pick per deployment — or offer several.
 
-- **Web renderers** (with multiple design systems) — best when you want a **zero-install** UI delivered through the browser, and when you need to **drop Mateu into an application you already have without breaking its UX**. Choose the design system that matches the host application — [Vaadin](/design-systems/vaadin/), [Oracle Redwood](/design-systems/oracle-redwood/), [GitHub Primer](/design-systems/github-primer/), [SAP Fiori](/design-systems/sap-fiori/) or [Salesforce Lightning](/design-systems/salesforce-lightning/) — and the Mateu screens blend in seamlessly.
+- **Web renderers** (with multiple design systems) — best when you want a **zero-install** UI delivered through the browser, and when you need to **drop Mateu into an application you already have without breaking its UX**. Choose the design system that matches the host application — [Vaadin](/design-systems/vaadin/) (Lumo or [Aura](/design-systems/vaadin-aura/)), [Oracle Redwood](/design-systems/oracle-redwood/), [GitHub Primer](/design-systems/github-primer/), [SAP Fiori](/design-systems/sap-fiori/) or [Salesforce Lightning](/design-systems/salesforce-lightning/) — and the Mateu screens blend in seamlessly.
 - **Native renderers** — best when you want **better performance** and an OS-native feel. The [desktop (IntelliJ plugin)](/native/) renderer runs your app inside IntelliJ IDEA and gives power users the IDE's productivity workspace — **docking, split editor tabs, Search Everywhere, keyboard-first navigation**. The [mobile (React Native)](/native/) renderer ships your app to iOS and Android.
 
 You don't have to pick just one: the same UI can be used from a browser, from IntelliJ and from a phone at the same time.
@@ -52,6 +53,7 @@ You don't have to pick just one: the same UI can be used from a browser, from In
 | Renderer | Design system | Dependency |
 |---|---|---|
 | [Vaadin](/design-systems/vaadin/) | Vaadin Lumo | `mateu-vaadin` |
+| [Vaadin with Aura](/design-systems/vaadin-aura/) | Vaadin Aura | `mateu-vaadin-aura` |
 | [Oracle Redwood](/design-systems/oracle-redwood/) | Oracle Redwood, on Visual Builder | `mateu-redwood` |
 | [GitHub Primer](/design-systems/github-primer/) (preview) | GitHub Primer, on Primer React | `mateu-primer` |
 | [SAP Fiori](/design-systems/sap-fiori/) (preview) | SAP Fiori (Horizon), on UI5 Web Components | `mateu-ui5` |
@@ -59,7 +61,7 @@ You don't have to pick just one: the same UI can be used from a browser, from In
 
 ## Writing your own
 
-The supported renderers are Vaadin and the Redwood/VB line, with Primer, SAP Fiori and Salesforce Lightning in preview — and that list
+The supported renderers are Vaadin (with its Lumo or Aura theme) and the Redwood/VB line, with Primer, SAP Fiori and Salesforce Lightning in preview — and that list
 is short for a reason:
 four first-party renderers were built and retired, because one renderer per design system,
 maintained in first person, does not survive a single maintainer. Primer, SAP Fiori and Salesforce

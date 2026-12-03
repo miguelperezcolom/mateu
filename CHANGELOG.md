@@ -8,6 +8,24 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added — the Vaadin renderer with Vaadin's Aura theme (`io.mateu:mateu-vaadin-aura`)
+
+- **A second Vaadin renderer jar**, `io.mateu:mateu-vaadin-aura`: the same app as `mateu-vaadin`,
+  built from the same sources (`apps/vaadin-aura`, `vite build --mode aura`), with Vaadin 25's
+  **Aura** theme (`@vaadin/aura`, Apache-2.0; its Instrument Sans font is OFL-1.1) instead of Lumo.
+  Pick it by dependency — Maven/Gradle, `MapMateu(ui:)` / `MATEU_UI` (.NET), `add_mateu(ui=)`
+  (Python), a static bundle or a CDN — and `renderer: aura` in `project.yaml`; every New Project front
+  door offers it on every Java runtime.
+- Aura reaches the components inside Mateu's shadow roots (its rules are adopted there, minus the root
+  token blocks), Mateu's own components follow Aura's tokens through a `--lumo-*` → Aura bridge, the
+  theme toggle sets Aura's colour scheme, and the embedding firewall re-declares Aura's root tokens on
+  `<mateu-ui>`. Brand it with Aura's tokens (`--aura-accent-color-light`, `--aura-base-radius`…) on
+  `html, html mateu-ui, html mateu-ui[theme]`. It names itself `vaadin-aura/<version>` in
+  `X-Mateu-Renderer`.
+- The Lumo renderer is unchanged. CI job `renderer-vaadin-aura` builds the Aura jar from source and runs
+  the renderer-agnostic specs, the shared accessibility spec (axe wcag22aa), the slow-network, sign-in
+  and theming-isolation probes against it. Docs: `design-systems/vaadin-aura`.
+
 ### Added — offline gaps closed (experimental)
 
 - **Redwood works offline** for an app that declares offline data: the same machinery as the other web

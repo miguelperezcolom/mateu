@@ -156,6 +156,22 @@ export default defineConfig({
     // headless: the 2026-09 "0 rendered nodes" finding was the unsecured index never promoting the
     // VB boot scripts (fixed in index.ftl), not headless Chromium. Like the static projects, only
     // listed under CI when that job asks for it (RENDERER_VB), so the plain e2e run never waits on it.
+    // The Vaadin renderer with Vaadin's Aura theme (io.mateu:mateu-vaadin-aura): mvc-app1 built with
+    // -Dmateu.renderer=mateu-vaadin-aura -Dsut.build.dir=target-aura and served on :8089 (CI job
+    // `renderer-vaadin-aura`; RENDERER_AURA_URL overrides the URL locally). The DOM is the Vaadin
+    // renderer's, so the renderer-agnostic specs AND the shared accessibility spec (axe, wcag22aa +
+    // behaviour) run as they are: the theme must not cost a contrast ratio, a focus ring or a name.
+    // Only listed under CI when that job asks for it (RENDERER_AURA).
+    ...(process.env.CI && !process.env.RENDERER_AURA ? [] : [
+    {
+      name: 'renderer-vaadin-aura',
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: process.env.RENDERER_AURA_URL || 'http://localhost:8089',
+      },
+      testMatch: ['**/renderer/**/*.spec.ts', '**/shared/accessibility.spec.ts', '**/shared/yaml-actions.spec.ts'],
+    },
+    ]),
     ...(process.env.CI && !process.env.RENDERER_VB ? [] : [
     {
       name: 'renderer-vb',
