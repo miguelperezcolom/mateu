@@ -17,6 +17,7 @@ from mateu_ui.uidl import (
     components as fluent,
     ActionRequest,
     Document,
+    FieldActionEvent,
     UserFacingException,
     FlowStep,
     Message,
@@ -24,7 +25,7 @@ from mateu_ui.uidl import (
     PageBanners,
 )
 
-from .. import action_guard, documents, nested_forms
+from .. import action_guard, documents, field_actions, nested_forms
 from ..naming import camel_case
 from ..reflection import view_fields
 from ..request_context import current_request
@@ -39,6 +40,8 @@ class ActionHandlerMixin(MixinBase):
         passes its access gates; anything else answers 403."""
         if rq.action_id and rq.action_id.startswith(nested_forms.NESTED_ACTION_PREFIX):
             return self._run_nested_action(type_, instance, rq, layout_override)
+        if rq.action_id and rq.action_id.startswith(field_actions.PREFIX):
+            return self._run_field_action(type_, instance, instance, rq.action_id, rq, layout_override)
         fn = action_guard.resolve_action(
             type_, rq.action_id,
             lambda: action_guard.advertised_ids(self.mapper, type_, instance, layout_override),
@@ -89,6 +92,9 @@ class ActionHandlerMixin(MixinBase):
         if nested is None:
             action_guard.deny(f"nested form field not allowed: {field_id[:60]}")
         nested_type = type(nested)
+        if method_id.startswith(field_actions.PREFIX):
+            # a field of the nested object declares the action: it runs on the nested object
+            return self._run_field_action(nested_type, nested, instance, method_id, rq, layout_override)
         fn = action_guard.resolve_action(
             nested_type, method_id,
             lambda: action_guard.advertised_ids(self.mapper, nested_type, nested),
@@ -110,6 +116,35 @@ class ActionHandlerMixin(MixinBase):
             return self.render(type_, instance, rq, layout_override)
         if isinstance(result, (list, tuple)) and any(item is nested or item is instance for item in result):
             rest = [item for item in result if item is not nested and item is not instance]
+            rendered = self.render(type_, instance, rq, layout_override)
+            return _merge(rendered, self.map_result(rest, rq)) if rest else rendered
+        return self.map_result(result, rq)
+
+    def _run_field_action(self, target_type, target, instance, action_id: str, rq: RunActionRq,
+                          layout_override=None) -> UIIncrement:
+        """``fieldaction-<field>-<method>`` (``FieldAction()``): the method a field of
+        ``target_type`` declares, on a field the caller sees — anything else is a crafted id and
+        answers 403 (Java's ``RunMethodActionRunner.fieldActionMethod``). Declaring it on the field
+        is what makes the method callable, so it needs no ``@action``; its own access decorators
+        still apply. ``target`` is the view or, for a nested form's field, the nested object;
+        ``instance`` the view, which re-renders when the method answers nothing (its new state
+        travels back, as in Java)."""
+        found = field_actions.find(target_type, action_id)
+        if found is None:
+            action_guard.no_such_action(type(instance), rq.action_id)
+        field, declared = found
+        action_guard.ensure_field_visible(self.mapper, target_type, field)
+        fn = field_actions.method_of(target_type, declared)
+        if fn is None:
+            action_guard.no_such_action(type(instance), rq.action_id)
+        action_guard.ensure_may_invoke(self.mapper, target_type, fn, rq.action_id)
+        method = fn.__get__(target, target_type)
+        result = method(*self._build_arguments(method, rq))
+        type_ = type(instance)
+        if result is None or result is target or result is instance:
+            return self.render(type_, instance, rq, layout_override)
+        if isinstance(result, (list, tuple)) and any(item is target or item is instance for item in result):
+            rest = [item for item in result if item is not target and item is not instance]
             rendered = self.render(type_, instance, rq, layout_override)
             return _merge(rendered, self.map_result(rest, rq)) if rest else rendered
         return self.map_result(result, rq)
@@ -147,6 +182,9 @@ class ActionHandlerMixin(MixinBase):
                 or (ann is inspect.Parameter.empty and p.name == "request")
             ):
                 args.append(rq)
+            elif ann is FieldActionEvent:
+                # a field's action is told the field, its value, the language and the origin
+                args.append(field_actions.event_of(rq))
             elif isinstance(clicked, dict) and isinstance(ann, type) and ann is not str:
                 row = ann()
                 self.bind_state(row, clicked)

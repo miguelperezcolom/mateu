@@ -100,6 +100,19 @@ class FormFieldMetadata(Wire):
     css_classes: str | None = None
     #: A listing filter the smart search bar shows first (MainFilter(); FormFieldDto.mainFilter).
     main_filter: bool = False
+    #: The field's own buttons (``FieldAction()``; Java's FormFieldDto.fieldActions), drawn with
+    #: it; None when it has none. Experimental.
+    field_actions: "list[FieldActionRecord] | None" = None
+
+
+class FieldActionRecord(Wire):
+    """A button of a form field (mirrors ``io.mateu.dtos.FieldActionDto``; "Record" suffix to
+    avoid clashing with ``mateu_ui.uidl.FieldAction``): the action it dispatches
+    (``fieldaction-<field>-<method>``), its label and optional icon."""
+
+    action_id: str
+    label: str
+    icon: str | None = None
 
 
 class PairRecord(Wire):

@@ -77,6 +77,8 @@
   "ExportedFile",
   "EyesOnly",
   "FeatureFlags",
+  "FieldAction",
+  "FieldActionEvent",
   "FieldType",
   "FieldTypeCatalogSupplier",
   "FieldTypeEntry",

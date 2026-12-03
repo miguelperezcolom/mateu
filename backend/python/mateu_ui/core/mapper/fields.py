@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from mateu_ui.dtos import FieldActionRecord
+from .. import field_actions
 from mateu_ui.uidl.suppliers import ColspanSupplier, ReadOnlySupplier, RequiredSupplier
 from mateu_ui.uidl.markers import DivStyle as DivStyleMarker, Notice as NoticeMarker, OptionsLayout as OptionsLayoutMarker, Style as StyleMarker
 
@@ -163,6 +165,10 @@ class FieldMapperMixin(MixinBase):
             on_row = f.marker(OnRowSelected)
             if on_row is not None:
                 add(Action(id=camel_case(on_row.value), validation_required=False))
+        # FieldAction(): a field's own buttons (Java's FieldActionCollector, after the row clicks)
+        for f in fields:
+            for a in field_actions.of(f):
+                add(Action(id=field_actions.id_of(f, a), validation_required=False))
         for f in fields:
             if is_list_field(f) and f.has(InlineEditing):
                 add(Action(id=f"search-{camel_case(f.name)}-*", validation_required=False))
@@ -176,6 +182,25 @@ class FieldMapperMixin(MixinBase):
             if f.has(Searchable):
                 add(Action(id=f"codesearch-{camel_case(f.name)}", validation_required=False))
         return out
+
+    def field_buttons(self, f):
+        """The buttons a field's ``FieldAction()`` markers draw with it (Java's
+        ``FieldActionsReader.buttonsOf``): inside a nested form their ids carry the
+        ``nested-form-action-<field>-`` prefix, so they run on the nested object. None when the
+        field declares none."""
+        declared = field_actions.of(f)
+        if not declared:
+            return None
+        prefix = nested_forms.field_prefix()
+        nesting = nested_forms.NESTED_ACTION_PREFIX + prefix if prefix else ""
+        return [
+            FieldActionRecord(
+                action_id=nesting + field_actions.id_of(f, a),
+                label=self.T(a.label) if a.label else field_actions.label_of(a),
+                icon=a.icon or None,
+            )
+            for a in declared
+        ]
 
     def nested_form_actions(self, cls, instance) -> list[Action]:
         """The actions of the view's nested data objects (Java's
@@ -321,6 +346,8 @@ class FieldMapperMixin(MixinBase):
                 else (None if read_only else f"{field_id}_selected")
             ),
             row_selection_shortcut=on_row.shortcut if on_row and on_row.shortcut else None,
+            # FieldAction(): the grid field's own buttons (Java's GridColumnBuilder)
+            field_actions=self.field_buttons(f),
             form_position=detail.position,
             form_style=detail.style,
             form_theme=detail.theme,
@@ -482,6 +509,8 @@ class FieldMapperMixin(MixinBase):
             autocomplete=input_purpose(
                 f.marker(Autocomplete).value if f.has(Autocomplete) else None, stereotype, read_only
             ),
+            # FieldAction(): the field's own buttons (Java's FieldActionsReader.buttonsOf)
+            field_actions=self.field_buttons(f),
         )
         out = self.client(meta, field_id, [])
         if meta.style:
