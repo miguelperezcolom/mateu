@@ -11,7 +11,8 @@
  *
  * Usage: node scripts/check-frontend-licenses.mjs [target…]   (from the repo root; default = every
  * target). Each target needs its dependencies installed first (`npm ci`):
- *   web               frontend/web/monorepo — the vaadin-lit jar (apps/vaadin + libs/mateu) and the
+ *   web               frontend/web/monorepo — the vaadin-lit and vaadin-aura jars (apps/vaadin,
+ *                     apps/vaadin-aura + libs/mateu) and the
  *                     visual editor bundled into the IntelliJ plugin and the VS Code extension
  *   react-native      frontend/app/react-native — the iOS/Android/web app
  *   vscode-extension  frontend/app/vscode-extension — the .vsix (vsce adds its production node_modules)

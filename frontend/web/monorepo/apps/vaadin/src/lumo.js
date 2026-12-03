@@ -17,38 +17,11 @@ import utilityCss from '@vaadin/vaadin-lumo-styles/dist/utility.css?inline';
 import mateuLookCss from './mateu-look.css?inline';
 import '@vaadin/icons/vaadin-iconset.js';
 
-import {css, registerStyles} from '@vaadin/vaadin-themable-mixin/register-styles.js';
+import {registerLateStyles, registerSectionCardStyles} from './vaadinStyles.js';
 
-// Mateu @Section cards render borderless (like a plain div) in the Vaadin renderer.
-// Every section card carries the `mateu-section` marker class (SectionFormRenderer); we keep
-// the <vaadin-card> element intact — the @Toc index, scrollspy and sticky logic still enumerate
-// `vaadin-card.mateu-section` in the DOM — and only strip the card chrome through the card's own
-// custom properties. This is injected into every vaadin-card's shadow DOM (the cards live inside
-// mateu-component's shadow root, which no document stylesheet reaches), scoped to section cards,
-// and is specific to the Vaadin app.
-//
-// The registration necessarily comes AFTER vaadin-card is defined: the bundler hoists the Vaadin
-// vendor chunk (which defines every component, and holds registerStyles itself) ahead of this
-// module's body. registerStyles then still restyles the finalized class and its instances, but
-// warns "The custom element definition for vaadin-card was finalized before a style module was
-// registered" on every page. That warning is expected here, so it is silenced for THIS call only —
-// with the switch the warning itself names — and the previous value is restored right after, so a
-// late registration anywhere else still warns.
-const vaadinGlobal = (window.Vaadin = window.Vaadin || {});
-const suppressedBefore = vaadinGlobal.suppressPostFinalizeStylesWarning;
-vaadinGlobal.suppressPostFinalizeStylesWarning = true;
-try {
-  registerStyles(
-      'vaadin-card',
-      css`
-        :host(.mateu-section) {
-          --vaadin-card-border-width: 0 !important;
-          --vaadin-card-background: transparent !important;
-          --vaadin-card-shadow: none !important;
-          --vaadin-card-padding: 0 !important;
-        }
-      `,
-  );
+// Section cards render borderless (vaadinStyles.js), and the grid gets Mateu's look.
+registerLateStyles((registerStyles, css) => {
+  registerSectionCardStyles(registerStyles, css);
   // Grid: a quiet header band and a row hover, in Mateu's look. Everything comes from
   // mateu-look.css tokens, and every fallback is a no-op (a transparent overlay, Lumo's own weight),
   // so a classic look (data-mateu-look="classic": tokens unset) is stock Lumo. The tints are
@@ -68,9 +41,7 @@ try {
         }
       `,
   );
-} finally {
-  vaadinGlobal.suppressPostFinalizeStylesWarning = suppressedBefore;
-}
+});
 
 const sheet = document.createElement('style')
 sheet.innerHTML = `

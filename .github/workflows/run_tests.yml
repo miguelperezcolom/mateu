@@ -91,7 +91,7 @@ jobs:
       # platform binaries this build needs (esbuild's) arrive as optional dependencies rather than
       # from a postinstall, so the build and the suite were verified to pass without them.
       - name: Install the library's dependencies
-        run: cd frontend/web/monorepo && npm ci --workspace mateu --workspace mateu-visual-editor --workspace mateu-vaadin --include-workspace-root --ignore-scripts
+        run: cd frontend/web/monorepo && npm ci --workspace mateu --workspace mateu-visual-editor --workspace mateu-vaadin --workspace mateu-vaadin-aura --include-workspace-root --ignore-scripts
 
       # The licence guard below also walks the React Native app and the VS Code extension, so their
       # trees must be installed too (no build, no install hooks: only the package.json files are read).
@@ -116,6 +116,7 @@ jobs:
         run: |
           node scripts/third-party-notices.mjs vaadin --check backend/shared/frontend/vaadin-lit/src/main/resources/static/assets/THIRD-PARTY-LICENSES.txt
           node scripts/third-party-notices.mjs vaadin --check demo/sites/vaadin/assets/THIRD-PARTY-LICENSES.txt
+          node scripts/third-party-notices.mjs vaadin-aura --check backend/shared/frontend/vaadin-aura/src/main/resources/static/assets/THIRD-PARTY-LICENSES.txt
           node scripts/third-party-notices.mjs visual-editor --check frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/THIRD-PARTY-LICENSES.txt
           node scripts/third-party-notices.mjs primer --check backend/shared/frontend/primer/src/main/resources/static/assets/THIRD-PARTY-LICENSES.txt
           node scripts/third-party-notices.mjs ui5 --check backend/shared/frontend/ui5/src/main/resources/static/assets/THIRD-PARTY-LICENSES.txt
@@ -170,6 +171,9 @@ jobs:
           npm run test:coverage
           npx --no -- vite build
           node scripts/check-bundle-budget.mjs
+          # the Aura build (io.mateu:mateu-vaadin-aura) of the same sources, under the same ceiling
+          npx --no -- vite build --mode aura
+          node scripts/check-bundle-budget.mjs dist-aura
 
       # The visual editor (embedded in both IDE plugins) has its own vitest suite. Same order as
       # above: typecheck before the tests; its coverage is a ratchet too (vitest.config.ts).
@@ -692,6 +696,95 @@ jobs:
   # The Primer renderer (preview), built FROM SOURCE into its jar and judged against the e2e SUT
   # served with it: the conformance fixtures of every level, the a11y and slow-network probes and the
   # built-in sign-in flow (that one needs no server: it plays the page and the IdP itself).
+  # The Vaadin renderer with Vaadin's Aura theme (io.mateu:mateu-vaadin-aura): the same app as the
+  # Lumo one, built with `vite build --mode aura` (apps/vaadin-aura). Built FROM SOURCE here, served
+  # by mvc-app1 on :8089, and held to the same DOM-level contracts as Lumo: the renderer-agnostic
+  # specs and the shared accessibility spec (axe wcag22aa + behaviour), the slow-network, sign-in and
+  # theming-isolation probes.
+  renderer-vaadin-aura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          java-version: 21
+          distribution: zulu
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Build backend
+        run: mvn -B install -DskipTests -Dgpg.skip=true --file backend/pom.xml
+
+      - name: Build the Aura renderer from source into its jar
+        run: |
+          (cd frontend/web/monorepo && npm ci --workspace mateu --workspace mateu-vaadin --workspace mateu-vaadin-aura --include-workspace-root --ignore-scripts --no-audit --no-fund)
+          (cd frontend/web/monorepo/apps/vaadin-aura && npm run copy)
+          test -f backend/shared/frontend/vaadin-aura/src/main/resources/static/assets/mateu-vaadin-aura.js
+          mvn -B install -DskipTests -Dgpg.skip=true --file backend/pom.xml -pl shared/frontend/vaadin-aura
+
+      - name: Build the SUT with the Aura renderer
+        run: |
+          mvn -B install -Dmaven.test.skip=true -Dgpg.skip=true --file e2e/sut/pom.xml -pl modules/sample1
+          mvn -B package -Dmaven.test.skip=true -Dgpg.skip=true --file e2e/sut/pom.xml -pl apps/mvc-app1 -Dmateu.renderer=mateu-vaadin-aura -Dsut.build.dir=target-aura
+
+      - name: Start the Aura SUT (:8089)
+        run: |
+          java -jar e2e/sut/apps/mvc-app1/target-aura/mvc-app1-1.0.0-SNAPSHOT.jar --server.port=8089 > /tmp/mvc-app-aura.log 2>&1 &
+          tries=0
+          until curl -s -o /dev/null http://localhost:8089/app; do
+            tries=$((tries + 1))
+            if [ "$tries" -ge 90 ]; then echo "::error::the Aura SUT was not ready after 3 minutes"; exit 1; fi
+            sleep 2
+          done
+          curl -s http://localhost:8089/ | grep -q 'assets/mateu-vaadin-aura.js' || { echo "::error::the SUT does not serve the Aura page"; exit 1; }
+
+      - name: Install npm dependencies
+        run: cd e2e && npm ci --ignore-scripts
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('e2e/package-lock.json') }}
+          restore-keys: ${{ runner.os }}-playwright-
+
+      - name: Install Playwright browsers
+        run: cd e2e && npx --no -- playwright install --with-deps chromium
+
+      - name: Renderer-agnostic specs + accessibility spec (axe wcag22aa + behaviour)
+        run: cd e2e && RENDERER_AURA=1 RENDERER_AURA_URL=http://localhost:8089 npx --no -- playwright test --project renderer-vaadin-aura --reporter=line
+
+      - name: Slow / unreliable network probe
+        run: cd e2e && BASE=http://localhost:8089 node slow-network-probe.mjs
+
+      - name: Built-in sign-in probe
+        run: cd e2e && node sign-in-probe.mjs ../backend/shared/frontend/vaadin-aura/src/main/resources/static
+
+      - name: Theming isolation probe (embedding firewall + dark mode)
+        run: cd e2e && RENDERER=aura node theming-isolation-probe.mjs
+
+      - name: Dump the Aura SUT log on failure
+        if: failure()
+        run: tail -n 120 /tmp/mvc-app-aura.log
+
+      - name: Upload Aura test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: renderer-vaadin-aura
+          path: |
+            e2e/test-results/
+            e2e/playwright-report/
+          retention-days: 7
+
   renderer-primer:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -1024,6 +1117,7 @@ jobs:
       - python
       - python-lowest-deps
       - renderer-vb
+      - renderer-vaadin-aura
       - backend-tests
       - micronaut-5
     runs-on: ubuntu-latest

@@ -53,6 +53,24 @@ the *same wire* rendered default vs. branded — the proof that brand is a layer
 Nothing in the definition changed between the two — only the token layer. **Proven at scale:** Wefox ran
 on Mateu with its own corporate design system in production.
 
+### The Aura renderer: brand it with Aura's tokens
+
+[`mateu-vaadin-aura`](/design-systems/vaadin-aura/) themes the same renderer with Vaadin's Aura, and
+there the brand is Aura's tokens, not Lumo's — the accent, the app background, the corner radius,
+the type — on the page and on `mateu-ui`, the same selector rule as above:
+
+```css
+html, html mateu-ui, html mateu-ui[theme] {
+  --aura-accent-color-light: var(--brand-red);
+  --aura-accent-color-dark: #ff6b6b;
+  --aura-base-radius: 5;
+  --aura-font-family: var(--brand-font-body);
+}
+```
+
+Mateu's own components follow them through the renderer's bridge (it declares the `--lumo-*` names
+they read in Aura's terms); `--lumo-*` overrides do not theme the Aura renderer.
+
 ### Logos & fonts (bring your own asset)
 Colour and type are tokens; the **logo is your trademark** — drop the official asset into the app
 shell's `logo` slot rather than committing it to the framework. Corporate **webfonts** are licensed

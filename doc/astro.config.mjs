@@ -543,6 +543,7 @@ export default defineConfig({
 					items: [
 						{ slug: 'design-systems', label: 'Overview' },
 						{ slug: 'design-systems/vaadin', label: 'Web: Vaadin' },
+						{ slug: 'design-systems/vaadin-aura', label: 'Web: Vaadin with Aura' },
 						{ slug: 'design-systems/oracle-redwood', label: 'Web: Redwood / Visual Builder' },
 						{ slug: 'design-systems/github-primer', label: 'Web: GitHub Primer (preview)' },
 						{ slug: 'design-systems/sap-fiori', label: 'Web: SAP Fiori (preview)' },
