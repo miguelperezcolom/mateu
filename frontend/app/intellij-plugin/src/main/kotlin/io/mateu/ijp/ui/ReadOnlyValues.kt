@@ -38,6 +38,8 @@ object ReadOnlyValues {
     fun textOf(metadata: JsonNode, rawValue: JsonNode): String? {
         val dataType = metadata.text("dataType", "string")
         val stereotype = metadata.text("stereotype")
+        // a text per language: the UI's language, else the first written one
+        if (stereotype == "multilingual") return Multilingual.readOnlyText(rawValue).ifBlank { EMPTY }
         if (stereotype in OWN_WIDGET || dataType in BOOL_TYPES || dataType == "reference" || dataType == "array") return null
         if (metadata.path("optionsSource").isObject || metadata.path("remoteCoordinates").isObject) return null
         if (MoneyValues.isAmount(rawValue)) return null

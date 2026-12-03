@@ -33,7 +33,8 @@ object FieldActions {
         .orEmpty()
 
     /** The request's parameters: the field and the value it holds now. */
-    fun parameters(fieldId: String, value: Any?): Map<String, Any?> = linkedMapOf("_fieldId" to fieldId, "_value" to value)
+    fun parameters(fieldId: String, value: Any?, language: String? = null): Map<String, Any?> =
+        linkedMapOf<String, Any?>("_fieldId" to fieldId, "_value" to value).also { if (language != null) it["_language"] = language }
 
     /** The field's value now: the live state's (edits land there), else what it was drawn with. */
     fun currentValue(state: Map<String, Any?>, fieldId: String, drawn: () -> Any?): Any? =
@@ -93,7 +94,7 @@ private fun fieldActionButton(ctx: AppContext, fieldId: String, action: FieldAct
             action.actionId,
             FieldActions.parameters(fieldId, FieldActions.currentValue(ctx.currentComponentState, fieldId) {
                 if (shown.isNull || shown.isMissingNode) null else ctx.mapper.convertValue(shown, Any::class.java)
-            }),
+            }, Multilingual.currentLanguage(ctx, fieldId)),
             origin = FieldActions.origin(action, fieldId),
         )
     }
