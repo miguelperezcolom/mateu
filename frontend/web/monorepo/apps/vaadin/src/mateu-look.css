@@ -18,11 +18,15 @@
  * firewall), and Lumo's dark block is `[theme~=dark]`. `[theme]` matches the same elements with
  * at least the same specificity, and this sheet is injected after both, so it wins in light AND
  * dark. Colours use light-dark(): Lumo sets color-scheme on the theme attribute.
+ *
+ * The classic gating sits in :where() so it adds no specificity: these rules are exactly as specific
+ * as the Lumo ones they replace, and an app's brand tokens on `html mateu-ui, html mateu-ui[theme]`
+ * (one more type selector) override them — see the docs' "Branding & design tokens".
  */
-:root:not([data-mateu-look~='classic']),
-:root:not([data-mateu-look~='classic'])[theme],
-:root:not([data-mateu-look~='classic']) :is(mateu-ui, mateu-ux):not([data-mateu-look~='classic']),
-:root:not([data-mateu-look~='classic']) :is(mateu-ui, mateu-ux):not([data-mateu-look~='classic'])[theme] {
+:root:where(:not([data-mateu-look~='classic'])),
+:root:where(:not([data-mateu-look~='classic']))[theme],
+:where(:root:not([data-mateu-look~='classic'])) :is(mateu-ui, mateu-ux):where(:not([data-mateu-look~='classic'])),
+:where(:root:not([data-mateu-look~='classic'])) :is(mateu-ui, mateu-ux):where(:not([data-mateu-look~='classic']))[theme] {
   /* ── shape ── */
   --lumo-border-radius-s: 6px;
   --lumo-border-radius-m: 8px;

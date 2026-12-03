@@ -123,3 +123,6 @@ embedded in a page that uses the new look):
 
 For an app served by its backend, put the attribute in your own index page
 (`@UI(indexHtmlPath = ...)`).
+
+To put your own brand on either look (colours, radius, font), see
+[Branding & design tokens](/design-systems/branding-and-design-tokens/).
