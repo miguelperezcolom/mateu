@@ -202,8 +202,9 @@ export class MateuColumnChooser extends LitElement {
             height: 100%;
         }
         .trigger {
-            border: none;
-            background: var(--lumo-contrast-10pct, rgba(0, 0, 0, 0.06));
+            /* sits beside the filter bar: drawn like a text field, as the bar is */
+            border: var(--vaadin-input-field-border-width, 0px) solid var(--vaadin-input-field-border-color, transparent);
+            background: var(--vaadin-input-field-background, var(--lumo-contrast-10pct, rgba(0, 0, 0, 0.06)));
             border-radius: var(--lumo-border-radius-m, 0.25rem);
             cursor: pointer;
             height: 100%;

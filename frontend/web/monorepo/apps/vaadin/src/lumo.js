@@ -12,6 +12,9 @@
 // nothing — the components get those styles from lumo.css above.
 import lumoCss from '@vaadin/vaadin-lumo-styles/dist/lumo.css?inline';
 import utilityCss from '@vaadin/vaadin-lumo-styles/dist/utility.css?inline';
+// Mateu's look: a token layer over Lumo (outlined fields, softer corners, slate neutrals). Injected
+// LAST, after the scoped token firewall below — see the comment at the top of mateu-look.css.
+import mateuLookCss from './mateu-look.css?inline';
 import '@vaadin/icons/vaadin-iconset.js';
 
 import {css, registerStyles} from '@vaadin/vaadin-themable-mixin/register-styles.js';
@@ -43,6 +46,25 @@ try {
           --vaadin-card-background: transparent !important;
           --vaadin-card-shadow: none !important;
           --vaadin-card-padding: 0 !important;
+        }
+      `,
+  );
+  // Grid: a quiet header band and a row hover, in Mateu's look. Everything comes from
+  // mateu-look.css tokens, and every fallback is a no-op (a transparent overlay, Lumo's own weight),
+  // so a classic look (data-mateu-look="classic": tokens unset) is stock Lumo. The tints are
+  // background-IMAGE overlays, so a selected row's own background still shows through.
+  registerStyles(
+      'vaadin-grid',
+      css`
+        [part~='header-cell'] {
+          background-image: linear-gradient(
+              var(--mateu-grid-header-overlay, transparent), var(--mateu-grid-header-overlay, transparent));
+          color: var(--mateu-grid-header-color, inherit);
+          font-weight: var(--mateu-grid-header-font-weight, 500);
+        }
+        [part~='row']:hover [part~='body-cell'] {
+          background-image: linear-gradient(
+              var(--mateu-grid-row-hover-overlay, transparent), var(--mateu-grid-row-hover-overlay, transparent));
         }
       `,
   );
@@ -93,3 +115,9 @@ const scopedSheet = document.createElement('style');
 scopedSheet.setAttribute('data-mateu-theme-scope', '');
 scopedSheet.textContent = scopedRootTokens(lumoCss, 'mateu-ui,mateu-ux');
 document.head.appendChild(scopedSheet);
+
+const lookSheet = document.createElement('style');
+lookSheet.setAttribute('data-mateu-look', '');
+lookSheet.textContent = mateuLookCss;
+// after BOTH Lumo sheets (the global one is in <body>), so it wins every equal-specificity tie
+document.body.appendChild(lookSheet);
