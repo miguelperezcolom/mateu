@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from mateu_ui.core import MateuRegistry, RunActionRq, SyncHandler  # noqa: E402
 from mateu_ui.core.registry import type_name  # noqa: E402
 from mateu_ui.uidl import (  # noqa: E402
+    subscribe_to,
     Creatable,
     Deletable,
     Editable,
@@ -136,6 +137,7 @@ class CreatableBooks(Listing[Book], Creatable[Book, str]):
 
 
 @ui("deletable-books")
+@subscribe_to("books-changed", "search")
 class DeletableBooks(Listing[Book], Deletable[str]):
     last_deleted: list[str] | None = None
 
@@ -432,3 +434,9 @@ def test_a_plain_listing_reaches_its_bulk_method_by_its_own_name():
         {"crud_selected_items": [{"id": "b1", "title": "El Quijote", "pages": 863}]},
     )
     assert PlainBulkBooks.last_archived == ["b1"]
+
+
+def test_a_promoted_listing_keeps_its_own_subscriptions():
+    """A dialog of the app closing with the listing's event makes it search again (Java's
+    CrudTriggersBuilder reads the listing class's @SubscribeTo)."""
+    assert '"books-changed"' in render(load("deletable-books"))

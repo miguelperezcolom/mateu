@@ -30,6 +30,17 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   case `multilingual-field`. `@FieldAction` on such a field also receives `_language`.
   Docs: `ux-patterns/multilingual-fields.md`.
 
+### Fixed
+
+- **A capability listing keeps its own `@SubscribeTo`** once promoted to the crud mediator (Java
+  `CrudTriggersBuilder`; .NET and Python listing mappers): only `@Trigger` was read, so a listing
+  that subscribed to the app's own event (a Move dialog closing) never searched again.
+- **A selected listing row with a `@Multilingual` column** is rebuilt with `{language: text}`. Java
+  threw "argument type mismatch", .NET and Python wrote the cell text into a map field. A record
+  component typed `Map` filled from a map no longer comes back `null` (Java).
+- **React renderers (Primer, UI5, SLDS)**: a field with `@FieldAction` buttons is one item of the
+  form grid. Before, the field and its buttons were two cells, so the field took half the row.
+
 ### Added — the Vaadin renderer with Vaadin's Aura theme (`io.mateu:mateu-vaadin-aura`)
 
 - **A second Vaadin renderer jar**, `io.mateu:mateu-vaadin-aura`: the same app as `mateu-vaadin`,

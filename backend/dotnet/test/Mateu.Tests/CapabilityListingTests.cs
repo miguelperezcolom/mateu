@@ -114,7 +114,7 @@ public class CreatableBooks : IListing<CapBook>, ICreatable<CapBook, string>
     }
 }
 
-[UI("deletable-books"), Title("Deletable Books")]
+[UI("deletable-books"), Title("Deletable Books"), SubscribeTo("books-changed", "search")]
 public class DeletableBooks : IListing<CapBook>, IDeletable<string>
 {
     public static volatile IReadOnlyList<string>? LastDeleted;
@@ -436,5 +436,14 @@ public class CapabilityListingTests
         Assert.Contains("\"actionId\":\"view\"", json);
         Assert.Contains("\"actionId\":\"new\"", json);
         Assert.Contains("\"actionId\":\"delete\"", json);
+    }
+
+    [Fact]
+    public void A_promoted_listing_keeps_its_own_subscriptions()
+    {
+        // a dialog of the app closing with the listing's event makes it search again (Java's
+        // CrudTriggersBuilder reads the listing class's @SubscribeTo)
+        var json = Render(Load(typeof(DeletableBooks), "/deletable-books"));
+        Assert.Contains("\"books-changed\"", json);
     }
 }
