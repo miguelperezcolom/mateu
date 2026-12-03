@@ -17,7 +17,7 @@ export interface FieldAction {
 /** The request a press sends. */
 export interface FieldActionRun {
   actionId: string;
-  parameters: { _fieldId: string; _value: unknown };
+  parameters: { _fieldId: string; _value: unknown; _language?: string };
   origin: ActionOrigin;
 }
 
@@ -50,11 +50,12 @@ export function fieldActionAccessibleName(action: FieldAction, fieldLabel: strin
   return field ? `${label}, ${field}` : label;
 }
 
-/** The request a press on `action` sends for `fieldId`, whose value on screen is `value`. */
-export function fieldActionRun(action: FieldAction, fieldId: string, value: unknown): FieldActionRun {
+/** The request a press on `action` sends for `fieldId`, whose value on screen is `value`
+ *  (`language`: the one a multilingual field shows). */
+export function fieldActionRun(action: FieldAction, fieldId: string, value: unknown, language?: string): FieldActionRun {
   return {
     actionId: action.actionId,
-    parameters: { _fieldId: fieldId, _value: value === undefined ? null : value },
+    parameters: { _fieldId: fieldId, _value: value === undefined ? null : value, ...(language ? { _language: language } : {}) },
     origin: { kind: 'click', controlId: action.actionId, fieldId },
   };
 }

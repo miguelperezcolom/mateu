@@ -17,6 +17,7 @@ import { SearchableField, SearchableMultiField } from './fields/selector'
 import { NOT_MINE } from './fields/rule'
 import { NATIVE_RULES } from './fields/native'
 import { FieldActions } from './fields/fieldActions'
+import { MultilingualField } from './fields/multilingual'
 import { interpolate, interpolateUrl } from '@rn/core/expressions'
 import { fieldPlaceholder } from '@rn/core/uxRules'
 import { readOnlyFieldText } from '@rn/core/readOnlyDisplay'
@@ -88,6 +89,8 @@ export interface FieldCtx {
   commit: (v: unknown) => void
   commitPicked: (picked: string[]) => void
   commitOne: (picked: string) => void
+  /** A multilingual field reports the language on screen (for its @FieldAction buttons). */
+  onLanguage: (language: string) => void
   shell: (render: (a11y: { 'aria-labelledby': string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) => React.ReactNode) => React.ReactNode
   caption: React.ReactNode
   validation: React.ReactNode
@@ -114,6 +117,8 @@ function FieldBody({ metadata, state }: { metadata: Dict; state: Dict }) {
 
   // a local echo of the last edit: the state object is re-published on every edit
   const [local, setLocal] = useState<unknown>(undefined)
+  // the language a multilingual field shows (its @FieldAction buttons are told it)
+  const multilingualLanguage = useRef<string | undefined>(undefined)
   const attrs = controller.fieldAttributes[fieldId] ?? {}
   if (attrs['hidden']) return null
 
@@ -143,14 +148,17 @@ function FieldBody({ metadata, state }: { metadata: Dict; state: Dict }) {
     // a pick written back as the options' own values (a source's ids are numbers)
     commitPicked: (picked) => commit(sourced ? pickedValues(sourced, picked) : picked),
     commitOne: (picked) => commit(sourced ? pickedValue(sourced, picked) : picked),
+    onLanguage: (language) => { multilingualLanguage.current = language },
     // a custom widget inside the label / help / error frame (FieldShell names and describes it)
     shell: (render) => <FieldShell label={label} required={required && editable} help={help || undefined} error={error}>{render}</FieldShell>,
     caption: help ? <FormControl.Caption>{help}</FormControl.Caption> : null,
     validation: error ? <FormControl.Validation variant="error">{error}</FormControl.Validation> : null,
   }
-  // @FieldAction: the field's own buttons, after whatever draws it (a property row has none)
+  // @FieldAction: the field's own buttons, after whatever draws it (a property row has none); a
+  // multilingual field tells them the language on screen
   const actions = m.propertyRow ? null : (
-    <FieldActions metadata={m} fieldId={fieldId} label={label} value={raw} disabled={disabled} controller={controller} />
+    <FieldActions metadata={m} fieldId={fieldId} label={label} value={raw} disabled={disabled} controller={controller}
+      language={c.stereotype === 'multilingual' ? () => multilingualLanguage.current : undefined} />
   )
   for (const rule of RULES) {
     const drawn = rule(c)
@@ -267,6 +275,14 @@ const plainText: Rule = ({ stereotype, m, raw, label }) => {
 const range: Rule = ({ stereotype, fieldId, state, editable, controller, shell }) => {
   if (stereotype !== 'dateRange' && stereotype !== 'numberRange') return NOT_MINE
   return shell((a11y) => <RangeInputs fieldId={fieldId} date={stereotype === 'dateRange'} state={state} editable={editable} onChange={(k, v) => controller.putState(k, v)} a11y={a11y} />)
+}
+
+// a text per language (@Multilingual): its own widget, editable or read-only
+const multilingual: Rule = ({ stereotype, m, fieldId, raw, label, editable, required, error, controller, commit, onLanguage, shell }) => {
+  if (stereotype !== 'multilingual') return NOT_MINE
+  return shell((a11y) => <MultilingualField fieldId={fieldId} label={label} value={raw} attributes={m['attributes']}
+    editable={editable} required={required} invalid={!!error} controller={controller}
+    onChange={commit} onLanguage={onLanguage} a11y={a11y} />)
 }
 
 // pictures, files and the capture fields
@@ -468,7 +484,7 @@ const money: Rule = (c) => {
 }
 
 const RULES: Rule[] = [
-  propertyRow, grid, status, badge, bool, bulletedList, plainText, searchable, range, media, markup, ownWidgets,
+  multilingual, propertyRow, grid, status, badge, bool, bulletedList, plainText, searchable, range, media, markup, ownWidgets,
   // a design system's own controls (fields/native.tsx: none in the shared views; a renderer's override adds them)
   fieldButton, choice, lookup, treeSelect, readOnlyValue, multiValued, ...NATIVE_RULES, singleChoice, textarea, money,
 ]
