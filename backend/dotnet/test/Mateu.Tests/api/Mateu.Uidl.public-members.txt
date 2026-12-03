@@ -786,6 +786,15 @@ Mateu.Uidl.Feature property System.String Title { get;init; }
 Mateu.Uidl.FeatureGrid ctor()
 Mateu.Uidl.FeatureGrid property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Feature> Features { get;init; }
 Mateu.Uidl.FeatureGrid property System.Int32 Columns { get;init; }
+Mateu.Uidl.FieldActionAttribute ctor(System.String)
+Mateu.Uidl.FieldActionAttribute property System.String Icon { get;set; }
+Mateu.Uidl.FieldActionAttribute property System.String Label { get;set; }
+Mateu.Uidl.FieldActionAttribute property System.String Method { get; }
+Mateu.Uidl.FieldActionEvent ctor(System.String, System.Object, System.String, Mateu.Dtos.ActionOriginDto)
+Mateu.Uidl.FieldActionEvent property Mateu.Dtos.ActionOriginDto Origin { get;init; }
+Mateu.Uidl.FieldActionEvent property System.Object Value { get;init; }
+Mateu.Uidl.FieldActionEvent property System.String FieldId { get;init; }
+Mateu.Uidl.FieldActionEvent property System.String Language { get;init; }
 Mateu.Uidl.FieldTypeAttribute ctor(System.String)
 Mateu.Uidl.FieldTypeAttribute property System.String Id { get; }
 Mateu.Uidl.FieldTypeCatalog ctor(System.Collections.Generic.IReadOnlyList<Mateu.Uidl.FieldTypeEntry>)

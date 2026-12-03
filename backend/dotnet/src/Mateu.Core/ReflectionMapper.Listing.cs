@@ -772,6 +772,7 @@ internal sealed partial class ReflectionMapper
                 // without [OnRowSelected] an editable grid keeps the legacy detail-edit binding
                 : readOnly ? null : fieldId + "_selected",
             RowSelectionShortcut = onRow is { Shortcut.Length: > 0 } ? onRow.Shortcut : null,
+            FieldActions = FieldActionIds.ButtonsOf(p, FieldPrefix, T),
             Colspan = p.Find<ColspanAttribute>()?.Value ?? 1,
             Style = gridStyle,
             // [DetailForm] customises the row editor (Java's @DetailFormCustomisation + @MasterDetail)
@@ -799,7 +800,7 @@ internal sealed partial class ReflectionMapper
     ];
 
     /// <summary>The actions a view's PROPERTIES declare, in Java's FieldActionCollector order: list
-    /// row editing, [OnRowSelected], [Lookup] search.</summary>
+    /// row editing, [OnRowSelected], [FieldAction], [Lookup] search.</summary>
     internal static List<ActionDto> FieldActions(Type type) => FieldActions(EditableProperties(type));
 
     /// <summary>The same, over a subset of properties (a wizard's current step).</summary>
@@ -827,6 +828,13 @@ internal sealed partial class ReflectionMapper
             var id = Naming.CamelCase(onRow.Value);
             if (actions.All(a => a.Id != id)) actions.Add(new ActionDto(id, ValidationRequired: false));
         }
+        // a field's own actions ([FieldAction]): the buttons drawn with it
+        foreach (var p in props)
+            foreach (var fieldAction in FieldActionIds.Of(p))
+            {
+                var id = FieldActionIds.IdOf(p, fieldAction);
+                if (actions.All(x => x.Id != id)) actions.Add(new ActionDto(id, ValidationRequired: false));
+            }
         foreach (var p in props.Where(p => p.Find<LookupAttribute>() != null))
             actions.Add(new ActionDto("search-" + Naming.CamelCase(p.Name), ValidationRequired: false));
         return actions;

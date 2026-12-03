@@ -1241,6 +1241,26 @@ public class FailingActionPage
     public object Explode() => throw new InvalidOperationException("database is down at db-01");
 }
 
+// A field's own actions ([FieldAction]): two buttons on one field (the second's label is its
+// method's name humanized), the view advertising both; the first answers what it was told.
+[UI("conformance/field-actions"), Title("Field actions")]
+public class FieldActionsForm
+{
+    [FieldAction(nameof(Review), Label = "Review", Icon = "vaadin:eye")]
+    [FieldAction(nameof(CleanUp))]
+    public string Description { get; set; } = "Draft";
+
+    public string Note { get; set; } = "";
+
+    public object Review(FieldActionEvent e) =>
+        new Message($"{e.FieldId} | {e.Value} | {e.Language} | {e.Origin.Trigger}", MessageVariant.Success, "Review")
+        {
+            Duration = 4000,
+        };
+
+    public void CleanUp() => Description = "";
+}
+
 // Button groups (a split button and a dropdown), fluent, in a page toolbar and in content.
 [UI("conformance/button-groups")]
 public class ButtonGroupsPage : IComponentTreeSupplier

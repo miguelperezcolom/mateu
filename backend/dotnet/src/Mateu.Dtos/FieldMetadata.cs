@@ -47,6 +47,11 @@ public record FormFieldMetadataDto(string FieldId, string DataType, string Label
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Autocomplete { get; init; }
 
+    /// <summary>The buttons drawn with the field (<c>[FieldAction]</c>; mirrors
+    /// FormFieldDto.fieldActions). Omitted when the field has none. EXPERIMENTAL.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<FieldActionDto>? FieldActions { get; init; }
+
     /// <summary>The control takes the focus when rendered (mirrors FormFieldDto.autofocus).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Autofocus { get; init; }
@@ -200,4 +205,14 @@ public record RestDataSourceDto(string Url)
     /// <summary>A descriptor that only names a catalogue entry — the <c>data: countries</c>
     /// shorthand (empty Url, Ref set).</summary>
     public static RestDataSourceDto FromRef(string name) => new("") { Ref = name };
+}
+
+/// <summary>A button drawn with a form field (mirrors io.mateu.dtos.FieldActionDto): the action it
+/// runs — with <c>_fieldId</c> and <c>_value</c> (and <c>_language</c> for a multilingual field) as
+/// parameters —, its label and its icon (omitted when none). EXPERIMENTAL.</summary>
+public record FieldActionDto(string ActionId, string Label)
+{
+    /// <summary>The button's icon (e.g. <c>vaadin:eye</c>); omitted when none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Icon { get; init; }
 }

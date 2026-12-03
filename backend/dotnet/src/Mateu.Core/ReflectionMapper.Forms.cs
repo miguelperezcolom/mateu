@@ -670,6 +670,8 @@ internal sealed partial class ReflectionMapper
             OptionsColumns = p.Find<OptionsLayoutAttribute>()?.Columns ?? 1,
             // [Style]: the field's own style, on the field and its wrapper (Java's FieldMapper)
             Style = p.Find<Mateu.Uidl.StyleAttribute>()?.Value,
+            // [FieldAction]: the buttons drawn with the field (Java's FieldActionsReader.buttonsOf)
+            FieldActions = FieldActionIds.ButtonsOf(p, FieldPrefix, T),
         };
         // [Autocomplete]: the input's purpose (WCAG 1.3.5); an editable email field infers "email"
         meta = meta with { Autocomplete = InputPurpose.Of(p.Find<AutocompleteAttribute>()?.Value, meta.Stereotype, meta.ReadOnly) };

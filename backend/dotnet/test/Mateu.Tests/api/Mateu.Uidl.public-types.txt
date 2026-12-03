@@ -153,6 +153,8 @@ Mateu.Uidl.FaqItem
 Mateu.Uidl.FavIconAttribute
 Mateu.Uidl.Feature
 Mateu.Uidl.FeatureGrid
+Mateu.Uidl.FieldActionAttribute
+Mateu.Uidl.FieldActionEvent
 Mateu.Uidl.FieldTypeAttribute
 Mateu.Uidl.FieldTypeCatalog
 Mateu.Uidl.FieldTypeEntry
