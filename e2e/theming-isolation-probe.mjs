@@ -13,6 +13,8 @@
  * each one resolves. It serves the assets copied to demo/sites/vaadin by `yarn copy`.
  *
  *   cd e2e && node theming-isolation-probe.mjs
+ *   cd e2e && RENDERER=aura node theming-isolation-probe.mjs   (the Aura jar: io.mateu:mateu-vaadin-aura —
+ *     aura.js re-declares Aura's root tokens on the container; the --lumo-* names come from its bridge)
  *
  * Exits non-zero on any failure, so it gates changes to the theming layer.
  */
@@ -21,15 +23,17 @@ import http from 'node:http'
 import { readFileSync, existsSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
 
-const ROOT = resolve(process.env.SITE ?? '../demo/sites/vaadin')
+const AURA = process.env.RENDERER === 'aura'
+const ROOT = resolve(process.env.SITE ?? (AURA ? '../backend/shared/frontend/vaadin-aura/src/main/resources/static' : '../demo/sites/vaadin'))
+const ENTRY = AURA ? '/assets/mateu-vaadin-aura.js' : '/assets/mateu-vaadin.js'
 const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' }
 
 const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 <style>
   /* A hostile host: rogue tokens on :root, exactly what an embedding page might carry. */
-  :root { --lumo-primary-color: rgb(255, 0, 0); --lumo-base-color: rgb(255, 0, 0); }
+  :root { --lumo-primary-color: rgb(255, 0, 0); --lumo-base-color: rgb(255, 0, 0); --aura-accent-color-light: rgb(255, 0, 0); }
 </style>
-<script type="module" src="/assets/mateu-vaadin.js"></script>
+<script type="module" src="${ENTRY}"></script>
 </head><body>
   <div id="control">a plain element under the host :root</div>
   <mateu-ui id="app" baseUrl="http://127.0.0.1:1"></mateu-ui>
@@ -67,22 +71,35 @@ try {
     page.evaluate(([s, p]) => getComputedStyle(document.querySelector(s)).getPropertyValue(p).trim(), [sel, prop])
 
   // 1. The host token really reaches a plain element — proves the test is not vacuous.
-  const controlPrimary = await read('#control', '--lumo-primary-color')
+  const controlPrimary = await read('#control', AURA ? '--aura-accent-color-light' : '--lumo-primary-color')
   check('host :root token reaches a plain element (control)', /255,\s*0,\s*0/.test(controlPrimary), controlPrimary)
 
-  // 2. It does NOT reach inside the Mateu container — the firewall held.
-  const appPrimary = await read('#app', '--lumo-primary-color')
-  const isolated = !/255,\s*0,\s*0/.test(appPrimary) && /006af5|0c6ce9/i.test(appPrimary)
-  check('host token does NOT leak into <mateu-ui> (Lumo baseline wins)', isolated, appPrimary)
+  if (AURA) {
+    // 2. Aura's own root token and the bridged Lumo name both stay the app's
+    const accent = await read('#app', '--aura-accent-color-light')
+    check('host Aura token does NOT leak into <mateu-ui> (the firewall re-declares it)', !/255,\s*0,\s*0/.test(accent) && accent !== '', accent)
+    const appPrimary = await read('#app', '--lumo-primary-color')
+    check('host --lumo-* does NOT leak into <mateu-ui> (the bridge declares it there)', !/255,\s*0,\s*0/.test(appPrimary) && appPrimary !== '', appPrimary)
+    // 3. the theme attribute sets Aura's colour scheme, mirrored onto the container
+    await page.evaluate(() => document.documentElement.setAttribute('theme', 'dark'))
+    await page.waitForFunction(() => document.getElementById('app')?.getAttribute('theme') === 'dark', { timeout: 5000 })
+    const scheme = await page.evaluate(() => getComputedStyle(document.getElementById('app')).colorScheme)
+    check('theme="dark" puts <mateu-ui> in Aura\'s dark colour scheme', scheme === 'dark', scheme)
+  } else {
+    // 2. It does NOT reach inside the Mateu container — the firewall held.
+    const appPrimary = await read('#app', '--lumo-primary-color')
+    const isolated = !/255,\s*0,\s*0/.test(appPrimary) && /006af5|0c6ce9/i.test(appPrimary)
+    check('host token does NOT leak into <mateu-ui> (Lumo baseline wins)', isolated, appPrimary)
 
-  const appBaseLight = await read('#app', '--lumo-base-color')
-  check('<mateu-ui> keeps its own base color, not the host red', !/255,\s*0,\s*0/.test(appBaseLight), appBaseLight)
+    const appBaseLight = await read('#app', '--lumo-base-color')
+    check('<mateu-ui> keeps its own base color, not the host red', !/255,\s*0,\s*0/.test(appBaseLight), appBaseLight)
 
-  // 3. Dark mode mirrored onto the container switches the SCOPED palette.
-  await page.evaluate(() => document.documentElement.setAttribute('theme', 'dark'))
-  await page.waitForFunction(() => document.getElementById('app')?.getAttribute('theme') === 'dark', { timeout: 5000 })
-  const appBaseDark = await read('#app', '--lumo-base-color')
-  check('theme mirror switches the scoped dark palette on <mateu-ui>', /233348|#233348/i.test(appBaseDark), appBaseDark)
+    // 3. Dark mode mirrored onto the container switches the SCOPED palette.
+    await page.evaluate(() => document.documentElement.setAttribute('theme', 'dark'))
+    await page.waitForFunction(() => document.getElementById('app')?.getAttribute('theme') === 'dark', { timeout: 5000 })
+    const appBaseDark = await read('#app', '--lumo-base-color')
+    check('theme mirror switches the scoped dark palette on <mateu-ui>', /233348|#233348/i.test(appBaseDark), appBaseDark)
+  }
 
   check('no uncaught page errors from the bundle', errors.length === 0, errors[0] ?? '')
   await page.close()

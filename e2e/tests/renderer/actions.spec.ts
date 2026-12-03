@@ -85,6 +85,9 @@ test.describe('actions: triggering and returning (any renderer)', () => {
     await open(page, '/actions-lab', 'Actions lab')
     await btn(page, 'User error').click()
     await expect(text(page, 'You cannot do that here')).toBeVisible()
+    // an error toast stays until dismissed, and on a denser theme (Aura) it sits over the buttons
+    const dismiss = page.getByRole('button', { name: /^dismiss$/i })
+    if (await dismiss.count()) await dismiss.first().click()
     await btn(page, 'Crash').click()
     await expect(text(page, /Reference: \S+/)).toBeVisible()
     await expect(page.getByText('internal detail that must not leak')).toHaveCount(0)
