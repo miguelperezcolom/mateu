@@ -34,6 +34,7 @@ import "@vaadin/list-box"
 import '@vaadin/item'
 import './lazyFieldElements'
 import { mateuFieldStyles } from './mateu-field.styles'
+import { renderFieldActionButtons } from './fieldActionButtons'
 import { renderStringField } from './string'
 import { renderFileUploadField } from './string/capture'
 import { renderReadOnlyMarkupField, renderBadgeField, renderPropertyRowField, renderBulletedListField, renderPlainTextField, renderFoldoutReadOnlyField, renderReadOnlyField } from './readOnly'
@@ -457,7 +458,18 @@ export class MateuField extends LitElement {
     // rendered vaadin control), so label above and helper text below don't skew it. The measured
     // offset is state consumed by the template — imperative styling would be undone on re-render.
     private positionNavLink() {
-        const anchor = this.renderRoot?.querySelector('a[data-navlink]') as HTMLElement | null
+        this.centerOnInputRow('a[data-navlink]', value => {
+            if (this.navLinkOffset !== value) this.navLinkOffset = value
+        })
+        this.centerOnInputRow('[data-field-actions]', value => {
+            if (this.fieldActionsOffset !== value) this.fieldActionsOffset = value
+        })
+    }
+
+    // The top margin that centers `selector` (a sibling of the control's wrapper in the row) on
+    // the control's input row.
+    private centerOnInputRow(selector: string, apply: (offset: string) => void) {
+        const anchor = this.renderRoot?.querySelector(selector) as HTMLElement | null
         if (!anchor) return
         // setTimeout, not requestAnimationFrame: rAF is suspended in background tabs.
         setTimeout(() => {
@@ -469,11 +481,14 @@ export class MateuField extends LitElement {
             if (inputRect.height === 0) return
             const offset = Math.max(0,
                 inputRect.top + inputRect.height / 2 - anchor.offsetHeight / 2 - row.getBoundingClientRect().top)
-            const value = `${Math.round(offset)}px`
-            if (this.navLinkOffset !== value) {
-                this.navLinkOffset = value
-            }
+            apply(`${Math.round(offset)}px`)
         })
+    }
+
+    /** The value the field holds right now (what a @FieldAction press sends as `_value`). */
+    private currentValue(): unknown {
+        const fieldId = this.field?.fieldId ?? ''
+        return this.state && fieldId in this.state ? this.state[fieldId] : this.field?.initialValue
     }
 
     // True when the render*Field branch chosen in the current render pass displays the field's
@@ -549,6 +564,8 @@ export class MateuField extends LitElement {
     render() {
         this.rendered = true
         const navLink = this.renderNavLink()
+        // @FieldAction buttons, after the control on its row
+        const fieldActions = renderFieldActionButtons(this.field, () => this.currentValue(), this.fieldActionsOffset)
         // renderField() must run before the fallback help below is decided: the chosen branch
         // marks (via helperText()) whether the control already displays the description.
         this.helperShownInControl = false
@@ -561,7 +578,7 @@ export class MateuField extends LitElement {
         // inside it, and repeating it here would have a screen reader read it twice.
         const showErrorList = errors.length > 0 && !this.controlOwnsValidity
         return html`<div style="display: block;">
-            <div style="${navLink !== nothing ? 'display: flex; gap: var(--lumo-space-xs);' : ''}"><div style="flex: 1; min-width: 0;">${field}</div>${navLink}</div>
+            <div style="${navLink !== nothing || fieldActions !== nothing ? 'display: flex; gap: var(--lumo-space-xs);' : ''}"><div style="flex: 1; min-width: 0;">${field}</div>${navLink}${fieldActions}</div>
             ${help?html`
                 <div style="font-size: var(--lumo-font-size-xs); color: var(--lumo-secondary-text-color); margin-top: var(--lumo-space-xs);">${help}</div>
             `:nothing}
@@ -706,6 +723,9 @@ export class MateuField extends LitElement {
 
     @state()
     private navLinkOffset: string | null = null;
+
+    @state()
+    private fieldActionsOffset: string | null = null;
 
 
     protected override async firstUpdated() {

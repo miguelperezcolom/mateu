@@ -161,7 +161,7 @@ fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: 
         cb.isEnabled = enabled
         cb.addActionListener { ctx.putState(fieldId, cb.isSelected) }
         cb.alignmentX = Component.LEFT_ALIGNMENT
-        container.add(cb)
+        container.add(withFieldActions(ctx, fieldId, FieldActions.of(metadata), cb, rawValue))
         return container
     }
 
@@ -249,7 +249,8 @@ fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: 
     input.alignmentX = Component.LEFT_ALIGNMENT
     // the field's placeholder as the input's empty text (it was never shown)
     applyPlaceholder(input, metadata.text("placeholder"))
-    container.add(input)
+    // the field's own action buttons (@FieldAction) after the input; the caption still names the input
+    container.add(withFieldActions(ctx, fieldId, FieldActions.of(metadata), input, rawValue))
 
     // Bind the caption to the control it names. Until this existed the two were unrelated in the
     // accessibility tree, so the field was announced as an unnamed edit box and the label read as

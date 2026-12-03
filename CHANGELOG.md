@@ -8,6 +8,14 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added — actions on a field (experimental)
+
+- **`@FieldAction(method, label, icon)`** (repeatable, any field; .NET `[FieldAction]`, Python
+  `FieldAction()`): buttons drawn after a field's control that run a method of the declaring class.
+  The method may take a `FieldActionEvent`: field, value held in the browser, language on screen,
+  origin. On the wire: `FormFieldDto.fieldActions`; conformance cases `field-actions` /
+  `field-action-run`. Docs: "@FieldAction" in `annotations/actions.md`.
+
 ### Added — offline gaps closed (experimental)
 
 - **Redwood works offline** for an app that declares offline data: the same machinery as the other web

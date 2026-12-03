@@ -6,6 +6,7 @@ import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideCompone
 import RemoteCoordinates from "@mateu/shared/apiClients/dtos/componentmetadata/RemoteCoordinates.ts";
 import RestDataSource from "@mateu/shared/apiClients/dtos/componentmetadata/RestDataSource.ts";
 import NavLink from "@mateu/shared/apiClients/dtos/componentmetadata/NavLink.ts";
+import FieldAction from "@mateu/shared/apiClients/dtos/componentmetadata/FieldAction.ts";
 
 export default interface FormField extends ComponentMetadata {
 
@@ -60,5 +61,7 @@ export default interface FormField extends ComponentMetadata {
     multiline?: boolean
     propertyRow?: boolean
     link?: NavLink | undefined
+    /** The field's own action buttons (`@FieldAction`), drawn after its control. */
+    fieldActions?: FieldAction[] | undefined
 
 }
