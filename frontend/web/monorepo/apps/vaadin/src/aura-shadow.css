@@ -1,0 +1,23 @@
+/*
+ * Adopted into every Mateu element's shadow root right AFTER Aura's own rules (aura.js), only in the
+ * Aura renderer. Two kinds of rule, both :where()-light so an element's own styles still win:
+ */
+
+/* 1. Mateu's elements were laid out with the browser's own heading margins inside their shadow roots
+      (no theme's global sheet ever reached them). Aura's global reset (margin: 0 on h1-h6) would now
+      reach them and collapse the space above every page and section title, so the browser's margins
+      are put back — Aura's heading font sizes and weights stay. */
+:where(h1) { margin-block: 0.67em; }
+:where(h2) { margin-block: 0.83em; }
+:where(h3) { margin-block: 1em; }
+:where(h4) { margin-block: 1.33em; }
+:where(h5) { margin-block: 1.67em; }
+:where(h6) { margin-block: 2.33em; }
+
+/* 2. Mateu-drawn controls that imitate a Vaadin field (the listing's smart search bar) look like
+      Aura's fields: its surface, its border, its shadow. */
+:host(mateu-filter-bar) .bar {
+  background: var(--vaadin-background-color);
+  border: 1px solid var(--vaadin-border-color);
+  box-shadow: var(--aura-shadow-xs);
+}
