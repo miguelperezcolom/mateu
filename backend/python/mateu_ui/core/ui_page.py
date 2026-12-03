@@ -1,7 +1,7 @@
 """Serving a web renderer's page from this server — the Python twin of Java's ``IndexPage`` +
 ``SpaFallback`` + ``StaticAssetCaching`` (``io.mateu.core.infra``).
 
-A Java app serves its UI itself: the ``mateu-vaadin`` / ``mateu-redwood`` / ``mateu-primer`` / ``mateu-ui5`` / ``mateu-slds`` jar on the classpath
+A Java app serves its UI itself: the ``mateu-vaadin`` / ``mateu-vaadin-aura`` / ``mateu-redwood`` / ``mateu-primer`` / ``mateu-ui5`` / ``mateu-slds`` jar on the classpath
 brings the renderer's page (``static/_index.html``) and assets, and the generated controller
 answers the mount and its deep links with that page aimed at the mount. This port answered the
 sync API only, so a first-time user had nothing to open in a browser. Given a RENDERER — the
@@ -11,7 +11,7 @@ names no file), the assets at the origin root (where the renderer's page referen
 nothing under ``/mateu`` (an API miss stays a 404, never the page).
 
 The renderer is not packaged with ``mateu-ui``: point ``add_mateu(ui=…)`` / ``MATEU_UI`` at the
-jar downloaded from Maven Central (``io.mateu:mateu-vaadin``, ``mateu-redwood``, ``mateu-primer``, ``mateu-ui5`` or ``mateu-slds``, same version
+jar downloaded from Maven Central (``io.mateu:mateu-vaadin``, ``mateu-vaadin-aura``, ``mateu-redwood``, ``mateu-primer``, ``mateu-ui5`` or ``mateu-slds``, same version
 as the wire you target) or at its extracted ``static/`` folder.
 """
 

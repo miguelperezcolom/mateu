@@ -209,6 +209,16 @@ def test_the_primer_renderer_is_recognised(tmp_path):
     assert message is not None and "io.mateu:mateu-primer instead of io.mateu:mateu-vaadin" in message
 
 
+def test_the_aura_renderer_is_recognised(tmp_path):
+    aura = _Files({"_index.html", project_renderer.AURA_MARKER})
+    assert project_renderer.served(aura) == "aura"
+    assert project_renderer.parse("type: Project\nrenderer: aura\n") == "aura"
+    (tmp_path / "project.yaml").write_text("type: Project\nrenderer: aura\n")
+    assert project_renderer.warn_on_startup(aura, tmp_path) is None
+    message = project_renderer.warn_on_startup(_Files({"_index.html"}), tmp_path)
+    assert message is not None and "io.mateu:mateu-vaadin-aura instead of io.mateu:mateu-vaadin" in message
+
+
 def test_the_ui5_renderer_is_recognised(tmp_path):
     assert project_renderer.served(_Files({"_index.html", project_renderer.UI5_MARKER})) == "ui5"
     assert project_renderer.parse("type: Project\nrenderer: ui5\n") == "ui5"
