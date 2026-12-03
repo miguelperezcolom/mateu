@@ -2628,3 +2628,12 @@ mateu-sync-indicator, mateu-sync-panel {
   --lumo-contrast-10pct: rgb(var(--oj-palette-neutral-rgb-20, 233, 230, 226));
   --lumo-border-radius-m: var(--oj-core-border-radius-md, 6px);
 }
+
+/* @FieldAction: a field's own buttons, right after its control (fieldActions.mjs); inside an
+   oj-form-layout the row is an item of its own, so it sits under the field it belongs to */
+.mateu-field-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--oj-core-spacing-1x, 4px);
+  margin-block-start: calc(-1 * var(--oj-core-spacing-2x, 8px));
+}

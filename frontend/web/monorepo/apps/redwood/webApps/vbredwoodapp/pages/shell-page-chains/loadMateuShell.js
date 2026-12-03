@@ -194,6 +194,9 @@ define([
       }));
       bridge.installKanbans();
       bridge.setKeysActionSink(runPageAction);
+      // @FieldAction: a field's own buttons, put after its control (fieldActions.mjs)
+      bridge.setFieldActionSink(runPageAction);
+      bridge.installFieldActions();
       // Ctrl+K / ⌘K: the Search-or-go palette (the Ask FAB's chain)
       bridge.setPaletteSink(() => Actions.callChain(window.__mateuShellContext || context, { chain: 'askOracleOpen' }));
       // compare & merge (RecordMerge): picks are DOM state; the merge goes out as a page action

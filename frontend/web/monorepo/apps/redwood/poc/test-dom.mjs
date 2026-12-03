@@ -9,6 +9,7 @@
 import './test-locale.mjs' // first: off English the suite reruns in English (see the module)
 import assert from 'node:assert/strict'
 import { makeDom, dataTransfer, sleep, FakeEvent } from './test-harness-dom.mjs'
+import { installFieldActions, applyFieldActions, setFieldActionContexts, setFieldActionSink, fieldActionsOfField, fieldActionRequestOf, currentFieldActions, refreshFieldActionsSoon } from './fieldActions.mjs'
 import { installKeys, setShortcutContext, setKeysActionSink, setAccessKeysEnabled } from './keys.mjs'
 import { shortcutMatches, installActionPanels } from './actionPanels.mjs'
 import { installDragAndDrop, setDropSink, setDragSelectionReader, refreshDropSelection, dragSelectionIdsOf, installTileReorder, setTileReorderSink, paintedTileOrder, installKanbans, setKanbanMoveSink } from './dnd.mjs'
@@ -1981,6 +1982,67 @@ test('WCAG 1.3.5: a field\'s autocomplete token reaches its native input; the fi
   assert.equal(applyInputPurpose(doc.body), 0, 'idempotent')
   assert.equal(fieldWidgetOf({ fieldId: 'e', dataType: 'string', stereotype: 'email', autocomplete: 'email' }, {}, { value: '' }).autocomplete, 'email')
   assert.equal(fieldWidgetOf({ fieldId: 'e', dataType: 'string', autocomplete: 'email', readOnly: true }, {}, { value: '' }).autocomplete, null)
+})
+
+test('@FieldAction: buttons after the field host, a press sends _fieldId and the value on screen; gone with the field', async () => {
+  const { doc, el, fire } = makeDom()
+  const form = el('oj-form-layout')
+  const desc = el('oj-input-text', { 'data-field-id': 'description' })
+  desc.value = 'Typed text'
+  const note = el('oj-input-text', { 'data-field-id': 'note' })
+  form.appendChild(desc); form.appendChild(note)
+  doc.body.appendChild(form)
+  const field = (id, fieldActions) => ({ type: 'FormField', fieldId: id, dataType: 'string', fieldActions })
+  const reg = {
+    contexts: {
+      __root__: { tree: { type: 'Form', children: [field('description', [
+        { actionId: 'fieldaction-description-review', label: 'Review', icon: 'vaadin:eye' },
+        { actionId: 'fieldaction-description-cleanUp', label: 'Clean up' },
+        { actionId: '', label: 'no id' }]), field('note')] } },
+      island1: { tree: { type: 'Form', children: [field('isle', [{ actionId: 'fieldaction-isle-go', label: 'Go' }])] } },
+      drawer: { tree: { type: 'Form', children: [field('inDrawer', [{ actionId: 'x', label: 'X' }])] } },
+    },
+    stack: ['drawer'],
+  }
+  setFieldActionContexts(reg, '__root__')
+  assert.deepEqual([...currentFieldActions().keys()].sort(), ['description', 'isle'], 'host + surfaces, not overlays')
+  const sink = sinkLog()
+  setFieldActionSink(sink)
+  installFieldActions(doc)
+  const row = desc.nextElementSibling
+  assert.equal(row.getAttribute('data-field-actions-for'), 'description')
+  const buttons = row.children
+  assert.deepEqual(buttons.map((b) => b.getAttribute('data-action-id')), ['fieldaction-description-review', 'fieldaction-description-cleanUp'])
+  assert.equal(buttons[1].getAttribute('label'), 'Clean up')
+  assert.equal(note.nextElementSibling, null, 'a field without actions gets nothing')
+  fire(buttons[0], 'ojAction')
+  assert.deepEqual(sink.calls, [['fieldaction-description-review', { _fieldId: 'description', _value: 'Typed text' }, {}]])
+  applyFieldActions(doc)
+  assert.equal(form.children.length, 3, 'idempotent')
+  // an island's field: the action goes back to its surface; no sink → nothing is sent
+  const isle = el('oj-input-text', { 'data-field-id': 'isle' })
+  doc.body.appendChild(isle)
+  refreshFieldActionsSoon(doc)
+  refreshFieldActionsSoon(doc)
+  await sleep(5)
+  fire(isle.nextElementSibling.children[0], 'ojAction')
+  assert.deepEqual(sink.calls[1], ['fieldaction-isle-go', { _fieldId: 'isle', _value: null }, { surfaceId: 'island1' }])
+  setFieldActionSink(null)
+  fire(isle.nextElementSibling.children[0], 'ojAction')
+  assert.equal(sink.calls.length, 2)
+  // a row whose host moved away is dropped; a host without a parent is skipped
+  const orphan = el('div', { 'data-field-actions-for': 'description', class: 'mateu-field-actions' })
+  doc.body.appendChild(orphan)
+  setFieldActionContexts({ contexts: { __root__: { tree: { type: 'Form', children: [field('note')] } } } })
+  applyFieldActions(doc)
+  assert.equal(form.children.length, 2, 'the row goes when the field no longer declares actions')
+  assert.equal(orphan.parentNode, null)
+  setFieldActionContexts(null)
+  applyFieldActions(null)
+  installFieldActions(null)
+  refreshFieldActionsSoon(null)
+  assert.deepEqual(fieldActionRequestOf({ actionId: 'a' }, 'f', undefined), { actionId: 'a', parameters: { _fieldId: 'f', _value: null } })
+  assert.deepEqual(fieldActionsOfField(null), [])
 })
 
 for (const { name, fn } of tests) {
