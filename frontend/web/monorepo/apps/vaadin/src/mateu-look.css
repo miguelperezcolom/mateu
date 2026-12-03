@@ -9,12 +9,20 @@
  * Only custom properties are set here, no component selectors, so it can not break a component's
  * layout and it reaches every shadow root through inheritance.
  *
+ * Opting out: data-mateu-look="classic" on <html> (the whole page) or on a <mateu-ui>/<mateu-ux>
+ * (that app only) keeps stock Lumo. Every rule here is gated on the attribute's absence, and the
+ * last rule resets the non-Lumo tokens on a classic container, so it does not inherit them from a
+ * modern page around it (the Lumo ones are re-declared there by lumo.js's scoped firewall).
+ *
  * Selectors: lumo.js re-emits Lumo's root tokens on <mateu-ui>/<mateu-ux> (the embedding
  * firewall), and Lumo's dark block is `[theme~=dark]`. `[theme]` matches the same elements with
  * at least the same specificity, and this sheet is injected after both, so it wins in light AND
  * dark. Colours use light-dark(): Lumo sets color-scheme on the theme attribute.
  */
-:root, :root[theme], mateu-ui, mateu-ui[theme], mateu-ux, mateu-ux[theme] {
+:root:not([data-mateu-look~='classic']),
+:root:not([data-mateu-look~='classic'])[theme],
+:root:not([data-mateu-look~='classic']) :is(mateu-ui, mateu-ux):not([data-mateu-look~='classic']),
+:root:not([data-mateu-look~='classic']) :is(mateu-ui, mateu-ux):not([data-mateu-look~='classic'])[theme] {
   /* ── shape ── */
   --lumo-border-radius-s: 6px;
   --lumo-border-radius-m: 8px;
@@ -65,8 +73,45 @@
   --vaadin-button-tertiary-border: 1px solid transparent;
   --vaadin-button-tertiary-text-color: var(--lumo-primary-text-color);
 
+  /* ── grid (read by the vaadin-grid styles registered in lumo.js) ── */
+  --mateu-grid-header-overlay: light-dark(rgba(15, 23, 42, 0.03), rgba(255, 255, 255, 0.03));
+  --mateu-grid-header-color: var(--lumo-secondary-text-color);
+  --mateu-grid-header-font-weight: 600;
+  --mateu-grid-row-hover-overlay: light-dark(rgba(15, 23, 42, 0.03), rgba(255, 255, 255, 0.04));
+
   /* ── cards ── */
   --vaadin-card-border-width: 1px;
   --vaadin-card-border-color: var(--mateu-border-color);
   --vaadin-card-shadow: var(--lumo-box-shadow-xs);
+}
+
+/* A classic container inside a modern page: drop the inherited non-Lumo tokens (`initial` makes a
+   custom property unset, so every var() falls back to stock Lumo). */
+:is(mateu-ui, mateu-ux)[data-mateu-look~='classic'] {
+  --mateu-border-color: initial;
+  --mateu-border-strong-color: initial;
+  --mateu-subtle-background: initial;
+  --mateu-grid-header-overlay: initial;
+  --mateu-grid-header-color: initial;
+  --mateu-grid-header-font-weight: initial;
+  --mateu-grid-row-hover-overlay: initial;
+  --vaadin-input-field-background: initial;
+  --vaadin-input-field-border-width: initial;
+  --vaadin-input-field-border-color: initial;
+  --vaadin-input-field-hover-highlight-opacity: initial;
+  --vaadin-input-field-label-color: initial;
+  --vaadin-input-field-label-font-weight: initial;
+  --vaadin-input-field-value-font-weight: initial;
+  --vaadin-button-background: initial;
+  --vaadin-button-border: initial;
+  --vaadin-button-text-color: initial;
+  --vaadin-button-font-weight: initial;
+  --vaadin-button-primary-border: initial;
+  --vaadin-button-primary-font-weight: initial;
+  --vaadin-button-tertiary-background: initial;
+  --vaadin-button-tertiary-border: initial;
+  --vaadin-button-tertiary-text-color: initial;
+  --vaadin-card-border-width: initial;
+  --vaadin-card-border-color: initial;
+  --vaadin-card-shadow: initial;
 }

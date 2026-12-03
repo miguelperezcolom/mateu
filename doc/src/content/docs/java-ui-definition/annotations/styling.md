@@ -106,3 +106,20 @@ Difference between @Style and @DivStyle:
 |---|---|
 | `@Style` | The component element itself |
 | `@DivStyle` | The outer wrapper div |
+
+## The Vaadin renderer's look
+
+The Vaadin renderer draws Mateu's own look on top of Lumo: outlined fields and buttons, softer
+corners, slate neutrals and a calmer primary blue, in light and dark. It only re-tunes Lumo's
+tokens, so every Lumo component and every `--lumo-*` custom property keeps working.
+
+To keep stock Lumo, add `data-mateu-look="classic"` to the page's `<html>` element, which affects
+the whole page, or to one `<mateu-ui>` element, which affects only that app (for example an app
+embedded in a page that uses the new look):
+
+```html
+<mateu-ui baseUrl="https://your-app.example.com" data-mateu-look="classic"></mateu-ui>
+```
+
+For an app served by its backend, put the attribute in your own index page
+(`@UI(indexHtmlPath = ...)`).

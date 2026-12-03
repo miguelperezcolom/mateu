@@ -49,18 +49,22 @@ try {
         }
       `,
   );
-  // Grid: a quiet header band and a row hover, in Mateu's look (mateu-look.css tokens; the
-  // fallbacks keep stock Lumo's look where the tokens are absent).
+  // Grid: a quiet header band and a row hover, in Mateu's look. Everything comes from
+  // mateu-look.css tokens, and every fallback is a no-op (a transparent overlay, Lumo's own weight),
+  // so a classic look (data-mateu-look="classic": tokens unset) is stock Lumo. The tints are
+  // background-IMAGE overlays, so a selected row's own background still shows through.
   registerStyles(
       'vaadin-grid',
       css`
         [part~='header-cell'] {
-          background: var(--mateu-subtle-background, var(--lumo-base-color));
-          color: var(--lumo-secondary-text-color);
-          font-weight: 600;
+          background-image: linear-gradient(
+              var(--mateu-grid-header-overlay, transparent), var(--mateu-grid-header-overlay, transparent));
+          color: var(--mateu-grid-header-color, inherit);
+          font-weight: var(--mateu-grid-header-font-weight, 500);
         }
         [part~='row']:hover [part~='body-cell'] {
-          background: var(--mateu-subtle-background, var(--lumo-base-color));
+          background-image: linear-gradient(
+              var(--mateu-grid-row-hover-overlay, transparent), var(--mateu-grid-row-hover-overlay, transparent));
         }
       `,
   );
