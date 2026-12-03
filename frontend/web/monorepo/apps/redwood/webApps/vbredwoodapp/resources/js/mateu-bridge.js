@@ -270,6 +270,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       assistantFailed: 'The assistant could not answer: {message}',
       formatting: 'Formatting',
       preview: 'Preview',
+      multilingualLanguage: 'Language',
+      multilingualShowAll: 'Show all languages',
+      multilingualShowOne: 'Show one language',
+      multilingualTranslate: 'Translate',
+      multilingualTranslateFrom: 'Translate from {language}',
+      multilingualAuto: 'Translate automatically',
+      multilingualMachine: 'Machine-translated',
+      multilingualMissing: 'Not written in this language yet',
+      multilingualTranslating: 'Translating…',
+      multilingualTranslateFailed: 'Could not translate',
       rteBold: 'Bold', rteItalic: 'Italic', rteUnderline: 'Underline', rteBullets: 'Bulleted list', rteNumbers: 'Numbered list',
       rteLink: 'Link', rteClear: 'Clear formatting', rteLinkPrompt: 'Link URL',
       colourPicker: '{label} — picker',
@@ -601,6 +611,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       assistantFailed: 'El asistente no ha podido responder: {message}',
       formatting: 'Formato',
       preview: 'Vista previa',
+      multilingualLanguage: 'Idioma',
+      multilingualShowAll: 'Ver todos los idiomas',
+      multilingualShowOne: 'Ver un idioma',
+      multilingualTranslate: 'Traducir',
+      multilingualTranslateFrom: 'Traducir desde {language}',
+      multilingualAuto: 'Traducir automáticamente',
+      multilingualMachine: 'Traducción automática',
+      multilingualMissing: 'Aún no escrito en este idioma',
+      multilingualTranslating: 'Traduciendo…',
+      multilingualTranslateFailed: 'No se pudo traducir',
       rteBold: 'Negrita', rteItalic: 'Cursiva', rteUnderline: 'Subrayado', rteBullets: 'Lista con viñetas', rteNumbers: 'Lista numerada',
       rteLink: 'Enlace', rteClear: 'Quitar formato', rteLinkPrompt: 'URL del enlace',
       colourPicker: '{label} — selector',
@@ -929,6 +949,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       assistantFailed: "L'assistant n'a pas pu répondre : {message}",
       formatting: 'Mise en forme',
       preview: 'Aperçu',
+      multilingualLanguage: 'Langue',
+      multilingualShowAll: 'Afficher toutes les langues',
+      multilingualShowOne: 'Afficher une langue',
+      multilingualTranslate: 'Traduire',
+      multilingualTranslateFrom: 'Traduire depuis {language}',
+      multilingualAuto: 'Traduire automatiquement',
+      multilingualMachine: 'Traduction automatique',
+      multilingualMissing: 'Pas encore rédigé dans cette langue',
+      multilingualTranslating: 'Traduction…',
+      multilingualTranslateFailed: 'Impossible de traduire',
       rteBold: 'Gras',
       rteItalic: 'Italique',
       rteUnderline: 'Souligné',
@@ -1263,6 +1293,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       assistantFailed: 'Der Assistent konnte nicht antworten: {message}',
       formatting: 'Formatierung',
       preview: 'Vorschau',
+      multilingualLanguage: 'Sprache',
+      multilingualShowAll: 'Alle Sprachen anzeigen',
+      multilingualShowOne: 'Eine Sprache anzeigen',
+      multilingualTranslate: 'Übersetzen',
+      multilingualTranslateFrom: 'Aus {language} übersetzen',
+      multilingualAuto: 'Automatisch übersetzen',
+      multilingualMachine: 'Maschinell übersetzt',
+      multilingualMissing: 'In dieser Sprache noch nicht verfasst',
+      multilingualTranslating: 'Wird übersetzt…',
+      multilingualTranslateFailed: 'Übersetzung fehlgeschlagen',
       rteBold: 'Fett',
       rteItalic: 'Kursiv',
       rteUnderline: 'Unterstrichen',
@@ -1597,6 +1637,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       assistantFailed: 'O assistente não conseguiu responder: {message}',
       formatting: 'Formatação',
       preview: 'Pré-visualizar',
+      multilingualLanguage: 'Idioma',
+      multilingualShowAll: 'Mostrar todos os idiomas',
+      multilingualShowOne: 'Mostrar um idioma',
+      multilingualTranslate: 'Traduzir',
+      multilingualTranslateFrom: 'Traduzir de {language}',
+      multilingualAuto: 'Traduzir automaticamente',
+      multilingualMachine: 'Tradução automática',
+      multilingualMissing: 'Ainda não escrito neste idioma',
+      multilingualTranslating: 'A traduzir…',
+      multilingualTranslateFailed: 'Não foi possível traduzir',
       rteBold: 'Negrito',
       rteItalic: 'Itálico',
       rteUnderline: 'Sublinhado',
@@ -1931,6 +1981,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       assistantFailed: "L'assistente non è riuscito a rispondere: {message}",
       formatting: 'Formattazione',
       preview: 'Anteprima',
+      multilingualLanguage: 'Lingua',
+      multilingualShowAll: 'Mostra tutte le lingue',
+      multilingualShowOne: 'Mostra una lingua',
+      multilingualTranslate: 'Traduci',
+      multilingualTranslateFrom: 'Traduci da {language}',
+      multilingualAuto: 'Traduci automaticamente',
+      multilingualMachine: 'Traduzione automatica',
+      multilingualMissing: 'Non ancora scritto in questa lingua',
+      multilingualTranslating: 'Traduzione in corso…',
+      multilingualTranslateFailed: 'Impossibile tradurre',
       rteBold: 'Grassetto',
       rteItalic: 'Corsivo',
       rteUnderline: 'Sottolineato',
@@ -13996,6 +14056,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): forms: list actions, the modal row editor, field widgets, validation, confirmation, lookups.
 
   // ── ROW EDITOR of a form list (@DetailFormCustomisation position = modal) ──
@@ -14292,7 +14353,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     isText: false, isTextArea: false, isNumber: false, isDate: false, isDateTime: false, isBoolean: false,
     isSelect: false, isLookup: false, lookupActionId: '', options: [],
     isRadio: false, isMultiSelect: false, isCheckboxSet: false, isMoney: false, isCapture: false, isPassword: false,
-    isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '',
+    isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '', isMultilingual: false, multilingualTexts: '', multilingualAttributes: '',
     isEmail: false, isUrl: false, currency: '', converter: null, captureMode: '', accept: '', min: 0, max: 0, step: 1,
   }
 
@@ -14370,6 +14431,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    */
   function readOnlyDisplayOf(md, value, data) {
     const f = md || {}
+    // a multilingual value reads as one text: the UI's language, else the first written
+    if (f.stereotype === 'multilingual') return { text: preferredText(multilingualTextsOf(value), chromeLanguage()), badgeClass: '' }
     const options = (f.options && f.options.length) || (data && data[f.fieldId] && data[f.fieldId].content) ? optionsOf(f, data) : []
     const optionLabel = (v) => {
       const option = v == null || v === '' || typeof v === 'object' ? null : options.find((o) => o && o.value == v) // eslint-disable-line eqeqeq
@@ -14759,6 +14822,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** The widget of an «extra» stereotype, or null if the field is one of the usual ones. */
   function extraWidgetOf(f, options, value) {
     const st = f.stereotype
+    // a text per language (@Multilingual): mateu-multilingual-field, editable or read-only
+    const multilingual = multilingualWidgetOf(f, value)
+    if (multilingual) return multilingual
     // an editable password is typed into a masked input (oj-input-password): as plain text it
     // showed the secret in clear. A read-only one stays a text value — the fixed mask above.
     if (st === 'password' && !f.readOnly) return { isPassword: true }
@@ -14947,7 +15013,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         options: (extra.isRadio || extra.isMultiSelect || extra.isCheckboxSet) ? optionsOf(f, data) : [],
         ...flags,
         isRadio: false, isMultiSelect: false, isCheckboxSet: false, isMoney: false, isCapture: false, isPassword: false,
-        isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '', min: 0, max: 0, step: 1,
+        isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '', isMultilingual: false, multilingualTexts: '', multilingualAttributes: '', min: 0, max: 0, step: 1,
         isEmail: false, isUrl: false, currency: '',
         converter: null, captureMode: '', accept: '',
         ...extra,
@@ -26440,8 +26506,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const currentFieldActions = () => fieldActionIndex
 
   /** What a press sends: the action and its parameters (null when the field holds nothing). */
-  function fieldActionRequestOf(action, fieldId, value) {
-    return { actionId: action.actionId, parameters: { _fieldId: fieldId, _value: value === undefined ? null : value } }
+  function fieldActionRequestOf(action, fieldId, value, language) {
+    const parameters = { _fieldId: fieldId, _value: value === undefined ? null : value }
+    if (language) parameters._language = language
+    return { actionId: action.actionId, parameters }
   }
 
   const ROW_CLASS = 'mateu-field-actions'
@@ -26469,7 +26537,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   function pressFieldAction(host, fieldId, action, entry) {
     if (!fieldActionSink) return
-    const req = fieldActionRequestOf(action, fieldId, host ? host.value : null)
+    // a multilingual field (mateu-multilingual-field) holds its texts and the language on screen
+    const multilingual = host && host.tagName === 'MATEU-MULTILINGUAL-FIELD'
+    const req = fieldActionRequestOf(action, fieldId, multilingual ? host.texts : (host ? host.value : null),
+      multilingual ? host.getAttribute('data-language') : undefined)
     fieldActionSink(req.actionId, req.parameters, entry.surfaceId ? { surfaceId: entry.surfaceId } : {})
   }
 
@@ -26513,6 +26584,406 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** After a reduction: the index changed, repaint the rows. */
   function refreshFieldActionsSoon(doc = typeof document !== 'undefined' ? document : null) {
     if (doc && doc.__mateuFieldActionsRefresh) doc.__mateuFieldActionsRefresh()
+  }
+
+
+  // A text written in several languages (@Multilingual, stereotype `multilingual`; EXPERIMENTAL).
+  //
+  // The rules are a JS port of libs/mateu `infra/ui/multilingual.ts` (the bridge is one concatenated
+  // script: it cannot import the TS file) — same names, same cases (test-dom.mjs runs them): the UI's
+  // language first; a translation lands on a language only while it still holds what it held when it
+  // was asked; "auto" fills the empty or machine-filled languages, never one a person wrote.
+  //
+  // JET has no such field, so it is `<mateu-multilingual-field>` (light DOM, Redwood classes): a
+  // language switch (oj-style segmented buttons), "show all languages", and — while the server offers
+  // it (`translateActionId`) — Translate and an "auto" switch. The value (an object) and the field's
+  // attributes come as JSON in data-texts / data-attributes (a VB binding cannot stringify); an edit
+  // leaves as `valueChanged` {value: object, updatedFrom: 'internal'}, like every Mateu input here.
+  // A translation is a direct call (runMateuAction, like a lookup's options): the bridge notes after
+  // every reduction which context owns each multilingual field (setMultilingualContexts) and the shell
+  // gives the base (setMultilingualBase). `data-language` on the host tells @FieldAction the language.
+
+  const mlAttribute = (attributes, key) => {
+    if (!attributes) return undefined
+    if (Array.isArray(attributes)) {
+      const pair = attributes.find((a) => a && a.key == key) // eslint-disable-line eqeqeq
+      return pair && pair.value != null ? String(pair.value) : undefined
+    }
+    return attributes[key] != null ? String(attributes[key]) : undefined
+  }
+
+  function parseLanguages(raw) {
+    const out = []
+    for (const part of String(raw || '').split(',')) {
+      const language = part.trim()
+      if (language && !out.includes(language)) out.push(language)
+    }
+    return out
+  }
+
+  function multilingualConfigOf(attributes) {
+    const languages = parseLanguages(mlAttribute(attributes, 'languages'))
+    const action = (mlAttribute(attributes, 'translateActionId') || '').trim()
+    return {
+      languages: languages.length ? languages : ['en'],
+      multiline: mlAttribute(attributes, 'multiline') === 'true',
+      translatable: mlAttribute(attributes, 'translatable') !== 'false',
+      autoTranslate: mlAttribute(attributes, 'autoTranslate') === 'true',
+      translateActionId: action || undefined,
+    }
+  }
+
+  function multilingualTextsOf(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+    const out = {}
+    for (const [language, text] of Object.entries(value)) if (text != null) out[language] = String(text)
+    return out
+  }
+
+  const isWrittenText = (text) => !!text && /\S/.test(text)
+
+  const primaryOf = (tag) => String(tag).split(/[-_]/)[0].toLowerCase()
+
+  function initialLanguage(languages, uiLocale) {
+    const wanted = uiLocale && String(uiLocale).trim()
+    if (wanted) {
+      if (languages.includes(wanted)) return wanted
+      const match = languages.find((l) => primaryOf(l) === primaryOf(wanted))
+      if (match) return match
+    }
+    return languages[0] || 'en'
+  }
+
+  function preferredText(texts, language) {
+    if (language && isWrittenText(texts[language])) return texts[language]
+    if (language) {
+      const match = Object.keys(texts).find((l) => primaryOf(l) === primaryOf(language) && isWrittenText(texts[l]))
+      if (match) return texts[match]
+    }
+    return Object.values(texts).find(isWrittenText) || ''
+  }
+
+  function withText(texts, language, text) {
+    const out = { ...texts }
+    if (text === '') delete out[language]
+    else out[language] = text
+    return out
+  }
+
+  function translationTargets(config, source, texts, machine, explicit) {
+    const others = config.languages.filter((l) => l !== source)
+    const open = others.filter((l) => !isWrittenText(texts[l]) || machine.has(l))
+    return open.length || !explicit ? open : others
+  }
+
+  function translationsOf(answer) {
+    for (const fragment of (answer && answer.fragments) || []) {
+      const found = fragment && fragment.data && fragment.data._translations
+      if (found && typeof found === 'object') return multilingualTextsOf(found)
+    }
+    return {}
+  }
+
+  function snapshotOf(texts, targets) {
+    const out = {}
+    for (const language of targets) out[language] = texts[language] || ''
+    return out
+  }
+
+  function mergeTranslations(texts, machine, translations, asked) {
+    const out = { ...texts }
+    const marks = new Set(machine)
+    let changed = false
+    for (const [language, translated] of Object.entries(translations)) {
+      if (!(language in asked)) continue
+      if ((texts[language] || '') !== asked[language]) continue
+      if (!isWrittenText(translated) || out[language] === translated) continue
+      out[language] = translated
+      marks.add(language)
+      changed = true
+    }
+    return { texts: out, machine: marks, changed }
+  }
+
+  function languageName(code, uiLocale) {
+    try {
+      const name = new Intl.DisplayNames([uiLocale || 'en'], { type: 'language' }).of(code)
+      if (name && name !== code) return name.charAt(0).toLocaleUpperCase(uiLocale || 'en') + name.slice(1)
+    } catch (e) {
+      // an unknown tag or no Intl.DisplayNames: the code
+    }
+    return code
+  }
+
+  /** The widget flags of a multilingual field (rowEditor's extraWidgetOf), or null. */
+  function multilingualWidgetOf(f, value) {
+    if (!f || f.stereotype !== 'multilingual') return null
+    return {
+      isMultilingual: true,
+      multilingualTexts: JSON.stringify(multilingualTextsOf(value)),
+      multilingualAttributes: JSON.stringify(Array.isArray(f.attributes) ? f.attributes : []),
+    }
+  }
+
+  // ── who answers a field's translation ─────────────────────────────────────────────────────────
+
+  let multilingualOwners = new Map()
+  let multilingualBase = ''
+
+  /** The context (host or an on-screen surface) owning each multilingual field, after a reduction. */
+  function setMultilingualContexts(reg, hostId = '__root__', fieldsOf = () => []) {
+    const contexts = (reg && reg.contexts) || {}
+    const owners = new Map()
+    const note = (ctx) => {
+      if (!ctx || !ctx.tree) return
+      for (const f of fieldsOf(ctx.tree)) {
+        if (f && f.stereotype === 'multilingual' && f.fieldId && !owners.has(f.fieldId)) owners.set(f.fieldId, ctx)
+      }
+    }
+    note(contexts[hostId])
+    for (const [id, ctx] of Object.entries(contexts)) if (id !== hostId) note(ctx)
+    multilingualOwners = owners
+  }
+
+  function setMultilingualBase(base) { multilingualBase = base || '' }
+
+  let multilingualCall = null
+
+  /** How a translation reaches the server: (base, ctx, actionId, parameters) → increment. */
+  function setMultilingualCall(fn) { multilingualCall = typeof fn === 'function' ? fn : null }
+
+  /** Asks for a field's translations; resolves with them (null when none came back). */
+  async function requestTranslations(fieldId, actionId, parameters) {
+    const ctx = multilingualOwners.get(fieldId)
+    if (!ctx || !multilingualCall) return null
+    const answer = await multilingualCall(multilingualBase, ctx, actionId, parameters)
+    const texts = translationsOf(answer)
+    return Object.keys(texts).length ? texts : null
+  }
+
+  function sameTexts(texts, json) {
+    let other
+    try { other = multilingualTextsOf(JSON.parse(json || '{}')) } catch (e) { return false }
+    const keys = Object.keys(texts)
+    return keys.length === Object.keys(other).length && keys.every((k) => texts[k] === other[k])
+  }
+
+  // ── the element ───────────────────────────────────────────────────────────────────────────────
+
+  const uiLocaleNow = () => (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) || undefined
+
+  function defineMultilingualField(win = typeof window !== 'undefined' ? window : null) {
+    if (!win || !win.customElements || win.customElements.get('mateu-multilingual-field')) return
+    const doc = win.document
+    class MateuMultilingualField extends win.HTMLElement {
+      static get observedAttributes() { return ['data-texts', 'data-attributes', 'readonly', 'required', 'aria-label'] }
+      constructor() {
+        super()
+        this.machine = new Set()
+        this.showAll = false
+        this.auto = undefined
+        this.translating = false
+        this.failed = false
+        this.chosen = undefined
+        this.own = null
+      }
+      connectedCallback() { this.render() }
+      attributeChangedCallback(name, before, after) {
+        if (!this.isConnected) return
+        // the page binding back what this field just emitted: nothing to redraw (a redraw would take
+        // the focus out of the input being typed in)
+        if (name === 'data-texts' && this.own && sameTexts(this.own, after)) return
+        this.own = null
+        this.render()
+      }
+      get config() {
+        let attributes = []
+        try { attributes = JSON.parse(this.getAttribute('data-attributes') || '[]') } catch (e) { attributes = [] }
+        return multilingualConfigOf(attributes)
+      }
+      get texts() {
+        if (this.own) return this.own
+        try { return multilingualTextsOf(JSON.parse(this.getAttribute('data-texts') || '{}')) } catch (e) { return {} }
+      }
+      get readOnly() { const r = this.getAttribute('readonly'); return r != null && r !== 'false' }
+      get current() {
+        const languages = this.config.languages
+        return this.chosen && languages.includes(this.chosen) ? this.chosen : initialLanguage(languages, uiLocaleNow())
+      }
+      get canTranslate() {
+        const c = this.config
+        return !this.readOnly && !!c.translateActionId && c.translatable && c.languages.length > 1
+      }
+      get autoOn() { return this.auto !== undefined ? this.auto : this.config.autoTranslate }
+      emit(texts) {
+        this.own = texts
+        this.dispatchEvent(new win.CustomEvent('valueChanged', {
+          detail: { value: texts, previousValue: null, updatedFrom: 'internal' }, bubbles: true }))
+      }
+      typed(language, text) {
+        // kept here while typing; it leaves on `change` (blur / Enter), like mateu-markup-field
+        this.machine.delete(language)
+        this.own = withText(this.texts, language, text)
+      }
+      committed(language) {
+        this.emit(this.texts)
+        if (this.autoOn && this.canTranslate && !this.machine.has(language)) this.translate(language, false)
+      }
+      translate(source, explicit) {
+        const config = this.config
+        const texts = this.texts
+        if (!this.canTranslate || this.translating || !isWrittenText(texts[source])) return
+        const targets = translationTargets(config, source, texts, this.machine, explicit)
+        if (!targets.length) return
+        const asked = snapshotOf(texts, targets)
+        this.translating = true
+        this.failed = false
+        this.render()
+        requestTranslations(this.getAttribute('data-field-id') || '', config.translateActionId,
+          { _text: texts[source], _from: source, _targets: targets })
+          .then((translations) => {
+            if (!translations) { this.failed = true; return }
+            const merged = mergeTranslations(this.texts, this.machine, translations, asked)
+            this.machine = merged.machine
+            if (merged.changed) this.emit(merged.texts)
+          }, () => { this.failed = true })
+          .then(() => { this.translating = false; this.render() })
+      }
+      button(text, cls, onClick) {
+        const b = doc.createElement('button')
+        b.type = 'button'
+        b.className = cls
+        b.textContent = text
+        b.addEventListener('click', onClick)
+        return b
+      }
+      input(language) {
+        const config = this.config
+        const name = languageName(language, uiLocaleNow())
+        const label = this.getAttribute('aria-label') || ''
+        const el = doc.createElement(config.multiline ? 'textarea' : 'input')
+        if (config.multiline) el.rows = 3
+        else el.type = 'text'
+        el.className = 'mateu-multilingual-input oj-text-field-input'
+        el.lang = language
+        el.value = this.texts[language] || ''
+        el.placeholder = chromeText('multilingualMissing')
+        el.setAttribute('aria-label', label ? `${label} (${name})` : name)
+        const required = this.getAttribute('required')
+        if (required != null && required !== 'false' && language === config.languages[0]) el.setAttribute('aria-required', 'true')
+        el.addEventListener('input', () => this.typed(language, el.value))
+        el.addEventListener('change', () => this.committed(language))
+        return el
+      }
+      mark(language) {
+        if (!this.machine.has(language)) return null
+        const span = doc.createElement('span')
+        span.className = 'mateu-multilingual-machine'
+        span.title = chromeText('multilingualMachine')
+        span.textContent = 'auto'
+        return span
+      }
+      render() {
+        const config = this.config
+        const languages = config.languages
+        const texts = this.texts
+        const current = this.current
+        this.setAttribute('data-language', current)
+        this.textContent = ''
+        this.classList.add('mateu-multilingual-field')
+        const several = languages.length > 1
+        if (several || this.canTranslate) {
+          const bar = doc.createElement('div')
+          bar.className = 'mateu-multilingual-bar'
+          if (several && !this.showAll) {
+            const tabs = doc.createElement('div')
+            tabs.className = 'mateu-multilingual-langs'
+            tabs.setAttribute('role', 'tablist')
+            tabs.setAttribute('aria-label', chromeText('multilingualLanguage'))
+            for (const language of languages) {
+              const tab = this.button(language.toUpperCase() + (this.machine.has(language) ? '*' : ''), 'mateu-multilingual-lang',
+                () => { this.chosen = language; this.render() })
+              tab.setAttribute('role', 'tab')
+              tab.setAttribute('aria-selected', language === current ? 'true' : 'false')
+              tab.setAttribute('data-written', isWrittenText(texts[language]) ? 'true' : 'false')
+              tab.title = languageName(language, uiLocaleNow())
+              tabs.appendChild(tab)
+            }
+            bar.appendChild(tabs)
+          }
+          if (several) {
+            const all = this.button(chromeText(this.showAll ? 'multilingualShowOne' : 'multilingualShowAll'), 'mateu-multilingual-link',
+              () => { this.showAll = !this.showAll; this.render() })
+            all.setAttribute('aria-pressed', this.showAll ? 'true' : 'false')
+            bar.appendChild(all)
+          }
+          if (this.canTranslate) {
+            const translate = this.button(chromeText(this.translating ? 'multilingualTranslating' : 'multilingualTranslate'),
+              'mateu-multilingual-translate', () => this.translate(current, true))
+            translate.disabled = this.translating || !isWrittenText(texts[current])
+            translate.title = chromeText('multilingualTranslateFrom', { language: languageName(current, uiLocaleNow()) })
+            if (this.translating) translate.setAttribute('aria-busy', 'true')
+            bar.appendChild(translate)
+            const auto = doc.createElement('label')
+            auto.className = 'mateu-multilingual-auto'
+            const box = doc.createElement('input')
+            box.type = 'checkbox'
+            box.checked = this.autoOn
+            box.addEventListener('change', () => { this.auto = box.checked })
+            auto.appendChild(box)
+            auto.appendChild(doc.createTextNode(chromeText('multilingualAuto')))
+            bar.appendChild(auto)
+          }
+          this.appendChild(bar)
+        }
+        if (this.readOnly) {
+          if (this.showAll) {
+            const dl = doc.createElement('dl')
+            dl.className = 'mateu-multilingual-all'
+            for (const language of languages) {
+              const dt = doc.createElement('dt')
+              dt.textContent = languageName(language, uiLocaleNow())
+              const dd = doc.createElement('dd')
+              dd.lang = language
+              dd.textContent = texts[language] || '—'
+              dl.appendChild(dt)
+              dl.appendChild(dd)
+            }
+            this.appendChild(dl)
+          } else {
+            const text = doc.createElement('div')
+            text.className = 'mateu-multilingual-text'
+            text.lang = current
+            text.textContent = preferredText(texts, current) || '—'
+            this.appendChild(text)
+          }
+          return
+        }
+        const rows = this.showAll ? languages : [current]
+        for (const language of rows) {
+          const row = doc.createElement('div')
+          row.className = 'mateu-multilingual-row'
+          if (this.showAll) {
+            const name = doc.createElement('span')
+            name.className = 'mateu-multilingual-name'
+            name.textContent = languageName(language, uiLocaleNow())
+            row.appendChild(name)
+          }
+          row.appendChild(this.input(language))
+          const mark = this.mark(language)
+          if (mark) row.appendChild(mark)
+          this.appendChild(row)
+        }
+        if (this.failed) {
+          const error = doc.createElement('div')
+          error.className = 'mateu-multilingual-error'
+          error.setAttribute('role', 'alert')
+          error.textContent = chromeText('multilingualTranslateFailed')
+          this.appendChild(error)
+        }
+      }
+    }
+    win.customElements.define('mateu-multilingual-field', MateuMultilingualField)
   }
 
 
@@ -41178,6 +41649,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // @FieldAction: the fields on screen with their own buttons (fieldActions.mjs)
     setFieldActionContexts(reg, HOST_ID);
     refreshFieldActionsSoon();
+    // @Multilingual: which context answers each field's translation (multilingual.mjs)
+    setMultilingualContexts(reg, HOST_ID, collectFields);
     // los tonos de fila (@RowStatus) y las filas de grupo del listado del host
     const listing = listingOf(reg.contexts[HOST_ID]);
     setListingTones(listing ? listing.rows : []);
@@ -41208,6 +41681,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // an editable richText (Spectra's editor, HTML) and a colour field
   defineRichTextField();
   defineMarkupField();
+  // @Multilingual: a text per language (JET has no such field); its translation is a direct call,
+  // like a lookup's options — the context that owns the field, its state, the field's action
+  defineMultilingualField();
+  setMultilingualCall((base, ctx, actionId, parameters) =>
+    runMateuAction(base, ctx, presenceCurrentRoute(), actionId, ctx.state || {}, { parameters, idempotent: true }));
   defineColorField();
   // the scoreboard's drill-in reads its atom from the element's binding context ($current.data);
   // knockout is already loaded by then (VB paints with it), so the synchronous require answers
@@ -41354,6 +41832,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     setKeysActionSink,
     setFieldActionSink,
     installFieldActions,
+    setMultilingualBase,
     setAccessKeysEnabled,
     startPolling,
     setPollingRunner,
