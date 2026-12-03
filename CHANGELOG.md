@@ -16,6 +16,20 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   origin. On the wire: `FormFieldDto.fieldActions`; conformance cases `field-actions` /
   `field-action-run`. Docs: "@FieldAction" in `annotations/actions.md`.
 
+### Added — multilingual fields (experimental)
+
+- **`@Multilingual(languages, multiline, translatable, autoTranslate)`** on a `Map<String, String>`
+  (.NET `[Multilingual]` on a `Dictionary<string, string>`, Python `Multilingual()` in `Annotated`):
+  one field holding a text per language. Every renderer draws a language switch (UI language first,
+  else the main one), "show all languages" and, when the app registers a translator
+  (`TextTranslator` / `ITextTranslator` / `add_mateu(text_translators=…)`), Translate and an
+  automatic mode. A translation never overwrites what a person wrote. Languages default to a
+  `LanguagesSupplier`, else `mateu.languages` (.NET `MateuOptions.Languages`, `MATEU_LANGUAGES`),
+  else English. Required = a text in the main language, checked in the browser and on the server.
+  Wire: stereotype `multilingual` + attributes; reserved action `translate-<field>`; conformance
+  case `multilingual-field`. `@FieldAction` on such a field also receives `_language`.
+  Docs: `ux-patterns/multilingual-fields.md`.
+
 ### Added — the Vaadin renderer with Vaadin's Aura theme (`io.mateu:mateu-vaadin-aura`)
 
 - **A second Vaadin renderer jar**, `io.mateu:mateu-vaadin-aura`: the same app as `mateu-vaadin`,

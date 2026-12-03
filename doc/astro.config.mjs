@@ -277,6 +277,7 @@ export default defineConfig({
 										{ slug: 'ux-patterns/autosave' },
 										{ slug: 'ux-patterns/optimistic-locking' },
 										{ slug: 'ux-patterns/record-merge', label: 'Compare & Merge Records' },
+										{ slug: 'ux-patterns/multilingual-fields', label: 'Multilingual Fields' },
 										{ slug: 'ux-patterns/audit-diff', label: 'Audit Version Diff' },
 										{ slug: 'ux-patterns/audience-projection', label: 'Audience Projection' },
 										{ slug: 'ux-patterns/addon-picker', label: 'Add-On Picker' },
