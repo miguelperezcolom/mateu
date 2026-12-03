@@ -2361,6 +2361,28 @@ class WireConformanceTest {
   }
 
   /**
+   * A multilingual field ({@code @Multilingual}): one field holding a text per language, with its
+   * languages (the main one first), how it is drawn, and a required MAIN language.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/multilingual-field")
+  @Title("Multilingual field")
+  public static class MultilingualFieldForm {
+    @io.mateu.uidl.annotations.Multilingual(
+        languages = {"es", "en", "de"},
+        multiline = true)
+    @jakarta.validation.constraints.NotEmpty
+    public java.util.Map<String, String> description =
+        new java.util.LinkedHashMap<>(java.util.Map.of("es", "Mesa"));
+
+    @io.mateu.uidl.annotations.Multilingual(
+        languages = {"en", "fr"},
+        translatable = false,
+        autoTranslate = true)
+    public java.util.Map<String, String> slogan = new java.util.LinkedHashMap<>();
+  }
+
+  /**
    * A field's own actions ({@code @FieldAction}): the buttons travel on the field ({@code
    * fieldActions}) and the view advertises their ids; the method is told the field, the value the
    * browser held, the language on screen and where the action came from.
@@ -2729,6 +2751,7 @@ class WireConformanceTest {
           "inline-form-action",
           "field-actions",
           "field-action-run",
+          "multilingual-field",
           "bulk-actions",
           "bulk-actions-listing",
           "bulk-actions-unlabeled",
@@ -2848,6 +2871,7 @@ class WireConformanceTest {
             TriggersForm.class,
             FieldHelpForm.class,
             FieldActionsForm.class,
+            MultilingualFieldForm.class,
             FieldHintsPage.class,
             PageToolbarForm.class,
             FormColumnsForm.class,
