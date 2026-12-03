@@ -33,29 +33,29 @@
   --lumo-border-radius-l: 12px;
 
   /* ── neutrals (slate) ── */
-  --lumo-base-color: light-dark(#ffffff, #111827);
-  --lumo-header-text-color: light-dark(#0f172a, #f1f5f9);
-  --lumo-body-text-color: light-dark(rgba(15, 23, 42, 0.9), rgba(241, 245, 249, 0.9));
-  --lumo-secondary-text-color: light-dark(#475569, #a7b2c3);
-  --lumo-tertiary-text-color: light-dark(#64748b, #7d8aa0);
-  --lumo-disabled-text-color: light-dark(rgba(15, 23, 42, 0.35), rgba(241, 245, 249, 0.35));
-  --mateu-border-color: light-dark(#e2e8f0, #263244);
-  --mateu-border-strong-color: light-dark(#cbd5e1, #374357);
-  --mateu-subtle-background: light-dark(#f8fafc, #161f2e);
+  --lumo-base-color: light-dark(#ffffff, #111827); /* design-token-ok: the look IS the token layer */
+  --lumo-header-text-color: light-dark(#0f172a, #f1f5f9); /* design-token-ok: the look IS the token layer */
+  --lumo-body-text-color: light-dark(rgba(15, 23, 42, 0.9), rgba(241, 245, 249, 0.9)); /* design-token-ok: the look IS the token layer */
+  --lumo-secondary-text-color: light-dark(#475569, #a7b2c3); /* design-token-ok: the look IS the token layer */
+  --lumo-tertiary-text-color: light-dark(#64748b, #7d8aa0); /* design-token-ok: the look IS the token layer */
+  --lumo-disabled-text-color: light-dark(rgba(15, 23, 42, 0.35), rgba(241, 245, 249, 0.35)); /* design-token-ok: the look IS the token layer */
+  --mateu-border-color: light-dark(#e2e8f0, #263244); /* design-token-ok: the look IS the token layer */
+  --mateu-border-strong-color: light-dark(#cbd5e1, #374357); /* design-token-ok: the look IS the token layer */
+  --mateu-subtle-background: light-dark(#f8fafc, #161f2e); /* design-token-ok: the look IS the token layer */
 
   /* ── primary (a calmer, deeper blue) ── */
-  --lumo-primary-color: light-dark(#2f5bea, #5b8cff);
-  --lumo-primary-color-50pct: light-dark(rgba(47, 91, 234, 0.5), rgba(91, 140, 255, 0.5));
-  --lumo-primary-color-10pct: light-dark(rgba(47, 91, 234, 0.1), rgba(91, 140, 255, 0.15));
-  --lumo-primary-text-color: light-dark(#2549c9, #8aaeff);
-  --lumo-primary-contrast-color: #ffffff;
+  --lumo-primary-color: light-dark(#2f5bea, #5b8cff); /* design-token-ok: the look IS the token layer */
+  --lumo-primary-color-50pct: light-dark(rgba(47, 91, 234, 0.5), rgba(91, 140, 255, 0.5)); /* design-token-ok: the look IS the token layer */
+  --lumo-primary-color-10pct: light-dark(rgba(47, 91, 234, 0.1), rgba(91, 140, 255, 0.15)); /* design-token-ok: the look IS the token layer */
+  --lumo-primary-text-color: light-dark(#2549c9, #8aaeff); /* design-token-ok: the look IS the token layer */
+  --lumo-primary-contrast-color: #ffffff; /* design-token-ok: the look IS the token layer */
 
   /* ── elevation: layered, low-opacity shadows ── */
-  --lumo-box-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --lumo-box-shadow-s: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --lumo-box-shadow-m: 0 4px 12px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
-  --lumo-box-shadow-l: 0 12px 32px rgba(15, 23, 42, 0.12), 0 4px 8px rgba(15, 23, 42, 0.05);
-  --lumo-box-shadow-xl: 0 24px 56px rgba(15, 23, 42, 0.18), 0 6px 12px rgba(15, 23, 42, 0.06);
+  --lumo-box-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06); /* design-token-ok: the look IS the token layer */
+  --lumo-box-shadow-s: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04); /* design-token-ok: the look IS the token layer */
+  --lumo-box-shadow-m: 0 4px 12px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04); /* design-token-ok: the look IS the token layer */
+  --lumo-box-shadow-l: 0 12px 32px rgba(15, 23, 42, 0.12), 0 4px 8px rgba(15, 23, 42, 0.05); /* design-token-ok: the look IS the token layer */
+  --lumo-box-shadow-xl: 0 24px 56px rgba(15, 23, 42, 0.18), 0 6px 12px rgba(15, 23, 42, 0.06); /* design-token-ok: the look IS the token layer */
 
   /* ── fields: outlined instead of grey-filled ── */
   --vaadin-input-field-background: var(--lumo-base-color);
@@ -78,10 +78,10 @@
   --vaadin-button-tertiary-text-color: var(--lumo-primary-text-color);
 
   /* ── grid (read by the vaadin-grid styles registered in lumo.js) ── */
-  --mateu-grid-header-overlay: light-dark(rgba(15, 23, 42, 0.03), rgba(255, 255, 255, 0.03));
+  --mateu-grid-header-overlay: light-dark(rgba(15, 23, 42, 0.03), rgba(255, 255, 255, 0.03)); /* design-token-ok: the look IS the token layer */
   --mateu-grid-header-color: var(--lumo-secondary-text-color);
   --mateu-grid-header-font-weight: 600;
-  --mateu-grid-row-hover-overlay: light-dark(rgba(15, 23, 42, 0.03), rgba(255, 255, 255, 0.04));
+  --mateu-grid-row-hover-overlay: light-dark(rgba(15, 23, 42, 0.03), rgba(255, 255, 255, 0.04)); /* design-token-ok: the look IS the token layer */
 
   /* ── cards ── */
   --vaadin-card-border-width: 1px;
