@@ -68,6 +68,17 @@
                 </dependency>
             </dependencies>
         </profile>
+        <!-- the Vaadin renderer with Vaadin's Aura theme instead of Lumo -->
+        <profile>
+            <id>aura</id>
+            <dependencies>
+                <dependency>
+                    <groupId>io.mateu</groupId>
+                    <artifactId>mateu-vaadin-aura</artifactId>
+                    <version>${mateu.version}</version>
+                </dependency>
+            </dependencies>
+        </profile>
         <profile>
             <id>ui5</id>
             <dependencies>
