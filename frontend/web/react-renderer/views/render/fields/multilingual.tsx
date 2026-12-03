@@ -96,7 +96,7 @@ export function MultilingualField({ fieldId, label, value, attributes, editable,
   }
 
   const mark = (language: string) => machine.has(language)
-    ? <Text size="small" className="mateu-multilingual-machine" ><span title={tx('multilingualMachine')}>auto</span></Text> // i18n-ok
+    ? <Text size="small" className="mateu-multilingual-machine" style={{ marginInlineStart: 'var(--base-size-4)', padding: '0 var(--base-size-4)', borderRadius: 'var(--borderRadius-small, 4px)', background: 'var(--bgColor-accent-muted, rgba(9, 105, 218, 0.1))', color: 'var(--fgColor-accent, #0969da)', textTransform: 'uppercase' }}><span title={tx('multilingualMachine')}>auto</span></Text> // i18n-ok
     : null
 
   const bar = (languages.length > 1 || canTranslate) && (

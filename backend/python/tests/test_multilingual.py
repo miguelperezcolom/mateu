@@ -193,3 +193,25 @@ def test_the_preferred_text_follows_the_language_then_the_first_written():
     assert multilingual.preferred(texts, "pt") == "Mesa"
     assert multilingual.preferred(texts, None) == "Mesa"
     assert multilingual.preferred({}, "en") == ""
+
+
+def test_a_selected_row_reads_its_cell_text_back_as_the_main_language():
+    """A listing cell carries ONE text of a multilingual value; a selected row bound back into the
+    row type gets it as ``{language: text}``, never a bare string in a dict field."""
+    from dataclasses import dataclass
+    from typing import Annotated
+
+    from mateu_ui.uidl.markers import Multilingual
+    from mateu_ui.core import multilingual
+
+    @dataclass
+    class Row:
+        id: str = ""
+        description: Annotated[dict[str, str], Multilingual(languages=("es", "en"))] = None
+
+    from mateu_ui.core.reflection import view_fields
+
+    f = next(x for x in view_fields(Row) if x.name == "description")
+    assert multilingual.from_cell(f, "Mesa", None) == {"es": "Mesa"}
+    assert multilingual.from_cell(f, "Table", "en-GB") == {"en": "Table"}
+    assert multilingual.from_cell(f, {"es": "Mesa"}, None) == {"es": "Mesa"}

@@ -68,4 +68,41 @@ public final class MultilingualText {
   private static String textOf(Object value) {
     return value == null ? "" : value.toString();
   }
+
+  /**
+   * A value read back into a {@code @Multilingual} field from a LISTING ROW (a selected row, a row
+   * action): the cell carried one text (see DataMapper), so it comes back as that text in the
+   * language it was shown in — the UI's when the field has it, else the field's main one. Any other
+   * value, or any other field, is returned as it is.
+   */
+  public static Object fromCell(
+      java.lang.reflect.Field field,
+      Object value,
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (field == null
+        || !(value instanceof CharSequence text)
+        || !java.util.Map.class.isAssignableFrom(field.getType())
+        || !io.mateu.core.infra.reflection.MetaAnnotations.isPresent(
+            field, io.mateu.uidl.annotations.Multilingual.class)) {
+      return value;
+    }
+    if (text.toString().isBlank()) {
+      return new java.util.LinkedHashMap<String, String>();
+    }
+    var languages = MultilingualLanguages.of(field, httpRequest);
+    var ui = uiLanguage(httpRequest);
+    var language = languages.isEmpty() ? "en" : languages.get(0);
+    if (ui != null) {
+      var primary = ui.split("[-_]")[0];
+      for (var l : languages) {
+        if (l.equals(ui) || l.split("[-_]")[0].equalsIgnoreCase(primary)) {
+          language = l;
+          break;
+        }
+      }
+    }
+    var texts = new java.util.LinkedHashMap<String, String>();
+    texts.put(language, text.toString());
+    return texts;
+  }
 }

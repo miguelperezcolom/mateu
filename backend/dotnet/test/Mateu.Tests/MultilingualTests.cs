@@ -195,4 +195,17 @@ public class MultilingualTests
         Assert.Equal("Mesa", MultilingualSupport.Preferred(texts, null));
         Assert.Equal("", MultilingualSupport.Preferred(new Dictionary<string, string>(), "en"));
     }
+
+    [Fact]
+    public void A_selected_row_reads_its_cell_text_back_as_the_main_language()
+    {
+        // a listing cell carries ONE text; a selected row bound back gets it as {language: text}
+        var support = new MultilingualSupport([], [], "en");
+        var p = typeof(MultilingualUnitForm).GetProperty(nameof(MultilingualUnitForm.Description))!;
+        Assert.Equal(new Dictionary<string, string> { ["es"] = "Mesa" }, support.FromCell(p, "Mesa"));
+        Assert.Equal(new Dictionary<string, string> { ["es"] = "Mesa" },
+            support.FromCell(p, JsonDocument.Parse("\"Mesa\"").RootElement));
+        Assert.Null(support.FromCell(p, JsonDocument.Parse("{\"es\":\"Mesa\"}").RootElement));
+        Assert.Null(support.FromCell(typeof(MultilingualUnitForm).GetProperty("Slogan")!.DeclaringType!.GetProperty("LegalName")!, 3));
+    }
 }

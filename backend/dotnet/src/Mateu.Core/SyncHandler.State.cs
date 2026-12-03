@@ -89,6 +89,12 @@ internal sealed partial class SyncHandler
                 p.SetValue(instance, bound);
                 continue;
             }
+            // a multilingual field read back from a listing row arrives as the text its cell showed
+            if (MultilingualSupport.Current.FromCell(p, raw) is { } texts)
+            {
+                p.SetValue(instance, texts);
+                continue;
+            }
             if (IsCleared(raw, p.PropertyType))
             {
                 // A cleared input clears the property (Java's FieldValueConverter): keeping the

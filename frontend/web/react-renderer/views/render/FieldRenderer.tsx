@@ -160,11 +160,18 @@ function FieldBody({ metadata, state }: { metadata: Dict; state: Dict }) {
     <FieldActions metadata={m} fieldId={fieldId} label={label} value={raw} disabled={disabled} controller={controller}
       language={c.stereotype === 'multilingual' ? () => multilingualLanguage.current : undefined} />
   )
+  // one item of the form's layout: the field takes the width, its buttons sit after it (as two
+  // siblings they were two cells of the form grid, each half the row)
+  const withActions = (drawn: React.ReactNode) => actions
+    ? <div className="mateu-field-with-actions"
+      style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'end', columnGap: 'var(--base-size-8)' }}>
+      <div style={{ minWidth: 0 }}>{drawn}</div>{actions}</div>
+    : drawn
   for (const rule of RULES) {
     const drawn = rule(c)
-    if (drawn !== NOT_MINE) return <>{drawn}{actions}</>
+    if (drawn !== NOT_MINE) return <>{withActions(drawn)}</>
   }
-  return <>{textInput(c)}{actions}</>
+  return <>{withActions(textInput(c))}</>
 }
 
 const isBoolType = (t: string) => t === 'bool' || t === 'boolean' || t === 'Boolean'

@@ -101,6 +101,27 @@ def preferred(values: Mapping[Any, Any] | None, language: str | None) -> str:
     return ""
 
 
+def from_cell(f, raw: Any, ui_language: str | None) -> Any:
+    """A value read back into a ``Multilingual()`` field from a listing row (a selected row): the
+    cell carried one text (``preferred``), so it comes back as that text in the language it was
+    shown in — the UI's when the field has it, else the field's main one (Java's
+    ``MultilingualText.fromCell``). Any other value is returned as it is."""
+    from mateu_ui.uidl.markers import Multilingual
+
+    if not isinstance(raw, str) or f.marker(Multilingual) is None:
+        return raw
+    if not raw.strip():
+        return Texts()
+    languages = current().languages_of(f)
+    language = languages[0] if languages else "en"
+    if ui_language:
+        for candidate in languages:
+            if candidate == ui_language or _primary(candidate).lower() == _primary(ui_language).lower():
+                language = candidate
+                break
+    return Texts({language: raw})
+
+
 def _primary(tag: str) -> str:
     for sep in ("-", "_"):
         if sep in tag:

@@ -79,6 +79,32 @@ public sealed class MultilingualSupport(
         return entries.FirstOrDefault(e => !string.IsNullOrWhiteSpace(e.Text)).Text ?? "";
     }
 
+    /// <summary>A value read back into a [Multilingual] property from a listing row (a selected
+    /// row): the cell carried one text (<see cref="Preferred"/>), so it comes back as that text in
+    /// the language it was shown in — the UI's when the field has it, else its main one (Java's
+    /// MultilingualText.fromCell). Null when <paramref name="raw"/> is not such a text.</summary>
+    public Dictionary<string, string>? FromCell(PropertyInfo p, object? raw)
+    {
+        var text = raw switch
+        {
+            string s => s,
+            System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.String } e => e.GetString(),
+            _ => null,
+        };
+        if (text is null || p.Find<MultilingualAttribute>() is null) return null;
+        if (string.IsNullOrWhiteSpace(text)) return new Dictionary<string, string>();
+        var languages = LanguagesOf(p);
+        var language = languages.Count > 0 ? languages[0] : "en";
+        if (!string.IsNullOrWhiteSpace(UiLanguage))
+        {
+            var ui = UiLanguage!.Trim();
+            var match = languages.FirstOrDefault(l => l == ui
+                || string.Equals(Primary(l), Primary(ui), StringComparison.OrdinalIgnoreCase));
+            if (match is not null) language = match;
+        }
+        return new Dictionary<string, string> { [language] = text };
+    }
+
     private static string Primary(string tag)
     {
         var cut = tag.IndexOfAny(['-', '_']);
