@@ -70,6 +70,11 @@ check() {
 check vaadin \
   "backend/shared/frontend/vaadin-lit/src/main/resources/static/assets/mateu-vaadin.js" \
   "frontend/web/monorepo/apps/vaadin/src frontend/web/monorepo/libs/mateu/src frontend/web/monorepo/apps/vaadin/index.html scripts/static-site-page.mjs frontend/web/monorepo/apps/vaadin/vite.config.ts frontend/web/monorepo/vite.vendorChunks.ts frontend/web/monorepo/apps/vaadin/package.json frontend/web/monorepo/libs/mateu/package.json frontend/web/monorepo/package-lock.json"
+# the same sources built with Vaadin's Aura theme (apps/vaadin-aura: vite build --mode aura) — any change
+# to the Lumo renderer's sources also needs `npm run copy` in apps/vaadin-aura
+check vaadin-aura \
+  "backend/shared/frontend/vaadin-aura/src/main/resources/static/assets/mateu-vaadin-aura.js" \
+  "frontend/web/monorepo/apps/vaadin/src frontend/web/monorepo/libs/mateu/src frontend/web/monorepo/apps/vaadin/index.html scripts/static-site-page.mjs frontend/web/monorepo/apps/vaadin/vite.config.ts frontend/web/monorepo/vite.vendorChunks.ts frontend/web/monorepo/apps/vaadin/package.json frontend/web/monorepo/apps/vaadin-aura/package.json frontend/web/monorepo/apps/vaadin-aura/scripts frontend/web/monorepo/libs/mateu/package.json frontend/web/monorepo/package-lock.json"
 # the renderer jars carry each asset ONCE, under static/ (every adapter serves it from there): a
 # second copy under META-INF/resources (the pre-2026-10 layout) is ~4 MB nobody serves
 if [ -d "backend/shared/frontend/vaadin-lit/src/main/resources/META-INF/resources" ]; then

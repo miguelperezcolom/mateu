@@ -16,7 +16,7 @@ const read = (p) => readFileSync(p, 'utf8')
 const MARKERS = ['AQUIELTITULODELAPAGINA', 'AQUIFAVICON', 'AQUIKEYCLOAK', 'AQUIJS', 'HASTAAQUIJS', 'AQUIUI', 'HASTAAQUIUI']
 
 const REACT = ['primer', 'ui5', 'slds']
-for (const name of ['vaadin-lit', 'redwood', ...REACT]) {
+for (const name of ['vaadin-lit', 'vaadin-aura', 'redwood', ...REACT]) {
   test(`${name}: the jar ships index.html = staticSitePage(_index.html)`, () => {
     const template = read(join(jar(name), '_index.html'))
     const expected = REACT.includes(name) ? reactSitePage(template, name) : staticSitePage(template)
@@ -40,6 +40,15 @@ test('vaadin: a <mateu-ui> with no baseUrl and no pathPrefix (the meta tag decid
   assert.equal(ui?.length, 1)
   assert.ok(!/baseurl|pathprefix/i.test(ui[0]), ui[0])
   assert.match(page, /<script type="module" crossorigin src="\/assets\/mateu-vaadin\.js"><\/script>/)
+})
+
+test('vaadin-aura: the same page as Vaadin\'s, booting the Aura entry', () => {
+  const page = read(join(jar('vaadin-aura'), 'index.html'))
+  const ui = page.match(/<mateu-ui(\s[^>]*)?><\/mateu-ui>/g)
+  assert.equal(ui?.length, 1)
+  assert.ok(!/baseurl|pathprefix/i.test(ui[0]), ui[0])
+  assert.match(page, /<script type="module" crossorigin src="\/assets\/mateu-vaadin-aura\.js"><\/script>/)
+  assert.ok(!page.includes('mateu-vaadin.js'))
 })
 
 test('redwood: no <mateu-ui> (hosted mode, hash routes) and the boot in its order', () => {
