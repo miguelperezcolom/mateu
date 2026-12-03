@@ -632,7 +632,10 @@ export class MateuFilterBar extends LitElement {
             align-items: center;
             gap: 0.35rem;
             flex-wrap: wrap;
-            background: var(--lumo-contrast-10pct, rgba(0, 0, 0, 0.06));
+            /* drawn like a text field: follows the renderer's field tokens (Vaadin's outlined look),
+               falling back to the grey-filled bar where they are not set */
+            background: var(--vaadin-input-field-background, var(--lumo-contrast-10pct, rgba(0, 0, 0, 0.06)));
+            border: var(--vaadin-input-field-border-width, 0px) solid var(--vaadin-input-field-border-color, transparent);
             border-radius: var(--lumo-border-radius-m, 0.25rem);
             padding: 0.3rem 0.6rem;
             cursor: text;

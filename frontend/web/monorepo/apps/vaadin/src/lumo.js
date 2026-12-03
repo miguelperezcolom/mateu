@@ -12,6 +12,9 @@
 // nothing — the components get those styles from lumo.css above.
 import lumoCss from '@vaadin/vaadin-lumo-styles/dist/lumo.css?inline';
 import utilityCss from '@vaadin/vaadin-lumo-styles/dist/utility.css?inline';
+// Mateu's look: a token layer over Lumo (outlined fields, softer corners, slate neutrals). Injected
+// LAST, after the scoped token firewall below — see the comment at the top of mateu-look.css.
+import mateuLookCss from './mateu-look.css?inline';
 import '@vaadin/icons/vaadin-iconset.js';
 
 import {css, registerStyles} from '@vaadin/vaadin-themable-mixin/register-styles.js';
@@ -43,6 +46,21 @@ try {
           --vaadin-card-background: transparent !important;
           --vaadin-card-shadow: none !important;
           --vaadin-card-padding: 0 !important;
+        }
+      `,
+  );
+  // Grid: a quiet header band and a row hover, in Mateu's look (mateu-look.css tokens; the
+  // fallbacks keep stock Lumo's look where the tokens are absent).
+  registerStyles(
+      'vaadin-grid',
+      css`
+        [part~='header-cell'] {
+          background: var(--mateu-subtle-background, var(--lumo-base-color));
+          color: var(--lumo-secondary-text-color);
+          font-weight: 600;
+        }
+        [part~='row']:hover [part~='body-cell'] {
+          background: var(--mateu-subtle-background, var(--lumo-base-color));
         }
       `,
   );
@@ -93,3 +111,9 @@ const scopedSheet = document.createElement('style');
 scopedSheet.setAttribute('data-mateu-theme-scope', '');
 scopedSheet.textContent = scopedRootTokens(lumoCss, 'mateu-ui,mateu-ux');
 document.head.appendChild(scopedSheet);
+
+const lookSheet = document.createElement('style');
+lookSheet.setAttribute('data-mateu-look', '');
+lookSheet.textContent = mateuLookCss;
+// after BOTH Lumo sheets (the global one is in <body>), so it wins every equal-specificity tie
+document.body.appendChild(lookSheet);
