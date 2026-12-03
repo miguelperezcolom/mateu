@@ -909,6 +909,16 @@
       "defaultValue": false,
       "description": "el backend no es alcanzable; sostiene la banda de sin-conexion mientras dure"
     },
+    "mateuOfflineCapable": {
+      "type": "boolean",
+      "defaultValue": false,
+      "description": "the app works offline (poc/offline.mjs): the header shows the sync indicator"
+    },
+    "mateuOfflineText": {
+      "type": "string",
+      "defaultValue": "",
+      "description": "what the offline band says for an app that works offline (Offline — data from 2 h ago); empty: its own words"
+    },
     "mateuLastError": {
       "type": "string",
       "defaultValue": "",

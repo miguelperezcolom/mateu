@@ -115,6 +115,31 @@ define([
         chain: 'onMateuNavigate', params: { event: { detail: { route: bridge.routeUnderMount(route) || route } } },
       });
       bridge.setToastNavigateSink(navigateToRoute);
+      // OFFLINE operation (poc/offline.mjs): an app that declares offline data (AppDto.offline) gets
+      // the web's offline machinery — one module of this app (resources/offline), loaded only then —:
+      // its screens answered from this browser's copy when the server cannot be reached, changes kept
+      // and synced; the header shows the sync indicator, the band says how old the data is
+      const offlineModuleUrl = typeof requirejs !== 'undefined' && requirejs.toUrl
+        ? new URL(requirejs.toUrl('resources/offline/mateu-offline.js'), document.baseURI).href : null;
+      bridge.enableOffline(offlineModuleUrl, {
+        locale: () => document.documentElement.lang || navigator.language,
+        notify: (text, tone) => Actions.fireEvent(window.__mateuShellContext || context, {
+          name: 'application:mateuChatPreview',
+          payload: { increment: { messages: [{ variant: tone, text, duration: tone === 'error' ? 0 : 4000 }], fragments: [], commands: [] } },
+        }),
+        openRoute: navigateToRoute,
+      });
+      bridge.subscribeOffline((offline) => {
+        $application.variables.mateuOfflineCapable = !!offline.capable;
+        $application.variables.mateuOfflineText = offline.text || '';
+        // the header's sync indicator: the web's element, painted into its placeholder once the
+        // machinery has defined it (offline/web/mateu-sync-indicator.ts)
+        const slot = document.getElementById ? document.getElementById('mateuSyncIndicator') : null;
+        if (slot && offline.capable && !slot.firstChild) {
+          slot.appendChild(document.createElement('mateu-sync-indicator'));
+          slot.hidden = false;
+        }
+      });
       // PROGRESS (LongTask → Progress commands): the task center is document-wide (poc/tasks.mjs) —
       // a blocking task's oj-dialog, the docked task list; Retry / a result action go back through the
       // content page while it is still the screen that started the task
@@ -215,6 +240,8 @@ define([
       // The live regions have to EXIST before anything writes to them: one created
       // and filled in the same tick is often not announced.
       bridge.installAnnouncer();
+      // remembers the user's last click/key: each action request tells how it was set off
+      bridge.installActionOriginTracker();
       // WCAG 1.3.5: a field's autocomplete token reaches its native input (a11y.mjs)
       bridge.installInputPurpose();
       // Esc / a click outside a create/edit drawer with unsaved edits asks first (drawers.mjs)

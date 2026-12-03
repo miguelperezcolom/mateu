@@ -709,6 +709,45 @@ public class CustomerListPage {
 
 ---
 
+## Where an action came from
+
+:::caution[Experimental]
+`actionOrigin()` is experimental (since 3.0): its shape may still change.
+:::
+
+Every action request carries its **origin**, as the client tells it:
+
+- **how** it was set off (`ActionTrigger`):
+  - `click`: a click or tap on a control;
+  - `shortcut`: a keyboard shortcut;
+  - `trigger`: OnLoad, OnValueChange, AutoSave or a poll;
+  - `event`: a `@SubscribeTo` subscription;
+  - `agent`: an AI agent operating the screen;
+  - `system`: a server command;
+  - `unknown`: the client said nothing.
+- **which control** fired it (`controlId`): its id, or else the action id it carries.
+- **which field** it belongs to (`fieldId`), for a field's own actions.
+
+Read it from the request:
+
+```java
+@Action
+Object save(HttpRequest httpRequest) {
+    var origin = httpRequest.actionOrigin();
+    if (origin.trigger() == ActionTrigger.shortcut) {
+        log.info("saved with the keyboard");
+    }
+    // two buttons sharing one action: tell them apart by the control
+    var fromHeader = "header-save".equals(origin.controlId());
+    ...
+}
+```
+
+It is **client data**: use it to log, measure or tell two buttons apart, **never** to decide what the
+caller may do. A caller can send any origin. Older clients send none, and `actionOrigin()` then answers
+`ActionOrigin.UNKNOWN`. The ports read the same request member: .NET `RunActionRqDto.Origin`
+(`Trigger`, `ControlId`, `FieldId`) and Python `request.origin` (`trigger`, `control_id`, `field_id`; `None` when the client said nothing).
+
 ## Action method return values
 
 Action methods can return different types to drive the UI after execution:

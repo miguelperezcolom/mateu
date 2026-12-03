@@ -9,6 +9,7 @@ import {componentRenderer} from "@infra/ui/renderers/ComponentRenderer.ts";
 import {dirtyGuard} from "@infra/ui/dirtyGuard.ts";
 import {installHistoryIndex, isListingEntry, notePopState, stay} from "@infra/ui/historyIndex.ts";
 import {registerNeutralNotifier} from "@infra/notify/neutralNotifier.ts";
+import { installActionOriginTracker } from "@infra/ui/actionOrigin.ts";
 import {mountConnectivityBanner} from "@infra/ui/mateu-connectivity-banner.ts";
 import {installAnnouncer} from "@infra/a11y/announcer.ts";
 import {mountSkipLink} from "@infra/ui/mateu-skip-link.ts";
@@ -40,6 +41,8 @@ startTabSessionClaim()
 // Install the design-system-neutral toast adapter as the default. A DS app (e.g. Vaadin) may
 // override it with setNotifier after importing mateu-ui.
 registerNeutralNotifier()
+// remembers the user's last click/key so each action request can tell how it was set off
+installActionOriginTracker()
 // Losing the connection is a state, not an event: one document-wide strip states it for as long
 // as it lasts, on every renderer, without any shell having to render it.
 mountConnectivityBanner()

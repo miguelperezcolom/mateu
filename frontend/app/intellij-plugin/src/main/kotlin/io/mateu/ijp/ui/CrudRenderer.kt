@@ -226,7 +226,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         val column = table.columnModel.getColumn(i)
         when (spec.kind) {
             ColKind.STATUS -> column.cellRenderer = StatusCellRenderer(spec.tones, spec.valueLabels)
-            ColKind.LINK -> column.cellRenderer = LinkCellRenderer(spec.text)
+            ColKind.LINK -> column.cellRenderer = LinkCellRenderer(spec.text, io.mateu.ijp.offline.OfflineTexts(io.mateu.ijp.ui.MoneyValues.uiLocale())["notSynced"])
             else -> if (spec.stereotype == "image" && !spec.editable) {
                 // an image column shows the picture, not its url (the museums' works listed the
                 // "https://ima…" text): a thumbnail, and rows tall enough to see it
@@ -913,18 +913,36 @@ private fun extractRows(node: JsonNode): List<JsonNode> {
 
 // ── cell renderers ─────────────────────────────────────────────────────────────────────
 
-/** Link-styled cell (an identifier column with an `actionId`); the row double-click opens it. */
-private class LinkCellRenderer(private val fixedText: String) : DefaultTableCellRenderer() {
+/**
+ * Link-styled cell (an identifier column with an `actionId`); the row double-click opens it. A row the
+ * offline session marked (`_mateuNotSynced`: a record changed on this computer and not yet accepted by
+ * the server) says so after the link — "Not synced", as on the web and the phone.
+ */
+private class LinkCellRenderer(private val fixedText: String, private val notSynced: String = "Not synced") : DefaultTableCellRenderer() {
     init { htmlDisabled() }
     override fun getTableCellRendererComponent(
         table: JTable, value: Any?, isSelected: Boolean, hasFocus: Boolean, row: Int, column: Int,
     ): Component {
         val node = value as? JsonNode
         val cellText = fixedText.ifBlank { node.displayString() }
-        val c = super.getTableCellRendererComponent(table, cellText, isSelected, hasFocus, row, column) as JLabel
+        val marked = notSyncedMark(table, row)
+        val c = super.getTableCellRendererComponent(table, if (marked) NotSyncedMark.text(cellText, notSynced) else cellText, isSelected, hasFocus, row, column) as JLabel
         if (!isSelected) c.foreground = JBUI.CurrentTheme.Link.Foreground.ENABLED
+        c.toolTipText = plainTip(if (marked) notSynced else null)
         return c
     }
+
+    private fun notSyncedMark(table: JTable, row: Int): Boolean {
+        val model = table.model as? CrudTableModel ?: return false
+        val index = runCatching { table.convertRowIndexToModel(row) }.getOrDefault(row)
+        return NotSyncedMark.isMarked(model.rowAt(index))
+    }
+}
+
+/** The "Not synced" mark of a listing row (pure: [isMarked] / [text], tested). */
+internal object NotSyncedMark {
+    fun isMarked(row: JsonNode?): Boolean = row?.path("_mateuNotSynced")?.let { !it.isMissingNode && !it.isNull && it.asText("").isNotBlank() } == true
+    fun text(cellText: String, mark: String): String = "$cellText  · $mark"
 }
 
 /** Status column: renders the `{type,message,value}` object — or a plain word, toned by the
@@ -1177,12 +1195,43 @@ private fun renderTreeCrud(r: ComponentRenderer, component: JsonNode, metadata: 
         }
     }
 
+    // A NAVIGABLE tree (a rowRoute, or a `view` column) opens a node like the table opens a row
+    // (RowOpen, U1): one click on the node — not on its expand handle — or Enter on it. Any other
+    // tree (a selector's lookup tree) keeps the double click that runs its first link action.
+    val treeOpen = RowOpen.openOf(
+        metadata.text("rowRoute"),
+        metadata.leafColumns().map { RowOpen.Column(actionId = it.path("metadata").text("actionId")) },
+    )
+    val openNode: (JsonNode) -> Unit = { row ->
+        when (val target = RowOpen.targetOf(treeOpen, row)) {
+            is RowOpen.Target.Route -> ctx.openRoute(target.route)
+            is RowOpen.Target.Url -> SafeHtml.browse(target.url)
+            is RowOpen.Target.Action -> ctx.runAction(target.actionId, rowAsParams(ctx, row))
+            null -> Unit
+        }
+    }
     tree.addMouseListener(object : MouseAdapter() {
         override fun mouseClicked(e: MouseEvent) {
+            if (treeOpen != null) {
+                if (e.clickCount != 1 || e.isControlDown || e.isShiftDown || e.isMetaDown) return
+                // only a click ON the node: the expand handle has no path at that point
+                val path = tree.getPathForLocation(e.x, e.y) ?: return
+                val row = (path.lastPathComponent as? javax.swing.tree.DefaultMutableTreeNode)?.userObject as? JsonNode ?: return
+                openNode(row)
+                return
+            }
             if (e.clickCount < 2) return
             val node = tree.lastSelectedPathComponent as? javax.swing.tree.DefaultMutableTreeNode ?: return
             val row = node.userObject as? JsonNode ?: return
             ctx.runAction("action-on-row-$linkActionId", mapOf("_clickedRow" to row))
+        }
+    })
+    tree.addKeyListener(object : java.awt.event.KeyAdapter() {
+        override fun keyPressed(e: java.awt.event.KeyEvent) {
+            if (treeOpen == null || e.keyCode != java.awt.event.KeyEvent.VK_ENTER) return
+            val row = (tree.lastSelectedPathComponent as? javax.swing.tree.DefaultMutableTreeNode)?.userObject as? JsonNode ?: return
+            e.consume()
+            openNode(row)
         }
     })
     panel.add(javax.swing.JScrollPane(tree), BorderLayout.CENTER)

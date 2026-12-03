@@ -356,6 +356,7 @@ export class MateuUx extends ConnectedElement {
         callback: ((result?: unknown) => void) | undefined
         callbackonly: boolean
         callbackToken: string
+        origin?: import("./actionOrigin.ts").ActionOriginWire
     } | undefined = undefined
 
     manageActionEvent = (e: CustomEvent) => {
@@ -378,6 +379,7 @@ export class MateuUx extends ConnectedElement {
             callback: ((result?: unknown) => void) | undefined
             callbackonly: boolean
             callbackToken: string
+            origin?: import("./actionOrigin.ts").ActionOriginWire
         };
         const detail = this.detail1
         if (e.type == 'server-side-action-requested'
@@ -430,6 +432,8 @@ export class MateuUx extends ConnectedElement {
                         // an EMBEDDED micro frontend (MicroFrontend.chrome) says so on every
                         // request: its server then sends no window commands
                         embeddedChrome: embedded,
+                        // where the action came from (click, shortcut, trigger…) — actionOrigin.ts
+                        origin: detail.origin,
                         cachedLayout,
                         // its answer dies silently if this ux has moved on to another view by then
                         // (a route load: also if a newer route load superseded it)

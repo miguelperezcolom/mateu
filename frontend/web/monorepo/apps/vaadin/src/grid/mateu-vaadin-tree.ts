@@ -9,6 +9,14 @@ import { chromeText } from '@infra/ui/chromeTexts.ts'
 
 type Row = Record<string, unknown> & { children?: Row[] }
 
+/** Whether the event landed on a control of its own: the caret (expand/collapse) or a button. */
+export function opensItsOwnThing(e: Event): boolean {
+    return (e.composedPath?.() ?? []).some((n) => {
+        const tag = (n as Element)?.tagName?.toLowerCase?.()
+        return tag === 'vaadin-grid-tree-toggle' || tag === 'vaadin-button' || tag === 'button' || tag === 'a'
+    })
+}
+
 /**
  * Vaadin-flavoured crud `tree` layout (a Selector Listing with gridLayout=tree — e.g. a tree lookup
  * dialog). A real `vaadin-grid` with a `vaadin-grid-tree-column` (collapsible carets) whose Select /
@@ -111,6 +119,33 @@ export class MateuVaadinTree extends LitElement {
         }))
     }
 
+    /** The row an event landed on (`activeItem` stays null on an ordinary click). */
+    private rowOf(e: Event): Row | undefined {
+        const grid = this._grid as unknown as { getEventContext?: (e: Event) => { item?: Row } | undefined } | undefined
+        return grid?.getEventContext?.(e)?.item
+    }
+
+    /**
+     * The whole row opens the record (U1, like the table and the other renderers' trees): a click
+     * anywhere on a navigable row — not on its caret, nor on one of its own buttons — runs `view`,
+     * and so does Enter on a focused row. The View button stays for whoever looks for it.
+     */
+    private onRowClick = (e: MouseEvent) => {
+        if (!this.navigable || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return
+        if (opensItsOwnThing(e)) return
+        const item = this.rowOf(e)
+        if (item && item.viewable !== false) this.dispatch('view', item)
+    }
+
+    private onRowKey = (e: KeyboardEvent) => {
+        if (!this.navigable || e.key !== 'Enter' || opensItsOwnThing(e)) return
+        const item = this.rowOf(e)
+        if (item && item.viewable !== false) {
+            e.preventDefault()
+            this.dispatch('view', item)
+        }
+    }
+
     render(): TemplateResult {
         const cols = this.columns ?? []
         const treeCol = cols[0]
@@ -123,7 +158,9 @@ export class MateuVaadinTree extends LitElement {
                     .dataProvider="${this.dataProvider}"
                     .itemHasChildrenPath="${'children'}"
                     .expandedItems="${this.expandedItems}"
-                    @expanded-items-changed="${(e: CustomEvent) => { this.expandedItems = e.detail.value }}">
+                    @expanded-items-changed="${(e: CustomEvent) => { this.expandedItems = e.detail.value }}"
+                    @click="${this.onRowClick}"
+                    @keydown="${this.onRowKey}">
                 ${treeCol ? html`
                     <vaadin-grid-tree-column path="${treeCol.id}" header="${treeCol.label ?? ''}"
                                              auto-width flex-grow="0"></vaadin-grid-tree-column>

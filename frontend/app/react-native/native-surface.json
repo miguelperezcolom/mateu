@@ -1,5 +1,5 @@
 {
-  "appVersion": "1.1.0",
+  "appVersion": "1.2.0",
   "surface": {
     "android": {
       "adaptiveIcon": {
@@ -74,6 +74,7 @@
       "expo": "57.0.31",
       "expo-application": "57.0.3",
       "expo-asset": "57.0.20",
+      "expo-background-task": "57.0.24",
       "expo-camera": "57.0.6",
       "expo-constants": "57.0.23",
       "expo-crypto": "57.0.4",
@@ -96,6 +97,7 @@
       "expo-sqlite": "57.0.7",
       "expo-status-bar": "57.0.1",
       "expo-structured-headers": "57.0.1",
+      "expo-task-manager": "57.0.24",
       "expo-updates": "57.0.26",
       "expo-updates-interface": "57.0.2",
       "expo-web-browser": "57.0.3",
@@ -105,7 +107,8 @@
       "react-native-screens": "4.26.2",
       "react-native-svg": "15.15.4",
       "react-native-view-shot": "5.1.0",
-      "react-native-worklets": "0.10.1"
+      "react-native-worklets": "0.10.1",
+      "unimodules-app-loader": "57.0.2"
     },
     "plugins": [
       "expo-asset",
@@ -139,6 +142,7 @@
       ],
       "expo-web-browser",
       "expo-secure-store",
+      "expo-background-task",
       "./plugins/with-optional-portrait-screen",
       "./plugins/with-local-notifications-only",
       [

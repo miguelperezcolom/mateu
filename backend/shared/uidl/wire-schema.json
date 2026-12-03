@@ -117,6 +117,20 @@
         }
       }
     },
+    "ActionOriginDto" : {
+      "type" : "object",
+      "properties" : {
+        "controlId" : {
+          "type" : "string"
+        },
+        "fieldId" : {
+          "type" : "string"
+        },
+        "kind" : {
+          "type" : "string"
+        }
+      }
+    },
     "ActionPanelCategoryDto" : {
       "type" : "object",
       "properties" : {
@@ -5279,6 +5293,9 @@
         },
         "knownStructureHash" : {
           "type" : "string"
+        },
+        "origin" : {
+          "$ref" : "#/$defs/ActionOriginDto"
         },
         "parameters" : {
           "type" : "object",

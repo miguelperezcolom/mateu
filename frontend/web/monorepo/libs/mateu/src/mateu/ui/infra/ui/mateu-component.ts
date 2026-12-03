@@ -38,6 +38,7 @@ import { notify as showToast } from "@application/Notifier.ts";
 import {componentRenderer} from "@infra/ui/renderers/ComponentRenderer.ts";
 import { needsComposedHeading } from "@infra/ui/composedHeading.ts";
 import { embeddingChromeOf, insideIsland } from "@infra/ui/embeddedChrome.ts";
+import { actionOriginOf } from "@infra/ui/actionOrigin.ts";
 import {RuleAction} from "@mateu/shared/apiClients/dtos/componentmetadata/RuleAction.ts";
 import { missingRuleRequired, ruleRequiredFields } from "@infra/ui/ruleRequired.ts";
 import {RuleFieldAttribute} from "@mateu/shared/apiClients/dtos/componentmetadata/RuleFieldAttribute.ts";
@@ -480,7 +481,8 @@ export class MateuComponent extends ComponentElement {
                         if (!trigger.condition || this._evalExpr(trigger.condition)) {
                             this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                                 detail: {
-                                    actionId: trigger.actionId
+                                    actionId: trigger.actionId,
+                                    _origin: { kind: 'trigger', fieldId: detail.fieldId }
                                 },
                                 bubbles: true,
                                 composed: true
@@ -496,7 +498,7 @@ export class MateuComponent extends ComponentElement {
                         this._autoSaveTimers.set(timerId, setTimeout(() => {
                             this._autoSaveTimers.delete(timerId)
                             this.manageActionRequestedEvent(new CustomEvent('action-requested', {
-                                detail: { actionId: trigger.actionId },
+                                detail: { actionId: trigger.actionId, _origin: { kind: 'trigger' } },
                                 bubbles: true,
                                 composed: true
                             }))
@@ -1175,7 +1177,10 @@ export class MateuComponent extends ComponentElement {
                 idempotent: action?.idempotent,
                 callback: detail.callback,
                 callbackonly: detail.callbackonly,
-                callbackToken: detail.callbackToken??this.callbackToken
+                callbackToken: detail.callbackToken??this.callbackToken,
+                // where it came from: the detail's own _origin (triggers, events), an agent scope or
+                // the user's last click/key, with the control and its field (actionOrigin.ts)
+                origin: actionOriginOf(detail as never, origin)
             },
             bubbles: true,
             composed: true

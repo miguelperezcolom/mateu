@@ -426,7 +426,8 @@ export default abstract class ComponentElement extends MetadataDrivenElement {
                             detail: {
                                 actionId: onloadTrigger.actionId,
                                 background: onLoadBackground(onloadTrigger, this.data),
-                                fromOnLoad: true
+                                fromOnLoad: true,
+                                _origin: { kind: 'trigger' }
                             },
                             bubbles: true,
                             composed: true
@@ -457,7 +458,8 @@ export default abstract class ComponentElement extends MetadataDrivenElement {
                     actionId: onloadTrigger.actionId,
                     background: onloadTrigger.background,
                     callbackToken,
-                    fromOnLoad: true
+                    fromOnLoad: true,
+                    _origin: { kind: 'trigger' }
                 },
                 bubbles: true,
                 composed: true
@@ -538,7 +540,8 @@ export default abstract class ComponentElement extends MetadataDrivenElement {
                 this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                     detail: {
                         actionId: trigger.actionId,
-                        parameters: customEvent.detail
+                        parameters: customEvent.detail,
+                        _origin: { kind: 'event' }
                     },
                     bubbles: true,
                     composed: true

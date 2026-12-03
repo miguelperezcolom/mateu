@@ -128,6 +128,27 @@ def version_field(entity_class):
     return next((f for f in view_fields(entity_class) if f.has(Version)), None)
 
 
+class ActionOrigin(BaseModel):
+    """Where an action came from, as the client tells it: how it was set off (``click``,
+    ``shortcut``, ``trigger``, ``event``, ``agent``, ``system``), the control that fired it and the
+    field it belongs to (mirrors io.mateu.dtos.ActionOriginDto). Client data: informative, never an
+    authorisation input. EXPERIMENTAL."""
+
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+
+    kind: str | None = None
+    control_id: str | None = None
+    field_id: str | None = None
+
+    _KNOWN = ("click", "shortcut", "trigger", "event", "agent", "system")
+
+    @property
+    def trigger(self) -> str:
+        """The kind, normalised; anything not known (or nothing) is ``unknown``."""
+        kind = (self.kind or "").strip().lower()
+        return kind if kind in self._KNOWN else "unknown"
+
+
 class RunActionRq(BaseModel):
     """Inbound request (mirrors io.mateu.dtos.RunActionRqDto / the C# RunActionRqDto)."""
 
@@ -150,6 +171,8 @@ class RunActionRq(BaseModel):
     #: Set (``NONE``/``COMPACT``/``PAGE``) when the request comes from a micro frontend EMBEDDED in
     #: another page: the answer carries no window commands (mirrors RunActionRqDto.embeddedChrome).
     embedded_chrome: str | None = None
+    #: Where the request came from (mirrors RunActionRqDto.origin); None for older clients.
+    origin: ActionOrigin | None = None
 
     def embedded(self) -> bool:
         """Whether the request comes from an embedded micro frontend."""

@@ -64,6 +64,16 @@ public record ModelViewContractDto(
     public record Action(string Id);
 }
 
+// ── Where an action came from (mirrors io.mateu.dtos.ActionOriginDto) ────────────
+public record ActionOriginDto(string? Kind = null, string? ControlId = null, string? FieldId = null)
+{
+    /// <summary>The trigger kind, normalised: one of click, shortcut, trigger, event, agent,
+    /// system — anything else (or nothing) is <c>unknown</c>.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Trigger => Kind?.Trim().ToLowerInvariant() is "click" or "shortcut" or "trigger" or "event"
+        or "agent" or "system" ? Kind.Trim().ToLowerInvariant() : "unknown";
+}
+
 // ── Inbound request (mirrors io.mateu.dtos.RunActionRqDto) ──────────────────────
 public record RunActionRqDto
 {
@@ -88,6 +98,13 @@ public record RunActionRqDto
     /// of another page, so its answers carry no window commands (SetWindowTitle, SetFavicon,
     /// PushStateToHistory). EXPERIMENTAL. (Mirrors io.mateu.dtos.RunActionRqDto.embeddedChrome.)</summary>
     public string? EmbeddedChrome { get; init; }
+
+    /// <summary>Where the request came from, as the client tells it: how it was set off
+    /// (<c>click</c> | <c>shortcut</c> | <c>trigger</c> | <c>event</c> | <c>agent</c> | <c>system</c>),
+    /// the control that fired it and the field it belongs to. Null for older clients. Client data:
+    /// informative, never an authorisation input. EXPERIMENTAL. (Mirrors
+    /// io.mateu.dtos.RunActionRqDto.origin.)</summary>
+    public ActionOriginDto? Origin { get; init; }
 
     /// <summary>Whether the request comes from an embedded micro frontend.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

@@ -95,6 +95,26 @@ describe('mateu-vaadin-tree', () => {
         expect(paint(view, { viewable: false }).querySelector('vaadin-button')).toBeNull()
     })
 
+    it('the whole row of a navigable tree opens the record — not its caret, nor its buttons', async () => {
+        const { grid, actions } = await mount({ navigable: true })
+        ;(grid as any).getEventContext = () => ({ item: ROWS[1] })
+        grid.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
+        expect(actions).toEqual([{ actionId: 'view', parameters: ROWS[1] }])
+        const caret = document.createElement('vaadin-grid-tree-toggle')
+        grid.appendChild(caret)
+        caret.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
+        expect(actions).toHaveLength(1)
+        grid.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }))
+        expect(actions).toHaveLength(2)
+    })
+
+    it('a tree that is not navigable opens nothing on a row click', async () => {
+        const { grid, actions } = await mount({ navigable: false })
+        ;(grid as any).getEventContext = () => ({ item: ROWS[1] })
+        grid.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
+        expect(actions).toEqual([])
+    })
+
     it('rows arriving later make the grid refetch, and their groups expand', async () => {
         const { t, grid, fetch } = await mount({ rows: [] })
         const before = grid.clears

@@ -275,7 +275,7 @@ object AgentScreenQueries {
                                 ctx.currentComponentState.putIfAbsent("sort", emptyList<Any>())
                                 ctx.currentComponentState.putIfAbsent("searchText", "")
                             }
-                            ctx.runAction(actionId, params.ifEmpty { null }) { done.countDown() }
+                            ctx.runAction(actionId, params.ifEmpty { null }, origin = io.mateu.ijp.api.ActionOrigin.AGENT) { done.countDown() }
                         }
                     }
                 }
@@ -296,7 +296,7 @@ object AgentScreenQueries {
                 is RowOpen.Target.Route -> later(done) { ctx.openRoute(target.route); done.countDown() }
                 is RowOpen.Target.Action -> later(done) {
                     @Suppress("UNCHECKED_CAST")
-                    ctx.runAction(target.actionId, mapper.convertValue(row, Map::class.java) as Map<String, Any?>) { done.countDown() }
+                    ctx.runAction(target.actionId, mapper.convertValue(row, Map::class.java) as Map<String, Any?>, origin = io.mateu.ijp.api.ActionOrigin.AGENT) { done.countDown() }
                 }
                 else -> return false
             }
