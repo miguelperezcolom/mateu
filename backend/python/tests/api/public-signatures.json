@@ -2747,6 +2747,12 @@
     "TOP"
    ]
   },
+  "LanguagesSupplier": {
+   "class": [],
+   "members": {
+    "languages": []
+   }
+  },
   "Length": {
    "class": [
     [
@@ -3520,6 +3526,30 @@
   },
   "Multiline": {
    "class": []
+  },
+  "Multilingual": {
+   "class": [
+    [
+     "languages",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "multiline",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "translatable",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "auto_translate",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "MultimediaContentPage": {
    "class": [
@@ -5656,6 +5686,28 @@
      true
     ]
    ]
+  },
+  "TextTranslator": {
+   "class": [],
+   "members": {
+    "translate": [
+     [
+      "text",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "source",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "targets",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
   },
   "Timestamp": {
    "class": [

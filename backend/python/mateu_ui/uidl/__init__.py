@@ -58,6 +58,7 @@ from .markers import (  # noqa: F401
     Help,
     FieldAction,
     FieldActionEvent,
+    Multilingual,
     Autocomplete,
     SliderMin,
     SliderMax,
@@ -339,6 +340,7 @@ from .constraints import (  # noqa: F401
 from .action_catalog import ActionCatalogSupplier, CatalogAction, CatalogRestAction  # noqa: F401
 from .export import ExportColumn, ExportedFile, ExportFormat, ListingExport, ListingExporter  # noqa: F401
 from .uploads import FileStorage, IncomingFile, StoredFile, UploadRequest, UploadTarget  # noqa: F401
+from .multilingual import LanguagesSupplier, TextTranslator  # noqa: F401
 from .rest_sources import (  # noqa: F401
     DeclaredRestSource,
     RestDataSource,
@@ -475,6 +477,9 @@ __all__ = [
     "Help",
     "FieldAction",
     "FieldActionEvent",
+    "LanguagesSupplier",
+    "Multilingual",
+    "TextTranslator",
     "Autocomplete",
     "SliderMin",
     "SliderMax",

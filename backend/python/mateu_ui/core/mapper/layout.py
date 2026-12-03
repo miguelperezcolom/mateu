@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from mateu_ui.uidl.markers import Multilingual
+from .. import multilingual
+
 import re
 
 from datetime import (
@@ -152,6 +155,12 @@ class LayoutMapperMixin(MixinBase):
                 # a nested data object rides as a nested map (the fragment state also repeats it
                 # flattened under the prefixed ids — nested_forms.flatten_state)
                 initial_data[camel_case(f.name)] = self.form_initial_data(type(value), value)
+                continue
+            if isinstance(value, dict) and f.has(Multilingual):
+                # a multilingual text: language → text (Java leaves an empty one out)
+                if value:
+                    initial_data[camel_case(f.name)] = multilingual.Texts(
+                        {str(k): "" if v is None else str(v) for k, v in value.items()})
                 continue
             if value is None or isinstance(
                 value, (str, int, float, bool, Decimal, date, datetime, time, Enum)

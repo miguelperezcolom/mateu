@@ -46,6 +46,8 @@ from ..naming import (
 from mateu_ui.uidl import GroupActionVisibility
 
 from ..reflection import methods_with, view_fields
+from .. import multilingual
+from mateu_ui.uidl.markers import Multilingual
 from ..validation import editable, violations
 from ..mapper.crud_modes import hidden_in_current_form
 from ._base import MixinBase
@@ -258,6 +260,11 @@ class SearchHandlerMixin(MixinBase):
             if child_type is not None:
                 child_props = self.row_props(child_type)
                 row[camel_case(p.name)] = [self._row_dict(c, child_props) for c in (value or [])]
+            elif p.has(Multilingual) and isinstance(value, dict):
+                # a multilingual cell has room for one text: the UI's language, else the first written
+                from ..translations import locale_of
+
+                row[camel_case(p.name)] = multilingual.preferred(value, locale_of(self.mapper))
             else:
                 # a nested object / list of them as the caller may read it (GA review 2, Y5)
                 row[camel_case(p.name)] = self.cell_value(self.mapper.readable(_mapped_value(p, value)))

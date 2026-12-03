@@ -19,6 +19,7 @@ from mateu_ui.uidl import (
     Label,
     Max,
     Min,
+    Multilingual,
     Pattern,
     Required,
     Length,
@@ -70,7 +71,14 @@ def field_constraints(f, prefix: str = "") -> list[tuple[str, str]]:
     if pattern is not None:
         out.append((f"{absent} || /{pattern.regexp}/.test({ref})", pattern.message or "Invalid format"))
     if f.has(Required):
-        out.append((required_condition(ref), "Cannot be empty"))
+        if f.has(Multilingual):
+            # a multilingual field: a text in its MAIN language (Java's requiredOf)
+            from . import multilingual
+
+            main = multilingual.current().languages_of(f)[0]
+            out.append((multilingual.main_language_condition(ref, main), "Cannot be empty"))
+        else:
+            out.append((required_condition(ref), "Cannot be empty"))
     return out
 
 
@@ -196,6 +204,15 @@ def _is_blank(value: Any) -> bool:
 def field_violations(f, value: Any) -> list[str]:
     """The messages of the constraints ``value`` breaks (server-side leg)."""
     problems: list[str] = []
+    if f.has(Multilingual):
+        # required = a text in the MAIN language, like the client's condition
+        from . import multilingual
+
+        main = multilingual.current().languages_of(f)[0]
+        text = value.get(main) if isinstance(value, dict) else None
+        if f.has(Required) and (text is None or not str(text).strip()):
+            problems.append("Cannot be empty")
+        return problems
     if f.has(Required) and _is_blank(value):
         problems.append("Cannot be empty")
         return problems
