@@ -21,6 +21,10 @@ same screens of the e2e SUT with nothing changed but the renderer dependency:
 | ![A drawer with Lumo](/images/docs/design-systems/aura/drawer-lumo.png) | ![The same drawer with Aura](/images/docs/design-systems/aura/drawer-aura.png) |
 | ![Dark mode with Lumo](/images/docs/design-systems/aura/dark-lumo.png) | ![Dark mode with Aura](/images/docs/design-systems/aura/dark-aura.png) |
 
+And `demo/demo-space` (the YAML app every web renderer is shown with), served with `-Paura`:
+
+![The space demo's home with Aura](/images/docs/design-systems/aura/space-home-aura.png)
+
 ## Add to your project
 
 Use it **instead of** `mateu-vaadin`:
