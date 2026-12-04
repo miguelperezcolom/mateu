@@ -841,7 +841,7 @@ test('listado: menú de vistas con refresh, diálogos de columnas/vista y vista 
   assert.match(page, /id="mateuColumnsDialog"/)
   assert.match(page, /id="mateuSaveViewDialog"/)
   assert.match(webApp('flows/main/pages/main-start-page-chains/listingViews.js'), /menu\.refresh\(\)/)
-  assert.match(webApp('pages/shell-page-chains/onMateuNavigate.js'), /bridge\.defaultView\(bridge\.listingScope\(\)\)/)
+  assert.match(webApp('pages/shell-page-chains/onMateuNavigate.js'), /await bridge\.loadSavedViews\(bridge\.listingScope\(\)\)\)\.find\(\(v\) => v\.isDefault\)/)
   assert.match(webApp('flows/main/pages/main-start-page-chains/mateuRowClicked.js'), /row\._group/)
 })
 

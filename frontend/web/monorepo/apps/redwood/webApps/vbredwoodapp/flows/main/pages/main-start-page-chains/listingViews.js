@@ -30,6 +30,8 @@ define([
 
     /** The menu's options, read when it opens (✓ the view on, ★ the default one). */
     async menu(context) {
+      // kept on the server: this listing's views are fetched first
+      await bridge.loadSavedViews(bridge.listingScope());
       context.$page.variables.mateuViewsMenu = bridge.viewsMenuOf(bridge.listingScope(), undefined, currentValues(context));
       // oj-menu reads its options when it initializes: the ones the for-each stamps later do not
       // dispatch ojMenuAction until a refresh() (the same trap as the navigation-list)
@@ -51,8 +53,12 @@ define([
       if (value === 'default' || value === 'delete') {
         const active = bridge.activeViewOf(bridge.listSavedViews(scope), currentValues(context));
         if (!active) return;
-        if (value === 'default') bridge.toggleDefaultView(scope, active.name);
-        else bridge.deleteView(scope, active.name);
+        try {
+          if (value === 'default') await bridge.toggleDefaultView(scope, active.name);
+          else await bridge.deleteView(scope, active.name);
+        } catch (e) {
+          await toast(context, e.message);
+        }
         viewsChanged(context);
         return;
       }
@@ -62,7 +68,12 @@ define([
       }
       const name = String(value || '').replace(/^view:/, '');
       const view = bridge.listSavedViews(scope).find((v) => v.name === name);
-      if (view) await navigateTo(context, bridge.viewRouteOf(scope, view.values));
+      if (!view) return;
+      // a filter renamed or removed since the view was saved: dropped, and the user is told
+      const { values, dropped } = bridge.reconcileView(view,
+        bridge.viewKeysOf((context.$application.variables.mateuListing || {}).filters));
+      if (dropped.length) await toast(context, bridge.chromeText('savedViewStale', { name: view.name, fields: dropped.join(', ') }));
+      await navigateTo(context, bridge.viewRouteOf(scope, values));
     }
 
     /** The dialog's Save: the current conditions under that name, then a toast saying so. */
@@ -70,14 +81,22 @@ define([
       const { $page } = context;
       const name = ($page.variables.mateuViewName || '').trim();
       if (!name) return;
-      bridge.saveView(bridge.listingScope(), { name, values: currentValues(context), isDefault: !!$page.variables.mateuViewDefault });
+      let refused = null;
+      try {
+        await bridge.saveView(bridge.listingScope(), { name, values: currentValues(context), isDefault: !!$page.variables.mateuViewDefault });
+      } catch (e) {
+        refused = e.message;
+      }
       saveDialog().close();
       viewsChanged(context);
-      $page.variables.mateuToastText = bridge.chromeText('viewSaved', { name });
-      await Actions.callComponentMethod(context, { selector: '#mateuToast', method: 'open' });
+      await toast(context, refused || bridge.chromeText('viewSaved', { name }));
     }
   }
 
+  const toast = async (context, text) => {
+    context.$page.variables.mateuToastText = text;
+    await Actions.callComponentMethod(context, { selector: '#mateuToast', method: 'open' });
+  };
   const saveDialog = () => document.getElementById('mateuSaveViewDialog');
   const currentValues = ({ $application }) =>
     bridge.currentViewValues($application.variables.mateuFilterValues, $application.variables.mateuLastSearchText);

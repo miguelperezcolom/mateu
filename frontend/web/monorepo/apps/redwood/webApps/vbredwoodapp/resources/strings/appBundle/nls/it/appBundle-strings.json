@@ -71,6 +71,7 @@
   "dontOpenWithView": "Non aprire con questa vista",
   "deleteViewNamed": "Elimina la vista {name}",
   "viewSaved": "Vista «{name}» salvata",
+  "savedViewStale": "Alcune condizioni di «{name}» non si applicano più: {fields}",
   "saveCurrentView": "Salva la vista attuale…",
   "clearFilters": "Rimuovi filtri",
   "pagingOf": "di",

@@ -79,13 +79,93 @@ export function moveChooserItem(items, id, delta) {
 }
 
 // ── saved views ──────────────────────────────────────────────────────────────────────────
+// Kept on the SERVER when the app says so (AppDto.savedViewsOnServer, a signed-in caller): the shell
+// points this module at the app's `_saved-views-*` actions (configureSavedViewsServer). Reads then
+// answer from a MEMORY cache (never localStorage: the computer may be shared), loadSavedViews
+// fetches a listing once, every change is sent and the server's answer replaces the cache. The
+// server checks everything. Same rule as libs/mateu savedViewsStore.ts.
+
+let viewsServer = null
+const viewsCache = new Map()
+const viewsLoading = new Map()
+
+/** `server(action, parameters) → Promise<views>`, or null for the browser. */
+export function configureSavedViewsServer(server) {
+  if (server === viewsServer) return
+  viewsServer = server || null
+  viewsCache.clear()
+  viewsLoading.clear()
+}
+
+export const savedViewsOnServer = () => viewsServer !== null
+
+/** The views an answer carries (`data._savedViews`); throws with the server's message on a refusal. */
+export function savedViewsOf(increment) {
+  for (const fragment of (increment && increment.fragments) || []) {
+    const views = fragment && fragment.data && fragment.data._savedViews
+    if (Array.isArray(views)) return views
+  }
+  const refusal = ((increment && increment.messages) || []).find((m) => m.variant === 'error' || m.variant === 'warning')
+  throw new Error((refusal && (refusal.text || refusal.title)) || 'The saved views could not be updated')
+}
+
+/** A listing's views from the server (once at a time); the browser's at once. */
+export function loadSavedViews(scope, storage) {
+  if (!viewsServer) return Promise.resolve(listSavedViews(scope, storage))
+  if (viewsLoading.has(scope)) return viewsLoading.get(scope)
+  const call = viewsServer('list', { scope })
+    .then((views) => { viewsCache.set(scope, Array.isArray(views) ? views : []); return viewsCache.get(scope) })
+    .catch(() => { if (!viewsCache.has(scope)) viewsCache.set(scope, []); return viewsCache.get(scope) })
+    .finally(() => viewsLoading.delete(scope))
+  viewsLoading.set(scope, call)
+  return call
+}
+
+/** Sends a change; the answer (or, refused, the server's list again) replaces the cache. */
+function sendViews(scope, action, parameters, optimistic) {
+  viewsCache.set(scope, optimistic)
+  return viewsServer(action, { scope, ...parameters })
+    .then((views) => { viewsCache.set(scope, Array.isArray(views) ? views : []) })
+    // refused or failed: the server's own list is the truth again, and the caller shows why
+    .catch((e) => { viewsCache.delete(scope); return loadSavedViews(scope).then(() => { throw e }) })
+}
 
 export function listSavedViews(scope, storage) {
+  if (viewsServer) {
+    if (!viewsCache.has(scope)) loadSavedViews(scope)
+    return viewsCache.get(scope) || []
+  }
   const v = readAll(VIEWS_KEY, storage)[scope]
   return Array.isArray(v) ? v : []
 }
 
+/** A view's conditions as they apply NOW: keys the listing no longer has are dropped and named. */
+export function reconcileView(view, knownKeys) {
+  const known = new Set(knownKeys || [])
+  const values = {}
+  const dropped = []
+  Object.keys((view && view.values) || {}).forEach((k) => {
+    if (known.has(k)) values[k] = view.values[k]
+    else dropped.push(k.replace(/_(from|to)$/, ''))
+  })
+  return { values, dropped: [...new Set(dropped)] }
+}
+
+/** The state keys of a listing's filters (ranges: both bounds) + searchText. */
+export function viewKeysOf(filters) {
+  return ['searchText'].concat((filters || []).flatMap((f) => {
+    const st = f && f.stereotype
+    return st === 'dateRange' || st === 'numberRange' ? [f.fieldId + '_from', f.fieldId + '_to'] : [f && f.fieldId]
+  })).filter(Boolean)
+}
+
 export function saveView(scope, view, storage) {
+  if (viewsServer) {
+    const views = listSavedViews(scope).filter((x) => x.name !== view.name)
+      .map((x) => (view.isDefault ? { ...x, isDefault: false } : x))
+    views.push({ name: view.name, values: view.values || {}, isDefault: !!view.isDefault })
+    return sendViews(scope, 'save', { name: view.name, values: view.values || {}, isDefault: !!view.isDefault }, views)
+  }
   const all = readAll(VIEWS_KEY, storage)
   const views = (all[scope] || []).filter((x) => x.name !== view.name)
     .map((x) => (view.isDefault ? { ...x, isDefault: false } : x))
@@ -95,6 +175,7 @@ export function saveView(scope, view, storage) {
 }
 
 export function deleteView(scope, name, storage) {
+  if (viewsServer) return sendViews(scope, 'delete', { name }, listSavedViews(scope).filter((x) => x.name !== name))
   const all = readAll(VIEWS_KEY, storage)
   const views = (all[scope] || []).filter((x) => x.name !== name)
   if (views.length) all[scope] = views
@@ -167,6 +248,11 @@ export function viewsButtonLabelOf(scope, values, fallback, storage) {
 
 /** Marks (or, when it already is, unmarks) a view as the one the listing opens with. */
 export function toggleDefaultView(scope, name, storage) {
+  if (viewsServer) {
+    const views = listSavedViews(scope).map((v) => ({ ...v, isDefault: v.name === name ? !v.isDefault : false }))
+    const preferred = views.find((v) => v.isDefault)
+    return sendViews(scope, 'default', { name: preferred ? preferred.name : null }, views)
+  }
   const all = readAll(VIEWS_KEY, storage)
   all[scope] = (all[scope] || []).map((v) => ({ ...v, isDefault: v.name === name ? !v.isDefault : false }))
   writeAll(VIEWS_KEY, all, storage)

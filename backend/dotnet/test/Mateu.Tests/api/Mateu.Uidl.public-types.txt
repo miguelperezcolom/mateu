@@ -285,6 +285,7 @@ Mateu.Uidl.IRestSourceCatalogSupplier
 Mateu.Uidl.IRestSourceSupplier
 Mateu.Uidl.IRestorable`1
 Mateu.Uidl.IRuleSupplier
+Mateu.Uidl.ISavedViewStore
 Mateu.Uidl.ISearchable
 Mateu.Uidl.ISecretsProvider
 Mateu.Uidl.ISelector`1
@@ -474,6 +475,7 @@ Mateu.Uidl.RowStatusAttribute
 Mateu.Uidl.Rule
 Mateu.Uidl.RuleAttribute
 Mateu.Uidl.RunAction
+Mateu.Uidl.SavedListingView
 Mateu.Uidl.Scoreboard
 Mateu.Uidl.Scroller
 Mateu.Uidl.SearchRequest

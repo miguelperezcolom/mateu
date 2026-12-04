@@ -14,6 +14,7 @@ import {
   headerChangesOf, idlePhase, launchableShortcuts, parseSseChunk, quickLaunchMatch, reconnectDelay,
   signOutTarget, type AppShortcut, type HeaderValue, type IdleSession,
 } from '../core/appShellExtras';
+import { savedViewsServerFor } from './savedViews';
 
 /** What the E2 shell extras read off the app metadata. */
 export interface ShellExtrasMeta {
@@ -25,6 +26,8 @@ export interface ShellExtrasMeta {
   liveUpdates?: boolean;
   /** `@App(presence)`: record screens tell who else has the record open (core/presence.ts). */
   presence?: boolean;
+  /** The caller's saved listing views live on the server (`_saved-views-*`), not on the device. */
+  savedViewsOnServer?: boolean;
   idleSession?: IdleSession | null;
 }
 
@@ -71,6 +74,11 @@ export function useLiveUpdates(meta: ShellExtrasMeta) {
     session.presence.configure(meta);
     return () => session.presence.configure(null);
   }, [meta.presence, meta.serverSideType, meta.rootRoute, session]);
+  // saved listing views: on the server for a signed-in caller (AppDto.savedViewsOnServer)
+  React.useEffect(() => {
+    session.savedViews.setServer(savedViewsServerFor(session as never, meta));
+    return () => session.savedViews.setServer(undefined);
+  }, [meta.savedViewsOnServer, meta.serverSideType, meta.rootRoute, session]);
   React.useEffect(() => {
     if (!meta.liveUpdates && !meta.presence) return;
     let controller: AbortController | null = null;

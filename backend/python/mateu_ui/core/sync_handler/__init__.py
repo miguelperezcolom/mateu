@@ -300,6 +300,9 @@ class SyncHandler(
         from mateu_ui.core.presence import DEFAULT_STORE
 
         self.presence_store = DEFAULT_STORE
+        #: Where saved listing views are kept on the server (EXPERIMENTAL): ``add_mateu(saved_view_store=…)``;
+        #: None = Mateu's process-wide in-memory default.
+        self.saved_view_store: Any = None
         #: The rows one page of a listing may ask for: ``add_mateu(listing_max_page_size=…)``;
         #: None = ``MATEU_LISTING_MAX_PAGE_SIZE``, else 500 (``search.listing_max_page_size``).
         self.listing_max_page_size: int | None = None

@@ -71,6 +71,7 @@
   "dontOpenWithView": "Ne plus ouvrir avec cette vue",
   "deleteViewNamed": "Supprimer la vue {name}",
   "viewSaved": "Vue « {name} » enregistrée",
+  "savedViewStale": "Certaines conditions de « {name} » ne s’appliquent plus : {fields}",
   "saveCurrentView": "Enregistrer la vue actuelle…",
   "clearFilters": "Effacer les filtres",
   "pagingOf": "sur",

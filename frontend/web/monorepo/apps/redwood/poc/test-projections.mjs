@@ -624,6 +624,40 @@ test('rules: data attributes per field (several fields at once), the flags the t
 
 const memoryStore = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m } }
 
+test('saved views kept on the server: memory cache, every change sent, a refusal rejects with the server’s words', async () => {
+  const kept = new Map()
+  const calls = []
+  const store = memoryStore()
+  prefs.configureSavedViewsServer(async (action, p) => {
+    calls.push(action)
+    if (p.name === 'refused') throw new Error('This listing has too many saved views. Delete some first.')
+    let views = kept.get(p.scope) || []
+    if (action === 'save') views = views.filter((v) => v.name !== p.name).concat([{ name: p.name, values: p.values, isDefault: p.isDefault }])
+    if (action === 'delete') views = views.filter((v) => v.name !== p.name)
+    if (action === 'default') views = views.map((v) => ({ ...v, isDefault: v.name === p.name }))
+    kept.set(p.scope, views)
+    return views
+  })
+  try {
+    assert.deepEqual(await prefs.loadSavedViews('/o'), [])
+    await prefs.saveView('/o', { name: 'Open', values: { status: 'OPEN' } }, store)
+    await prefs.toggleDefaultView('/o', 'Open', store)
+    assert.equal(prefs.defaultView('/o').name, 'Open')
+    await assert.rejects(prefs.saveView('/o', { name: 'refused', values: { a: 1 } }), /too many saved views/)
+    assert.deepEqual(prefs.listSavedViews('/o').map((v) => v.name), ['Open'])
+    await prefs.deleteView('/o', 'Open')
+    assert.deepEqual(prefs.listSavedViews('/o'), [])
+    assert.deepEqual(calls, ['list', 'save', 'default', 'save', 'list', 'delete'])
+    assert.equal(store.m.size, 0, 'nothing in the browser')
+  } finally {
+    prefs.configureSavedViewsServer(null)
+  }
+  assert.deepEqual(prefs.reconcileView({ values: { searchText: 'x', gone: 1, total_from: 2 } }, prefs.viewKeysOf([{ fieldId: 'amount', stereotype: 'numberRange' }])),
+    { values: { searchText: 'x' }, dropped: ['gone', 'total'] })
+  assert.deepEqual(prefs.savedViewsOf({ fragments: [{ data: { _savedViews: [] } }] }), [])
+  assert.throws(() => prefs.savedViewsOf({ messages: [{ variant: 'error', text: 'Give the view a name.' }] }), /Give the view a name/)
+})
+
 test('personalisation survives a blocked or corrupt storage: nothing is remembered, nothing breaks', () => {
   const blocked = { getItem: () => { throw new Error('SecurityError') }, setItem: () => { throw new Error('QuotaExceeded') } }
   assert.equal(prefs.readColumnPrefs('/r', blocked), null)

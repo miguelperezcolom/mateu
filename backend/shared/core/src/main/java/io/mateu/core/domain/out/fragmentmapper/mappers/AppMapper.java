@@ -120,6 +120,7 @@ public final class AppMapper {
                 AppShellExtrasMapper.osNotifications(app)
                     && io.mateu.core.application.push.Push.available())
             .presence(AppShellExtrasMapper.presence(app))
+            .savedViewsOnServer(io.mateu.core.infra.savedviews.SavedViews.onServer(httpRequest))
             .user(signedInUser(httpRequest))
             .offline(
                 io.mateu.core.infra.offline.OfflineActionRunner.anyHeldBy(

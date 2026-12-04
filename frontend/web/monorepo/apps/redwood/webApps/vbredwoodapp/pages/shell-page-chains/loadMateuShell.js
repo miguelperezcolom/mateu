@@ -411,6 +411,9 @@ define([
         }),
         keepAlive: (actionId) => bridge.runAppLevelAction(base, $application.variables.mateuShellSST,
           $application.variables.mateuAppState || {}, actionId).catch(() => undefined),
+        // saved listing views kept on the server (prefs.mjs): `_saved-views-<action>`
+        savedViews: (action, parameters) => bridge.runAppLevelAction(base, $application.variables.mateuShellSST,
+          $application.variables.mateuAppState || {}, '_saved-views-' + action, parameters),
       });
       // the bell (the App's NotificationsSupplier): the list is requested at startup and when opening it
       // GlobalSearchSupplier: the Ask palette also searches the app's entities (askOracleTyped)

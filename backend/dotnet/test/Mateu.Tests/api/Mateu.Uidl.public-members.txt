@@ -1257,6 +1257,10 @@ Mateu.Uidl.IRestorable<TId> abstract method System.Void RestoreAllById(System.Co
 Mateu.Uidl.IRestorable<TId> const field System.String RestoreAction
 Mateu.Uidl.IRestorable<TId> const field System.String RestoreIds
 Mateu.Uidl.IRuleSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Rule> Rules()
+Mateu.Uidl.ISavedViewStore abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.SavedListingView> List(System.String, System.String)
+Mateu.Uidl.ISavedViewStore abstract method System.Void Delete(System.String, System.String, System.String)
+Mateu.Uidl.ISavedViewStore abstract method System.Void Save(System.String, System.String, Mateu.Uidl.SavedListingView)
+Mateu.Uidl.ISavedViewStore abstract method System.Void SetPreferred(System.String, System.String, System.String)
 Mateu.Uidl.ISecretsProvider abstract method System.String Secret(System.String)
 Mateu.Uidl.ISelector<TRow> abstract method Mateu.Uidl.SelectedItem Selected(TRow)
 Mateu.Uidl.ISmartSearchPage abstract method System.String PageSubtitle()
@@ -2260,6 +2264,10 @@ Mateu.Uidl.RuleAttribute property System.String Result { get;init; }
 Mateu.Uidl.RuleAttribute property System.String Value { get;init; }
 Mateu.Uidl.RunAction ctor(System.String)
 Mateu.Uidl.RunAction property System.String ActionId { get;init; }
+Mateu.Uidl.SavedListingView ctor(System.String, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>, System.Boolean)
+Mateu.Uidl.SavedListingView property System.Boolean Preferred { get;init; }
+Mateu.Uidl.SavedListingView property System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> Values { get;init; }
+Mateu.Uidl.SavedListingView property System.String Name { get;init; }
 Mateu.Uidl.Scoreboard ctor()
 Mateu.Uidl.Scoreboard property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MetricCard> Metrics { get;init; }
 Mateu.Uidl.Scroller ctor()
