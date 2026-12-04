@@ -70,6 +70,7 @@
   "openWithView": "Abrir com esta visualização",
   "dontOpenWithView": "Não abrir com esta visualização",
   "deleteViewNamed": "Excluir a visualização {name}",
+  "renameViewNamed": "Renomear a visualização “{name}”",
   "viewSaved": "Visualização “{name}” salva",
   "savedViewStale": "Algumas condições de “{name}” já não se aplicam: {fields}",
   "saveCurrentView": "Salvar a visualização atual…",

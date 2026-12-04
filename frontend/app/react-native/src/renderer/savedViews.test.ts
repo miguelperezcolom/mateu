@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultView, deleteView, listSavedViews, reconcileView, saveView, savedViewsOf, SavedViewsStore, setDefaultView, staleViewText, type SavedView, type SavedViewsServer } from './savedViews.ts';
+import { conditionsOf, defaultView, deleteView, layoutOf, layoutValuesOf, listSavedViews, reconcileView, saveView, savedViewsOf, SavedViewsStore, setDefaultView, staleViewText, type SavedView, type SavedViewsServer } from './savedViews.ts';
 import { getHiddenColumns, setHiddenColumns } from './columnPrefs.ts';
 
 test('saved views: save, replace by (trimmed) name, ignore empty names and empty snapshots', () => {
@@ -88,3 +88,32 @@ test('savedViewsOf reads the answer or throws the refusal', () => {
   assert.deepEqual(savedViewsOf({ fragments: [{ data: { _savedViews: [] } }] }), []);
   assert.throws(() => savedViewsOf({ messages: [{ variant: 'error', text: 'Give the view a name.' }] }), /Give the view a name/);
 });
+
+{
+  test('layout travels as reserved keys, only when not the default', () => {
+    const values = layoutValuesOf({ sort: [{ fieldId: 'total', direction: 'descending' }], columnOrder: ['total'], hiddenColumns: ['notes'], pageSize: 50 }, 10);
+    assert.deepEqual(values, { _sort: ['total:descending'], _columnOrder: ['total'], _hiddenColumns: ['notes'], _pageSize: 50 });
+    assert.deepEqual(layoutValuesOf({ pageSize: 10 }, 10), {});
+    assert.deepEqual(layoutOf(values).sort, [{ fieldId: 'total', direction: 'descending' }]);
+    assert.deepEqual(conditionsOf({ a: 1, ...values }), { a: 1 });
+  });
+
+  test('a sort or column the listing lost is dropped and named', () => {
+    const r = reconcileView({ name: 'v', values: { a: 1, _sort: ['gone:ascending'], _columnOrder: ['old', 'total'] } }, ['a'], ['a', 'total']);
+    assert.deepEqual(r, { values: { a: 1, _columnOrder: ['total'] }, dropped: ['gone', 'old'] });
+  });
+
+  test('rename keeps values and star; on the server it is _saved-views-rename', async () => {
+    const store = new SavedViewsStore();
+    const calls: Array<[string, Record<string, unknown>]> = [];
+    store.setServer(async (action, parameters) => {
+      calls.push([action, parameters]);
+      return action === 'rename' ? [{ name: String(parameters.newName), values: { a: 1 }, isDefault: true }] : [{ name: 'Big', values: { a: 1 }, isDefault: true }];
+    });
+    await store.load('/o');
+    store.rename('/o', 'Big', ' Bigger ');
+    assert.deepEqual(store.list('/o').map((v) => v.name), ['Bigger']);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(calls.at(-1), ['rename', { scope: '/o', name: 'Big', newName: 'Bigger' }]);
+  });
+}

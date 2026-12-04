@@ -8,6 +8,15 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added — saved views keep the layout, and can be renamed
+
+- A saved view now also keeps the listing's **sort, column order, hidden columns and page size**, as
+  reserved keys inside its `values` (`_sort`, `_columnOrder`, `_hiddenColumns`, `_pageSize`; only
+  when not the default). Applying one restores them; a sort or column the listing lost is dropped
+  and named, like a filter.
+- **Rename** a view (✎): new app-level action `_saved-views-rename {scope, name, newName}` in the
+  three backends (no SPI change: done with save, delete and setPreferred), and in every renderer.
+
 ### Added — saved views kept on the server (experimental)
 
 - A signed-in user's **saved listing views** now live on the SERVER and follow them across browsers,

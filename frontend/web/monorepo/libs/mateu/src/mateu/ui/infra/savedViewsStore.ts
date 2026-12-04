@@ -20,7 +20,7 @@ export interface SavedView {
 
 /** How this page reaches the server's saved views: one call per action, answering the listing's views. */
 export type SavedViewsServer = (
-    action: 'list' | 'save' | 'delete' | 'default',
+    action: 'list' | 'save' | 'delete' | 'default' | 'rename',
     parameters: Record<string, unknown>,
 ) => Promise<SavedView[]>
 
@@ -86,7 +86,7 @@ export const loadSavedViews = (scope: string): Promise<SavedView[]> => {
 /** Whether the listing's views are known (always in the browser; once fetched from the server). */
 export const savedViewsLoaded = (scope: string): boolean => !server || cache.has(scope)
 
-const send = (scope: string, action: 'save' | 'delete' | 'default', parameters: Record<string, unknown>) => {
+const send = (scope: string, action: 'save' | 'delete' | 'default' | 'rename', parameters: Record<string, unknown>) => {
     if (!server) return
     server(action, { scope, ...parameters })
         .then(views => answered(scope, views))
@@ -158,18 +158,101 @@ export const setDefaultView = (scope: string, name: string | undefined) => {
 export const defaultView = (scope: string): SavedView | undefined =>
     listSavedViews(scope).find(view => view.isDefault)
 
+// ── the listing's LAYOUT in a view: sort, columns (order + hidden) and page size ───────────────
+// Kept as reserved keys of the same `values` (plain lists and numbers: what the server accepts),
+// so a view stays one flat map on the wire and in every store.
+
+export const SORT_KEY = '_sort'
+export const COLUMN_ORDER_KEY = '_columnOrder'
+export const HIDDEN_COLUMNS_KEY = '_hiddenColumns'
+export const PAGE_SIZE_KEY = '_pageSize'
+export const LAYOUT_KEYS = [SORT_KEY, COLUMN_ORDER_KEY, HIDDEN_COLUMNS_KEY, PAGE_SIZE_KEY]
+
+export interface SortEntry { fieldId: string, direction: string }
+
+export interface ListingLayout {
+    sort?: SortEntry[]
+    columnOrder?: string[]
+    hiddenColumns?: string[]
+    pageSize?: number
+}
+
+/** The layout as view values — only what differs from the listing's own default. */
+export const layoutValuesOf = (layout: ListingLayout, defaultPageSize?: number): Record<string, unknown> => {
+    const values: Record<string, unknown> = {}
+    const sort = (layout.sort ?? []).filter(s => s && s.fieldId && s.direction)
+    if (sort.length) values[SORT_KEY] = sort.map(s => `${s.fieldId}:${s.direction}`)
+    if (layout.columnOrder?.length) values[COLUMN_ORDER_KEY] = [...layout.columnOrder]
+    if (layout.hiddenColumns?.length) values[HIDDEN_COLUMNS_KEY] = [...layout.hiddenColumns]
+    const size = Number(layout.pageSize)
+    if (size > 0 && size !== Number(defaultPageSize)) values[PAGE_SIZE_KEY] = size
+    return values
+}
+
+const stringList = (value: unknown): string[] =>
+    Array.isArray(value) ? value.map(String).filter(Boolean) : typeof value === 'string' && value ? value.split(',') : []
+
+/** The layout a view carries (nothing set = the listing's default). */
+export const layoutOf = (values: Record<string, unknown> | undefined): ListingLayout => {
+    const v = values ?? {}
+    const sort = stringList(v[SORT_KEY]).map(entry => {
+        const at = entry.lastIndexOf(':')
+        return at > 0 ? { fieldId: entry.substring(0, at), direction: entry.substring(at + 1) } : { fieldId: entry, direction: 'ascending' }
+    })
+    const size = Number(v[PAGE_SIZE_KEY])
+    return {
+        sort,
+        columnOrder: stringList(v[COLUMN_ORDER_KEY]),
+        hiddenColumns: stringList(v[HIDDEN_COLUMNS_KEY]),
+        pageSize: size > 0 ? size : undefined,
+    }
+}
+
+/** The view's conditions without its layout (what the filter chips show). */
+export const conditionsOf = (values: Record<string, unknown> | undefined): Record<string, unknown> =>
+    Object.fromEntries(Object.entries(values ?? {}).filter(([key]) => !LAYOUT_KEYS.includes(key)))
+
+/** Renames a view (its values and its star stay). An empty name, or one taken, is ignored here —
+ *  kept on the server, the server refuses it and says why. */
+export const renameView = (scope: string, name: string, newName: string) => {
+    const next = newName?.trim()
+    if (!next || next === name) return
+    if (server) {
+        cache.set(scope, (cache.get(scope) ?? []).map(view => view.name === name ? { ...view, name: next } : view))
+        changed(scope)
+        send(scope, 'rename', { name, newName: next })
+        return
+    }
+    const all = readAll()
+    const views = all[scope] ?? []
+    if (views.some(view => view.name === next)) return
+    all[scope] = views.map(view => view.name === name ? { ...view, name: next } : view)
+    writeAll(all)
+}
+
 /**
  * A view's conditions as they apply to the listing NOW: keys it no longer has (a filter renamed or
  * removed since the view was saved) are dropped and named, so the user is told instead of seeing a
  * condition silently ignored. `knownKeys` = the listing's state keys (searchText, each filter,
  * `<field>_from`/`_to` for ranges).
  */
-export const reconcileView = (view: SavedView, knownKeys: Iterable<string>): { values: Record<string, unknown>, dropped: string[] } => {
+export const reconcileView = (view: SavedView, knownKeys: Iterable<string>, knownColumns?: Iterable<string>): { values: Record<string, unknown>, dropped: string[] } => {
     const known = new Set(knownKeys)
+    const columns = knownColumns ? new Set(knownColumns) : undefined
     const values: Record<string, unknown> = {}
     const dropped: string[] = []
     for (const [key, value] of Object.entries(view.values ?? {})) {
-        if (known.has(key)) values[key] = value
+        if (LAYOUT_KEYS.includes(key)) {
+            if (!columns || key === PAGE_SIZE_KEY) { values[key] = value; continue }
+            // a sort or a column of a field the listing no longer has
+            const kept = stringList(value).filter(entry => {
+                const id = key === SORT_KEY ? entry.substring(0, entry.lastIndexOf(':') > 0 ? entry.lastIndexOf(':') : entry.length) : entry
+                if (columns.has(id)) return true
+                dropped.push(id)
+                return false
+            })
+            if (kept.length) values[key] = kept
+        } else if (known.has(key)) values[key] = value
         else dropped.push(key.replace(/_(from|to)$/, ''))
     }
     return { values, dropped: [...new Set(dropped)] }

@@ -52,6 +52,23 @@ internal sealed partial class SyncHandler
             case SavedViews.ActionPrefix + "delete":
                 store.Delete(owner!, scope, SavedViews.NameOf(GetState(rq.Parameters, "name")));
                 break;
+            case SavedViews.ActionPrefix + "rename":
+            {
+                var name = SavedViews.NameOf(GetState(rq.Parameters, "name"));
+                var newName = SavedViews.NameOf(GetState(rq.Parameters, "newName"));
+                var existing = store.List(owner!, scope);
+                var view = existing.FirstOrDefault(v => v.Name == name)
+                    ?? throw new UserFacingException("That view no longer exists.");
+                if (name != newName && existing.Any(v => v.Name == newName))
+                    throw new UserFacingException("A view with that name already exists.");
+                if (name != newName)
+                {
+                    store.Save(owner!, scope, view with { Name = newName });
+                    store.Delete(owner!, scope, name);
+                    if (view.Preferred) store.SetPreferred(owner!, scope, newName);
+                }
+                break;
+            }
             case SavedViews.ActionPrefix + "default":
             {
                 var raw = SavedViews.Plain(GetState(rq.Parameters, "name"));

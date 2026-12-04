@@ -22,6 +22,7 @@ import reactor.core.publisher.Flux;
  * <ul>
  *   <li>{@code _saved-views-list} {scope}
  *   <li>{@code _saved-views-save} {scope, name, values, isDefault?} — replaces a view of that name
+ *   <li>{@code _saved-views-rename} {scope, name, newName} — keeps its values and its star
  *   <li>{@code _saved-views-delete} {scope, name}
  *   <li>{@code _saved-views-default} {scope, name} — the one the listing opens with; no name = none
  * </ul>
@@ -38,6 +39,7 @@ public class SavedViewsActionRunner implements ActionRunner {
   public static final String LIST_ACTION = ACTION_PREFIX + "list";
   public static final String SAVE_ACTION = ACTION_PREFIX + "save";
   public static final String DELETE_ACTION = ACTION_PREFIX + "delete";
+  public static final String RENAME_ACTION = ACTION_PREFIX + "rename";
   public static final String DEFAULT_ACTION = ACTION_PREFIX + "default";
 
   @Override
@@ -82,6 +84,24 @@ public class SavedViewsActionRunner implements ActionRunner {
             new SavedListingView(name, values, Boolean.TRUE.equals(parameters.get("isDefault"))));
       }
       case DELETE_ACTION -> store.delete(owner, scope, SavedViews.nameOf(parameters.get("name")));
+      case RENAME_ACTION -> {
+        var name = SavedViews.nameOf(parameters.get("name"));
+        var newName = SavedViews.nameOf(parameters.get("newName"));
+        var existing = store.list(owner, scope);
+        var view =
+            existing.stream()
+                .filter(v -> v != null && name.equals(v.name()))
+                .findFirst()
+                .orElseThrow(() -> new UserFacingException("That view no longer exists."));
+        if (!name.equals(newName) && existing.stream().anyMatch(v -> newName.equals(v.name()))) {
+          throw new UserFacingException("A view with that name already exists.");
+        }
+        if (!name.equals(newName)) {
+          store.save(owner, scope, new SavedListingView(newName, view.values(), view.preferred()));
+          store.delete(owner, scope, name);
+          if (view.preferred()) store.setPreferred(owner, scope, newName);
+        }
+      }
       case DEFAULT_ACTION -> {
         var raw = parameters.get("name");
         var name = raw == null || "".equals(raw) ? null : SavedViews.nameOf(raw);

@@ -42,6 +42,8 @@ function listingModel(component: Dict, metadata: Dict, state: Dict) {
     title: interpolate(String(metadata['title'] ?? ''), { state }),
     subtitle: interpolate(String(metadata['subtitle'] ?? ''), { state }),
     searchable: metadata['searchable'] === true,
+    /** the listing's own page size (a saved view keeps another one only when it differs) */
+    pageSize: Number(metadata['pageSize']) > 0 ? Number(metadata['pageSize']) : undefined,
     columns,
     columnMetas,
     rowOpen,

@@ -47,6 +47,16 @@ define([
       if (value === 'save') {
         $page.variables.mateuViewName = '';
         $page.variables.mateuViewDefault = false;
+        $page.variables.mateuViewRenaming = '';
+        saveDialog().open();
+        return;
+      }
+      if (value === 'rename') {
+        // the same dialog, with the view's name to edit (its values and star stay)
+        const active = bridge.activeViewOf(bridge.listSavedViews(scope), currentValues(context));
+        if (!active) return;
+        $page.variables.mateuViewName = active.name;
+        $page.variables.mateuViewRenaming = active.name;
         saveDialog().open();
         return;
       }
@@ -70,10 +80,17 @@ define([
       const view = bridge.listSavedViews(scope).find((v) => v.name === name);
       if (!view) return;
       // a filter renamed or removed since the view was saved: dropped, and the user is told
-      const { values, dropped } = bridge.reconcileView(view,
-        bridge.viewKeysOf((context.$application.variables.mateuListing || {}).filters));
+      const listing = context.$application.variables.mateuListing || {};
+      const columnIds = (listing.allColumns || listing.columns || []).map((c) => c && c.field).filter(Boolean);
+      const { values, dropped } = bridge.reconcileView(view, bridge.viewKeysOf(listing.filters),
+        columnIds.length ? columnIds : undefined);
       if (dropped.length) await toast(context, bridge.chromeText('savedViewStale', { name: view.name, fields: dropped.join(', ') }));
-      await navigateTo(context, bridge.viewRouteOf(scope, values));
+      // its layout: the columns are this route's prefs (read when the listing is drawn), the sort
+      // travels in the URL like a shared link's (the page size is the listing's own here)
+      const layout = bridge.layoutOf(values);
+      bridge.writeColumnPrefs(scope, { order: layout.columnOrder, hidden: layout.hiddenColumns });
+      const { searchText, ...filters } = bridge.conditionsOf(values);
+      await navigateTo(context, bridge.listingUrlOf(scope, filters, searchText, { sort: layout.sort }));
     }
 
     /** The dialog's Save: the current conditions under that name, then a toast saying so. */
@@ -82,11 +99,14 @@ define([
       const name = ($page.variables.mateuViewName || '').trim();
       if (!name) return;
       let refused = null;
+      const renaming = $page.variables.mateuViewRenaming;
       try {
-        await bridge.saveView(bridge.listingScope(), { name, values: currentValues(context), isDefault: !!$page.variables.mateuViewDefault });
+        if (renaming) await bridge.renameView(bridge.listingScope(), renaming, name);
+        else await bridge.saveView(bridge.listingScope(), { name, values: currentValues(context), isDefault: !!$page.variables.mateuViewDefault });
       } catch (e) {
         refused = e.message;
       }
+      $page.variables.mateuViewRenaming = '';
       saveDialog().close();
       viewsChanged(context);
       await toast(context, refused || bridge.chromeText('viewSaved', { name }));
@@ -98,8 +118,12 @@ define([
     await Actions.callComponentMethod(context, { selector: '#mateuToast', method: 'open' });
   };
   const saveDialog = () => document.getElementById('mateuSaveViewDialog');
-  const currentValues = ({ $application }) =>
-    bridge.currentViewValues($application.variables.mateuFilterValues, $application.variables.mateuLastSearchText);
+  // the conditions AND the layout: the sort asked from the table header, this route's columns
+  const currentValues = ({ $application }) => {
+    const prefs = bridge.readColumnPrefs(bridge.listingScope()) || {};
+    return bridge.currentViewValues($application.variables.mateuFilterValues, $application.variables.mateuLastSearchText,
+      { sort: $application.variables.mateuListingSort || [], columnOrder: prefs.order, hiddenColumns: prefs.hidden });
+  };
   // the views button's label is re-evaluated (it names the view on)
   const viewsChanged = ({ $page }) => { $page.variables.mateuViewsVersion = ($page.variables.mateuViewsVersion || 0) + 1; };
   const navigateTo = (context, route) =>
