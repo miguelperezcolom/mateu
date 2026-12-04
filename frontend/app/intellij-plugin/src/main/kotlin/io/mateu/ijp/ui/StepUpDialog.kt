@@ -31,7 +31,7 @@ class StepUpDialog(private val challenge: StepUp.Challenge, private val error: S
     }
 
     override fun createCenterPanel(): JComponent {
-        val prompt = JBLabel(StepUp.promptOf(challenge, texts))
+        val prompt = JBLabel(plain(StepUp.promptOf(challenge, texts)))
         prompt.labelling(field)
         field.accessibleDescription(error ?: "")
         return JPanel(BorderLayout(0, JBUI.scale(8))).apply {

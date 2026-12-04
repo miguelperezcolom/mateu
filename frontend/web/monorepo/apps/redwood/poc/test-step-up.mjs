@@ -3,10 +3,17 @@
 // repeated once with the proof the server issued — or nothing runs when the user cancels.
 // Run: node test-step-up.mjs (npm test runs it).
 import assert from 'node:assert/strict'
-import { callMateu } from './transport.mjs'
-import {
-  STEP_UP_HEADER, confirmStepUp, setStepUpAsker, stepUpChallengeOf, stepUpVerdictOf, withoutStepUpNotice,
-} from './stepUp.mjs'
+import { makeDom, FakeEvent } from './test-harness-dom.mjs'
+
+// a page: the module installs its own dialog as the asker when it loads with a document
+const { doc } = makeDom()
+globalThis.document = doc
+const { callMateu } = await import('./transport.mjs')
+const {
+  STEP_UP_HEADER, confirmStepUp, setStepUpAsker, stepUpAsker, stepUpChallengeOf, stepUpPromptOf,
+  stepUpVerdictOf, withoutStepUpNotice,
+} = await import('./stepUp.mjs')
+const askStepUp = stepUpAsker()
 
 let passed = 0
 const queue = []
@@ -87,6 +94,64 @@ test('with nobody to ask, the server\'s notice is shown as it came', async () =>
   } finally {
     globalThis.fetch = realFetch
   }
+})
+
+test('the dialog: asks, shows the reason of a refusal, submits what was typed, Escape and Cancel cancel', async () => {
+  try {
+    const opener = doc.createElement('button')
+    doc.body.appendChild(opener)
+    opener.focus()
+    const challenge = { challenge: 'C', method: 'totp', input: 'code' }
+    assert.ok(stepUpPromptOf(challenge))
+    assert.equal(stepUpPromptOf({ ...challenge, prompt: 'Your PIN' }), 'Your PIN')
+    assert.ok(stepUpPromptOf({ ...challenge, input: 'password' }))
+    assert.ok(stepUpPromptOf({ ...challenge, input: 'text' }))
+
+    // a refusal is shown, the field marked; typing enables Confirm; submit answers what was typed
+    let asked = askStepUp(challenge, 'Wrong code')
+    let host = doc.querySelector('.mateu-step-up')
+    assert.ok(host, 'the dialog is drawn')
+    assert.equal(host.querySelector('form').getAttribute('role'), 'dialog')
+    const error = host.querySelector('.mateu-step-up-error')
+    assert.equal(error.textContent, 'Wrong code')
+    const input = host.querySelector('input')
+    assert.equal(input.getAttribute('aria-invalid'), 'true')
+    assert.equal(doc.activeElement, input, 'focus on the field')
+    const confirm = host.querySelector('.mateu-step-up-confirm')
+    input.value = ' 123456 '
+    input.dispatchEvent(new FakeEvent('input', { bubbles: true }))
+    assert.equal(confirm.disabled, false)
+    // Tab stays inside the dialog
+    const tab = new FakeEvent('keydown', { bubbles: true })
+    tab.key = 'Tab'
+    doc.dispatchEvent(tab)
+    host.querySelector('form').dispatchEvent(new FakeEvent('submit', { bubbles: true }))
+    assert.equal(await asked, '123456')
+    assert.equal(doc.querySelector('.mateu-step-up'), null, 'the dialog is gone')
+    assert.equal(doc.activeElement, opener, 'focus back on the opener')
+
+    // Cancel and Escape answer null
+    asked = askStepUp({ ...challenge, input: 'password' })
+    host = doc.querySelector('.mateu-step-up')
+    assert.equal(host.querySelector('input').type, 'password')
+    host.querySelector('.mateu-step-up-cancel').click()
+    assert.equal(await asked, null)
+    asked = askStepUp({ ...challenge, input: 'text' })
+    const esc = new FakeEvent('keydown', { bubbles: true })
+    esc.key = 'Escape'
+    doc.dispatchEvent(esc)
+    assert.equal(await asked, null)
+  } finally {
+    setStepUpAsker(undefined)
+  }
+})
+
+test('the asker can be replaced', () => {
+  const previous = stepUpAsker()
+  const mine = async () => 'x'
+  setStepUpAsker(mine)
+  assert.equal(stepUpAsker(), mine)
+  setStepUpAsker(previous)
 })
 
 for (const { name, fn } of queue) {

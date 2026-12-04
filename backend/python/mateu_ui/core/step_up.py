@@ -10,6 +10,7 @@ the caller, the view, the action and the payload. The secret is ``add_mateu(step
 from __future__ import annotations
 
 import base64
+import binascii
 import hashlib
 import hmac
 import logging
@@ -81,7 +82,8 @@ def _base32(text: str) -> bytes:
 
 
 def _code_at(key: bytes, step: int) -> str:
-    digest = hmac.new(key, struct.pack(">q", step), hashlib.sha1).digest()
+    # RFC 6238 is HMAC-SHA1: it is what authenticator apps compute (SHA-1 is safe inside an HMAC)
+    digest = hmac.new(key, struct.pack(">q", step), hashlib.sha1).digest()  # NOSONAR
     offset = digest[-1] & 0x0F
     binary = struct.unpack(">I", digest[offset : offset + 4])[0] & 0x7FFFFFFF
     return f"{binary % 1_000_000:06d}"
@@ -101,7 +103,7 @@ def totp_matching_step(base32_secret: str | None, typed: str | None, epoch_secon
         return -1
     try:
         key = _base32(base32_secret)
-    except (ValueError, base64.binascii.Error):
+    except (ValueError, binascii.Error):
         return -1
     if not key:
         return -1
