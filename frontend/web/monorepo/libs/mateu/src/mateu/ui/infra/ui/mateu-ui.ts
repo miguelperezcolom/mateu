@@ -34,6 +34,8 @@ import { rememberedTasks } from '@infra/progress/taskMemory.ts'
 import { signInGate } from '@infra/auth/signIn.ts'
 import { takeCarriedMessages, toastOfCarried } from '@infra/notify/messageCarryOver.ts'
 import { notify } from '@application/Notifier.ts'
+// the step-up dialog: a @StepUp action asks the user to confirm who they are (stepUp.ts)
+import '@infra/ui/mateu-step-up-dialog.ts'
 
 // A duplicated tab copied this tab's sessionStorage, its UI session id included: find out FIRST
 // (before any request carries the id) whether another tab holds it, and take a fresh one if so.
