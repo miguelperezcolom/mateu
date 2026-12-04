@@ -2,6 +2,24 @@
 
 Newest entry first. Each entry: date, what was done, what comes next.
 
+## 2026-12-04 (7) — WebMCP implemented (Vaadin + Aura), PR #1377
+
+Branch `feat/webmcp` (worktree ../mateu-webmcp), PR #1377:
+- flag `webMcp` in Java/.NET/Python/YAML (wire `AppDto.webMcp`);
+- libs/mateu `webMcp.ts` (pure) + `webMcpHost.ts` (registration), mounted by `appExtrasMount`;
+- tests in every backend + vitest; `e2e/webmcp-probe.mjs` 12/12 against a scratch Python app
+  (`@app(web_mcp=True)`, `add_mateu(..., ui=<vaadin-lit static>)`, port 8731);
+- bundles rebuilt, docs + CHANGELOG + CLAUDE.md.
+
+Redwood left for a follow-up PR. What it needs: its queries go through VB chains
+(`application:mateuAgentQuery` → `agentQueryRun` → `agentPush.mjs runAgentQuery`) and answer the
+server (`_agent-screen`). WebMCP needs (a) a LOCAL answer path (a requestId prefix resolved in
+`answerAgentQuery` instead of posted) and (b) a SILENT describe for refreshing the screen tools
+(no "agent operating" band). Then a `poc/webMcp.mjs` port of webMcp.ts + its test, installed from
+`loadMateuShell`, refreshed from the after-reduce hook.
+
+Next after that: MCP Apps (mcp-apps.md, decisions in PLAN.md).
+
 ## 2026-12-04 (6) — scope decided
 
 Miguel asked me to decide ("aplica tu propio criterio"). Decisions recorded in PLAN.md › Decisions,

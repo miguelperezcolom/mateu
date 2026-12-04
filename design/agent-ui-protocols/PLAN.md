@@ -32,7 +32,8 @@ screen operation (`describe-screen` / `set-fields` / `run-action`), the desktop 
 - [x] mcp-apps.md
 - [x] a2ui.md
 - [x] Review and scope decision (2026-12-04: Miguel delegated it — "aplica tu propio criterio"; see Decisions)
-- [ ] WebMCP (branch `feat/webmcp`)
+- [x] WebMCP, Vaadin + Aura — PR #1377 (branch `feat/webmcp`)
+- [ ] WebMCP, Redwood (follow-up PR; see ACTIVITY 7)
 - [ ] MCP Apps
 - [ ] A2UI direction 1 (chat)
 - [ ] A2UI direction 2 spike
