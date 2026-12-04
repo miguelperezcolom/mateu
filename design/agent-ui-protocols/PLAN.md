@@ -29,6 +29,6 @@ screen operation (`describe-screen` / `set-fields` / `run-action`), the desktop 
 
 - [x] research.md
 - [x] webmcp.md
-- [ ] mcp-apps.md
+- [x] mcp-apps.md
 - [ ] a2ui.md
 - [ ] Review and scope decision

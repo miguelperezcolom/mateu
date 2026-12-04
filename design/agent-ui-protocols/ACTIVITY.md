@@ -2,6 +2,17 @@
 
 Newest entry first. Each entry: date, what was done, what comes next.
 
+## 2026-12-04 (4)
+
+- `mcp-apps.md` design:
+  - tools `mateu_open_screen` (model+app, preloaded first paint) and `mateu_sync` (app only = `/v3/sync` through the MCP
+    endpoint);
+  - resource `ui://mateu/screen` (the renderer page with absolute assets);
+  - recommended transport: through `callServerTool` (host identity, no CORS); streams collected into one answer;
+  - `updateModelContext` with the screen summary.
+  - 4 open decisions.
+- **Next:** design `a2ui.md`.
+
 ## 2026-12-04 (3)
 
 - `webmcp.md` design: WebMCP is a new way in to `agentScreen.ts` (describe/set/run), with no new
