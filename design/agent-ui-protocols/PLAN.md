@@ -1,6 +1,6 @@
 # Agent UI protocols — WebMCP, MCP Apps, A2UI
 
-Status: **designs done, awaiting review** (2026-12-04). Branch `design/agent-ui-protocols`.
+Status: **scope decided, implementing WebMCP** (2026-12-04). Branch `design/agent-ui-protocols`.
 The work log is [ACTIVITY.md](ACTIVITY.md): read it first to pick the work up again.
 
 ## Goal
@@ -31,4 +31,30 @@ screen operation (`describe-screen` / `set-fields` / `run-action`), the desktop 
 - [x] webmcp.md
 - [x] mcp-apps.md
 - [x] a2ui.md
-- [ ] Review and scope decision
+- [x] Review and scope decision (2026-12-04: Miguel delegated it — "aplica tu propio criterio"; see Decisions)
+- [ ] WebMCP (branch `feat/webmcp`)
+- [ ] MCP Apps
+- [ ] A2UI direction 1 (chat)
+- [ ] A2UI direction 2 spike
+
+## Decisions (2026-12-04)
+
+Order: WebMCP → MCP Apps → A2UI direction 1 → direction 2 spike.
+
+**WebMCP**
+1. Opt-in with `@App(webMcp = true)` (and the ports' equivalents). Revisit "on by default" once the API is stable in Chrome.
+2. The 4 fixed tools plus one per action on screen (max 20): an agent picks a named action far more reliably than an id it must read first.
+3. Vaadin + Redwood first; the React renderers in a later round (they share the RN core's agentScreen).
+4. `@Experimental` on the annotation, the wire flag and the docs.
+
+**MCP Apps**
+1. Transport (b): through the host's tools (`callServerTool` → `mateu_sync`). The host's identity is inherited, no CORS, no token in the iframe.
+2. Only the routes the caller may already open (same access checks as `/v3/sync`), no extra allowlist; an app can narrow it with a setting later.
+3. Vaadin first; Redwood and the React renderers later.
+4. Keep protocol 2024-11-05 and declare the extension under `capabilities.extensions`; migrating the endpoint to the newer MCP core is a separate piece of work.
+
+**A2UI**
+1. Direction 1 (render) now; direction 2 (emit Mateu as A2UI) only as a time-boxed spike.
+2. In the chat first (`{"event":"a2ui"}`); the `A2uiSurface` component afterwards.
+3. Vaadin: the official `@a2ui/lit` renderer, lazily loaded — fast to ship; our own look can come later if it clashes.
+4. Accept A2UI 1.0 only; 0.9.x is a moving target and 1.0 is what new agents will speak.

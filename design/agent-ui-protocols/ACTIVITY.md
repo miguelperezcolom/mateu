@@ -2,6 +2,11 @@
 
 Newest entry first. Each entry: date, what was done, what comes next.
 
+## 2026-12-04 (6) — scope decided
+
+Miguel asked me to decide ("aplica tu propio criterio"). Decisions recorded in PLAN.md › Decisions,
+following each design's recommendation. Next: WebMCP on branch `feat/webmcp` (from master).
+
 ## 2026-12-04 (5)
 
 - `a2ui.md` design:
