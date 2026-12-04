@@ -1261,12 +1261,17 @@ Mateu.Uidl.ISecretsProvider abstract method System.String Secret(System.String)
 Mateu.Uidl.ISelector<TRow> abstract method Mateu.Uidl.SelectedItem Selected(TRow)
 Mateu.Uidl.ISmartSearchPage abstract method System.String PageSubtitle()
 Mateu.Uidl.ISmartSearchPage virtual method Mateu.Uidl.IComponent PreSearchContent()
+Mateu.Uidl.IStepUpProvider abstract method System.Boolean Verify(System.String, Mateu.Uidl.Identity)
+Mateu.Uidl.IStepUpProvider property Mateu.Uidl.StepUpInput Input { get; }
+Mateu.Uidl.IStepUpProvider property System.String Method { get; }
+Mateu.Uidl.IStepUpProvider virtual method System.String Prompt(Mateu.Uidl.Identity)
 Mateu.Uidl.ISyncSource<T> virtual method Mateu.Uidl.PushOutcome Push(Mateu.Uidl.RecordChange<T>)
 Mateu.Uidl.ISyncSource<T> virtual method Mateu.Uidl.SyncPage<T> Pull(System.String, System.Int32)
 Mateu.Uidl.ISyncSource<T> virtual method System.Int64? Estimate()
 Mateu.Uidl.ITextTranslator abstract method System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> Translate(System.String, System.String, System.Collections.Generic.IReadOnlyList<System.String>)
 Mateu.Uidl.ITitlePlaceholderSupplier abstract method System.String TitlePlaceholder()
 Mateu.Uidl.ITodoList abstract method System.Object OpenTodoItem(System.String)
+Mateu.Uidl.ITotpSecrets abstract method System.String SecretFor(Mateu.Uidl.Identity)
 Mateu.Uidl.ITranslationsSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Translations> Translations()
 Mateu.Uidl.ITranslator abstract method System.String Translate(System.String)
 Mateu.Uidl.ITranslator property System.String Locale { get; }
@@ -2211,6 +2216,7 @@ Mateu.Uidl.RestSourceEntry method System.Object EffectiveSample()
 Mateu.Uidl.RestSourceEntry method System.String PathOf(System.String)
 Mateu.Uidl.RestSourceEntry property Mateu.Uidl.RestDataSource Source { get;init; }
 Mateu.Uidl.RestSourceEntry property Mateu.Uidl.RestSourceProvenance Provenance { get;init; }
+Mateu.Uidl.RestSourceEntry property Mateu.Uidl.StepUpPolicy StepUp { get;init; }
 Mateu.Uidl.RestSourceEntry property System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> Fields { get;init; }
 Mateu.Uidl.RestSourceEntry property System.Object Sample { get;init; }
 Mateu.Uidl.RestSourceEntry property System.String Description { get;init; }
@@ -2379,6 +2385,16 @@ Mateu.Uidl.Step property System.String Status { get;init; }
 Mateu.Uidl.Step property System.String Title { get;init; }
 Mateu.Uidl.StepAttribute ctor(System.Int32)
 Mateu.Uidl.StepAttribute property System.Int32 Step { get; }
+Mateu.Uidl.StepUpAttribute ctor()
+Mateu.Uidl.StepUpAttribute property System.String MaxAge { get;set; }
+Mateu.Uidl.StepUpAttribute property System.String Method { get;set; }
+Mateu.Uidl.StepUpAttribute property System.String[] Actions { get;set; }
+Mateu.Uidl.StepUpInput enum Code
+Mateu.Uidl.StepUpInput enum Password
+Mateu.Uidl.StepUpInput enum Text
+Mateu.Uidl.StepUpPolicy ctor(System.String = null, System.String = null)
+Mateu.Uidl.StepUpPolicy property System.String MaxAge { get;init; }
+Mateu.Uidl.StepUpPolicy property System.String Method { get;init; }
 Mateu.Uidl.StereotypeAttribute ctor(System.String)
 Mateu.Uidl.StereotypeAttribute property System.String Value { get; }
 Mateu.Uidl.StoredFile const field System.String Scheme

@@ -142,6 +142,8 @@ internal static class ActionGuard
         if (!Authorized(method.Find<DisabledUnlessAttribute>())) reason = "[DisabledUnless]";
         else if (!Authorized(method.Find<EyesOnlyAttribute>())) reason = "[EyesOnly]";
         if (reason is not null) Deny($"action '{actionId}' on {type.FullName} denied by {reason}");
+        // a [StepUp] action waits for its proof here: answered with a challenge, it never claims its key
+        StepUpGate.Check(method, type, actionId);
         // the action passed every check it is subject to: only NOW may a repeated Idempotency-Key
         // be answered from memory (a refused request never is)
         IdempotencyKeys.Checkpoint();

@@ -43,6 +43,9 @@ internal sealed partial class SyncHandler
         if (type is not null || definitionSource is not null)
         {
             var source = type is not null ? ResolveProxySource(type, rq, kind, id) : definitionSource;
+            // a source whose catalogue entry declares stepUp: waits for the user to confirm who they are
+            if (source is { Ref.Length: > 0 } named && _restSources.Catalog.Get(named.Ref)?.StepUp is { } stepUp)
+                StepUpGate.Require(stepUp);
             // SAMPLE mode (opt-in only): a source carrying sample data answers with it instead of
             // being called — the proxied twin of the browser's short-circuit, so both legs agree. A
             // read gets the sample; a write succeeds without persisting anything.
