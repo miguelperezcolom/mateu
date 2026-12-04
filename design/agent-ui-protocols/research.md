@@ -64,3 +64,70 @@ check again before implementing anything.
 - **Declarative API**: still outside the spec.
 - **Keyword `native-agent`**: pending.
 - **Change cadence**: the API changed in almost every Chrome release from 147 to 160 → feature-detect and keep the integration isolated.
+
+## MCP Apps
+
+### Status
+- **Official and Stable**: born as SEP-1865; spec version **2026-01-26** marked Stable, plus a `draft`. The first official MCP extension.
+  [spec](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx) ·
+  [blog](https://blog.modelcontextprotocol.io/posts/2026-01-26-mcp-apps/) · [extensions](https://modelcontextprotocol.io/extensions/overview)
+- **Core MCP 2026-07-28** made the protocol stateless (no `initialize` or session) and made extensions formal and versioned.
+- **SDK**: `@modelcontextprotocol/ext-apps` 2.x, with `/react`, `/app-bridge` and `/server`. The wire is the same as in 1.x.
+- **Hosts**:
+  - Claude (web, Desktop), VS Code Copilot, M365 Copilot, Goose, Postman, MCPJam, Archestra
+    ([overview](https://modelcontextprotocol.io/extensions/apps/overview));
+  - ChatGPT implements the standard, with `window.openai` on top
+    ([OpenAI](https://developers.openai.com/apps-sdk/mcp-apps-in-chatgpt)).
+
+### Server side
+- **The tool**:
+  - `_meta.ui.resourceUri` → a `ui://…` resource;
+  - `_meta.ui.visibility` `["model","app"]`: without `model` the agent does not see the tool, and the View can only call tools that carry `app`.
+- **Resource**:
+  - MIME `text/html;profile=mcp-app`;
+  - its `_meta.ui` carries `csp` {`connectDomains`, `resourceDomains`, `frameDomains`, `baseUriDomains`}, `permissions`, `domain` and `prefersBorder`.
+- **Negotiation**: extension `io.modelcontextprotocol/ui`.
+  - With core ≤ 2025-11-25 (our 2024-11-05 endpoint): `capabilities.extensions` in `initialize`.
+  - With 2026-07-28: per request, in `_meta[...clientCapabilities]`, plus `server/discover`.
+  - Without the extension: answer with meaningful text.
+- **The HTML need not be self-contained**: it can load scripts and assets from origins listed in `resourceDomains`
+  → the Mateu bundle can be served from the backend.
+
+### iframe ↔ host protocol (JSON-RPC over postMessage)
+- **View → host**:
+  - requests: `ui/initialize`, `tools/call`, `resources/read`, `ui/message` (chat), `ui/open-link`,
+    `ui/update-model-context`, `ui/request-display-mode` (inline/fullscreen/pip), `ping`;
+  - notifications: `initialized`, `size-changed`, logging.
+- **Host → View**:
+  - notifications: `tool-input`, `tool-input-partial`, `tool-result`, `tool-cancelled`, `host-context-changed`;
+  - requests: `ui/resource-teardown`.
+- **`hostContext`**: theme, CSS variables, locale, timeZone, platform, sizes, displayMode, toolInfo.
+- **SDK `App`**: `callServerTool`, `sendMessage`, `openLink`, `updateModelContext`, `requestDisplayMode`, size notifications, `registerTool`.
+  [API](https://apps.extensions.modelcontextprotocol.io/api/classes/app.App.html)
+
+### Network, security, authentication
+- **Direct fetch to the backend is allowed** if the origin is in `connectDomains`. CORS is ours, and must allow each host's sandbox origin:
+  - Claude: `{sha256(serverUrl)[0:32]}.claudemcpcontent.com`;
+  - ChatGPT: `mcp-endpoint-{hash}` of the exact URL.
+  [CSP & CORS](https://apps.extensions.modelcontextprotocol.io/api/documents/csp-and-cors.html) ·
+  [Claude](https://claude.com/docs/connectors/building/mcp-apps/getting-started) ·
+  [OpenAI](https://developers.openai.com/plugins/guides/widget-origin-migration)
+- **Sandbox proxy on another origin**: the host builds the CSP from `ui.csp`.
+- **Authentication**:
+  - the host is the OAuth client and **does not hand the token to the iframe**;
+  - a `callServerTool` that gets a 401 makes the host run OAuth and retry;
+  - direct fetch needs its own credential (e.g. a short-lived token passed in the tool result).
+  [authorization](https://apps.extensions.modelcontextprotocol.io/api/documents/authorization.html)
+- **Two transport options for Mateu**:
+  - **(a)** direct fetch to `/mateu/v3/sync`: CORS + its own token;
+  - **(b)** every sync call through `callServerTool` to a Mateu tool: identity for free, a different transport.
+
+### Limitations and open issues
+- **`ui.domain`**: a different format in each host; ChatGPT is migrating origins.
+- **Claude**: entry points and side panel need a remote server, organisation access and Verified status.
+- **Claude Desktop bugs**:
+  - it omits `_meta` from `tool-result` (#888);
+  - no app renders with a folder attached (#825).
+- **autoResize** stalls in throttled iframes (#887).
+- **`ui/message`**: the spec and the SDK disagree (#851).
+- **State**: no shared state primitive.
