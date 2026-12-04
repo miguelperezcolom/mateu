@@ -262,6 +262,9 @@ def add_mateu(
     user_profile_suppliers: Sequence[Any] | None = None,
     file_storages: Sequence[Any] | None = None,
     uploads_secret: str | None = None,
+    step_up_providers: Sequence[Any] | None = None,
+    totp_secrets: Any | None = None,
+    step_up_secret: str | None = None,
     text_translators: Sequence[Any] | None = None,
     languages: Sequence[str] | str | None = None,
     listing_max_page_size: int | None = None,
@@ -391,6 +394,10 @@ def add_mateu(
       streams its file to ``POST /mateu/v3/upload`` and stores a ``mateu-file:`` reference.
       ``uploads_secret`` signs the upload tickets (default: the ``MATEU_UPLOADS_SECRET`` env var,
       else random per process — a multi-instance deployment must set it).
+    - ``step_up_providers`` / ``totp_secrets`` (EXPERIMENTAL) — how a ``@step_up`` action's user
+      confirms who they are: ``StepUpProvider`` instances, and/or a ``TotpSecrets`` for the built-in
+      ``totp`` provider. ``step_up_secret`` signs the proofs (default: ``MATEU_STEP_UP_SECRET``,
+      else random per process — a multi-instance deployment must set it).
 
     Returns the ``SyncHandler`` (useful in tests).
     """
@@ -449,6 +456,11 @@ def add_mateu(
         elif store is not None and store not in storages:
             storages.append(store)
     handler.mapper.uploads = Uploads(storages, secret=uploads_secret)
+    from mateu_ui.core import step_up as _step_up
+
+    handler.step_up_providers = _step_up.providers_of(list(step_up_providers or []), totp_secrets)
+    if step_up_secret:
+        _step_up.secret = step_up_secret
     from mateu_ui.core import multilingual
 
     translators = list(getattr(registry, "text_translators", []))

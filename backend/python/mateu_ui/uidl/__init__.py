@@ -114,6 +114,7 @@ from .remote import (  # noqa: F401
     ResolutionOutcome,
     cacheable_fragment,
 )
+from .step_up import StepUpInput, StepUpPolicy, StepUpProvider, TotpSecrets, step_up
 from .security import (  # noqa: F401
     Access,
     Audience,
@@ -449,6 +450,11 @@ __all__ = [
     "GroupSummary",
     "wizard_completion_action",
     "eyes_only",
+    "step_up",
+    "StepUpInput",
+    "StepUpPolicy",
+    "StepUpProvider",
+    "TotpSecrets",
     "DeclaredRestSource",
     "RestDataSource",
     "RestSourceCatalogSupplier",

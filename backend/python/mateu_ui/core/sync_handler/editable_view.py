@@ -91,7 +91,9 @@ class EditableViewHandlerMixin(MixinBase):
             if view.read_only():
                 raise MateuForbiddenException(f"edit: {type_name(cls)} is read-only")
             # editable: a repeated Idempotency-Key may now be answered from memory
-            from .. import idempotency_keys
+            from .. import idempotency_keys, step_up
+
+            step_up.check_class(cls, "save")
 
             idempotency_keys.checkpoint()
 
