@@ -42,8 +42,10 @@ export function setFieldActionContexts(reg, hostId = '__root__') {
 export const currentFieldActions = () => fieldActionIndex
 
 /** What a press sends: the action and its parameters (null when the field holds nothing). */
-export function fieldActionRequestOf(action, fieldId, value) {
-  return { actionId: action.actionId, parameters: { _fieldId: fieldId, _value: value === undefined ? null : value } }
+export function fieldActionRequestOf(action, fieldId, value, language) {
+  const parameters = { _fieldId: fieldId, _value: value === undefined ? null : value }
+  if (language) parameters._language = language
+  return { actionId: action.actionId, parameters }
 }
 
 const ROW_CLASS = 'mateu-field-actions'
@@ -71,7 +73,10 @@ function rowFor(doc, host, fieldId, entry) {
 
 function pressFieldAction(host, fieldId, action, entry) {
   if (!fieldActionSink) return
-  const req = fieldActionRequestOf(action, fieldId, host ? host.value : null)
+  // a multilingual field (mateu-multilingual-field) holds its texts and the language on screen
+  const multilingual = host && host.tagName === 'MATEU-MULTILINGUAL-FIELD'
+  const req = fieldActionRequestOf(action, fieldId, multilingual ? host.texts : (host ? host.value : null),
+    multilingual ? host.getAttribute('data-language') : undefined)
   fieldActionSink(req.actionId, req.parameters, entry.surfaceId ? { surfaceId: entry.surfaceId } : {})
 }
 

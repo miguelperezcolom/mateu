@@ -18,6 +18,7 @@ from mateu_ui.uidl import (
     ActionRequest,
     Document,
     FieldActionEvent,
+    Multilingual,
     UserFacingException,
     FlowStep,
     Message,
@@ -25,7 +26,8 @@ from mateu_ui.uidl import (
     PageBanners,
 )
 
-from .. import action_guard, documents, field_actions, nested_forms
+from .. import action_guard, documents, field_actions, multilingual, nested_forms
+from ..validation import editable
 from ..naming import camel_case
 from ..reflection import view_fields
 from ..request_context import current_request
@@ -40,6 +42,10 @@ class ActionHandlerMixin(MixinBase):
         passes its access gates; anything else answers 403."""
         if rq.action_id and rq.action_id.startswith(nested_forms.NESTED_ACTION_PREFIX):
             return self._run_nested_action(type_, instance, rq, layout_override)
+        if rq.action_id and rq.action_id.startswith(multilingual.ACTION_PREFIX):
+            target = self._translate_target(type_, rq.action_id)
+            if target is not None:
+                return self._translate(type_, target, rq)
         if rq.action_id and rq.action_id.startswith(field_actions.PREFIX):
             return self._run_field_action(type_, instance, instance, rq.action_id, rq, layout_override)
         fn = action_guard.resolve_action(
@@ -119,6 +125,53 @@ class ActionHandlerMixin(MixinBase):
             rendered = self.render(type_, instance, rq, layout_override)
             return _merge(rendered, self.map_result(rest, rq)) if rest else rendered
         return self.map_result(result, rq)
+
+    @staticmethod
+    def _translate_target(type_, action_id: str):
+        """The Multilingual() field ``translate-<field>`` names on the view, or None."""
+        name = action_id[len(multilingual.ACTION_PREFIX):]
+        for f in view_fields(type_):
+            if camel_case(f.name) == name and f.has(Multilingual):
+                return f
+        return None
+
+    def _translate(self, type_, f, rq: RunActionRq) -> UIIncrement:
+        """``translate-<field>`` (Java's TranslateFieldActionRunner): the translations of ``_text``
+        (written in ``_from``) into ``_targets`` (a list or a comma list; none = every other language
+        of the field), as ``data._translations`` — only the translations: the client merges them.
+        Refused (403) when the field offers no translation, the caller may not edit it, or no
+        translator is registered; a language the field does not have is a user-facing error."""
+        support = multilingual.current()
+        marker = f.marker(Multilingual)
+        if support.translator is None or not marker.translatable or not editable(self.mapper, type_, f):
+            action_guard.no_such_action(type_, rq.action_id)
+        params = rq.parameters or {}
+        text = str(params.get("_text") or "").strip()
+        source = str(params.get("_from") or "").strip()
+        languages = support.languages_of(f)
+        if not source or source not in languages:
+            raise UserFacingException(f"Unknown language: {source}")
+        targets: list[str] = []
+        for target in multilingual.targets_of(params.get("_targets")):
+            if target in languages and target != source and target not in targets:
+                targets.append(target)
+        if not targets:
+            targets = [lang for lang in languages if lang != source]
+        translations: dict[str, str] = {}
+        if text and targets:
+            answer = support.translator.translate(text, source, list(targets)) or {}
+            for language, translated in answer.items():
+                if language in targets and translated is not None:
+                    translations[language] = str(translated)
+        return UIIncrement.of(
+            fragments=[
+                UIFragment(
+                    target_component_id=self.target(rq),
+                    data={multilingual.RESULT_KEY: translations},
+                    action="Replace",
+                )
+            ]
+        )
 
     def _run_field_action(self, target_type, target, instance, action_id: str, rq: RunActionRq,
                           layout_override=None) -> UIIncrement:

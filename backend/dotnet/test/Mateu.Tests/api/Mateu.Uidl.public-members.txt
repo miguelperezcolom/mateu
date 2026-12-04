@@ -1206,6 +1206,7 @@ Mateu.Uidl.IInboxStore abstract method System.Void Add(System.String, Mateu.Uidl
 Mateu.Uidl.IInboxStore abstract method System.Void Dismiss(System.String, System.Collections.Generic.IReadOnlyList<System.String>)
 Mateu.Uidl.IInboxStore abstract method System.Void MarkRead(System.String, System.Collections.Generic.IReadOnlyList<System.String>)
 Mateu.Uidl.IKeepAliveHandler abstract method System.Void KeepAlive()
+Mateu.Uidl.ILanguagesSupplier abstract method System.Collections.Generic.IReadOnlyList<System.String> Languages()
 Mateu.Uidl.ILinkSupplier abstract method Mateu.Uidl.NavLink Link(System.String)
 Mateu.Uidl.IListing<TRow> abstract method Mateu.Uidl.ListingData<TRow> Search(Mateu.Uidl.SearchRequest)
 Mateu.Uidl.IListingExporter abstract method Mateu.Uidl.ExportedFile Export(Mateu.Uidl.ListingExport)
@@ -1263,6 +1264,7 @@ Mateu.Uidl.ISmartSearchPage virtual method Mateu.Uidl.IComponent PreSearchConten
 Mateu.Uidl.ISyncSource<T> virtual method Mateu.Uidl.PushOutcome Push(Mateu.Uidl.RecordChange<T>)
 Mateu.Uidl.ISyncSource<T> virtual method Mateu.Uidl.SyncPage<T> Pull(System.String, System.Int32)
 Mateu.Uidl.ISyncSource<T> virtual method System.Int64? Estimate()
+Mateu.Uidl.ITextTranslator abstract method System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> Translate(System.String, System.String, System.Collections.Generic.IReadOnlyList<System.String>)
 Mateu.Uidl.ITitlePlaceholderSupplier abstract method System.String TitlePlaceholder()
 Mateu.Uidl.ITodoList abstract method System.Object OpenTodoItem(System.String)
 Mateu.Uidl.ITranslationsSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Translations> Translations()
@@ -1708,6 +1710,11 @@ Mateu.Uidl.MobileAppAttribute property System.String ThemeColor { get;set; }
 Mateu.Uidl.MobileAppAttribute property System.String[] Scopes { get;set; }
 Mateu.Uidl.MoneyAttribute ctor()
 Mateu.Uidl.MultilineAttribute ctor()
+Mateu.Uidl.MultilingualAttribute ctor()
+Mateu.Uidl.MultilingualAttribute property System.Boolean AutoTranslate { get;set; }
+Mateu.Uidl.MultilingualAttribute property System.Boolean Multiline { get;set; }
+Mateu.Uidl.MultilingualAttribute property System.Boolean Translatable { get;set; }
+Mateu.Uidl.MultilingualAttribute property System.String[] Languages { get;set; }
 Mateu.Uidl.MultimediaContentPage ctor()
 Mateu.Uidl.MultimediaContentPage property System.String BackgroundColor { get;init; }
 Mateu.Uidl.NavLink ctor(System.String, System.String = null, System.String = null, System.String = null)

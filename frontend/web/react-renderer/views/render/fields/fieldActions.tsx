@@ -11,13 +11,15 @@ import type { useController } from '@mr/render/ViewHost'
  * screen now) and a click origin naming the button and the field. Shown on a read-only field too;
  * off while the field is disabled.
  */
-export function FieldActions({ metadata, fieldId, label, value, disabled, controller }: {
+export function FieldActions({ metadata, fieldId, label, value, disabled, controller, language }: {
   metadata: Record<string, unknown>
   fieldId: string
   label: string
   value: unknown
   disabled: boolean
   controller: ReturnType<typeof useController>
+  /** The language a multilingual field shows, asked at the press (`_language`). */
+  language?: () => string | undefined
 }) {
   const actions = fieldActionsOf(metadata)
   if (actions.length === 0) return null
@@ -35,7 +37,7 @@ export function FieldActions({ metadata, fieldId, label, value, disabled, contro
             disabled={disabled}
             aria-label={fieldActionAccessibleName(action, label)}
             onClick={() => {
-              const run = fieldActionRun(action, fieldId, value)
+              const run = fieldActionRun(action, fieldId, value, language?.())
               void controller.runAction(run.actionId, run.parameters, false, false, run.origin)
             }}
           >

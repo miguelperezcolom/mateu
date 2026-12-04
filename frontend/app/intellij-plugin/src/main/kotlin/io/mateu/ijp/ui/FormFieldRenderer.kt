@@ -183,6 +183,8 @@ fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: 
     val input: JComponent = if (readOnlyText != null) {
         ReadOnlyValues.component(readOnlyText, ReadOnlyValues.isMultiline(metadata, readOnlyText))
     } else when {
+        // a text per language (@Multilingual): its switch, show-all and the server's translation
+        stereotype == "multilingual" -> Multilingual.field(ctx, fieldId, metadata, rawValue, enabled, label)
         stereotype == "badge" -> badgeChip(label, io.mateu.ijp.state.Expressions.truthy(value))
         stereotype == "plainText" -> JBLabel(plain(ReadOnlyFieldDisplay.text(metadata, rawValue)))
         // a status: its tone chip (a plain word toned by its meaning, labelled by its option)

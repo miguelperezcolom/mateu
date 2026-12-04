@@ -170,6 +170,22 @@ class Autocomplete:
 
 
 @dataclass(frozen=True)
+class Multilingual:
+    """A text written in several languages (Java's ``@Multilingual``; EXPERIMENTAL): on a
+    ``dict[str, str]`` field (language code → text), drawn as ONE field with a language switch, a
+    "show all" view and — while the app registers a :class:`~mateu_ui.uidl.TextTranslator` — a
+    Translate action and an "auto" switch. The languages are ``languages``, else the app's
+    (a ``LanguagesSupplier``, else ``add_mateu(languages=…)`` / ``MATEU_LANGUAGES``), else English;
+    the first one is the main one, the one ``Required()`` requires. ``translatable=False`` offers no
+    translation; ``auto_translate=True`` starts the "auto" switch on."""
+
+    languages: tuple[str, ...] = ()
+    multiline: bool = False
+    translatable: bool = True
+    auto_translate: bool = False
+
+
+@dataclass(frozen=True)
 class FieldAction:
     """A button of the field itself (Java's ``@FieldAction``): drawn with the field and running
     the view's method named ``method`` — which may take a :class:`FieldActionEvent` (the field,

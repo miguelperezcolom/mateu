@@ -12,13 +12,17 @@ import java.util.concurrent.atomic.AtomicInteger;
 /** In-memory sample data: a folder tree and the data extensions that live in its folders. */
 public final class Catalog {
 
+  /** The languages descriptions are written in, the main one first (also {@code mateu.languages}). */
+  public static final List<String> LANGUAGES = List.of("en", "es", "fr");
+
   public record Folder(String id, String name, String parentId) {}
 
+  /** A data extension; its description is written in several languages (language → text). */
   public record DataExtension(
       String id,
       String name,
       String externalKey,
-      String description,
+      Map<String, String> description,
       LocalDateTime lastModified,
       int fieldCount,
       long recordCount,
@@ -283,7 +287,7 @@ public final class Catalog {
     EXTENSIONS.put(
         id,
         new DataExtension(
-            id, name, name, description, LocalDateTime.parse(modified), fields, records, folder));
+            id, name, name, Map.of("en", description), LocalDateTime.parse(modified), fields, records, folder));
   }
 
   public static Collection<Folder> folders() {

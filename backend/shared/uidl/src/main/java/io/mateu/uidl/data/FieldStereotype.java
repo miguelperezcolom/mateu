@@ -90,5 +90,10 @@ public enum FieldStereotype {
    * avatar/icon (from {@code GridColumn.leadingPath}) — 2–3 row fields composed into one cell.
    * Declared with {@code @PrimaryColumn(caption=…, leading=…)}.
    */
-  primary
+  primary,
+  /**
+   * A text in several languages ({@code Map<String, String>}, language → text) drawn as one field
+   * with a language switch. See {@code Multilingual}.
+   */
+  multilingual
 }

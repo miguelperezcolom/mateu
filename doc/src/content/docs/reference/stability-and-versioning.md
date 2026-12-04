@@ -218,28 +218,28 @@ same concepts.
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.wizard` | 2 | 2 | 0 | 0 | 0 |
 | `mateu-dtos` | `io.mateu.dtos` | 262 | 262 | 0 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl` | 9 | 5 | 3 | 0 | 1 |
-| `mateu-uidl` | `io.mateu.uidl.annotations` | 176 | 163 | 13 | 0 | 0 |
+| `mateu-uidl` | `io.mateu.uidl.annotations` | 177 | 163 | 14 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.audit` | 3 | 0 | 3 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.data` | 340 | 265 | 75 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.di` | 2 | 2 | 0 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.fluent` | 32 | 31 | 1 | 0 | 0 |
-| `mateu-uidl` | `io.mateu.uidl.interfaces` | 113 | 91 | 15 | 0 | 7 |
+| `mateu-uidl` | `io.mateu.uidl.interfaces` | 115 | 91 | 17 | 0 | 7 |
 | `mateu-uidl` | `io.mateu.uidl.layout` | 2 | 0 | 0 | 0 | 2 |
 | `mateu-uidl` | `io.mateu.uidl.offline` | 15 | 0 | 15 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.push` | 3 | 0 | 3 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.reflection` | 3 | 0 | 0 | 0 | 3 |
 | `mateu-uidl` | `io.mateu.uidl.remote` | 10 | 0 | 10 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.security` | 8 | 6 | 2 | 0 | 0 |
-| **Total** | | **1050** | **849** | **140** | **0** | **61** |
+| **Total** | | **1053** | **849** | **143** | **0** | **61** |
 
 **Experimental types** (the whole type and its members):
 
 - `io.mateu.uidl`: `LiveHeaderValues`, `LiveNotifications`, `PushNotifications`
-- `io.mateu.uidl.annotations`: `AI`, `AppShortcut`, `AppShortcuts`, `CacheableFragment`, `ContentSlot`, `DragRows`, `FieldAction`, `FieldActions`, `MobileApp`, `NoCrudNavigation`, `OfflinePolicy`, `RowStatus`, `Tooltip`
+- `io.mateu.uidl.annotations`: `AI`, `AppShortcut`, `AppShortcuts`, `CacheableFragment`, `ContentSlot`, `DragRows`, `FieldAction`, `FieldActions`, `MobileApp`, `Multilingual`, `NoCrudNavigation`, `OfflinePolicy`, `RowStatus`, `Tooltip`
 - `io.mateu.uidl.audit`: `ActionAuditEvent`, `ActionAuditListener`, `ActionOutcome`
 - `io.mateu.uidl.data`: `Access`, `ActionCatalog`, `ActionOrigin`, `ActionPanel`, `ActionPanelCategory`, `ActionPanelItem`, `AdvancedCreateEditPage`, `Announcement`, `AppAiChat`, `AppContextSelector`, `AppGlobalSearchSource`, `AppNotificationsSource`, `AppShortcutEntry`, `CalendarDay`, `CalendarView`, `Chat`, `CollectionDetailPage`, `ContentSlot`, `CrudDisplay`, `DashboardLandingPage`, `DataManagementPage`, `DockedPanel`, `Document`, `DocumentDisposition`, `DropZone`, `EmbeddedChrome`, `Environment`, `FieldActionEvent`, `FieldTypeCatalog`, `FieldTypeEntry`, `FoldoutPage`, `FormFieldAction`, `GeneralOverviewDisplay`, `GeneralOverviewPage`, `GuidedProcessPage`, `GuidedProcessStep`, `HeaderValue`, `HeroSearchPage`, `HeroTone`, `IncomingFile`, `ItemOverviewPage`, `MapMarker`, `MatrixCell`, `MatrixColumn`, `MatrixGrid`, `MatrixRow`, `MatrixSection`, `MenuDisplay`, `MenuPresentation`, `MergeField`, `MergeRecord`, `MessageAction`, `MessagePage`, `MessagePersistence`, `MultimediaContentPage`, `NotFound`, `OrgChartDisplay`, `PageFab`, `PageSetup`, `PopoverTrigger`, `PresenceMember`, `ProjectRenderer`, `ProjectSettings`, `RecordMerge`, `RecordSwitcher`, `Resolve`, `StoredFile`, `SwitcherType`, `TemplateImage`, `Toggle`, `Translations`, `UploadRequest`, `UploadTarget`, `WelcomePage`, `WizardDisplay`
 - `io.mateu.uidl.fluent`: `FormTemplate`
-- `io.mateu.uidl.interfaces`: `ActionCatalogSupplier`, `DetailContentSupplier`, `DocumentRenderer`, `Draftable`, `FieldTypeCatalogSupplier`, `FileStorage`, `HeaderValuesSupplier`, `InboxStore`, `KeepAliveHandler`, `PresenceStore`, `PushSender`, `PushTokenStore`, `RecordSwitcherSupplier`, `Restorable`, `TranslationsSupplier`
+- `io.mateu.uidl.interfaces`: `ActionCatalogSupplier`, `DetailContentSupplier`, `DocumentRenderer`, `Draftable`, `FieldTypeCatalogSupplier`, `FileStorage`, `HeaderValuesSupplier`, `InboxStore`, `KeepAliveHandler`, `LanguagesSupplier`, `PresenceStore`, `PushSender`, `PushTokenStore`, `RecordSwitcherSupplier`, `Restorable`, `TextTranslator`, `TranslationsSupplier`
 - `io.mateu.uidl.offline`: `ChangeOp`, `ConflictPolicy`, `Offline`, `OfflineDataset`, `OfflineDatasetDefinition`, `OfflineDatasetSupplier`, `OfflineManifest`, `OfflineManifestSupplier`, `Preload`, `PushOutcome`, `RecordChange`, `RestBinding`, `SyncDirection`, `SyncPage`, `SyncSource`
 - `io.mateu.uidl.push`: `PushMessage`, `PushResult`, `PushToken`
 - `io.mateu.uidl.remote`: `CorrelationIdProvider`, `FragmentCachePolicy`, `FragmentCachePolicySupplier`, `FragmentCacheStore`, `MicroFrontendResolutionEvent`, `MicroFrontendResolutionListener`, `RemoteCatalogSupplier`, `RemoteDescriptor`, `RemoteIdentityStrategy`, `RemoteRegistry`

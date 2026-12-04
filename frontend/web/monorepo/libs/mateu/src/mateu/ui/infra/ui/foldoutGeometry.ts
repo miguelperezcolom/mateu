@@ -142,7 +142,7 @@ export function readOnlyAsPlainText(field: { readOnly?: boolean; stereotype?: st
     }
     const keepOwn = new Set(['grid', 'fileUpload', 'image', 'uploadableImage', 'signature', 'camera', 'badge',
         'bulletedList', 'html', 'richText', 'markdown', 'link', 'icon', 'color', 'stars', 'slider', 'toggle',
-        'popover', 'plainText', 'status', 'password'])
+        'popover', 'plainText', 'status', 'password', 'multilingual'])
     if (field.stereotype && keepOwn.has(field.stereotype)) {
         return false
     }

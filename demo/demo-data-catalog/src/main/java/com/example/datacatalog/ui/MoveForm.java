@@ -18,8 +18,11 @@ import java.util.List;
 @io.mateu.uidl.annotations.Title("Choose the target folder")
 public class MoveForm implements OptionsSupplier {
 
-  /** The listing searches again on this event (it is how a crud refreshes after a drawer save). */
-  static final String MOVED = "mateu-crud:saved-in-drawer";
+  /**
+   * The demo's own event: the folder listing searches again and the record page re-reads itself
+   * (it used to borrow the crud's internal drawer-save event, which is not the listing's to rely on).
+   */
+  static final String MOVED = "data-extensions-changed";
 
   @Hidden String ids;
 

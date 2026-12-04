@@ -3,6 +3,7 @@ import { RICH_TEXT_STEREOTYPES } from './atoms.mjs'
 import { converterOf, dateConverterOf, interpolate } from './content.mjs'
 import { ROW_LINES_FIELD, STATUS_BADGE, findByType, humanizeConstant, isBlank, listingOf, statusTypeOfValue, withoutDefaultSizing } from './listing.mjs'
 import { chromeText, chromeLanguage, moneyText } from '../i18n.mjs'
+import { multilingualTextsOf, multilingualWidgetOf, preferredText } from '../multilingual.mjs'
 import { computeRules, evaluateExpression, evaluateTemplate, fieldFlagsOf, valueChangeActionOf } from '../rules.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): forms: list actions, the modal row editor, field widgets, validation, confirmation, lookups.
 
@@ -300,7 +301,7 @@ const EMPTY_WIDGET_FLAGS = {
   isText: false, isTextArea: false, isNumber: false, isDate: false, isDateTime: false, isBoolean: false,
   isSelect: false, isLookup: false, lookupActionId: '', options: [],
   isRadio: false, isMultiSelect: false, isCheckboxSet: false, isMoney: false, isCapture: false, isPassword: false,
-  isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '',
+  isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '', isMultilingual: false, multilingualTexts: '', multilingualAttributes: '',
   isEmail: false, isUrl: false, currency: '', converter: null, captureMode: '', accept: '', min: 0, max: 0, step: 1,
 }
 
@@ -378,6 +379,8 @@ export function shownReadOnlyValueOf(md, value) {
  */
 export function readOnlyDisplayOf(md, value, data) {
   const f = md || {}
+  // a multilingual value reads as one text: the UI's language, else the first written
+  if (f.stereotype === 'multilingual') return { text: preferredText(multilingualTextsOf(value), chromeLanguage()), badgeClass: '' }
   const options = (f.options && f.options.length) || (data && data[f.fieldId] && data[f.fieldId].content) ? optionsOf(f, data) : []
   const optionLabel = (v) => {
     const option = v == null || v === '' || typeof v === 'object' ? null : options.find((o) => o && o.value == v) // eslint-disable-line eqeqeq
@@ -767,6 +770,9 @@ export function uploadAttributesJsonOf(attributes) {
 /** The widget of an «extra» stereotype, or null if the field is one of the usual ones. */
 export function extraWidgetOf(f, options, value) {
   const st = f.stereotype
+  // a text per language (@Multilingual): mateu-multilingual-field, editable or read-only
+  const multilingual = multilingualWidgetOf(f, value)
+  if (multilingual) return multilingual
   // an editable password is typed into a masked input (oj-input-password): as plain text it
   // showed the secret in clear. A read-only one stays a text value — the fixed mask above.
   if (st === 'password' && !f.readOnly) return { isPassword: true }
@@ -955,7 +961,7 @@ function widgetOf(f, data, { lookups, value, textWhenEmpty }) {
       options: (extra.isRadio || extra.isMultiSelect || extra.isCheckboxSet) ? optionsOf(f, data) : [],
       ...flags,
       isRadio: false, isMultiSelect: false, isCheckboxSet: false, isMoney: false, isCapture: false, isPassword: false,
-      isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '', min: 0, max: 0, step: 1,
+      isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '', isMultilingual: false, multilingualTexts: '', multilingualAttributes: '', min: 0, max: 0, step: 1,
       isEmail: false, isUrl: false, currency: '',
       converter: null, captureMode: '', accept: '',
       ...extra,

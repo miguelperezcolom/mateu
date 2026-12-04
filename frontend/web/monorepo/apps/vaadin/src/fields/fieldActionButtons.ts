@@ -17,12 +17,13 @@ import type FieldAction from '@mateu/shared/apiClients/dtos/componentmetadata/Fi
  */
 export function renderFieldActionButtons(field: FormField | undefined,
                                          currentValue: () => unknown,
-                                         marginTop: string | null): TemplateResult | typeof nothing {
+                                         marginTop: string | null,
+                                         currentLanguage?: () => string | undefined): TemplateResult | typeof nothing {
     const actions = fieldActionsOf(field)
     if (!field || actions.length === 0) return nothing
     const press = (action: FieldAction) => (e: Event) => {
         e.stopPropagation()
-        const detail = fieldActionRequest(action, field.fieldId, currentValue())
+        const detail = fieldActionRequest(action, field.fieldId, currentValue(), currentLanguage?.())
         ;(e.currentTarget as HTMLElement).dispatchEvent(new CustomEvent('action-requested', {
             detail, bubbles: true, composed: true,
         }))

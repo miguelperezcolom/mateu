@@ -128,6 +128,9 @@ public class FieldTypeMapper {
     if (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.BulletedList.class)) {
       return FieldStereotype.bulletedList;
     }
+    if (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Multilingual.class)) {
+      return FieldStereotype.multilingual;
+    }
     if (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.UploadableImage.class)) {
       return FieldStereotype.uploadableImage;
     }

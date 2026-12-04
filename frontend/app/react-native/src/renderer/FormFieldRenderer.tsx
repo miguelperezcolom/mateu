@@ -9,6 +9,7 @@ import { DenseFields, MateuButton, OutlinedDecimalInput, OutlinedInput, Outlined
 import { optionLabelOf, readOnlyFieldText, readOnlyStatus } from '../core/readOnlyDisplay';
 import { Text, TextInput } from '../ui/Text';
 import { PhotoCaptureField, SignatureField } from './CaptureFields';
+import { MultilingualField } from './MultilingualField';
 import { DateField, TimeField } from './DateField';
 import {
   BadgeChip,
@@ -140,6 +141,8 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
   // the last committed value; an edit re-publishes the same state, and a value the SERVER changes
   // arrives with a remount (or replaces the echo below when it differs).
   const [localValue, setLocalValue] = useState<unknown>(undefined);
+  // the language a multilingual field shows (its @FieldAction buttons are told it)
+  const multilingualLanguage = React.useRef<string | undefined>(undefined);
   const rawValue = (localValue !== undefined ? localValue : state[fieldId] ?? metadata.initialValue) ?? '';
   const stringValue = rawValue === null || rawValue === undefined ? '' : String(rawValue);
   const commit = (id: string, v: unknown) => {
@@ -197,6 +200,23 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
   // WCAG 1.3.5: the field's autocomplete token as the platform's autofill hints (every text box)
   const outlined = { label: label || fieldId, required, error, a11y, ...(editable ? inputPurposeProps(metadata.autocomplete) : {}) } as const;
   const renderInput = () => {
+    // A text per language (@Multilingual): its own widget, editable or read-only
+    if (stereotype === 'multilingual') {
+      return (
+        <MultilingualField
+          fieldId={fieldId}
+          label={label}
+          value={rawValue}
+          attributes={(metadata as { attributes?: unknown }).attributes}
+          editable={editable}
+          required={required}
+          error={error}
+          controller={controller}
+          onChange={(texts) => commit(fieldId, texts)}
+          onLanguage={(language) => { multilingualLanguage.current = language; }}
+        />
+      );
+    }
     // Grid: an array-of-rows field (nested collection). Read-only shows the table; editable
     // opens a row form on tap (mobile-friendly counterpart of the web's inline editors).
     if (stereotype === 'grid' || (dataType === 'array' && (metadata.columns?.length ?? 0) > 0)) {
@@ -586,7 +606,8 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
                     disabled={fieldDisabled}
                     onPress={() => {
                       // the value the field holds on screen now (a typed value not yet sent included)
-                      const run = fieldActionRun(action, fieldId, localValue !== undefined ? localValue : state[fieldId] ?? metadata.initialValue);
+                      const run = fieldActionRun(action, fieldId, localValue !== undefined ? localValue : state[fieldId] ?? metadata.initialValue,
+                        stereotype === 'multilingual' ? multilingualLanguage.current : undefined);
                       void controller.runAction(run.actionId, run.parameters, false, false, run.origin);
                     }}
                   />

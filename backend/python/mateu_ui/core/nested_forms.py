@@ -141,7 +141,9 @@ def flatten_state(state: dict) -> dict:
     dropped, AND repeated under ``<field>-<key>`` — recursively (Java's FormViewSerializer)."""
     out: dict = {}
     for key, value in state.items():
-        if isinstance(value, dict) and all(isinstance(k, str) for k in value):
+        if type(value).__name__ == "Texts":
+            out[key] = dict(value)  # a multilingual text: whole, never flattened
+        elif isinstance(value, dict) and all(isinstance(k, str) for k in value):
             cleaned = {k: v for k, v in flatten_state(value).items() if v is not None}
             out[key] = cleaned
             for k, v in cleaned.items():

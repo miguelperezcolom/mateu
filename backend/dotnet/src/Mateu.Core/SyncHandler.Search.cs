@@ -326,6 +326,9 @@ internal sealed partial class SyncHandler
     /// DataMapper.mapPojo: StatusFieldMapper / MappedValueFieldMapper.)</summary>
     private static object? MappedCell(PropertyInfo p, object? value)
     {
+        // a multilingual cell has room for one text: the UI's language, else the first one written
+        if (p.Find<MultilingualAttribute>() != null && value is System.Collections.IDictionary texts)
+            return MultilingualSupport.Preferred(texts, MultilingualSupport.UiLanguage);
         if (p.Find<StatusAttribute>() is { } status)
         {
             if (value is null) return null;

@@ -36,6 +36,20 @@ final class CrudTriggersBuilder {
         crud.metadataSource().getAnnotationsByType(io.mateu.uidl.annotations.Trigger.class)) {
       triggers.add(mapToTrigger(annotation));
     }
+    // the listing's own @SubscribeTo (a capability listing's class, through metadataSource): a
+    // refresh on an event of the app's — before, only @Trigger was read here, so a listing that
+    // subscribed to its own event (a Move dialog closing) never heard it
+    for (io.mateu.uidl.annotations.SubscribeTo a :
+        crud.metadataSource().getAnnotationsByType(io.mateu.uidl.annotations.SubscribeTo.class)) {
+      triggers.add(
+          io.mateu.uidl.fluent.OnCustomEventTrigger.builder()
+              .actionId(a.action())
+              .eventName(a.event())
+              .condition(a.condition())
+              .source(a.source())
+              .from(a.from().isBlank() ? null : a.from())
+              .build());
+    }
     return triggers;
   }
 

@@ -78,7 +78,11 @@ internal sealed partial class ReflectionMapper
                     $"{absent} || /{pattern.Regexp}/.test({reference})", fieldId, pattern.Message));
             if (p.GetCustomAttributes(inherit: true)
                     .Any(a => a is System.ComponentModel.DataAnnotations.RequiredAttribute))
-                field.Add(new ValidationDto(RequiredCondition(reference), fieldId, "Cannot be empty"));
+                field.Add(new ValidationDto(
+                    p.Find<MultilingualAttribute>() != null
+                        ? MainLanguageCondition(reference, MultilingualSupport.Current.LanguagesOf(p)[0])
+                        : RequiredCondition(reference),
+                    fieldId, "Cannot be empty"));
             if (p.Find<HiddenAttribute>()?.Value is { } hidden && !string.IsNullOrWhiteSpace(hidden))
                 field = field.Select(v => v with { Condition = $"({hidden}) || ({v.Condition})" }).ToList();
             validations.AddRange(field.Select(v => v with { Message = T(v.Message) }));
@@ -173,6 +177,13 @@ internal sealed partial class ReflectionMapper
     /// <summary>A required field holds a value: not null, not a cleared input, not an empty list —
     /// while 0 and false ARE values (a bare <c>state['x']</c> rejected both). Java's
     /// ConstraintValidationMapper.required, character for character.</summary>
+    /// <summary>A required multilingual field: a text in its MAIN language (Java's requiredOf).</summary>
+    internal static string MainLanguageCondition(string reference, string main)
+    {
+        var text = $"{reference}['{main.Replace("'", "")}']";
+        return $"{reference} != null && {text} != null && /\\S/.test({text})";
+    }
+
     internal static string RequiredCondition(string reference) =>
         $"{reference} != null && {reference} !== '' && ({reference}.length === undefined || {reference}.length > 0)";
 
@@ -234,6 +245,10 @@ internal sealed partial class ReflectionMapper
             var value = p.GetValue(instance);
             var absent = value is null || value is string { Length: 0 }
                          || (value is System.Collections.ICollection { Count: 0 });
+            // a multilingual field is absent while its MAIN language has no text
+            if (p.Find<MultilingualAttribute>() != null)
+                absent = value is not System.Collections.IDictionary texts
+                         || string.IsNullOrWhiteSpace(texts[MultilingualSupport.Current.LanguagesOf(p)[0]]?.ToString());
             if (includeRequired && absent && p.GetCustomAttributes(inherit: true)
                     .Any(a => a is RequiredAttribute))
                 broken.Add((p, "Cannot be empty"));

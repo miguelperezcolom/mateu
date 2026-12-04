@@ -144,6 +144,28 @@ final class FieldActionCollector {
         .map(id -> Action.builder().id(id).build())
         .forEach(fieldActions::add);
 
+    // A multilingual field's machine translation (translate-<field>): only while a translator is
+    // registered, as the field's translateActionId attribute (MultilingualAttributes). A read:
+    // nothing on the server changes, so it can be repeated and claims no exclusive slot.
+    if (!io.mateu.core.infra.multilingual.TextTranslators.registered().isEmpty()) {
+      getAllFields(serverSideObject.getClass()).stream()
+          .filter(
+              field -> {
+                var multilingual =
+                    MetaAnnotations.find(field, io.mateu.uidl.annotations.Multilingual.class);
+                return multilingual != null && multilingual.translatable();
+              })
+          .map(
+              field ->
+                  Action.builder()
+                      .id(
+                          io.mateu.core.infra.multilingual.MultilingualAttributes.ACTION_PREFIX
+                              + field.getName())
+                      .idempotent(true)
+                      .build())
+          .forEach(fieldActions::add);
+    }
+
     // Register the per-column lookup search action for inline-editing grids, so a @Lookup cell's
     // combo box can search remotely (routed to SearchFieldActionRunner as search-<field>-<column>).
     getAllFields(serverSideObject.getClass()).stream()

@@ -37,6 +37,7 @@ import { mateuFieldStyles } from './mateu-field.styles'
 import { renderFieldActionButtons } from './fieldActionButtons'
 import { renderStringField } from './string'
 import { renderFileUploadField } from './string/capture'
+import { renderMultilingualField } from './multilingual'
 import { renderReadOnlyMarkupField, renderBadgeField, renderPropertyRowField, renderBulletedListField, renderPlainTextField, renderFoldoutReadOnlyField, renderReadOnlyField } from './readOnly'
 import { renderSearchableMultiField } from './searchableMulti'
 import { renderFileField } from './file'
@@ -565,7 +566,8 @@ export class MateuField extends LitElement {
         this.rendered = true
         const navLink = this.renderNavLink()
         // @FieldAction buttons, after the control on its row
-        const fieldActions = renderFieldActionButtons(this.field, () => this.currentValue(), this.fieldActionsOffset)
+        const fieldActions = renderFieldActionButtons(this.field, () => this.currentValue(), this.fieldActionsOffset,
+            () => this.multilingualLanguage())
         // renderField() must run before the fallback help below is decided: the chosen branch
         // marks (via helperText()) whether the control already displays the description.
         this.helperShownInControl = false
@@ -586,6 +588,13 @@ export class MateuField extends LitElement {
                 <div role="alert"><ul>${errors.map((error: string) => html`<li>${error}</li>`)}</ul></div>
             `:nothing}
         </div>`
+    }
+
+    /** The language a multilingual field shows (a @FieldAction is told it), else none. */
+    private multilingualLanguage(): string | undefined {
+        if (this.field?.stereotype != 'multilingual') return undefined
+        const element = this.renderRoot?.querySelector('mateu-multilingual-field') as { currentLanguage?: string } | null
+        return element?.currentLanguage
     }
 
     /** Whether the rendered control displays its own validation message (set after each render). */
@@ -779,6 +788,8 @@ export class MateuField extends LitElement {
         const labelText = interpolate(rawLabelText, this.state, this.data)
         const label = (this.labelAlreadyRendered || !labelText || labelText == 'null')?nothing:labelText
 
+        // a text per language: its own element, editable or read-only (before every value-shape branch)
+        if (this.field?.stereotype == 'multilingual') return renderMultilingualField(this, value, label, labelText)
         if (this.field?.propertyRow) return renderPropertyRowField(this, fieldId, value, label, labelText)
         if (this.field?.stereotype == 'badge') return renderBadgeField(this, fieldId, value, label, labelText)
         if (this.field?.stereotype == 'plainText') return renderPlainTextField(this, fieldId, value, label, labelText)

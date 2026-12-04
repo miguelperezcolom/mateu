@@ -28,6 +28,10 @@ import { setRulesContext, setRulesContexts, applyRulesNow, installRules, setRule
 import { installCalendars, setCalendarActionSink } from './calendar.mjs'
 import { installToc, tocActiveIndex, tocSectionsOf } from './toc.mjs'
 import { defineCaptureField, defineColorField, captureTexts } from './inputs.mjs'
+import {
+  defineMultilingualField, initialLanguage, mergeTranslations, multilingualConfigOf, preferredText, snapshotOf,
+  setMultilingualCall, setMultilingualContexts, translationTargets, withText,
+} from './multilingual.mjs'
 import { setUploadAssetBase } from './fileUploads.mjs'
 import { setPresenceFetch, syncPresence, notePresencePage, paintPresence, resetPresence } from './presence.mjs'
 import { CAPTURE_MODES } from './core/rowEditor.mjs'
@@ -2044,6 +2048,75 @@ test('@FieldAction: buttons after the field host, a press sends _fieldId and the
   assert.deepEqual(fieldActionRequestOf({ actionId: 'a' }, 'f', undefined), { actionId: 'a', parameters: { _fieldId: 'f', _value: null } })
   assert.deepEqual(fieldActionsOfField(null), [])
 })
+
+
+test('multilingual: the rules are libs/mateu multilingual.ts\' (same cases)', () => {
+  const c = multilingualConfigOf([{ key: 'languages', value: 'es, en ,es,' }, { key: 'translateActionId', value: 'translate-description' }])
+  assert.deepEqual(c, { languages: ['es', 'en'], multiline: false, translatable: true, autoTranslate: false, translateActionId: 'translate-description' })
+  assert.equal(initialLanguage(['es', 'pt-BR'], 'pt'), 'pt-BR')
+  assert.equal(initialLanguage(['es', 'en'], 'fr'), 'es')
+  assert.equal(preferredText({ es: ' ', en: 'Table' }, 'es'), 'Table')
+  assert.deepEqual(withText({ es: 'Mesa', en: 'Table' }, 'en', ''), { es: 'Mesa' })
+  const four = multilingualConfigOf({ languages: 'es,en,de,fr' })
+  assert.deepEqual(translationTargets(four, 'es', { es: 'Mesa', en: 'Table', de: 'x' }, new Set(['de']), false), ['de', 'fr'])
+  assert.deepEqual(translationTargets(four, 'es', { es: 'a', en: 'b', de: 'c', fr: 'd' }, new Set(), true), ['en', 'de', 'fr'])
+  const merged = mergeTranslations({ es: 'Mesa', de: 'Tisch' }, new Set(), { en: 'Table', de: 'X', fr: 'Y' }, snapshotOf({ es: 'Mesa' }, ['en', 'de']))
+  assert.deepEqual(merged.texts, { es: 'Mesa', de: 'Tisch', en: 'Table' })
+  assert.deepEqual([...merged.machine], ['en'])
+})
+
+test('multilingual field: switch, type, commit on change, translate through the owner, read-only text', async () => {
+  const { doc, win, fire } = makeDom()
+  defineMultilingualField(win)
+  const calls = []
+  setMultilingualContexts({ contexts: { __root__: { tree: { type: 'X' } } } }, '__root__',
+    () => [{ fieldId: 'description', stereotype: 'multilingual' }])
+  setMultilingualCall(async (base, ctx, actionId, parameters) => {
+    calls.push({ actionId, parameters })
+    return { fragments: [{ data: { _translations: { en: 'Table', de: 'Tisch' } } }] }
+  })
+  const f = doc.createElement('mateu-multilingual-field')
+  f.setAttribute('data-field-id', 'description')
+  f.setAttribute('aria-label', 'Description')
+  f.setAttribute('data-texts', JSON.stringify({ es: 'Mesa' }))
+  f.setAttribute('data-attributes', JSON.stringify([{ key: 'languages', value: 'es,en,de' }, { key: 'translateActionId', value: 'translate-description' }]))
+  const values = []
+  f.addEventListener('valueChanged', (e) => values.push(e.detail.value))
+  doc.body.appendChild(f)
+  const tabs = () => [...f.querySelectorAll('[role=tab]')]
+  assert.deepEqual(tabs().map((t) => t.textContent), ['ES', 'EN', 'DE'])
+  assert.equal(f.getAttribute('data-language'), 'es')
+  const input = f.querySelector('.mateu-multilingual-input')
+  assert.equal(input.value, 'Mesa')
+  assert.equal(input.getAttribute('aria-label').startsWith('Description ('), true)
+  input.value = 'Mesa grande'
+  fire(input, 'input')
+  assert.deepEqual(values, [], 'nothing leaves while typing')
+  fire(input, 'change')
+  assert.deepEqual(values, [{ es: 'Mesa grande' }])
+  // the page binding back what was emitted does not redraw (the focus stays)
+  const before = f.querySelector('.mateu-multilingual-input')
+  f.setAttribute('data-texts', JSON.stringify({ es: 'Mesa grande' }))
+  assert.equal(f.querySelector('.mateu-multilingual-input'), before)
+  fire(tabs()[1], 'click')
+  assert.equal(f.getAttribute('data-language'), 'en')
+  fire(tabs()[0], 'click')
+  fire([...f.querySelectorAll('button')].find((b) => b.className === 'mateu-multilingual-translate'), 'click')
+  await sleep(5)
+  assert.deepEqual(calls, [{ actionId: 'translate-description', parameters: { _text: 'Mesa grande', _from: 'es', _targets: ['en', 'de'] } }])
+  assert.deepEqual(values.at(-1), { es: 'Mesa grande', en: 'Table', de: 'Tisch' })
+  assert.equal(tabs()[1].textContent, 'EN*')
+  // read-only: one text, the widget flag and the read-only display
+  f.setAttribute('readonly', '')
+  assert.equal(f.querySelector('.mateu-multilingual-input'), null)
+  assert.equal(f.querySelector('.mateu-multilingual-text').textContent, 'Mesa grande')
+  const widget = fieldWidgetOf({ fieldId: 'description', stereotype: 'multilingual', dataType: 'string', attributes: [] }, {}, { value: { es: 'Mesa' } })
+  assert.equal(widget.isMultilingual, true)
+  assert.equal(widget.isText, false)
+  assert.equal(widget.multilingualTexts, '{"es":"Mesa"}')
+})
+
+
 
 for (const { name, fn } of tests) {
   try {

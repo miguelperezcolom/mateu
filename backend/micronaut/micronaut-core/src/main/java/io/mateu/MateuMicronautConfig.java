@@ -40,6 +40,8 @@ import io.micronaut.serde.annotation.SerdeImport;
       // single-bean injection the micronaut integration relies on
       // offline operation: the _offline-* runner
       "io.mateu.core.infra.offline",
+      // multilingual fields: the translate-<field> runner
+      "io.mateu.core.infra.multilingual",
       "io.mateu.core.infra.out",
       "io.mateu.core.infra.reflection",
       "io.mateu.core.infra.reflection.write",

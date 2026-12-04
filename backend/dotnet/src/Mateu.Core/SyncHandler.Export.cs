@@ -27,6 +27,10 @@ internal sealed partial class SyncHandler
     /// the data-URI fallback). AddMateu builds it from the IFileStorage services. EXPERIMENTAL.</summary>
     public FileUploads? Uploads { get; init; }
 
+    /// <summary>Multilingual fields: the app's translator and languages (null = none of either:
+    /// no translation, English). AddMateu builds it. EXPERIMENTAL.</summary>
+    public MultilingualSupport? Multilingual { get; init; }
+
     /// <summary>The export format an action id names, when the crud opted into it
     /// (Crud.CsvExportable / ExcelExportable / PdfExportable); null otherwise — the id is wire
     /// input, so a crud that does not offer an export never answers it.</summary>

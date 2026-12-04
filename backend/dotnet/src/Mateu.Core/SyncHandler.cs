@@ -324,6 +324,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         ActionGuard.SetIdentity(identity);
         FileUploads.SetCurrent(Uploads);
         RequestLocale.Value = locale?.Invoke();
+        MultilingualSupport.SetCurrent(Multilingual, RequestLocale.Value);
         MateuCatalogs.Set(_restSources.Catalog, _components.Catalog, _fieldTypes.Catalog);
         // the catalogue entries whose access: the caller does not satisfy are never shipped, buttons
         // naming them are disabled and a call to them answers 403 (like a page's own declared action)
@@ -600,6 +601,10 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // A nested data object's method (nested-form-action-<field>-<method>).
         if (rq.ActionId?.StartsWith(ReflectionMapper.NestedFormActionPrefix, StringComparison.Ordinal) == true)
             return RunNestedFormAction(type, instance, rq, layoutOverride);
+        // A multilingual field's machine translation (translate-<field>).
+        if (rq.ActionId?.StartsWith(MultilingualSupport.ActionPrefix, StringComparison.Ordinal) == true
+            && TranslateTarget(type, rq.ActionId) is { } multilingualProperty)
+            return Translate(type, multilingualProperty, rq);
         // A field's own action ([FieldAction]: fieldaction-<field>-<method>).
         if (rq.ActionId?.StartsWith(FieldActionIds.Prefix, StringComparison.Ordinal) == true)
             return ActionResult(InvokeFieldAction(type, instance, rq.ActionId, rq.ActionId, rq), rq);
