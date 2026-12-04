@@ -1,0 +1,137 @@
+---
+title: Saved views
+description: Name and reuse a whole set of listing conditions — keyword, filters, ranges — and open the listing with your default view.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+**Status:** ✅ Implemented
+
+## Intent
+
+Power users return to the same slices of data every day: "my pending invoices", "arrivals this
+week", "high-value bookings". Rebuilding the filter set every time is a tax; bookmarking URLs is
+invisible and personal-toolbar-dependent. **Saved views** make the condition set a first-class,
+named thing on the listing itself.
+
+## Solution
+
+Every crud/listing's smart search bar has a **bookmark button** on the right. It opens the views
+panel:
+
+- **Save current view as…** — snapshots the whole condition set (keyword chip, filter values,
+  range bounds, multi-selects) under a name. Saving an existing name replaces it.
+- **Click a view** — clears the current conditions, applies the view's and re-runs the search.
+- **★** — marks the view as the listing's **default**: the listing opens with it applied whenever
+  the URL carries no explicit filter params (an explicitly shared/bookmarked URL always wins).
+  Starring again clears the default.
+- **✕** — deletes the view.
+
+No annotations needed — it works on every listing that shows the smart search bar, in every
+renderer.
+
+## Where they are kept
+
+**On the server, for a signed-in user** (the default since 3.0, `@Experimental`). The views follow the
+person: another browser, another computer, the phone app and the desktop app all show the same ones.
+They are kept per user and per listing (its route), and nobody else can read or change them — the
+owner is always the signed-in caller, never something the browser sends.
+
+**In the browser**, when the user is anonymous or the app chooses so
+(`mateu.saved-views.storage=browser`): localStorage, key `mateu-saved-views`, per listing route and
+per origin. The React Native app keeps them on the device, per UI and per listing; the desktop app in
+the IDE's settings.
+
+Kept on the server, the renderers hold them only **in memory** — never in localStorage — so on a
+shared computer the next person does not see them.
+
+### A view that no longer fits
+
+A filter can be renamed or removed after a view was saved. Applying that view keeps the conditions the
+listing still has and **tells the user which ones were dropped** ("Some conditions of “Big orders” no
+longer apply: region"), in the user's language, instead of silently showing other rows.
+
+### The server checks everything
+
+The client never decides what is valid. The server refuses: an anonymous caller (403), a missing or
+too long name (100 characters), a view with no conditions, more than 100 conditions, values that are
+not plain text, numbers, booleans or lists of them, more than **50 views per listing** — with a
+message the renderer shows as it came.
+
+## Choosing the store
+
+The default store keeps the views **in memory**: fine for a single instance and for trying it out, but
+they are **lost when the app restarts** (Mateu warns once at startup). For real use, give Mateu a store.
+
+<Tabs syncKey="lang">
+<TabItem label="Java">
+
+Any bean implementing `io.mateu.uidl.interfaces.SavedViewStore` (`list`, `save`, `delete`,
+`setPreferred`). Mateu ships one over JDBC in its own **optional** module — add it only if you want it;
+nothing in Mateu brings a database driver:
+
+```xml
+<dependency>
+  <groupId>io.mateu</groupId>
+  <artifactId>mateu-saved-views-jdbc</artifactId>
+</dependency>
+```
+
+```java
+@Bean
+SavedViewStore savedViews(DataSource dataSource) {
+  var store = new JdbcSavedViewStore(dataSource); // table mateu_saved_views
+  store.createTableIfMissing();                   // or create it with your migrations
+  return store;
+}
+```
+
+`store.ddl(product)` gives the `CREATE TABLE` for PostgreSQL, MySQL/MariaDB, SQL Server,
+Oracle and H2 if you prefer to put it in Flyway/Liquibase. Only `mateu-uidl` and the JDK's `java.sql`
+are needed; the driver is yours.
+
+</TabItem>
+<TabItem label="C#">
+
+```csharp
+builder.Services.AddSingleton<ISavedViewStore, MySavedViewStore>();
+```
+
+`ISavedViewStore` (Mateu.Uidl): `List`, `Save`, `Delete`, `SetPreferred`. Mateu.NET ships no database
+store — implement it over whatever you already use.
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+add_mateu(app, views, saved_view_store=MySavedViewStore())
+```
+
+`mateu_ui.uidl.SavedViewStore`: `list`, `save`, `delete`, `set_preferred`. No database package is
+needed or pulled in.
+
+</TabItem>
+</Tabs>
+
+## Settings
+
+| Setting | What it does |
+| --- | --- |
+| `mateu.saved-views.storage` = `server` (default) \| `browser` — .NET `MateuOptions.SavedViewsStorage` / `MATEU_SAVED_VIEWS_STORAGE`, Python `add_mateu(saved_views="browser")` | Where the views are kept. `browser` keeps the pre-3.0 behaviour. |
+
+## On the wire
+
+Additive:
+
+- `AppDto.savedViewsOnServer` — true when the views of this caller are kept on the server;
+- app-level actions `_saved-views-list|save|delete|default` with `{scope, name, values, isDefault}`,
+  each answering `data._savedViews = [{name, values, isDefault}]`.
+
+A renderer that does not know the flag keeps the views in the browser, as before.
+
+## Related
+
+- [Filters & Listing](/ux-patterns/filters-and-listing/) — the smart search bar being snapshotted
+- [Bulk actions](/ux-patterns/bulk-actions/) — act on the rows the view surfaces
+
+**See it live in the Explorer:** [Saved views & column chooser](https://explorer.mateu.io/behaviour/listings/saved-views)
