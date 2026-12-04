@@ -129,6 +129,12 @@ Additive:
 
 A renderer that does not know the flag keeps the views in the browser, as before.
 
+## Try it
+
+`demo/demo-bank` (port 8650): **Movements** filters by kind, date and amount. Save a view, star it,
+open the listing in another browser — it opens with the view. The demo keeps the views in H2 through
+`mateu-saved-views-jdbc` (`SavedViewsConfig`), so they survive a restart.
+
 ## Related
 
 - [Filters & Listing](/ux-patterns/filters-and-listing/) — the smart search bar being snapshotted
