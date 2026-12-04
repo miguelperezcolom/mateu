@@ -1,6 +1,6 @@
 # Agent UI protocols — WebMCP, MCP Apps, A2UI
 
-Status: **research and design** (started 2026-12-04). Branch `design/agent-ui-protocols`.
+Status: **designs done, awaiting review** (2026-12-04). Branch `design/agent-ui-protocols`.
 The work log is [ACTIVITY.md](ACTIVITY.md): read it first to pick the work up again.
 
 ## Goal
@@ -30,5 +30,5 @@ screen operation (`describe-screen` / `set-fields` / `run-action`), the desktop 
 - [x] research.md
 - [x] webmcp.md
 - [x] mcp-apps.md
-- [ ] a2ui.md
+- [x] a2ui.md
 - [ ] Review and scope decision

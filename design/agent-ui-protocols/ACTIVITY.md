@@ -2,6 +2,16 @@
 
 Newest entry first. Each entry: date, what was done, what comes next.
 
+## 2026-12-04 (5)
+
+- `a2ui.md` design:
+  - Direction 1, **render** A2UI: an `a2ui` event in the chat stream, an optional `A2uiSurface` component,
+    and a shared reducer with a corpus `conformance/client/a2ui.json`;
+  - Direction 2, **emit** Mateu as A2UI: a time-boxed spike, because the basic catalog has no listings.
+- **The three designs are done.** Each one ends with its open decisions.
+- **Next:** review with Miguel → decide scope and order (proposal: WebMCP → MCP Apps → A2UI direction 1),
+  then the implementation plan for the first one.
+
 ## 2026-12-04 (4)
 
 - `mcp-apps.md` design:
