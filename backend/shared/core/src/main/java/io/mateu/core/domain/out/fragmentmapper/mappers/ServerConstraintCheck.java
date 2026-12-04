@@ -196,6 +196,21 @@ public final class ServerConstraintCheck {
 
   static List<String> violatedMessages(Field field, Object value) {
     var messages = new ArrayList<String>();
+    if (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Multilingual.class)) {
+      // required = a text in the MAIN language, like the client's condition (requiredOf)
+      var main = io.mateu.core.infra.multilingual.MultilingualLanguages.of(field, null).get(0);
+      var text = value instanceof Map<?, ?> map ? map.get(main) : null;
+      var missing = text == null || text.toString().strip().isEmpty();
+      var notNullOnMap = MetaAnnotations.find(field, NotNull.class);
+      if (notNullOnMap != null && missing) {
+        messages.add(ConstraintValidationMapper.notNullMessage(notNullOnMap));
+      }
+      var notEmptyOnMap = MetaAnnotations.find(field, NotEmpty.class);
+      if (notEmptyOnMap != null && missing) {
+        messages.add(ConstraintValidationMapper.notEmptyMessage(notEmptyOnMap));
+      }
+      return messages;
+    }
     var notNull = MetaAnnotations.find(field, NotNull.class);
     if (notNull != null && (isAbsent(value) || length(value) == 0)) {
       messages.add(ConstraintValidationMapper.notNullMessage(notNull));

@@ -29,7 +29,7 @@ from mateu_ui.uidl import (
     Searchable,
 )
 
-from .. import action_guard, nested_forms
+from .. import action_guard, multilingual, nested_forms
 from ..mapper import ReflectionMapper
 from ..naming import (
     camel_case,
@@ -305,6 +305,13 @@ class ResponseHelpersMixin(MixinBase):
                 setattr(instance, f.name, rows)
                 continue
             raw = state[key]
+            # a multilingual field read back from a listing row arrives as the text its cell showed
+            from ..translations import locale_of
+
+            raw = multilingual.from_cell(f, raw, locale_of(self.mapper))
+            if isinstance(raw, multilingual.Texts):
+                setattr(instance, f.name, dict(raw))
+                continue
             if raw is None or (isinstance(raw, str) and raw.strip() == "" and f.type is not str):
                 # A cleared input: the field is cleared too (Java's FieldValueConverter). Keeping
                 # the initializer made the screen (empty) and the server disagree.

@@ -262,6 +262,8 @@ def add_mateu(
     user_profile_suppliers: Sequence[Any] | None = None,
     file_storages: Sequence[Any] | None = None,
     uploads_secret: str | None = None,
+    text_translators: Sequence[Any] | None = None,
+    languages: Sequence[str] | str | None = None,
     listing_max_page_size: int | None = None,
     uploads_max_files_per_ticket: int | None = None,
 ) -> SyncHandler:
@@ -380,6 +382,10 @@ def add_mateu(
       first non-None answer wins). Without one — or when they all answer None — the name, e-mail
       and picture come from the identity's claims (``name``, ``email``, ``picture``; GitHub's
       ``avatar_url``), else its name. Nobody is shown for an anonymous caller.
+    - ``text_translators`` (EXPERIMENTAL) — ``TextTranslator`` instances (or classes) on top of the
+      subclasses found among the sources: a ``Multilingual()`` field then offers machine translation.
+      ``languages`` = the languages of a multilingual field that declares none (a list or a comma
+      list; default: the ``MATEU_LANGUAGES`` env var, else English); a ``LanguagesSupplier`` wins.
     - ``file_storages`` (EXPERIMENTAL) — ``FileStorage`` instances (or classes, instantiated with no
       arguments) on top of the subclasses found among the sources: a ``FileUpload()`` field then
       streams its file to ``POST /mateu/v3/upload`` and stores a ``mateu-file:`` reference.
@@ -443,6 +449,15 @@ def add_mateu(
         elif store is not None and store not in storages:
             storages.append(store)
     handler.mapper.uploads = Uploads(storages, secret=uploads_secret)
+    from mateu_ui.core import multilingual
+
+    translators = list(getattr(registry, "text_translators", []))
+    for t in text_translators or ():
+        t = t() if isinstance(t, type) else t
+        if t is not None and not any(type(x) is type(t) for x in translators):
+            translators.append(t)
+    multilingual.configure(multilingual.MultilingualSupport(
+        translators, getattr(registry, "languages_suppliers", []), languages))
     if inbox_store is not None:
         handler.inbox_store = inbox_store
     if presence_store is not None:

@@ -3698,7 +3698,7 @@
     },
     "FieldStereotype" : {
       "type" : "string",
-      "enum" : [ "regular", "radio", "checkbox", "textarea", "toggle", "combobox", "select", "email", "password", "richText", "listBox", "html", "markdown", "image", "uploadableImage", "fileUpload", "icon", "link", "money", "grid", "color", "choice", "popover", "slider", "button", "stars", "searchable", "badge", "plainText", "bulletedList", "dateRange", "numberRange", "treeSelect", "signature", "camera", "multiSelect", "primary" ]
+      "enum" : [ "regular", "radio", "checkbox", "textarea", "toggle", "combobox", "select", "email", "password", "richText", "listBox", "html", "markdown", "image", "uploadableImage", "fileUpload", "icon", "link", "money", "grid", "color", "choice", "popover", "slider", "button", "stars", "searchable", "badge", "plainText", "bulletedList", "dateRange", "numberRange", "treeSelect", "signature", "camera", "multiSelect", "primary", "multilingual" ]
     },
     "FileItem" : {
       "type" : "object",
@@ -4234,6 +4234,12 @@
         "autocomplete" : {
           "type" : "string"
         },
+        "fieldActions" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/FormFieldAction"
+          }
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -4253,6 +4259,20 @@
         "fieldType" : {
           "type" : "string",
           "description" : "The id of a field type of the app's catalogue (specs/ui/types.yaml): its attributes are this field's defaults, and what the field declares itself wins."
+        }
+      }
+    },
+    "FormFieldAction" : {
+      "type" : "object",
+      "properties" : {
+        "actionId" : {
+          "type" : "string"
+        },
+        "label" : {
+          "type" : "string"
+        },
+        "icon" : {
+          "type" : "string"
         }
       }
     },

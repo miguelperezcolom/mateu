@@ -9,6 +9,7 @@ import { DenseFields, MateuButton, OutlinedDecimalInput, OutlinedInput, Outlined
 import { optionLabelOf, readOnlyFieldText, readOnlyStatus } from '../core/readOnlyDisplay';
 import { Text, TextInput } from '../ui/Text';
 import { PhotoCaptureField, SignatureField } from './CaptureFields';
+import { MultilingualField } from './MultilingualField';
 import { DateField, TimeField } from './DateField';
 import {
   BadgeChip,
@@ -41,6 +42,8 @@ import { fieldPlaceholder } from '../core/uxRules';
 import { moneyInputCommit, moneyInputText, stepperValue } from '../core/uxRules';
 import { flattenColumnGroups } from './columnGroups';
 import { uploadConfigOf } from '../core/fileUploads.ts';
+import { fieldActionAccessibleName, fieldActionLabel, fieldActionRun, fieldActionsOf, type FieldAction } from '../core/fieldActions.ts';
+import { materialIconOf } from '../ui/wireIcons';
 
 interface Option {
   children?: Option[];
@@ -99,6 +102,8 @@ interface FieldMeta {
   propertyRow?: boolean;
   /** @OnRowSelected on grid fields: routed action id run with parameters._clickedRow. */
   onItemSelectionActionId?: string | null;
+  /** @FieldAction: the field's own buttons, drawn after its input (FormFieldDto.fieldActions). */
+  fieldActions?: FieldAction[] | null;
 }
 
 interface Props {
@@ -136,6 +141,8 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
   // the last committed value; an edit re-publishes the same state, and a value the SERVER changes
   // arrives with a remount (or replaces the echo below when it differs).
   const [localValue, setLocalValue] = useState<unknown>(undefined);
+  // the language a multilingual field shows (its @FieldAction buttons are told it)
+  const multilingualLanguage = React.useRef<string | undefined>(undefined);
   const rawValue = (localValue !== undefined ? localValue : state[fieldId] ?? metadata.initialValue) ?? '';
   const stringValue = rawValue === null || rawValue === undefined ? '' : String(rawValue);
   const commit = (id: string, v: unknown) => {
@@ -151,6 +158,9 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
   if (ruleAttrs['hidden']) return null;
 
   const editable = !readOnly && !disabled && !ruleAttrs['disabled'];
+  // @FieldAction buttons: shown on a read-only field too (copy, look up…), off on a disabled one
+  const fieldActions = fieldActionsOf(metadata);
+  const fieldDisabled = disabled || Boolean(ruleAttrs['disabled']);
   // RN-10: only a declared placeholder — the label echoed inside the box made empty fields look filled.
   const placeholder = fieldPlaceholder(metadata);
   const help = (metadata.description ?? '').trim();
@@ -190,6 +200,23 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
   // WCAG 1.3.5: the field's autocomplete token as the platform's autofill hints (every text box)
   const outlined = { label: label || fieldId, required, error, a11y, ...(editable ? inputPurposeProps(metadata.autocomplete) : {}) } as const;
   const renderInput = () => {
+    // A text per language (@Multilingual): its own widget, editable or read-only
+    if (stereotype === 'multilingual') {
+      return (
+        <MultilingualField
+          fieldId={fieldId}
+          label={label}
+          value={rawValue}
+          attributes={(metadata as { attributes?: unknown }).attributes}
+          editable={editable}
+          required={required}
+          error={error}
+          controller={controller}
+          onChange={(texts) => commit(fieldId, texts)}
+          onLanguage={(language) => { multilingualLanguage.current = language; }}
+        />
+      );
+    }
     // Grid: an array-of-rows field (nested collection). Read-only shows the table; editable
     // opens a row form on tap (mobile-friendly counterpart of the web's inline editors).
     if (stereotype === 'grid' || (dataType === 'array' && (metadata.columns?.length ?? 0) > 0)) {
@@ -564,6 +591,28 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
                 accessibility hint); an error under the field takes its place */}
             {!!help && !error && (
               <HelperText type="info" visible style={styles.fieldHelp} importantForAccessibility="no" accessibilityElementsHidden>{help}</HelperText>
+            )}
+            {fieldActions.length > 0 && (
+              <View style={styles.fieldActions}>
+                {fieldActions.map((action) => (
+                  <MateuButton
+                    key={action.actionId}
+                    label={fieldActionLabel(action)}
+                    icon={materialIconOf(action.icon)}
+                    accessibilityLabel={fieldActionAccessibleName(action, label || fieldId)}
+                    buttonStyle="tertiary"
+                    size="small"
+                    compact
+                    disabled={fieldDisabled}
+                    onPress={() => {
+                      // the value the field holds on screen now (a typed value not yet sent included)
+                      const run = fieldActionRun(action, fieldId, localValue !== undefined ? localValue : state[fieldId] ?? metadata.initialValue,
+                        stereotype === 'multilingual' ? multilingualLanguage.current : undefined);
+                      void controller.runAction(run.actionId, run.parameters, false, false, run.origin);
+                    }}
+                  />
+                ))}
+              </View>
             )}
           </>
         );
@@ -951,6 +1000,7 @@ function TreeSelectField({ label, options, leavesOnly, value, editable, onChange
 const styles = themed(() => StyleSheet.create({
   fieldError: { paddingHorizontal: 0 },
   fieldHelp: { paddingHorizontal: 0, color: theme.muted },
+  fieldActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 2 },
   markupTabs: { marginBottom: 6, alignSelf: 'flex-start' },
   markupPreview: { borderWidth: 1, borderColor: theme.border, borderRadius: 8, padding: 12, minHeight: 120 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 50, marginTop: 6, gap: 12 },

@@ -868,3 +868,68 @@ public sealed class StepAttribute(int step) : Attribute
 {
     public int Step { get; } = step;
 }
+
+/// <summary>An action of a form field (Java's <c>@FieldAction</c>): a button drawn with the field
+/// that runs a method of the class declaring it, like any other action (it may answer a message,
+/// commands, a drawer, the view…). Repeatable, and usable on any field.
+///
+/// <para>The method may take a <see cref="FieldActionEvent"/> — which field it was pressed on, the
+/// value it held and where the action came from — and/or the <c>RunActionRqDto</c>. Naming it here
+/// declares it as an action, so it needs no other marker. Its id on the wire is
+/// <c>fieldaction-&lt;field&gt;-&lt;method&gt;</c> (both camelCase).</para>
+/// <code>
+/// [FieldAction(nameof(Review), Label = "Review")]
+/// public string Description { get; set; } = "";
+///
+/// public object Review(FieldActionEvent e) => Message.Success($"Reviewing {e.Value}");
+/// </code>
+/// Experimental (since 3.1).</summary>
+[AttributeUsage(AttributeTargets.Property, AllowMultiple = true)]
+public sealed class FieldActionAttribute(string method) : Attribute
+{
+    /// <summary>Name of the method to run, on the class declaring the property.</summary>
+    public string Method { get; } = method;
+
+    /// <summary>The button's label; the method's name, humanized, when empty.</summary>
+    public string Label { get; set; } = "";
+
+    /// <summary>The button's icon (e.g. <c>vaadin:globe</c>); none when empty.</summary>
+    public string Icon { get; set; } = "";
+}
+
+/// <summary>What a <see cref="FieldActionAttribute"/> method is told (Java's
+/// <c>FieldActionEvent</c>): the field it was pressed on, the value the field held in the browser
+/// (a string, number, bool, list or map — as sent), the language on screen (a multilingual field;
+/// null otherwise) and where the action came from (<see cref="Mateu.Dtos.ActionOriginDto.Trigger"/>
+/// is <c>unknown</c> when the client did not say).
+///
+/// <para>The value and the origin are CLIENT DATA: never an input to authorisation.</para>
+/// Experimental (since 3.1).</summary>
+public sealed record FieldActionEvent(string? FieldId, object? Value, string? Language, Mateu.Dtos.ActionOriginDto Origin);
+
+/// <summary>A text written in several languages (Java's <c>@Multilingual</c>): on a
+/// <c>Dictionary&lt;string, string&gt;</c> property (language code → text), drawn as ONE field with a
+/// language switch, a "show all" view and — while the app registers an <see cref="ITextTranslator"/> —
+/// a Translate action and an "auto" switch. The languages are <see cref="Languages"/>, else the app's
+/// (<see cref="ILanguagesSupplier"/> service, else <c>MateuOptions.Languages</c> /
+/// <c>MATEU_LANGUAGES</c>), else English. [Required] requires the FIRST language. Experimental (since 3.1).
+/// <code>
+/// [Multilingual(Languages = ["es", "en", "de"])]
+/// [Required]
+/// public Dictionary&lt;string, string&gt; Description { get; set; } = new();
+/// </code></summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class MultilingualAttribute : Attribute
+{
+    /// <summary>The language codes, the first one the main one.</summary>
+    public string[] Languages { get; set; } = [];
+
+    /// <summary>A text area per language instead of a one-line input.</summary>
+    public bool Multiline { get; set; }
+
+    /// <summary>Whether the field offers machine translation while a translator is registered.</summary>
+    public bool Translatable { get; set; } = true;
+
+    /// <summary>Whether the "auto" switch starts on.</summary>
+    public bool AutoTranslate { get; set; }
+}

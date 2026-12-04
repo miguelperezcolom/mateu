@@ -324,6 +324,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         ActionGuard.SetIdentity(identity);
         FileUploads.SetCurrent(Uploads);
         RequestLocale.Value = locale?.Invoke();
+        MultilingualSupport.SetCurrent(Multilingual, RequestLocale.Value);
         MateuCatalogs.Set(_restSources.Catalog, _components.Catalog, _fieldTypes.Catalog);
         // the catalogue entries whose access: the caller does not satisfy are never shipped, buttons
         // naming them are disabled and a call to them answers 403 (like a page's own declared action)
@@ -600,6 +601,13 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // A nested data object's method (nested-form-action-<field>-<method>).
         if (rq.ActionId?.StartsWith(ReflectionMapper.NestedFormActionPrefix, StringComparison.Ordinal) == true)
             return RunNestedFormAction(type, instance, rq, layoutOverride);
+        // A multilingual field's machine translation (translate-<field>).
+        if (rq.ActionId?.StartsWith(MultilingualSupport.ActionPrefix, StringComparison.Ordinal) == true
+            && TranslateTarget(type, rq.ActionId) is { } multilingualProperty)
+            return Translate(type, multilingualProperty, rq);
+        // A field's own action ([FieldAction]: fieldaction-<field>-<method>).
+        if (rq.ActionId?.StartsWith(FieldActionIds.Prefix, StringComparison.Ordinal) == true)
+            return ActionResult(InvokeFieldAction(type, instance, rq.ActionId, rq.ActionId, rq), rq);
         // The row editing actions of a list property (grid "+", Edit, Save, Remove, move…).
         if (FieldCrudTarget(type, rq.ActionId) is { } fieldCrud)
             return HandleFieldCrud(fieldCrud.Property, fieldCrud.FieldId, fieldCrud.Suffix, rq);
@@ -1053,6 +1061,14 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         var nested = property.GetValue(instance) ?? Activator.CreateInstance(property.PropertyType)!;
         if (property.CanWrite) property.SetValue(instance, nested);
         var nestedType = nested.GetType();
+        // a field action of the nested object's own fields
+        if (methodId.StartsWith(FieldActionIds.Prefix, StringComparison.Ordinal))
+        {
+            var answer = InvokeFieldAction(nestedType, nested, methodId, actionId, rq);
+            return ReferenceEquals(answer, nested) || ReferenceEquals(answer, instance)
+                ? Render(type, instance, rq, layoutOverride)
+                : ActionResult(answer, rq);
+        }
         var method = ActionGuard.ResolveAction(nestedType, nested, methodId, null);
         if (method is null) throw ActionGuard.NoSuchAction(actionId);
         ActionGuard.EnsureMayInvoke(nestedType, method, actionId);
@@ -1104,6 +1120,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             // HttpRequest injection) — e.g. an undoable toast's undo action reads its
             // undoParameters from rq.Parameters.
             if (p.ParameterType == typeof(RunActionRqDto)) return rq;
+            // a [FieldAction] method is told which field, what it held and where it came from
+            if (p.ParameterType == typeof(FieldActionEvent)) return FieldActionIds.EventOf(rq);
             if (clickedRow is { } row && p.ParameterType is { IsClass: true } t && t != typeof(string))
             {
                 var entity = Activator.CreateInstance(t)!;

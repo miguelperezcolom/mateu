@@ -192,7 +192,7 @@ internal sealed partial class ReflectionMapper
             : Client(new PageMetadataDto(null, null, null, [], []), null, pageChildren)
                 with { Style = viewType.Find<CompactAttribute>() != null ? CompactStyle : null };
         // A smart-search page starts EMPTY (the user searches); plain listings preload their rows.
-        var triggers = smartSearch is null && hero is null ? new List<TriggerDto> { PreloadSearch() } : [];
+        var triggers = ListingTriggers(viewType, smartSearch is null && hero is null);
         return new ServerSideComponentDto(
             Guid.NewGuid().ToString(), viewType.FullName!, hero is null ? route : "_empty", [page],
             new Dictionary<string, object?>(), actions, triggers, null, null, null)
@@ -375,7 +375,7 @@ internal sealed partial class ReflectionMapper
         var page = Client(new PageMetadataDto(null, null, null, [], []), null, pageChildren)
             with { Style = viewType.Find<CompactAttribute>() != null ? CompactStyle : CrudFullWidthStyle };
         // A hero-search page starts EMPTY (the user searches); plain cruds preload their rows.
-        var triggers = hero is null ? new List<TriggerDto> { PreloadSearch() } : [];
+        var triggers = ListingTriggers(viewType, hero is null);
         return new ServerSideComponentDto(
             Guid.NewGuid().ToString(), viewType.FullName!, route, [page],
             new Dictionary<string, object?>(), actions, triggers, null, null, null)
@@ -487,7 +487,7 @@ internal sealed partial class ReflectionMapper
         return new ServerSideComponentDto(
             Guid.NewGuid().ToString(), viewType.FullName!, bridged ? route : "_empty", [page],
             new Dictionary<string, object?>(), actions,
-            new List<TriggerDto> { PreloadSearch() }, null, null, null)
+            ListingTriggers(viewType, true), null, null, null)
         {
             Style = bridged ? CrudFullWidthStyle : null,
             PageWidth = PageWidthOf(viewType, instance),
@@ -772,6 +772,7 @@ internal sealed partial class ReflectionMapper
                 // without [OnRowSelected] an editable grid keeps the legacy detail-edit binding
                 : readOnly ? null : fieldId + "_selected",
             RowSelectionShortcut = onRow is { Shortcut.Length: > 0 } ? onRow.Shortcut : null,
+            FieldActions = FieldActionIds.ButtonsOf(p, FieldPrefix, T),
             Colspan = p.Find<ColspanAttribute>()?.Value ?? 1,
             Style = gridStyle,
             // [DetailForm] customises the row editor (Java's @DetailFormCustomisation + @MasterDetail)
@@ -799,7 +800,7 @@ internal sealed partial class ReflectionMapper
     ];
 
     /// <summary>The actions a view's PROPERTIES declare, in Java's FieldActionCollector order: list
-    /// row editing, [OnRowSelected], [Lookup] search.</summary>
+    /// row editing, [OnRowSelected], [FieldAction], [Lookup] search.</summary>
     internal static List<ActionDto> FieldActions(Type type) => FieldActions(EditableProperties(type));
 
     /// <summary>The same, over a subset of properties (a wizard's current step).</summary>
@@ -827,6 +828,18 @@ internal sealed partial class ReflectionMapper
             var id = Naming.CamelCase(onRow.Value);
             if (actions.All(a => a.Id != id)) actions.Add(new ActionDto(id, ValidationRequired: false));
         }
+        // a field's own actions ([FieldAction]): the buttons drawn with it
+        foreach (var p in props)
+            foreach (var fieldAction in FieldActionIds.Of(p))
+            {
+                var id = FieldActionIds.IdOf(p, fieldAction);
+                if (actions.All(x => x.Id != id)) actions.Add(new ActionDto(id, ValidationRequired: false));
+            }
+        // a multilingual field's machine translation, while a translator is registered (a read)
+        if (MultilingualSupport.Current.Translator is not null)
+            foreach (var p in props.Where(p => p.Find<MultilingualAttribute>() is { Translatable: true }))
+                actions.Add(new ActionDto(MultilingualSupport.ActionPrefix + Naming.CamelCase(p.Name),
+                    ValidationRequired: false) { Idempotent = true });
         foreach (var p in props.Where(p => p.Find<LookupAttribute>() != null))
             actions.Add(new ActionDto("search-" + Naming.CamelCase(p.Name), ValidationRequired: false));
         return actions;
@@ -892,6 +905,17 @@ internal sealed partial class ReflectionMapper
     /// <summary>The preload search of a listing: an OnLoad trigger that fires once (Java's
     /// TriggerMapper OnLoad → search, times 1).</summary>
     internal static TriggerDto PreloadSearch() => new("OnLoad", "search") { Times = 1 };
+
+    /// <summary>A listing's triggers: the preload search (unless it starts empty) and the listing
+    /// class's own [Trigger]s / [SubscribeTo]s — a dialog of the app closing with the listing's
+    /// event makes it search again (Java's CrudTriggersBuilder).</summary>
+    private static List<object> ListingTriggers(Type viewType, bool preload)
+    {
+        var triggers = new List<object>();
+        if (preload) triggers.Add(PreloadSearch());
+        triggers.AddRange(EventsOf(viewType).Triggers);
+        return triggers;
+    }
 
     /// <summary>A listing column finished the way Java's ListingColumnBuilder + GridColumnMapper
     /// finish theirs: stereotype "regular" unless one is declared, resizable, sized to its content

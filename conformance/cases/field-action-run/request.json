@@ -1,0 +1,18 @@
+{
+  "route": "/conformance/field-actions",
+  "actionId": "fieldaction-description-review",
+  "componentState": {
+    "description": "Draft",
+    "note": ""
+  },
+  "parameters": {
+    "_fieldId": "description",
+    "_value": "Typed text",
+    "_language": "es"
+  },
+  "origin": {
+    "kind": "click",
+    "controlId": "review",
+    "fieldId": "description"
+  }
+}

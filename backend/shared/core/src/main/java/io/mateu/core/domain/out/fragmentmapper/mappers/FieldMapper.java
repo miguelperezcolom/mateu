@@ -89,6 +89,7 @@ public class FieldMapper {
             .propertyRow(formField.propertyRow())
             .link(mapLink(formField.link()))
             .autocomplete(autocompleteOf(formField))
+            .fieldActions(mapFieldActions(formField))
             .build(),
         formField.id(),
         List.of(),
@@ -100,12 +101,25 @@ public class FieldMapper {
   private static List<PairDto> mapAttributes(FormField formField, HttpRequest httpRequest) {
     // an editable upload field gets its upload ticket here (annotated, fluent and YAML alike)
     var attributes = io.mateu.core.infra.uploads.UploadAttributes.of(formField, httpRequest);
+    // a multilingual field gets its languages (and its translate action) here, for this caller
+    attributes =
+        io.mateu.core.infra.multilingual.MultilingualAttributes.of(
+            formField, attributes, httpRequest);
     if (attributes != null) {
       return attributes.entrySet().stream()
           .map(e -> new PairDto(e.getKey(), e.getValue()))
           .toList();
     }
     return null;
+  }
+
+  private static List<FieldActionDto> mapFieldActions(FormField formField) {
+    if (formField.fieldActions() == null || formField.fieldActions().isEmpty()) {
+      return null;
+    }
+    return formField.fieldActions().stream()
+        .map(a -> new FieldActionDto(a.actionId(), a.label(), a.icon()))
+        .toList();
   }
 
   private static NavLinkDto mapLink(NavLink link) {

@@ -266,6 +266,9 @@ class CrudMapperMixin(MixinBase):
         actions.extend(bulk_actions)
         # A hero-search page starts EMPTY (the user searches); plain cruds preload their rows, once.
         triggers = [] if hero is not None else [Trigger(type="OnLoad", action_id="search", times=1)]
+        # the class's own @trigger()s / @subscribe_to()s: a dialog of the app closing with the
+        # listing's event makes it search again (Java's CrudTriggersBuilder)
+        triggers = triggers + self.events_of(cls)[0]
         return ServerSideComponent(
             id=_id(), server_side_type=type_name(cls), route=route, children=[page],
             initial_data={}, actions=actions, triggers=triggers,
@@ -644,7 +647,7 @@ class CrudMapperMixin(MixinBase):
             triggers=(
                 [] if smart_search or hero is not None
                 else [Trigger(type="OnLoad", action_id="search", times=1)]
-            ),
+            ) + self.events_of(cls)[0],
             page_width=getattr(cls, "__mateu_page_width__", None),
             page_type=page_type_of(cls),
             style=FULL_WIDTH if bridged else None,

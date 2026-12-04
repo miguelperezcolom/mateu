@@ -1541,6 +1541,49 @@
     ]
    }
   },
+  "FieldAction": {
+   "class": [
+    [
+     "method",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "icon",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "FieldActionEvent": {
+   "class": [
+    [
+     "field_id",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "language",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "origin",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
   "FieldType": {
    "class": [
     [
@@ -2704,6 +2747,12 @@
     "TOP"
    ]
   },
+  "LanguagesSupplier": {
+   "class": [],
+   "members": {
+    "languages": []
+   }
+  },
   "Length": {
    "class": [
     [
@@ -3477,6 +3526,30 @@
   },
   "Multiline": {
    "class": []
+  },
+  "Multilingual": {
+   "class": [
+    [
+     "languages",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "multiline",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "translatable",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "auto_translate",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "MultimediaContentPage": {
    "class": [
@@ -5613,6 +5686,28 @@
      true
     ]
    ]
+  },
+  "TextTranslator": {
+   "class": [],
+   "members": {
+    "translate": [
+     [
+      "text",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "source",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "targets",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
   },
   "Timestamp": {
    "class": [

@@ -132,7 +132,7 @@ final class ConstraintValidationMapper {
       validations.add(
           Validation.builder()
               .fieldId(prefix + field.getName())
-              .condition(required(prefix + field.getName()))
+              .condition(requiredOf(field, prefix + field.getName()))
               .message(notEmptyMessage(MetaAnnotations.find(field, NotEmpty.class)))
               .build());
     }
@@ -148,7 +148,7 @@ final class ConstraintValidationMapper {
       validations.add(
           Validation.builder()
               .fieldId(prefix + field.getName())
-              .condition(required(prefix + field.getName()))
+              .condition(requiredOf(field, prefix + field.getName()))
               .message(notNullMessage(MetaAnnotations.find(field, NotNull.class)))
               .build());
     }
@@ -211,6 +211,19 @@ final class ConstraintValidationMapper {
    * a bare {@code state['x']}, is falsy for both, so a required count of 0 or a required yes/no
    * left at "no" could never be submitted.
    */
+  /**
+   * The required condition of this field: a multilingual one ({@code @Multilingual}) needs a text
+   * in its MAIN language (the first one), not just any entry in its map.
+   */
+  static String requiredOf(java.lang.reflect.Field field, String key) {
+    if (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Multilingual.class)) {
+      var main = io.mateu.core.infra.multilingual.MultilingualLanguages.of(field, null).get(0);
+      var ref = "state['" + key + "']['" + main.replace("'", "") + "']";
+      return "state['" + key + "'] != null && " + ref + " != null && /\\S/.test(" + ref + ")";
+    }
+    return required(key);
+  }
+
   static String required(String key) {
     var ref = "state['" + key + "']";
     return ref

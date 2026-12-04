@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from mateu_ui.dtos import FieldActionRecord
+from .. import field_actions
+from .. import multilingual
+from mateu_ui.uidl.markers import Multilingual
 from mateu_ui.uidl.suppliers import ColspanSupplier, ReadOnlySupplier, RequiredSupplier
 from mateu_ui.uidl.markers import DivStyle as DivStyleMarker, Notice as NoticeMarker, OptionsLayout as OptionsLayoutMarker, Style as StyleMarker
 
@@ -163,6 +167,17 @@ class FieldMapperMixin(MixinBase):
             on_row = f.marker(OnRowSelected)
             if on_row is not None:
                 add(Action(id=camel_case(on_row.value), validation_required=False))
+        # FieldAction(): a field's own buttons (Java's FieldActionCollector, after the row clicks)
+        for f in fields:
+            for a in field_actions.of(f):
+                add(Action(id=field_actions.id_of(f, a), validation_required=False))
+        # Multilingual(): the machine translation, while a translator is registered (a read)
+        if multilingual.current().translator is not None:
+            for f in fields:
+                marker = f.marker(Multilingual)
+                if marker is not None and marker.translatable:
+                    add(Action(id=multilingual.ACTION_PREFIX + camel_case(f.name),
+                               validation_required=False, idempotent=True))
         for f in fields:
             if is_list_field(f) and f.has(InlineEditing):
                 add(Action(id=f"search-{camel_case(f.name)}-*", validation_required=False))
@@ -176,6 +191,25 @@ class FieldMapperMixin(MixinBase):
             if f.has(Searchable):
                 add(Action(id=f"codesearch-{camel_case(f.name)}", validation_required=False))
         return out
+
+    def field_buttons(self, f):
+        """The buttons a field's ``FieldAction()`` markers draw with it (Java's
+        ``FieldActionsReader.buttonsOf``): inside a nested form their ids carry the
+        ``nested-form-action-<field>-`` prefix, so they run on the nested object. None when the
+        field declares none."""
+        declared = field_actions.of(f)
+        if not declared:
+            return None
+        prefix = nested_forms.field_prefix()
+        nesting = nested_forms.NESTED_ACTION_PREFIX + prefix if prefix else ""
+        return [
+            FieldActionRecord(
+                action_id=nesting + field_actions.id_of(f, a),
+                label=self.T(a.label) if a.label else field_actions.label_of(a),
+                icon=a.icon or None,
+            )
+            for a in declared
+        ]
 
     def nested_form_actions(self, cls, instance) -> list[Action]:
         """The actions of the view's nested data objects (Java's
@@ -321,6 +355,8 @@ class FieldMapperMixin(MixinBase):
                 else (None if read_only else f"{field_id}_selected")
             ),
             row_selection_shortcut=on_row.shortcut if on_row and on_row.shortcut else None,
+            # FieldAction(): the grid field's own buttons (Java's GridColumnBuilder)
+            field_actions=self.field_buttons(f),
             form_position=detail.position,
             form_style=detail.style,
             form_theme=detail.theme,
@@ -472,6 +508,7 @@ class FieldMapperMixin(MixinBase):
             attributes=(
                 ([PairRecord(key="divStyle", value=f.marker(DivStyleMarker).value)] if f.has(DivStyleMarker) else [])
                 + (self._file_upload_attributes(f, field_id, read_only) if f.has(FileUpload) else [])
+                + (self._multilingual_attributes(f, field_id, read_only) if f.has(Multilingual) else [])
             ),
             # OptionsLayout(columns): how many columns the options spread over (Java's
             # @OptionsLayout → optionsColumns)
@@ -482,11 +519,33 @@ class FieldMapperMixin(MixinBase):
             autocomplete=input_purpose(
                 f.marker(Autocomplete).value if f.has(Autocomplete) else None, stereotype, read_only
             ),
+            # FieldAction(): the field's own buttons (Java's FieldActionsReader.buttonsOf)
+            field_actions=self.field_buttons(f),
         )
         out = self.client(meta, field_id, [])
         if meta.style:
             out = out.model_copy(update={"style": meta.style})
         return out
+
+    def _multilingual_attributes(self, f, field_id: str, read_only: bool) -> list:
+        """A Multilingual() field's attributes (Java's FieldMetadataExtractor + MultilingualAttributes):
+        its languages — the declared ones, else the app's —, multiline / autoTranslate /
+        translatable as declared, and — for an editable field of the view itself with more than one
+        language while a TextTranslator is registered — translateActionId."""
+        marker = f.marker(Multilingual)
+        support = multilingual.current()
+        languages = support.languages_of(f)
+        out = [("languages", ",".join(languages))]
+        if marker.multiline:
+            out.append(("multiline", "true"))
+        if marker.auto_translate:
+            out.append(("autoTranslate", "true"))
+        if not marker.translatable:
+            out.append(("translatable", "false"))
+        if (support.translator is not None and not read_only and len(languages) > 1
+                and marker.translatable and "-" not in field_id):
+            out.append(("translateActionId", multilingual.ACTION_PREFIX + field_id))
+        return [PairRecord(key=k, value=v) for k, v in out]
 
     def _file_upload_attributes(self, f, field_id: str, read_only: bool) -> list:
         """A FileUpload() field's attributes: accept / maxBytes / multiple / storage as declared
@@ -1038,6 +1097,8 @@ class FieldMapperMixin(MixinBase):
             return s.value
         if f.has(BulletedList):
             return "bulletedList"
+        if f.has(Multilingual):
+            return "multilingual"
         if f.has(Signature):
             return "signature"
         if f.has(PhotoCapture):

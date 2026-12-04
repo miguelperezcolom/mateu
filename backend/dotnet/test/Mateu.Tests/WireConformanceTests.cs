@@ -142,6 +142,11 @@ public class WireConformanceTests
                 Parameters = req["parameters"] is JsonObject parameters
                     ? JsonSerializer.Deserialize<Dictionary<string, object?>>(parameters.ToJsonString())!
                     : new Dictionary<string, object?>(),
+                // where the action came from, as the client tells it (click, shortcut…)
+                Origin = req["origin"] is JsonObject origin
+                    ? JsonSerializer.Deserialize<ActionOriginDto>(origin.ToJsonString(),
+                        new JsonSerializerOptions(JsonSerializerDefaults.Web))
+                    : null,
             };
         }
         UIIncrementDto increment;
@@ -296,6 +301,9 @@ public class WireConformanceTests
         { "crud-view", typeof(ProductsCrud) },
         { "generic-components", typeof(Wire.GenericComponentsPage) },
         { "button-groups", typeof(Wire.ButtonGroupsPage) },
+        { "field-actions", typeof(Wire.FieldActionsForm) },
+        { "field-action-run", typeof(Wire.FieldActionsForm) },
+        { "multilingual-field", typeof(Wire.MultilingualFieldForm) },
         { "more-components", typeof(Wire.MoreComponentsPage) },
         { "dialog-placement", typeof(Wire.DialogPlacementPage) },
         { "action-extras", typeof(Wire.ActionExtrasPage) },

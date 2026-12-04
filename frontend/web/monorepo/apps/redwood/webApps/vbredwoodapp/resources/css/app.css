@@ -2628,3 +2628,51 @@ mateu-sync-indicator, mateu-sync-panel {
   --lumo-contrast-10pct: rgb(var(--oj-palette-neutral-rgb-20, 233, 230, 226));
   --lumo-border-radius-m: var(--oj-core-border-radius-md, 6px);
 }
+
+/* @FieldAction: a field's own buttons, right after its control (fieldActions.mjs); inside an
+   oj-form-layout the row is an item of its own, so it sits under the field it belongs to */
+.mateu-field-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--oj-core-spacing-1x, 4px);
+  margin-block-start: calc(-1 * var(--oj-core-spacing-2x, 8px));
+}
+
+/* @Multilingual (poc/multilingual.mjs): a text per language — Redwood tokens only */
+.mateu-multilingual-field { display: block; }
+.mateu-multilingual-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; }
+.mateu-multilingual-langs { display: inline-flex; gap: 2px; }
+.mateu-multilingual-lang, .mateu-multilingual-link, .mateu-multilingual-translate {
+  font: inherit; font-size: var(--oj-typography-body-sm-font-size, 0.875rem); cursor: pointer;
+  min-height: 1.75rem; padding: 0 0.5rem; border-radius: var(--oj-core-border-radius-md, 6px);
+  border: 1px solid transparent; background: none; color: var(--oj-core-text-color-primary);
+}
+.mateu-multilingual-lang { font-weight: 600; min-width: 2.25rem; background: var(--oj-core-bg-color-hover, rgba(22, 21, 19, 0.04)); }
+.mateu-multilingual-lang[data-written='false'] { font-style: italic; color: var(--oj-core-text-color-secondary); }
+.mateu-multilingual-lang[aria-selected='true'] {
+  border-color: var(--oj-core-color-primary, #227e9e); color: var(--oj-core-color-primary, #227e9e);
+  background: var(--oj-core-bg-color-selected, rgba(34, 126, 158, 0.08));
+}
+.mateu-multilingual-link { color: var(--oj-link-text-color, var(--oj-core-color-primary, #227e9e)); }
+.mateu-multilingual-translate { border-color: var(--oj-button-outlined-chrome-border-color, rgba(22, 21, 19, 0.3)); }
+.mateu-multilingual-translate[disabled] { opacity: 0.5; cursor: default; }
+.mateu-multilingual-auto { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--oj-core-text-color-secondary); }
+.mateu-multilingual-row { display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.25rem; }
+.mateu-multilingual-name { flex: 0 0 7rem; padding-top: 0.5rem; color: var(--oj-core-text-color-secondary); }
+.mateu-multilingual-input {
+  flex: 1 1 auto; min-width: 0; box-sizing: border-box; width: 100%; font: inherit;
+  padding: 0.4rem 0.6rem; min-height: 2.25rem; color: var(--oj-core-text-color-primary);
+  background: var(--oj-text-field-bg-color, #fff); border: 1px solid var(--oj-text-field-border-color, rgba(22, 21, 19, 0.5));
+  border-radius: var(--oj-core-border-radius-md, 6px);
+}
+textarea.mateu-multilingual-input { resize: vertical; }
+.mateu-multilingual-input::placeholder { font-style: italic; color: var(--oj-core-text-color-secondary); }
+.mateu-multilingual-machine {
+  font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.04em; padding: 0 0.3rem; margin-top: 0.6rem;
+  border-radius: 4px; color: var(--oj-core-color-primary, #227e9e); background: var(--oj-core-bg-color-selected, rgba(34, 126, 158, 0.08));
+}
+.mateu-multilingual-all { margin: 0; }
+.mateu-multilingual-all dt { color: var(--oj-core-text-color-secondary); font-size: 0.875rem; }
+.mateu-multilingual-all dd { margin: 0 0 0.25rem 0; white-space: pre-wrap; }
+.mateu-multilingual-text { white-space: pre-wrap; }
+.mateu-multilingual-error { color: var(--oj-core-danger-3, #c74634); font-size: 0.875rem; margin-top: 0.25rem; }

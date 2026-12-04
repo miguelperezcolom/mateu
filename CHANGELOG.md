@@ -8,6 +8,39 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added — actions on a field (experimental)
+
+- **`@FieldAction(method, label, icon)`** (repeatable, any field; .NET `[FieldAction]`, Python
+  `FieldAction()`): buttons drawn after a field's control that run a method of the declaring class.
+  The method may take a `FieldActionEvent`: field, value held in the browser, language on screen,
+  origin. On the wire: `FormFieldDto.fieldActions`; conformance cases `field-actions` /
+  `field-action-run`. Docs: "@FieldAction" in `annotations/actions.md`.
+
+### Added — multilingual fields (experimental)
+
+- **`@Multilingual(languages, multiline, translatable, autoTranslate)`** on a `Map<String, String>`
+  (.NET `[Multilingual]` on a `Dictionary<string, string>`, Python `Multilingual()` in `Annotated`):
+  one field holding a text per language. Every renderer draws a language switch (UI language first,
+  else the main one), "show all languages" and, when the app registers a translator
+  (`TextTranslator` / `ITextTranslator` / `add_mateu(text_translators=…)`), Translate and an
+  automatic mode. A translation never overwrites what a person wrote. Languages default to a
+  `LanguagesSupplier`, else `mateu.languages` (.NET `MateuOptions.Languages`, `MATEU_LANGUAGES`),
+  else English. Required = a text in the main language, checked in the browser and on the server.
+  Wire: stereotype `multilingual` + attributes; reserved action `translate-<field>`; conformance
+  case `multilingual-field`. `@FieldAction` on such a field also receives `_language`.
+  Docs: `ux-patterns/multilingual-fields.md`.
+
+### Fixed
+
+- **A capability listing keeps its own `@SubscribeTo`** once promoted to the crud mediator (Java
+  `CrudTriggersBuilder`; .NET and Python listing mappers): only `@Trigger` was read, so a listing
+  that subscribed to the app's own event (a Move dialog closing) never searched again.
+- **A selected listing row with a `@Multilingual` column** is rebuilt with `{language: text}`. Java
+  threw "argument type mismatch", .NET and Python wrote the cell text into a map field. A record
+  component typed `Map` filled from a map no longer comes back `null` (Java).
+- **React renderers (Primer, UI5, SLDS)**: a field with `@FieldAction` buttons is one item of the
+  form grid. Before, the field and its buttons were two cells, so the field took half the row.
+
 ### Added — the Vaadin renderer with Vaadin's Aura theme (`io.mateu:mateu-vaadin-aura`)
 
 - **A second Vaadin renderer jar**, `io.mateu:mateu-vaadin-aura`: the same app as `mateu-vaadin`,

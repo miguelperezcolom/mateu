@@ -670,12 +670,16 @@ internal sealed partial class ReflectionMapper
             OptionsColumns = p.Find<OptionsLayoutAttribute>()?.Columns ?? 1,
             // [Style]: the field's own style, on the field and its wrapper (Java's FieldMapper)
             Style = p.Find<Mateu.Uidl.StyleAttribute>()?.Value,
+            // [FieldAction]: the buttons drawn with the field (Java's FieldActionsReader.buttonsOf)
+            FieldActions = FieldActionIds.ButtonsOf(p, FieldPrefix, T),
         };
         // [Autocomplete]: the input's purpose (WCAG 1.3.5); an editable email field infers "email"
         meta = meta with { Autocomplete = InputPurpose.Of(p.Find<AutocompleteAttribute>()?.Value, meta.Stereotype, meta.ReadOnly) };
         // an upload field of a registered IFileStorage, editable: where and how it uploads
         if (stereotype == "fileUpload")
             meta = meta with { Attributes = [.. meta.Attributes, .. UploadAttributes(p, fieldId, meta.ReadOnly || plainText)] };
+        if (stereotype == "multilingual")
+            meta = meta with { Attributes = MultilingualAttributes(p, fieldId, meta.Attributes, meta.ReadOnly) };
         return Client(meta, fieldId, []) with { Style = p.Find<Mateu.Uidl.StyleAttribute>()?.Value };
     }
 
@@ -701,6 +705,25 @@ internal sealed partial class ReflectionMapper
         attributes.Add(new PairDto("uploadTicket", uploads.Issue(store.Name, fieldId, maxBytes,
             declared?.Accept ?? "", multiple, uploads.Caller())));
         if (store.DirectUploads) attributes.Add(new PairDto("uploadDirect", "true"));
+        return attributes;
+    }
+
+    /// <summary>A multilingual field's per-request attributes (Java's MultilingualAttributes): its
+    /// <c>languages</c> — the declared ones, else the app's — and, for an editable field of the view
+    /// itself with more than one language while a translator is registered, <c>translateActionId</c>.</summary>
+    private static List<PairDto> MultilingualAttributes(PropertyInfo p, string fieldId, IEnumerable<PairDto> declared,
+        bool readOnly)
+    {
+        var attributes = declared.ToList();
+        var support = MultilingualSupport.Current;
+        var languages = support.LanguagesOf(p);
+        var joined = string.Join(",", languages);
+        var index = attributes.FindIndex(a => a.Key == "languages");
+        if (index >= 0) attributes[index] = new PairDto("languages", joined);
+        else attributes.Add(new PairDto("languages", joined));
+        if (support.Translator is not null && !readOnly && languages.Count > 1
+            && p.Find<MultilingualAttribute>() is { Translatable: true } && !fieldId.Contains('-'))
+            attributes.Add(new PairDto("translateActionId", MultilingualSupport.ActionPrefix + fieldId));
         return attributes;
     }
 
@@ -733,6 +756,16 @@ internal sealed partial class ReflectionMapper
         if (p.Find<DivStyleAttribute>() is { } divStyle) attributes.Add(new PairDto("divStyle", divStyle.Value));
         if (p.Find<FileUploadAttribute>() is { Accept.Length: > 0 } fileUpload)
             attributes.Add(new PairDto("accept", fileUpload.Accept));
+        // [Multilingual]: its own languages and how it is drawn (the app's languages and the
+        // translate action are added per request, MultilingualAttributes)
+        if (p.Find<MultilingualAttribute>() is { } multilingual)
+        {
+            if (multilingual.Languages.Length > 0)
+                attributes.Add(new PairDto("languages", string.Join(",", multilingual.Languages)));
+            if (multilingual.Multiline) attributes.Add(new PairDto("multiline", "true"));
+            if (multilingual.AutoTranslate) attributes.Add(new PairDto("autoTranslate", "true"));
+            if (!multilingual.Translatable) attributes.Add(new PairDto("translatable", "false"));
+        }
         return attributes;
     }
 
@@ -762,6 +795,7 @@ internal sealed partial class ReflectionMapper
     {
         if (p.Find<StereotypeAttribute>()?.Value is { } s) return s;
         if (p.Find<BulletedListAttribute>() != null) return "bulletedList";
+        if (p.Find<MultilingualAttribute>() != null) return "multilingual";
         if (p.Find<SignatureAttribute>() != null) return "signature";
         if (p.Find<PhotoCaptureAttribute>() != null) return "camera";
         if (p.Find<FileUploadAttribute>() != null) return "fileUpload";
@@ -1122,6 +1156,8 @@ internal sealed partial class ReflectionMapper
 
     private static string InferDataType(Type t, PropertyInfo? p = null, bool plainText = false)
     {
+        // a multilingual text (a dictionary language → text) is one text field (Java: a Map is "string")
+        if (p?.Find<MultilingualAttribute>() != null) return "string";
         // A list-of-values field (e.g. [BulletedList]) is an array on the wire (Java parity).
         if (t.IsGenericType && typeof(System.Collections.IEnumerable).IsAssignableFrom(t) && t != typeof(string))
             return "array";

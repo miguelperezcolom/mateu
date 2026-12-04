@@ -116,6 +116,10 @@ public static partial class MateuExtensions
                 // Uploads: Mateu ships no storage — every IFileStorage the app registers as a service
                 // receives the files of [FileUpload] fields (none → the data-URI fallback).
                 Uploads = UploadsOf(sp, options, accessor),
+                // Multilingual fields: Mateu ships no translation service — an ITextTranslator the
+                // app registers translates them; ILanguagesSupplier / Languages name their languages.
+                Multilingual = new Mateu.Core.MultilingualSupport(sp.GetServices<ITextTranslator>(),
+                    sp.GetServices<ILanguagesSupplier>(), options.Languages),
                 // Server-side micro frontend resolution (Resolve.Server, content slots): every
                 // collaborator is the app's service when it registers one, Mateu's own otherwise.
                 RequestHeader = name => accessor.HttpContext is { } ctx

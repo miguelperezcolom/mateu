@@ -2360,6 +2360,65 @@ class WireConformanceTest {
     }
   }
 
+  /**
+   * A multilingual field ({@code @Multilingual}): one field holding a text per language, with its
+   * languages (the main one first), how it is drawn, and a required MAIN language.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/multilingual-field")
+  @Title("Multilingual field")
+  public static class MultilingualFieldForm {
+    @io.mateu.uidl.annotations.Multilingual(
+        languages = {"es", "en", "de"},
+        multiline = true)
+    @jakarta.validation.constraints.NotEmpty
+    public java.util.Map<String, String> description =
+        new java.util.LinkedHashMap<>(java.util.Map.of("es", "Mesa"));
+
+    @io.mateu.uidl.annotations.Multilingual(
+        languages = {"en", "fr"},
+        translatable = false,
+        autoTranslate = true)
+    public java.util.Map<String, String> slogan = new java.util.LinkedHashMap<>();
+  }
+
+  /**
+   * A field's own actions ({@code @FieldAction}): the buttons travel on the field ({@code
+   * fieldActions}) and the view advertises their ids; the method is told the field, the value the
+   * browser held, the language on screen and where the action came from.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/field-actions")
+  @Title("Field actions")
+  public static class FieldActionsForm {
+    @io.mateu.uidl.annotations.FieldAction(method = "review", label = "Review", icon = "vaadin:eye")
+    @io.mateu.uidl.annotations.FieldAction(method = "cleanUp")
+    public String description = "Draft";
+
+    public String note = "";
+
+    public Object review(io.mateu.uidl.data.FieldActionEvent event) {
+      return Message.builder()
+          .variant(io.mateu.uidl.data.NotificationVariant.success)
+          .position(io.mateu.uidl.data.NotificationPosition.middle)
+          .title("Review")
+          .text(
+              event.fieldId()
+                  + " | "
+                  + event.value()
+                  + " | "
+                  + event.language()
+                  + " | "
+                  + event.origin().trigger())
+          .duration(4000)
+          .build();
+    }
+
+    public void cleanUp() {
+      description = "";
+    }
+  }
+
   /** An action that opens a drawer: an ADD fragment carrying the Drawer and its content. */
   @SuppressWarnings("unused")
   @UI("/conformance/drawer")
@@ -2570,6 +2629,7 @@ class WireConformanceTest {
           java.util.Map.entry("page-back-link-chain-nested", BackLinkChainDeliveryTab.class),
           java.util.Map.entry("page-back-link-code-shell", BackLinkChainTab.class),
           java.util.Map.entry("inline-form-action", InlineForm.class),
+          java.util.Map.entry("field-action-run", FieldActionsForm.class),
           java.util.Map.entry("crud-nested-form", PurchaseOrdersCrud.class),
           // the record form's own component: its serverSideType is the ENTITY
           java.util.Map.entry("crud-nested-form-action", PurchaseOrder.class),
@@ -2689,6 +2749,9 @@ class WireConformanceTest {
           "definition-path-params-seeded",
           "inline-form",
           "inline-form-action",
+          "field-actions",
+          "field-action-run",
+          "multilingual-field",
           "bulk-actions",
           "bulk-actions-listing",
           "bulk-actions-unlabeled",
@@ -2807,6 +2870,8 @@ class WireConformanceTest {
             ButtonGroupsPage.class,
             TriggersForm.class,
             FieldHelpForm.class,
+            FieldActionsForm.class,
+            MultilingualFieldForm.class,
             FieldHintsPage.class,
             PageToolbarForm.class,
             FormColumnsForm.class,
@@ -3138,6 +3203,18 @@ class WireConformanceTest {
                                     : request.get("serverSideType").asText())
                                 : requested.getName())
                         .componentState(state)
+                        .parameters(
+                            request.has("parameters")
+                                ? MAPPER.convertValue(
+                                    request.get("parameters"), java.util.Map.class)
+                                : null)
+                        .origin(
+                            request.has("origin")
+                                ? new io.mateu.dtos.ActionOriginDto(
+                                    request.get("origin").path("kind").asText(null),
+                                    request.get("origin").path("controlId").asText(null),
+                                    request.get("origin").path("fieldId").asText(null))
+                                : null)
                         .build()));
         if (MEDIATED_FORMS.contains(route)) {
           answer = withoutMediatedRoute(answer);

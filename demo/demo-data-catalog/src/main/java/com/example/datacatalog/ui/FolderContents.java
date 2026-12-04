@@ -1,5 +1,11 @@
 package com.example.datacatalog.ui;
 
+import io.mateu.uidl.annotations.FieldAction;
+import io.mateu.uidl.annotations.Multilingual;
+import io.mateu.uidl.data.FieldActionEvent;
+import io.mateu.uidl.data.Message;
+import java.util.Map;
+
 import com.example.datacatalog.Catalog;
 import com.example.datacatalog.Catalog.DataExtension;
 import io.mateu.uidl.annotations.Hidden;
@@ -27,6 +33,8 @@ import java.util.Locale;
 
 /** The data extensions of one folder: searchable, sortable, paged, deletable, movable. */
 @Title("Data Extensions")
+// a Move (or a settings change) closes its dialog with this event: search the folder again
+@io.mateu.uidl.annotations.SubscribeTo(event = MoveForm.MOVED, action = "search")
 public class FolderContents
     implements Listing<FolderContents.Row>,
         Searchable,
@@ -43,7 +51,7 @@ public class FolderContents
       @Hidden String id,
       String name,
       String externalKey,
-      String description,
+      @Multilingual Map<String, String> description,
       String lastModified,
       int fieldCount,
       long recordCount) {
@@ -64,14 +72,32 @@ public class FolderContents
   public record NewDataExtension(
       @jakarta.validation.constraints.NotEmpty String name,
       String externalKey,
-      String description) {}
+      @Multilingual(multiline = true, autoTranslate = true)
+          @FieldAction(method = "review", label = "Review")
+          Map<String, String> description) {
+
+    /** The «Review» button of the description: what the user is looking at, in its language. */
+    public Message review(FieldActionEvent event) {
+      @SuppressWarnings("unchecked")
+      var texts = event.value() instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.<String, Object>of();
+      var language = event.language() == null ? "en" : event.language();
+      var text = texts.get(language) == null ? "" : texts.get(language).toString().trim();
+      if (text.isEmpty()) {
+        return new Message("Nothing written in " + language + " yet");
+      }
+      var words = text.split("\\s+").length;
+      var missing = Catalog.LANGUAGES.stream().filter(l -> texts.get(l) == null || texts.get(l).toString().isBlank()).toList();
+      return new Message(
+          language + ": " + words + " word(s)" + (missing.isEmpty() ? ", every language written" : ", missing " + String.join(", ", missing)));
+    }
+  }
 
   /** The read-only detail a row opens. */
   @Title("Data extension")
   public record Detail(
       String name,
       String externalKey,
-      String description,
+      @Multilingual Map<String, String> description,
       String folder,
       String lastModified,
       int fieldCount,
@@ -116,7 +142,7 @@ public class FolderContents
     var rows =
         Catalog.in(folder(httpRequest)).stream()
             .filter(
-                e -> (e.name() + " " + e.description()).toLowerCase().contains(text))
+                e -> (e.name() + " " + String.join(" ", e.description().values())).toLowerCase().contains(text))
             .map(Row::of)
             .sorted(order(request))
             .toList();
@@ -138,7 +164,7 @@ public class FolderContents
     Comparator<Row> c =
         switch (s.field()) {
           case "externalKey" -> Comparator.comparing(Row::externalKey);
-          case "description" -> Comparator.comparing(Row::description);
+          case "description" -> Comparator.comparing(r -> String.valueOf(r.description().get(Catalog.LANGUAGES.get(0))));
           case "lastModified" -> Comparator.comparing(r -> r.lastModified());
           case "fieldCount" -> Comparator.comparingInt(Row::fieldCount);
           case "recordCount" -> Comparator.comparingLong(Row::recordCount);
@@ -154,7 +180,7 @@ public class FolderContents
 
   @Override
   public NewDataExtension creationForm(HttpRequest httpRequest) {
-    return new NewDataExtension("", "", "");
+    return new NewDataExtension("", "", new java.util.LinkedHashMap<>());
   }
 
   @Override
@@ -167,7 +193,7 @@ public class FolderContents
             id,
             form.name(),
             key,
-            form.description() == null ? "" : form.description(),
+            form.description() == null ? Map.of() : Map.copyOf(form.description()),
             java.time.LocalDateTime.now(),
             0,
             0,
