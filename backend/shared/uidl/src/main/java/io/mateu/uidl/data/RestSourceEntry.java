@@ -35,6 +35,8 @@ import lombok.Builder;
  *     the app opts in ({@code mateu.sources.mock=true}). Never silently in production.
  * @param sampleFile the same sample read from a JSON/YAML file, relative to {@code specs/ui}; the
  *     loader inlines it into {@code sample} (an inline {@code sample} wins)
+ * @param stepUp every call of this source waits for a step-up proof (see {@link StepUpPolicy}); a
+ *     source declaring it is always proxied. Null = none
  */
 @Builder
 public record RestSourceEntry(
@@ -45,7 +47,8 @@ public record RestSourceEntry(
     String totalPath,
     String description,
     @Experimental("sample data / sample mode") Object sample,
-    String sampleFile) {
+    String sampleFile,
+    @Experimental("Step-up authentication (3.0)") StepUpPolicy stepUp) {
 
   public RestSourceEntry {
     name = name == null ? "" : name.trim();
@@ -54,6 +57,34 @@ public record RestSourceEntry(
     totalPath = totalPath == null ? "" : totalPath;
     description = description == null ? "" : description;
     sampleFile = sampleFile == null ? "" : sampleFile;
+    if (stepUp != null && source != null && !source.proxy()) {
+      // a call the browser made itself could not be held for the proof: it goes through the server
+      source =
+          new RestDataSource(
+              source.ref(),
+              source.url(),
+              source.method(),
+              source.headers(),
+              source.body(),
+              source.itemsPath(),
+              source.valuePath(),
+              source.labelPath(),
+              true,
+              source.sample());
+    }
+  }
+
+  /** The entry before step-up (3.0) — kept for binary compatibility. */
+  public RestSourceEntry(
+      String name,
+      RestDataSource source,
+      RestSourceProvenance provenance,
+      Map<String, String> fields,
+      String totalPath,
+      String description,
+      Object sample,
+      String sampleFile) {
+    this(name, source, provenance, fields, totalPath, description, sample, sampleFile, null);
   }
 
   /** An entry with no sample data — the shape every existing caller builds. */
@@ -82,7 +113,7 @@ public record RestSourceEntry(
   /** This entry with the given sample data. */
   public RestSourceEntry withSample(Object sampleData) {
     return new RestSourceEntry(
-        name, source, provenance, fields, totalPath, description, sampleData, sampleFile);
+        name, source, provenance, fields, totalPath, description, sampleData, sampleFile, stepUp);
   }
 
   /** A source with no field mapping and an inferred provenance — the common case. */
@@ -109,6 +140,6 @@ public record RestSourceEntry(
     var merged = new LinkedHashMap<>(fields);
     merged.put(fieldName, path);
     return new RestSourceEntry(
-        name, source, provenance, merged, totalPath, description, sample, sampleFile);
+        name, source, provenance, merged, totalPath, description, sample, sampleFile, stepUp);
   }
 }
