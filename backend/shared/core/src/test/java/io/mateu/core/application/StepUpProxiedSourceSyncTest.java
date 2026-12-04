@@ -3,8 +3,8 @@ package io.mateu.core.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.sun.net.httpserver.HttpServer;
-import io.mateu.core.domain.act.StepUpVerifyActionRunner;
 import io.mateu.core.infra.security.stepup.StepUpGate;
+import io.mateu.core.infra.security.stepup.StepUpVerifyActionRunner;
 import io.mateu.core.infra.security.stepup.Totp;
 import io.mateu.core.testutil.TestIdentities;
 import io.mateu.core.testutil.TestMateu;

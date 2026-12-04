@@ -42,6 +42,8 @@ import io.micronaut.serde.annotation.SerdeImport;
       "io.mateu.core.infra.offline",
       // multilingual fields: the translate-<field> runner
       "io.mateu.core.infra.multilingual",
+      // step-up authentication: the _step-up-verify runner
+      "io.mateu.core.infra.security.stepup",
       "io.mateu.core.infra.out",
       "io.mateu.core.infra.reflection",
       "io.mateu.core.infra.reflection.write",

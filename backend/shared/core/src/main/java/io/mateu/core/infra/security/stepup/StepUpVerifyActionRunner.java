@@ -1,10 +1,9 @@
-package io.mateu.core.domain.act;
+package io.mateu.core.infra.security.stepup;
 
 import io.mateu.core.application.runaction.RunActionCommand;
 import io.mateu.core.application.security.MateuForbiddenException;
+import io.mateu.core.domain.act.ActionRunner;
 import io.mateu.core.infra.security.IdentityResolver;
-import io.mateu.core.infra.security.stepup.StepUpProviders;
-import io.mateu.core.infra.security.stepup.StepUpTokens;
 import io.mateu.uidl.data.Data;
 import io.mateu.uidl.interfaces.HttpRequest;
 import jakarta.inject.Named;

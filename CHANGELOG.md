@@ -8,6 +8,18 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added — step-up authentication (experimental)
+
+- **`@StepUp(maxAge, method, actions)`** (.NET `[StepUp]`, Python `@step_up`; YAML `stepUp:` on a
+  `sources.yaml` entry): the server holds the action right before it runs until the request carries
+  a proof it issued — signed, single use, bound to the caller, the view, the action and the payload,
+  valid for `maxAge`. Without one it answers a `StepUpRequired` command with a challenge; every
+  renderer asks the user ("Confirm it's you"), sends the answer to the reserved `_step-up-verify`
+  and repeats the request with `X-Mateu-Step-Up`. Providers: built-in TOTP over the app's
+  `TotpSecrets`, or the app's `StepUpProvider` (password, SMS, OIDC re-login). On a class,
+  `actions` names a CRUD's writes. Anonymous callers are refused; failures are limited. Setting
+  `mateu.step-up.secret`. Demo `demo/demo-bank` (:8650). Docs: `advanced/step-up`.
+
 ### Added — actions on a field (experimental)
 
 - **`@FieldAction(method, label, icon)`** (repeatable, any field; .NET `[FieldAction]`, Python
