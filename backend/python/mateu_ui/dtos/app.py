@@ -137,6 +137,10 @@ class AppMetadata(Wire):
     #: (the ``_presence`` app-level action + PresenceChanged commands on the app event stream;
     #: EXPERIMENTAL — mirrors AppDto.presence).
     presence: bool = False
+    #: the caller's saved listing views are kept on the SERVER (the ``_saved-views-*`` app-level
+    #: actions): the app keeps them there and the caller signed in; False = in the browser.
+    #: EXPERIMENTAL — mirrors AppDto.savedViewsOnServer.
+    saved_views_on_server: bool = False
     #: The app has at least one offline dataset the caller may hold: the device downloads it and
     #: works without a connection (``_offline-*`` app-level actions; EXPERIMENTAL — mirrors
     #: AppDto.offline).

@@ -139,6 +139,9 @@ public static partial class MateuExtensions
                 PushSender = pushSender,
                 PushTokenStore = sp.GetService<IPushTokenStore>(),
                 PresenceStore = sp.GetService<IPresenceStore>() ?? Presence.DefaultStore,
+                // saved listing views: the app's ISavedViewStore, else Mateu's in-memory one
+                SavedViewStore = sp.GetService<ISavedViewStore>() ?? SavedViewsDefault(),
+                SavedViewsServerStorage = !string.Equals(options.SavedViewsStorage, "browser", StringComparison.OrdinalIgnoreCase),
                 // the header's user menu: only for a caller the access checks know by name; the
                 // app's IUserProfileSupplier services first, else HttpContext.User's claims
                 SignedInUser = () => accessor.HttpContext is { } ctx
@@ -158,6 +161,17 @@ public static partial class MateuExtensions
 
     /// <summary>Mateu's in-memory inbox store, one per process (shared by every mount).</summary>
     private static readonly InMemoryInboxStore DefaultInboxStore = new();
+
+    private static int savedViewsWarned;
+
+    /// <summary>Mateu's in-memory saved views store, warning once that it is lost on restart.</summary>
+    private static ISavedViewStore SavedViewsDefault()
+    {
+        if (Interlocked.Exchange(ref savedViewsWarned, 1) == 0)
+            Console.Error.WriteLine("warn: Mateu: saved listing views are kept in memory and are lost on restart —"
+                + " register an ISavedViewStore service to keep them, or set MateuOptions.SavedViewsStorage = \"browser\"");
+        return SavedViews.DefaultStore;
+    }
 
     /// <summary>The client the server-side micro frontend resolution calls remotes with (each call
     /// has its own deadline; this is only the outer bound).</summary>

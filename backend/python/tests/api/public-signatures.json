@@ -5130,6 +5130,93 @@
     "to_command": []
    }
   },
+  "SavedListingView": {
+   "class": [
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "values",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "preferred",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "SavedViewStore": {
+   "class": [],
+   "members": {
+    "delete": [
+     [
+      "owner",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "scope",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "list": [
+     [
+      "owner",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "scope",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "save": [
+     [
+      "owner",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "scope",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "view",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "set_preferred": [
+     [
+      "owner",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "scope",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
   "SearchRequest": {
    "class": [
     [

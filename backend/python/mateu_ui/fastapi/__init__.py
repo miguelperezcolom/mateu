@@ -259,6 +259,8 @@ def add_mateu(
     expo_push_url: str | None = None,
     audit_listeners: Sequence[Any] | None = None,
     presence_store: Any | None = None,
+    saved_view_store: Any | None = None,
+    saved_views: str | None = None,
     user_profile_suppliers: Sequence[Any] | None = None,
     file_storages: Sequence[Any] | None = None,
     uploads_secret: str | None = None,
@@ -375,6 +377,10 @@ def add_mateu(
       ``MATEU_LISTING_MAX_PAGE_SIZE`` env var, else 500); a page below zero is always the first.
     - ``uploads_max_files_per_ticket`` — the files one upload ticket of a MULTIPLE field may send
       (default: ``MATEU_UPLOADS_MAX_FILES_PER_TICKET``, else 100; a single-file field's: 10).
+    - ``saved_view_store`` (EXPERIMENTAL) — a ``SavedViewStore`` keeping the users' saved listing
+      views (default: Mateu's bounded in-memory store, per process, lost on restart).
+    - ``saved_views`` (EXPERIMENTAL) — ``"server"`` (default: a signed-in caller's saved listing
+      views are kept on the server) or ``"browser"``; env ``MATEU_SAVED_VIEWS_STORAGE``.
     - ``presence_store`` (EXPERIMENTAL) — a ``PresenceStore`` keeping record presence
       (``@app(presence=True)``; default: Mateu's bounded in-memory store, per process).
     - ``user_profile_suppliers`` (EXPERIMENTAL) — :class:`~mateu_ui.uidl.UserProfileSupplier`
@@ -462,6 +468,10 @@ def add_mateu(
         handler.inbox_store = inbox_store
     if presence_store is not None:
         handler.presence_store = presence_store
+    if saved_view_store is not None:
+        handler.saved_view_store = saved_view_store
+    if saved_views is not None:
+        handler.mapper.saved_views_storage = saved_views
     if user_profile_suppliers:
         handler.mapper.user_profile_suppliers = list(user_profile_suppliers)
     if listing_max_page_size is not None:

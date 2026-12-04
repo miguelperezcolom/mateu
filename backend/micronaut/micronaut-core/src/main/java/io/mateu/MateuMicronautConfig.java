@@ -42,6 +42,8 @@ import io.micronaut.serde.annotation.SerdeImport;
       "io.mateu.core.infra.offline",
       // multilingual fields: the translate-<field> runner
       "io.mateu.core.infra.multilingual",
+      // saved listing views kept on the server: the _saved-views-* runner
+      "io.mateu.core.infra.savedviews",
       "io.mateu.core.infra.out",
       "io.mateu.core.infra.reflection",
       "io.mateu.core.infra.reflection.write",

@@ -74,6 +74,7 @@ internal sealed partial class SyncHandler
                 MockSources = sampleMode ? true : null,
                 AgentPush = AgentPush is not null ? true : null,
                 User = SignedInUser?.Invoke(),
+                SavedViewsOnServer = SavedViewsOnServer(),
             },
         };
     }

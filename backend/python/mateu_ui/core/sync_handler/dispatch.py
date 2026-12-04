@@ -480,6 +480,11 @@ class DispatchMixin(MixinBase):
         ):
             return self.notifications_action(type_, rq)
 
+        # 2b'. Saved listing views kept on the server — the same app-level rail (mirrors Java's
+        # SavedViewsActionRunner).
+        if (rq.action_id or "").startswith("_saved-views-"):
+            return self.saved_views_action(rq)
+
         # 2c. The command palette's entity search — same app-level rail (mirrors Java's
         # GlobalSearchActionRunner).
         if rq.action_id == "_globalsearch":

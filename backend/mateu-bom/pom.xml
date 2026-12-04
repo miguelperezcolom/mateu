@@ -69,6 +69,12 @@
         <artifactId>mateu-test</artifactId>
         <version>${project.version}</version>
       </dependency>
+      <!-- optional: saved listing views kept in a relational database -->
+      <dependency>
+        <groupId>io.mateu</groupId>
+        <artifactId>mateu-saved-views-jdbc</artifactId>
+        <version>${project.version}</version>
+      </dependency>
       <!-- annotation processors: put them on the annotationProcessorPaths, never on the runtime
            classpath -->
       <dependency>
