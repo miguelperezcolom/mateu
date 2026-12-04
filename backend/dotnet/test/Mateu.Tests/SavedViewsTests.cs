@@ -69,6 +69,22 @@ public class SavedViewsTests
     }
 
     [Fact]
+    public void A_view_is_renamed_keeping_its_values_and_its_star()
+    {
+        Run("ana", "save", new { scope = "/orders", name = "Big", values = new { status = "OPEN", _sort = new[] { "total:descending" }, _pageSize = 50 } });
+        Run("ana", "save", new { scope = "/orders", name = "Other", values = new { x = 1 } });
+        Run("ana", "default", new { scope = "/orders", name = "Big" });
+        var renamed = Views(Run("ana", "rename", new { scope = "/orders", name = "Big", newName = " Big orders " }));
+        var big = Assert.Single(renamed, v => (string?)v["name"] == "Big orders");
+        Assert.Equal(true, big["isDefault"]);
+        Assert.DoesNotContain(renamed, v => (string?)v["name"] == "Big");
+        Assert.Equal("A view with that name already exists.",
+            Assert.Throws<UserFacingException>(() => Run("ana", "rename", new { scope = "/orders", name = "Other", newName = "Big orders" })).Message);
+        Assert.Equal("That view no longer exists.",
+            Assert.Throws<UserFacingException>(() => Run("ana", "rename", new { scope = "/orders", name = "Gone", newName = "X" })).Message);
+    }
+
+    [Fact]
     public void A_caller_never_sees_somebody_elses_views()
     {
         Run("ana", "save", new { scope = "/orders", name = "Ana's", values = new { searchText = "x" } });

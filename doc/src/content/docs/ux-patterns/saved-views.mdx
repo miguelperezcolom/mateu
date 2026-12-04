@@ -20,11 +20,13 @@ Every crud/listing's smart search bar has a **bookmark button** on the right. It
 panel:
 
 - **Save current view as…** — snapshots the whole condition set (keyword chip, filter values,
-  range bounds, multi-selects) under a name. Saving an existing name replaces it.
+  range bounds, multi-selects) **and the listing's layout** — its sort, its columns (order and
+  hidden ones) and its page size — under a name. Saving an existing name replaces it.
 - **Click a view** — clears the current conditions, applies the view's and re-runs the search.
 - **★** — marks the view as the listing's **default**: the listing opens with it applied whenever
   the URL carries no explicit filter params (an explicitly shared/bookmarked URL always wins).
   Starring again clears the default.
+- **✎** — renames the view; its conditions, layout and ★ stay.
 - **✕** — deletes the view.
 
 No annotations needed — it works on every listing that shows the smart search bar, in every
@@ -51,6 +53,25 @@ A filter can be renamed or removed after a view was saved. Applying that view ke
 listing still has and **tells the user which ones were dropped** ("Some conditions of “Big orders” no
 longer apply: region"), in the user's language, instead of silently showing other rows.
 
+### What a view keeps of the layout
+
+The layout travels inside the same `values`, under reserved keys, and only when it is not the
+listing's default — so a view saved before 3.0.18 is still the "active" one when nothing was
+reordered:
+
+| Key | Value |
+| --- | --- |
+| `_sort` | `["total:descending", "date:ascending"]` |
+| `_columnOrder` | `["total", "customer"]` |
+| `_hiddenColumns` | `["notes"]` |
+| `_pageSize` | `50` |
+
+Applying a view replaces the current layout (a view without one brings the listing's defaults
+back). A sort or a column of a field the listing no longer has is dropped and named, like a filter.
+What each renderer applies: Vaadin (Lumo and Aura), Primer, UI5, SLDS and the phone app — all four;
+Redwood — sort and columns (its page size is the listing's own); the desktop app — sort and page
+size (it has no column chooser).
+
 ### The server checks everything
 
 The client never decides what is valid. The server refuses: an anonymous caller (403), a missing or
@@ -67,8 +88,8 @@ they are **lost when the app restarts** (Mateu warns once at startup). For real 
 <TabItem label="Java">
 
 Any bean implementing `io.mateu.uidl.interfaces.SavedViewStore` (`list`, `save`, `delete`,
-`setPreferred`). Mateu ships one over JDBC in its own **optional** module — add it only if you want it;
-nothing in Mateu brings a database driver:
+`setPreferred`; renaming needs nothing more — Mateu does it with those). Mateu ships one over JDBC in
+its own **optional** module — add it only if you want it; nothing in Mateu brings a database driver:
 
 ```xml
 <dependency>
@@ -124,8 +145,9 @@ needed or pulled in.
 Additive:
 
 - `AppDto.savedViewsOnServer` — true when the views of this caller are kept on the server;
-- app-level actions `_saved-views-list|save|delete|default` with `{scope, name, values, isDefault}`,
-  each answering `data._savedViews = [{name, values, isDefault}]`.
+- app-level actions `_saved-views-list|save|rename|delete|default` with `{scope, name, values,
+  isDefault}` (`rename` takes `{scope, name, newName}`), each answering
+  `data._savedViews = [{name, values, isDefault}]`.
 
 A renderer that does not know the flag keeps the views in the browser, as before.
 

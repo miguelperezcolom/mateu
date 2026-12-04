@@ -24,6 +24,7 @@ class SavedViewsServerTest : TestCase() {
             when (action) {
                 "save" -> { views.removeIf { it["name"] == p["name"] }; views.add(mapOf("name" to p["name"], "values" to p["values"], "isDefault" to false)) }
                 "delete" -> views.removeIf { it["name"] == p["name"] }
+                "rename" -> views.replaceAll { if (it["name"] == p["name"]) it + ("name" to p["newName"]) else it }
                 "default" -> views.replaceAll { it + ("isDefault" to (it["name"] == p["name"])) }
             }
             val root = mapper.createObjectNode()
@@ -71,5 +72,26 @@ class SavedViewsServerTest : TestCase() {
         assertEquals(mapOf("searchText" to "x", "status" to "A"), values)
         assertEquals(listOf("region", "total"), dropped)
         assertEquals("Algunas condiciones de «Old» ya no se aplican: region, total", SavedViews.staleText(Locale.forLanguageTag("es"), "Old", dropped))
+    }
+
+    fun testAViewIsRenamedOnTheServer() {
+        val fake = Fake(mapper)
+        val server = SavedViews.Server(fake::answer)
+        server.load("/o")
+        server.save("/o", "Big", mapOf("a" to 1))
+        server.rename("/o", "Big", " Bigger ")
+        assertEquals(listOf("Bigger"), server.cached("/o").map { it.name })
+        assertEquals("rename", fake.calls.last())
+    }
+
+    fun testAViewKeepsTheSortAndPageSize() {
+        val values = SavedViews.layoutValues(listOf(mapOf("field" to "total", "direction" to "descending")), 50, 10)
+        assertEquals(mapOf("_sort" to listOf("total:descending"), "_pageSize" to 50), values)
+        assertEquals(emptyMap<String, Any?>(), SavedViews.layoutValues(emptyList<Any>(), 10, 10))
+        assertEquals("total", SavedViews.sortOf(values).single()["field"])
+        assertEquals(50, SavedViews.pageSizeOf(values))
+        val (kept, dropped) = SavedViews.reconcile(SavedViews.View("v", values + ("gone" to 1), false), listOf("searchText"))
+        assertEquals(values, kept)
+        assertEquals(listOf("gone"), dropped)
     }
 }

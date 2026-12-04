@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './mateu-filter-bar'
 import type { MateuFilterBar } from './mateu-filter-bar'
 import { saveView, setDefaultView, listSavedViews } from '../savedViewsStore.ts'
+import { clearColumnPrefs, readColumnPrefs, writeColumnPrefs } from '../columnPrefsStore.ts'
 
 /**
  * The smart search bar every listing renders (Vaadin and the other web shells share it). Its wire
@@ -29,7 +30,7 @@ describe('mateu-filter-bar (smart search)', () => {
         const bar = document.createElement('mateu-filter-bar') as MateuFilterBar
         bar.metadata = { type: 'Crud', filters: FILTERS, ...metadata } as never
         bar.state = state
-        for (const type of ['value-changed', 'search-requested', 'filter-reset-requested']) {
+        for (const type of ['value-changed', 'search-requested', 'filter-reset-requested', 'column-prefs-changed']) {
             bar.addEventListener(type, (e) => events.push({ type, detail: (e as CustomEvent).detail }))
         }
         document.body.appendChild(bar)
@@ -220,6 +221,42 @@ describe('mateu-filter-bar (smart search)', () => {
         expect(events.filter(e => e.type === 'value-changed').map(e => e.detail))
             .toEqual([{ fieldId: 'status', value: 'OPEN' }, { fieldId: 'arrival_from', value: '2026-01-01' }])
         expect(events.at(-1)!.type).toBe('search-requested')
+    })
+
+    it('saved views keep the layout (sort, columns, page size) and can be renamed', async () => {
+        const scope = window.location.pathname
+        writeColumnPrefs(scope, { order: ['total'], hidden: ['notes'] })
+        const bar = await mount({ status: 'OPEN', sort: [{ fieldId: 'total', direction: 'descending' }], size: 50 }, { pageSize: 10 })
+        ;($(bar, '.views-button') as HTMLButtonElement).click()
+        await bar.updateComplete
+        const name = $(bar, 'input.view-name-input') as HTMLInputElement
+        name.value = 'Big'
+        name.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+        expect(listSavedViews(scope)[0].values).toEqual({
+            status: 'OPEN', _sort: ['total:descending'], _columnOrder: ['total'], _hiddenColumns: ['notes'], _pageSize: 50,
+        })
+        // another layout now; applying the view brings its own back
+        clearColumnPrefs(scope)
+        bar.state = { status: 'OPEN' }
+        await bar.updateComplete
+        ;($(bar, '.views-button') as HTMLButtonElement).click()
+        await bar.updateComplete
+        events = []
+        ;(bar.shadowRoot!.querySelector('.view-name') as HTMLElement).click()
+        const changes = events.filter(e => e.type === 'value-changed').map(e => e.detail)
+        expect(changes).toContainEqual({ fieldId: 'sort', value: [{ fieldId: 'total', direction: 'descending', field: 'total' }] })
+        expect(changes).toContainEqual({ fieldId: 'size', value: 50 })
+        expect(readColumnPrefs(scope)).toEqual({ order: ['total'], hidden: ['notes'] })
+        expect(events.some(e => e.type === 'column-prefs-changed')).toBe(true)
+        // rename: the pencil turns the name into an input; Enter keeps the values under the new name
+        ;($(bar, '.views-button') as HTMLButtonElement).click()
+        await bar.updateComplete
+        ;($(bar, '.view-rename') as HTMLButtonElement).click()
+        await bar.updateComplete
+        const rename = $(bar, 'input.view-rename-input') as HTMLInputElement
+        rename.value = 'Big orders'
+        rename.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+        expect(listSavedViews(scope).map(v => v.name)).toEqual(['Big orders'])
     })
 
     it('saved views: no view is named on the button while the conditions are not one of them', async () => {

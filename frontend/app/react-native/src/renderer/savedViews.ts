@@ -22,7 +22,7 @@ export interface SavedView {
 
 /** One call to the app's `_saved-views-<action>`, answering the listing's views (throws on a refusal). */
 export type SavedViewsServer = (
-  action: 'list' | 'save' | 'delete' | 'default',
+  action: 'list' | 'save' | 'delete' | 'default' | 'rename',
   parameters: Record<string, unknown>,
 ) => Promise<SavedView[]>;
 
@@ -97,7 +97,7 @@ export class SavedViewsStore extends PersistedScopes<SavedView[]> {
     return this.server ? this.load(scope).then(() => undefined) : this.whenReady();
   }
 
-  private send(scope: string, action: 'save' | 'delete' | 'default', parameters: Record<string, unknown>, optimistic: SavedView[]): void {
+  private send(scope: string, action: 'save' | 'delete' | 'default' | 'rename', parameters: Record<string, unknown>, optimistic: SavedView[]): void {
     const server = this.server!;
     this.cache.set(scope, optimistic);
     this.changed();
@@ -150,6 +150,20 @@ export class SavedViewsStore extends PersistedScopes<SavedView[]> {
     this.write(scope, views);
   }
 
+  /** Renames a view (values and star stay); an empty or taken name is ignored (the server refuses it and says why). */
+  rename(scope: string, name: string, newName: string): void {
+    const next = newName?.trim();
+    if (!next || next === name) return;
+    const current = this.list(scope);
+    if (!this.server && current.some((v) => v.name === next)) return;
+    const views = current.map((v) => (v.name === name ? { ...v, name: next } : v));
+    if (this.server) {
+      this.send(scope, 'rename', { name, newName: next }, views);
+      return;
+    }
+    this.write(scope, views);
+  }
+
   defaultView(scope: string): SavedView | undefined {
     return this.list(scope).find((v) => v.isDefault);
   }
@@ -174,15 +188,80 @@ export const defaultView = (scope: string): SavedView | undefined => sharedSaved
  * A view's conditions as they apply to the listing NOW: keys it no longer has (a filter renamed or
  * removed since the view was saved) are dropped and named, so the user is told.
  */
-export function reconcileView(view: SavedView, knownKeys: Iterable<string>): { values: Record<string, unknown>; dropped: string[] } {
+export function reconcileView(view: SavedView, knownKeys: Iterable<string>, knownColumns?: Iterable<string>): { values: Record<string, unknown>; dropped: string[] } {
   const known = new Set(knownKeys);
+  const columns = knownColumns ? new Set(knownColumns) : undefined;
   const values: Record<string, unknown> = {};
   const dropped: string[] = [];
   for (const [key, value] of Object.entries(view.values ?? {})) {
-    if (known.has(key)) values[key] = value;
+    if (LAYOUT_KEYS.includes(key)) {
+      if (!columns || key === PAGE_SIZE_KEY) { values[key] = value; continue; }
+      // a sort or a column of a field the listing no longer has
+      const kept = stringList(value).filter((entry) => {
+        const id = key === SORT_KEY ? sortFieldOf(entry) : entry;
+        if (columns.has(id)) return true;
+        dropped.push(id);
+        return false;
+      });
+      if (kept.length) values[key] = kept;
+    } else if (known.has(key)) values[key] = value;
     else dropped.push(key.replace(/_(from|to)$/, ''));
   }
   return { values, dropped: [...new Set(dropped)] };
+}
+
+// ── the listing's LAYOUT in a view (the web's savedViewsStore: same keys, same shapes) ──────────
+export const SORT_KEY = '_sort';
+export const COLUMN_ORDER_KEY = '_columnOrder';
+export const HIDDEN_COLUMNS_KEY = '_hiddenColumns';
+export const PAGE_SIZE_KEY = '_pageSize';
+export const LAYOUT_KEYS = [SORT_KEY, COLUMN_ORDER_KEY, HIDDEN_COLUMNS_KEY, PAGE_SIZE_KEY];
+
+export interface ListingLayout {
+  sort?: Array<{ fieldId: string; direction: string }>;
+  columnOrder?: string[];
+  hiddenColumns?: string[];
+  pageSize?: number;
+}
+
+const stringList = (value: unknown): string[] =>
+  Array.isArray(value) ? value.map(String).filter(Boolean) : typeof value === 'string' && value ? value.split(',') : [];
+
+const sortFieldOf = (entry: string): string => {
+  const at = entry.lastIndexOf(':');
+  return at > 0 ? entry.substring(0, at) : entry;
+};
+
+/** The layout as view values — only what differs from the listing's own default. */
+export function layoutValuesOf(layout: ListingLayout, defaultPageSize?: number): Record<string, unknown> {
+  const values: Record<string, unknown> = {};
+  const sort = (layout.sort ?? []).filter((x) => x && x.fieldId && x.direction);
+  if (sort.length) values[SORT_KEY] = sort.map((x) => `${x.fieldId}:${x.direction}`);
+  if (layout.columnOrder?.length) values[COLUMN_ORDER_KEY] = [...layout.columnOrder];
+  if (layout.hiddenColumns?.length) values[HIDDEN_COLUMNS_KEY] = [...layout.hiddenColumns];
+  const size = Number(layout.pageSize);
+  if (size > 0 && size !== Number(defaultPageSize)) values[PAGE_SIZE_KEY] = size;
+  return values;
+}
+
+/** The layout a view carries (nothing set = the listing's default). */
+export function layoutOf(values: Record<string, unknown> | undefined): ListingLayout {
+  const v = values ?? {};
+  const size = Number(v[PAGE_SIZE_KEY]);
+  return {
+    sort: stringList(v[SORT_KEY]).map((entry) => {
+      const at = entry.lastIndexOf(':');
+      return at > 0 ? { fieldId: entry.substring(0, at), direction: entry.substring(at + 1) } : { fieldId: entry, direction: 'ascending' };
+    }),
+    columnOrder: stringList(v[COLUMN_ORDER_KEY]),
+    hiddenColumns: stringList(v[HIDDEN_COLUMNS_KEY]),
+    pageSize: size > 0 ? size : undefined,
+  };
+}
+
+/** The view's conditions without its layout. */
+export function conditionsOf(values: Record<string, unknown> | undefined): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(values ?? {}).filter(([key]) => !LAYOUT_KEYS.includes(key)));
 }
 
 const STALE: Record<ChromeLanguage, string> = {

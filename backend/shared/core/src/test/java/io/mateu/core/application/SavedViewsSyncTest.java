@@ -160,6 +160,45 @@ class SavedViewsSyncTest {
   }
 
   @Test
+  void aViewIsRenamedKeepingItsValuesSortColumnsPageSizeAndStar() {
+    var me = someone();
+    var values = new LinkedHashMap<String, Object>();
+    values.put("status", "OPEN");
+    values.put("_sort", List.of("total:descending"));
+    values.put("_columnOrder", List.of("total", "customer"));
+    values.put("_hiddenColumns", List.of("notes"));
+    values.put("_pageSize", 50);
+    views(run("_saved-views-save", save("/orders", "Big", values), me));
+    views(run("_saved-views-save", save("/orders", "Other", Map.of("x", 1)), me));
+    views(run("_saved-views-default", Map.of("scope", "/orders", "name", "Big"), me));
+    var renamed =
+        views(
+            run(
+                "_saved-views-rename",
+                Map.of("scope", "/orders", "name", "Big", "newName", " Big orders "),
+                me));
+    assertThat(renamed)
+        .extracting(v -> v.get("name"))
+        .containsExactlyInAnyOrder("Big orders", "Other");
+    var big = renamed.stream().filter(v -> "Big orders".equals(v.get("name"))).findFirst().get();
+    assertThat(big).containsEntry("isDefault", true).containsEntry("values", values);
+    assertThat(
+            message(
+                run(
+                    "_saved-views-rename",
+                    Map.of("scope", "/orders", "name", "Other", "newName", "Big orders"),
+                    me)))
+        .isEqualTo("A view with that name already exists.");
+    assertThat(
+            message(
+                run(
+                    "_saved-views-rename",
+                    Map.of("scope", "/orders", "name", "Gone", "newName", "X"),
+                    me)))
+        .isEqualTo("That view no longer exists.");
+  }
+
+  @Test
   void aCallerNeverSeesSomebodyElsesViews() {
     var ana = someone();
     var bob = someone();

@@ -11,7 +11,7 @@ import { splitCreateAction } from '../core/phoneLayout';
 import { canMove, dropOn, moveToLabel, zoneLabel, type MountedDropZone } from './dragDrop';
 import { DraggableRow, useRowDrag } from './RowDrag';
 import { useViewController } from './MateuViewHost';
-import { SavedView, reconcileView, staleViewText } from './savedViews';
+import { SavedView, conditionsOf, layoutOf, layoutValuesOf, reconcileView, staleViewText } from './savedViews';
 import { moveColumn, orderColumns } from './columnPrefs';
 import { listingScopeOf } from './persistedScopes';
 import { interpolate, interpolateUrl } from '../core/expressions';
@@ -480,9 +480,22 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   const applyView = (view: SavedView, quiet = false) => {
     // a filter renamed or removed since the view was saved: dropped, and the user is told
     const known = ['searchText', ...filters.flatMap((f) => (f.stereotype === 'dateRange' || f.stereotype === 'numberRange' ? [`${f.fieldId}_from`, `${f.fieldId}_to`] : [f.fieldId]))];
-    const { values, dropped } = reconcileView(view, known);
+    const { values: reconciled, dropped } = reconcileView(view, known, allColDefs.map((c) => c.fieldId));
     if (dropped.length && !quiet) controller.session.notify(null, staleViewText(uiLocale(), view.name, dropped), 'warning');
-    const { searchText: st, ...fv } = values;
+    // the view's layout replaces the current one: sort, page size, columns (none = the default)
+    const layout = layoutOf(reconciled);
+    if (!rowsSource) controller.seedSearchState();
+    const sorted = layout.sort?.[0];
+    setSortState(sorted ? { field: sorted.fieldId, direction: sorted.direction } as SortState : null);
+    controller.currentComponentState['sort'] = (layout.sort ?? []).map((x) => ({ field: x.fieldId, direction: x.direction, fieldId: x.fieldId }));
+    const size = layout.pageSize ?? Number(metadata['pageSize']);
+    if (size > 0) controller.currentComponentState['size'] = size;
+    controller.currentComponentState['page'] = 0;
+    setHiddenCols(layout.hiddenColumns ?? []);
+    columnPrefs.set(columnScope, layout.hiddenColumns ?? []);
+    setColumnOrder(layout.columnOrder ?? []);
+    columnPrefs.setOrder(columnScope, layout.columnOrder ?? []);
+    const { searchText: st, ...fv } = conditionsOf(reconciled);
     const stStr = st != null ? String(st) : '';
     setSearchText(stStr);
     setFilterValues(fv);
@@ -492,10 +505,19 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   const saveCurrentView = () => {
     const values: Record<string, unknown> = { ...filterValues };
     if (searchText.trim()) values.searchText = searchText.trim();
+    // and the layout: sort, columns (order + hidden), page size
+    Object.assign(values, layoutValuesOf({
+      sort: sortState ? [{ fieldId: sortState.field, direction: sortState.direction }] : [],
+      columnOrder, hiddenColumns: hiddenCols,
+      pageSize: Number(controller.currentComponentState['size']) || undefined,
+    }, Number(metadata['pageSize']) || undefined));
     controller.session.savedViews.save(columnScope, { name: newViewName, values });
     setNewViewName('');
     setViewsVersion((v) => v + 1);
   };
+  const [renamingView, setRenamingView] = useState<string | null>(null);
+  const [renameText, setRenameText] = useState('');
+  const renameSavedView = (name: string) => { controller.session.savedViews.rename(columnScope, name, renameText); setRenamingView(null); setViewsVersion((v) => v + 1); };
   const removeView = (name: string) => { controller.session.savedViews.delete(columnScope, name); setViewsVersion((v) => v + 1); };
   const toggleDefaultView = (name: string) => { controller.session.savedViews.setDefault(columnScope, name); setViewsVersion((v) => v + 1); };
   // Auto-apply the default view once, when the screen still has no active conditions.
@@ -1040,9 +1062,15 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
             {savedViews.length === 0 && <Text style={styles.columnsLabelDim}>No saved views yet.</Text>}
             {savedViews.map((v) => (
               <View key={v.name} style={styles.columnsRow}>
-                <TouchableOpacity {...buttonA11y({ label: `Apply ${v.name}` })} style={styles.viewApply} onPress={() => applyView(v)}>
-                  <Text style={styles.columnsLabel}>{v.name}</Text>
-                </TouchableOpacity>
+                {renamingView === v.name ? (
+                  <PaperTextInput mode="outlined" dense autoFocus style={styles.viewNameInput} label={`Rename “${v.name}”`}
+                    value={renameText} onChangeText={setRenameText} onSubmitEditing={() => renameSavedView(v.name)} onBlur={() => setRenamingView(null)} />
+                ) : (
+                  <TouchableOpacity {...buttonA11y({ label: `Apply ${v.name}` })} style={styles.viewApply} onPress={() => applyView(v)}>
+                    <Text style={styles.columnsLabel}>{v.name}</Text>
+                  </TouchableOpacity>
+                )}
+                <IconButton icon="pencil-outline" accessibilityLabel={`Rename ${v.name}`} onPress={() => { setRenamingView(v.name); setRenameText(v.name); }} />
                 <IconButton icon={v.isDefault ? 'star' : 'star-outline'} accessibilityLabel="Default" accessibilityState={{ selected: !!v.isDefault }} onPress={() => toggleDefaultView(v.name)} />
                 <IconButton icon="delete-outline" accessibilityLabel="Delete" onPress={() => removeView(v.name)} />
               </View>

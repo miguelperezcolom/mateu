@@ -60,6 +60,50 @@ object SavedViews {
 
     fun delete(scope: String, name: String) = persist(scope, list(scope).filter { it.name != name })
 
+    /** Renames a view (values and star stay); an empty or taken name is ignored. */
+    fun rename(scope: String, name: String, newName: String) {
+        val n = newName.trim()
+        val views = list(scope)
+        if (n.isEmpty() || n == name || views.any { it.name == n }) return
+        persist(scope, views.map { if (it.name == name) View(n, it.values, it.isDefault) else it })
+    }
+
+    // ── the listing's LAYOUT in a view (the web's savedViewsStore: same keys, same shapes) ──────
+    const val SORT_KEY = "_sort"
+    const val PAGE_SIZE_KEY = "_pageSize"
+    val LAYOUT_KEYS = setOf(SORT_KEY, "_columnOrder", "_hiddenColumns", PAGE_SIZE_KEY)
+
+    /** The sort ([{field, direction}], Pageable's shape) and page size as view values — only what is not the default. */
+    fun layoutValues(sort: Any?, pageSize: Any?, defaultPageSize: Int): Map<String, Any?> {
+        val out = LinkedHashMap<String, Any?>()
+        val entries = (sort as? List<*>).orEmpty().mapNotNull { s ->
+            val m = s as? Map<*, *> ?: return@mapNotNull null
+            val field = (m["fieldId"] ?: m["field"])?.toString()?.ifBlank { null } ?: return@mapNotNull null
+            val direction = m["direction"]?.toString()?.ifBlank { null } ?: return@mapNotNull null
+            "$field:$direction"
+        }
+        if (entries.isNotEmpty()) out[SORT_KEY] = entries
+        val size = (pageSize as? Number)?.toInt() ?: pageSize?.toString()?.toIntOrNull()
+        if (size != null && size > 0 && size != defaultPageSize) out[PAGE_SIZE_KEY] = size
+        return out
+    }
+
+    private fun stringList(value: Any?): List<String> = when (value) {
+        is List<*> -> value.mapNotNull { it?.toString()?.ifBlank { null } }
+        is String -> if (value.isBlank()) emptyList() else value.split(",")
+        else -> emptyList()
+    }
+
+    /** A view's sort, in the Pageable shape the search sends. */
+    fun sortOf(values: Map<String, Any?>): List<Map<String, Any?>> = stringList(values[SORT_KEY]).map { entry ->
+        val at = entry.lastIndexOf(':')
+        val field = if (at > 0) entry.substring(0, at) else entry
+        mapOf("field" to field, "fieldId" to field, "direction" to if (at > 0) entry.substring(at + 1) else "ascending")
+    }
+
+    fun pageSizeOf(values: Map<String, Any?>): Int? =
+        ((values[PAGE_SIZE_KEY] as? Number)?.toInt() ?: values[PAGE_SIZE_KEY]?.toString()?.toIntOrNull())?.takeIf { it > 0 }
+
     /** Toggle the default flag on [name], clearing it from every other view in the scope. */
     fun toggleDefault(scope: String, name: String) =
         persist(scope, list(scope).map { View(it.name, it.values, if (it.name == name) !it.isDefault else false) })
@@ -113,6 +157,9 @@ object SavedViews {
 
         fun delete(scope: String, name: String) = send(scope, "delete", mapOf("name" to name))
 
+        fun rename(scope: String, name: String, newName: String) =
+            send(scope, "rename", mapOf("name" to name, "newName" to newName.trim()))
+
         fun toggleDefault(scope: String, name: String) {
             val now = cached(scope).firstOrNull { it.isDefault }?.name
             send(scope, "default", mapOf("name" to if (now == name) null else name))
@@ -125,7 +172,13 @@ object SavedViews {
     fun reconcile(view: View, knownKeys: Collection<String>): Pair<Map<String, Any?>, List<String>> {
         val kept = LinkedHashMap<String, Any?>()
         val dropped = LinkedHashSet<String>()
-        for ((k, v) in view.values) if (k in knownKeys) kept[k] = v else dropped.add(k.replace(Regex("_(from|to)$"), ""))
+        for ((k, v) in view.values) {
+            when {
+                k in LAYOUT_KEYS -> kept[k] = v // the layout is not a condition: a sort of a lost column is ignored by the server
+                k in knownKeys -> kept[k] = v
+                else -> dropped.add(k.replace(Regex("_(from|to)$"), ""))
+            }
+        }
         return kept to dropped.toList()
     }
 

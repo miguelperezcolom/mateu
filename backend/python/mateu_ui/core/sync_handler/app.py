@@ -387,7 +387,7 @@ class AppHandlerMixin(MixinBase):
 
     # ── Saved listing views kept on the server (mirrors Java's SavedViewsActionRunner) ──
     def saved_views_action(self, rq: RunActionRq) -> UIIncrement:
-        """``_saved-views-list|save|delete|default``: each answers the caller's views of that
+        """``_saved-views-list|save|rename|delete|default``: each answers the caller's views of that
         listing under ``_savedViews``. The owner is ALWAYS the signed-in caller (never a
         parameter); an anonymous caller or browser storage is refused (403)."""
         from .. import saved_views as sv
@@ -413,6 +413,22 @@ class AppHandlerMixin(MixinBase):
             store.save(owner, scope, SavedListingView(name, values, parameters.get("isDefault") is True))
         elif action == "_saved-views-delete":
             store.delete(owner, scope, sv.name_of(parameters.get("name")))
+        elif action == "_saved-views-rename":
+            name = sv.name_of(parameters.get("name"))
+            new_name = sv.name_of(parameters.get("newName"))
+            existing = store.list(owner, scope)
+            view = next((v for v in existing if v.name == name), None)
+            if view is None:
+                raise UserFacingException("That view no longer exists.")
+            if new_name != name and any(v.name == new_name for v in existing):
+                raise UserFacingException("A view with that name already exists.")
+            if new_name != name:
+                from mateu_ui.uidl.saved_views import SavedListingView
+
+                store.save(owner, scope, SavedListingView(new_name, dict(view.values), view.preferred))
+                store.delete(owner, scope, name)
+                if view.preferred:
+                    store.set_preferred(owner, scope, new_name)
         elif action == "_saved-views-default":
             raw = parameters.get("name")
             name = None if raw in (None, "") else sv.name_of(raw)
