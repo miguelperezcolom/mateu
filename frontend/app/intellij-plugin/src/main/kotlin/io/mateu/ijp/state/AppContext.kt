@@ -784,11 +784,43 @@ class AppContext(val session: AppSession) {
                 onDone?.invoke(true)
             },
             onErr = {
-                if (silentErrors) println("[Mateu] rest action failed: ${it.message}")
-                else showMessage("Request failed", "error")
+                val refused = it as? io.mateu.ijp.api.ServiceRestException
+                when {
+                    silentErrors -> println("[Mateu] rest action failed: ${it.message}")
+                    // a validation answer naming the form's fields marks them, like a client-side one
+                    actionId != "__restdata__" && refused != null && showServiceFieldErrors(refused.fieldErrors) -> {}
+                    refused != null -> showMessage(refused.message ?: "Request failed", "error")
+                    else -> showMessage("Request failed", "error")
+                }
                 onDone?.invoke(false)
             },
         )
+    }
+
+    /**
+     * A service refused a write naming fields (its problem+json): each lands on the form field it
+     * names ([io.mateu.ijp.api.ServiceErrors.fieldTarget]), the form is re-drawn with the messages,
+     * the user is told and the focus goes to the first. False when there is nothing to show.
+     */
+    private fun showServiceFieldErrors(fieldErrors: Map<String, String>): Boolean {
+        if (fieldErrors.isEmpty()) return false
+        val ids = currentComponentState.keys + fieldAttributes.keys
+        val placed = LinkedHashMap<String, String>()
+        val unplaced = ArrayList<String>()
+        for ((name, message) in fieldErrors) {
+            val id = io.mateu.ijp.api.ServiceErrors.fieldTarget(name, ids)
+            if (id != null) placed[id] = message else unplaced += "$name: $message"
+        }
+        val summary = (placed.entries.map { "${it.key}: ${it.value}" } + unplaced).joinToString("; ")
+        if (placed.isNotEmpty()) {
+            currentFieldErrors.clear()
+            currentFieldErrors.putAll(placed)
+            rerenderCurrentForm()
+        }
+        showMessage(summary, "warning", "There are validation errors")
+        contentPane?.let { io.mateu.ijp.ui.announce(it, "There are validation errors. $summary") }
+        placed.keys.firstOrNull()?.let { focusFirstInvalidField(it) }
+        return true
     }
 
     /**
@@ -819,7 +851,10 @@ class AppContext(val session: AppSession) {
         val failure = increment.path("appData").path("_restfetchError")
         if (!failure.isMissingNode && !failure.isNull) {
             val status = failure.path("status").asInt(0)
-            throw IllegalStateException("The request failed" + if (status > 0) " (HTTP $status)" else "")
+            val detail = failure.path("detail").takeIf { it.isTextual && it.asText().isNotBlank() }?.asText()
+            val fields = LinkedHashMap<String, String>()
+            failure.path("fieldErrors").properties().forEach { (k, v) -> if (v.isTextual && v.asText().isNotBlank()) fields[k] = v.asText() }
+            throw io.mateu.ijp.api.ServiceRestException(status, detail, fields)
         }
         return increment.path("appData").path("_restfetch")
     }

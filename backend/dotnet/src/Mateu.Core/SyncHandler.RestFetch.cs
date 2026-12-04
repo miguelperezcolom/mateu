@@ -40,9 +40,16 @@ internal sealed partial class SyncHandler
                                && PersonalSpec(rq.Route) is { Shell: null } spec && string.IsNullOrEmpty(spec.ModelView)
             ? YamlDeclaredActions.SourceFor(YamlDeclaredActions.SourcesOf(spec.Actions, spec.Layout), kind, id)
             : null;
+        // `data` with nothing declared: the ROUTE's own `data:` source — a definition-only page has
+        // nothing else to declare it with. The route table's entry (the server's, never the
+        // request's), resolved against the catalogue (Java's RestSourceResolver with _routeData).
+        var routeData = kind == "data" && _routes.Match(rq.Route)?.Entry.Data is { } declaredData
+            ? MateuCatalogs.Resolved(declaredData)
+            : null;
+        if (type is null) definitionSource ??= routeData;
         if (type is not null || definitionSource is not null)
         {
-            var source = type is not null ? ResolveProxySource(type, rq, kind, id) : definitionSource;
+            var source = type is not null ? ResolveProxySource(type, rq, kind, id) ?? routeData : definitionSource;
             // a source whose catalogue entry declares stepUp: waits for the user to confirm who they are
             if (source is { Ref.Length: > 0 } named && _restSources.Catalog.Get(named.Ref)?.StepUp is { } stepUp)
                 StepUpGate.Require(stepUp);
@@ -174,7 +181,7 @@ internal sealed partial class SyncHandler
                 break;
         }
         var failedCount = 0;
-        (int Status, string? Detail)? first = null;
+        (int Status, ServiceError? Detail)? first = null;
         foreach (var row in rows)
         {
             var rowState = new Dictionary<string, object?>(state);
@@ -207,10 +214,11 @@ internal sealed partial class SyncHandler
 
     /// <summary>A failed proxied call (Java's restFetchError, same texts): <c>{status, message}</c>
     /// plus what the service said, which the renderer shows instead.</summary>
-    private static UIIncrementDto RestFetchError(int status, string message, string? detail)
+    private static UIIncrementDto RestFetchError(int status, string message, ServiceError? detail)
     {
         var error = new Dictionary<string, object?> { ["status"] = status, ["message"] = message };
-        if (detail is not null) error["detail"] = detail;
+        if (detail?.Message is not null) error["detail"] = detail.Message;
+        if (detail?.Fields is { Count: > 0 } fields) error["fieldErrors"] = fields;
         return new UIIncrementDto([], [], [], [], false,
             new Dictionary<string, object?> { ["_restfetchError"] = error }, null);
     }
@@ -220,7 +228,7 @@ internal sealed partial class SyncHandler
     /// for a &gt;=300 answer (a redirect is not followed: it would carry the source's headers, a
     /// <c>${secret.X}</c> included, to wherever it points), 0 for a transport error — logged without the url's query, which may carry
     /// an interpolated secret.</summary>
-    private async Task<(object? Body, int? FailedStatus, string? Detail)> FetchProxyAsync(
+    private async Task<(object? Body, int? FailedStatus, ServiceError? Detail)> FetchProxyAsync(
         RestDataSourceDto source, Dictionary<string, object?> state, CancellationToken cancellationToken)
     {
         // values percent-encoded by position: client state cannot steer the server's request
@@ -268,8 +276,12 @@ internal sealed partial class SyncHandler
                 activity?.SetStatus(System.Diagnostics.ActivityStatusCode.Error);
                 MateuLogging.For("Mateu.RestProxy").LogWarning(
                     "Proxied {Method} {Url} answered {Status}", ForLog(method), ForLog(StripQuery(url)), (int)resp.StatusCode);
-                string? detail = null;
-                try { detail = ServiceMessageOf(await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false)); }
+                ServiceError? detail = null;
+                try
+                {
+                    var errorBody = await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                    detail = new ServiceError(ServiceMessageOf(errorBody), ServiceFieldErrors.Of(errorBody));
+                }
                 catch (Exception) when (!cancellationToken.IsCancellationRequested) { detail = null; }
                 return (null, (int)resp.StatusCode, detail);
             }

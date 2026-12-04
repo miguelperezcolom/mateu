@@ -386,7 +386,12 @@ class MateuApiClient(
         if (method != "GET" && method != "HEAD" && !body.isNullOrBlank()) builder.header("Content-Type", "application/json")
         val request = builder.method(method, publisher).build()
         val response = ServerActivity.track(ServerActivity.labelOf(url)) { http.send(request, HttpResponse.BodyHandlers.ofString()) }
-        if (response.statusCode() >= 400) throw RuntimeException("HTTP ${response.statusCode()}")
+        // what the service said, and the fields it named (a validation answer), for the form
+        if (response.statusCode() >= 400) {
+            val errorBody = response.body()
+            throw ServiceRestException(response.statusCode(), ServiceErrors.messageOf(errorBody),
+                ServiceErrors.fieldErrorsOf(errorBody).orEmpty())
+        }
         return mapper.readTree(response.body())
     }
 

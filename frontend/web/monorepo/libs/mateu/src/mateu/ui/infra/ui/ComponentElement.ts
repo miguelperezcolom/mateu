@@ -1,4 +1,5 @@
 import UIFragment from "@mateu/shared/apiClients/dtos/UIFragment";
+import { viewKeyOf } from "@infra/ui/viewIdentity.ts";
 import MetadataDrivenElement from "@infra/ui/MetadataDrivenElement";
 import {property} from "lit/decorators.js";
 import {PropertyValues} from "lit";
@@ -309,7 +310,7 @@ export default abstract class ComponentElement extends MetadataDrivenElement {
      */
     protected willUpdate(changed: PropertyValues) {
         super.willUpdate(changed)
-        const viewKey = (this.component as ServerSideComponent | undefined)?.serverSideType
+        const viewKey = viewKeyOf(this.component as ServerSideComponent | undefined)
         const viewChanged = viewKey != undefined && this._lastViewKey != undefined
             && viewKey !== this._lastViewKey
         if (viewKey != undefined) this._lastViewKey = viewKey

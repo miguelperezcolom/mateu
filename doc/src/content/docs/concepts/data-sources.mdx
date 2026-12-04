@@ -238,6 +238,16 @@ the body carries nothing usable, the generic text stays. The same rule applies t
 (made by the browser) and to a proxied one (the server passes the upstream message back), on every
 renderer and in the Java, .NET and Python servers.
 
+**A refusal that names fields marks the fields.** When a write (a `restAction`) is refused with a
+body that lists field errors — RFC 7807's `invalid-params`, or `errors`, `invalidParams`,
+`fieldErrors`, `violations`, FastAPI's `detail` list — each message goes under the form field it
+names (`name`, `address.street`, a JSON pointer `#/address/street`, a FastAPI `loc`), matched by
+id, then ignoring case, then with the dots as `address-street`; the toast says "There are
+validation errors" and the focus goes to the first field. A field the form does not have is listed
+in the toast instead. A proxied call passes them back as `_restfetchError.fieldErrors` (a map
+field → message, at most 50, each message cleaned like the toast's). The rule is pinned by
+`conformance/client/service-errors.json`, run by the three servers and every client.
+
 ## Per-environment overrides
 
 `pre` and `pro` usually differ only in where the endpoints live. An
