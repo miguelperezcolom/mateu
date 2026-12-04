@@ -98,6 +98,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       openWithView: 'Open with this view',
       dontOpenWithView: 'Don’t open with this view',
       deleteViewNamed: 'Delete view {name}',
+      renameViewNamed: 'Rename view “{name}”',
       viewSaved: 'View “{name}” saved',
       savedViewStale: 'Some conditions of “{name}” no longer apply: {fields}',
       saveCurrentView: 'Save current view…',
@@ -455,6 +456,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       openWithView: 'Abrir con esta vista',
       dontOpenWithView: 'No abrir con esta vista',
       deleteViewNamed: 'Borrar la vista {name}',
+      renameViewNamed: 'Renombrar la vista «{name}»',
       viewSaved: 'Vista «{name}» guardada',
       savedViewStale: 'Algunas condiciones de «{name}» ya no se aplican: {fields}',
       saveCurrentView: 'Guardar la vista actual…',
@@ -799,6 +801,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       openWithView: 'Ouvrir avec cette vue',
       dontOpenWithView: 'Ne plus ouvrir avec cette vue',
       deleteViewNamed: 'Supprimer la vue {name}',
+      renameViewNamed: 'Renommer la vue « {name} »',
       viewSaved: 'Vue « {name} » enregistrée',
       savedViewStale: 'Certaines conditions de « {name} » ne s’appliquent plus : {fields}',
       saveCurrentView: 'Enregistrer la vue actuelle…',
@@ -1151,6 +1154,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       openWithView: 'Mit dieser Ansicht öffnen',
       dontOpenWithView: 'Nicht mehr mit dieser Ansicht öffnen',
       deleteViewNamed: 'Ansicht {name} löschen',
+      renameViewNamed: 'Ansicht „{name}“ umbenennen',
       viewSaved: 'Ansicht „{name}“ gespeichert',
       savedViewStale: 'Einige Bedingungen von „{name}“ gelten nicht mehr: {fields}',
       saveCurrentView: 'Aktuelle Ansicht speichern…',
@@ -1503,6 +1507,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       openWithView: 'Abrir com esta visualização',
       dontOpenWithView: 'Não abrir com esta visualização',
       deleteViewNamed: 'Excluir a visualização {name}',
+      renameViewNamed: 'Renomear a visualização “{name}”',
       viewSaved: 'Visualização “{name}” salva',
       savedViewStale: 'Algumas condições de “{name}” já não se aplicam: {fields}',
       saveCurrentView: 'Salvar a visualização atual…',
@@ -1855,6 +1860,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       openWithView: 'Apri con questa vista',
       dontOpenWithView: 'Non aprire con questa vista',
       deleteViewNamed: 'Elimina la vista {name}',
+      renameViewNamed: 'Rinomina la vista «{name}»',
       viewSaved: 'Vista «{name}» salvata',
       savedViewStale: 'Alcune condizioni di «{name}» non si applicano più: {fields}',
       saveCurrentView: 'Salva la vista attuale…',
@@ -2554,15 +2560,84 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /** A view's conditions as they apply NOW: keys the listing no longer has are dropped and named. */
-  function reconcileView(view, knownKeys) {
+  function reconcileView(view, knownKeys, knownColumns) {
     const known = new Set(knownKeys || [])
+    const columns = knownColumns ? new Set(knownColumns) : null
     const values = {}
     const dropped = []
     Object.keys((view && view.values) || {}).forEach((k) => {
-      if (known.has(k)) values[k] = view.values[k]
+      const value = view.values[k]
+      if (VIEW_LAYOUT_KEYS.includes(k)) {
+        if (!columns || k === '_pageSize') { values[k] = value; return }
+        // a sort or a column of a field the listing no longer has
+        const kept = viewList(value).filter((entry) => {
+          const id = k === '_sort' ? sortFieldOfEntry(entry) : entry
+          if (columns.has(id)) return true
+          dropped.push(id)
+          return false
+        })
+        if (kept.length) values[k] = kept
+      } else if (known.has(k)) values[k] = value
       else dropped.push(k.replace(/_(from|to)$/, ''))
     })
     return { values, dropped: [...new Set(dropped)] }
+  }
+
+  // ── the listing's LAYOUT in a view (the web's savedViewsStore: same keys, same shapes) ──────────
+  const VIEW_LAYOUT_KEYS = ['_sort', '_columnOrder', '_hiddenColumns', '_pageSize']
+  const viewList = (v) => (Array.isArray(v) ? v.map(String).filter(Boolean) : typeof v === 'string' && v ? v.split(',') : [])
+  const sortFieldOfEntry = (entry) => { const at = entry.lastIndexOf(':'); return at > 0 ? entry.substring(0, at) : entry }
+
+  /** The layout as view values — only what differs from the listing's own default. */
+  function layoutValuesOf(layout, defaultPageSize) {
+    const l = layout || {}
+    const values = {}
+    const sort = (l.sort || []).filter((x) => x && (x.fieldId || x.field) && x.direction)
+    if (sort.length) values._sort = sort.map((x) => (x.fieldId || x.field) + ':' + x.direction)
+    if (l.columnOrder && l.columnOrder.length) values._columnOrder = [...l.columnOrder]
+    if (l.hiddenColumns && l.hiddenColumns.length) values._hiddenColumns = [...l.hiddenColumns]
+    const size = Number(l.pageSize)
+    if (size > 0 && size !== Number(defaultPageSize)) values._pageSize = size
+    return values
+  }
+
+  /** The layout a view carries: sort as [{field, direction}] (the URL's shape), columns, page size. */
+  function layoutOf(values) {
+    const v = values || {}
+    const size = Number(v._pageSize)
+    return {
+      sort: viewList(v._sort).map((entry) => {
+        const at = entry.lastIndexOf(':')
+        return at > 0 ? { field: entry.substring(0, at), direction: entry.substring(at + 1) } : { field: entry, direction: 'ascending' }
+      }),
+      columnOrder: viewList(v._columnOrder),
+      hiddenColumns: viewList(v._hiddenColumns),
+      pageSize: size > 0 ? size : undefined,
+    }
+  }
+
+  /** The view's conditions without its layout. */
+  function conditionsOf(values) {
+    const out = {}
+    Object.keys(values || {}).forEach((k) => { if (!VIEW_LAYOUT_KEYS.includes(k)) out[k] = values[k] })
+    return out
+  }
+
+  /** Renames a view (values and star stay). In the browser a taken name is ignored; on the server it
+   *  is refused, and the caller shows why. */
+  function renameView(scope, name, newName, storage) {
+    const next = String(newName || '').trim()
+    if (!next || next === name) return undefined
+    if (viewsServer) {
+      return sendViews(scope, 'rename', { name, newName: next },
+        listSavedViews(scope).map((x) => (x.name === name ? { ...x, name: next } : x)))
+    }
+    const all = readAll(VIEWS_KEY, storage)
+    const views = all[scope] || []
+    if (views.some((x) => x.name === next)) return undefined
+    all[scope] = views.map((x) => (x.name === name ? { ...x, name: next } : x))
+    writeAll(VIEWS_KEY, all, storage)
+    return undefined
   }
 
   /** The state keys of a listing's filters (ranges: both bounds) + searchText. */
@@ -2612,9 +2687,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /** What is saved of the current search: the free text and the applied filters. */
-  function currentViewValues(filterValues, searchText) {
+  function currentViewValues(filterValues, searchText, layout, defaultPageSize) {
     const values = { ...(filterValues || {}) }
     if (searchText) values.searchText = searchText
+    // and the layout: sort, columns (order + hidden), page size
+    if (layout) Object.assign(values, layoutValuesOf(layout, defaultPageSize))
     return values
   }
 
@@ -2686,6 +2763,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }))
     const onActive = active ? [
       { value: 'default', label: chromeText(active.isDefault ? 'dontOpenWithView' : 'openWithView') },
+      { value: 'rename', label: chromeText('renameViewNamed', { name: active.name }) },
       { value: 'delete', label: chromeText('deleteViewNamed', { name: active.name }) },
     ] : []
     return views.concat([{ value: 'save', label: chromeText('saveCurrentView') }])
@@ -42182,6 +42260,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     configureSavedViewsServer,
     savedViewsOf,
     reconcileView,
+    renameView,
+    layoutOf,
+    layoutValuesOf,
+    conditionsOf,
     viewKeysOf,
     saveView,
     deleteView,

@@ -9,6 +9,7 @@ import { SavedViews } from './listing/SavedViews'
 import { ColumnChooser, useColumnPrefs } from './listing/ColumnChooser'
 import { Model, Listing, useAutoFocus, useDebounced } from './CrudRenderer'
 import { tx } from '@mr/i18n/texts'
+import { layoutValuesOf } from '@infra/savedViewsStore.ts'
 // Split out of CrudRenderer.tsx: a design system with its own markup for it overrides only this file.
 
 /** Above the rows: the search box, Filter, saved views and Columns, in a row of their own (the
@@ -24,7 +25,7 @@ export function ListingActions({ m, listing, scope, columnPrefs }: {
   if (!offersViews && !tableLike && !m.searchable && !m.filters.length) return null
   return (
     <Stack direction="horizontal" gap="condensed" wrap="wrap" align="center" className="mateu-listing-search">
-      <ListingSearch m={m} listing={listing} scope={scope} offersViews={offersViews} />
+      <ListingSearch m={m} listing={listing} scope={scope} offersViews={offersViews} columnPrefs={columnPrefs} />
       {tableLike && <ColumnChooser defs={m.defs} prefs={columnPrefs.prefs} onChange={columnPrefs.update} />}
     </Stack>
   )
@@ -34,11 +35,20 @@ export function ListingActions({ m, listing, scope, columnPrefs }: {
  * The search box, Filter and saved views: what every design system puts above a listing's rows the
  * same way (its own toolbar arranges them; this part is shared — ListingToolbar overrides keep it).
  */
-export function ListingSearch({ m, listing, scope, offersViews }: { m: Model; listing: Listing; scope: string; offersViews: boolean }) {
+export function ListingSearch({ m, listing, scope, offersViews, columnPrefs }: { m: Model; listing: Listing; scope: string; offersViews: boolean; columnPrefs?: ReturnType<typeof useColumnPrefs> }) {
   const searchBox = useRef<HTMLInputElement>(null)
   useAutoFocus(m.autoFocus && m.searchable, searchBox)
   const typed = useDebounced((text: string) => listing.search(listing.filterValues, text), 300)
-  const viewValues: Dict = { ...(listing.searchText ? { searchText: listing.searchText } : {}), ...listing.filterValues }
+  // a view keeps the conditions AND the layout: sort, columns (order + hidden), page size
+  const viewValues: Dict = {
+    ...(listing.searchText ? { searchText: listing.searchText } : {}), ...listing.filterValues,
+    ...layoutValuesOf({
+      sort: ((listing.initialSort as Array<{ fieldId?: string; field?: string; direction: string }> | undefined) ?? [])
+        .map((x) => ({ fieldId: String(x.fieldId ?? x.field ?? ''), direction: x.direction })),
+      columnOrder: columnPrefs?.prefs?.order, hiddenColumns: columnPrefs?.prefs?.hidden,
+      pageSize: listing.pageSize as number | undefined,
+    }, m.pageSize),
+  }
   return (
     <>
       {m.searchable && (
@@ -57,7 +67,7 @@ export function ListingSearch({ m, listing, scope, offersViews }: { m: Model; li
         </form>
       )}
       {m.filters.length > 0 && <FilterPanel filters={m.filters} values={listing.filterValues} onApply={listing.setFilters} active={activeFilterCount(listing.filterValues)} />}
-      {offersViews && <SavedViews scope={scope} values={viewValues} onApply={listing.applyView} />}
+      {offersViews && <SavedViews scope={scope} values={viewValues} onApply={(values, name) => listing.applyView(values, name, columnPrefs)} />}
     </>
   )
 }

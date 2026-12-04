@@ -107882,7 +107882,9 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
   <div slot="body">
     <oj-form-layout max-columns="1">
       <oj-input-text label-hint="[[ $application.translations.appBundle.name ]]" value="{{ $page.variables.mateuViewName }}"></oj-input-text>
-      <oj-switch label-hint="[[ $application.translations.appBundle.openWithView ]]" value="{{ $page.variables.mateuViewDefault }}"></oj-switch>
+      <oj-bind-if test="[[ !$page.variables.mateuViewRenaming ]]">
+        <oj-switch label-hint="[[ $application.translations.appBundle.openWithView ]]" value="{{ $page.variables.mateuViewDefault }}"></oj-switch>
+      </oj-bind-if>
     </oj-form-layout>
   </div>
   <div slot="footer">

@@ -22,6 +22,11 @@
       "defaultValue": "",
       "description": "nombre de la vista que se va a guardar"
     },
+    "mateuViewRenaming": {
+      "type": "string",
+      "defaultValue": "",
+      "description": "the saved view being renamed in the save dialog (empty: saving a new one)"
+    },
     "mateuViewDefault": {
       "type": "boolean",
       "defaultValue": false,

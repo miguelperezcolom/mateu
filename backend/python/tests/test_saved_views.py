@@ -68,6 +68,24 @@ def test_save_list_delete_and_the_default_view():
     assert views(run("ana", "list", {"scope": "/invoices"})) == []
 
 
+def test_a_view_is_renamed_keeping_its_values_and_its_star():
+    values = {"status": "OPEN", "_sort": ["total:descending"], "_columnOrder": ["total"], "_pageSize": 50}
+    run("ana", "save", {"scope": "/orders", "name": "Big", "values": values})
+    run("ana", "save", {"scope": "/orders", "name": "Other", "values": {"x": 1}})
+    run("ana", "default", {"scope": "/orders", "name": "Big"})
+    renamed = views(run("ana", "rename", {"scope": "/orders", "name": "Big", "newName": " Big orders "}))
+    big = [v for v in renamed if v["name"] == "Big orders"]
+    assert len(big) == 1 and big[0]["isDefault"] is True and big[0]["values"] == values
+    assert all(v["name"] != "Big" for v in renamed)
+    for parameters, message in [
+        ({"scope": "/orders", "name": "Other", "newName": "Big orders"}, "A view with that name already exists."),
+        ({"scope": "/orders", "name": "Gone", "newName": "X"}, "That view no longer exists."),
+    ]:
+        with pytest.raises(UserFacingException) as refused:
+            run("ana", "rename", parameters)
+        assert str(getattr(refused.value, "message", refused.value)) == message
+
+
 def test_a_caller_never_sees_somebody_elses_views():
     run("ana", "save", {"scope": "/orders", "name": "Ana's", "values": {"searchText": "x"}})
     assert views(run("bob", "list", {"scope": "/orders", "owner": "ana"})) == []

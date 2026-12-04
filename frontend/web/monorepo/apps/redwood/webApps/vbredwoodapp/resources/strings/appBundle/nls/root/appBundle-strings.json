@@ -70,6 +70,7 @@
   "openWithView": "Open with this view",
   "dontOpenWithView": "Don’t open with this view",
   "deleteViewNamed": "Delete view {name}",
+  "renameViewNamed": "Rename view “{name}”",
   "viewSaved": "View “{name}” saved",
   "savedViewStale": "Some conditions of “{name}” no longer apply: {fields}",
   "saveCurrentView": "Save current view…",

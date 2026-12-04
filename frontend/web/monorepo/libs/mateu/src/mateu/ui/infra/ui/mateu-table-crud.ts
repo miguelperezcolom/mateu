@@ -11,8 +11,8 @@ import './mateu-filter-bar'
 import './mateu-column-chooser'
 import type { ColumnChooserEntry } from './mateu-column-chooser'
 import './mateu-content-header'
-import { ColumnLike, applyColumnPrefs, isProtectedColumn, readColumnPrefs } from '../columnPrefsStore.ts'
-import { defaultView, loadSavedViews, savedViewsLoaded } from '../savedViewsStore.ts'
+import { ColumnLike, applyColumnPrefs, isProtectedColumn, readColumnPrefs, writeColumnPrefs } from '../columnPrefsStore.ts'
+import { defaultView, layoutOf, loadSavedViews, reconcileView, savedViewsLoaded } from '../savedViewsStore.ts'
 import { interpolate, templateResolver } from './interpolation'
 import { fetchExternalPage, fetchExternalRows, pageOf, proxiedCallOf } from '@infra/http/externalOptions.ts'
 import { interceptRestSource } from '@infra/http/restInterceptor.ts'
@@ -504,10 +504,14 @@ export class MateuTableCrud extends LitElement {
         })
         this.resizeObserver.observe(this)
         this.addEventListener(SELECTION_CHANGED_EVENT, this.selectionChangedListener)
+        // a saved view applied in the filter bar wrote this route's column prefs
+        this.addEventListener('column-prefs-changed', this.columnPrefsChangedListener)
         window.addEventListener(URL_CHANGED_EVENT, this.urlChangedListener)
         window.addEventListener('popstate', this._onPopState)
         registerListing(this)
     }
+
+    columnPrefsChangedListener = () => { this._columnPrefsRevision++ }
 
     // the URL moved under this listing: updated() compares it with the one it applied
     urlChangedListener = () => this.requestUpdate()
@@ -518,6 +522,7 @@ export class MateuTableCrud extends LitElement {
 
     disconnectedCallback() {
         super.disconnectedCallback()
+        this.removeEventListener('column-prefs-changed', this.columnPrefsChangedListener)
         clearTimeout(this.loadingTimer)
         window.removeEventListener('resize', this.windowResizeListener)
         this.resizeObserver?.disconnect()
@@ -1147,8 +1152,17 @@ export class MateuTableCrud extends LitElement {
         if (!view) return base
         const filterIds = this._filterIds(metadata)
         if ([...filterIds].some(id => base[id] != null && base[id] !== '')) return base
-        const values = Object.fromEntries(Object.entries(view.values ?? {})
+        const values: Record<string, any> = Object.fromEntries(Object.entries(view.values ?? {})
             .filter(([key, value]) => filterIds.has(key) && value != null && value !== ''))
+        // and its layout: sort, page size, columns (columns are prefs of the route, written here)
+        const columnIds = (metadata.columns ?? []).map(c => (c.metadata as GridColumn)?.id).filter(Boolean) as string[]
+        const layout = layoutOf(reconcileView(view, [...filterIds], columnIds.length ? columnIds : undefined).values)
+        if (layout.sort?.length) values.sort = layout.sort.map(s => ({ ...s, field: s.fieldId }))
+        if (layout.pageSize) values.size = layout.pageSize
+        if (layout.columnOrder?.length || layout.hiddenColumns?.length) {
+            writeColumnPrefs(location.pathname, { order: layout.columnOrder ?? [], hidden: layout.hiddenColumns ?? [] })
+            this._columnPrefsRevision++
+        }
         return Object.keys(values).length ? { ...base, ...values } : base
     }
 

@@ -658,6 +658,35 @@ test('saved views kept on the server: memory cache, every change sent, a refusal
   assert.throws(() => prefs.savedViewsOf({ messages: [{ variant: 'error', text: 'Give the view a name.' }] }), /Give the view a name/)
 })
 
+test('a saved view keeps the listing layout (sort, columns, page size) and can be renamed', async () => {
+  const values = prefs.currentViewValues({ status: 'OPEN' }, 'acme',
+    { sort: [{ field: 'total', direction: 'descending' }], columnOrder: ['total'], hiddenColumns: ['notes'], pageSize: 20 }, 20)
+  assert.deepEqual(values, { status: 'OPEN', searchText: 'acme', _sort: ['total:descending'], _columnOrder: ['total'], _hiddenColumns: ['notes'] })
+  assert.deepEqual(prefs.layoutOf(values).sort, [{ field: 'total', direction: 'descending' }])
+  assert.deepEqual(prefs.conditionsOf(values), { status: 'OPEN', searchText: 'acme' })
+  assert.deepEqual(prefs.reconcileView({ values: { status: 'A', _sort: ['gone:ascending'], _columnOrder: ['old', 'total'] } }, ['status'], ['total']),
+    { values: { status: 'A', _columnOrder: ['total'] }, dropped: ['gone', 'old'] })
+  assert.ok(prefs.viewsMenuOf('/none', memoryStore(), {}).every((o) => o.value !== 'rename'), 'rename only with a view on')
+
+  const store = memoryStore()
+  prefs.saveView('/r', { name: 'Big', values: { a: 1 }, isDefault: true }, store)
+  prefs.saveView('/r', { name: 'Other', values: { b: 2 } }, store)
+  prefs.renameView('/r', 'Big', ' Bigger ', store)
+  assert.deepEqual(prefs.listSavedViews('/r', store), [{ name: 'Bigger', values: { a: 1 }, isDefault: true }, { name: 'Other', values: { b: 2 }, isDefault: false }])
+  prefs.renameView('/r', 'Other', 'Bigger', store)
+  assert.deepEqual(prefs.listSavedViews('/r', store).map((v) => v.name), ['Bigger', 'Other'], 'a taken name is ignored')
+
+  const calls = []
+  prefs.configureSavedViewsServer(async (action, p) => { calls.push([action, p]); return [{ name: p.newName || 'Big', values: {} }] })
+  try {
+    await prefs.loadSavedViews('/s')
+    await prefs.renameView('/s', 'Big', 'Bigger')
+    assert.deepEqual(calls.at(-1), ['rename', { scope: '/s', name: 'Big', newName: 'Bigger' }])
+  } finally {
+    prefs.configureSavedViewsServer(null)
+  }
+})
+
 test('personalisation survives a blocked or corrupt storage: nothing is remembered, nothing breaks', () => {
   const blocked = { getItem: () => { throw new Error('SecurityError') }, setItem: () => { throw new Error('QuotaExceeded') } }
   assert.equal(prefs.readColumnPrefs('/r', blocked), null)
@@ -703,7 +732,7 @@ test('saved views: the menu names the view the listing is showing and acts on it
   assert.equal(prefs.viewsButtonLabelOf('/r', prefs.currentViewValues({}, 'kettles'), 'Views', store), 'Views')
   const menu = prefs.viewsMenuOf('/r', store, prefs.currentViewValues({}, 'kettle'))
   assert.deepEqual(menu.map((o) => o.label), ['✓ Kettles', 'Open EU', chromeText('saveCurrentView'),
-    chromeText('openWithView'), chromeText('deleteViewNamed', { name: 'Kettles' }), chromeText('clearFilters')])
+    chromeText('openWithView'), chromeText('renameViewNamed', { name: 'Kettles' }), chromeText('deleteViewNamed', { name: 'Kettles' }), chromeText('clearFilters')])
   prefs.toggleDefaultView('/r', 'Kettles', store)
   assert.deepEqual(prefs.viewsMenuOf('/r', store, prefs.currentViewValues({}, 'kettle')).map((o) => o.label).slice(0, 4),
     ['✓ ★ Kettles', 'Open EU', chromeText('saveCurrentView'), chromeText('dontOpenWithView')])

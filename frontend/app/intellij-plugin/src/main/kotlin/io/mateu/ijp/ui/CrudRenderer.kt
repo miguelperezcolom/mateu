@@ -389,12 +389,15 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         searchField.textEditor.accessibleName(searchName)
 
         var filterBar: FilterBar? = null
+        // a saved view's sort and page size, taken by the next search (a plain search resets them)
+        var viewLayout: Map<String, Any?>? = null
         val doSearch = {
             searchField.addCurrentTextToHistory()
             ctx.currentComponentState["searchText"] = searchField.text
             ctx.currentComponentState["page"] = 0
-            ctx.currentComponentState["size"] = 10
-            ctx.currentComponentState["sort"] = emptyList<Any>()
+            ctx.currentComponentState["size"] = viewLayout?.let { SavedViews.pageSizeOf(it) } ?: 10
+            ctx.currentComponentState["sort"] = viewLayout?.let { SavedViews.sortOf(it) } ?: emptyList<Any>()
+            viewLayout = null
             filterBar?.collectInto(ctx.currentComponentState)
             if (isRestListing) {
                 // the size the listing is served at, not the server listings' default
@@ -429,7 +432,8 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
             val (values, dropped) = SavedViews.reconcile(view, viewKeys)
             if (dropped.isNotEmpty() && !quiet) tell(SavedViews.staleText(MoneyValues.uiLocale(), view.name, dropped), "warning")
             searchField.text = values["searchText"]?.toString() ?: ""
-            filterBar?.applyValues(values)
+            filterBar?.applyValues(values.filterKeys { it !in SavedViews.LAYOUT_KEYS })
+            viewLayout = values
             doSearch()
         }
         // a change sent to the server (off the EDT); a refusal is shown with the server's words
@@ -457,6 +461,19 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
                         },
                 )
                 sub.add(
+                    javax.swing.JMenuItem("Rename…").apply {
+                        addActionListener {
+                            val newName = com.intellij.openapi.ui.Messages.showInputDialog(
+                                null as com.intellij.openapi.project.Project?, "New name:", "Rename view", null, view.name, null,
+                            )
+                            if (newName != null && newName.isNotBlank() && newName.trim() != view.name) {
+                                if (viewsServer != null) onServer { it.rename(viewScope, view.name, newName) }
+                                else SavedViews.rename(viewScope, view.name, newName)
+                            }
+                        }
+                    },
+                )
+                sub.add(
                     javax.swing.JMenuItem("Delete").apply {
                         addActionListener {
                             if (viewsServer != null) onServer { it.delete(viewScope, view.name) }
@@ -477,6 +494,8 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
                             val values = LinkedHashMap<String, Any?>()
                             if (searchField.text.isNotBlank()) values["searchText"] = searchField.text
                             filterBar?.collectInto(values)
+                            // and the sort / page size the listing is showing
+                            values.putAll(SavedViews.layoutValues(ctx.currentComponentState["sort"], ctx.currentComponentState["size"], 10))
                             if (viewsServer != null) onServer { it.save(viewScope, name, values) }
                             else SavedViews.save(viewScope, name, values)
                         }

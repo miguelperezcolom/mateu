@@ -29,7 +29,7 @@ export function ListingActions({ m, listing, scope, columnPrefs, state, selected
     <>
       {hasFilterArea && part !== 'table' && (
       <div className="mateu-listing-filterbar">
-        <ListingSearch m={m} listing={listing} scope={scope} offersViews={offersViews} />
+        <ListingSearch m={m} listing={listing} scope={scope} offersViews={offersViews} columnPrefs={columnPrefs} />
       </div>
       )}
       {part !== 'filters' && <Toolbar className="mateu-listing-toolbar" design="Transparent" accessibleNameRef={m.title ? titleId : undefined}>
