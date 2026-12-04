@@ -1,7 +1,7 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { AnchoredOverlay, Button, IconButton, Stack, Text, TextInput } from '@kit'
 import { BookmarkIcon, StarFillIcon, StarIcon, TrashIcon } from '@kit/icons'
-import { activeView, deleteView, listSavedViews, saveView, setDefaultView, type SavedView } from '@infra/savedViewsStore.ts'
+import { activeView, deleteView, listSavedViews, onSavedViewsChange, saveView, setDefaultView, type SavedView } from '@infra/savedViewsStore.ts'
 import type { Dict } from '@mr/listing/rows'
 import { tx } from '@mr/i18n/texts'
 
@@ -11,15 +11,17 @@ import { tx } from '@mr/i18n/texts'
  * snapshot of the search text and the applied filters; the starred one opens the listing when its
  * URL asks for nothing.
  */
-export function SavedViews({ scope, values, onApply }: { scope: string; values: Dict; onApply: (values: Dict) => void }) {
+export function SavedViews({ scope, values, onApply }: { scope: string; values: Dict; onApply: (values: Dict, name: string) => void }) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [, setVersion] = useState(0)
   const refresh = () => setVersion((n) => n + 1)
+  // views kept on the server arrive later, and change with every edit
+  useEffect(() => onSavedViewsChange((changed) => { if (changed === scope) refresh() }), [scope])
   const views = listSavedViews(scope)
   const current = activeView(views, values)
   const canSave = Object.values(values).some((v) => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0))
-  const apply = (view: SavedView) => { onApply(view.values ?? {}); setOpen(false) }
+  const apply = (view: SavedView) => { onApply(view.values ?? {}, view.name); setOpen(false) }
   return (
     <AnchoredOverlay
       open={open}

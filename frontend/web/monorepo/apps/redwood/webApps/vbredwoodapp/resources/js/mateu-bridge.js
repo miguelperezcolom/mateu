@@ -99,6 +99,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       dontOpenWithView: 'Don’t open with this view',
       deleteViewNamed: 'Delete view {name}',
       viewSaved: 'View “{name}” saved',
+      savedViewStale: 'Some conditions of “{name}” no longer apply: {fields}',
       saveCurrentView: 'Save current view…',
       clearFilters: 'Clear filters',
       pagingOf: 'of',
@@ -448,6 +449,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       dontOpenWithView: 'No abrir con esta vista',
       deleteViewNamed: 'Borrar la vista {name}',
       viewSaved: 'Vista «{name}» guardada',
+      savedViewStale: 'Algunas condiciones de «{name}» ya no se aplican: {fields}',
       saveCurrentView: 'Guardar la vista actual…',
       clearFilters: 'Quitar filtros',
       pagingOf: 'de',
@@ -784,6 +786,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       dontOpenWithView: 'Ne plus ouvrir avec cette vue',
       deleteViewNamed: 'Supprimer la vue {name}',
       viewSaved: 'Vue « {name} » enregistrée',
+      savedViewStale: 'Certaines conditions de « {name} » ne s’appliquent plus : {fields}',
       saveCurrentView: 'Enregistrer la vue actuelle…',
       clearFilters: 'Effacer les filtres',
       pagingOf: 'sur',
@@ -1128,6 +1131,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       dontOpenWithView: 'Nicht mehr mit dieser Ansicht öffnen',
       deleteViewNamed: 'Ansicht {name} löschen',
       viewSaved: 'Ansicht „{name}“ gespeichert',
+      savedViewStale: 'Einige Bedingungen von „{name}“ gelten nicht mehr: {fields}',
       saveCurrentView: 'Aktuelle Ansicht speichern…',
       clearFilters: 'Filter entfernen',
       pagingOf: 'von',
@@ -1472,6 +1476,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       dontOpenWithView: 'Não abrir com esta visualização',
       deleteViewNamed: 'Excluir a visualização {name}',
       viewSaved: 'Visualização “{name}” salva',
+      savedViewStale: 'Algumas condições de “{name}” já não se aplicam: {fields}',
       saveCurrentView: 'Salvar a visualização atual…',
       clearFilters: 'Limpar filtros',
       pagingOf: 'de',
@@ -1816,6 +1821,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       dontOpenWithView: 'Non aprire con questa vista',
       deleteViewNamed: 'Elimina la vista {name}',
       viewSaved: 'Vista «{name}» salvata',
+      savedViewStale: 'Alcune condizioni di «{name}» non si applicano più: {fields}',
       saveCurrentView: 'Salva la vista attuale…',
       clearFilters: 'Rimuovi filtri',
       pagingOf: 'di',
@@ -2445,13 +2451,93 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   // ── saved views ──────────────────────────────────────────────────────────────────────────
+  // Kept on the SERVER when the app says so (AppDto.savedViewsOnServer, a signed-in caller): the shell
+  // points this module at the app's `_saved-views-*` actions (configureSavedViewsServer). Reads then
+  // answer from a MEMORY cache (never localStorage: the computer may be shared), loadSavedViews
+  // fetches a listing once, every change is sent and the server's answer replaces the cache. The
+  // server checks everything. Same rule as libs/mateu savedViewsStore.ts.
+
+  let viewsServer = null
+  const viewsCache = new Map()
+  const viewsLoading = new Map()
+
+  /** `server(action, parameters) → Promise<views>`, or null for the browser. */
+  function configureSavedViewsServer(server) {
+    if (server === viewsServer) return
+    viewsServer = server || null
+    viewsCache.clear()
+    viewsLoading.clear()
+  }
+
+  const savedViewsOnServer = () => viewsServer !== null
+
+  /** The views an answer carries (`data._savedViews`); throws with the server's message on a refusal. */
+  function savedViewsOf(increment) {
+    for (const fragment of (increment && increment.fragments) || []) {
+      const views = fragment && fragment.data && fragment.data._savedViews
+      if (Array.isArray(views)) return views
+    }
+    const refusal = ((increment && increment.messages) || []).find((m) => m.variant === 'error' || m.variant === 'warning')
+    throw new Error((refusal && (refusal.text || refusal.title)) || 'The saved views could not be updated')
+  }
+
+  /** A listing's views from the server (once at a time); the browser's at once. */
+  function loadSavedViews(scope, storage) {
+    if (!viewsServer) return Promise.resolve(listSavedViews(scope, storage))
+    if (viewsLoading.has(scope)) return viewsLoading.get(scope)
+    const call = viewsServer('list', { scope })
+      .then((views) => { viewsCache.set(scope, Array.isArray(views) ? views : []); return viewsCache.get(scope) })
+      .catch(() => { if (!viewsCache.has(scope)) viewsCache.set(scope, []); return viewsCache.get(scope) })
+      .finally(() => viewsLoading.delete(scope))
+    viewsLoading.set(scope, call)
+    return call
+  }
+
+  /** Sends a change; the answer (or, refused, the server's list again) replaces the cache. */
+  function sendViews(scope, action, parameters, optimistic) {
+    viewsCache.set(scope, optimistic)
+    return viewsServer(action, { scope, ...parameters })
+      .then((views) => { viewsCache.set(scope, Array.isArray(views) ? views : []) })
+      // refused or failed: the server's own list is the truth again, and the caller shows why
+      .catch((e) => { viewsCache.delete(scope); return loadSavedViews(scope).then(() => { throw e }) })
+  }
 
   function listSavedViews(scope, storage) {
+    if (viewsServer) {
+      if (!viewsCache.has(scope)) loadSavedViews(scope)
+      return viewsCache.get(scope) || []
+    }
     const v = readAll(VIEWS_KEY, storage)[scope]
     return Array.isArray(v) ? v : []
   }
 
+  /** A view's conditions as they apply NOW: keys the listing no longer has are dropped and named. */
+  function reconcileView(view, knownKeys) {
+    const known = new Set(knownKeys || [])
+    const values = {}
+    const dropped = []
+    Object.keys((view && view.values) || {}).forEach((k) => {
+      if (known.has(k)) values[k] = view.values[k]
+      else dropped.push(k.replace(/_(from|to)$/, ''))
+    })
+    return { values, dropped: [...new Set(dropped)] }
+  }
+
+  /** The state keys of a listing's filters (ranges: both bounds) + searchText. */
+  function viewKeysOf(filters) {
+    return ['searchText'].concat((filters || []).flatMap((f) => {
+      const st = f && f.stereotype
+      return st === 'dateRange' || st === 'numberRange' ? [f.fieldId + '_from', f.fieldId + '_to'] : [f && f.fieldId]
+    })).filter(Boolean)
+  }
+
   function saveView(scope, view, storage) {
+    if (viewsServer) {
+      const views = listSavedViews(scope).filter((x) => x.name !== view.name)
+        .map((x) => (view.isDefault ? { ...x, isDefault: false } : x))
+      views.push({ name: view.name, values: view.values || {}, isDefault: !!view.isDefault })
+      return sendViews(scope, 'save', { name: view.name, values: view.values || {}, isDefault: !!view.isDefault }, views)
+    }
     const all = readAll(VIEWS_KEY, storage)
     const views = (all[scope] || []).filter((x) => x.name !== view.name)
       .map((x) => (view.isDefault ? { ...x, isDefault: false } : x))
@@ -2461,6 +2547,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   function deleteView(scope, name, storage) {
+    if (viewsServer) return sendViews(scope, 'delete', { name }, listSavedViews(scope).filter((x) => x.name !== name))
     const all = readAll(VIEWS_KEY, storage)
     const views = (all[scope] || []).filter((x) => x.name !== name)
     if (views.length) all[scope] = views
@@ -2533,6 +2620,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** Marks (or, when it already is, unmarks) a view as the one the listing opens with. */
   function toggleDefaultView(scope, name, storage) {
+    if (viewsServer) {
+      const views = listSavedViews(scope).map((v) => ({ ...v, isDefault: v.name === name ? !v.isDefault : false }))
+      const preferred = views.find((v) => v.isDefault)
+      return sendViews(scope, 'default', { name: preferred ? preferred.name : null }, views)
+    }
     const all = readAll(VIEWS_KEY, storage)
     all[scope] = (all[scope] || []).map((v) => ({ ...v, isDefault: v.name === name ? !v.isDefault : false }))
     writeAll(VIEWS_KEY, all, storage)
@@ -25704,6 +25796,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // The APP-LEVEL extras of the E2 patterns on the VB shell — the same contract (and the same
   // localStorage keys, so a Vaadin tab and a Redwood tab of one origin cooperate) as the web
   // renderer's libs/mateu appShortcuts.ts / headerValues.ts / liveUpdates.ts / idleSession.ts:
@@ -26153,6 +26246,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     doc.defaultView.location.assign(url)
   }
 
+  // Saved listing views kept on the SERVER (AppDto.savedViewsOnServer, a signed-in caller): prefs.mjs
+  // is pointed at the app's `_saved-views-*` actions through the shell's `savedViews` sink; else the
+  // browser keeps them. Configured once per app (base + class), so a rebuilt shell keeps the cache.
+  let savedViewsKey = null
+  function syncSavedViews(shell, sinks) {
+    const key = shell && shell.savedViewsOnServer && typeof sinks.savedViews === 'function'
+      ? (sinks.base || '') + '|' + (shell.serverSideType || '') : null
+    if (key === savedViewsKey) return
+    savedViewsKey = key
+    configureSavedViewsServer(key ? (action, parameters) => sinks.savedViews(action, parameters).then(savedViewsOf) : null)
+  }
+
   /** The shell on show + where navigation and app actions go. Called on every shell (re)build. */
   function syncAppExtras(shell, sinks = {}) {
     extrasShell = shell || null
@@ -26160,6 +26265,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     seedHeaderValues((shell && shell.headerValues) || [])
     syncLive(shell, sinks.base || '')
     syncPresence(shell, sinks.base || '')
+    syncSavedViews(shell, sinks)
     const doc = docOf()
     if (doc) {
       const values = doc.getElementById('mateuHeaderValues')
@@ -41777,6 +41883,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     prefsFromChooser,
     moveChooserItem,
     listSavedViews,
+    loadSavedViews,
+    configureSavedViewsServer,
+    savedViewsOf,
+    reconcileView,
+    viewKeysOf,
     saveView,
     deleteView,
     defaultView,

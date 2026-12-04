@@ -419,24 +419,51 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         }
 
         // Saved views: apply a named snapshot of {searchText + filters} into the widgets, then search.
+        // Kept on the server (session.savedViewsServer) or in the IDE (SavedViews); a condition the
+        // listing no longer has (a filter renamed or removed since) is dropped and the user is told.
         val viewScope = ctx.currentRoute
-        val applyView = { view: SavedViews.View ->
-            searchField.text = view.values["searchText"]?.toString() ?: ""
-            filterBar?.applyValues(view.values)
+        val viewsServer = ctx.session.savedViewsServer
+        val viewKeys = SavedViews.keysOf(filtersMeta)
+        val tell = { text: String, variant: String -> ctx.session.notifier?.invoke(null, text, variant, null) }
+        val applyView = { view: SavedViews.View, quiet: Boolean ->
+            val (values, dropped) = SavedViews.reconcile(view, viewKeys)
+            if (dropped.isNotEmpty() && !quiet) tell(SavedViews.staleText(MoneyValues.uiLocale(), view.name, dropped), "warning")
+            searchField.text = values["searchText"]?.toString() ?: ""
+            filterBar?.applyValues(values)
             doSearch()
         }
+        // a change sent to the server (off the EDT); a refusal is shown with the server's words
+        val onServer = { change: (SavedViews.Server) -> Unit ->
+            val server = viewsServer!!
+            ctx.session.executor.submit {
+                runCatching { change(server) }.onFailure { e ->
+                    javax.swing.SwingUtilities.invokeLater { tell(e.message ?: "The saved views could not be updated", "error") }
+                }
+            }
+        }
         val viewsBtn = javax.swing.JButton("Views")
-        viewsBtn.addActionListener {
+        val showViewsMenu = { views: List<SavedViews.View> ->
             val menu = com.intellij.openapi.ui.JBPopupMenu()
-            val views = SavedViews.list(viewScope)
             for (view in views) {
                 val sub = javax.swing.JMenu(plain(view.name + if (view.isDefault) "  ★" else ""))
-                sub.add(javax.swing.JMenuItem("Apply").apply { addActionListener { applyView(view) } })
+                sub.add(javax.swing.JMenuItem("Apply").apply { addActionListener { applyView(view, false) } })
                 sub.add(
                     javax.swing.JMenuItem(plain(if (view.isDefault) "Unset default" else "Set as default"))
-                        .apply { addActionListener { SavedViews.toggleDefault(viewScope, view.name) } },
+                        .apply {
+                            addActionListener {
+                                if (viewsServer != null) onServer { it.toggleDefault(viewScope, view.name) }
+                                else SavedViews.toggleDefault(viewScope, view.name)
+                            }
+                        },
                 )
-                sub.add(javax.swing.JMenuItem("Delete").apply { addActionListener { SavedViews.delete(viewScope, view.name) } })
+                sub.add(
+                    javax.swing.JMenuItem("Delete").apply {
+                        addActionListener {
+                            if (viewsServer != null) onServer { it.delete(viewScope, view.name) }
+                            else SavedViews.delete(viewScope, view.name)
+                        }
+                    },
+                )
                 menu.add(sub)
             }
             if (views.isNotEmpty()) menu.addSeparator()
@@ -450,12 +477,20 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
                             val values = LinkedHashMap<String, Any?>()
                             if (searchField.text.isNotBlank()) values["searchText"] = searchField.text
                             filterBar?.collectInto(values)
-                            SavedViews.save(viewScope, name, values)
+                            if (viewsServer != null) onServer { it.save(viewScope, name, values) }
+                            else SavedViews.save(viewScope, name, values)
                         }
                     }
                 },
             )
             menu.show(viewsBtn, 0, viewsBtn.height)
+        }
+        viewsBtn.addActionListener {
+            if (viewsServer == null) showViewsMenu(SavedViews.list(viewScope))
+            else ctx.session.executor.submit {
+                val views = viewsServer.load(viewScope)
+                javax.swing.SwingUtilities.invokeLater { showViewsMenu(views) }
+            }
         }
         searchBar.add(viewsBtn)
 
@@ -463,9 +498,21 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
 
         // Auto-apply the default view once (guarded against the search re-render re-triggering it).
         if (ctx.currentComponentState["_defaultViewApplied"] != true) {
-            SavedViews.default(viewScope)?.let {
+            if (viewsServer == null) {
+                SavedViews.default(viewScope)?.let {
+                    ctx.currentComponentState["_defaultViewApplied"] = true
+                    applyView(it, true)
+                }
+            } else {
                 ctx.currentComponentState["_defaultViewApplied"] = true
-                applyView(it)
+                ctx.session.executor.submit {
+                    viewsServer.load(viewScope)
+                    val preferred = viewsServer.default(viewScope) ?: return@submit
+                    javax.swing.SwingUtilities.invokeLater {
+                        // only if nothing was set meanwhile
+                        if (searchField.text.isBlank() && viewKeys.none { ctx.currentComponentState[it] != null && it != "searchText" }) applyView(preferred, true)
+                    }
+                }
             }
         }
     }

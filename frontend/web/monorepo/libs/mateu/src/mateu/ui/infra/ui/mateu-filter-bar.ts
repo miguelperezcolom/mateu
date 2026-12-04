@@ -12,6 +12,8 @@ import {
     activeView,
     deleteView,
     listSavedViews,
+    onSavedViewsChange,
+    reconcileView,
     saveView,
     setDefaultView,
 } from "../savedViewsStore.ts";
@@ -78,9 +80,19 @@ export class MateuFilterBar extends LitElement {
     // one slot, so opening one panel replaces the other's listener instead of leaking it.
     private outsideClick = new ListenerSlot()
 
+    // saved views kept on the server arrive later (and change on every edit): repaint then
+    private stopViewsWatch?: () => void
+
+    connectedCallback() {
+        super.connectedCallback();
+        this.stopViewsWatch = onSavedViewsChange(scope => { if (scope === this.viewsScope) this.requestUpdate() })
+    }
+
     disconnectedCallback() {
         super.disconnectedCallback();
         this.detachOutsideClick()
+        this.stopViewsWatch?.()
+        this.stopViewsWatch = undefined
     }
 
     // The filters the user can set. A read-only one is the listing's SCOPE — fixed by the route it
@@ -233,7 +245,14 @@ export class MateuFilterBar extends LitElement {
             bubbles: true,
             composed: true
         }))
-        Object.entries(view.values).forEach(([key, value]) => this.emitValueChanged(key, value))
+        // a filter renamed or removed since the view was saved: dropped, and the user is told
+        const { values, dropped } = reconcileView(view, fieldIds)
+        Object.entries(values).forEach(([key, value]) => this.emitValueChanged(key, value))
+        if (dropped.length) {
+            const stale = chromeTextf('savedViewStale', { name: view.name, fields: dropped.join(', ') })
+            notify({ text: stale, variant: 'warning', duration: 6000 }, this)
+            announce(stale)
+        }
         this.viewsOpened = false
         this.detachOutsideClick()
         this.requestSearch()

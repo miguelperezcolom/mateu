@@ -11,7 +11,7 @@ import { splitCreateAction } from '../core/phoneLayout';
 import { canMove, dropOn, moveToLabel, zoneLabel, type MountedDropZone } from './dragDrop';
 import { DraggableRow, useRowDrag } from './RowDrag';
 import { useViewController } from './MateuViewHost';
-import { SavedView } from './savedViews';
+import { SavedView, reconcileView, staleViewText } from './savedViews';
 import { moveColumn, orderColumns } from './columnPrefs';
 import { listingScopeOf } from './persistedScopes';
 import { interpolate, interpolateUrl } from '../core/expressions';
@@ -477,8 +477,12 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   useEffect(() => controller.session.savedViews.subscribe(() => setViewsVersion((v) => v + 1)), [controller.session.savedViews]);
   void viewsVersion; // re-reading the (external) store depends on this bumping
   const savedViews = controller.session.savedViews.list(columnScope);
-  const applyView = (view: SavedView) => {
-    const { searchText: st, ...fv } = view.values as Record<string, unknown>;
+  const applyView = (view: SavedView, quiet = false) => {
+    // a filter renamed or removed since the view was saved: dropped, and the user is told
+    const known = ['searchText', ...filters.flatMap((f) => (f.stereotype === 'dateRange' || f.stereotype === 'numberRange' ? [`${f.fieldId}_from`, `${f.fieldId}_to`] : [f.fieldId]))];
+    const { values, dropped } = reconcileView(view, known);
+    if (dropped.length && !quiet) controller.session.notify(null, staleViewText(uiLocale(), view.name, dropped), 'warning');
+    const { searchText: st, ...fv } = values;
     const stStr = st != null ? String(st) : '';
     setSearchText(stStr);
     setFilterValues(fv);
@@ -504,9 +508,10 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     if (defaultAppliedRef.current) return;
     defaultAppliedRef.current = true;
     // the stored views may still be loading on a cold start: apply the default once they are in
-    void controller.session.savedViews.whenReady().then(() => {
+    // (kept on the server: once this listing's views arrived)
+    void controller.session.savedViews.whenLoaded(columnScope).then(() => {
       const dv = controller.session.savedViews.defaultView(columnScope);
-      if (dv && Object.keys(filterValuesRef.current).length === 0 && !searchTextRef.current) applyView(dv);
+      if (dv && Object.keys(filterValuesRef.current).length === 0 && !searchTextRef.current) applyView(dv, true);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
