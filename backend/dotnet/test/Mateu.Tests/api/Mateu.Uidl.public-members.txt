@@ -147,6 +147,7 @@ Mateu.Uidl.AppAttribute property System.Boolean MobileQr { get;set; }
 Mateu.Uidl.AppAttribute property System.Boolean OsNotifications { get;set; }
 Mateu.Uidl.AppAttribute property System.Boolean Presence { get;set; }
 Mateu.Uidl.AppAttribute property System.Boolean ThemeToggle { get;set; }
+Mateu.Uidl.AppAttribute property System.Boolean WebMcp { get;set; }
 Mateu.Uidl.AppAttribute property System.Int32 IdleTimeoutMinutes { get;set; }
 Mateu.Uidl.AppAttribute property System.Int32 IdleWarningSeconds { get;set; }
 Mateu.Uidl.AppAttribute property System.String AccentColor { get;set; }

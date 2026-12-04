@@ -436,6 +436,12 @@ public sealed class AppAttribute(string title) : Attribute
     /// @App(presence).) EXPERIMENTAL.</summary>
     public bool Presence { get; set; }
 
+    /// <summary>WebMCP: in a browser that implements WebMCP (<c>document.modelContext</c>) the page offers
+    /// the browser's AI agent tools to read the screen, fill in its fields, press its actions and
+    /// navigate the menu, as the user. Opt-in and experimental. (C# analogue of Java's
+    /// @App(webMcp = true).)</summary>
+    public bool WebMcp { get; set; }
+
     /// <summary>OS-LEVEL NOTIFICATIONS: a new inbox entry and a background task that finished also
     /// raise an operating-system notification while the app is not in front (the Web Notifications
     /// API, local notifications on a phone). Permission is asked only from a user gesture in the

@@ -549,6 +549,9 @@
         "variant" : {
           "$ref" : "#/$defs/AppVariantDto"
         },
+        "webMcp" : {
+          "type" : "boolean"
+        },
         "welcomeMessage" : {
           "type" : "string"
         }

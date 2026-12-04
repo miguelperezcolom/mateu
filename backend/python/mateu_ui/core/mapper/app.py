@@ -225,6 +225,7 @@ class AppMapperMixin(MixinBase):
             header_values=self._header_values(cls, shell),
             live_updates=self._live_updates(cls, shell),
             presence=self._presence(cls, shell),
+            web_mcp=self._web_mcp(cls, shell),
             # offline operation (EXPERIMENTAL): the app has a dataset the caller may hold
             offline=bool(self.offline_held(cls)) if getattr(self, "offline_held", None) else False,
             # the header's user menu: the signed-in user, None (omitted) when anonymous
@@ -287,6 +288,11 @@ class AppMapperMixin(MixinBase):
                 action_id=action_id, code=code,
             ))
         return out
+
+    def _web_mcp(self, cls, shell) -> bool:
+        if shell is not None and getattr(shell, "web_mcp", None) is not None:
+            return bool(shell.web_mcp)
+        return bool(getattr(cls, "__mateu_app_web_mcp__", False))
 
     def _presence(self, cls, shell) -> bool:
         if shell is not None and getattr(shell, "presence", None) is not None:

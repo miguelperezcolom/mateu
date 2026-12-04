@@ -195,7 +195,13 @@ public record AppDto(
      * for the offline manifest ({@code _offline-manifest}) and keep working without connection on
      * the screens bound to it. False otherwise. Experimental.
      */
-    boolean offline)
+    boolean offline,
+    /**
+     * {@code @App(webMcp = true)}: in a browser that implements WebMCP the page offers the
+     * browser's agent tools to read and operate the screen on display, as the user. False
+     * otherwise. Experimental.
+     */
+    boolean webMcp)
     implements ComponentMetadataDto {
 
   public AppDto {

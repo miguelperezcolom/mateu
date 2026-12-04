@@ -101,6 +101,10 @@ public record AppMetadataDto(
     /// EXPERIMENTAL. (Mirrors AppDto.presence.)</summary>
     public bool Presence { get; init; }
 
+    /// <summary>[App(WebMcp)]: in a browser that implements WebMCP the page offers the browser's agent
+    /// tools to read and operate the screen on display. (Mirrors AppDto.webMcp.)</summary>
+    public bool WebMcp { get; init; }
+
     /// <summary>The app has at least one offline dataset the caller may hold: a device may ask for
     /// its offline manifest (<c>_offline-manifest</c>) and keep working without connection on the
     /// screens it names. EXPERIMENTAL. (Mirrors AppDto.offline.)</summary>

@@ -124,4 +124,10 @@ class YamlAppLoaderTest {
     assertThat(plain.backLink()).isEqualTo(io.mateu.uidl.annotations.BackLink.BREADCRUMBS);
     assertThat(parse("type: AppShell\ntitle: X\n").backLink()).isNull();
   }
+
+  @Test
+  void webMcpIsOffUnlessTheShellSwitchesItOn() throws Exception {
+    assertThat(parse("type: AppShell\ntitle: Desk\nwebMcp: true\n").webMcp()).isTrue();
+    assertThat(parse("type: AppShell\ntitle: Desk\n").webMcp()).isNull();
+  }
 }

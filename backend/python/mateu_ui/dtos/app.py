@@ -137,6 +137,9 @@ class AppMetadata(Wire):
     #: (the ``_presence`` app-level action + PresenceChanged commands on the app event stream;
     #: EXPERIMENTAL — mirrors AppDto.presence).
     presence: bool = False
+    #: @app(web_mcp=True): in a browser that implements WebMCP the page offers the browser's agent
+    #: tools to read and operate the screen on display (EXPERIMENTAL — mirrors AppDto.webMcp).
+    web_mcp: bool = False
     #: The app has at least one offline dataset the caller may hold: the device downloads it and
     #: works without a connection (``_offline-*`` app-level actions; EXPERIMENTAL — mirrors
     #: AppDto.offline).
