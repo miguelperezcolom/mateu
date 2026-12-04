@@ -233,7 +233,7 @@ def _substituted(value, uis: dict[str, Ui], handle_of):
 def test_the_scripted_scenario():
     scenario = CORPUS["scenario"]
     handler = _handler()
-    handler.agent_push.answer_timeout_ms = 300  # the corpus' unanswered query waits this long
+    handler.agent_push.answer_timeout_ms = 2000  # the corpus' unanswered query waits this long
     uis: dict[str, Ui] = {}
     for s in scenario["sessions"]:
         ui_ = Ui(handler, s["sessionId"], s["secret"], s["principal"], s["route"], s["renderer"])

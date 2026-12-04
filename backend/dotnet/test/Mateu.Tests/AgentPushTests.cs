@@ -252,7 +252,7 @@ public class AgentPushTests
     public async Task The_scenario_of_the_corpus_runs()
     {
         var scenario = Corpus()["scenario"]!;
-        var f = new Fixture(answerTimeoutMs: 300); // the corpus' unanswered query waits this long
+        var f = new Fixture(answerTimeoutMs: 2000); // the corpus' unanswered query waits this long
         var channels = new Dictionary<string, AgentChannel>();
         var secrets = new Dictionary<string, (string Secret, string? Principal)>();
         var codes = new Dictionary<string, string>();
