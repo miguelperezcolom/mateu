@@ -257,7 +257,17 @@ class StepUpSyncTest {
     var headers = as("u-crud");
     var held = mateu.run(deleteAccount("a1"), headers);
     assertThat(ACCOUNTS).hasSize(1);
-    var proof = confirm(challengeOf(held), headers);
+    // the client verifies against the SAME view it was held on (a crud claims every action id:
+    // _step-up-verify must still reach its runner)
+    var verified =
+        verify(
+            challengeOf(held),
+            Totp.code(SECRET, now()),
+            headers,
+            "/stepup-accounts",
+            Accounts.class);
+    assertThat(verified).containsKey("proof");
+    var proof = (String) verified.get("proof");
     var done = mateu.run(deleteAccount("a1"), withProof(headers, proof));
     assertThat(ACCOUNTS).as(String.valueOf(done)).isEmpty();
   }
@@ -307,15 +317,24 @@ class StepUpSyncTest {
         .orElseThrow(() -> new AssertionError("no StepUpRequired in " + answer));
   }
 
-  @SuppressWarnings("unchecked")
   private static Map<String, Object> verify(
       StepUpChallengeDto challenge, String code, Map<String, String> headers) {
+    return verify(challenge, code, headers, "/stepup-transfer", Transfer.class);
+  }
+
+  @SuppressWarnings("unchecked")
+  private static Map<String, Object> verify(
+      StepUpChallengeDto challenge,
+      String code,
+      Map<String, String> headers,
+      String route,
+      Class<?> view) {
     var answer =
         mateu.run(
             RunActionRqDto.builder()
-                .route("/stepup-transfer")
+                .route(route)
                 .actionId(StepUpVerifyActionRunner.ACTION_ID)
-                .serverSideType(Transfer.class.getName())
+                .serverSideType(view.getName())
                 .parameters(Map.of("challenge", challenge.challenge(), "response", code))
                 .build(),
             headers);
