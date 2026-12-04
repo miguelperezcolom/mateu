@@ -253,7 +253,7 @@ class SearchHandlerMixin(MixinBase):
     def _row_dict(self, item, props) -> dict:
         """A row as a camelCase dict; a self-referential children list (tree layouts) recurses so
         every level of the hierarchy rides in the same payload."""
-        row = {}
+        row: dict[str, Any] = {}
         for p in props:
             child_type = ReflectionMapper.grid_row_type(p)
             value = getattr(item, p.name, None)
