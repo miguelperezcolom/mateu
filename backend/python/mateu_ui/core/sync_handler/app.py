@@ -396,7 +396,7 @@ class AppHandlerMixin(MixinBase):
         owner = self.mapper.saved_views_owner()
         if owner is None or not self.mapper.saved_views_server_storage():
             deny(f"{rq.action_id}: views are not kept on the server for this caller")
-        store = getattr(self, "saved_view_store", None) or sv.default_store()
+        store = self.saved_view_store or sv.default_store()
         parameters = rq.parameters or {}
         scope = sv.scope_of(parameters.get("scope"))
         action = rq.action_id
@@ -415,10 +415,10 @@ class AppHandlerMixin(MixinBase):
             store.delete(owner, scope, sv.name_of(parameters.get("name")))
         elif action == "_saved-views-default":
             raw = parameters.get("name")
-            name = None if raw in (None, "") else sv.name_of(raw)
-            if name is not None and all(v.name != name for v in store.list(owner, scope)):
+            preferred: str | None = None if raw in (None, "") else sv.name_of(raw)
+            if preferred is not None and all(v.name != preferred for v in store.list(owner, scope)):
                 raise UserFacingException("That view no longer exists.")
-            store.set_preferred(owner, scope, name)
+            store.set_preferred(owner, scope, preferred)
         else:
             deny(f"{action}: no such action")
         data = {"_savedViews": sv.to_wire(store.list(owner, scope))}
