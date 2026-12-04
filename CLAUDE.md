@@ -921,6 +921,15 @@ backend runs: Java `McpPushCorpusTest`, .NET `AgentPushTests`, Python `test_mcp_
   (McpPushCorpusTest) rewrites push.json's pushTools.
 - Parity: `AdapterParityITFoundation.pushesUiToALiveSessionOverTheSseStream` (5 adapters). Docs
   `reference/agent-operability.md#drive-a-live-ui`, wire spec "Live UI push".
+- **WebMCP (2026-12-04, `@Experimental`)**: `@App(webMcp)` (.NET `[App(WebMcp)]`, Python `@app(web_mcp=True)`,
+  YAML `webMcp: true`, wire `AppDto.webMcp`) → libs/mateu `webMcp.ts` (PURE: tools from the screen summary — 4
+  fixed `mateu_*` + one `action_<id>` per action in front, ≤ 20, input = the part's editable fields; schema check,
+  1.5K result cap) + `webMcpHost.ts` (registers with `document.modelContext.registerTool`, one AbortController
+  for the fixed tools and one for the screen's, re-registered — debounced — after `backend-*-event`/popstate
+  only when `toolSetKey` changed; calls go through agentScreen.ts; Stop (`agentOperating.onAgentStop`) aborts all
+  until reload). Mounted by `appExtrasMount`. Redwood/React renderers NOT yet. Plan + log:
+  `design/agent-ui-protocols/` (branch design/agent-ui-protocols). Tests `WebMcpSyncTest`, `WebMcpTests.cs`,
+  `test_web_mcp.py`, vitest `webMcp.test.ts`/`webMcpHost.dom.test.ts`. Docs `reference/agent-operability.mdx#let-the-browsers-agent-operate-the-page-webmcp`.
 
 ### Frontend Renderers
 

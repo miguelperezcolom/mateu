@@ -8,6 +8,17 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added — WebMCP (experimental)
+
+- **`@App(webMcp = true)`** (.NET `[App(WebMcp = true)]`, Python `@app(web_mcp=True)`, YAML
+  `webMcp: true`; wire `AppDto.webMcp`): in a browser that implements
+  [WebMCP](https://webmachinelearning.github.io/webmcp/) the page offers tools to the browser's own
+  AI agent: `mateu_describe_screen`, `mateu_set_fields`, `mateu_run_action`, `mateu_navigate`, and
+  one `action_<id>` tool per action on screen. They go through the same code as live UI push: only
+  what the user could do, origin `agent`, the "agent operating" notice with Stop. Vaadin and Vaadin
+  Aura renderers for now. Docs: "Let the browser's agent operate the page (WebMCP)" in
+  `reference/agent-operability.mdx`.
+
 ### Added — actions on a field (experimental)
 
 - **`@FieldAction(method, label, icon)`** (repeatable, any field; .NET `[FieldAction]`, Python

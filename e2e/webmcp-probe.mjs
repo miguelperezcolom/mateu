@@ -1,0 +1,108 @@
+// WebMCP in a real browser (design/agent-ui-protocols/webmcp.md). Chrome's WebMCP is an origin
+// trial, so the probe plays the browser's side: a stand-in `document.modelContext` injected before
+// the page loads records what the page registers, and the probe calls the tools as an agent would.
+//
+//   BASE=http://localhost:8731 ROUTE=/person node webmcp-probe.mjs
+//
+// The app at BASE must have @App(webMcp = true), and ROUTE must be a form with a required field
+// `name` and an action `save` (the Python sample in the PR does: backend/python, @app(web_mcp=True)).
+// Exits non-zero when a check fails.
+import { chromium } from 'playwright'
+
+const BASE = process.env.BASE ?? 'http://localhost:8731'
+const ROUTE = process.env.ROUTE ?? '/person'
+
+const results = []
+const check = (name, ok, detail = '') => {
+    results.push({ name, ok })
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`)
+}
+
+const browser = await chromium.launch()
+const page = await browser.newPage()
+page.on('pageerror', (e) => console.log('pageerror:', e.message))
+
+await page.addInitScript(() => {
+    const tools = new Map()
+    window.__webmcp = { tools, registrations: 0 }
+    document.modelContext = {
+        registerTool(tool, options = {}) {
+            window.__webmcp.registrations++
+            tools.set(tool.name, tool)
+            options.signal?.addEventListener('abort', () => { if (tools.get(tool.name) === tool) tools.delete(tool.name) })
+        },
+    }
+})
+
+const names = () => page.evaluate(() => [...window.__webmcp.tools.keys()].sort())
+const call = (name, input) => page.evaluate(async ([n, i]) => {
+    const tool = window.__webmcp.tools.get(n)
+    if (!tool) return { missing: true }
+    return await tool.execute(i)
+}, [name, input])
+const waitForTool = (name, present = true) => page.waitForFunction(([n, p]) => window.__webmcp.tools.has(n) === p, [name, present], { timeout: 15_000 })
+    .then(() => true, () => false)
+
+try {
+    await page.goto(BASE + ROUTE)
+
+    check('the screen’s own tool is registered', await waitForTool('action_save'), JSON.stringify(await names()))
+    const fixed = ['mateu_describe_screen', 'mateu_navigate', 'mateu_run_action', 'mateu_set_fields']
+    const now = await names()
+    check('the four fixed tools are registered', fixed.every(n => now.includes(n)), JSON.stringify(now))
+
+    const schema = await page.evaluate(() => window.__webmcp.tools.get('action_save').inputSchema)
+    check('the action tool takes the form’s fields', !!schema?.properties?.name && schema.required?.includes('name'), JSON.stringify(schema))
+
+    const described = await call('mateu_describe_screen', {})
+    check('describe reads the screen', !described.isError && described.content?.[0]?.text?.includes('"name"'))
+
+    const bad = await call('action_save', { name: 42 })
+    check('an input the schema refuses is refused before anything happens', bad.isError === true && /must be a string/.test(bad.content[0].text), bad.content?.[0]?.text)
+
+    const saved = await call('action_save', { name: 'Ada', age: 41 })
+    const text = saved.content?.[0]?.text ?? ''
+    check('the action tool types and presses: the server answered', !saved.isError && text.includes('Saved Ada, 41'), text.substring(0, 300))
+    check('the field shows what the agent typed', await page.evaluate(() => {
+        const visit = (root) => {
+            for (const el of root.querySelectorAll('*')) {
+                if (el.field?.fieldId === 'name' && el.value === 'Ada') return true
+                if (el.shadowRoot && visit(el.shadowRoot)) return true
+            }
+            return false
+        }
+        return visit(document)
+    }) || text.includes('"value":"Ada"'))
+
+    check('the user sees an agent is operating', await page.waitForSelector('mateu-agent-operating', { state: 'attached', timeout: 5_000 }).then(() => true, () => false))
+
+    const refused = await call('mateu_run_action', { actionId: 'drop-database' })
+    check('an action the screen does not offer is refused', refused.isError === true && refused.content[0].text.includes('not offered'), refused.content?.[0]?.text)
+
+    const routes = await page.evaluate(() => window.__webmcp.tools.get('mateu_navigate').inputSchema.properties.route.enum)
+    const other = routes.find(r => r.includes('other'))
+    const navigated = await call('mateu_navigate', { route: other })
+    check('navigate opens a menu screen', !navigated.isError && /Other page|other/.test(navigated.content[0].text), navigated.content?.[0]?.text?.substring(0, 200))
+    check('the previous screen’s tools go when the screen changes', await waitForTool('action_save', false), JSON.stringify(await names()))
+
+    // Stop, as the user: every tool goes
+    await page.evaluate(() => {
+        const find = (root) => {
+            for (const el of root.querySelectorAll('*')) {
+                if (el.localName === 'mateu-agent-operating') return el
+                if (el.shadowRoot) { const f = find(el.shadowRoot); if (f) return f }
+            }
+            return null
+        }
+        const notice = find(document)
+        const stop = notice?.shadowRoot?.querySelector('button, vaadin-button') ?? notice?.querySelector('button, vaadin-button')
+        stop?.click()
+    })
+    check('Stop takes every tool away', await page.waitForFunction(() => window.__webmcp.tools.size === 0, null, { timeout: 5_000 }).then(() => true, () => false), JSON.stringify(await names()))
+} finally {
+    await browser.close()
+}
+
+const failed = results.filter(r => !r.ok)
+console.log(`\n${results.length - failed.length}/${results.length} checks passed`)
+process.exit(failed.length ? 1 : 0)
