@@ -85,8 +85,42 @@ class MateuApiClient(
         /** An `@Action(offline = QUEUE)` call: its first attempt already carries the key a queued retry
          *  would send, so an answer lost on the way never applies the change twice. */
         idempotencyKey: String? = null,
+        /** The step-up proof the server issued for this very request ([StepUp]). */
+        stepUpProof: String? = null,
     ): JsonNode {
-        val headers = idempotencyKey?.let { mapOf("Idempotency-Key" to it) } ?: emptyMap()
+        val answer = runActionOnce(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState,
+            parameters, embeddedChrome, origin, idempotencyKey, stepUpProof)
+        // a @StepUp action the server held: the user confirms who they are and the SAME request is
+        // repeated with the proof the server issued ([StepUp])
+        val challenge = StepUp.challengeOf(answer) ?: return answer
+        val ask = StepUp.asker ?: return answer
+        if (stepUpProof != null) return answer
+        val proof = StepUp.confirm(challenge, ask, { response ->
+            StepUp.verdictOf(post(route, consumedRoute, StepUp.VERIFY_ACTION, serverSideType, initiatorComponentId, componentState,
+                appState, mapOf("challenge" to challenge.challenge, "response" to response), embeddedChrome, origin = origin))
+        }, StepUp.texts(io.mateu.ijp.ui.MoneyValues.uiLocale()).failed) ?: return StepUp.withoutNotice(answer)
+        return runAction(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters,
+            embeddedChrome, origin, idempotencyKey, proof)
+    }
+
+    private fun runActionOnce(
+        route: String?,
+        consumedRoute: String?,
+        actionId: String?,
+        serverSideType: String?,
+        initiatorComponentId: String?,
+        componentState: Map<String, Any?>,
+        appState: Map<String, Any?>,
+        parameters: Map<String, Any?>,
+        embeddedChrome: String?,
+        origin: ActionOrigin?,
+        idempotencyKey: String?,
+        stepUpProof: String?,
+    ): JsonNode {
+        val headers = buildMap {
+            idempotencyKey?.let { put("Idempotency-Key", it) }
+            stepUpProof?.let { put(StepUp.HEADER, it) }
+        }
         // A static bundle answers the LOADS, as on the web; an ACTION goes on to the server (a hybrid
         // site has one) — a host that only serves files has none, and that is what the user reads.
         val local = bundle

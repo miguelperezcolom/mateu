@@ -289,10 +289,12 @@ Mateu.Uidl.ISearchable
 Mateu.Uidl.ISecretsProvider
 Mateu.Uidl.ISelector`1
 Mateu.Uidl.ISmartSearchPage
+Mateu.Uidl.IStepUpProvider
 Mateu.Uidl.ISyncSource`1
 Mateu.Uidl.ITextTranslator
 Mateu.Uidl.ITitlePlaceholderSupplier
 Mateu.Uidl.ITodoList
+Mateu.Uidl.ITotpSecrets
 Mateu.Uidl.ITranslationsSupplier
 Mateu.Uidl.ITranslator
 Mateu.Uidl.IUserProfileSupplier
@@ -505,6 +507,9 @@ Mateu.Uidl.StatusMappingAttribute
 Mateu.Uidl.StatusType
 Mateu.Uidl.Step
 Mateu.Uidl.StepAttribute
+Mateu.Uidl.StepUpAttribute
+Mateu.Uidl.StepUpInput
+Mateu.Uidl.StepUpPolicy
 Mateu.Uidl.StereotypeAttribute
 Mateu.Uidl.StoredFile
 Mateu.Uidl.StyleAttribute

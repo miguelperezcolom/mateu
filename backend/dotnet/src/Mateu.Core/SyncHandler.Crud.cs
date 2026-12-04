@@ -118,6 +118,7 @@ internal sealed partial class SyncHandler
         if (rq.ActionId is "create" or "save")
         {
             EnsureWriteAllowed(crud, crudType, id is null ? "create" : "save");
+            StepUpGate.CheckClass(crudType, rq.ActionId);
             IdempotencyKeys.Checkpoint();
         }
         else if (rq.ActionId is "save-and-next" or "update-row" or "delete" or "new" or "edit")
@@ -125,12 +126,14 @@ internal sealed partial class SyncHandler
             EnsureWriteAllowed(crud, crudType, rq.ActionId);
             if (rq.ActionId == "save-and-next" && (id ?? RowId(rq, element)) is null)
                 EnsureWriteAllowed(crud, crudType, "create");
+            StepUpGate.CheckClass(crudType, rq.ActionId);
             IdempotencyKeys.Checkpoint();
         }
         // the Undo of a delete is gated like the delete it reverses
         else if (rq.ActionId == IRestorable<string>.RestoreAction)
         {
             EnsureWriteAllowed(crud, crudType, "delete");
+            StepUpGate.CheckClass(crudType, rq.ActionId);
             IdempotencyKeys.Checkpoint();
         }
         else if (string.IsNullOrEmpty(rq.ActionId) && mode is "new" or "edit")

@@ -31,6 +31,8 @@ public class RestoreDeletedActionHandler implements CrudOrchestratorActionHandle
           "restore is not offered by " + orchestrator.getClass().getSimpleName());
     }
     // the gates passed: a repeated Idempotency-Key may now answer from memory
+    io.mateu.core.infra.security.stepup.StepUpGate.checkClass(
+        orchestrator.metadataSource(), httpRequest);
     io.mateu.core.infra.idempotency.IdempotencyKeys.checkpoint(httpRequest);
     var raw =
         httpRequest.runActionRq().parameters() == null

@@ -337,6 +337,8 @@ public final class ActionMethods {
         && !WireTypePolicy.classLevelAccessGranted(instanceClass, httpRequest)) {
       throw refused(instanceClass, member.getName(), "class-level @EyesOnly not satisfied");
     }
+    // a @StepUp action waits for its proof here: answered with a challenge, it never claims its key
+    io.mateu.core.infra.security.stepup.StepUpGate.check(element, instanceClass, httpRequest);
     // every invocation path checks access right before running the member (after resolving it:
     // the strict / advertised-action check): only NOW may a repeated Idempotency-Key be answered
     // from memory — a refused request never is

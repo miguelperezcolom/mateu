@@ -84,9 +84,16 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         {
             EstablishRequestContext(rq);
             rq = GuardYamlAccess(rq);
-            return AimedAtTheInitiator(rq.ActionId == AppSourceAction
-                ? await AppSourceResponseAsync(rq, cancellationToken).ConfigureAwait(false)
-                : await RestFetchResponseAsync(rq, cancellationToken).ConfigureAwait(false), rq.InitiatorComponentId);
+            try
+            {
+                return AimedAtTheInitiator(rq.ActionId == AppSourceAction
+                    ? await AppSourceResponseAsync(rq, cancellationToken).ConfigureAwait(false)
+                    : await RestFetchResponseAsync(rq, cancellationToken).ConfigureAwait(false), rq.InitiatorComponentId);
+            }
+            catch (Exception e) when (StepUpRequiredException.Find(e) is { } stepUp)
+            {
+                return StepUpGate.Answer(stepUp, rq);
+            }
         }
         var pending = MicroFrontends.MicroFrontendPending.Begin();
         var increment = WithStreamsDrained(() => HandleUnresolved(rq, requestBaseUrl));
@@ -119,7 +126,24 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             : increment, rq), rq.InitiatorComponentId);
     }
 
+    /// <summary>The step-up providers ([StepUp]): the app's IStepUpProvider services, and Mateu's
+    /// TOTP provider when it registers an ITotpSecrets.</summary>
+    public IReadOnlyList<IStepUpProvider> StepUpProviders { get; init; } = [];
+
     private UIIncrementDto HandleUnresolved(RunActionRqDto rq, string? requestBaseUrl)
+    {
+        try
+        {
+            return HandleUnresolvedCore(rq, requestBaseUrl);
+        }
+        catch (Exception e) when (StepUpRequiredException.Find(e) is { } stepUp)
+        {
+            // a [StepUp] action without its proof: it did not run, the renderer asks the user
+            return StepUpGate.Answer(stepUp, rq);
+        }
+    }
+
+    private UIIncrementDto HandleUnresolvedCore(RunActionRqDto rq, string? requestBaseUrl)
     {
         // the request route + the deployment's flags, for the routed tabs deep in the mapping
         using var routed = RoutedTabs.Begin(rq.Route, registry.FeatureFlags, _routes, registry);
@@ -135,6 +159,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         EstablishRequestContext(rq);
         rq = FoldRouteMarkers(rq);
         rq = GuardYamlAccess(rq);
+        // step-up authentication's confirmation: answers for the action that asked for it, no view
+        if (rq.ActionId == StepUpGate.VerifyAction) return StepUpGate.Verify(rq);
 
         // 0a. The user cancels a running task (the renderer's Cancel on a LongTask): no instance
         // to resolve, and only the caller's own task can be stopped (mirrors Java's ProgressTasks).
@@ -322,6 +348,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     private void EstablishRequestContext(RunActionRqDto rq)
     {
         ActionGuard.SetIdentity(identity);
+        var caller = identity?.Invoke();
+        StepUpGate.Begin(new StepUpGate.Context(rq, RequestHeader, caller, caller?.Name ?? Principal?.Invoke(), StepUpProviders));
         FileUploads.SetCurrent(Uploads);
         RequestLocale.Value = locale?.Invoke();
         MultilingualSupport.SetCurrent(Multilingual, RequestLocale.Value);

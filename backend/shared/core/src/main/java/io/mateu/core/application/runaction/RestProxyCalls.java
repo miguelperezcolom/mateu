@@ -82,6 +82,15 @@ final class RestProxyCalls {
     if (source == null) {
       return body(Map.of());
     }
+    // a source whose catalogue entry declares stepUp: waits for the user to confirm who they are
+    if (source.ref() != null && !source.ref().isBlank()) {
+      restSourceRegistry
+          .get(source.ref())
+          .ifPresent(
+              entry ->
+                  io.mateu.core.infra.security.stepup.StepUpGate.require(
+                      entry.stepUp(), command.httpRequest()));
+    }
     // A route's fixedParams win over the client's state and the action's parameters on this leg
     // too (fixed > client state > path > query > defaults, as on the hydrating path): a pin
     // enforced only when hydrating the view model would be a suggestion to a proxied url.

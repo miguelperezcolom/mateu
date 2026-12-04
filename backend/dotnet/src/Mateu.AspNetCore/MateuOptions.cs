@@ -141,6 +141,11 @@ public sealed class MateuOptions
     /// ticket one instance issued is refused by the others. EXPERIMENTAL. Java: <c>mateu.uploads.secret</c>.</summary>
     public string? UploadsSecret { get; set; }
 
+    /// <summary>The HMAC secret step-up proofs ([StepUp]) are signed with (env
+    /// <c>MATEU_STEP_UP_SECRET</c>); unset → random per process, fine for one instance — every
+    /// instance behind a load balancer must share one.</summary>
+    public string? StepUpSecret { get; set; }
+
     /// <summary>The languages of the multilingual fields that declare none (<c>[Multilingual]</c>), a
     /// comma list with the main one first — an <see cref="Mateu.Uidl.ILanguagesSupplier"/> service
     /// wins. Null (the default) reads <c>MATEU_LANGUAGES</c>; none → English. EXPERIMENTAL. Java:

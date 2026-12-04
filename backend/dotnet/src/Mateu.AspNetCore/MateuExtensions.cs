@@ -86,6 +86,7 @@ public static partial class MateuExtensions
                     ? new Mateu.Core.Push.ExpoPushSender(ExpoHttp, options.ExpoPushUrl,
                         options.ExpoPushAccessToken ?? System.Environment.GetEnvironmentVariable("MATEU_PUSH_EXPO_ACCESS_TOKEN"))
                     : null);
+            if (!string.IsNullOrWhiteSpace(options.StepUpSecret)) StepUpTokens.Secret = options.StepUpSecret;
             var handler = new SyncHandler(
                 registry,
                 sp.GetService<ITranslator>(),
@@ -139,6 +140,8 @@ public static partial class MateuExtensions
                 PushSender = pushSender,
                 PushTokenStore = sp.GetService<IPushTokenStore>(),
                 PresenceStore = sp.GetService<IPresenceStore>() ?? Presence.DefaultStore,
+                // step-up ([StepUp]): the app's providers, then Mateu's TOTP over its ITotpSecrets
+                StepUpProviders = StepUpProvidersOf(sp),
                 // the header's user menu: only for a caller the access checks know by name; the
                 // app's IUserProfileSupplier services first, else HttpContext.User's claims
                 SignedInUser = () => accessor.HttpContext is { } ctx
@@ -151,6 +154,16 @@ public static partial class MateuExtensions
             return handler;
         });
         return services;
+    }
+
+    /// <summary>The app's IStepUpProvider services, then — when it registers an ITotpSecrets and no
+    /// totp provider of its own — Mateu's TOTP provider.</summary>
+    private static IReadOnlyList<IStepUpProvider> StepUpProvidersOf(IServiceProvider sp)
+    {
+        var providers = sp.GetServices<IStepUpProvider>().ToList();
+        if (providers.All(p => p.Method != TotpStepUpProvider.MethodName) && sp.GetService<ITotpSecrets>() is { } secrets)
+            providers.Add(new TotpStepUpProvider(secrets));
+        return providers;
     }
 
     /// <summary>The client Mateu's Expo sender posts with.</summary>
