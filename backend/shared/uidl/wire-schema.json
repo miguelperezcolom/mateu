@@ -513,6 +513,9 @@
         "route" : {
           "type" : "string"
         },
+        "savedViewsOnServer" : {
+          "type" : "boolean"
+        },
         "serverSideType" : {
           "type" : "string"
         },

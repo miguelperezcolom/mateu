@@ -21,6 +21,7 @@
     <module>annotation-processor-indexer</module>
     <module>core</module>
     <module>test</module>
+    <module>saved-views-jdbc</module>
     <module>frontend</module>
     <module>integration-tests</module>
   </modules>

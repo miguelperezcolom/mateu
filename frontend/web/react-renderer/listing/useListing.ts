@@ -5,7 +5,8 @@ import { fetchExternalJson, getByPath, mapItemsToRows } from '@rn/core/restFetch
 import { restListingPage } from '@rn/core/restListing'
 import { rowRouteFields } from '@rn/core/rowOpen'
 import { applySearchToState, normalizeCrudData } from '@rn/renderer/crudListing'
-import { defaultView } from '@infra/savedViewsStore.ts'
+import { defaultView, loadSavedViews, reconcileView, savedViewsLoaded } from '@infra/savedViewsStore.ts'
+import { tx } from '@mr/i18n/texts'
 import { useController } from '@mr/render/ViewHost'
 import { filterKeysOf, listingStateFromUrl, writeListingUrl } from '@mr/listing/listingUrl'
 import type { Dict, Row } from '@mr/listing/rows'
@@ -175,8 +176,26 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
     setFilterValues(values)
     search(values)
   }
-  /** A saved view: its search text and filters, replacing what is applied. */
-  const applyView = (values: Dict) => {
+  // views kept on the SERVER are not known on the first opening: once they arrive, a starred view
+  // still applies if nothing was set meanwhile (one more search)
+  useEffect(() => {
+    if (!ownsUrl || window.location.search || savedViewsLoaded(window.location.pathname)) return
+    let gone = false
+    void loadSavedViews(window.location.pathname).then(() => {
+      if (gone || controller.currentComponentState['searchText'] || filterKeys.some((k) => controller.currentComponentState[k] != null)) return
+      const late = openingStateOf(ownsUrl, filterKeys).fromView
+      if (late) applyView(late, false)
+    })
+    return () => { gone = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  /** A saved view: its search text and filters, replacing what is applied. A condition the listing
+   *  no longer has (a filter renamed or removed since) is dropped, and the user is told. */
+  const applyView = (viewValues: Dict, named: string | false = '') => {
+    const { values, dropped } = reconcileView({ name: named || '', values: viewValues }, ['searchText', ...filterKeys])
+    if (dropped.length && named !== false) {
+      controller.session?.notify?.(null, tx('savedViewStale', { name: named, fields: dropped.join(', ') }), 'warning' as never)
+    }
     const { searchText: text, ...rest } = values
     const t = typeof text === 'string' ? text : ''
     setSearchText(t)

@@ -11,6 +11,7 @@ import { HeaderValues, useLiveUpdates } from './header/LiveHeader'
 import { AgentOperatingNotice, useAgentChannel } from './header/AgentPush'
 import { useColorControl } from './header/theme'
 import { OfflineBand } from './offline/OfflineSlots'
+import { useSavedViewsServer } from '../../shell/savedViews'
 
 const MobileQrDialog = React.lazy(() => import('./header/MobileQr'))
 
@@ -32,6 +33,8 @@ export function useAppShell({ session, app, current, onNavigate }: {
   const agentMeta = useMemo(() => ({ ...app, ...target }), [app, target])
   // live UI push: the channel a paired AI agent sends screens through (only when the app turned it on)
   useAgentChannel(session, agentMeta)
+  // saved listing views: on the server for a signed-in caller (AppDto.savedViewsOnServer)
+  useSavedViewsServer(session, app)
   const live = useMemo(() => ({ ...target, liveUpdates: app['liveUpdates'] === true, presence: app['presence'] === true }), [target, app])
   useLiveUpdates(session, live)
 

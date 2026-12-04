@@ -12,7 +12,7 @@ import './mateu-column-chooser'
 import type { ColumnChooserEntry } from './mateu-column-chooser'
 import './mateu-content-header'
 import { ColumnLike, applyColumnPrefs, isProtectedColumn, readColumnPrefs } from '../columnPrefsStore.ts'
-import { defaultView } from '../savedViewsStore.ts'
+import { defaultView, loadSavedViews, savedViewsLoaded } from '../savedViewsStore.ts'
 import { interpolate, templateResolver } from './interpolation'
 import { fetchExternalPage, fetchExternalRows, pageOf, proxiedCallOf } from '@infra/http/externalOptions.ts'
 import { interceptRestSource } from '@infra/http/restInterceptor.ts'
@@ -1095,6 +1095,19 @@ export class MateuTableCrud extends LitElement {
                 // unfiltered opening one — whichever answer arrived last won, so the chip showed
                 // the view's filter over every row.
                 if (!urlChanged) this.state = this._withDefaultView(metadata, this.state)
+                // views kept on the SERVER are not known yet on the first opening: once they arrive,
+                // a default view still applies if nothing was set meanwhile (one more search)
+                if (!urlChanged && location && !location.search && !savedViewsLoaded(location.pathname)) {
+                    const opened = this._initializedForKey
+                    void loadSavedViews(location.pathname).then(() => {
+                        if (this._initializedForKey !== opened || !this.isConnected) return
+                        const before = this.state
+                        const after = this._withDefaultView(metadata, before)
+                        if (after === before) return
+                        this.state = after
+                        this.handleSearchRequested(undefined)
+                    })
+                }
                 const urlHasNonDefault = this.state.page !== defaultPage
                     || (this.state.sort?.length > 0)
                     || [...this._filterIds(metadata)].some(id => this.state[id] != null)

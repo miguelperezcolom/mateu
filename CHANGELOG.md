@@ -8,6 +8,21 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added — saved views kept on the server (experimental)
+
+- A signed-in user's **saved listing views** now live on the SERVER and follow them across browsers,
+  the phone and the desktop app. SPI `SavedViewStore` (.NET `ISavedViewStore`, Python
+  `SavedViewStore`), default store in memory (warns once: lost on restart); an **optional**
+  `io.mateu:mateu-saved-views-jdbc` module (`JdbcSavedViewStore`) — no backend pulls a database
+  dependency unless the app adds it. The server checks everything: owner = the signed-in caller,
+  names, values, 50 views per listing.
+- Applying a view whose filters were renamed or removed keeps the rest and names what was dropped.
+- `mateu.saved-views.storage=browser` (.NET `MateuOptions.SavedViewsStorage`, Python
+  `add_mateu(saved_views="browser")`) keeps the previous browser-only behaviour; anonymous callers
+  always keep them in the browser. Wire (additive): `AppDto.savedViewsOnServer`, app-level actions
+  `_saved-views-list|save|delete|default` answering `data._savedViews`. Every renderer: Vaadin
+  (Lumo/Aura), Primer, UI5, SLDS, Redwood, React Native, IntelliJ — kept in memory, never in
+  localStorage. Docs `ux-patterns/saved-views`.
 ### Added — step-up authentication (experimental)
 
 - **`@StepUp(maxAge, method, actions)`** (.NET `[StepUp]`, Python `@step_up`; YAML `stepUp:` on a

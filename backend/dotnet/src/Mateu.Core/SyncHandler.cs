@@ -644,6 +644,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // The notification inbox's app-level actions — dispatched with the app's serverSideType,
         // like the app header actions (mirrors Java's NotificationsActionRunner).
         if (rq.ActionId?.StartsWith("_notifications-") == true) return Notifications(instance, rq);
+        // Saved listing views kept on the server (mirrors Java's SavedViewsActionRunner).
+        if (rq.ActionId?.StartsWith(SavedViews.ActionPrefix, StringComparison.Ordinal) == true) return SavedViewsAction(rq);
         // Offline operation: the manifest, a screen's pack, a dataset's pull and a device's change
         // (mirrors Java's OfflineActionRunner) — app-level like the inbox.
         if (IsOfflineAction(rq.ActionId)) return OfflineAction(type, rq);

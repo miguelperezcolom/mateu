@@ -862,6 +862,11 @@ public class ActionInstanceCreator {
     if (io.mateu.core.infra.offline.OfflineActions.isOfflineAction(actionId)) {
       return true;
     }
+    // So are saved listing views kept on the server (the literal of infra's
+    // SavedViewsActionRunner.ACTION_PREFIX: application does not depend on infra)
+    if (actionId.startsWith("_saved-views-")) {
+      return true;
+    }
     // Record presence is the shell's too: a page reports itself, the app answers who else is there.
     if (io.mateu.core.application.presence.Presence.ACTION_ID.equals(actionId)) {
       return true;

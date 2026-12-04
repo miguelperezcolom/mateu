@@ -27,6 +27,21 @@
             <artifactId>mateu-spring-boot-starter</artifactId>
             <version>${mateu.version}</version>
         </dependency>
+        <!-- saved listing views kept in the app's database: an OPTIONAL Mateu module -->
+        <dependency>
+            <groupId>io.mateu</groupId>
+            <artifactId>mateu-saved-views-jdbc</artifactId>
+            <version>${mateu.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

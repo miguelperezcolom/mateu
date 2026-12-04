@@ -45,6 +45,12 @@ public sealed class MateuOptions
     /// default) reads <c>MATEU_ORACLE_CDN_URL</c>; blank = off. A value that is not an absolute http(s)
     /// URL, or that carries a quote, <c>&lt;</c>, <c>&gt;</c> or whitespace, is ignored with a warning.
     /// Java: <c>mateu.oracle-cdn.url</c>.</summary>
+    /// <summary>Where a signed-in caller's saved listing views are kept: <c>"server"</c> (default:
+    /// the app's ISavedViewStore service, else in memory) or <c>"browser"</c>. Env twin
+    /// <c>MATEU_SAVED_VIEWS_STORAGE</c>. EXPERIMENTAL.</summary>
+    public string SavedViewsStorage { get; set; } =
+        System.Environment.GetEnvironmentVariable("MATEU_SAVED_VIEWS_STORAGE") ?? "server";
+
     public string? OracleCdnUrl { get; set; }
 
     /// <summary>Pins the UI language for every request: a BCP 47 tag such as <c>es</c> or <c>pt-BR</c>.

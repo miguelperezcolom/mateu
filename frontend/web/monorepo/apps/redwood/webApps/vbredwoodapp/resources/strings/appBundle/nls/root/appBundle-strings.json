@@ -71,6 +71,7 @@
   "dontOpenWithView": "Don’t open with this view",
   "deleteViewNamed": "Delete view {name}",
   "viewSaved": "View “{name}” saved",
+  "savedViewStale": "Some conditions of “{name}” no longer apply: {fields}",
   "saveCurrentView": "Save current view…",
   "clearFilters": "Clear filters",
   "pagingOf": "of",
