@@ -372,7 +372,7 @@ public final class IdempotencyKeys {
               com.fasterxml.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true);
 
   /** What the request asks for — its component state and parameters, canonical — hashed. */
-  static String fingerprint(HttpRequest httpRequest) {
+  public static String fingerprint(HttpRequest httpRequest) {
     var rq = runActionRq(httpRequest);
     if (rq == null) {
       return null;
@@ -494,7 +494,7 @@ public final class IdempotencyKeys {
    * side type (trimmed) and its route (trimmed, without leading or trailing slashes) — the same
    * caller, key and action id on another view is another entry.
    */
-  static String view(String serverSideType, String route) {
+  public static String view(String serverSideType, String route) {
     var type = serverSideType == null ? "" : serverSideType.trim();
     var path = route == null ? "" : route.trim().replaceAll("^/+|/+$", "");
     return "type=" + type + "\u0001route=" + path;
@@ -525,7 +525,7 @@ public final class IdempotencyKeys {
     return address == null || address.isBlank() ? caller : caller + "\u0004address=" + address;
   }
 
-  static String caller(CallerIdentity identity) {
+  public static String caller(CallerIdentity identity) {
     return String.join(
         "\u0001",
         "name=" + (identity.name() == null ? "" : identity.name()),

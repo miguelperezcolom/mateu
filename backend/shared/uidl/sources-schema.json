@@ -82,12 +82,26 @@
         "sample" : { },
         "sampleFile" : {
           "type" : "string"
+        },
+        "stepUp" : {
+          "$ref" : "#/$defs/StepUpPolicy"
         }
       }
     },
     "RestSourceProvenance" : {
       "type" : "string",
       "enum" : [ "auto", "generate", "existing" ]
+    },
+    "StepUpPolicy" : {
+      "type" : "object",
+      "properties" : {
+        "maxAge" : {
+          "type" : "string"
+        },
+        "method" : {
+          "type" : "string"
+        }
+      }
     }
   }
 }

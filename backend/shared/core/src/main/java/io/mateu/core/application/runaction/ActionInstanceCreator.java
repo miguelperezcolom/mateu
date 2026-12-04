@@ -848,6 +848,11 @@ public class ActionInstanceCreator {
     if (io.mateu.core.domain.act.GlobalSearchActionRunner.ACTION_ID.equals(actionId)) {
       return true;
     }
+    // So is step-up authentication's confirmation (it answers for the action that asked for it).
+    // the literal of StepUpVerifyActionRunner.ACTION_ID (infra: application does not depend on it)
+    if ("_step-up-verify".equals(actionId)) {
+      return true;
+    }
     // The idle warning's keep-alive and the live-updates event stream belong to the shell too.
     if (io.mateu.core.domain.act.KeepAliveActionRunner.ACTION_ID.equals(actionId)
         || io.mateu.core.domain.act.LiveUpdatesActionRunner.ACTION_ID.equals(actionId)) {

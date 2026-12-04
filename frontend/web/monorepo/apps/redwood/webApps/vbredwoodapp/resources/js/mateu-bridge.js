@@ -332,6 +332,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       idleTitle: 'Are you still there?',
       idleMessage: 'For your security you will be signed out in {seconds} seconds.',
       idleStay: 'Stay signed in',
+      stepUpTitle: 'Confirm it\'s you',
+      stepUpCodePrompt: 'Enter the code from your authenticator app.',
+      stepUpPasswordPrompt: 'Enter your password.',
+      stepUpTextPrompt: 'Enter the confirmation.',
+      stepUpConfirm: 'Confirm',
+      stepUpCancel: 'Cancel',
+      stepUpFailed: 'Could not check the confirmation. Try again.',
       idleSignOut: 'Sign out',
       idleSigningOut: 'Signing out…',
       // ── the built-in sign-in (signIn.mjs) ──
@@ -673,6 +680,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       idleTitle: '¿Sigues ahí?',
       idleMessage: 'Por seguridad, se cerrará tu sesión en {seconds} segundos.',
       idleStay: 'Seguir conectado',
+      stepUpTitle: 'Confirma que eres tú',
+      stepUpCodePrompt: 'Escribe el código de tu aplicación de autenticación.',
+      stepUpPasswordPrompt: 'Escribe tu contraseña.',
+      stepUpTextPrompt: 'Escribe la confirmación.',
+      stepUpConfirm: 'Confirmar',
+      stepUpCancel: 'Cancelar',
+      stepUpFailed: 'No se ha podido comprobar la confirmación. Inténtalo de nuevo.',
       idleSignOut: 'Cerrar sesión',
       idleSigningOut: 'Cerrando sesión…',
       signInTitle: 'Iniciar sesión',
@@ -1018,6 +1032,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       idleTitle: 'Êtes-vous toujours là ?',
       idleMessage: 'Pour votre sécurité, vous serez déconnecté dans {seconds} secondes.',
       idleStay: 'Rester connecté',
+      stepUpTitle: 'Confirmez votre identité',
+      stepUpCodePrompt: 'Saisissez le code de votre application d’authentification.',
+      stepUpPasswordPrompt: 'Saisissez votre mot de passe.',
+      stepUpTextPrompt: 'Saisissez la confirmation.',
+      stepUpConfirm: 'Confirmer',
+      stepUpCancel: 'Annuler',
+      stepUpFailed: 'Impossible de vérifier la confirmation. Réessayez.',
       idleSignOut: 'Se déconnecter',
       idleSigningOut: 'Déconnexion…',
       tasks: 'Tâches',
@@ -1363,6 +1384,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       idleTitle: 'Sind Sie noch da?',
       idleMessage: 'Zu Ihrer Sicherheit werden Sie in {seconds} Sekunden abgemeldet.',
       idleStay: 'Angemeldet bleiben',
+      stepUpTitle: 'Bestätigen Sie, dass Sie es sind',
+      stepUpCodePrompt: 'Geben Sie den Code aus Ihrer Authentifizierungs-App ein.',
+      stepUpPasswordPrompt: 'Geben Sie Ihr Passwort ein.',
+      stepUpTextPrompt: 'Geben Sie die Bestätigung ein.',
+      stepUpConfirm: 'Bestätigen',
+      stepUpCancel: 'Abbrechen',
+      stepUpFailed: 'Die Bestätigung konnte nicht geprüft werden. Versuchen Sie es erneut.',
       idleSignOut: 'Abmelden',
       idleSigningOut: 'Abmeldung…',
       tasks: 'Aufgaben',
@@ -1708,6 +1736,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       idleTitle: 'Você ainda está aí?',
       idleMessage: 'Por segurança, sua sessão será encerrada em {seconds} segundos.',
       idleStay: 'Continuar conectado',
+      stepUpTitle: 'Confirme que é você',
+      stepUpCodePrompt: 'Digite o código do seu aplicativo de autenticação.',
+      stepUpPasswordPrompt: 'Digite sua senha.',
+      stepUpTextPrompt: 'Digite a confirmação.',
+      stepUpConfirm: 'Confirmar',
+      stepUpCancel: 'Cancelar',
+      stepUpFailed: 'Não foi possível verificar a confirmação. Tente novamente.',
       idleSignOut: 'Sair',
       idleSigningOut: 'Saindo…',
       tasks: 'Tarefas',
@@ -2053,6 +2088,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       idleTitle: 'Ci sei ancora?',
       idleMessage: 'Per sicurezza la sessione verrà chiusa tra {seconds} secondi.',
       idleStay: 'Resta connesso',
+      stepUpTitle: 'Conferma che sei tu',
+      stepUpCodePrompt: 'Inserisci il codice dalla tua app di autenticazione.',
+      stepUpPasswordPrompt: 'Inserisci la tua password.',
+      stepUpTextPrompt: 'Inserisci la conferma.',
+      stepUpConfirm: 'Conferma',
+      stepUpCancel: 'Annulla',
+      stepUpFailed: 'Impossibile verificare la conferma. Riprova.',
       idleSignOut: 'Esci',
       idleSigningOut: 'Uscita in corso…',
       tasks: 'Attività',
@@ -33029,10 +33071,146 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function resetActionOrigin() { lastInput = null; forcedKind = null }
 
 
+  // Step-up authentication in the Redwood renderer — the port of libs/mateu `infra/http/stepUp.ts`
+  // (keep them in step). The server holds a @StepUp action until the request carries a proof it
+  // issued: callMateu reads the challenge off the answer, asks the user (askStepUp, a dialog drawn
+  // with Redwood's tokens), sends what they typed to `_step-up-verify` and repeats the request with
+  // the proof in `X-Mateu-Step-Up`. The client decides nothing: the server checks the proof again.
+
+
+  const STEP_UP_HEADER = 'X-Mateu-Step-Up'
+  const STEP_UP_VERIFY_ACTION = '_step-up-verify'
+  const MAX_STEP_UP_ATTEMPTS = 6
+
+  /** The challenge an answer carries (a `StepUpRequired` command), if any. */
+  function stepUpChallengeOf(increment) {
+    const command = (increment?.commands || []).find(c => c?.type === 'StepUpRequired')
+    const data = command?.data
+    if (!data || typeof data.challenge !== 'string' || !data.challenge) return undefined
+    return {
+      challenge: data.challenge,
+      method: typeof data.method === 'string' ? data.method : '',
+      input: typeof data.input === 'string' ? data.input : 'code',
+      prompt: typeof data.prompt === 'string' ? data.prompt : undefined,
+      actionId: typeof data.actionId === 'string' ? data.actionId : undefined,
+    }
+  }
+
+  /** The answer once the renderer asks itself: no command, no notice meant for renderers that cannot. */
+  function withoutStepUpNotice(increment) {
+    return { ...increment, commands: (increment?.commands || []).filter(c => c?.type !== 'StepUpRequired'), messages: [] }
+  }
+
+  /** The proof or the error `_step-up-verify` answered. */
+  function stepUpVerdictOf(increment) {
+    for (const fragment of increment?.fragments || []) {
+      const value = fragment?.data?._stepUp
+      if (value && typeof value === 'object') {
+        if (typeof value.proof === 'string' && value.proof) return { proof: value.proof }
+        if (typeof value.error === 'string' && value.error) return { error: value.error }
+      }
+    }
+    return {}
+  }
+
+  /** Asks until the server gives a proof (returned) or the user cancels (null). */
+  async function confirmStepUp(challenge, ask, verify, failedText) {
+    let error
+    for (let attempt = 0; attempt < MAX_STEP_UP_ATTEMPTS; attempt++) {
+      const response = await ask(challenge, error)
+      if (response == null) return null
+      let verdict
+      try { verdict = await verify(response) } catch (e) { verdict = { error: failedText } }
+      if (verdict.proof) return verdict.proof
+      error = verdict.error || failedText
+    }
+    return null
+  }
+
+  let stepUpAskerFn = typeof document !== 'undefined' ? (challenge, error) => askStepUp(challenge, error) : undefined
+
+  /** How this page asks (tests install their own; none = the server's notice is shown). */
+  function setStepUpAsker(next) { stepUpAskerFn = next }
+  function stepUpAsker() { return stepUpAskerFn }
+
+  /** The prompt the dialog shows: the provider's own, else ours for the input kind. */
+  function stepUpPromptOf(challenge) {
+    if (challenge.prompt) return challenge.prompt
+    return chromeText(challenge.input === 'password' ? 'stepUpPasswordPrompt'
+      : challenge.input === 'text' ? 'stepUpTextPrompt' : 'stepUpCodePrompt')
+  }
+
+  /**
+   * The dialog: a modal with ONE field and Cancel / Confirm, built from plain elements styled with
+   * Redwood's tokens (no VB page owns it — a request may come from any chain). role="dialog" +
+   * aria-modal, labelled and described; focus on the field, Tab kept inside, Escape cancels.
+   */
+  function askStepUp(challenge, error) {
+    return new Promise(resolve => {
+      const previous = document.activeElement
+      const host = document.createElement('div')
+      host.className = 'mateu-step-up'
+      host.innerHTML = `
+        <div class="mateu-step-up-backdrop"></div>
+        <form class="mateu-step-up-dialog" role="dialog" aria-modal="true" aria-labelledby="mateu-su-title" aria-describedby="mateu-su-prompt">
+          <h2 id="mateu-su-title" class="oj-typography-heading-sm"></h2>
+          <p id="mateu-su-prompt" class="oj-typography-body-md"></p>
+          <input name="response" maxlength="1024" aria-labelledby="mateu-su-prompt">
+          <p id="mateu-su-error" class="mateu-step-up-error oj-typography-body-sm" hidden></p>
+          <div class="mateu-step-up-buttons">
+            <button type="button" class="mateu-step-up-cancel"></button>
+            <button type="submit" class="mateu-step-up-confirm" disabled></button>
+          </div>
+        </form>`
+      const form = host.querySelector('form')
+      const input = host.querySelector('input')
+      const confirm = host.querySelector('.mateu-step-up-confirm')
+      host.querySelector('h2').textContent = chromeText('stepUpTitle')
+      host.querySelector('#mateu-su-prompt').textContent = stepUpPromptOf(challenge)
+      host.querySelector('.mateu-step-up-cancel').textContent = chromeText('stepUpCancel')
+      confirm.textContent = chromeText('stepUpConfirm')
+      const password = challenge.input === 'password', code = challenge.input === 'code'
+      input.type = password ? 'password' : 'text'
+      if (code) input.inputMode = 'numeric'
+      input.autocomplete = password ? 'current-password' : code ? 'one-time-code' : 'off'
+      if (error) {
+        const shown = host.querySelector('#mateu-su-error')
+        shown.textContent = error
+        shown.hidden = false
+        input.setAttribute('aria-invalid', 'true')
+        input.setAttribute('aria-describedby', 'mateu-su-error')
+        announce(error, { politeness: 'assertive' })
+      }
+      const done = (value) => {
+        document.removeEventListener('keydown', onKey, true)
+        host.remove()
+        try { previous?.focus?.() } catch (e) { /* the opener may be gone */ }
+        resolve(value)
+      }
+      const onKey = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(null); return }
+        if (e.key !== 'Tab') return
+        const tabbables = [input, host.querySelector('.mateu-step-up-cancel'), confirm].filter(b => !b.disabled)
+        const at = tabbables.indexOf(document.activeElement)
+        const next = (at + (e.shiftKey ? -1 : 1) + tabbables.length) % tabbables.length
+        e.preventDefault()
+        tabbables[next].focus()
+      }
+      input.addEventListener('input', () => { confirm.disabled = !input.value.trim() })
+      host.querySelector('.mateu-step-up-cancel').addEventListener('click', () => done(null))
+      form.addEventListener('submit', (e) => { e.preventDefault(); const typed = input.value.trim(); if (typed) done(typed) })
+      document.addEventListener('keydown', onKey, true)
+      document.body.appendChild(host)
+      input.focus()
+    })
+  }
+
+
   // Bridge transport — contract CONFIRMED against demo/demo-vb (see DESIGN-NOTES
   // "Transport"): shell bootstrap through sync/_no_route with actionId '__load__'; everything else
   // through sync/{route|_no_route} with actionId '' on loads. SINGLE source: this file is
   // tested in Node (capture.mjs) and packaged as AMD for VB (make-amd.mjs).
+
 
 
 
@@ -33101,7 +33279,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const query = typeof options.urlQuery === 'string' && options.urlQuery[0] === '?' ? options.urlQuery : ''
     // `covered`: the app's offline copy answers it when the server cannot be reached (offline.mjs)
     const send = async (covered) => {
-      const res = await postSync(base, bare, query, body, {}, { ...options, view, offlineCovered: covered })
+      const res = await postSync(base, bare, query, body, options.stepUpProof ? { [STEP_UP_HEADER]: options.stepUpProof } : {},
+        { ...options, view, offlineCovered: covered })
       // R1: an origin the shell does not trust (an agent-named base, a remote's own remote) answers
       // through the untrusted strip: what it sends cannot run code in this tab
       return answeredBy(base, await res.json())
@@ -33116,7 +33295,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     adoptReferencedSources(increment)
     // the body takes time too: whatever arrives after the screen changed is not applied either
     if (isViewStale(view)) throw staleResponseError(body.actionId)
-    return increment
+    // a @StepUp action the server held: the user confirms who they are and the SAME request is
+    // repeated with the proof the server issued (stepUp.mjs)
+    const challenge = stepUpChallengeOf(increment)
+    const ask = stepUpAsker()
+    if (!challenge || !ask || options.stepUpProof) return increment
+    const proof = await confirmStepUp(challenge, ask, async (response) => stepUpVerdictOf(await callMateu(base, {
+      ...body, actionId: STEP_UP_VERIFY_ACTION, parameters: { challenge: challenge.challenge, response },
+    }, { ...options, quiet: true })), chromeText('stepUpFailed'))
+    if (!proof) return withoutStepUpNotice(increment)
+    return callMateu(base, body, { ...options, stepUpProof: proof })
   }
 
   /** POST {base}/mateu/v3/sync/{bare}: the body as the server reads it, with these extra headers. */

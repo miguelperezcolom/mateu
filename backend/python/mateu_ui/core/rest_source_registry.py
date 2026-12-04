@@ -251,7 +251,21 @@ def entry_of(node: Any, where: Any = FILE, specs_dir: Path | None = None) -> Res
         description=_text(node, "description"),
         sample=sample,
         sample_file=sample_file,
+        step_up=_step_up_of(node.get("stepUp", node.get("step_up"))),
     )
+
+
+def _step_up_of(raw: Any):
+    """``stepUp: {maxAge, method}`` (``stepUp: true`` = the defaults); None when absent."""
+    from ..uidl.step_up import StepUpPolicy
+
+    if raw is None or raw is False:
+        return None
+    if isinstance(raw, dict):
+        return StepUpPolicy(
+            max_age=str(raw.get("maxAge") or raw.get("max_age") or "PT5M"), method=str(raw.get("method") or "")
+        )
+    return StepUpPolicy()
 
 
 def sample_from_file(source_name: str, sample_file: str, specs_dir: Path | None) -> Any:

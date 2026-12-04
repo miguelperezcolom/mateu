@@ -305,7 +305,8 @@ class UidlSchemaTest {
             "totalPath",
             "description",
             "sample",
-            "sampleFile");
+            "sampleFile",
+            "stepUp");
   }
 
   @Test

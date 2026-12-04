@@ -153,7 +153,9 @@ class CrudHandlerMixin(MixinBase):
         # a BUILT-IN write passed the crud's write gates: a repeated Idempotency-Key may now be
         # answered from memory (a custom action claims it later, in ensure_may_invoke)
         if persists or aid in ("update-row", "delete", Restorable.RESTORE_ACTION):
-            from .. import idempotency_keys
+            from .. import idempotency_keys, step_up
+
+            step_up.check_class(crud_type, aid)
 
             idempotency_keys.checkpoint()
         if aid in ("create", "save", SAVE_AND_NEXT):

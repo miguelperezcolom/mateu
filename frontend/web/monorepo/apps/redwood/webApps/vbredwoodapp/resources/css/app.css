@@ -2676,3 +2676,32 @@ textarea.mateu-multilingual-input { resize: vertical; }
 .mateu-multilingual-all dd { margin: 0 0 0.25rem 0; white-space: pre-wrap; }
 .mateu-multilingual-text { white-space: pre-wrap; }
 .mateu-multilingual-error { color: var(--oj-core-danger-3, #c74634); font-size: 0.875rem; margin-top: 0.25rem; }
+
+/* step-up authentication (poc/stepUp.mjs): "Confirm it's you" over everything */
+.mateu-step-up-backdrop { position: fixed; inset: 0; z-index: 3000; background: rgba(var(--oj-palette-neutral-rgb-190, 22, 21, 19), 0.4); }
+.mateu-step-up-dialog {
+  position: fixed; z-index: 3001; top: 25vh; left: 50%; transform: translateX(-50%); margin: 0;
+  width: min(26rem, calc(100vw - 2rem)); box-sizing: border-box; padding: 1.5rem;
+  border-radius: var(--oj-core-border-radius-lg, 8px); background: var(--oj-core-bg-color-content, #fff);
+  color: var(--oj-core-text-color-primary, #161513); box-shadow: var(--oj-core-box-shadow-lg, 0 12px 40px rgba(0, 0, 0, 0.3));
+}
+.mateu-step-up-dialog h2 { margin: 0 0 0.5rem; }
+.mateu-step-up-dialog p { margin: 0 0 0.5rem; }
+.mateu-step-up-dialog input {
+  font: inherit; width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; letter-spacing: 0.05em;
+  border-radius: var(--oj-core-border-radius-md, 6px); border: 1px solid var(--oj-core-border-color, #b6b3ad);
+  background: var(--oj-text-field-bg-color, transparent); color: inherit;
+}
+.mateu-step-up-dialog input[aria-invalid="true"] { border-color: var(--oj-core-danger-3, #d63b25); }
+.mateu-step-up-error { color: var(--oj-core-danger-3, #b3311e); margin-top: 0.25rem; }
+.mateu-step-up-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+.mateu-step-up-buttons button {
+  font: inherit; cursor: pointer; padding: 0.375rem 1rem; border-radius: var(--oj-button-border-radius, 4px);
+  border: 1px solid var(--oj-core-border-color, #b6b3ad); background: transparent; color: inherit;
+}
+.mateu-step-up-buttons .mateu-step-up-confirm {
+  border-color: transparent; background: var(--oj-button-call-to-action-bg-color, #227e9e);
+  color: var(--oj-button-call-to-action-text-color, #fff);
+}
+.mateu-step-up-buttons button[disabled] { cursor: default; opacity: 0.5; }
+.mateu-step-up-dialog :focus-visible { outline: 2px solid var(--oj-core-focus-border-color, #227e9e); outline-offset: 2px; }

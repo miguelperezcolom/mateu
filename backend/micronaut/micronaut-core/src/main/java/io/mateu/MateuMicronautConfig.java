@@ -44,6 +44,8 @@ import io.micronaut.serde.annotation.SerdeImport;
       "io.mateu.core.infra.multilingual",
       // saved listing views kept on the server: the _saved-views-* runner
       "io.mateu.core.infra.savedviews",
+      // step-up authentication: the _step-up-verify runner
+      "io.mateu.core.infra.security.stepup",
       "io.mateu.core.infra.out",
       "io.mateu.core.infra.reflection",
       "io.mateu.core.infra.reflection.write",

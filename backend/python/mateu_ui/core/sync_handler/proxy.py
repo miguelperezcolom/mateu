@@ -196,6 +196,14 @@ class ProxyHandlerMixin(MixinBase):
         definition-only page's alike (Java's RestProxyCalls.fetch)."""
         kind = rq.parameters.get("_sourceKind")
         source_id = rq.parameters.get("_sourceId")
+        # a source whose catalogue entry declares stepUp: waits for the user to confirm who they are
+        ref = getattr(source, "ref", None)
+        if ref and self.rest_sources is not None:
+            entry = self.rest_sources.get(ref)
+            if entry is not None and getattr(entry, "step_up", None) is not None:
+                from .. import step_up
+
+                step_up.require(entry.step_up)
         if sample_sources.enabled() and source.sample is not None:
             # SAMPLE mode (opt-in only): the proxied twin of the browser's short-circuit, so both
             # legs agree — a read gets the sample, a write succeeds without persisting anything,

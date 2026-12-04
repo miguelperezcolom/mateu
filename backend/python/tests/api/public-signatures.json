@@ -4987,6 +4987,11 @@
      "sample_file",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "step_up",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ],
    "members": {
@@ -5514,6 +5519,56 @@
     ]
    ]
   },
+  "StepUpInput": {
+   "enum": [
+    "code",
+    "password",
+    "text"
+   ]
+  },
+  "StepUpPolicy": {
+   "class": [
+    [
+     "max_age",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "method",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "StepUpProvider": {
+   "class": [],
+   "members": {
+    "prompt": [
+     [
+      "caller",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "verify": [
+     [
+      "response",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "caller",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
   "Stereotype": {
    "class": [
     [
@@ -5908,6 +5963,18 @@
      false
     ]
    ]
+  },
+  "TotpSecrets": {
+   "class": [],
+   "members": {
+    "secret_for": [
+     [
+      "caller",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
   },
   "Translations": {
    "class": [
@@ -7307,6 +7374,25 @@
   },
   "static_view": {
    "function": []
+  },
+  "step_up": {
+   "function": [
+    [
+     "max_age",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "method",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "style": {
    "function": [

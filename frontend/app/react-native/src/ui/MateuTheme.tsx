@@ -16,6 +16,7 @@ import { MD3DarkTheme, MD3LightTheme, PaperProvider, type MD3Theme } from 'react
 import { DarkTheme as NavDark, DefaultTheme as NavLight, type Theme as NavTheme } from '@react-navigation/native';
 import { applyTheme, mix, theme, type Scheme } from '../theme';
 import { ConfirmHost } from './ConfirmHost';
+import { StepUpHost } from './StepUpHost';
 
 interface ThemeControl {
   dark: boolean;
@@ -119,7 +120,7 @@ export function MateuThemeProvider({ children }: { children: () => React.ReactNo
 
   return (
     <ThemeControlContext.Provider value={control}>
-      <PaperProvider theme={paper}>{children()}<ConfirmHost /></PaperProvider>
+      <PaperProvider theme={paper}>{children()}<ConfirmHost /><StepUpHost /></PaperProvider>
     </ThemeControlContext.Provider>
   );
 }

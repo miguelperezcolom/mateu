@@ -28,6 +28,10 @@ import { buildOf } from '@infra/http/buildWatch.ts'
 import { noteBackendBuild } from '@infra/routeStructureCache.ts'
 import { sendWithCachedLayoutRecovery } from '@infra/http/cachedLayoutRecovery.ts'
 import { viaOffline } from '@infra/offline/web/offlineHook.ts'
+import {
+    confirmStepUp, STEP_UP_HEADER, STEP_UP_VERIFY_ACTION, stepUpAsker, stepUpChallengeOf, stepUpVerdictOf,
+    withoutStepUpNotice,
+} from '@infra/http/stepUp.ts'
 
 let abortControllers: AbortController[] = []
 /** What each in-flight call repeats: the loop breaker aborts ITS repetitions, nobody else's. */
@@ -419,8 +423,24 @@ export class AxiosMateuApiClient implements MateuApiClient {
             const kind = classifyRequestFailure(error, {online: connectivity.isOnline()}).kind
             return kind === 'offline' || kind === 'timeout'
         })
-        return await this.wrap<UIIncrement>(call, initiator, background,
+        const answer = await this.wrap<UIIncrement>(call, initiator, background,
             actionId, options.retry, options.quiet, options.isStale)
+        // a @StepUp action the server held: the user confirms who they are and the SAME request is
+        // repeated with the proof the server issued (stepUp.ts) — the action ran on no answer before
+        const challenge = stepUpChallengeOf(answer)
+        const ask = stepUpAsker()
+        if (!challenge || !ask || options.headers?.[STEP_UP_HEADER]) return answer
+        const proof = await confirmStepUp(challenge, ask, async (response) => {
+            const verified = await this.post(uri, {
+                ...payload, knownStructureHash: undefined, actionId: STEP_UP_VERIFY_ACTION,
+                parameters: { challenge: challenge.challenge, response },
+            }, options.timeoutMillis, options.isStale, undefined, options.headers)
+            return stepUpVerdictOf(verified.data as UIIncrement)
+        }, chromeText('stepUpFailed'))
+        if (!proof) return withoutStepUpNotice(answer)
+        return this.runAction(baseUrl, route, consumedRoute, actionId, initiatorComponentId, appState,
+            serverSideType, componentState, parameters, initiator, background,
+            { ...options, headers: { ...options.headers, [STEP_UP_HEADER]: proof } })
     }
 
 }

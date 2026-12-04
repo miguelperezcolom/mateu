@@ -96,6 +96,10 @@ public sealed record RestSourceEntry(string Name, RestDataSource Source)
     public string TotalPath { get; init; } = "";
     public string Description { get; init; } = "";
 
+    /// <summary>Every call of this source waits for a step-up proof (see <see cref="StepUpPolicy"/>);
+    /// a source declaring it is always proxied. Null = none.</summary>
+    public StepUpPolicy? StepUp { get; init; }
+
     /// <summary>SAMPLE data — the response the endpoint would return — answered INSTEAD of calling
     /// it, in sample mode only (see <see cref="RestDataSource.Sample"/>).</summary>
     public object? Sample { get; init; }
