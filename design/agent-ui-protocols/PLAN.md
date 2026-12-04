@@ -28,7 +28,7 @@ screen operation (`describe-screen` / `set-fields` / `run-action`), the desktop 
 ## Checklist
 
 - [x] research.md
-- [ ] webmcp.md
+- [x] webmcp.md
 - [ ] mcp-apps.md
 - [ ] a2ui.md
 - [ ] Review and scope decision

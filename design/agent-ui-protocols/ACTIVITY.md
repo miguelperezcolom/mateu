@@ -2,6 +2,13 @@
 
 Newest entry first. Each entry: date, what was done, what comes next.
 
+## 2026-12-04 (3)
+
+- `webmcp.md` design: WebMCP is a new way in to `agentScreen.ts` (describe/set/run), with no new
+  logic. Opt-in `@App(webMcp)`. 4 fixed tools + one per action on screen, re-registered on every screen
+  change. Same safeguards (origin `agent`, "agent operating" strip, server-side gates). 4 open decisions.
+- **Next:** design `mcp-apps.md`.
+
 ## 2026-12-04 (2)
 
 - `research.md` done for all three protocols, from primary sources (links per section). In short:
