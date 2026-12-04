@@ -917,7 +917,7 @@ backend runs: Java `McpPushCorpusTest`, .NET `AgentPushTests`, Python `test_mcp_
   feat/desktop-mcp's `mcp/ScreenSummary.kt` + `McpTools.kt` (keep them identical until that branch
   merges; notice in `plugin/MateuPlatformNotices.kt`); Redwood `poc/agentScreen.mjs` (+ content-page chain `agentQueryRun.js`, event
   `mateuAgentQuery`). The corpus scenario scripts the UI's answers (`ui: "answer"`), normalises
-  `requestId` → `<request>` and runs with a 300 ms answer timeout; `-Dmcp.push.write=true`
+  `requestId` → `<request>` and runs with a 2000 ms answer timeout (300 ms flaked on slow CI runners); `-Dmcp.push.write=true`
   (McpPushCorpusTest) rewrites push.json's pushTools.
 - Parity: `AdapterParityITFoundation.pushesUiToALiveSessionOverTheSseStream` (5 adapters). Docs
   `reference/agent-operability.md#drive-a-live-ui`, wire spec "Live UI push".
