@@ -131,3 +131,67 @@ check again before implementing anything.
 - **autoResize** stalls in throttled iframes (#887).
 - **`ui/message`**: the spec and the SDK disagree (#851).
 - **State**: no shared state primitive.
+
+## A2UI
+
+### Status
+- **v1.0 is the current version** according to [`versions.json`](https://github.com/a2ui-project/a2ui/blob/main/specification/versions.json)
+  ([spec](https://a2ui.org/specification/v1.0-a2ui/), announced [2026-11-11](https://developers.googleblog.com/en/a2ui-10-build-delightful-fast-reliable-agentic-experiences/)).
+  The README still says 0.9.1. Version history:
+  - v0.8 ([2025-12-15](https://developers.googleblog.com/en/introducing-a2ui-an-open-project-for-agent-driven-interfaces/)) is deprecated;
+  - v0.9 came out on [2026-04-17](https://developers.googleblog.com/en/a2ui-v0-9-generative-ui/).
+- **Repo and licence**: [`a2ui-project/a2ui`](https://github.com/a2ui-project/a2ui) (formerly google/A2UI), **Apache-2.0**, very active.
+- **Renderers**:
+  - official: React, Lit, Angular (`@a2ui/web_core`), Flutter, SwiftUI, Compose (still on 0.9.1);
+  - community: Svelte, Vue, Lynx, Go.
+- **Agent SDKs**: Python, TypeScript and Dart.
+- **Adopters**: Atlassian, Bloomberg, Gemini Enterprise.
+
+### Message model (v1.0)
+- **Envelope**: `{"version":"1.0", <one key>}`.
+- **Agent → renderer**: `createSurface`, `updateComponents`, `updateDataModel` (JSON Pointer `path`), `deleteSurface`, `callRendererFunction`, `agentFunctionResponse`.
+  `surfaceUpdate`/`beginRendering` are the v0.8 names.
+- **Components**: a **flat list** with `id` + `component`, children by id (`child`/`children`, or a template `{componentId, path}`); one `root` is required.
+- **Basic catalog**, ~18 components
+  ([catalog](https://github.com/a2ui-project/a2ui/blob/main/catalogs/basic/v1/catalog.json)):
+  - Text, Image, Icon, Video, Audio, Divider;
+  - Row/Column/List, Card, Tabs, Modal;
+  - Button, TextField, CheckBox, ChoicePicker, Slider, DateTimeInput;
+  - functions for validation and formatting.
+  - **No table or listing.**
+- **Binding**: `{"@path": "/x"}` against a separate data model. Inputs write locally; the agent hears only on an `action` (with `sendDataModel: true` the whole model goes too).
+- **Streaming**: JSONL, ordered, incremental.
+- **Actions**: `Button.action` = `event {name, context}` sent to the agent, or a local `functionCall`.
+  The renderer sends `action {name, surfaceId, sourceComponentId, timestamp, context}`.
+- **Catalogs**: per surface (`catalogId`); capabilities announced in transport metadata (`a2uiRendererCapabilities`).
+  No fallback: a component from an unknown catalog is not drawn.
+
+### Transports
+- **A2A extension**: `DataPart` `application/a2ui+json`
+  ([doc](https://a2ui.org/specification/v1.0-a2ui-extension-specification.md)).
+- **MCP**: `a2ui://` resources + `tools/call` returning `updateDataModel` ([doc](https://a2ui.org/guides/mcp-overview.md));
+  it can also coexist with MCP Apps.
+- **AG-UI**: carries A2UI ("A2UI describes it, AG-UI carries it").
+- **Others**: SSE, WebSocket and REST.
+
+### Security
+- **Data, not code**: only components from catalogs the client trusts.
+- **Rejections**: unknown catalogs and functions are refused.
+- **Functions**: declare `allowedCallers` and `requiresUserActivation`.
+
+### Example (v1.0)
+```jsonl
+{"version":"1.0","createSurface":{"surfaceId":"login","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","dataModel":{"user":{"email":""}},"components":[{"id":"root","component":"Column","children":["email","go"]},{"id":"email","component":"TextField","label":"Email","value":{"@path":"/user/email"}},{"id":"go","component":"Button","variant":"primary","child":"goLabel","action":{"event":{"name":"submit","context":{"email":{"@path":"/user/email"}}}}},{"id":"goLabel","component":"Text","text":"Continue"}]}}
+```
+
+### Comparison
+| | What it is | What it is for |
+|---|---|---|
+| A2UI | declarative payload, native components from a trusted catalog | portable and safe generative UI |
+| AG-UI | agent ↔ app event protocol | carrying A2UI / MCP Apps |
+| MCP Apps | free HTML/JS in a sandboxed iframe | free-form widgets ([Google](https://developers.googleblog.com/en/a2ui-and-mcp-apps/)) |
+
+### Not confirmed
+- **Spec status**: the README and versions.json disagree on whether 1.0 is final.
+- **Shapes not checked**: `Tabs.tabs` and `ChoicePicker.options`.
+- **AG-UI**: its documentation was not read.

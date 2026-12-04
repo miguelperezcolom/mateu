@@ -2,7 +2,20 @@
 
 Newest entry first. Each entry: date, what was done, what comes next.
 
-## 2026-12-04
+## 2026-12-04 (2)
+
+- `research.md` done for all three protocols, from primary sources (links per section). In short:
+  - **WebMCP**: draft W3C CG (2026-12-03); Chrome origin trial M149–M156, shipping estimated for M157; Edge
+    experimental. The API is `document.modelContext.registerTool(..., {signal})` and has changed in almost every
+    release → feature-detect. It is unclear whether Claude in Chrome/Gemini consume it.
+  - **MCP Apps**: an official, **Stable** extension (2026-01-26), supported by Claude, ChatGPT, VS Code, Goose…
+    The HTML may load the Mateu bundle from the backend. The host's OAuth token **is not given to the iframe** →
+    choose between direct fetch (CORS + its own token) and routing through `callServerTool`.
+  - **A2UI**: v1.0 (2026-11), Apache-2.0, Google. A ~18-component basic catalog with **no listings**
+    → Mateu emitting A2UI needs its own catalog. Rendering basic A2UI in our chat is easy.
+- **Next:** design `webmcp.md`.
+
+## 2026-12-04 (1)
 
 - Line of work opened at Miguel's request: support for WebMCP, MCP Apps and A2UI.
   First research and one design document per protocol; implementation after review.
