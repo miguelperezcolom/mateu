@@ -33,7 +33,13 @@ test.describe('App shell on any renderer (/shell)', () => {
     await page.goto('/shell/probe');
     await expect(page.getByRole('button', { name: 'Where am i' })).toBeVisible({ timeout: 20000 });
     await nav(page, 'Reports').click();
-    await page.getByRole('menuitem', { name: 'Monthly', exact: true }).click();
+    // a menu's item, or the entry of the list a tab bar opens for a group's tab (Fiori's icon tab
+    // bar: a list in a popover, read by its text — ui5 slots it, so it is no descendant of the
+    // item — and clicked on its box, the item's wrapper taking the pointer)
+    const menuItem = page.getByRole('menuitem', { name: 'Monthly', exact: true });
+    const listed = page.getByText('Monthly', { exact: true }).filter({ visible: true });
+    await menuItem.or(listed).first().waitFor();
+    await ((await menuItem.count()) ? menuItem : listed.locator('..')).first().click();
     await expect(page).toHaveURL(/\/shell\/reports\/monthly$/);
     await expect(page.getByLabel('Description')).toBeVisible({ timeout: 20000 });
   });
@@ -67,9 +73,14 @@ test.describe('App shell on any renderer (/shell)', () => {
       await page.keyboard.press('Escape');
       await expect(page.getByRole('heading', { name: 'Working context' })).toBeHidden();
     } else {
-      // Vaadin: the pickers sit on the header itself (a choice reloads the page)
+      // Vaadin: the pickers sit on the header itself (a choice reloads the page); the choices are a
+      // listbox's options, or a menu's single-choice items (Primer's ActionMenu)
       await page.getByRole('button', { name: /^Region/ }).click();
-      await page.getByRole('option', { name: 'South' }).click();
+      const reloaded = page.waitForEvent('load', { timeout: 10000 }).catch(() => {});
+      await page.getByRole('option', { name: 'South' }).or(page.getByRole('menuitemradio', { name: 'South' })).first().click();
+      // the reload comes a moment after the choice (it is announced first): the screen before it
+      // still shows "Where am i", and a click on it then is lost with the page
+      await reloaded;
       await expect(page.getByRole('button', { name: 'Where am i' })).toBeVisible({ timeout: 20000 });
     }
     await page.getByRole('button', { name: 'Where am i' }).click();

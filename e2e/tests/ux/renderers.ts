@@ -75,9 +75,6 @@ async function openSettled(page: Page, url: string) {
   await settle(page, 25000);
 }
 
-const UNTRIAGED =
-  "first run of the renderer-agnostic specs on this renderer (2026-12-05): fails \u2014 not triaged yet (spec assumes another DOM, or a real gap); see the cross-renderer UX PR";
-
 const common = { themes: ['light', 'dark'] as ('light' | 'dark')[], open: openSettled, gaps: {} };
 
 export const RENDERERS: Record<RendererId, Renderer> = {
@@ -101,63 +98,17 @@ export const RENDERERS: Record<RendererId, Renderer> = {
     gaps: {
       "a two-level menu: the hamburger picks a section, the second-level band reaches its entries":
         "the second-level band reaches Archive but not its entry Yearly \u2014 the missing second-level menu bar (owner's feedback, 2026-12-04)",
-      "@SubscribeTo: DOCUMENT hears any island, COMPONENT only its source, SELF what bubbles up": UNTRIAGED, // renderer/actions.spec.ts
-      "OnError runs after a failing action": UNTRIAGED, // renderer/actions.spec.ts
-      "a flow of steps runs in the browser, with no server round trip": UNTRIAGED, // shared/yaml-actions.spec.ts
-      "a listing fills the viewport rather than overflowing the page": UNTRIAGED, // renderer/layout-sizing.spec.ts
-      "a proxied restAction goes through the server: the browser never sees the url or the secret": UNTRIAGED, // shared/yaml-actions.spec.ts
-      "an @AppContext value picked on the header reaches every screen; the keyboard keeps up": UNTRIAGED, // renderer/shell.spec.ts
-      "routes.yaml of the mount: a pinned param and a record master with its default tab": UNTRIAGED, // renderer/shell.spec.ts
-      "the YAML gallery paints its components and the content of its Notice": UNTRIAGED, // renderer/display-components.spec.ts
-      "the content ux is a flex column \u2014 the viewport-height flex chain": UNTRIAGED, // renderer/layout-sizing.spec.ts
-      "the new state and a toast in one answer both arrive; Undo runs the undo action": UNTRIAGED, // renderer/actions.spec.ts
     },
   },
   ui5: {
     id: 'ui5',
     ...common,
-    gaps: {
-      "a two-level menu: the hamburger picks a section, the second-level band reaches its entries":
-        "after the hamburger (Sections) no entry named Reports is reachable by role \u2014 check how the section list is drawn",
-      "@SubscribeTo: DOCUMENT hears any island, COMPONENT only its source, SELF what bubbles up": UNTRIAGED, // renderer/actions.spec.ts
-      "OnError runs after a failing action": UNTRIAGED, // renderer/actions.spec.ts
-      "a dialog opened from a drawer closes alone, leaving the drawer open": UNTRIAGED, // renderer/actions.spec.ts
-      "a header sorts on the server, ascending then descending": UNTRIAGED, // renderer/listing-sort.spec.ts
-      "a flow of steps runs in the browser, with no server round trip": UNTRIAGED, // shared/yaml-actions.spec.ts
-      "a group opens and reaches its page": UNTRIAGED, // renderer/shell.spec.ts
-      "a listing fills the viewport rather than overflowing the page": UNTRIAGED, // renderer/layout-sizing.spec.ts
-      "a long sectioned page with @Toc shows a sections index that jumps to a section and follows Ctrl+Alt+N": UNTRIAGED, // renderer/forms.spec.ts
-      "a menu entry navigates, and its deep link survives a reload": UNTRIAGED, // renderer/shell.spec.ts
-      "a proxied restAction goes through the server: the browser never sees the url or the secret": UNTRIAGED, // shared/yaml-actions.spec.ts
-      "a rule leaf runs the app's action": UNTRIAGED, // renderer/shell.spec.ts
-      "an @AppContext value picked on the header reaches every screen; the keyboard keeps up": UNTRIAGED, // renderer/shell.spec.ts
-      "routes.yaml of the mount: a pinned param and a record master with its default tab": UNTRIAGED, // renderer/shell.spec.ts
-      "the YAML gallery paints its components and the content of its Notice": UNTRIAGED, // renderer/display-components.spec.ts
-      "the content ux is a flex column \u2014 the viewport-height flex chain": UNTRIAGED, // renderer/layout-sizing.spec.ts
-      "the new state and a toast in one answer both arrive; Undo runs the undo action": UNTRIAGED, // renderer/actions.spec.ts
-      "their actions reach the server with their parameters": UNTRIAGED, // renderer/display-components.spec.ts
-    },
+    gaps: {},
   },
   slds: {
     id: 'slds',
     ...common,
-    gaps: {
-      "the create drawer refuses an empty required field, a bound and a pattern in the browser":
-        "fails on the Linux CI runner (2026-12-05), passes on macOS — not triaged yet", // renderer/drawer-constraints.spec.ts
-      "a two-level menu: the hamburger picks a section, the second-level band reaches its entries":
-        "after the hamburger (Sections) no entry named Reports is reachable by role \u2014 check how the section list is drawn",
-      "@SubscribeTo: DOCUMENT hears any island, COMPONENT only its source, SELF what bubbles up": UNTRIAGED, // renderer/actions.spec.ts
-      "OnError runs after a failing action": UNTRIAGED, // renderer/actions.spec.ts
-      "a flow of steps runs in the browser, with no server round trip": UNTRIAGED, // shared/yaml-actions.spec.ts
-      "a listing fills the viewport rather than overflowing the page": UNTRIAGED, // renderer/layout-sizing.spec.ts
-      "a long sectioned page with @Toc shows a sections index that jumps to a section and follows Ctrl+Alt+N": UNTRIAGED, // renderer/forms.spec.ts
-      "a proxied restAction goes through the server: the browser never sees the url or the secret": UNTRIAGED, // shared/yaml-actions.spec.ts
-      "an @AppContext value picked on the header reaches every screen; the keyboard keeps up": UNTRIAGED, // renderer/shell.spec.ts
-      "routes.yaml of the mount: a pinned param and a record master with its default tab": UNTRIAGED, // renderer/shell.spec.ts
-      "the YAML gallery paints its components and the content of its Notice": UNTRIAGED, // renderer/display-components.spec.ts
-      "the content ux is a flex column \u2014 the viewport-height flex chain": UNTRIAGED, // renderer/layout-sizing.spec.ts
-      "the new state and a toast in one answer both arrive; Undo runs the undo action": UNTRIAGED, // renderer/actions.spec.ts
-    },
+    gaps: {},
   },
 };
 
@@ -171,6 +122,8 @@ export function rendererOf(testInfo: TestInfo): Renderer {
 
 /** Call from a `beforeEach`: marks the test as a known failure on a renderer that lists it as a gap. */
 export function skipKnownGaps(testInfo: TestInfo) {
+  // UX_IGNORE_GAPS=true runs the gaps too (to triage them)
+  if (process.env.UX_IGNORE_GAPS === 'true') return;
   const reason = rendererOf(testInfo).gaps[testInfo.title];
   if (reason) test.fixme(true, reason);
 }

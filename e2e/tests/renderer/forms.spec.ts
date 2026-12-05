@@ -73,7 +73,12 @@ test.describe('renderer-agnostic forms', () => {
     // Redwood had no index at all (walkthrough forms ❌); Vaadin's lives in mateu-page (`aside.page-toc`)
     await page.goto('/walk-layout');
     await expect(page.getByText('X1234567').first()).toBeVisible({ timeout: 15000 });
-    const index = page.getByRole('complementary', { name: /^(Sections|Secciones)$/ });
+    // a complementary index beside the content, or the anchor bar of a Fiori object page (a
+    // navigation landmark pinned with the header)
+    const sectionsIndex = () => page.getByRole('complementary', { name: /^(Sections|Secciones)$/ })
+      .or(page.getByRole('navigation', { name: /^(Sections|Secciones)$/ }));
+    // (an aside may hold a navigation of the same name: the outer one)
+    const index = sectionsIndex().first();
     await expect(index).toBeVisible();
     for (const title of ['Guests', 'Document', 'Contact', 'Address', 'Preferences', 'Notes', 'History']) {
       await expect(index.getByText(title, { exact: true })).toBeVisible();
@@ -85,7 +90,7 @@ test.describe('renderer-agnostic forms', () => {
     // a short form (one section) carries no index
     await page.goto('/overlay-lab');
     await expect(page.getByRole('heading', { name: 'Overlay lab' }).first()).toBeVisible({ timeout: 15000 });
-    await expect(page.getByRole('complementary', { name: /^(Sections|Secciones)$/ })).toHaveCount(0);
+    await expect(sectionsIndex()).toHaveCount(0);
   });
 
   test('autosave, action shortcuts and identity-gated fields', async ({ page }) => {

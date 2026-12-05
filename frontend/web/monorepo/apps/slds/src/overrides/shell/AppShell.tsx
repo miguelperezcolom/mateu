@@ -131,7 +131,7 @@ export function AppShell({ session, app, current, onNavigate, children }: {
             <nav className="slds-context-bar__secondary" role="navigation" aria-label={layout === 'sections' && section ? section.label : tx('mainMenu')}>
               <ul className="slds-grid">
                 {barItems.filter((m) => !m.separator).map((m, i) => (
-                  <ContextBarItem key={`${i}-${m.route ?? m.label}`} item={m} h={h} flat={layout === 'tabs' || layout === 'sections'}
+                  <ContextBarItem key={`${i}-${m.route ?? m.label}`} item={m} h={h} flat={layout === 'tabs'}
                     hub={layout === 'tiles' ? hub : undefined} onHub={layout === 'tiles' ? (g) => setHub(g) : undefined} />
                 ))}
               </ul>
@@ -178,7 +178,8 @@ function openPalette() {
 
 /**
  * One navigation item of the Context Bar: a leaf a link (`slds-is-active` on the current one), a
- * group a dropdown (TABS and the sections band open its first entry), a card menu its dialog, and
+ * group a dropdown (TABS opens its first entry; the sections band keeps the dropdown, so a
+ * section's sub-group reaches its entries — Archive › Yearly), a card menu its dialog, and
  * under TILES a group opens its page of tiles.
  */
 function ContextBarItem({ item, h, flat, hub, onHub }: { item: MenuItem; h: MenuHandlers; flat: boolean; hub?: MenuItem | null; onHub?: (g: MenuItem) => void }) {
