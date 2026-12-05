@@ -271,7 +271,7 @@ class CollectionDetail:
         self.__dict__["_mateu_rendered"] = result
         return result
 
-    @property
+    @property  # type: ignore[no-redef]
     def collection_detail_pane(self):  # noqa: F811 - the field above declares it, this computes it
         from mateu_ui.uidl import components as fluent
 
