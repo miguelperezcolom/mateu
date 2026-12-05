@@ -21,3 +21,14 @@
   border: 1px solid var(--vaadin-border-color);
   box-shadow: var(--aura-shadow-xs);
 }
+
+/* 3. A hero banner is a DARK surface. Aura computes a non-primary button's accent colours on the
+      button itself, so the hero's light-ink tokens (heroRenderer HERO_INK_TOKENS, which reach Lumo)
+      never reach it: its secondary/tertiary buttons came out blue on grey-blue. Aura reads
+      --vaadin-button-text-color/-background/-border-color BEFORE its own accent, and a primary button
+      sets those on itself, so inheriting them from the hero restyles only the non-primary ones. */
+.mateu-hero {
+  --vaadin-button-text-color: var(--mateu-hero-ink, #fff);
+  --vaadin-button-background: var(--mateu-hero-control-background, rgba(255, 255, 255, 0.14));
+  --vaadin-button-border-color: var(--mateu-hero-control-border, rgba(255, 255, 255, 0.36));
+}
