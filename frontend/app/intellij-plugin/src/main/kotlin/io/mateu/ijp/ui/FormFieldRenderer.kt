@@ -50,7 +50,7 @@ fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: 
     // Rule-driven attribute overrides (SetAttributeValue: hidden/disabled/required) + interpolation
     val ruleAttrs = ctx.fieldAttributes[fieldId] ?: emptyMap()
     if (io.mateu.ijp.state.Expressions.truthy(ruleAttrs["hidden"])) return JPanel().apply { isOpaque = false }
-    val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState)
+    val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState, "route" to ctx.routeScope)
     val label = io.mateu.ijp.state.Expressions.interpolate(metadata.text("label", fieldId), exprCtx)
     val required = if (ruleAttrs.containsKey("required")) {
         io.mateu.ijp.state.Expressions.truthy(ruleAttrs["required"])
@@ -827,7 +827,7 @@ internal fun restOptionPairs(json: JsonNode?, resolved: JsonNode): List<Pair<Str
  * from the resolved source — a by-ref surface carries none of its own. Empty on failure.
  */
 internal fun fetchRestOptions(ctx: AppContext, fieldId: String, source: JsonNode): List<Pair<String, String>> = try {
-    val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState)
+    val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState, "route" to ctx.routeScope)
     val resolved = ctx.session.sources.resolveRestSource(source)
     val json = if (ctx.session.sources.viaProxy(source)) ctx.fetchViaProxy("options", fieldId)
                else RestFetch.fetch(ctx.apiClient, source, exprCtx, ctx.session.sources)

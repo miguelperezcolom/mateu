@@ -243,7 +243,7 @@ fun renderKanban(r: ComponentRenderer, metadata: JsonNode, componentId: String =
     load = {
         if (rowsSource != null) {
             val ctx = r.ctx
-            val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState)
+            val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState, "route" to ctx.routeScope)
             val resolved = ctx.session.sources.resolveRestSource(rowsSource)
             ctx.session.executor.submit {
                 try {

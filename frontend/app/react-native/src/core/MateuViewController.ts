@@ -5,7 +5,7 @@ import { evaluateExpression, interpolate, interpolateUrl } from './expressions.t
 import { applyClientRules, ruleRequiredErrorsOf } from './clientRules.ts';
 import { isStaleScreenError } from './buildSkew.ts';
 import { isLeaveAction } from './leaveActions.ts';
-import { actionFlagsOf, actionTargetOf, appHomeOf, buttonActionClaimed, floatingIntentOf, notificationToastOf, valueChangeActionsOf, type ValueChangeTrigger, fieldErrorsOf, namedEventOf, orchestratorOf, ownsAction, seedSearchDefaults, seedSearchFromRoute, subscriptionParameters, toastOf, triggerPlanOf, onlyFields, claimOnLoad } from './componentContext.ts';
+import { actionFlagsOf, actionTargetOf, appHomeOf, nestedAppChromeOf, type NestedAppChrome, buttonActionClaimed, floatingIntentOf, notificationToastOf, valueChangeActionsOf, type ValueChangeTrigger, fieldErrorsOf, namedEventOf, orchestratorOf, ownsAction, seedSearchDefaults, seedSearchFromRoute, subscriptionParameters, toastOf, triggerPlanOf, onlyFields, claimOnLoad } from './componentContext.ts';
 import { evalCondition } from './legacyCondition.ts';
 import { asArray, detailLabel, errorText, getByPath, isErrorAnswer, str, trimSlashes } from './viewWire.ts';
 import { MateuSession, type NavTarget } from './MateuSession.ts';
@@ -159,6 +159,10 @@ export class MateuViewController {
    * a compact bar above the content (an embedded app has no drawer). See core/embeddedAppExtras.
    */
   appExtras: EmbeddedAppExtras | null = null;
+
+  /** The title and tabs of a TABS App this view was opened through (see nestedAppChromeOf): drawn
+   *  by the host above the screen; a tab navigates this view. */
+  nestedApp: NestedAppChrome | null = null;
 
   /**
    * Runs an APP-LEVEL action (a header action of an embedded app) against the app class, on its
@@ -573,7 +577,17 @@ export class MateuViewController {
         try {
           // a NavigateTo of the flow lands on the record it names (`orders/${state.id}`), like on the web
           const flowContext = { state: this.currentComponentState, parameters, data: this.view.data, appState: this.session.appState };
-          for (const cmd of resolved!.commands) this.handleCommand(resolveFlowCommand(cmd as Json, flowContext));
+          for (const cmd of resolved!.commands) {
+            const command = resolveFlowCommand(cmd as Json, flowContext);
+            // a Navigate the BROWSER runs leaves like a menu click: unsaved changes (a MarkDirty
+            // step of the same flow included) ask first — the web's leaveToRoute (W-3). A server's
+            // NavigateTo never asks: the server decided to leave.
+            if (flowNavigationLeavesApp(command) && this.session.anyUnsavedChanges()) {
+              if (!(await this.confirmDiscard())) break;
+              this.setDirty(false);
+            }
+            this.handleCommand(command);
+          }
         } finally {
           this.flowDepth--;
         }
@@ -646,11 +660,16 @@ export class MateuViewController {
       // The server answers a handler that threw with an error message (its error boundary), not an
       // HTTP error: that action FAILED, like on the web — its caller (a Kanban move puts the card
       // back) hears false, and no OnSuccess runs.
-      if (isErrorAnswer(increment)) return false;
+      if (isErrorAnswer(increment)) {
+        // …and its OnError followers run instead (the web's backend-failed-event)
+        this.polling.actionFailed(generation, actionId);
+        return false;
+      }
       // OnSuccess triggers (the polling loop) — only if we are still on the screen that dispatched it
       this.polling.actionSucceeded(generation, actionId);
       return true;
     } catch (e) {
+      this.polling.actionFailed(generation, actionId);
       // a stale-screen refusal already showed its own notice (with Reload) — not a second toast
       if (silent || isStaleScreenError(e)) devLog('[Mateu] action failed:', actionId, errorText(e));
       else if (queueable && shouldQueue(true, classifyFailure(e, connectivity.isOnline))) {
@@ -895,7 +914,9 @@ export class MateuViewController {
       const detail = typeof failure['detail'] === 'string' ? failure['detail'] : undefined;
       const fields = textEntriesOf(failure['fieldErrors']);
       if (typeof failure['status'] === 'number' && failure['status'] > 0) throw new ExternalServiceError(failure['status'], detail, fields);
-      throw new Error(detail ?? 'The request failed');
+      // no answer from the service at all (unreachable): the web's text, "Request failed" — never
+      // the generic "Something went wrong", which reads like Mateu's own failure
+      throw new ExternalServiceError(0, detail ?? 'Request failed', fields);
     }
     return appData['_restfetch'] ?? {};
   }
@@ -929,9 +950,9 @@ export class MateuViewController {
     if (this.trackDirty) this.setDirty(true);
   }
 
-  private setDirty(value: boolean): void {
+  private setDirty(value: boolean, explicit = false): void {
     // the session knows every view with unsaved changes: a navigation away asks about ALL of them
-    this.session.noteDirty(this, value && this.trackDirty);
+    this.session.noteDirty(this, value && (this.trackDirty || explicit));
     if (this.dirty === value) return;
     this.dirty = value;
     this.onDirtyChanged(value);
@@ -1341,6 +1362,7 @@ export class MateuViewController {
         const fabs = asArray(meta['fabs']);
         // …and so do its context selectors, header actions and bell, when it is embedded in a page
         this.appExtras = embeddedAppExtrasOf(meta) ?? this.appExtras;
+        this.nestedApp = nestedAppChromeOf(meta);
         this.appFabs = fabs.length
           ? { fabs, route: homeRoute, consumedRoute: homeConsumed, serverSideType: str(meta['serverSideType']) }
           : null;
@@ -1575,7 +1597,9 @@ export class MateuViewController {
         break;
       }
       case 'MarkAsDirty':
-        this.setDirty(true);
+        // asked for explicitly (a server command, a flow's MarkDirty step): unsaved changes even
+        // on a page that does not track its edits — the web's dirtyGuard, which marks on the command
+        this.setDirty(true, true);
         break;
       case 'MarkAsClean':
         this.setDirty(false);
@@ -1710,4 +1734,12 @@ async function serviceFailureOf(res: Response): Promise<ExternalServiceError> {
     text = undefined;
   }
   return new ExternalServiceError(res.status, serviceMessageOf(text), serviceFieldErrorsOf(text));
+}
+
+/** A flow command that navigates inside the app (an absolute http(s) url opens elsewhere, asking nothing). */
+function flowNavigationLeavesApp(command: Json): boolean {
+  if (str(command['type']) !== 'NavigateTo') return false;
+  const data = command['data'];
+  const href = typeof data === 'string' ? data : str((data as Json | null)?.['href']);
+  return !!href && !/^[a-z][a-z0-9+.-]*:/i.test(href);
 }

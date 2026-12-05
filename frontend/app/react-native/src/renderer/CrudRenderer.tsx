@@ -103,6 +103,12 @@ interface Props {
 // an accessible container swallows its children for VoiceOver/TalkBack, so a nested checkbox could
 // never be reached — announced as a checkbox with its state and the row it selects.
 
+/** The data a row route reads: the listing's own over the view's (which carries `_routeParams`). */
+function rowRouteDataOf(own: unknown, view: unknown): Record<string, unknown> {
+  const asDict = (v: unknown) => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+  return { ...asDict(view), ...asDict(own) };
+}
+
 export function CrudRenderer({ component, metadata, state, data }: Props) {
   const fits = useFitsContent();
   const controller = useViewController();
@@ -357,6 +363,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   const isSelectedListRow = (row: Record<string, unknown>) => isSelectedRow(row, {
     selectedId: state['_selectedId'] ?? controller.currentComponentState['_selectedId'],
     open: rowOpen,
+    scope: { state, data: rowRouteDataOf(data, controller.rendered?.data) },
     currentRoute: String(controller.currentRoute ?? ''),
   });
   // a group node (`viewable: false`) only unfolds: it never opens
@@ -369,7 +376,8 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     buttonPress(btn as Record<string, unknown>, { state }, () => void controller.runAction(buttonActionId(btn)), btn.label ?? '').onPress();
   const handleRowPress = (row: Record<string, unknown>) => {
     if (rowOpen) {
-      const press = rowPressOf(rowOpen, row);
+      // `./x` resolves under the route on screen; the template reads the listing's scopes too
+      const press = rowPressOf(rowOpen, row, { state, data: rowRouteDataOf(data, controller.rendered?.data) }, controller.currentRoute);
       if (press?.kind === 'url') {
         openExternal(press.url); // refuses anything but http(s)/mailto/tel
       } else if (press?.kind === 'route') {

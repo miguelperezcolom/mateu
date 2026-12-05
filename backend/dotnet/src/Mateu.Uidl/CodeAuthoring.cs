@@ -76,6 +76,23 @@ public sealed record RouteEntry(
     /// keeps answering. (Mirrors Java's RouteEntry.show.)</summary>
     public string? Show { get; init; }
 
+    /// <summary>How a CHILD route is shown: <c>page</c> — its own page, a level the user drills into,
+    /// with every ancestor's path parameters still available (the <c>route</c> scope) — or <c>slot</c>
+    /// — the content of its parent screen's slot (a record master's tab). Null = the default: slot
+    /// when an ancestor is an app with a slot, page otherwise. A page child is never offered as a tab.
+    /// (Mirrors Java's RouteEntry.display.) EXPERIMENTAL.</summary>
+    public string? Display { get; init; }
+
+    /// <summary><c>display: page</c>.</summary>
+    public const string DisplayPage = "page";
+
+    /// <summary><c>display: slot</c>.</summary>
+    public const string DisplaySlot = "slot";
+
+    /// <summary>Whether this route declares <c>display: page</c>.</summary>
+    public bool DeclaresPageDisplay() =>
+        string.Equals(Display?.Trim(), DisplayPage, StringComparison.OrdinalIgnoreCase);
+
     public IReadOnlyList<string> PathParams() =>
         Route.Split('/')
             .Where(s => s.StartsWith(':') && s.Length > 1)

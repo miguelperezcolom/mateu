@@ -125,9 +125,22 @@ const RULE_GLOBAL_FUNCTIONS = {
   String: (v) => String(v), Number: (v) => Number(v), Boolean: (v) => Boolean(v),
 }
 
-/** Evaluates a rule expression against `scope` ({ state, data, appState, appData, component }).
+/**
+ * The `route` scope: the path parameters of every level of the route a view answers, which the server
+ * sends in the view's data under `_routeParams` (RouteParamsData; libs/mateu routeScopeOf). A scope
+ * that names no `route` of its own gets it from its `data`, so `${route.customerId}` works wherever
+ * `${data.x}` does.
+ */
+export function withRouteScope(scope) {
+  if (!scope || typeof scope !== 'object' || scope.route !== undefined) return scope || {}
+  const params = scope.data && typeof scope.data === 'object' ? scope.data._routeParams : undefined
+  return { ...scope, route: params && typeof params === 'object' && !Array.isArray(params) ? params : {} }
+}
+
+/** Evaluates a rule expression against `scope` ({ state, data, appState, appData, component, route }).
  *  Never throws: what it does not understand yields undefined. */
-export function evaluateExpression(expr, scope = {}) {
+export function evaluateExpression(expr, rawScope = {}) {
+  const scope = withRouteScope(rawScope)
   if (expr == null) return undefined
   const src = String(expr).trim()
   if (src === '') return undefined

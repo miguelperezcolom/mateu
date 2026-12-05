@@ -294,7 +294,7 @@ same concepts.
 - `io.mateu.uidl.data.ResponsiveGrid`: `asReorderable`, `reorderable`
 - `io.mateu.uidl.data.RestDataSource`: `sample`
 - `io.mateu.uidl.data.RestSourceEntry`: `sample`, `stepUp`
-- `io.mateu.uidl.data.RouteEntry`: `access`
+- `io.mateu.uidl.data.RouteEntry`: `access`, `display`
 - `io.mateu.uidl.data.RouteLink`: `presentation`
 - `io.mateu.uidl.data.RouteTable`: `params`
 - `io.mateu.uidl.data.UICommand`: `announce`, `announceAssertive`, `print`, `updateHeaderValue`

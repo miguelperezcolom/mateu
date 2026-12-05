@@ -1,0 +1,18 @@
+# Fixture for NavigationInDepthSyncTest: a three-level dataset path, every level its own page.
+type: Routes
+routes:
+  - route: nid/customers
+    layout: nid-customers.yaml
+    children:
+      - route: ":customerId"
+        layout: nid-customer.yaml
+        children:
+          - route: orders
+            layout: nid-orders.yaml
+            display: page
+            children:
+              - route: ":orderId"
+                layout: nid-order.yaml
+                children:
+                  - route: lines/:lineId
+                    layout: nid-line.yaml

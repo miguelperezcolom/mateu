@@ -60,7 +60,7 @@
   .mateu-page-toc { position: static; max-height: none; order: -1; }
 }
 /* a pinned @Section stacks under the header (its top is measured: .mateu-page-toc.ts) */
-.mateu-page section.mateu-section--sticky { z-index: 2; box-shadow: 0 calc(-1 * var(--base-size-8)) 0 0 var(--bgColor-default); }
+.mateu-page .mateu-section--sticky { z-index: 2; box-shadow: 0 calc(-1 * var(--base-size-8)) 0 0 var(--bgColor-default); }
 /* a section heading the index moved the focus to (for the screen reader) draws no focus box */
 .mateu-focus-target:focus { outline: none; }
 

@@ -53,12 +53,18 @@ public final class ProxyExpression {
   private final List<String> tokens;
   private int pos;
   private final Map<String, Object> state;
+  private final Map<String, Object> route;
   private final Function<String, String> secrets;
 
-  private ProxyExpression(String src, Map<String, Object> state, Function<String, String> secrets) {
+  private ProxyExpression(
+      String src,
+      Map<String, Object> state,
+      Map<String, Object> route,
+      Function<String, String> secrets) {
     this.src = src;
     this.tokens = tokenize(src);
     this.state = state;
+    this.route = route;
     this.secrets = secrets;
   }
 
@@ -70,7 +76,24 @@ public final class ProxyExpression {
    */
   public static Object evaluate(
       String expression, Map<String, Object> state, Function<String, String> secrets) {
-    var e = new ProxyExpression(expression, state == null ? Map.of() : state, secrets);
+    return evaluate(expression, state, Map.of(), secrets);
+  }
+
+  /**
+   * {@link #evaluate(String, Map, Function)} with the {@code route} scope: {@code route.customerId}
+   * reads the path parameters of every level of the route the request answers.
+   */
+  public static Object evaluate(
+      String expression,
+      Map<String, Object> state,
+      Map<String, Object> route,
+      Function<String, String> secrets) {
+    var e =
+        new ProxyExpression(
+            expression,
+            state == null ? Map.of() : state,
+            route == null ? Map.of() : route,
+            secrets);
     var value = e.expression(0);
     if (e.pos < e.tokens.size()) {
       throw new Unsupported("unexpected '" + e.tokens.get(e.pos) + "' in ${" + expression + "}");
@@ -314,6 +337,7 @@ public final class ProxyExpression {
       }
       case "Math" -> MATH;
       case "state" -> skip ? UNDEFINED : state;
+      case "route" -> skip ? UNDEFINED : route;
       case "secret" -> new SecretScope();
       default -> {
         if (!Character.isLetter(t.charAt(0)) && t.charAt(0) != '_' && t.charAt(0) != '$') {

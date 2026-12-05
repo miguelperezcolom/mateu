@@ -1,6 +1,9 @@
 {
   "about": "A REST source URL template interpolated against the component state must give the SAME url on the direct leg (the browser: libs/mateu interpolateUrl, Redwood interpolateRestUrl) and the proxied one (the server: Java TemplateInterpolator.interpolateUrl) — flipping a source to proxy: true must not change what is sent. Placeholders here sit in the query, where every leg percent-encodes the value as a query component. Run by the Java core (SourceTemplateCorpusTest), libs/mateu (sourceTemplates.conformance.test.ts) and Redwood (test-conformance.mjs). The server evaluates the expression subset a source uses (ProxyExpression): `data`, `appState` and `appData` exist only in the browser.",
   "cases": [
+    { "name": "the route scope in the path", "template": "https://api.example.com/customers/${route.customerId}/orders", "state": {}, "route": { "customerId": "acme corp" }, "expected": "https://api.example.com/customers/acme%20corp/orders" },
+    { "name": "the route scope with a fallback in the query", "template": "https://api.example.com/x?order=${route.orderId ?? 'none'}", "state": {}, "route": {}, "expected": "https://api.example.com/x?order=none" },
+    { "name": "the route and the state side by side", "template": "https://api.example.com/x/${route.id}?id=${state.id}", "state": { "id": "s" }, "route": { "id": "r" }, "expected": "https://api.example.com/x/r?id=s" },
     { "name": "a plain path", "template": "https://api.example.com/x?q=${state.q}", "state": { "q": "apollo 11" }, "expected": "https://api.example.com/x?q=apollo%2011" },
     { "name": "a fallback for a missing value", "template": "https://api.example.com/x?page=${state.page ?? 0}", "state": {}, "expected": "https://api.example.com/x?page=0" },
     { "name": "arithmetic over a fallback (offset paging)", "template": "https://api.example.com/x?offset=${(state.page ?? 0) * 20}", "state": { "page": 2 }, "expected": "https://api.example.com/x?offset=40" },

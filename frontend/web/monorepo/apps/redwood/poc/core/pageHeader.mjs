@@ -539,7 +539,9 @@ export function menuOptionAt(options, route) {
 /** The title the host's Crud declares, if any. */
 export function crudTitleOf(host) {
   const crud = host && host.tree ? pageListingNodeOf(host.tree) : null
-  return crud && crud.metadata ? crud.metadata.title : ''
+  const title = crud && crud.metadata ? crud.metadata.title : ''
+  // a listing's title is a template too (`Orders of ${route.customerId}`)
+  return title ? interpolate(String(title), host.state || {}, { data: host.data || {} }) : ''
 }
 
 /** The form's action row minus the buttons its sections already draw (sectionButtonsOf). */

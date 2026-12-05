@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Button, Flash, Spinner, Stack, Text } from '@kit'
+import { Button, Flash, Heading, Spinner, Stack, Text, UnderlineNav } from '@kit'
 import { SkeletonText } from '@kit'
 import type { MateuViewController, RenderedView } from '@rn/core/MateuViewController'
 import { loadFailureMessage } from '@rn/core/uxRules'
@@ -36,6 +36,7 @@ export function ViewBody({ controller, view, retry, embedded }: {
   const width = embedded ? null : pageWidthOf(view.component)
   return (
     <ControllerProvider value={controller}>
+      {controller.nestedApp && <NestedAppChrome controller={controller} />}
       <div
         style={{ position: 'relative', ...(width?.width === 'fixed' ? { maxWidth: columnCapOf(view.component) } : null) }}
         key={view.version}
@@ -53,6 +54,39 @@ export function ViewBody({ controller, view, retry, embedded }: {
         </RenderBoundary>
       </div>
     </ControllerProvider>
+  )
+}
+
+/**
+ * The title and tabs of a TABS App this view was opened through (a record master of routes.yaml:
+ * "Customer 7" over its Orders / Notes tabs) — the web renderer's nested mateu-app. A tab opens its
+ * screen in this view.
+ */
+function NestedAppChrome({ controller }: { controller: MateuViewController }) {
+  const app = controller.nestedApp!
+  const here = controller.currentRoute.replace(/^\/+|\/+$/g, '')
+  return (
+    <div className="mateu-nested-app" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--stack-gap-condensed)', marginBottom: 'var(--stack-gap-normal)' }}>
+      {app.title ? <Heading as="h2" variant="medium" style={{ margin: 0 }}>{app.title}</Heading> : null}
+      {app.subtitle ? <Text as="p" style={{ margin: 0, color: 'var(--fgColor-muted)' }}>{app.subtitle}</Text> : null}
+      {app.tabs.length > 1 ? (
+        <UnderlineNav aria-label={app.title || tx('mainMenu')}>
+          {app.tabs.map((t) => (
+            <UnderlineNav.Item
+              key={t.route}
+              href="#"
+              aria-current={t.route.replace(/^\/+|\/+$/g, '') === here ? 'page' : undefined}
+              onSelect={(e: React.MouseEvent | React.KeyboardEvent) => {
+                e.preventDefault()
+                void controller.navigate(t.route, t.consumedRoute, t.serverSideType)
+              }}
+            >
+              {t.label}
+            </UnderlineNav.Item>
+          ))}
+        </UnderlineNav>
+      ) : null}
+    </div>
   )
 }
 

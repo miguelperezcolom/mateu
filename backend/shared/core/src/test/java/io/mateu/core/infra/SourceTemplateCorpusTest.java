@@ -39,9 +39,11 @@ class SourceTemplateCorpusTest {
               () -> {
                 @SuppressWarnings("unchecked")
                 Map<String, Object> state = JSON.convertValue(c.get("state"), Map.class);
+                Map<String, Object> route =
+                    c.has("route") ? JSON.convertValue(c.get("route"), Map.class) : Map.of();
                 var url =
                     TemplateInterpolator.interpolateUrl(
-                        c.get("template").asText(), state, key -> null);
+                        c.get("template").asText(), state, route, key -> null);
                 assertThat(url).isEqualTo(c.get("expected").asText());
               }));
     }

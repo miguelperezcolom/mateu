@@ -650,6 +650,8 @@ public class RunActionUseCase {
         // The catalogue entries the response names by ref, BEFORE the structure may be omitted: a
         // page with no app shell receives no AppDto, and so no catalogue, any other way.
         .map(io.mateu.core.domain.out.fragmentmapper.mappers.ReferencedRestSources::apply)
+        // the `route` scope: every level's path parameters, in the data of each drawn view
+        .map(increment -> RouteParamsData.apply(increment, command.route(), command.httpRequest()))
         .map(increment -> StructureHashPostProcessor.apply(increment, knownStructureHash(command)))
         .doOnNext(RunActionUseCase::recordEmittedTypes);
   }

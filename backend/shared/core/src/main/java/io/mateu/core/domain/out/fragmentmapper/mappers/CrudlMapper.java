@@ -185,7 +185,9 @@ public class CrudlMapper {
             .vaadinGridCellPadding(crudl.vaadinGridCellPadding())
             .gridStyle(crudl.gridStyle())
             .detailPath(crudl.detailPath())
-            .rowRoute(crudl.rowRoute())
+            .rowRoute(
+                io.mateu.core.application.runaction.RouteChains.relativeRowRoute(
+                    crudl.rowRoute(), httpRequest))
             .onRowSelectionChangedActionId(crudl.onRowSelectionChangedActionId())
             .contentHeight(crudl.contentHeight())
             .initialPage(crudl.initialPage())
