@@ -1,0 +1,10 @@
+api: swapi
+title: Star Wars (from OpenAPI)
+auth:
+  type: apiKey
+  header: X-Api-Key
+  secret: SWAPI_WRITE_KEY
+  methods: [POST, PUT, PATCH, DELETE]
+resources:
+  people:
+    readOnly: [homeworldName, url, image]
