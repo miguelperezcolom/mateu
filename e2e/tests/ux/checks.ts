@@ -91,6 +91,59 @@ export async function domFindings(page: Page, phone: boolean): Promise<Finding[]
     }
     for (const s of Array.from(clipped).slice(0, 5)) out.push({ check: 'cut', rule: 'control-clipped', sample: s });
 
+    // 6. overlapping content: two pieces of text or two controls drawn on top of each other (the
+    // Aura "columns overlap in dark mode" class of defect). Content boxes = controls + elements that
+    // own a text node; pairs where neither contains the other (composed tree) and the boxes cross by
+    // more than 6px on both axes. Overlays, fixed/sticky chrome and decorations are left out.
+    const composedContains = (a: Element, b: Element) => {
+      for (let n: Element | null = b; n; n = parentOf(n)) if (n === a) return true;
+      return false;
+    };
+    const inChrome = (e: Element) => {
+      for (let n: Element | null = e, i = 0; n && i < 30; n = parentOf(n), i++) {
+        const pos = getComputedStyle(n).position;
+        if (pos === 'fixed' || pos === 'sticky' || pos === 'absolute') return true;
+        if (n.matches('[role=dialog], [role=tooltip], [role=menu], [role=listbox], [popover], vaadin-tooltip-overlay')) return true;
+      }
+      return false;
+    };
+    const ownsText = (e: Element) => Array.from(e.childNodes).some((c) => c.nodeType === 3 && (c.nodeValue ?? '').trim().length > 1);
+    const boxes = all
+      .filter((e) => visible(e) && onScreen(e) && (ownsText(e) || interactive.includes(e)))
+      .filter((e) => !inChrome(e))
+      .slice(0, 1500)
+      .map((e) => ({ e, r: e.getBoundingClientRect() }))
+      .sort((a, b) => a.r.top - b.r.top);
+    const overlaps = new Set<string>();
+    for (let i = 0; i < boxes.length && overlaps.size < 5; i++) {
+      const a = boxes[i];
+      for (let j = i + 1; j < boxes.length; j++) {
+        const b = boxes[j];
+        if (b.r.top >= a.r.bottom - 6) break;
+        const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+        const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+        if (x <= 6 || y <= 6) continue;
+        if (composedContains(a.e, b.e) || composedContains(b.e, a.e)) continue;
+        overlaps.add(`${describe(a.e)} × ${describe(b.e)}`);
+        if (overlaps.size >= 5) break;
+      }
+    }
+    for (const o of overlaps) out.push({ check: 'overlap', rule: 'content-overlaps', sample: o });
+
+    // 7. cut labels: a button, tab, menu entry, field label or heading whose own text does not fit
+    // (ellipsis or clipping). Grid cells are left out: they truncate by design.
+    const cutText = new Set<string>();
+    for (const e of all) {
+      if (cutText.size >= 5) break;
+      if (!e.matches('button, [role=button], [role=tab], [role=menuitem], label, h1, h2, h3, h4, h5, h6, [part=label]')) continue;
+      if (!visible(e) || !onScreen(e) || e.closest('[role=gridcell], [role=cell], td, th')) continue;
+      const el = e as HTMLElement;
+      const cs = getComputedStyle(el);
+      const clips = cs.textOverflow === 'ellipsis' || /(hidden|clip)/.test(cs.overflowX);
+      if (clips && el.scrollWidth > el.clientWidth + 2 && (el.innerText || '').trim()) cutText.add(describe(e));
+    }
+    for (const c of cutText) out.push({ check: 'cut', rule: 'label-truncated', sample: c });
+
     // 5. targets on a phone (WCAG 2.5.8: 24×24, inline links in text excepted)
     if (phone) {
       // the target is the control the user sees: an input slotted into a design-system field

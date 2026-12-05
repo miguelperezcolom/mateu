@@ -87,6 +87,9 @@ export const RENDERERS: Record<RendererId, Renderer> = {
     id: 'redwood',
     ...common,
     themes: ['light'],
+    gaps: {
+      "a two-level menu: the hamburger picks a section, the second-level band reaches its entries": "no control named Sections: Redwood draws HAMBURGER_SECTIONS another way \u2014 check whether the sections are reachable",
+    },
     open: async (page, url) => {
       await gotoVbReady(page, url, { timeout: 45000 });
       await settle(page, 8000);
@@ -96,6 +99,8 @@ export const RENDERERS: Record<RendererId, Renderer> = {
     id: 'primer',
     ...common,
     gaps: {
+      "a two-level menu: the hamburger picks a section, the second-level band reaches its entries":
+        "the second-level band reaches Archive but not its entry Yearly \u2014 the missing second-level menu bar (owner's feedback, 2026-12-04)",
       "@SubscribeTo: DOCUMENT hears any island, COMPONENT only its source, SELF what bubbles up": UNTRIAGED, // renderer/actions.spec.ts
       "OnError runs after a failing action": UNTRIAGED, // renderer/actions.spec.ts
       "a flow of steps runs in the browser, with no server round trip": UNTRIAGED, // shared/yaml-actions.spec.ts
@@ -112,6 +117,8 @@ export const RENDERERS: Record<RendererId, Renderer> = {
     id: 'ui5',
     ...common,
     gaps: {
+      "a two-level menu: the hamburger picks a section, the second-level band reaches its entries":
+        "after the hamburger (Sections) no entry named Reports is reachable by role \u2014 check how the section list is drawn",
       "@SubscribeTo: DOCUMENT hears any island, COMPONENT only its source, SELF what bubbles up": UNTRIAGED, // renderer/actions.spec.ts
       "OnError runs after a failing action": UNTRIAGED, // renderer/actions.spec.ts
       "a dialog opened from a drawer closes alone, leaving the drawer open": UNTRIAGED, // renderer/actions.spec.ts
@@ -135,6 +142,8 @@ export const RENDERERS: Record<RendererId, Renderer> = {
     id: 'slds',
     ...common,
     gaps: {
+      "a two-level menu: the hamburger picks a section, the second-level band reaches its entries":
+        "after the hamburger (Sections) no entry named Reports is reachable by role \u2014 check how the section list is drawn",
       "@SubscribeTo: DOCUMENT hears any island, COMPONENT only its source, SELF what bubbles up": UNTRIAGED, // renderer/actions.spec.ts
       "OnError runs after a failing action": UNTRIAGED, // renderer/actions.spec.ts
       "a flow of steps runs in the browser, with no server round trip": UNTRIAGED, // shared/yaml-actions.spec.ts

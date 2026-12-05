@@ -64,6 +64,25 @@ test.describe('ux tasks (any renderer)', () => {
     await expect.poll(() => page.url(), { timeout: 15000 }).toBe(urlBefore);
   });
 
+  test('a two-level menu: the hamburger picks a section, the second-level band reaches its entries', async ({ page }) => {
+    // chrome parity: every renderer draws the second level of an @App(HAMBURGER_SECTIONS) menu
+    // (Primer was found without it, 2026-12-04)
+    await open(page, '/shell-sections');
+    const entry = (name: string | RegExp) => page.getByRole('menuitem', { name })
+      .or(page.getByRole('button', { name }))
+      .or(page.getByRole('link', { name }))
+      .or(page.getByRole('tab', { name }))
+      .filter({ visible: true })
+      .first();
+    await entry('Sections').click();
+    await entry('Reports').click();
+    await expect.poll(() => page.url(), { timeout: 15000 }).toMatch(/\/shell-sections\/reports\/monthly$/);
+    // the band holds the section's entries: Archive › Yearly is reachable from it
+    await entry(/^Archive/).click();
+    await entry('Yearly').click();
+    await expect.poll(() => page.url(), { timeout: 15000 }).toMatch(/\/shell-sections\/reports\/archive\/yearly$/);
+  });
+
   test('a listing searches by text', async ({ page }) => {
     await open(page, '/full-crud');
     await expect(page.getByText('Task Beta').first()).toBeVisible({ timeout: 15000 });
