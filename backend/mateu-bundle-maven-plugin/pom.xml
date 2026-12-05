@@ -60,6 +60,12 @@
       <artifactId>mateu-uidl</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- OpenAPI → specs/ui (the `ui-from-openapi` goal). -->
+    <dependency>
+      <groupId>io.mateu</groupId>
+      <artifactId>mateu-openapi</artifactId>
+      <version>${project.version}</version>
+    </dependency>
 
     <!-- Boot a raw Spring context (mirrors the core test harness) to resolve the app's beans. -->
     <dependency>

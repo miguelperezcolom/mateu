@@ -2,7 +2,8 @@ import {customElement, property} from "lit/decorators.js";
 import { standInForOnLoad } from "@infra/ui/onLoadTimes.ts";
 import { jsonSafe } from '@infra/http/jsonTemplate.ts'
 import { UnknownRestSourceError, viaProxy } from '@infra/http/restSourceCatalogue.ts'
-import { ExternalRestError } from '@infra/http/serviceMessage.ts'
+import { ExternalRestError, fieldErrorTarget } from '@infra/http/serviceMessage.ts'
+import { fieldErrorsFrom } from '@infra/http/restFailure.ts'
 import {css, html, nothing, PropertyValues, render, TemplateResult, unsafeCSS} from "lit";
 import {badge} from '@infra/ui/badgeStyles.ts';
 import { linkStyles } from "@infra/ui/linkStyles.ts";
@@ -690,6 +691,26 @@ export class MateuComponent extends ComponentElement {
         return map
     }
 
+    /**
+     * A service refused a write naming fields (its problem+json — `fieldErrorsOf`): each lands on
+     * the form field it names (`fieldErrorTarget`), the toast lists them like a client-side
+     * validation and the focus goes to the first. A field the form does not have is still listed,
+     * by its name. False when there is nothing to show (the caller toasts as before).
+     *
+     * The messages last until the next validation of the form (any edit), like a rule's would.
+     */
+    showServiceFieldErrors = (fieldErrors: Record<string, string> | undefined): boolean => {
+        if (!fieldErrors || Object.keys(fieldErrors).length === 0) return false
+        const ids = Object.keys(this.buildFieldLabelMap())
+        const errors: Record<string, string[]> = { ...((this.data?.errors ?? {}) as Record<string, string[]>) }
+        for (const [name, message] of Object.entries(fieldErrors)) {
+            errors[fieldErrorTarget(name, ids) ?? name] = [message]
+        }
+        this.data = { ...(this.data ?? {}), errors }
+        this.notifyValidationErrors()
+        return true
+    }
+
     notifyValidationErrors = () => {
         const errors = (this.data?.errors ?? {}) as Record<string, string[]>
         const labelMap = this.buildFieldLabelMap()
@@ -766,6 +787,8 @@ export class MateuComponent extends ComponentElement {
         const onError = (e: unknown) => {
             call.settled?.(false)
             console.warn('mateu: rest action failed', e)
+            // a validation answer naming fields marks them on the form (and says so) instead
+            if (e instanceof ExternalRestError && this.showServiceFieldErrors(e.fieldErrors)) return
             // a source nobody declared is a configuration mistake the user can name to someone,
             // not a transient failure: say which source, and keep the toast until it is read
             // what the service said (its error body) when it said something, else the generic text
@@ -784,6 +807,7 @@ export class MateuComponent extends ComponentElement {
             const err = uiIncrement?.appData?.['_restfetchError']
             if (err) {
                 call.settled?.(false)
+                if (this.showServiceFieldErrors(fieldErrorsFrom(err?.fieldErrors))) return
                 const status = typeof err?.status === 'number' && err.status > 0 ? ` (HTTP ${err.status})` : ''
                 // the server passes on what the service said (_restfetchError.detail), as text
                 const detail = typeof err?.detail === 'string' && err.detail.trim() ? err.detail : undefined
@@ -820,7 +844,8 @@ export class MateuComponent extends ComponentElement {
                         const err = uiIncrement?.appData?.['_restfetchError']
                         if (err) {
                             const detail = typeof err?.detail === 'string' && err.detail.trim() ? err.detail : undefined
-                            reject(new ExternalRestError(typeof err?.status === 'number' ? err.status : 0, detail))
+                            reject(new ExternalRestError(typeof err?.status === 'number' ? err.status : 0, detail,
+                                fieldErrorsFrom(err?.fieldErrors)))
                         } else resolve(uiIncrement?.appData?.['_restfetch'])
                     },
                     callbackonly: true,

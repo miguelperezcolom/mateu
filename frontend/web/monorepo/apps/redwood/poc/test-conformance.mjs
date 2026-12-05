@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { evaluateExpression } from './rules.mjs'
 import { __setBundleForTests, applyQueryParams, applyRouteParams, matchBundledTemplate, toSyncPath } from './bundle.mjs'
-import { interpolateRestUrl } from './restSources.mjs'
+import { interpolateRestUrl, serviceFieldErrorsOf, serviceMessageOf } from './restSources.mjs'
 import { kanbanCardsFromRows, kanbanMovedColumns, kanbanMoveParametersOf } from './core/kanban.mjs'
 import { foldoutOpenStates } from './foldouts.mjs'
 import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs'
@@ -135,11 +135,23 @@ for (const c of signInFlow.cases) {
   }
 }
 
+// ── a failed call's error body: message + fields (conformance/client/service-errors.json) ─────
+const serviceErrors = JSON.parse(readFileSync(corpusFile('service-errors.json'), 'utf8'))
+for (const c of serviceErrors.cases) {
+  try {
+    assert.equal(serviceMessageOf(c.body) ?? null, c.message)
+    assert.deepEqual(serviceFieldErrorsOf(c.body) ?? null, c.fieldErrors)
+    passed++
+  } catch (e) {
+    failures.push(`service errors: ${c.name}: ${e.message}`)
+  }
+}
+
 const total = expressions.cases.length + routeParams.cases.length + routeParams.syncPaths.length
-  + sourceTemplates.cases.length + kanbanOrder.sort.length + kanbanOrder.move.length + foldoutAuto.cases.length + signInFlow.cases.length
+  + sourceTemplates.cases.length + kanbanOrder.sort.length + kanbanOrder.move.length + foldoutAuto.cases.length + signInFlow.cases.length + serviceErrors.cases.length
 if (failures.length) {
   console.error(failures.map((f) => '  ✗ ' + f).join('\n'))
   console.error(`${failures.length} of ${total} client conformance cases FAILED`)
   process.exit(1)
 }
-console.log(`${passed} client conformance cases OK (expressions, route params, source templates, kanban order, foldout auto-open, sign-in flow)`)
+console.log(`${passed} client conformance cases OK (expressions, route params, source templates, kanban order, foldout auto-open, sign-in flow, service errors)`)

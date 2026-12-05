@@ -37,7 +37,30 @@ final class RestSourceResolver {
    */
   static RestDataSource resolve(
       Object instance, String kind, String id, RestSourceCatalog catalog) {
-    return againstCatalog(declaredBy(instance, kind, id), catalog);
+    return resolve(instance, kind, id, catalog, null);
+  }
+
+  /**
+   * As {@link #resolve(Object, String, String, RestSourceCatalog)}, and for {@code data} the
+   * route's own {@code data:} source when the view declares none: a definition-only YAML page
+   * (routes.yaml {@code data: swapi-people-get}) has nothing else to declare it with. It is the
+   * route table's entry the resolver stashed for THIS request ({@code _routeData}) — the server's,
+   * never the request's — so a proxied one is fetched by the server like any other.
+   */
+  static RestDataSource resolve(
+      Object instance,
+      String kind,
+      String id,
+      RestSourceCatalog catalog,
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var declared = declaredBy(instance, kind, id);
+    if (declared == null
+        && "data".equals(kind)
+        && httpRequest != null
+        && httpRequest.getAttribute("_routeData") instanceof RestDataSource routeData) {
+      declared = routeData;
+    }
+    return againstCatalog(declared, catalog);
   }
 
   /**

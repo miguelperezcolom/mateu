@@ -17,6 +17,7 @@ from .. import sample_sources
 from ..url_template import interpolate_url, resolve_expression, secret_env_name, template_text
 from ._base import MixinBase
 from ._common import (
+    _route_seed,
     log,
     RunActionRq,
 )
@@ -26,10 +27,18 @@ class ProxyError(Exception):
     """A proxied call that failed: a >=400 upstream status, or a transport error (status 0).
     ``detail`` is what the service said about it (its error body), for the user — or None."""
 
-    def __init__(self, status: int, message: str, detail: str | None = None) -> None:
+    def __init__(
+        self,
+        status: int,
+        message: str,
+        detail: str | None = None,
+        field_errors: dict[str, str] | None = None,
+    ) -> None:
         super().__init__(message)
         self.status = status
         self.detail = detail
+        # the fields its error body names (field → message) — service_field_errors_of
+        self.field_errors = field_errors
 
 
 _SERVICE_MESSAGE_MAX = 300
@@ -75,7 +84,105 @@ def service_message_of(body: str | None) -> str | None:
     return _clipped(text)
 
 
-def _restfetch_error(status: int, detail: str | None = None) -> UIIncrement:
+_FIELD_CONTAINERS = ("errors", "invalid-params", "invalidParams", "fieldErrors", "violations", "detail")
+_FIELD_KEYS = ("field", "name", "property", "propertyPath", "param", "pointer", "path", "loc")
+_FIELD_MESSAGE_KEYS = ("message", "reason", "detail", "msg", "defaultMessage", "title")
+_LOC_ROOTS = {"body", "query", "path", "header", "cookie"}
+_MAX_FIELD_ERRORS = 50
+
+
+def service_field_errors_of(body: str | None) -> dict[str, str] | None:
+    """The fields a failed call's error body names, field → its first message (Java's
+    ServiceFieldErrors, same rule, pinned by conformance/client/service-errors.json): ``errors``,
+    ``invalid-params``, ``invalidParams``, ``fieldErrors``, ``violations`` and a ``detail`` LIST,
+    the first that yields any. None when there are none."""
+    if body is None:
+        return None
+    text = body.strip()
+    if not text.startswith("{"):
+        return None
+    try:
+        obj = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(obj, dict):
+        return None
+    for key in _FIELD_CONTAINERS:
+        value = obj.get(key)
+        if value is None or (key == "detail" and not isinstance(value, list)):
+            continue
+        found = _read_field_errors(value)
+        if found:
+            return found
+    return None
+
+
+def _read_field_errors(value: Any) -> dict[str, str]:
+    out: dict[str, str] = {}
+    if isinstance(value, list):
+        for entry in value:
+            if len(out) >= _MAX_FIELD_ERRORS:
+                break
+            if not isinstance(entry, dict):
+                continue
+            field = None
+            for k in _FIELD_KEYS:
+                field = _field_name(entry.get(k), k == "loc")
+                if field:
+                    break
+            message = None
+            for k in _FIELD_MESSAGE_KEYS:
+                if isinstance(entry.get(k), str):
+                    message = _clipped(entry[k])
+                if message:
+                    break
+            if field and message and field not in out:
+                out[field] = message
+    elif isinstance(value, dict):
+        for key, v in value.items():
+            if len(out) >= _MAX_FIELD_ERRORS:
+                break
+            message = None
+            if isinstance(v, str):
+                message = _clipped(v)
+            elif isinstance(v, list):
+                for m in v:
+                    if isinstance(m, str):
+                        message = _clipped(m)
+                    if message:
+                        break
+            field = _normalized_field_name(str(key))
+            if field and message and field not in out:
+                out[field] = message
+    return out
+
+
+def _field_name(node: Any, loc: bool) -> str | None:
+    if loc and isinstance(node, list):
+        parts = [str(p) for p in node]
+        if parts and parts[0] in _LOC_ROOTS:
+            parts = parts[1:]
+        return ".".join(parts) if parts else None
+    return _normalized_field_name(node) if isinstance(node, str) else None
+
+
+def _normalized_field_name(raw: str) -> str | None:
+    """``#/a/b``, ``/a/b`` → ``a.b``; ``$.a`` → ``a``; blank → None."""
+    s = raw.strip()
+    if s.startswith("#"):
+        s = s[1:]
+    if s.startswith("/"):
+        s = ".".join(s[1:].split("/"))
+    elif s.startswith("$."):
+        s = s[2:]
+    elif s == "$":
+        s = ""
+    return s if s.strip() else None
+
+
+def _restfetch_error(
+    status: int, detail: str | None = None, field_errors: dict[str, str] | None = None
+) -> UIIncrement:
     """A failed proxied call rides back on ``_restfetchError`` (Java's restFetchError, same texts):
     an empty ``_restfetch`` read as success, and the renderer toasted "Saved" over a write that
     never happened. ``detail`` — what the service said — is what the renderer shows when present."""
@@ -83,6 +190,8 @@ def _restfetch_error(status: int, detail: str | None = None) -> UIIncrement:
     error: dict[str, Any] = {"status": status, "message": "Request failed" + suffix}
     if detail:
         error["detail"] = detail
+    if field_errors:
+        error["fieldErrors"] = field_errors
     return UIIncrement(app_data={"_restfetchError": error})
 
 
@@ -163,7 +272,26 @@ class ProxyHandlerMixin(MixinBase):
             if source is not None:
                 self._check_rest_source_access(cls, kind, source_id)
                 return self._proxied_answer(source, rq)
+        route_data = self._route_data_source(rq)
+        if route_data is not None:
+            return self._proxied_answer(route_data, rq)
         return UIIncrement(app_data={"_restfetch": {}})
+
+    def _route_data_source(self, rq: RunActionRq):
+        """For ``data``, the route's own ``data:`` source when the view declares none — a
+        definition-only page has nothing else to declare it with. It is the ROUTE TABLE's entry for
+        this request (the server's, never the request's), resolved against the catalogue (Java's
+        RestSourceResolver.resolve with ``_routeData``)."""
+        if rq.parameters.get("_sourceKind") != "data":
+            return None
+        seed = _route_seed.get()
+        entry = getattr(seed, "entry", None) if seed is not None else None
+        data = getattr(entry, "data", None) if entry is not None else None
+        if data is None:
+            return None
+        dto = self._rest_action_from_ref(data).source
+        resolved = self.rest_sources.resolve(dto) if self.rest_sources is not None else None
+        return resolved or dto
 
     def _check_rest_source_access(self, cls, kind, source_id) -> None:
         """Refuses (403) a proxy fetch whose DECLARING member the caller may not use: the
@@ -230,7 +358,7 @@ class ProxyHandlerMixin(MixinBase):
         try:
             return UIIncrement(app_data={"_restfetch": self._fetch_proxy(source, state)})
         except ProxyError as e:
-            return _restfetch_error(e.status, e.detail)
+            return _restfetch_error(e.status, e.detail, e.field_errors)
 
     def _definition_source(self, rq: RunActionRq):
         """The resolved source the definition-only page declares for ``_sourceKind``/``_sourceId``
@@ -274,6 +402,8 @@ class ProxyHandlerMixin(MixinBase):
             error: dict[str, Any] = {"status": first.status, "message": f"{failed} of {len(rows)} failed{suffix}"}
             if first.detail:
                 error["detail"] = first.detail
+            if first.field_errors:
+                error["fieldErrors"] = first.field_errors
             return UIIncrement(app_data={"_restfetchError": error})
         # the rows are gone; the client reloads the listing (successRoute), so no body is needed
         return UIIncrement(app_data={"_restfetch": {}})
@@ -355,11 +485,14 @@ class ProxyHandlerMixin(MixinBase):
             raise
         except urllib.error.HTTPError as e:  # urllib raises for a >=400 answer
             log.warning("Proxy fetch failed for %s: HTTP %s", template, e.code)
+            field_errors = None
             try:
-                detail = service_message_of(e.read().decode(errors="replace"))
+                error_body = e.read().decode(errors="replace")
+                detail = service_message_of(error_body)
+                field_errors = service_field_errors_of(error_body)
             except Exception:  # noqa: BLE001 - no body to read: the generic text then
                 detail = None
-            raise ProxyError(e.code, f"HTTP {e.code}", detail) from e
+            raise ProxyError(e.code, f"HTTP {e.code}", detail, field_errors) from e
         except (urllib.error.URLError, ValueError, OSError) as e:
             log.warning("Proxy fetch failed for %s: %s", template, type(e).__name__)
             raise ProxyError(0, type(e).__name__) from e
