@@ -9,14 +9,14 @@ import { interpolateUrl } from './expressions.ts';
  * source url interpolated against the state gives the SAME url as the browser and the server's
  * proxy — Java SourceTemplateCorpusTest, libs/mateu and Redwood run the same file.
  */
-interface Case { name: string; template: string; state: Record<string, unknown>; expected: string }
+interface Case { name: string; template: string; state: Record<string, unknown>; route?: Record<string, unknown>; expected: string }
 const corpus = JSON.parse(readFileSync(
   fileURLToPath(new URL('../../../../../conformance/client/source-templates.json', import.meta.url)), 'utf8',
 )) as { cases: Case[] };
 
 for (const c of corpus.cases) {
   test(`source templates corpus — ${c.name}`, () => {
-    assert.equal(interpolateUrl(c.template, { state: c.state }), c.expected);
+    assert.equal(interpolateUrl(c.template, { state: c.state, route: c.route ?? {} }), c.expected);
   });
 }
 
@@ -38,5 +38,12 @@ test('String(x) and string methods evaluate instead of sending nothing', () => {
   assert.equal(
     interpolateUrl("https://h/x?k=${String(state.y) + '-' + state.c.toLowerCase()}", { state: { y: 2026, c: 'AB' } }),
     'https://h/x?k=2026-ab',
+  );
+});
+
+test('the route scope falls back to the route parameters the view data carries', () => {
+  assert.equal(
+    interpolateUrl('https://h/customers/${route.customerId}', { state: {}, data: { _routeParams: { customerId: 'acme' } } }),
+    'https://h/customers/acme',
   );
 });

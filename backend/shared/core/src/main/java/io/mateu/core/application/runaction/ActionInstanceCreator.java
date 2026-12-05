@@ -411,7 +411,9 @@ public class ActionInstanceCreator {
         page instanceof SeededYamlPage seeded && seeded.state() != null
             ? seeded.state()
             : command.componentState();
-    var title = definitionTitle(layout, state);
+    var title =
+        definitionTitle(
+            layout, state, RouteChains.routeParamsOf(command.route(), command.httpRequest()));
     if (title == null) {
       // the route's PATTERN, not the path: `missions/:id` names the window "Missions", never the
       // id ("6") — the record's own name follows from the browser once its data is in
@@ -430,6 +432,17 @@ public class ActionInstanceCreator {
   /** The root component's own String {@code title}, when every expression in it resolves. */
   static String definitionTitle(
       io.mateu.uidl.fluent.Component layout, java.util.Map<String, Object> state) {
+    return definitionTitle(layout, state, java.util.Map.of());
+  }
+
+  /**
+   * {@link #definitionTitle(io.mateu.uidl.fluent.Component, java.util.Map)}, with the {@code route}
+   * scope: {@code Order ${route.orderId}} names the window from the URL on the very first load.
+   */
+  static String definitionTitle(
+      io.mateu.uidl.fluent.Component layout,
+      java.util.Map<String, Object> state,
+      java.util.Map<String, Object> route) {
     if (layout == null || !layout.getClass().isRecord()) {
       return null;
     }
@@ -450,12 +463,17 @@ public class ActionInstanceCreator {
         while (matcher.find()) {
           var value =
               io.mateu.core.infra.TemplateInterpolator.interpolate(
-                  matcher.group(), values, key -> "");
+                  matcher.group(),
+                  values,
+                  route,
+                  key -> "",
+                  java.util.function.UnaryOperator.identity());
           if (value == null || value.isBlank()) {
             return null; // not known yet (the data arrives later): the route names the window
           }
         }
-        return io.mateu.core.infra.TemplateInterpolator.interpolate(title, values, key -> "");
+        return io.mateu.core.infra.TemplateInterpolator.interpolate(
+            title, values, route, key -> "", java.util.function.UnaryOperator.identity());
       } catch (ReflectiveOperationException e) {
         return null;
       }

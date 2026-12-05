@@ -1,0 +1,31 @@
+# Level 2 — a record. Its data comes from the route's `data: customer` (the url reads
+# ${route.customerId}); its recent orders are a listing whose rows open one level deeper. The bare
+# `orders/${row.id}` names a route BELOW this one (customers/:customerId/orders/:orderId), so it
+# opens /customers/acme/orders/1001 — not a top-level /orders/1001.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Form
+title: ${state.name}
+subtitle: Customer
+toolbar:
+  - type: Button
+    label: All orders
+    actionable:
+      type: RouteLink
+      route: customers/${state.id}/orders
+content:
+  - type: FormLayout
+    maxColumns: 2
+    content:
+      - {type: FormField, id: city, label: City, readOnly: true}
+      - {type: FormField, id: segment, label: Segment, readOnly: true}
+  - type: Listing
+    id: recentOrders
+    title: Orders
+    rowRoute: orders/${row.id}
+    rowsSource:
+      ref: customer-orders
+    columns:
+      - {type: GridColumn, id: id, label: Order, identifier: true}
+      - {type: GridColumn, id: date, label: Date}
+      - {type: GridColumn, id: status, label: Status}
+      - {type: GridColumn, id: total, label: Total}

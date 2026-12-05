@@ -84,7 +84,7 @@ class ComponentRenderer(val ctx: AppContext) {
             // without it the counter demo showed the literal "${'$'}{state.count}".
             "Text" -> io.mateu.ijp.state.Expressions.interpolate(
                 metadata.text("text"),
-                mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState),
+                mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState, "route" to ctx.routeScope),
             ).let { text -> if (wrapsAsParagraph(metadata)) paragraph(text, metadata.text("size")) else
                 JBLabel(plain(text)).also { label ->
                 // IJ-11: a Text in an h1–h6 container is a HEADING (a wizard's title arrives as an
@@ -234,7 +234,7 @@ class ComponentRenderer(val ctx: AppContext) {
     private fun withInterpolated(metadata: JsonNode, vararg keys: String): JsonNode {
         val obj = metadata as? com.fasterxml.jackson.databind.node.ObjectNode ?: return metadata
         if (keys.none { obj.path(it).isTextual && obj.path(it).asText().contains("\${") }) return metadata
-        val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState)
+        val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState, "route" to ctx.routeScope)
         val copy = obj.deepCopy()
         for (k in keys) if (copy.path(k).isTextual) copy.put(k, io.mateu.ijp.state.Expressions.interpolate(copy.path(k).asText(), exprCtx))
         return copy

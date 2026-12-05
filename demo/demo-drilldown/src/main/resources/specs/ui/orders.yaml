@@ -1,0 +1,13 @@
+# Level 3 — a collection under a record: `display: page` in routes.yaml makes it a page of its own,
+# and the customer's id is still in the `route` scope.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Listing
+title: Orders of ${route.customerId}
+rowRoute: ./${row.id}
+rowsSource:
+  ref: customer-orders
+columns:
+  - {type: GridColumn, id: id, label: Order, identifier: true}
+  - {type: GridColumn, id: date, label: Date}
+  - {type: GridColumn, id: status, label: Status}
+  - {type: GridColumn, id: total, label: Total}

@@ -30,6 +30,13 @@ class AppContext(val session: AppSession) {
     var contentPane: JComponent? = null
 
     var currentRoute: String = ""
+
+    /**
+     * The `route` scope of the view on display: the path parameters of every level of its route,
+     * which the server sends in the view fragment's data (`_routeParams`, Java RouteParamsData).
+     * Expressions read it as `${'$'}{route.customerId}`; replaced by every fragment that draws a view.
+     */
+    var routeScope: Map<String, Any?> = emptyMap()
     var currentConsumedRoute: String = ""
     var currentServerSideType: String = ""
 
@@ -724,7 +731,7 @@ class AppContext(val session: AppSession) {
         // the call's own parameters (a kanban move's _cardId/_toColumnId and the moved card's item)
         // sit over the state its templates read — the proxied leg merges them the same way server-side
         val callState = HashMap<String, Any?>(currentComponentState).apply { putAll(parameters.orEmpty()) }
-        val ctx = mapOf<String, Any?>("state" to callState, "appState" to appState)
+        val ctx = mapOf<String, Any?>("state" to callState, "appState" to appState, "route" to routeScope)
         background(
             work = {
                 // SAMPLE mode: a sampled source is neither fetched nor proxied — a read answers with a
@@ -1053,6 +1060,12 @@ class AppContext(val session: AppSession) {
         val component = fragment.path("component")
         val state = fragment.path("state")
         val data = fragment.path("data")
+        // a fragment that draws a view (not an overlay) brings the route scope of the route it answers
+        if (!component.isMissingNode && !component.isNull && !action.equals("Add", ignoreCase = true)) {
+            val params = data.path(Expressions.ROUTE_PARAMS_KEY)
+            @Suppress("UNCHECKED_CAST")
+            routeScope = if (params.isObject) mapper.convertValue(params, Map::class.java) as Map<String, Any?> else emptyMap()
+        }
 
         // The app shell carries the REST source catalogue (AppDto.restSources); register it so a
         // surface that references a source by `ref` can resolve it (top-level App, or the App child

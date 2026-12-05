@@ -8,6 +8,28 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added — navigating datasets in depth, phase 1 (experimental)
+
+- **`display: page | slot`** on a child route (`routes.yaml`, `RouteEntry.display`, .NET
+  `RouteEntry.Display`, Python `display`): a `page` child is its own page — a level the user drills
+  into — never one of a record master's tabs, and a deep link to it is not rendered by the master.
+  Default: `slot` under an `@App(TABS)` master, `page` otherwise, so nothing that exists changes.
+  Generated schemas (`routes-schema.json`, `specs-schema.json`) gained it (an enum).
+- **The `route` scope**: `${route.<name>}` reads the path parameters of every level of the route a
+  screen answers, in titles, texts, source urls/headers/bodies (direct and proxied, never in the
+  origin), `rowRoute`s and rules, on every renderer and in the three backends. Servers send it in
+  each view's data under the reserved key `_routeParams` (the routed-tabs and definition path-param
+  conformance goldens carry it). `state` keeps carrying path parameters.
+- **Relative row routes**: `rowRoute: ./${row.id}` / `../…` (and `@RowRoute`) resolve under the
+  route on screen. A bare template keeps its mount-root meaning unless the route table declares its
+  reading under the current route — then the server sends it as `./…`. Values are percent-encoded
+  path segments on every renderer (React Native and IntelliJ sent them raw); a dot segment from a
+  value opens nothing. Pinned by the new client corpus `conformance/client/row-routes.json`;
+  `expressions.json`, `source-templates.json` and `route-params.json` gained route-scope cases.
+- Redwood: a `rowRoute` reads `${state.x}`, `${data.x}` and `${route.x}`, not only `${row.x}`; a
+  listing's title and subtitle are interpolated.
+- Demo `demo/demo-drilldown` (:8625): customers → a customer → its orders → an order → its lines.
+
 ### Changed — a collection-detail page navigates a dataset: a list, or a tree
 
 - The collection of a **collection-detail page** is now THE listing every renderer draws (wire

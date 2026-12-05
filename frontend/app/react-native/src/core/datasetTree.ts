@@ -6,7 +6,7 @@
  * on screen, which row is the selected one, which groups a selection opens, and what a key does on
  * a focused node (the WAI-ARIA tree pattern).
  */
-import { rowPressOf, rowRouteOf, type RowOpen } from './rowOpen.ts';
+import { rowPressOf, rowRouteOf, type RowOpen, type RowRouteScope } from './rowOpen.ts';
 
 type Dict = Record<string, unknown>;
 
@@ -42,14 +42,16 @@ const trimRoute = (r: string): string => r.split('?')[0].replace(/^\/+|\/+$/g, '
  * collection-detail page re-renders with it), else — a listing opening rows by `rowRoute` — the one
  * whose route is the route on screen (mount-relative or with the mount in front).
  */
-export function isSelectedRow(row: Dict, ctx: { selectedId?: unknown; open?: RowOpen; currentRoute?: string }): boolean {
+export function isSelectedRow(row: Dict, ctx: { selectedId?: unknown; open?: RowOpen; currentRoute?: string; scope?: RowRouteScope }): boolean {
   if (row['__mateuGroup']) return false;
   const selected = ctx.selectedId;
   if (selected !== undefined && selected !== null && selected !== '') {
     return row['id'] !== undefined && row['id'] !== null && String(row['id']) === String(selected);
   }
   if (ctx.open?.kind === 'route' && ctx.currentRoute) {
-    const route = rowRouteOf(ctx.open.template, row);
+    // the template reads the listing's scopes too (`${route.x}`); a relative one (`./${row.id}`) is
+    // compared by its tail, like a bare one
+    const route = rowRouteOf(ctx.open.template, row, ctx.scope ?? {});
     if (!route) return false;
     const r = trimRoute(route);
     const current = trimRoute(ctx.currentRoute);

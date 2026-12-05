@@ -34,6 +34,11 @@
         "variant" : "TABS"
       },
       "type" : "ClientSide"
+    },
+    "data" : {
+      "_routeParams" : {
+        "customerId" : "7"
+      }
     }
   } ],
   "wireVersion" : "3.0"

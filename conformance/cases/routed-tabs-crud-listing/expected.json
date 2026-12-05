@@ -99,6 +99,11 @@
         "type" : "OnLoad"
       } ],
       "type" : "ServerSide"
+    },
+    "data" : {
+      "_routeParams" : {
+        "customerId" : "7"
+      }
     }
   } ],
   "wireVersion" : "3.0"
