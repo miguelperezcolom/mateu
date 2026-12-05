@@ -954,6 +954,27 @@ backend runs: Java `McpPushCorpusTest`, .NET `AgentPushTests`, Python `test_mcp_
   (McpPushCorpusTest) rewrites push.json's pushTools.
 - Parity: `AdapterParityITFoundation.pushesUiToALiveSessionOverTheSseStream` (5 adapters). Docs
   `reference/agent-operability.md#drive-a-live-ui`, wire spec "Live UI push".
+- **WebMCP (2026-12-04, `@Experimental`)**: `@App(webMcp)` (.NET `[App(WebMcp)]`, Python `@app(web_mcp=True)`,
+  YAML `webMcp: true`, wire `AppDto.webMcp`) → libs/mateu `webMcp.ts` (PURE: tools from the screen summary — 4
+  fixed `mateu_*` + one `action_<id>` per action in front, ≤ 20, input = the part's editable fields; schema check,
+  1.5K result cap) + `webMcpHost.ts` (registers with `document.modelContext.registerTool`, one AbortController
+  for the fixed tools and one for the screen's, re-registered — debounced — after `backend-*-event`/popstate
+  only when `toolSetKey` changed; calls go through agentScreen.ts; Stop (`agentOperating.onAgentStop`) aborts all
+  until reload). Mounted by `appExtrasMount`. EVERY web renderer (2026-12-05): the React renderers import
+  libs' `webMcp.ts` itself (`@infra/ui/webMcp.ts`; its only import besides the summary's `focusOf` is the
+  dependency-free `infra/http/idempotentActions.ts` — keep it alias-free, the React apps' tsc follows it) through
+  `react-renderer/shell/webMcpHost.ts` (framework-free, node-tested) + `webMcp.ts` (hook in `useAppShell`; calls =
+  the RN core's `answerQuery` with a local requestId; navigate = `activate` of the menu entry; refreshed when
+  `session.activity` goes idle). Redwood: `poc/webMcp.mjs` = a PORT (names prefixed `webMcp*`/`wm*` — one bridge
+  scope) held with libs to the corpus `conformance/client/webmcp-tools.json` (`WEBMCP_CORPUS_WRITE=true` in libs
+  rewrites it); its calls are `agentPush.mjs localAgentQuery` — the same content-page chain as a live-push query,
+  answered locally (`agentOps.local`), `silent` for the tool refresh (no band); refreshed from the after-reduce hook
+  and the transport's onSettle; Stop via `onAgentOperationStop`. The React notice shows for `agentPush || webMcp`
+  (Stop unpairs only with agentPush) and React now feeds toasts + window title into the agent summary. Plan + log:
+  `design/agent-ui-protocols/` (branch design/agent-ui-protocols). Tests `WebMcpSyncTest`, `WebMcpTests.cs`,
+  `test_web_mcp.py`, vitest `webMcp.test.ts`/`webMcpHost.dom.test.ts`/`webMcp.conformance.test.ts`, React
+  `shell/webMcpHost.test.ts`, Redwood `poc/test-webmcp.mjs`; browser `e2e/webmcp-probe.mjs` against the SUT's
+  `/webmcp-lab` (`WebMcpLabApp`), 12/12 on all six web renderers. Docs `reference/agent-operability.mdx#let-the-browsers-agent-operate-the-page-webmcp`.
 
 ### Frontend Renderers
 

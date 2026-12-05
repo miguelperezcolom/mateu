@@ -54,9 +54,18 @@ export const stopOperating = () => {
 
 export const setAgentStopHandler = (handler: () => Promise<void> | void) => { stopHandler = handler }
 
+const stopListeners = new Set<() => void>()
+
+/** Hears Stop (besides the channel's handler): WebMCP's tools go too. Returns the unsubscribe. */
+export const onAgentStop = (listener: () => void): (() => void) => {
+    stopListeners.add(listener)
+    return () => { stopListeners.delete(listener) }
+}
+
 /** What Stop does: the channel's handler, then the confirmation for screen readers. */
 export const stopAgent = async () => {
     stopOperating()
+    stopListeners.forEach((l) => { try { l() } catch { /* a listener's bug is its own */ } })
     await stopHandler?.()
     announce(chromeText('agentStopped'))
 }

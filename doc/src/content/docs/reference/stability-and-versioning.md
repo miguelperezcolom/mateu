@@ -258,7 +258,7 @@ same concepts.
 - `io.mateu.core.infra.declarative.orchestrators.wizard.Wizard`: `beforeStepNavigate`, `display`, `stepSkippable`
 - `io.mateu.uidl.annotations.AI`: `followLabel`, `followingLabel`
 - `io.mateu.uidl.annotations.Action`: `offline`
-- `io.mateu.uidl.annotations.App`: `accessKeys`, `idleSignOutUrl`, `idleTimeoutMinutes`, `idleWarningSeconds`, `inbox`, `liveUpdates`, `mobileQr`, `osNotifications`, `presence`
+- `io.mateu.uidl.annotations.App`: `accessKeys`, `idleSignOutUrl`, `idleTimeoutMinutes`, `idleWarningSeconds`, `inbox`, `liveUpdates`, `mobileQr`, `osNotifications`, `presence`, `webMcp`
 - `io.mateu.uidl.annotations.Button`: `groupPrimary`
 - `io.mateu.uidl.annotations.FileUpload`: `INLINE`, `maxBytes`, `multiple`, `storage`
 - `io.mateu.uidl.annotations.Menu`: `display`, `image`
@@ -299,7 +299,7 @@ same concepts.
 - `io.mateu.uidl.data.RouteTable`: `params`
 - `io.mateu.uidl.data.UICommand`: `announce`, `announceAssertive`, `print`, `updateHeaderValue`
 - `io.mateu.uidl.fluent.Action`: `offline`
-- `io.mateu.uidl.fluent.AppShell`: `accessKeys`, `ai`, `contextSelectors`, `globalSearch`, `headerActions`, `headerValues`, `idleSignOutUrl`, `idleTimeoutMinutes`, `idleWarningSeconds`, `liveUpdates`, `mobileQr`, `notifications`, `presence`, `shortcuts`
+- `io.mateu.uidl.fluent.AppShell`: `accessKeys`, `ai`, `contextSelectors`, `globalSearch`, `headerActions`, `headerValues`, `idleSignOutUrl`, `idleTimeoutMinutes`, `idleWarningSeconds`, `liveUpdates`, `mobileQr`, `notifications`, `presence`, `shortcuts`, `webMcp`
 - `io.mateu.uidl.fluent.Form`: `badges`, `banners`, `confirmOnNavigationIfDirty`, `fabs`, `kpis`, `overline`, `peerNav`, `recordSwitcher`, `template`, `timestamp`, `titlePlaceholder`
 - `io.mateu.uidl.fluent.Listing`: `dragType`, `preSearch`, `rowStatusField`
 - `io.mateu.uidl.interfaces.Actionable`: `presentation`

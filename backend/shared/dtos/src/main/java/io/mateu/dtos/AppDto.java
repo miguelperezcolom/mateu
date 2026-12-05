@@ -197,6 +197,12 @@ public record AppDto(
      */
     boolean offline,
     /**
+     * {@code @App(webMcp = true)}: in a browser that implements WebMCP the page offers the
+     * browser's agent tools to read and operate the screen on display, as the user. False
+     * otherwise. Experimental.
+     */
+    boolean webMcp,
+    /**
      * The caller's saved listing views are kept on the SERVER (the {@code _saved-views-*} app-level
      * actions): the app keeps them there ({@code mateu.saved-views.storage}, default {@code
      * server}) and the caller signed in. False = the renderer keeps them in the browser.

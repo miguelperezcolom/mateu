@@ -266,6 +266,8 @@ define([
         onSettle: ({ failure }) => {
           $application.variables.mateuBusy = false;
           bridge.noteAgentTransport(-1);
+          // WebMCP: an answer may have changed the screen — its tools are read again once quiet
+          bridge.webMcpScreenChanged();
           bridge.clearPressedControlBusy();
           // 'cancelled' is our own decision (navigation, abort): it is never news.
           if (failure && failure.kind !== 'cancelled') {
@@ -589,6 +591,10 @@ define([
         fire: (query) => Actions.fireEvent(liveContext(), { name: 'application:mateuAgentQuery', payload: { query } }),
       });
       $application.variables.mateuAgentPush = !!(reg.shell && reg.shell.agentPush);
+      // WEBMCP (@App(webMcp), poc/webMcp.mjs): in a browser with document.modelContext the page
+      // offers the browser's own agent tools to read and operate the screen; each call runs as a
+      // query of the page's own through the same content-page chain (agentQueryRun) as above.
+      bridge.syncWebMcp(reg.shell, { navigate: navigateToRoute });
       bridge.syncAgentPush(reg.shell, {
         base,
         route: () => liveContext().$application.variables.mateuSelectedRoute || '',

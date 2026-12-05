@@ -237,6 +237,7 @@ public class YamlAppLoader implements io.mateu.core.infra.dev.SpecsCache {
     // E2 patterns: app-wide shortcuts, live header values, the idle-session warning
     bool(root, "liveUpdates", builder::liveUpdates);
     bool(root, "presence", builder::presence);
+    bool(root, "webMcp", builder::webMcp);
     if (root.hasNonNull("idleTimeoutMinutes")) {
       builder.idleTimeoutMinutes(root.get("idleTimeoutMinutes").asInt());
     }

@@ -162,6 +162,17 @@ public @interface App {
   boolean presence() default false;
 
   /**
+   * WEBMCP: while the app is open in a browser that implements WebMCP ({@code
+   * document.modelContext}), the page offers the browser's AI agent tools to read the screen, fill
+   * in its fields, press its actions and navigate the menu — as the user, through the same rules a
+   * click goes through (the action arrives with origin {@code agent}; the "An AI agent is operating
+   * this screen" notice and Stop are shown). Nothing reaches other origins. Opt-in; the browser API
+   * is still an origin trial, so this follows it.
+   */
+  @Experimental("WebMCP (3.0)")
+  boolean webMcp() default false;
+
+  /**
    * OS-LEVEL NOTIFICATIONS: while the app is not in front, a new unread inbox entry and a
    * background task that finished are also shown as notifications of the operating system (the Web
    * Notifications API in a browser, a local notification on a phone, a system notification from the

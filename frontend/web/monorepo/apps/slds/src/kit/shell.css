@@ -2,6 +2,8 @@
    blueprints' own CSS does the drawing; this is only what the blueprints leave to the app. The
    shared header.css (menus, pane, band…) applies too. */
 .mateu-global-header { z-index: 9000; }
+/* the "an AI agent is operating this screen" strip (with Stop) floats over the global header, under the toasts */
+:root .mateu-agent-operating { z-index: 9550; }
 .mateu-slds-brand { border: 0; padding: 0; cursor: pointer; background-color: transparent; background-repeat: no-repeat; background-position: left center; background-size: contain; min-width: 2rem; height: 2.5rem; display: flex; align-items: center; }
 .mateu-slds-brand[style*='background-image'] { width: 12rem; }
 .mateu-slds-brand:focus-visible { outline: 2px solid var(--focus-outlineColor); outline-offset: 2px; }
