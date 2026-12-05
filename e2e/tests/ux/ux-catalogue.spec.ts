@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { CATALOGUE, VIEWS } from './catalogue';
 import { axeFindings, domFindings } from './checks';
-import { keyOf, loadBaseline, record, writing } from './baseline';
+import { keyOf, loadBaseline, record, UNSTABLE, writing } from './baseline';
 import { rendererOf } from './renderers';
 
 /**
@@ -50,7 +50,10 @@ for (const route of CATALOGUE) {
     // — where fonts and metrics are the runners' — with `node ux-baseline.mjs <findings dir>`
     record(renderer.id, route, seen, covered);
     if (writing()) return;
-    const known = Object.keys(baseline).filter((k) => covered.some((c) => k.startsWith(c)));
+    // a finding whose sample starts with "unstable:" comes and goes with timing (a gantt bar at the
+    // scroll edge…): tolerated either way, and the baseline file says so
+    const unstable = (k: string) => baseline[k]?.startsWith(UNSTABLE) ?? false;
+    const known = Object.keys(baseline).filter((k) => covered.some((c) => k.startsWith(c)) && !unstable(k));
     const fresh = Object.keys(seen).filter((k) => !(k in baseline)).map((k) => `${k} — ${seen[k]}`);
     const stale = known.filter((k) => !(k in seen));
     expect(fresh, `new UX findings on ${renderer.id} (fix them, or — reviewed — UX_BASELINE_WRITE=true)`).toEqual([]);

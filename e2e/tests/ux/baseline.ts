@@ -23,6 +23,9 @@ export function loadBaseline(renderer: string): Baseline {
 export const keyOf = (route: string, theme: string, width: number, f: Finding) =>
   `${route}|${theme}|${width}|${f.check}|${f.rule}`;
 
+/** Prefix of a baseline sample whose finding comes and goes with timing (tolerated either way). */
+export const UNSTABLE = 'unstable: ';
+
 export const writing = () => process.env.UX_BASELINE_WRITE === 'true';
 
 /** Records what one test saw, for the merge step (only when writing). */

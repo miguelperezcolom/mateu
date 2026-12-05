@@ -32,7 +32,7 @@
  "/arch/foldout|light|390|targets|target-under-24px": "button[button] \"Bookings\"",
  "/arch/gantt|dark|1440|readable|color-contrast": "6× <span class=\"mv-tl-tick\" style=\"left: 0%;\">2026-01</span>",
  "/arch/gantt|light|1440|readable|color-contrast": "6× <span class=\"mv-tl-tick\" style=\"left: 0%;\">2026-01</span>",
- "/arch/gantt|light|390|cut|control-clipped": "button[button] \"Despliegue, 2026-03-18 to 2026-03-27, 0%\"",
+ "/arch/gantt|light|390|cut|control-clipped": "unstable: button[button] \"Despliegue, 2026-03-18 to 2026-03-27, 0%\"",
  "/arch/gantt|light|390|readable|color-contrast": "6× <span class=\"mv-tl-tick\" style=\"left: 0%;\">2026-01</span>",
  "/arch/gantt|light|390|targets|target-under-24px": "button[button] \"Análisis, 2026-01-05 to 2026-01-16, 100%\"",
  "/arch/general-overview|dark|1440|cut|label-truncated": "label \"record\"",

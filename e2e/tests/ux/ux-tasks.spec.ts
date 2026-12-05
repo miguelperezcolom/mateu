@@ -5,7 +5,7 @@ import { rendererOf, skipKnownGaps } from './renderers';
  * Layer B of the cross-renderer UX suite (design/renderers/cross-renderer-ux-tests.md): tasks as a
  * user describes them — "press New, type the title, save, find it in the list" — resolved ONLY by
  * role + accessible name + visible text, so the same steps run on every renderer. A renderer that
- * cannot do one yet lists it as a named gap in renderers.ts (fixme, never skipped silently).
+ * cannot do one yet lists it as a named gap in renderers.ts (a known failure, never skipped silently).
  */
 test.beforeEach(({}, testInfo) => skipKnownGaps(testInfo));
 

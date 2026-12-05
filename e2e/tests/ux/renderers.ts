@@ -18,7 +18,7 @@ export interface Renderer {
   /** Waits until the screen at `url` is painted and no Mateu request is in flight. */
   open(page: Page, url: string): Promise<void>;
   /**
-   * Known gaps: test title (exact) → reason. Such a test is marked `fixme` on this renderer —
+   * Known gaps: test title (exact) → reason. Such a test is marked as a known failure on this renderer —
    * still listed, never silently green. A gap that gets fixed is removed here.
    */
   gaps: Record<string, string>;
@@ -164,16 +164,12 @@ export const RENDERERS: Record<RendererId, Renderer> = {
 /** The renderer a Playwright project stands for: `ux-<id>` (and the older `renderer-*` names). */
 export function rendererOf(testInfo: TestInfo): Renderer {
   const name = testInfo.project.name;
-  const id = (
-    name.startsWith('ux-') ? name.slice(3)
-      : name === 'renderer-vb' ? 'redwood'
-        : name === 'renderer-vaadin-aura' ? 'aura'
-          : 'vaadin'
-  ) as RendererId;
+  const legacy: Record<string, RendererId> = { 'renderer-vb': 'redwood', 'renderer-vaadin-aura': 'aura' };
+  const id = (name.startsWith('ux-') ? name.slice(3) : legacy[name] ?? 'vaadin') as RendererId;
   return RENDERERS[id] ?? RENDERERS.vaadin;
 }
 
-/** Call from a `beforeEach`: marks the test `fixme` on a renderer that has it as a known gap. */
+/** Call from a `beforeEach`: marks the test as a known failure on a renderer that lists it as a gap. */
 export function skipKnownGaps(testInfo: TestInfo) {
   const reason = rendererOf(testInfo).gaps[testInfo.title];
   if (reason) test.fixme(true, reason);

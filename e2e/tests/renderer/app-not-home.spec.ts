@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { skipKnownGaps } from '../ux/renderers';
 
-// a renderer's known, NAMED gaps (tests/ux/renderers.ts) are fixme there, never silently skipped
+// a renderer's known, NAMED gaps (tests/ux/renderers.ts) are known failures there, never silently skipped
 test.beforeEach(({}, testInfo) => skipKnownGaps(testInfo));
 
 /**
