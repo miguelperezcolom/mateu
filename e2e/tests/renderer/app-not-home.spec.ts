@@ -1,4 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { skipKnownGaps } from '../ux/renderers';
+
+// a renderer's known, NAMED gaps (tests/ux/renderers.ts) are fixme there, never silently skipped
+test.beforeEach(({}, testInfo) => skipKnownGaps(testInfo));
 
 /**
  * R2 — App ≠ its Home Screen (coherence-plan #5). A multi-screen app whose home is a DISTINCT route

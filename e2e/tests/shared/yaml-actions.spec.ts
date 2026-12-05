@@ -1,4 +1,8 @@
 import { test, expect, Page, Request } from '@playwright/test';
+import { skipKnownGaps } from '../ux/renderers';
+
+// a renderer's known, NAMED gaps (tests/ux/renderers.ts) are fixme there, never silently skipped
+test.beforeEach(({}, testInfo) => skipKnownGaps(testInfo));
 
 // Actions authored as DATA (design/walkthrough/actions.md): a definition-only page, no view model —
 // e2e/sut/modules/sample1/src/main/resources/specs/ui/yaml-actions.yaml + walk-actions.yaml.

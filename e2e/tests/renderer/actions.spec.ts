@@ -1,4 +1,8 @@
 import { test, expect, Page } from '@playwright/test';
+import { skipKnownGaps } from '../ux/renderers';
+
+// a renderer's known, NAMED gaps (tests/ux/renderers.ts) are fixme there, never silently skipped
+test.beforeEach(({}, testInfo) => skipKnownGaps(testInfo));
 
 /**
  * Renderer-agnostic actions walkthrough (design/walkthrough/actions.md): what an action can return

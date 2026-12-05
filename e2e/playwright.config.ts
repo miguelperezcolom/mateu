@@ -15,6 +15,9 @@ const UX_PROJECTS = UX_RENDERERS
     name: `ux-${id}`,
     use: {
       ...devices['Desktop Chrome'],
+      // the chrome texts the specs read are English (CI runners are en-US); a developer's OS locale
+      // must not change them
+      locale: 'en-US',
       baseURL: process.env[`UX_${id.toUpperCase()}_URL`] || url,
     },
     testMatch: ['**/ux/**/*.spec.ts', '**/renderer/**/*.spec.ts', '**/shared/yaml-actions.spec.ts'],

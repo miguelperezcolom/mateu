@@ -76,10 +76,12 @@ test.describe('ux tasks (any renderer)', () => {
 
   test('a collection-detail page shows the picked item\'s detail', async ({ page }) => {
     await open(page, '/arch/collection-detail');
-    const items = page.getByRole('option').or(page.getByRole('row')).or(page.getByRole('listitem')).or(page.getByRole('treeitem'));
-    await expect(items.first()).toBeVisible({ timeout: 15000 });
-    const before = await page.locator('body').innerText();
-    await items.nth(1).click();
-    await expect.poll(async () => (await page.locator('body').innerText()) !== before, { timeout: 15000 }).toBe(true);
+    // the items are options (Vaadin), buttons (Redwood), rows… — the user picks one by what it says
+    const item = page.getByText('Riu Plaza España').first();
+    await expect(item).toBeVisible({ timeout: 15000 });
+    // before a pick the detail side is the archetype's empty state; a pick replaces it
+    await expect(page.getByText('Select an item').filter({ visible: true }).first()).toBeVisible();
+    await item.click();
+    await expect(page.getByText('Select an item').filter({ visible: true })).toHaveCount(0, { timeout: 15000 });
   });
 });
