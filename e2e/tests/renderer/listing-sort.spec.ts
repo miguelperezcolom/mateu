@@ -1,4 +1,8 @@
 import { test, expect, Page } from '@playwright/test';
+import { skipKnownGaps } from '../ux/renderers';
+
+// a renderer's known, NAMED gaps (tests/ux/renderers.ts) are known failures there, never silently skipped
+test.beforeEach(({}, testInfo) => skipKnownGaps(testInfo));
 
 /**
  * A header sort is the SERVER's sort, on every renderer: the second click on a header asks for

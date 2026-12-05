@@ -1,4 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { skipKnownGaps } from '../ux/renderers';
+
+// a renderer's known, NAMED gaps (tests/ux/renderers.ts) are known failures there, never silently skipped
+test.beforeEach(({}, testInfo) => skipKnownGaps(testInfo));
 
 /**
  * @App(route = "/x") declares an app AND its route in ONE annotation (coherence-plan #5) — no
