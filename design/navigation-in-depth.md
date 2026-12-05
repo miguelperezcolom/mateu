@@ -1,6 +1,6 @@
 # Navigating datasets in depth
 
-Status: **design, for review** (2026-12-05). Nothing is built yet.
+Status: **approved 2026-12-05** — the owner accepted the four proposals below ("ok a todo"); phase 1 in progress.
 
 ## The problem
 
@@ -151,7 +151,7 @@ level. Choosing one replaces that level's segment and **keeps the deeper path wh
 6. A cross-renderer UX task (PR #1386 suite): customers → ACME → orders → order → line, Back to each
    level with its state, prev/next, switcher.
 
-## Decisions for the owner
+## Decisions (approved 2026-12-05: every proposal as written)
 
 1. **`display: page` as the default for children of a record route?** (proposal: yes for children of
    a record that is not under an `@App` master; `slot` stays the default under a TABS master, so
