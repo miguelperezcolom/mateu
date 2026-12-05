@@ -12,8 +12,6 @@
  "/arch/item-overview|dark|1440|a11y|aria-required-children": "1× <vaadin-tabs slot=\"tabs\" style=\"align-self: stretch; min-width: 0;\" class=\"\" orientation=\"horizontal",
  "/arch/item-overview|light|1440|a11y|aria-required-children": "1× <vaadin-tabs slot=\"tabs\" style=\"align-self: stretch; min-width: 0;\" class=\"\" orientation=\"horizontal",
  "/arch/item-overview|light|390|a11y|aria-required-children": "1× <vaadin-tabs slot=\"tabs\" style=\"align-self: stretch; min-width: 0;\" class=\"\" orientation=\"horizontal",
- "/arch/welcome|light|1440|readable|color-contrast": "1× <span part=\"label\"> <slot></slot> </span>",
- "/arch/welcome|light|390|readable|color-contrast": "1× <span part=\"label\"> <slot></slot> </span>",
  "/field-types|light|390|overlap|content-overlaps": "input[role=combobox] \"Date time field\" × input[role=combobox]",
  "/stereotypes|light|390|targets|target-under-24px": "vaadin-password-field-button[role=button] \"Show password\"",
  "/walk-fields|light|390|overflow|page-scrolls-sideways": "vaadin-date-time-picker[role=group] \"When\"",
