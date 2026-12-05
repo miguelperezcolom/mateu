@@ -1,0 +1,88 @@
+import { test, expect, type Page } from '@playwright/test';
+import { rendererOf, skipKnownGaps } from './renderers';
+
+/**
+ * Layer B of the cross-renderer UX suite (design/renderers/cross-renderer-ux-tests.md): tasks as a
+ * user describes them — "press New, type the title, save, find it in the list" — resolved ONLY by
+ * role + accessible name + visible text, so the same steps run on every renderer. A renderer that
+ * cannot do one yet lists it as a named gap in renderers.ts (fixme, never skipped silently).
+ */
+test.beforeEach(({}, testInfo) => skipKnownGaps(testInfo));
+
+const field = (page: Page, name: string) =>
+  page.getByRole('textbox', { name }).or(page.getByRole('spinbutton', { name })).first();
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).first();
+const open = async (page: Page, route: string) => {
+  const renderer = rendererOf(test.info());
+  await renderer.open(page, new URL(route, test.info().project.use.baseURL!).toString());
+};
+const stamp = () => Date.now().toString(36).slice(-5);
+
+test.describe('ux tasks (any renderer)', () => {
+  test('create a record, find it in the listing, open it and change it', async ({ page }) => {
+    const title = `Write report ${stamp()}`;
+    await open(page, '/full-crud');
+    await button(page, /^(New|Create|Add)$/).click();
+    await field(page, 'Title').fill(title);
+    await field(page, 'Priority').fill('2');
+    await button(page, /^(Save|Create)$/).click();
+    // back in the listing (or on the record): the new title is on screen
+    await expect(page.getByText(title).first()).toBeVisible({ timeout: 15000 });
+    await open(page, '/full-crud');
+    await page.getByText(title).first().click();
+    // the record opens: its title is shown, editable directly or after Edit
+    const edit = page.getByRole('button', { name: /^Edit$/ });
+    await expect(field(page, 'Title').or(edit).first()).toBeVisible({ timeout: 15000 });
+    if (await edit.isVisible()) await edit.click();
+    await field(page, 'Title').fill(`${title} (v2)`);
+    await button(page, /^Save$/).click();
+    await expect(page.getByText(`${title} (v2)`).first()).toBeVisible({ timeout: 15000 });
+  });
+
+  test('a required field refuses the save and says why', async ({ page }) => {
+    await open(page, '/full-crud');
+    await button(page, /^(New|Create|Add)$/).click();
+    await expect(field(page, 'Title')).toBeVisible({ timeout: 15000 });
+    await button(page, /^(Save|Create)$/).click();
+    await expect(page.getByText(/must not be empty|Cannot be empty|Required|validation errors/i).first()).toBeVisible();
+  });
+
+  test('the menu reaches a screen and the browser Back returns', async ({ page }) => {
+    await open(page, '/shell');
+    const before = await page.title();
+    const entries = page.getByRole('link').or(page.getByRole('menuitem')).or(page.getByRole('tab'));
+    await expect(entries.first()).toBeVisible({ timeout: 15000 });
+    const urlBefore = page.url();
+    // the first menu entry that leads somewhere else
+    const count = await entries.count();
+    for (let i = 0; i < count; i++) {
+      const e = entries.nth(i);
+      if (!(await e.isVisible())) continue;
+      await e.click();
+      if (page.url() !== urlBefore) break;
+    }
+    expect(page.url()).not.toBe(urlBefore);
+    await page.goBack();
+    await expect(page).toHaveURL(urlBefore, { timeout: 15000 });
+    expect(before).toBeTruthy();
+  });
+
+  test('a listing searches by text', async ({ page }) => {
+    await open(page, '/full-crud');
+    await expect(page.getByText('Task Beta').first()).toBeVisible({ timeout: 15000 });
+    const search = page.getByRole('searchbox').or(page.getByRole('textbox', { name: /search/i })).or(page.getByRole('combobox', { name: /search/i })).first();
+    await search.fill('Gamma');
+    await search.press('Enter');
+    await expect(page.getByText('Task Gamma').first()).toBeVisible();
+    await expect(page.getByText('Task Beta').filter({ visible: true })).toHaveCount(0, { timeout: 15000 });
+  });
+
+  test('a collection-detail page shows the picked item\'s detail', async ({ page }) => {
+    await open(page, '/arch/collection-detail');
+    const items = page.getByRole('option').or(page.getByRole('row')).or(page.getByRole('listitem')).or(page.getByRole('treeitem'));
+    await expect(items.first()).toBeVisible({ timeout: 15000 });
+    const before = await page.locator('body').innerText();
+    await items.nth(1).click();
+    await expect.poll(async () => (await page.locator('body').innerText()) !== before, { timeout: 15000 }).toBe(true);
+  });
+});

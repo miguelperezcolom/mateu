@@ -1,5 +1,25 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Default URLs = the ports the renderer CI jobs serve the SUT on (run_tests.yml).
+const UX_RENDERERS: [string, string][] = [
+  ['vaadin', 'http://localhost:8080'],
+  ['aura', 'http://localhost:8089'],
+  ['redwood', 'http://localhost:8090'],
+  ['primer', 'http://localhost:8091'],
+  ['ui5', 'http://localhost:8097'],
+  ['slds', 'http://localhost:8091'],
+];
+const UX_PROJECTS = UX_RENDERERS
+  .filter(([id]) => !process.env.CI ? true : process.env.UX_RENDERER === id)
+  .map(([id, url]) => ({
+    name: `ux-${id}`,
+    use: {
+      ...devices['Desktop Chrome'],
+      baseURL: process.env[`UX_${id.toUpperCase()}_URL`] || url,
+    },
+    testMatch: ['**/ux/**/*.spec.ts', '**/renderer/**/*.spec.ts', '**/shared/yaml-actions.spec.ts'],
+  }));
+
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
@@ -14,6 +34,8 @@ export default defineConfig({
   // MountRegistry "zip file closed". Reusing a SUT across runs also fails FullCrud, by design.)
   workers: process.env.CI ? 1 : undefined,
   reporter: 'html',
+  // writes the cross-renderer UX baseline when UX_BASELINE_WRITE=true (a no-op otherwise)
+  globalTeardown: './ux-baseline.mjs',
 
   use: {
     trace: 'on-first-retry',
@@ -186,5 +208,12 @@ export default defineConfig({
       testMatch: ['**/renderer/**/*.spec.ts', '**/shared/yaml-actions.spec.ts'],
     },
     ]),
+
+    // The cross-renderer UX suite (design/renderers/cross-renderer-ux-tests.md): Layer A (UX
+    // invariants over a screen catalogue, with a per-renderer ratchet) + Layer B (the
+    // renderer-agnostic task specs), one project per web renderer against mvc-app1 built with that
+    // renderer. Listed under CI only for the renderer the job serves (UX_RENDERER=<id>); locally
+    // all six, each URL overridable with UX_<ID>_URL.
+    ...UX_PROJECTS,
   ],
 });
