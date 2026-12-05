@@ -9,7 +9,7 @@
     "copy": "node scripts/copy.mjs"
   },
   "dependencies": {
-    "@vaadin/aura": "~25.3.3",
+    "@vaadin/aura": "~25.3.7",
     "mateu-vaadin": "*"
   }
 }
