@@ -232,7 +232,9 @@ internal sealed partial class SyncHandler
         RestDataSourceDto source, Dictionary<string, object?> state, CancellationToken cancellationToken)
     {
         // values percent-encoded by position: client state cannot steer the server's request
-        var url = UrlTemplate.Interpolate(source.Url, expr => ValueOf(expr, state, ResolveSecret));
+        // `${route.x}`: the path parameters of every level of the page's route
+        var route = RoutedTabs.RequestRouteParams();
+        var url = UrlTemplate.Interpolate(source.Url, expr => UrlTemplate.ValueOf(expr, state, route, ResolveSecret));
         try
         {
             // a relative url is this app's own endpoint (it failed as "an invalid request URI")
@@ -254,12 +256,12 @@ internal sealed partial class SyncHandler
                 // The values go into the body ESCAPED when the request declares JSON: a quote or a
                 // newline in a value would otherwise close the string early (or inject members).
                 Func<string, string>? escape = DeclaresJson(source.Headers) ? JsonEscape : null;
-                req.Content = new StringContent(Interpolate(source.Body, state, ResolveSecret, escape) ?? "");
+                req.Content = new StringContent(Interpolate(source.Body, state, route, ResolveSecret, escape) ?? "");
             }
             if (source.Headers is not null)
                 foreach (var (k, v) in source.Headers)
                 {
-                    var value = Interpolate(v, state, ResolveSecret);
+                    var value = Interpolate(v, state, route, ResolveSecret);
                     // Content headers (Content-Type…) belong to the content: on the request they were
                     // silently dropped, so a declared JSON body travelled as text/plain.
                     if (req.Content is not null && k.StartsWith("Content-", StringComparison.OrdinalIgnoreCase))
@@ -376,19 +378,24 @@ internal sealed partial class SyncHandler
         secrets?.Invoke(key) ?? Environment.GetEnvironmentVariable(UrlTemplate.SecretEnvName(key));
 
     /// <summary>A placeholder's text: <c>state.x</c>, <c>state.x.y</c>, <c>secret.X</c>, <c>a ?? b</c>,
-    /// <c>encodeURIComponent(x)</c>; a money value lands as its amount (<see cref="UrlTemplate.ValueOf"/>).</summary>
+    /// <c>encodeURIComponent(x)</c>; a money value lands as its amount (<c>UrlTemplate.ValueOf</c>).</summary>
     private static string ValueOf(string expr, Dictionary<string, object?> state, Func<string, string?> secrets) =>
         UrlTemplate.ValueOf(expr, state, secrets);
 
     /// <summary>Interpolate ${state.x}/${secret.X} placeholders (unknown → empty); <paramref name="escape"/>
     /// applies to each VALUE, never to the template's own punctuation.</summary>
     private static string Interpolate(string? template, Dictionary<string, object?> state, Func<string, string?> secrets,
-        Func<string, string>? escape = null)
+        Func<string, string>? escape = null) => Interpolate(template, state, null, secrets, escape);
+
+    /// <summary><see cref="Interpolate(string?, Dictionary{string, object?}, Func{string, string?}, Func{string, string}?)"/>
+    /// with the <c>route</c> scope.</summary>
+    private static string Interpolate(string? template, Dictionary<string, object?> state,
+        IReadOnlyDictionary<string, object?>? route, Func<string, string?> secrets, Func<string, string>? escape = null)
     {
         if (string.IsNullOrEmpty(template)) return template ?? "";
         return Regex.Replace(template, @"\$\{([^}]+)\}", m =>
         {
-            var value = ValueOf(m.Groups[1].Value.Trim(), state, secrets);
+            var value = UrlTemplate.ValueOf(m.Groups[1].Value.Trim(), state, route, secrets);
             return escape is null ? value : escape(value);
         });
     }

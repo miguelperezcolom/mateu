@@ -64,6 +64,11 @@ import lombok.Builder;
  * @param defaultChild for a route with {@link #children}: the child (its route RELATIVE to this
  *     one, e.g. {@code orders}) that opens when this route is reached on its own — the default tab
  *     of a record master. {@code null} means the FIRST child. Ignored on a route without children.
+ * @param display how a CHILD route is shown: {@code page} — its own page, a level the user drills
+ *     into, with every ancestor's path parameters still available (the {@code route} scope) — or
+ *     {@code slot} — the content of its parent screen's slot (a record master's tab). {@code null}
+ *     = the default: {@code slot} when an ancestor is an app with a slot (an {@code @App(TABS)}
+ *     record master), {@code page} otherwise. A {@code page} child is not offered as a tab.
  * @param access who may reach this route ({@code access:} in {@code routes.yaml}). An unsatisfied
  *     restriction answers 403 — for this route AND every route nested under it — the same as a
  *     class-level {@code @EyesOnly} on a {@code @UI}; a menu link to it is hidden. {@code null} =
@@ -84,7 +89,14 @@ public record RouteEntry(
     RestDataSource appData,
     String defaultChild,
     String show,
-    @Experimental("YAML access keys (since 3.0)") Access access) {
+    @Experimental("YAML access keys (since 3.0)") Access access,
+    @Experimental("navigating datasets in depth (since 3.0)") String display) {
+
+  /** {@code display: page} — the child route renders as its own page (a drill-down level). */
+  public static final String DISPLAY_PAGE = "page";
+
+  /** {@code display: slot} — the child route renders inside its parent screen's slot (a tab). */
+  public static final String DISPLAY_SLOT = "slot";
 
   public RouteEntry {
     route = route == null ? "" : route;
@@ -93,6 +105,40 @@ public record RouteEntry(
     children = children == null ? List.of() : List.copyOf(children);
     state = state == null ? Map.of() : Map.copyOf(state);
     appState = appState == null ? Map.of() : Map.copyOf(appState);
+  }
+
+  /** An entry with no declared {@code display} (the shape before {@code display:} existed). */
+  public RouteEntry(
+      String route,
+      String definition,
+      String viewModel,
+      Map<String, Object> fixedParams,
+      Map<String, Object> defaultParams,
+      String parent,
+      List<RouteEntry> children,
+      Map<String, Object> state,
+      Map<String, Object> appState,
+      RestDataSource data,
+      RestDataSource appData,
+      String defaultChild,
+      String show,
+      Access access) {
+    this(
+        route,
+        definition,
+        viewModel,
+        fixedParams,
+        defaultParams,
+        parent,
+        children,
+        state,
+        appState,
+        data,
+        appData,
+        defaultChild,
+        show,
+        access,
+        null);
   }
 
   /** An entry with no access restriction (the shape before {@code access:} existed). */
@@ -227,6 +273,11 @@ public record RouteEntry(
   /** Whether this route declares an identity restriction (named so it is not read as a getter). */
   public boolean restrictsAccess() {
     return access != null && access.restricts();
+  }
+
+  /** Whether this route declares {@code display: page} (named so it is not read as a getter). */
+  public boolean declaresPageDisplay() {
+    return DISPLAY_PAGE.equalsIgnoreCase(display == null ? "" : display.trim());
   }
 
   /** Whether this route fills the slot of a parent screen rather than replacing the page. */

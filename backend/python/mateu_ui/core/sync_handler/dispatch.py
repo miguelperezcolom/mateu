@@ -739,9 +739,16 @@ def _definition_window_title(layout, state: dict | None, route: str | None) -> s
     title = getattr(layout, "title", None)
     if isinstance(title, str) and title.strip():
         values = state or {}
+        from .. import routed_tabs
+
+        # `${route.x}`: the path parameters of every level of the route (the request's scope)
+        route_scope = routed_tabs.route_params()
 
         def value_of(expression: str):
             key = expression.strip()
+            if key.startswith("route."):
+                value = route_scope.get(key[len("route.") :])
+                return None if value is None or str(value).strip() == "" else str(value)
             key = key[len("state.") :] if key.startswith("state.") else key
             value = values.get(key)
             return None if value is None or str(value).strip() == "" else str(value)

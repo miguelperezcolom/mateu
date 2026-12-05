@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { interpolate, interpolateUrl } from '@rn/core/expressions'
+import { interpolate, interpolateUrl, routeScopeOf } from '@rn/core/expressions'
 import { routeQueryOf } from '@rn/core/componentContext'
 import { fetchExternalJson, getByPath, mapItemsToRows } from '@rn/core/restFetch'
 import { restListingPage } from '@rn/core/restListing'
@@ -61,8 +61,10 @@ function firstPageState(controller: Controller, listingId: string, now: Dict): D
  */
 function useRestRows(controller: Controller, args: {
   id: string; metadata: Dict; state: Dict; columnIds: string[]; filters: Dict[]; setLive: (d: unknown) => void
+  /** the `route` scope of the view the listing is on (its data's _routeParams) */
+  route: Dict
 }) {
-  const { id, metadata, state, columnIds, filters, setLive } = args
+  const { id, metadata, state, columnIds, filters, setLive, route } = args
   const rowsSource = metadata['rowsSource'] as Dict | undefined
   const sources = controller.session.sources
   const resolved = rowsSource ? (sources.resolve(rowsSource) as Dict) : undefined
@@ -78,7 +80,7 @@ function useRestRows(controller: Controller, args: {
     const live = controller.currentComponentState
     return { ...pageState, ...Object.fromEntries(ownKeys.filter((k) => k in live).map((k) => [k, live[k]])) }
   }
-  const restResolve = (t: unknown): string => interpolate(String(t ?? ''), { state: restState(), appState: controller.session.appState })
+  const restResolve = (t: unknown): string => interpolate(String(t ?? ''), { state: restState(), route, appState: controller.session.appState })
   // What asks for another page of rows is the LISTING's own state — its search, page, size, sort and
   // filters — never the page around it: a record page's state also holds the record (route `data:`),
   // and a source reading `${state.type}` as its filter refetched with the record's type the moment the
@@ -99,7 +101,7 @@ function useRestRows(controller: Controller, args: {
     setRestError(null)
     const json = sources.viaProxy(rowsSource)
       ? controller.fetchViaProxy('rows', id)
-      : fetchExternalJson(rowsSource, restResolve, (t) => interpolateUrl(String(t ?? ''), { state: restState(), appState: controller.session.appState }), sources)
+      : fetchExternalJson(rowsSource, restResolve, (t) => interpolateUrl(String(t ?? ''), { state: restState(), route, appState: controller.session.appState }), sources)
     json.then((j) => {
       if (cancelled) return
       const rows = mapItemsToRows(j, resolved['itemsPath'] as string | undefined, columnIds, (f) => sources.pathOfField(rowsSource, f)) as Row[]
@@ -115,7 +117,7 @@ function useRestRows(controller: Controller, args: {
     }).catch((e: unknown) => { if (!cancelled) setRestError(e instanceof Error ? e.message : String(e)) })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listingKey, restRequest])
+  }, [listingKey, restRequest, JSON.stringify(route)])
   return { rest: !!rowsSource, restError, refresh }
 }
 
@@ -156,7 +158,7 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
     ...rowRouteFields(metadata['rowRoute']),
     ...(typeof metadata['detailPath'] === 'string' ? [metadata['detailPath']] : []),
   ].filter((f): f is string => typeof f === 'string' && !!f))]
-  const { rest, restError, refresh } = useRestRows(controller, { id, metadata, state, columnIds, filters, setLive })
+  const { rest, restError, refresh } = useRestRows(controller, { id, metadata, state, columnIds, filters, setLive, route: routeScopeOf({ data }) as Dict })
 
   const runSearch = (replaceUrl = false) => {
     if (ownsUrl) writeListingUrl(controller.currentComponentState, filterKeys, replaceUrl)

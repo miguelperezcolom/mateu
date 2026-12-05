@@ -228,6 +228,58 @@ parent with the child inside it, never on the bare child.
 |---|---|
 | `defaultChild` | On a route with `children`: the child (relative, e.g. `orders`) that opens when the parent is reached on its own. Default: the first (visible) child. |
 | `show` | On a child: a feature flag (`audit`, or `!legacy`) that must be on for it to be offered as a tab. Answered by `FeatureFlags` beans; unknown flags are on. A hidden child keeps answering its URL. |
+| `display` | On a child: `page` or `slot` — see [Drilling into a dataset](#drilling-into-a-dataset-a-child-that-is-its-own-page). |
+
+## Drilling into a dataset (a child that is its own page)
+
+A user does not only go from a listing to a record: they go **through datasets**, level after level
+— customers, a customer, its orders, an order, its lines — and every level is a page with its own
+URL. Author each level as a child of the one above it, so the URL *is* the path:
+
+```yaml
+- route: customers
+  layout: customers.yaml          # a Listing
+  children:
+    - route: ":customerId"
+      layout: customer.yaml       # a record
+      data: customer              # its source reads ${route.customerId}
+      children:
+        - route: orders
+          layout: orders.yaml     # a Listing of this customer's orders
+          display: page           # its own page (the default here — said out loud)
+          children:
+            - route: ":orderId"
+              layout: order.yaml
+              children:
+                - route: lines/:lineId
+                  layout: line.yaml
+```
+
+- **`display: page | slot`** says how a child is shown. `page`: its own page, a level the user
+  drills into. `slot`: the content of its parent's slot (a record master's tab). The default keeps
+  what already exists: `slot` under an [`@App(TABS)` record master](#recipe-a-record-master-whose-tabs-are-pages),
+  `page` everywhere else. A `page` child is never one of the master's tabs, and a deep link to it
+  (or to anything below it) renders it as a page even under a master.
+- **Every ancestor stays in scope.** A level reads the path parameters of every level above it as
+  `${route.<name>}` — in a source's url or body, a title, a `rowRoute`, a rule: on
+  `/customers/acme/orders/1001/lines/2`, `${route.customerId}` is `acme` and `${route.orderId}` is
+  `1001`. Path parameters still land in `state` (and in same-named Java/.NET/Python fields) as
+  before; `route` is the scope to use, because it never collides with a form field called `id`.
+  See [data sources](/concepts/data-sources/#the-route-scope).
+- **Rows open the next level with a relative `rowRoute`.** `./${row.id}` (or `../${row.id}`)
+  resolves under the route on screen, read as a directory: a row of the orders at
+  `/customers/acme/orders` opens `/customers/acme/orders/1001`. A **bare** template
+  (`orders/${row.id}`) keeps the meaning it always had — from the mount root — *unless* the route
+  table has a route for its reading under the current route: on `/customers/acme`,
+  `orders/${row.id}` names `customers/:customerId/orders/:orderId`, so it opens one level deeper
+  (the server sends it as `./orders/${row.id}`). A template starting with `/` is always from the
+  mount root. Values are encoded as path segments; a value that is `..` opens nothing.
+
+Every renderer follows the same rule (`conformance/client/row-routes.json`). A reload, a pasted
+link and Back/Forward land on the same level, because each level is just a route. The demo
+[`demo/demo-drilldown`](https://github.com/miguelperezcolom/mateu/tree/master/demo/demo-drilldown)
+is this path, five levels deep. In a `specsOnly` static bundle (no server to mark a bare template),
+write the relative form `./…` explicitly.
 
 ## Recipe: a record master whose tabs are pages
 

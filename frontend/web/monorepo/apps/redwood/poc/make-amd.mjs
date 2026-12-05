@@ -377,6 +377,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     busSubscribersOf,
     appLevelOf,
     rowRouteOf,
+    rowRouteTargetOf,
     listingOf,
     rowClickOpensRecord,
     // a docked panel with no toggle action closes on the client (spPages.mjs)

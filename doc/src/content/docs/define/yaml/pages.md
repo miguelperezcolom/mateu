@@ -79,6 +79,22 @@ by side never touch); write `spacing: false` to set its children flush. A `Verti
 spaced unless it says `spacing: true`. The same default applies on every backend (Java, .NET,
 Python) and in a static bundle.
 
+## Texts read the route — `${route.x}`
+
+Any text of a page — a title, a subtitle, a `Text`, a label — and its sources, `rowRoute`s and rules
+can read the **path parameters of every level** of the route it answers with `${route.<name>}`, next
+to `${state.x}` and `${data.x}`. A page at `customers/:customerId/orders/:orderId`:
+
+```yaml
+type: Form
+title: Order ${route.orderId}
+subtitle: Customer ${route.customerId}
+```
+
+A listing's rows open the level below it with a **relative** `rowRoute`: `./${row.id}` resolves under
+the route on screen. See [drilling into a dataset](/concepts/routes-and-mounts/#drilling-into-a-dataset-a-child-that-is-its-own-page)
+and [the route scope](/concepts/data-sources/#the-route-scope).
+
 ## Page type — `pageType:`
 
 A page has a coarse **page type** — `landing`, `collection`, `detail`, `form`, `process` or

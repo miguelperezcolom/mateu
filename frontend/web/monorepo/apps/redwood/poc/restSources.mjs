@@ -30,7 +30,7 @@ import { KANBAN_ACTION, kanbanKeyOf, kanbanNodesOf, kanbanItemsOf } from './core
 import { collectFields } from './core/tree.mjs'
 import { pageHeaderNodeOf, RECORD_SWITCHER_OPTIONS } from './core/pageHeader.mjs'
 import { declaredActionOf, LOOKUP_LOADED } from './core/rowEditor.mjs'
-import { evaluateExpression } from './rules.mjs'
+import { evaluateExpression, withRouteScope } from './rules.mjs'
 import { underPublicBase } from './mount.mjs'
 import { duplicateAnswer, isDuplicateAnswer, fetchDirect } from './resilience.mjs'
 
@@ -231,8 +231,9 @@ const REST_PLAIN_PATH = /^\s*[A-Za-z_$][\w$]*(\s*(\.\s*[A-Za-z_$][\w$]*|\[\s*['"
  * `encodeURIComponent(…)`) is EVALUATED, like libs/mateu's interpolateUrl — read as a path it came
  * out empty, so a listing's page, size, search and filters never reached its source.
  */
-function restScopeValue(expr, scope) {
-  if (!REST_PLAIN_PATH.test(String(expr))) return evaluateExpression(expr, scope || {})
+function restScopeValue(expr, rawScope) {
+  const scope = withRouteScope(rawScope)
+  if (!REST_PLAIN_PATH.test(String(expr))) return evaluateExpression(expr, scope)
   const path = String(expr).trim().replace(/\[\s*['"]([^'"\]]+)['"]\s*\]/g, '.$1')
   const parts = path.split('.').filter((p) => p !== '')
   if (!parts.length) return undefined
@@ -326,7 +327,7 @@ export function interpolateRestUrl(text, scope) {
     const raw = restScopeValue(valueExpr, scope)
     const value = explicitlyEncoded != null ? jsText(raw) : restText(raw)
     if (originOpen || (first && lit === '')) {
-      if (/^\s*state\b/.test(valueExpr)) throw new Error('A client state value cannot choose the origin of a URL: ' + src)
+      if (/^\s*(state|route)\b/.test(valueExpr)) throw new Error('A client state value cannot choose the origin of a URL: ' + src)
       out += explicitlyEncoded != null ? encodeURIComponent(value) : value
     } else if (/[?#]/.test(literal)) {
       out += encodeURIComponent(value)

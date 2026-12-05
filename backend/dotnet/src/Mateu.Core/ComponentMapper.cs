@@ -280,7 +280,7 @@ internal static class ComponentMapper
             GridLayout = l.GridLayout ?? "auto",
             Compact = l.Compact,
             EmptyStateMessage = l.EmptyStateMessage,
-            RowRoute = l.RowRoute,
+            RowRoute = RoutedTabs.RelativeRowRoute(l.RowRoute),
             RowStripes = l.RowStripes,
             ColumnBorders = l.ColumnBorders,
             WrapCellContent = l.WrapCellContent,

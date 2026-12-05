@@ -110,7 +110,9 @@ def visible_children_of(routes, concrete_path: str | None, authorized=None) -> l
     return [
         c
         for c in children_of(routes, concrete_path)
-        if shows(getattr(c.entry, "show", None))
+        # a `display: page` child is a level of its own, never one of the master's tabs
+        if not _declares_page(c.entry)
+        and shows(getattr(c.entry, "show", None))
         and (
             authorized is None
             or not c.entry.restricts_access()
@@ -205,6 +207,8 @@ def dedupe_title(title: str | None, routes=None, registry=None, route: str | Non
         if len(chain) < 2:
             return title
         leaf, leaf_path = chain[-1]
+        if _declares_page(leaf):
+            return title  # a page of its own: no tab draws its label
         if "/" + _normalize(route) != leaf_path:
             return title  # a record inside the tab: its own title
         parent, parent_path = chain[-2]
@@ -253,6 +257,79 @@ def chain_params(routes=None, route: str | None = None) -> dict[str, Any]:
         if match is not None:
             out.update(match.path_params)
     return out
+
+
+def _declares_page(entry) -> bool:
+    check = getattr(entry, "declares_page_display", None)
+    return bool(check()) if callable(check) else False
+
+
+def deepest_page_level(chain: list[tuple[Any, str]]) -> int:
+    """The index of the deepest level of ``chain`` (below its root) declared ``display: page``, or
+    0 when none is (Java's RouteChains.deepestPageLevel)."""
+    for i in range(len(chain) - 1, 0, -1):
+        if _declares_page(chain[i][0]):
+            return i
+    return 0
+
+
+#: The reserved data key the ``route`` scope travels under (Java's RouteParamsData.KEY).
+ROUTE_PARAMS_KEY = "_routeParams"
+
+
+def route_params(routes=None, route: str | None = None) -> dict[str, Any]:
+    """The ``route`` scope: the path parameters of EVERY level of ``route``'s chain (``${route.x}``),
+    outermost first, a deeper value winning. Empty when the route has no authored chain (Java's
+    RouteChains.routeParamsOf)."""
+    return chain_params(routes, route)
+
+
+def with_route_params(increment, routes, route: str | None):
+    """``increment`` with the route scope added under ``_routeParams`` to the data of each
+    fragment that draws a view (Java's RouteParamsData.apply)."""
+    fragments = getattr(increment, "fragments", None)
+    if not fragments:
+        return increment
+    params = route_params(routes, route) if routes is not None else {}
+    if not params:
+        return increment
+    changed = False
+    out = []
+    for fragment in fragments:
+        if fragment is None or fragment.component is None or (
+            fragment.data is not None and not isinstance(fragment.data, dict)
+        ):
+            out.append(fragment)
+            continue
+        data = dict(fragment.data or {})
+        data[ROUTE_PARAMS_KEY] = dict(params)
+        out.append(fragment.model_copy(update={"data": data}))
+        changed = True
+    return increment.model_copy(update={"fragments": out}) if changed else increment
+
+
+def relative_row_route(template: str | None) -> str | None:
+    """A listing's ``rowRoute`` as the clients should read it (Java's RouteChains.relativeRowRoute):
+    a BARE template (``orders/${row.id}``) whose reading UNDER the request route is a declared route
+    goes out as ``./orders/${row.id}``; one starting with ``/`` or ``.``, a whole URL, one starting
+    with a placeholder and a bare one with no such level come back unchanged."""
+    import re
+
+    routes = _tables.get()[0]
+    if not template or not template.strip() or routes is None:
+        return template
+    t = template.strip()
+    if t.startswith(("/", ".", "${")) or re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", t):
+        return template
+    try:
+        current = _normalize(request_route())
+        if not current or current == "_empty":
+            return template
+        sample = re.sub(r"\$\{[^}]*}", "x", re.split(r"[?#]", t, maxsplit=1)[0])
+        candidate = current + "/" + sample.strip("/")
+        return "./" + t if routes.match(_normalize(candidate)) is not None else template
+    except Exception:  # noqa: BLE001 - no say
+        return template
 
 
 def route_scope() -> set[str]:
@@ -311,6 +388,10 @@ def pending_app_ancestor(routes, registry, route: str | None, consumed: str | No
         ),
         None,
     )
+    # a level declared `display: page` is its own page: no ancestor ABOVE it renders it in a slot
+    page_level = deepest_page_level(chain)
+    if pending is not None and page_level > 0 and chain.index(pending) < page_level:
+        pending = chain[page_level]
     if pending is None or pending == chain[-1] or not pending[0].view_model:
         return None
     cls = registry.authored_type(pending[0].view_model)

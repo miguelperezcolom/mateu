@@ -63,6 +63,7 @@ object PageChrome {
         "state" to (if (state != null && state.isObject && state.size() > 0) state else ctx.currentComponentState),
         "data" to (data ?: ctx.mapper.createObjectNode()),
         "appState" to ctx.appState,
+        "route" to ctx.routeScope,
     )
 
     /** [metadata] with the text [keys] interpolated (a copy; the wire node is left untouched). */

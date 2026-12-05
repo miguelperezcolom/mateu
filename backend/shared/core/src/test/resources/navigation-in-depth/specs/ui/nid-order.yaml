@@ -1,0 +1,21 @@
+type: Form
+title: Order ${route.orderId}
+content:
+  - type: Text
+    text: "Order ${route.orderId} of ${route.customerId}"
+  - type: Listing
+    id: lines
+    title: Lines
+    rowRoute: lines/${row.id}
+    rowsSource:
+      url: https://example.test/api/orders/${route.orderId}/lines
+    columns:
+      - {type: GridColumn, id: product, label: Product}
+  - type: Listing
+    id: elsewhere
+    title: Products
+    rowRoute: products/${row.id}
+    rowsSource:
+      url: https://example.test/api/products
+    columns:
+      - {type: GridColumn, id: name, label: Name}

@@ -1010,7 +1010,7 @@ class ComponentMapperMixin(MixinBase):
                 grid_layout=c.grid_layout or "auto",
                 compact=c.compact,
                 empty_state_message=c.empty_state_message,
-                row_route=c.row_route,
+                row_route=routed_tabs.relative_row_route(c.row_route),
                 grid_style=c.grid_style,
                 **{flag: getattr(c, flag) for flag in _LISTING_FLAGS},
                 crudl_type=c.listing_type or "table",

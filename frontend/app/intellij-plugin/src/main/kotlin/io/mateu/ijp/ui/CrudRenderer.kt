@@ -248,8 +248,10 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     // action, else the row's FIRST action — its primary (e.g. "Check-in" on the check-in board).
     val rowOpen = RowOpen.openOf(metadata.text("rowRoute"), allSpecs.map { it.rowOpenColumn() })
     val multiSelection = metadata.bool("rowsSelectionEnabled")
+    // a row route reads the listing's scopes and resolves `./x` under the route on screen
+    val rowRouteScope = RowOpen.Scope(state = state, data = data, route = ctx.routeScope)
     val openRow: (JsonNode) -> Unit = { row ->
-        when (val target = RowOpen.targetOf(rowOpen, row)) {
+        when (val target = RowOpen.targetOf(rowOpen, row, rowRouteScope, ctx.currentRoute)) {
             // like a server NavigateTo: a listing in the results panel opens the record in a central
             // tab and stays where it is (navigated in place, the record replaced the listing)
             // in a Collection Detail list the record opens HERE, beside the list (the page is both)
@@ -326,7 +328,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
             table.setRowSelectionInterval(viewRow, viewRow)
             val row = model.rowAt(table.convertRowIndexToModel(viewRow)) ?: return
             val menu = JBPopupMenu()
-            if (rowOpen != null && RowOpen.targetOf(rowOpen, row) != null) {
+            if (rowOpen != null && RowOpen.targetOf(rowOpen, row, rowRouteScope, ctx.currentRoute) != null) {
                 menu.add(JBMenuItem("Open").apply { addActionListener { openRow(row) } })
             } else if (rowLinkActionId.isNotBlank()) {
                 menu.add(JBMenuItem("Open").apply {
@@ -686,7 +688,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         val fetchRows: () -> Unit = {
             val seq = ++requestSeq
             val listingState = if (inCollectionList) collectionListState(ctx.currentComponentState, filtersMeta) else ctx.currentComponentState
-            val exprCtx = mapOf<String, Any?>("state" to listingState, "appState" to ctx.appState)
+            val exprCtx = mapOf<String, Any?>("state" to listingState, "appState" to ctx.appState, "route" to ctx.routeScope)
             ctx.session.executor.submit {
                 try {
                     // Proxy mode: route through the Mateu server via __restfetch__ (no CORS, secrets
@@ -1246,7 +1248,7 @@ private fun renderTreeCrud(r: ComponentRenderer, component: JsonNode, metadata: 
     val rowsSource = metadata.path("rowsSource")
     if (rowsSource.isObject) {
         val resolved = ctx.session.sources.resolveRestSource(rowsSource)
-        val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState)
+        val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState, "route" to ctx.routeScope)
         val crudId = component.text("id", "crud")
         ctx.session.executor.submit {
             try {
@@ -1269,7 +1271,7 @@ private fun renderTreeCrud(r: ComponentRenderer, component: JsonNode, metadata: 
         metadata.leafColumns().map { RowOpen.Column(actionId = it.path("metadata").text("actionId")) },
     )
     val openNode: (JsonNode) -> Unit = { row ->
-        when (val target = RowOpen.targetOf(treeOpen, row)) {
+        when (val target = RowOpen.targetOf(treeOpen, row, RowOpen.Scope(data = data, route = ctx.routeScope), ctx.currentRoute)) {
             is RowOpen.Target.Route -> ctx.openRoute(target.route)
             is RowOpen.Target.Url -> SafeHtml.browse(target.url)
             is RowOpen.Target.Action -> ctx.runAction(target.actionId, rowAsParams(ctx, row))

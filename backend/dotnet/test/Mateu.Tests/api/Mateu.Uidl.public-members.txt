@@ -9,7 +9,10 @@ Mateu.Core.IAppSupplier abstract method Mateu.Core.AppShell GetApp()
 Mateu.Core.IMenuSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Dtos.MenuItemDto> Menu()
 Mateu.Core.IRouteEntrySupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Core.RouteEntry> Routes()
 Mateu.Core.MateuForbiddenException ctor(System.String)
+Mateu.Core.RouteEntry const field System.String DisplayPage
+Mateu.Core.RouteEntry const field System.String DisplaySlot
 Mateu.Core.RouteEntry ctor(System.String, System.String, System.String, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>, System.String = null, System.Collections.Generic.IReadOnlyList<Mateu.Core.RouteEntry> = null, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> = null, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> = null, Mateu.Dtos.RestDataSourceDto = null, Mateu.Dtos.RestDataSourceDto = null, Mateu.Uidl.Access = null)
+Mateu.Core.RouteEntry method System.Boolean DeclaresPageDisplay()
 Mateu.Core.RouteEntry method System.Boolean HasParent()
 Mateu.Core.RouteEntry method System.Boolean RestrictsAccess()
 Mateu.Core.RouteEntry method System.Collections.Generic.Dictionary<System.String,System.Object> ResolveParams(System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>)
@@ -24,6 +27,7 @@ Mateu.Core.RouteEntry property System.Collections.Generic.IReadOnlyDictionary<Sy
 Mateu.Core.RouteEntry property System.Collections.Generic.IReadOnlyList<Mateu.Core.RouteEntry> Children { get;init; }
 Mateu.Core.RouteEntry property System.String DefaultChild { get;init; }
 Mateu.Core.RouteEntry property System.String Definition { get;init; }
+Mateu.Core.RouteEntry property System.String Display { get;init; }
 Mateu.Core.RouteEntry property System.String Parent { get;init; }
 Mateu.Core.RouteEntry property System.String Route { get;init; }
 Mateu.Core.RouteEntry property System.String Show { get;init; }
