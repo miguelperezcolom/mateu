@@ -158,13 +158,13 @@ export function webMcpFieldSchema(field) {
   return out
 }
 
-const wmFlatActions = (list) => (list || []).flatMap((a) => [a, ...wmFlatActions(a && a.children)])
+const wmFlatActions = (list) => (list || []).flatMap((a) => [a, ...wmFlatActions(a?.children)])
 
 /** The editable fields of the part in front: the input schema of its tools and their ids. */
 function wmInputOf(part) {
   const properties = {}
   const required = []
-  for (const f of (part && part.fields) || []) {
+  for (const f of part?.fields || []) {
     if (f.readOnly || !f.id) continue
     const id = String(f.id)
     properties[id] = webMcpFieldSchema(f)
@@ -177,13 +177,13 @@ function wmInputOf(part) {
 
 function wmTitleOf(summary) {
   const part = screenFocusOf(summary)
-  return wmPlain(part.title ?? (part.header && part.header.title) ?? summary.windowTitle ?? '')
+  return wmPlain(part.title ?? part.header?.title ?? summary.windowTitle ?? '')
 }
 
 /** Whether an action of the summary gets a tool: enabled, not a group, not a bare navigation. */
 function wmIsToolAction(a) {
-  const id = String((a && a.id) ?? '')
-  return !!id && a.enabled !== false && !(a.children && a.children.length) && !(a.navigatesTo && id === a.navigatesTo)
+  const id = String(a?.id ?? '')
+  return !!id && a.enabled !== false && !a.children?.length && !(a.navigatesTo && id === a.navigatesTo)
 }
 
 /** The tool name of `id`, made distinct from `taken` with a `_2`, `_3`… suffix. */
@@ -239,8 +239,8 @@ export function webMcpScreenTools(summary, actionMeta = {}) {
 export function webMcpActionMetaOf(components) {
   const out = {}
   for (const c of components || []) {
-    for (const a of (c && c.component && c.component.actions) || []) {
-      if (!a || !a.id || out[a.id]) continue
+    for (const a of c?.component?.actions || []) {
+      if (!a?.id || out[a.id]) continue
       out[a.id] = { confirmationRequired: !!a.confirmationRequired, idempotent: a.idempotent === true }
     }
   }
@@ -310,7 +310,7 @@ export function webMcpResultText(screen, full = false) {
   const short = { route: screen.route }
   if (screen.windowTitle) short.windowTitle = screen.windowTitle
   short.focus = screen.focus
-  const title = part.title ?? (part.header && part.header.title)
+  const title = part.title ?? part.header?.title
   if (title) short.title = title
   if (screen.messages) short.messages = screen.messages
   if (part.errors) short.errors = part.errors
@@ -336,14 +336,14 @@ const webMcp = {
 
 const wmModelContext = () => {
   const doc = typeof document !== 'undefined' ? document : null
-  const mc = doc && doc.modelContext
+  const mc = doc?.modelContext
   return mc && typeof mc.registerTool === 'function' ? mc : null
 }
 
 const wmOk = (text) => ({ content: [{ type: 'text', text }] })
 const wmRefused = (text) => ({ content: [{ type: 'text', text }], isError: true })
 const wmObject = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
-const wmAnswer = (a, full = false) => (a && a.screen ? wmOk(webMcpResultText(a.screen, full)) : wmRefused(webMcpRefusalText(a && a.error && a.error.code, a && a.error && a.error.id)))
+const wmAnswer = (a, full = false) => (a?.screen ? wmOk(webMcpResultText(a.screen, full)) : wmRefused(webMcpRefusalText(a?.error?.code, a?.error?.id)))
 
 function wmRunActionDetail(args) {
   const detail = { actionId: String(args.actionId) }
@@ -369,7 +369,7 @@ const WM_RUNNERS = {
     const values = Object.fromEntries(Object.entries(args).filter(([k]) => def.call.fieldIds.includes(k)))
     if (Object.keys(values).length) {
       const typed = await webMcp.query('set-fields', { values })
-      if (!typed || !typed.screen) return wmAnswer(typed)
+      if (!typed?.screen) return wmAnswer(typed)
     }
     return wmAnswer(await webMcp.query('run-action', { actionId: def.call.actionId }))
   },
@@ -424,7 +424,7 @@ function wmUninstall() {
  */
 export function syncWebMcp(shell, sinks = {}) {
   const mc = wmModelContext()
-  if (!(shell && shell.webMcp) || !mc || webMcp.stopped) {
+  if (!shell?.webMcp || !mc || webMcp.stopped) {
     wmUninstall()
     webMcp.shell = null
     return false
@@ -438,7 +438,7 @@ export function syncWebMcp(shell, sinks = {}) {
     if (webMcp.fixed) webMcp.fixed.abort()
     webMcp.fixed = new AbortController()
     webMcp.menuKey = menuKey
-    wmRegister(mc, webMcpFixedTools(shell.title, routes), webMcp.fixed.signal)
+    wmRegister(mc, webMcpFixedTools(shell.title, routes), webMcp.fixed.signal).catch(() => undefined)
   }
   webMcpScreenChanged()
   return true
@@ -449,7 +449,7 @@ export async function refreshWebMcpTools() {
   const mc = wmModelContext()
   if (!mc || !webMcp.shell || webMcp.stopped) return
   const read = await webMcp.query('describe-screen', {}, { silent: true })
-  if (!read || !read.screen) return
+  if (!read?.screen) return
   const tools = webMcpScreenTools(read.screen, webMcpActionMetaOf(read.front ? [{ component: read.front }] : []))
   const key = webMcpToolSetKey(tools)
   if (key === webMcp.screenKey && webMcp.screen && !webMcp.screen.signal.aborted) return

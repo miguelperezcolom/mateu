@@ -28,7 +28,7 @@ const test = (name, fn) => queue.push({ name, fn })
 const withDocument = async (doc, fn) => {
   const before = globalThis.document
   globalThis.document = doc
-  try { await fn() } finally { if (before === undefined) delete globalThis.document; else globalThis.document = before }
+  try { await fn() } finally { if (typeof before === 'undefined') delete globalThis.document; else globalThis.document = before }
 }
 
 // ── the corpus: the same tools as the web's builder ──────────────────────────────────────────
@@ -37,7 +37,7 @@ const corpus = JSON.parse(readFileSync(join(here, '..', '..', '..', '..', '..', 
 const answerOf = (c) => {
   const i = c.input
   switch (c.kind) {
-    case 'tools': return JSON.parse(JSON.stringify({ fixed: webMcpFixedTools(i.appTitle, webMcpMenuRoutesOf(i.menu)), screen: webMcpScreenTools(i.summary, i.actionMeta) }))
+    case 'tools': return structuredClone({ fixed: webMcpFixedTools(i.appTitle, webMcpMenuRoutesOf(i.menu)), screen: webMcpScreenTools(i.summary, i.actionMeta) })
     case 'inputProblem': return webMcpInputProblem(i.schema, i.value) ?? null
     case 'resultText': return webMcpResultText(i.screen, i.full)
     case 'refusal': return webMcpRefusalText(i.code, i.id)
@@ -242,6 +242,8 @@ test('wiring: the bridge carries the module; the shell syncs it and every settle
 
 for (const { name, fn } of queue) {
   try {
+    // one after the other: the tests share the module state and the fake document
+    // eslint-disable-next-line no-await-in-loop
     await fn()
     passed++
     console.log('  ✓ ' + name)

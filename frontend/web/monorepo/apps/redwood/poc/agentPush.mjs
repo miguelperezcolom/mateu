@@ -774,14 +774,14 @@ export function localAgentQuery(event, detail = {}, { silent = false } = {}) {
     agentOps.local.set(requestId, (answer) => { agentOps.local.delete(requestId); resolve(answer) })
     agentOps.pending.set(requestId, setTimeout(() => {
       agentOps.pending.delete(requestId)
-      answerAgentQuery(requestId, { error: { code: 'failed' } })
+      answerAgentQuery(requestId, { error: { code: 'failed' } }).catch(agentWarn)
     }, AGENT_QUERY_CLAIM_MS))
     Promise.resolve().then(() => agentOps.host.fire(query)).catch((e) => {
       agentWarn(e)
       const t = agentOps.pending.get(requestId)
       if (t) { clearTimeout(t); agentOps.pending.delete(requestId) }
-      answerAgentQuery(requestId, { error: { code: 'failed' } })
-    })
+      return answerAgentQuery(requestId, { error: { code: 'failed' } })
+    }).catch(agentWarn)
   })
 }
 
@@ -898,9 +898,9 @@ export async function runAgentQuery(query, ops, opts = {}) {
 
 /** The wire component in front of a describe input: the overlay's, else the page's. */
 function agentFrontComponentOf(input) {
-  const overlay = input && input.overlay
-  if (overlay && overlay.component && Object.keys(overlay.component).length) return overlay.component
-  return (input && input.view && input.view.content) || null
+  const overlay = input?.overlay
+  if (overlay?.component && Object.keys(overlay.component).length) return overlay.component
+  return input?.view?.content || null
 }
 
 const agentQuote = (id) => String(id).replace(/["\\]/g, '\\$&')
