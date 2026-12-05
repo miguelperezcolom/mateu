@@ -1,0 +1,9 @@
+{
+ "/arch/calendar|light|1440|a11y|label-content-name-mismatch": "8× <td aria-labelledby=\"fc-dom-8\" role=\"gridcell\" data-date=\"2026-12-03\" class=\"fc-day fc-day-thu fc-da",
+ "/arch/foldout|light|1440|a11y|target-size": "4× <a role=\"link\" tabindex=\"0\" class=\"pagination-dot oj-flex oj-sm-padding-1x\" title=\"Booking 2026-0811",
+ "/inline-books|light|390|targets|target-under-24px": "input[text] \"Title\"",
+ "/shell-left|light|1440|a11y|aria-required-children": "1× <oj-navigation-list id=\"mateuNavList\" drill-mode=\"collapsible\" selection=\"[[ $application.vari...\" o",
+ "/shell-left|light|390|a11y|aria-required-children": "1× <oj-navigation-list id=\"mateuNavList\" drill-mode=\"collapsible\" selection=\"[[ $application.vari...\" o",
+ "/shell-tiles|light|390|targets|target-under-24px": "button[button] \"Shell tiles\"",
+ "/walk-fields|light|390|targets|target-under-24px": "span[role=button] \"Booked remove\""
+}

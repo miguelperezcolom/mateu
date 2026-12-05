@@ -477,6 +477,13 @@ jobs:
         if: matrix.leg == 'core'
         run: cd e2e && BASE=http://localhost:8080 ROUTES=/,/all-types,/validation,/app,/items,/tabs,/sections,/accordion,/capability-books,/j/tasks,/j/stock,/j/sales,/j/charges,/j/fields,/j/roles,/j/proxied node a11y-audit.mjs
 
+      # Cross-renderer UX suite (design/renderers/cross-renderer-ux-tests.md): Layer A (UX invariants
+      # over a screen catalogue, ratcheted by tests/ux/baseline/vaadin.json) + Layer B tasks. Last, so
+      # the records its tasks create never meet the shared suite's assertions.
+      - name: Cross-renderer UX suite (Vaadin)
+        if: matrix.leg == 'core' && (success() || failure())
+        run: cd e2e && UX_RENDERER=vaadin UX_VAADIN_URL=http://localhost:8080 npx --no -- playwright test tests/ux --project ux-vaadin --reporter=line
+
       - name: Dump SUT logs on failure
         if: failure()
         run: scripts/ci-e2e-leg.sh ${{ matrix.leg }} logs
@@ -489,6 +496,7 @@ jobs:
           path: |
             e2e/playwright-report/
             e2e/slow-network-shots/
+            e2e/test-results/ux-findings/
           retention-days: 7
           if-no-files-found: ignore
 
@@ -677,6 +685,10 @@ jobs:
       - name: Renderer-agnostic specs against Redwood
         run: cd e2e && RENDERER_VB=1 npx --no -- playwright test --project renderer-vb
 
+      - name: Cross-renderer UX suite (Redwood)
+        if: success() || failure()
+        run: cd e2e && UX_RENDERER=redwood UX_REDWOOD_URL=http://localhost:8090 npx --no -- playwright test tests/ux --project ux-redwood --reporter=line
+
       - name: Dump renderer-vb logs on failure
         if: failure()
         run: |
@@ -693,6 +705,7 @@ jobs:
           path: |
             e2e/vb-shots/
             e2e/playwright-report/
+            e2e/test-results/ux-findings/
           retention-days: 7
 
   # The Primer renderer (preview), built FROM SOURCE into its jar and judged against the e2e SUT
@@ -763,6 +776,10 @@ jobs:
 
       - name: Renderer-agnostic specs + accessibility spec (axe wcag22aa + behaviour)
         run: cd e2e && RENDERER_AURA=1 RENDERER_AURA_URL=http://localhost:8089 npx --no -- playwright test --project renderer-vaadin-aura --reporter=line
+
+      - name: Cross-renderer UX suite (Aura)
+        if: success() || failure()
+        run: cd e2e && UX_RENDERER=aura UX_AURA_URL=http://localhost:8089 npx --no -- playwright test tests/ux --project ux-aura --reporter=line
 
       - name: Slow / unreliable network probe
         run: cd e2e && BASE=http://localhost:8089 node slow-network-probe.mjs
@@ -854,6 +871,10 @@ jobs:
       - name: Slow / unreliable network probe
         run: cd e2e && BASE=http://localhost:8091 node primer-slow-network-probe.mjs
 
+      - name: Cross-renderer UX suite (Primer — UX invariants, tasks and the renderer-agnostic specs)
+        if: success() || failure()
+        run: cd e2e && UX_RENDERER=primer UX_PRIMER_URL=http://localhost:8091 npx --no -- playwright test --project ux-primer --reporter=line
+
       - name: Built-in sign-in probe
         run: cd e2e && node primer-sign-in-probe.mjs
 
@@ -937,6 +958,10 @@ jobs:
 
       - name: Slow / unreliable network probe
         run: cd e2e && BASE=http://localhost:8097 node ui5-slow-network-probe.mjs
+
+      - name: Cross-renderer UX suite (UI5 — UX invariants, tasks and the renderer-agnostic specs)
+        if: success() || failure()
+        run: cd e2e && UX_RENDERER=ui5 UX_UI5_URL=http://localhost:8097 npx --no -- playwright test --project ux-ui5 --reporter=line
 
       - name: Built-in sign-in probe
         run: cd e2e && node ui5-sign-in-probe.mjs
@@ -1206,6 +1231,10 @@ jobs:
 
       - name: Slow / unreliable network probe
         run: cd e2e && BASE=http://localhost:8091 node slds-slow-network-probe.mjs
+
+      - name: Cross-renderer UX suite (SLDS — UX invariants, tasks and the renderer-agnostic specs)
+        if: success() || failure()
+        run: cd e2e && UX_RENDERER=slds UX_SLDS_URL=http://localhost:8091 npx --no -- playwright test --project ux-slds --reporter=line
 
       - name: Built-in sign-in probe
         run: cd e2e && node slds-sign-in-probe.mjs

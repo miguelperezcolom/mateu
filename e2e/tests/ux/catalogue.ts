@@ -1,0 +1,58 @@
+/**
+ * The screens Layer A of the cross-renderer UX suite looks at (design/renderers/cross-renderer-ux-tests.md):
+ * SUT routes (e2e/sut/modules/sample1) chosen to cover the surface — forms and every field type,
+ * layouts, listings and CRUD, the archetypes (hero/welcome banners included: the Aura hero bug of
+ * 2026-12-03 was an unreadable button on one), overlays and the app shells.
+ */
+export const CATALOGUE: string[] = [
+  // forms & fields
+  '/field-types',
+  '/stereotypes',
+  '/walk-fields',
+  '/validation',
+  '/plain-text',
+  '/nullable-numbers',
+  // layouts
+  '/sections',
+  '/tabs',
+  '/accordion',
+  '/zones',
+  '/multi-column',
+  '/walk-layout',
+  '/compact',
+  '/banners',
+  '/kpi',
+  // listings & CRUD
+  '/simple-listing',
+  '/capability-books',
+  '/grouped-grid',
+  '/bulk-actions',
+  '/inline-books',
+  // archetypes
+  '/arch/welcome',
+  '/arch/welcome-banner',
+  '/arch/hero-search',
+  '/arch/dashboard',
+  '/arch/collection-detail',
+  '/arch/general-overview',
+  '/arch/item-overview',
+  '/arch/foldout',
+  '/arch/smart-search',
+  '/arch/todo',
+  '/arch/calendar',
+  '/arch/data-management',
+  '/arch/gantt',
+  '/walk-wizard',
+  // overlays, status, shells
+  '/overlays',
+  '/status-demo',
+  '/app',
+  '/shell-left',
+  '/shell-tiles',
+];
+
+/** The matrix each route is seen in. UX_MATRIX=full adds dark at phone width. */
+export interface View { theme: 'light' | 'dark'; width: number }
+export const VIEWS: View[] = process.env.UX_MATRIX === 'full'
+  ? [{ theme: 'light', width: 1440 }, { theme: 'light', width: 390 }, { theme: 'dark', width: 1440 }, { theme: 'dark', width: 390 }]
+  : [{ theme: 'light', width: 1440 }, { theme: 'light', width: 390 }, { theme: 'dark', width: 1440 }];

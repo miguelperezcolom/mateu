@@ -270,6 +270,30 @@ Success response:
 
 ---
 
+## Cross-renderer UX suite (`tests/ux/`)
+
+One suite run against every web renderer: projects `ux-vaadin`, `ux-aura`, `ux-redwood`,
+`ux-primer`, `ux-ui5`, `ux-slds`, each against mvc-app1 built with that renderer
+(`mvn package -pl apps/mvc-app1 -Dmateu.renderer=<jar> -Dsut.build.dir=target-ux-<id>`; jars:
+`mateu-vaadin`, `mateu-vaadin-aura`, `mateu-redwood`, `mateu-primer`, `mateu-ui5`, `mateu-slds`).
+Design: `design/renderers/cross-renderer-ux-tests.md`.
+
+- **Layer A** (`ux-catalogue.spec.ts`): every screen of `catalogue.ts` in light/dark × 1440/390 px
+  must render, be readable (axe contrast), not scroll sideways, not cut a control or a label, not
+  draw content on top of other content, keep phone targets ≥ 24 px and pass axe WCAG 2.2 AA.
+- **Layer B** (`ux-tasks.spec.ts` + `tests/renderer/**`): user tasks by role + name only.
+- **Named gaps** (`renderers.ts`): what a renderer cannot do yet is `fixme` with its reason.
+- **Ratchet** (`baseline/<renderer>.json`): known findings; a new one fails, a fixed one must be
+  removed. The baselines are those of the **Linux CI runners** (fonts change what fits): after a
+  reviewed change, rebuild them from a CI run — download the job's artifact and run
+  `node ux-baseline.mjs <artifact>/test-results/ux-findings`. `UX_BASELINE_WRITE=true` writes them
+  from a local run (on macOS a few font-dependent findings differ).
+
+```bash
+# all six against local SUTs (one port each)
+UX_VAADIN_URL=http://localhost:8770 UX_AURA_URL=http://localhost:8771 … npx playwright test --project ux-aura
+```
+
 ## Adding a new UI module or app
 
 1. Create a new Maven module under `sut/modules/` with the `mateu-annotation-processor-indexer` AP.
