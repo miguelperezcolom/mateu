@@ -511,7 +511,11 @@ class ProxyHandlerMixin(MixinBase):
     def _value_of(self, expr: str, state: dict) -> str:
         """The string a ${state.x}/${state.x.y}/${secret.X} placeholder resolves to (unknown → empty;
         a money value → its amount; ``a ?? b`` and ``encodeURIComponent(x)`` as in the browser)."""
-        return template_text(resolve_expression(expr, state, self._resolve_secret))
+        from .. import routed_tabs
+
+        # `${route.x}`: the path parameters of every level of the page's route
+        route = routed_tabs.route_params()
+        return template_text(resolve_expression(expr, state, self._resolve_secret, route))
 
     def _interpolate(
         self, template: str | None, state: dict, escape: Callable[[str], str] | None = None

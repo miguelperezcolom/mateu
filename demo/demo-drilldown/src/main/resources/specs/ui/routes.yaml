@@ -1,0 +1,35 @@
+# Five levels, each its own page with its own URL — a collection, a record, a collection, a record,
+# a record:
+#
+#   /customers                          Customers
+#   /customers/acme                     ACME Corp
+#   /customers/acme/orders              ACME's orders
+#   /customers/acme/orders/1001         Order 1001
+#   /customers/acme/orders/1001/lines/2 Line 2
+#
+# Each level is a CHILD of the one above it, so every ancestor's path parameter stays in scope
+# (`${route.customerId}` on the order and line pages). A child of a record that is not under an
+# @App(TABS) master is its own page by default; `display: page` below says it out loud.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/routes-schema.json
+type: Routes
+routes:
+  - route: ""
+    layout: app.yaml
+  - route: customers
+    layout: customers.yaml
+    children:
+      - route: ":customerId"
+        layout: customer.yaml
+        data: customer
+        children:
+          - route: orders
+            layout: orders.yaml
+            display: page
+            children:
+              - route: ":orderId"
+                layout: order.yaml
+                data: order
+                children:
+                  - route: lines/:lineId
+                    layout: line.yaml
+                    data: line

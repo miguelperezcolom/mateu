@@ -146,6 +146,11 @@
         "access" : {
           "$ref" : "#/$defs/Access"
         },
+        "display" : {
+          "type" : "string",
+          "enum" : [ "page", "slot" ],
+          "description" : "How a CHILD route is shown: `page` — its own page, a level the user drills into, with every ancestor's path parameters still in the `route` scope — or `slot` — the content of its parent screen's slot (a record master's tab). Default: `slot` under an @App(TABS) record master, `page` otherwise."
+        },
         "layout" : {
           "type" : "string",
           "description" : "The UI definition (layout) this route renders. May be omitted when the view model supplies its own tree. A definition shared by several routes lives in its own file and is named here."

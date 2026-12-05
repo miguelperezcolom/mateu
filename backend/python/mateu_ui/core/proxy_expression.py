@@ -238,11 +238,14 @@ def _stringify(v: Any) -> str:
 
 
 class _Parser:
-    def __init__(self, src: str, state: dict, secrets: Callable[[str], Any] | None) -> None:
+    def __init__(
+        self, src: str, state: dict, secrets: Callable[[str], Any] | None, route: dict | None = None
+    ) -> None:
         self.src = src
         self.tokens = _tokenize(src)
         self.pos = 0
         self.state = state
+        self.route = route or {}
         self.secrets = secrets
         self.skip = False
 
@@ -350,6 +353,8 @@ class _Parser:
             return _MATH
         if t == "state":
             return UNDEFINED if self.skip else self.state
+        if t == "route":
+            return UNDEFINED if self.skip else self.route
         if t == "secret":
             return _SecretScope()
         if not (t[0].isalpha() or t[0] in "_$"):
@@ -641,10 +646,17 @@ def _apply(op: str, left: Any, right: Any) -> Any:
     raise Unsupported(f"operator {op}")
 
 
-def evaluate(expression: str, state: dict | None, secrets: Callable[[str], Any] | None) -> Any:
+def evaluate(
+    expression: str,
+    state: dict | None,
+    secrets: Callable[[str], Any] | None,
+    route: dict | None = None,
+) -> Any:
     """The value ``expression`` names against the state (and the server's secrets): a Python value,
-    None, or :data:`UNDEFINED`. Raises :class:`Unsupported` for syntax outside the subset."""
-    p = _Parser(expression, state or {}, secrets)
+    None, or :data:`UNDEFINED`. Raises :class:`Unsupported` for syntax outside the subset.
+    ``route`` is the ``route`` scope: the path parameters of every level of the route the request
+    answers (``route.customerId``)."""
+    p = _Parser(expression, state or {}, secrets, route)
     value = p.expression(0)
     if p.pos < len(p.tokens):
         raise Unsupported(f"unexpected '{p.tokens[p.pos]}' in ${{{expression}}}")

@@ -84,6 +84,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         {
             EstablishRequestContext(rq);
             rq = GuardYamlAccess(rq);
+            // the request route, for the `route` scope of a proxied source's templates
+            using var routed = RoutedTabs.Begin(rq.Route, registry.FeatureFlags, _routes, registry);
             try
             {
                 return AimedAtTheInitiator(rq.ActionId == AppSourceAction
@@ -147,8 +149,39 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     {
         // the request route + the deployment's flags, for the routed tabs deep in the mapping
         using var routed = RoutedTabs.Begin(rq.Route, registry.FeatureFlags, _routes, registry);
-        return StampFragmentCache(WithBackLinkBreadcrumbs(WithReferencedRestSources(HandleCore(rq, requestBaseUrl)), rq),
+        return StampFragmentCache(WithRouteParams(WithBackLinkBreadcrumbs(WithReferencedRestSources(HandleCore(rq, requestBaseUrl)), rq)),
             LoadActionNormalised(rq));
+    }
+
+    /// <summary>The reserved data key the <c>route</c> scope travels under (Java's RouteParamsData.KEY).</summary>
+    internal const string RouteParamsKey = "_routeParams";
+
+    /// <summary>The <c>route</c> scope on the wire: the path parameters of EVERY level of the request
+    /// route's chain, added under <c>_routeParams</c> to the data of each fragment that draws a view
+    /// (Java's RouteParamsData.apply). Every renderer reads <c>${route.x}</c> off it.</summary>
+    private static UIIncrementDto WithRouteParams(UIIncrementDto increment)
+    {
+        if (increment.Fragments is not { Count: > 0 } fragments) return increment;
+        var parameters = RoutedTabs.RequestRouteParams();
+        if (parameters.Count == 0) return increment;
+        var changed = false;
+        var result = new List<UIFragmentDto>(fragments.Count);
+        foreach (var fragment in fragments)
+        {
+            if (fragment?.Component is null) { result.Add(fragment!); continue; }
+            Dictionary<string, object?> data;
+            switch (fragment.Data)
+            {
+                case null: data = new(); break;
+                case IDictionary<string, object?> map: data = new(map); break;
+                case IReadOnlyDictionary<string, object?> ro: data = ro.ToDictionary(kv => kv.Key, kv => kv.Value); break;
+                default: result.Add(fragment); continue; // not a map: nothing to add a key to
+            }
+            data[RouteParamsKey] = new Dictionary<string, object?>(parameters);
+            result.Add(fragment with { Data = data });
+            changed = true;
+        }
+        return changed ? increment with { Fragments = result } : increment;
     }
 
     private UIIncrementDto HandleCore(RunActionRqDto rq, string? requestBaseUrl)
@@ -1015,9 +1048,14 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             && property.GetValue(layout) is string title && !string.IsNullOrWhiteSpace(title))
         {
             var placeholder = new System.Text.RegularExpressions.Regex(@"\$\{([^}]+)}");
+            // `${route.x}`: the path parameters of every level of the route (the request's scope)
+            var routeScope = RoutedTabs.RequestRouteParams();
             string? ValueOf(string expression)
             {
                 var key = expression.Trim();
+                if (key.StartsWith("route."))
+                    return routeScope.TryGetValue(key["route.".Length..], out var r) && r is not null
+                           && !string.IsNullOrWhiteSpace(r.ToString()) ? r.ToString() : null;
                 if (key.StartsWith("state.")) key = key["state.".Length..];
                 return state is not null && state.TryGetValue(key, out var v) && v is not null
                        && !string.IsNullOrWhiteSpace(v.ToString()) ? v.ToString() : null;

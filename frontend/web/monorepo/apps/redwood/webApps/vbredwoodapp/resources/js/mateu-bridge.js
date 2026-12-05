@@ -7990,20 +7990,51 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /** Wire interpolation (labels with templates): ${state.clave} → value from the state. */
-  /** The route a row opens (`/customers/${row.id}`), or '' if the template does not fully resolve. */
-  function rowRouteOf(template, row) {
-    if (!template) return ''
-    let unresolved = false
-    // a template that is ONE placeholder takes the value whole (`${row.imageLarge}` → a URL): encoding
-    // it as a path segment turned https:// into https%3A%2F%2F. A value inside a path is a segment.
-    const whole = /^\s*\$\{\s*row\.[A-Za-z0-9_]+\s*\}\s*$/.test(String(template))
-    const route = String(template).replace(/\$\{\s*row\.([A-Za-z0-9_]+)\s*\}/g, (all, field) => {
-      const value = row ? row[field] : undefined
-      if (value == null || value === '') { unresolved = true; return '' }
-      const text = typeof value === 'object' ? String(value.value ?? value.message ?? '') : String(value)
-      return whole ? text.trim() : encodeURIComponent(text)
-    })
-    return unresolved || route.includes('${') ? '' : route
+  /**
+   * The route a row opens (`/customers/${row.id}`, `./${row.id}`), or '' when it has none — the rule
+   * pinned by conformance/client/row-routes.json (libs/mateu rowRouteTarget is the reference):
+   * placeholders read the `row` and the listing's scopes (`state`, `data`, `route` — the path params of
+   * every level, data._routeParams); a template that is ONE placeholder takes its value whole, in a
+   * composed one every value is an encoded path segment; no value, or a dot segment a value made, gives
+   * no route; a whole URL is left as it is; `./x` / `../x` resolve under `current` (the route on
+   * screen, read as a directory); `/x` and a bare `x` keep the mount-relative meaning they always had.
+   */
+  function rowRouteOf(template, row, scope = {}, current = '') {
+    if (!template || row == null) return ''
+    const source = String(template)
+    const whole = /^\s*\$\{[^}]*\}\s*$/.test(source)
+    const full = { ...(scope || {}), row }
+    if (full.state == null) full.state = {}
+    let missing = false
+    const valueOf = (expr) => {
+      const value = evaluateExpression(expr, full)
+      if (value == null || value === '') { missing = true; return '' }
+      return typeof value === 'object' ? String(value.value ?? value.message ?? '') : String(value)
+    }
+    const route = whole
+      ? valueOf(source.replace(/^\s*\$\{|\}\s*$/g, '')).trim()
+      : source.replace(/\$\{([^}]*)\}/g, (all, expr) => encodeURIComponent(valueOf(expr)))
+    if (missing || !route || route.includes('${')) return ''
+    if (isExternalRoute(route)) return route.trim()
+    const prefixMatch = whole ? null : /^\s*((?:\.\.?\/)+|\.\.?$)/.exec(source)
+    return resolveRowRoute(route, current, prefixMatch ? prefixMatch[0].length : 0)
+  }
+
+  /** `route` resolved against `current`: only the template's own leading `./` / `../` steps resolve. */
+  function resolveRowRoute(route, current, prefix) {
+    const trimmed = route.trim()
+    const cut = trimmed.search(/[?#]/)
+    const path = cut < 0 ? trimmed : trimmed.substring(0, cut)
+    const suffix = cut < 0 ? '' : trimmed.substring(cut)
+    const segments = (p) => p.split('/').filter((x) => x !== '')
+    const relative = prefix > 0
+    const stack = relative ? segments(String(current == null ? '' : current).split(/[?#]/)[0]) : []
+    if (relative) for (const step of path.substring(0, prefix).split('/')) if (step === '..') stack.pop()
+    for (const segment of segments(relative ? path.substring(prefix) : path)) {
+      if (segment === '.' || segment === '..') return ''
+      stack.push(segment)
+    }
+    return relative ? '/' + stack.join('/') + suffix : trimmed
   }
 
   /**
@@ -11491,7 +11522,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** The title the host's Crud declares, if any. */
   function crudTitleOf(host) {
     const crud = host && host.tree ? pageListingNodeOf(host.tree) : null
-    return crud && crud.metadata ? crud.metadata.title : ''
+    const title = crud && crud.metadata ? crud.metadata.title : ''
+    // a listing's title is a template too (`Orders of ${route.customerId}`)
+    return title ? interpolate(String(title), host.state || {}, { data: host.data || {} }) : ''
   }
 
   /** The form's action row minus the buttons its sections already draw (sectionButtonsOf). */
@@ -11765,6 +11798,29 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * action card that navigates, a table row's first column a link). Its first page only: no search
    * bar, filters or pager — those belong to a page's own listing.
    */
+  /** The mount-relative route the browser is on (what a `./` row route resolves under). */
+  function routeOnScreen() {
+    return typeof location !== 'undefined' ? currentRoutePathOf(location) : ''
+  }
+
+  /** A listing's scopes for its rowRoute, without the listings' own pages (rows travel in the row). */
+  function rowRouteScopeOf(ctx) {
+    const data = {}
+    for (const [k, v] of Object.entries((ctx && ctx.data) || {})) {
+      if (!(v && typeof v === 'object' && 'page' in v)) data[k] = v
+    }
+    return { state: (ctx && ctx.state) || {}, data }
+  }
+
+  /**
+   * Where a click on `row` of a projected listing goes ('' = nowhere): its rowRoute against the row,
+   * the listing's scopes and the route on screen. What the row-click chain calls.
+   */
+  function rowRouteTargetOf(listing, row) {
+    if (!listing || !listing.rowRoute) return ''
+    return rowRouteOf(listing.rowRoute, row, listing.rowRouteScope || {}, routeOnScreen())
+  }
+
   function nestedListingAtomOf(node, ctx) {
     const md = (node && node.metadata) || {}
     const key = nestedListingKeyOf(node)
@@ -11779,7 +11835,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const titleCol = columns.find((c) => c.identifier && c !== imageCol) || columns.find((c) => c !== imageCol)
     const cellOf = (row, c) => text(labelColumn(c) ? row[c.id + LABEL_CELL_SUFFIX] : row[c.id])
     const asCards = md.gridLayout === 'cards' || !!md.showCards
-    const routeOf = (row) => rowRouteOf(md.rowRoute, row)
+    // a relative rowRoute (`./${row.id}`) opens one level below the route on screen
+    const routeOf = (row) => rowRouteOf(md.rowRoute, row, { state, data: (ctx && ctx.data) || {} }, routeOnScreen())
     const cards = asCards ? rows.map((row, i) => ({
       key: String(row._rowNumber != null ? row._rowNumber : i),
       image: imageCol ? text(row[imageCol.id]) : '',
@@ -12181,14 +12238,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
       // table footer with the range and the controls; precomputed (VB CSP)
       paging: listingPagingOf(page, md.pageSize || 20, opts.lang),
-      title: md.title || '',
-      subtitle: md.subtitle || '',
+      title: interpolate(String(md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
+      subtitle: interpolate(String(md.subtitle || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
       // the collection's counter («5 hotels»), painted above its rows (the listing page shows its
       // title in the page header instead); the listing tools (views, columns) only on a work listing
-      counter: collection ? String(md.subtitle || md.title || '') : '',
+      counter: collection ? interpolate(String(md.subtitle || md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }) : '',
       noTools: collection,
       // @RowRoute / Listing.rowRoute: a row OPENS a route (a record's master) — see rowRouteOf
       rowRoute: md.rowRoute || '',
+      // what the template reads besides the row: the listing's state and data (whose _routeParams
+      // is the `route` scope) — the chain resolves it against the route on screen (rowRouteTargetOf)
+      rowRouteScope: md.rowRoute ? rowRouteScopeOf(ctx) : null,
       searchable: !!md.searchable,
       pageSize: md.pageSize || 20,
       emptyStateMessage: listingEmptyMessageOf(loaded, md),
@@ -12625,7 +12685,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const route = bareRoute(ctx && ctx.outbound && ctx.outbound.route)
     if (md && md.rowRoute && route) {
       return (row) => {
-        const own = rowRouteOf(md.rowRoute, row)
+        const own = rowRouteOf(md.rowRoute, row, { state, data: (ctx && ctx.data) || {} })
         return !!own && bareRoute(own) === route
       }
     }
@@ -24079,9 +24139,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     String: (v) => String(v), Number: (v) => Number(v), Boolean: (v) => Boolean(v),
   }
 
-  /** Evaluates a rule expression against `scope` ({ state, data, appState, appData, component }).
+  /**
+   * The `route` scope: the path parameters of every level of the route a view answers, which the server
+   * sends in the view's data under `_routeParams` (RouteParamsData; libs/mateu routeScopeOf). A scope
+   * that names no `route` of its own gets it from its `data`, so `${route.customerId}` works wherever
+   * `${data.x}` does.
+   */
+  function withRouteScope(scope) {
+    if (!scope || typeof scope !== 'object' || scope.route !== undefined) return scope || {}
+    const params = scope.data && typeof scope.data === 'object' ? scope.data._routeParams : undefined
+    return { ...scope, route: params && typeof params === 'object' && !Array.isArray(params) ? params : {} }
+  }
+
+  /** Evaluates a rule expression against `scope` ({ state, data, appState, appData, component, route }).
    *  Never throws: what it does not understand yields undefined. */
-  function evaluateExpression(expr, scope = {}) {
+  function evaluateExpression(expr, rawScope = {}) {
+    const scope = withRouteScope(rawScope)
     if (expr == null) return undefined
     const src = String(expr).trim()
     if (src === '') return undefined
@@ -29009,8 +29082,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * `encodeURIComponent(…)`) is EVALUATED, like libs/mateu's interpolateUrl — read as a path it came
    * out empty, so a listing's page, size, search and filters never reached its source.
    */
-  function restScopeValue(expr, scope) {
-    if (!REST_PLAIN_PATH.test(String(expr))) return evaluateExpression(expr, scope || {})
+  function restScopeValue(expr, rawScope) {
+    const scope = withRouteScope(rawScope)
+    if (!REST_PLAIN_PATH.test(String(expr))) return evaluateExpression(expr, scope)
     const path = String(expr).trim().replace(/\[\s*['"]([^'"\]]+)['"]\s*\]/g, '.$1')
     const parts = path.split('.').filter((p) => p !== '')
     if (!parts.length) return undefined
@@ -29104,7 +29178,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const raw = restScopeValue(valueExpr, scope)
       const value = explicitlyEncoded != null ? jsText(raw) : restText(raw)
       if (originOpen || (first && lit === '')) {
-        if (/^\s*state\b/.test(valueExpr)) throw new Error('A client state value cannot choose the origin of a URL: ' + src)
+        if (/^\s*(state|route)\b/.test(valueExpr)) throw new Error('A client state value cannot choose the origin of a URL: ' + src)
         out += explicitlyEncoded != null ? encodeURIComponent(value) : value
       } else if (/[?#]/.test(literal)) {
         out += encodeURIComponent(value)
@@ -29899,9 +29973,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       fragments: (increment.fragments || []).map((f) => ({
         ...f,
         state: { ...bundleWithDefaults(defaults, f.state), ...pathParams, ...fixed },
-        data: { ...bundleWithDefaults(defaults, f.data), ...pathParams, ...fixed },
+        data: bundleRouteScoped({ ...bundleWithDefaults(defaults, f.data), ...pathParams, ...fixed }, f, pathParams),
       })),
     }
+  }
+
+  /** The `route` scope of a view (`data._routeParams`, the server's RouteParamsData; libs/mateu
+   *  withRouteParamsData): a bundle was rendered with PLACEHOLDERS, the real path params replace them;
+   *  a fragment that draws no view gets none, like on the server. */
+  function bundleRouteScoped(data, fragment, params) {
+    if (!fragment || !fragment.component || !Object.keys(params || {}).length) return data
+    const rendered = data._routeParams
+    return { ...data, _routeParams: { ...(rendered && typeof rendered === 'object' ? rendered : {}), ...params } }
   }
 
   /** The registry entry answering a path, for callers that need its definition or view model. */
@@ -30043,7 +30126,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       fragments: (increment.fragments || []).map((f) => ({
         ...f,
         state: { ...f.state, ...params },
-        data: { ...f.data, ...params },
+        data: bundleRouteScoped({ ...f.data, ...params }, f, params),
       })),
     }
   }
@@ -30145,7 +30228,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
   // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts
-  // source sha256 e8ae88aa29e6f90e7b9dea49b295eb14f620fa42f40eed1e0af3db00df137670
+  // source sha256 6ea3bbd687eab4c32397c422d909b5759d80900216d59bdceabed26950cecc28
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -30445,8 +30528,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               fragments: (increment.fragments ?? []).map(f => ({
                   ...f,
                   state: { ...withDefaults(defaults, f.state), ...pathParams, ...fixed },
-                  data: { ...withDefaults(defaults, f.data), ...pathParams, ...fixed },
+                  data: withRouteParamsData({ ...withDefaults(defaults, f.data), ...pathParams, ...fixed }, f, pathParams),
               })),
+          }
+      }
+
+      /**
+       * The `route` scope of a view (`data._routeParams`, see the server's RouteParamsData): the path
+       * params of the route a statically served load answers. A bundle was rendered with PLACEHOLDERS, so
+       * the real values replace them; a fragment that draws no view gets none, like on the server.
+       */
+      const withRouteParamsData = (data                         , fragment                         , params                        ) => {
+          if (!fragment.component || !Object.keys(params).length) return data
+          const rendered = data['_routeParams']
+          return {
+              ...data,
+              _routeParams: { ...(rendered && typeof rendered === 'object' ? rendered                            : {}), ...params },
           }
       }
 
@@ -30500,7 +30597,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
                       ...f,
                       component: withInitialData(f.component, params),
                       state: { ...f.state, ...params },
-                      data: { ...f.data, ...params },
+                      data: withRouteParamsData({ ...f.data, ...params }, f, params),
                   })),
               }
               // …and then the registry's own, so a pinned parameter still outranks the path.
@@ -43237,6 +43334,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     busSubscribersOf,
     appLevelOf,
     rowRouteOf,
+    rowRouteTargetOf,
     listingOf,
     rowClickOpensRecord,
     // a docked panel with no toggle action closes on the client (spPages.mjs)

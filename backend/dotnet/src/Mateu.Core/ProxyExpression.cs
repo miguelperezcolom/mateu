@@ -52,23 +52,34 @@ internal sealed class ProxyExpression
     private readonly List<string> _tokens;
     private int _pos;
     private readonly IReadOnlyDictionary<string, object?> _state;
+    private readonly IReadOnlyDictionary<string, object?> _route;
     private readonly Func<string, string?>? _secrets;
     private bool _skip;
 
-    private ProxyExpression(string src, IReadOnlyDictionary<string, object?> state, Func<string, string?>? secrets)
+    private ProxyExpression(string src, IReadOnlyDictionary<string, object?> state,
+        IReadOnlyDictionary<string, object?> route, Func<string, string?>? secrets)
     {
         _src = src;
         _tokens = Tokenize(src);
         _state = state;
+        _route = route;
         _secrets = secrets;
     }
 
     /// <summary>The value <paramref name="expression"/> names against the state (and the server's
     /// secrets): a .NET value, null, or <see cref="Undefined"/>.</summary>
     /// <exception cref="UnsupportedException">syntax outside the subset</exception>
-    public static object? Evaluate(string expression, IReadOnlyDictionary<string, object?>? state, Func<string, string?>? secrets)
+    public static object? Evaluate(string expression, IReadOnlyDictionary<string, object?>? state, Func<string, string?>? secrets) =>
+        Evaluate(expression, state, null, secrets);
+
+    /// <summary><see cref="Evaluate(string, IReadOnlyDictionary{string, object?}?, Func{string, string?}?)"/>
+    /// with the <c>route</c> scope: <c>route.customerId</c> reads the path parameters of every level
+    /// of the route the request answers (Java's ProxyExpression.evaluate with route).</summary>
+    public static object? Evaluate(string expression, IReadOnlyDictionary<string, object?>? state,
+        IReadOnlyDictionary<string, object?>? route, Func<string, string?>? secrets)
     {
-        var e = new ProxyExpression(expression, state ?? new Dictionary<string, object?>(), secrets);
+        var e = new ProxyExpression(expression, state ?? new Dictionary<string, object?>(),
+            route ?? new Dictionary<string, object?>(), secrets);
         var value = e.Expression(0);
         if (e._pos < e._tokens.Count)
             throw new UnsupportedException("unexpected '" + e._tokens[e._pos] + "' in ${" + expression + "}");
@@ -299,6 +310,7 @@ internal sealed class ProxyExpression
                 return Call("JSON.stringify");
             case "Math": return MathScope;
             case "state": return _skip ? Undefined : _state;
+            case "route": return _skip ? Undefined : _route;
             case "secret": return new SecretScope();
         }
         if (!char.IsLetter(t[0]) && t[0] != '_' && t[0] != '$')

@@ -1,0 +1,27 @@
+{
+  "about": "Where a click on a listing row goes: the listing's `rowRoute` template, interpolated against the clicked `row` and the listing's scopes (`state`, `data`, `route` — the path parameters of every level of the route on screen), then resolved against the route on screen (`current`, mount-relative). A template starting with `/` is absolute (from the mount root); a BARE one (`people/${row.id}`) is too — the meaning it always had (the server sends `./…` when it means a level below, see RouteChains.relativeRowRoute); `./x` and `../x` resolve UNDER the current route, which is read as a directory. A whole URL (a scheme, or `//`) is left as it is. Values are percent-encoded as path segments, except in a template that is ONE placeholder (`${row.url}`), taken whole. A placeholder with no value (null, undefined, '') or a dot segment that comes from a value gives no route at all (`expected: null`): better to do nothing than to land somewhere wrong. `expected` is the mount-relative route WITHOUT a leading `/` (runners trim it), or the URL. Run by libs/mateu (rowRoute.conformance.test.ts, the reference), Redwood (poc/test-conformance.mjs), React Native (src/core/rowRoutes.conformance.test.ts) and IntelliJ (RowRoutesConformanceTest.kt).",
+  "cases": [
+    { "name": "a bare template is mount-relative, as it always was", "template": "people/${row.id}", "row": { "id": 1 }, "current": "/people", "expected": "people/1" },
+    { "name": "a leading slash is absolute", "template": "/customers/${row.id}", "row": { "id": "acme" }, "current": "/somewhere/else", "expected": "customers/acme" },
+    { "name": "./ resolves under the current route", "template": "./${row.id}", "row": { "id": "1234" }, "current": "/customers/acme/orders", "expected": "customers/acme/orders/1234" },
+    { "name": "./ with more segments goes one level deeper", "template": "./orders/${row.id}", "row": { "id": "1234" }, "current": "/customers/acme", "expected": "customers/acme/orders/1234" },
+    { "name": "the current route's trailing slash does not add a level", "template": "./${row.id}", "row": { "id": "3" }, "current": "/orders/1234/lines/", "expected": "orders/1234/lines/3" },
+    { "name": "the current route's query is not part of the path", "template": "./${row.id}", "row": { "id": "9" }, "current": "/customers?page=2&q=a", "expected": "customers/9" },
+    { "name": "../ goes to a sibling", "template": "../${row.id}", "row": { "id": "1235" }, "current": "/customers/acme/orders/1234", "expected": "customers/acme/orders/1235" },
+    { "name": "../ cannot climb above the mount root", "template": "../../../x/${row.id}", "row": { "id": "1" }, "current": "/a", "expected": "x/1" },
+    { "name": "a relative template at the mount root", "template": "./${row.id}", "row": { "id": "7" }, "current": "", "expected": "7" },
+    { "name": "a template's own query is kept", "template": "./${row.id}?tab=lines", "row": { "id": "1234" }, "current": "/customers/acme/orders", "expected": "customers/acme/orders/1234?tab=lines" },
+    { "name": "a value is one path segment", "template": "./${row.id}", "row": { "id": "a/b c" }, "current": "/files", "expected": "files/a%2Fb%20c" },
+    { "name": "a value cannot climb out of its segment", "template": "people/${row.id}", "row": { "id": "../../admin" }, "current": "/people", "expected": "people/..%2F..%2Fadmin" },
+    { "name": "a value that is a dot segment gives no route", "template": "./${row.id}", "row": { "id": ".." }, "current": "/customers/acme", "expected": null },
+    { "name": "a missing value gives no route", "template": "./${row.id}", "row": { "name": "x" }, "current": "/customers", "expected": null },
+    { "name": "an empty value gives no route", "template": "people/${row.id}", "row": { "id": "" }, "current": "/people", "expected": null },
+    { "name": "the route scope names an ancestor's parameter", "template": "/customers/${route.customerId}/orders/${row.id}", "row": { "id": "1234" }, "route": { "customerId": "acme" }, "current": "/orders-of-acme", "expected": "customers/acme/orders/1234" },
+    { "name": "the state scope", "template": "/regions/${state.region}/sites/${row.id}", "row": { "id": "s1" }, "state": { "region": "eu" }, "current": "/sites", "expected": "regions/eu/sites/s1" },
+    { "name": "the data scope", "template": "/catalogues/${data.catalogue}/items/${row.id}", "row": { "id": "i1" }, "data": { "catalogue": "c9" }, "current": "/items", "expected": "catalogues/c9/items/i1" },
+    { "name": "a nested row path", "template": "./${row.owner.id}", "row": { "owner": { "id": "u7" } }, "current": "/teams/t1/members", "expected": "teams/t1/members/u7" },
+    { "name": "one placeholder is a whole route, taken as it is", "template": "${row.route}", "row": { "route": "missions/12" }, "current": "/search", "expected": "missions/12" },
+    { "name": "one placeholder holding a URL leaves the app", "template": "${row.url}", "row": { "url": "https://example.com/docs/1" }, "current": "/files", "expected": "https://example.com/docs/1" },
+    { "name": "a URL template leaves the app", "template": "https://example.com/docs/${row.id}", "row": { "id": "a b" }, "current": "/files", "expected": "https://example.com/docs/a%20b" }
+  ]
+}

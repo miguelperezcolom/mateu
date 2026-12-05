@@ -25,15 +25,17 @@ public class SourceTemplateCorpusTests
         JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(node?.ToJsonString() ?? "{}")!
             .ToDictionary(kv => kv.Key, kv => (object?)kv.Value);
 
-    private static string Url(string template, IReadOnlyDictionary<string, object?> state) =>
-        UrlTemplate.Interpolate(template, expr => UrlTemplate.ValueOf(expr, state, _ => null));
+    private static string Url(string template, IReadOnlyDictionary<string, object?> state,
+        IReadOnlyDictionary<string, object?>? route = null) =>
+        UrlTemplate.Interpolate(template, expr => UrlTemplate.ValueOf(expr, state, route, _ => null));
 
     [Theory]
     [MemberData(nameof(Cases))]
     public void The_proxied_leg_sends_what_the_browser_would(string name)
     {
         var c = Corpus()["cases"]!.AsArray().First(x => x!["name"]!.GetValue<string>() == name)!;
-        Assert.Equal(c["expected"]!.GetValue<string>(), Url(c["template"]!.GetValue<string>(), StateOf(c["state"])));
+        Assert.Equal(c["expected"]!.GetValue<string>(), Url(c["template"]!.GetValue<string>(), StateOf(c["state"]),
+            c["route"] is { } route ? StateOf(route) : null));
     }
 
     [Fact]

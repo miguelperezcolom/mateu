@@ -333,6 +333,24 @@ the one-to-one case.
   not request-scoped. Tests: `RouteEntrySupplierSyncTest`/`AppSupplierSyncTest` (Java, 7),
   `CodeAuthoringTests` (.NET, 7), `test_code_authoring.py` (Python, 7). Docs:
   `concepts/routes-and-mounts.md#authoring-routes-in-code`, `navigation-and-menus.md#app-shells-and-menus-in-code`.
+- **Navigating datasets in depth, phase 1 (2026-12-05, `design/navigation-in-depth.md`)**: (1) `display: page|slot`
+  on a child route (`RouteEntry.display`, `@Experimental`; schemas regenerated): `page` = its own page, never a
+  master's tab (`RouteChains.visibleChildrenOf`), and `pendingAppAncestor` never lets an app ABOVE the deepest
+  `page` level render it (`deepestPageLevel`); default = slot under an app master, page otherwise. (2) The `route`
+  scope: `RouteParamsData` (in `mapToUiIncrement`) puts every chain level's path params in each view fragment's
+  data under `_routeParams`; clients expose it as `${route.x}` (libs `interpolation.ts buildContext/routeScopeOf`,
+  Redwood `rules.mjs withRouteScope`, RN `expressions.ts routeScopeOf`, IntelliJ `Expressions`/`AppContext.routeScope`);
+  servers' proxied templates take it (`TemplateInterpolator`/`ProxyExpression` `route` root, refused in the origin; .NET
+  `UrlTemplate`/`ProxyExpression`, Python `url_template`/`proxy_expression`); bundles replace placeholder values
+  (`bundleResolver withRouteParamsData`, Redwood `bundle.mjs bundleRouteScoped`). (3) Relative row routes: ONE rule
+  per renderer pinned by `conformance/client/row-routes.json` (libs `rowRouteTarget`, Redwood `rowRouteOf`/
+  `rowRouteTargetOf`, RN `rowRouteOf`, IntelliJ `RowOpen.routeOf`): `./`/`../` under the route on screen, `/x` and bare
+  `x` from the mount root, encoded segments, no route for a missing value or a value dot segment. A BARE template is
+  sent as `./…` by the server when its reading under the request route is an authored route
+  (`RouteChains.relativeRowRoute` in `CrudlMapper`; ports `RoutedTabs.RelativeRowRoute`/`relative_row_route`).
+  Tests `NavigationInDepthSyncTest`, `NavigationInDepthTests.cs`, `test_navigation_in_depth.py`, e2e
+  `tests/renderer/drill-down.spec.ts` (mvc-app1 `drill-routes.yaml` + static JSON); demo `demo/demo-drilldown` (:8625).
+  Phases 2-6 (trail on the wire, Back restoration, automatic prev/next, switcher, archetypes) are NOT built.
 - **Remote menu merge (2026-10-20)**: `navTree.mergeRemoteMenus` (Redwood port `navTree.mjs` `labelledByShell`, used by
   `transport.mjs` `spliceRemote`) puts a remote's SEVERAL top-level entries into a group named/iconed/placed (path)
   like the mount when the shell DECLARED its label (`shellLabel`), in every variant (HAMBURGER_SECTIONS already did

@@ -33,15 +33,15 @@ export const aggregatable = (c: ColDef): AggregatableColumn => ({ id: c.fieldId,
 const strOf = (v: unknown): string => (typeof v === 'string' ? v : '')
 
 /** What the listing declares, read once per render. */
-function listingModel(component: Dict, metadata: Dict, state: Dict) {
+function listingModel(component: Dict, metadata: Dict, state: Dict, data?: unknown) {
   const columns = flattenColumnGroups((metadata['columns'] as Dict[] | undefined) ?? []) as { metadata?: Dict; id?: string }[]
   const columnMetas = columns.map((c) => (c.metadata ?? {}) as Dict)
   const rowOpen = rowOpenOf(metadata['rowRoute'], columnMetas)
   const layout = String(metadata['gridLayout'] ?? metadata['listingType'] ?? 'auto')
   return {
     id: String(component['id'] ?? 'crud'),
-    title: interpolate(String(metadata['title'] ?? ''), { state }),
-    subtitle: interpolate(String(metadata['subtitle'] ?? ''), { state }),
+    title: interpolate(String(metadata['title'] ?? ''), { state, data }),
+    subtitle: interpolate(String(metadata['subtitle'] ?? ''), { state, data }),
     searchable: metadata['searchable'] === true,
     /** the listing's own page size (a saved view keeps another one only when it differs) */
     pageSize: Number(metadata['pageSize']) > 0 ? Number(metadata['pageSize']) : undefined,
@@ -96,7 +96,7 @@ type Controller = ReturnType<typeof useController>
  */
 export function CrudRenderer({ component, metadata, state, data }: { component: Dict; metadata: Dict; state: Dict; data?: unknown }) {
   const controller = useController()
-  const m = listingModel(component, metadata, state)
+  const m = listingModel(component, metadata, state, data)
   const listing = useListing({ id: m.id, metadata, state, data, filters: m.filters, columnMetas: m.columnMetas })
   // the web renderer's scope (the pathname) for the screen's own listing; a listing embedded in an
   // island or an overlay also names itself, so two on one page keep their own choices
@@ -104,7 +104,7 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
   const columnPrefs = useColumnPrefs(scope, m.defs)
   const defs = columnPrefs.visible
   const selection = useSelection(m, controller, metadata)
-  const { openRow, opensRow, selectedRow } = useRowOpening(m, controller, state)
+  const { openRow, opensRow, selectedRow } = useRowOpening(m, controller, state, (data ?? {}) as Dict)
 
   const paging = pagingOf(listing.live)
   const loaded = useLoadedRows(m.infinite, paging)
@@ -151,10 +151,12 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
 }
 
 /** What opening a row does: its rowRoute / link column, a selector's Select, else its first row action. */
-function useRowOpening(m: Model, controller: Controller, state: Dict) {
+function useRowOpening(m: Model, controller: Controller, state: Dict, data: Dict) {
   const openRow = (row: Row) => {
     if (m.rowOpen) {
-      const p = rowPressOf(m.rowOpen, row)
+      // the template reads the listing's state and data (whose _routeParams is the `route` scope);
+      // a relative one (`./${row.id}`) opens one level below the route on screen
+      const p = rowPressOf(m.rowOpen, row, { state, data }, controller.currentRoute)
       if (p?.kind === 'url') { if (/^https?:/i.test(p.url)) window.open(p.url, '_blank', 'noopener') }
       else if (p?.kind === 'route') controller.session.openView({ label: '', route: p.route, consumedRoute: '', serverSideType: '' })
       // a tree node's view carries the row, not its subtree (the server reads its id)
@@ -172,6 +174,7 @@ function useRowOpening(m: Model, controller: Controller, state: Dict) {
   const selectedRow = (row: Row) => isSelectedRow(row, {
     selectedId: state['_selectedId'] ?? controller.currentComponentState['_selectedId'],
     open: m.rowOpen,
+    scope: { state, data },
     currentRoute: controller.windowless ? String(controller.currentRoute ?? '') : window.location.pathname,
   })
   return { openRow, opensRow, selectedRow }

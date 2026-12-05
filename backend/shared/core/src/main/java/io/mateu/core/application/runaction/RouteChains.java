@@ -107,6 +107,12 @@ public final class RouteChains {
         return Optional.empty();
       }
       var pending = registry.outermostPending(path, consumedRoute).orElse(null);
+      // A level declared `display: page` is its own page: no ancestor ABOVE it renders it in a
+      // slot. The deepest such level starts the part of the chain that is still a slot chain.
+      var pageLevel = deepestPageLevel(chain);
+      if (pending != null && pageLevel > 0 && chain.indexOf(pending) < pageLevel) {
+        pending = chain.get(pageLevel);
+      }
       if (pending == null || pending.equals(chain.get(chain.size() - 1))) {
         return Optional.empty();
       }
@@ -127,6 +133,31 @@ public final class RouteChains {
       log.debug("route chain of {}: {}", path, t.toString());
       return Optional.empty();
     }
+  }
+
+  /**
+   * The index of the deepest level of {@code chain} (below its root) declared {@code display:
+   * page}, or 0 when none is. Levels above it never render it in their slot.
+   */
+  static int deepestPageLevel(List<ChainLink> chain) {
+    for (int i = chain.size() - 1; i > 0; i--) {
+      if (chain.get(i).entry().declaresPageDisplay()) {
+        return i;
+      }
+    }
+    return 0;
+  }
+
+  /**
+   * The path parameters of every level of {@code path}'s chain — the {@code route} scope of a
+   * screen ({@code ${route.customerId}} on {@code /customers/acme/orders/1234}): outermost first, a
+   * deeper level's value winning a repeated name. Empty when the path has no authored chain.
+   */
+  public static java.util.Map<String, Object> routeParamsOf(
+      String path, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var params = new java.util.LinkedHashMap<String, Object>();
+    chainOf(path, httpRequest).forEach(link -> params.putAll(link.pathParams()));
+    return params;
   }
 
   /**
@@ -157,6 +188,50 @@ public final class RouteChains {
                       }
                     }));
     return values;
+  }
+
+  /**
+   * A listing's {@code rowRoute} as the clients should read it. A template that starts with {@code
+   * /}, {@code ./} or {@code ../}, a whole URL and a template that is ONE placeholder ({@code
+   * ${row.route}}) come back unchanged. A BARE template ({@code orders/${row.id}}) used to mean
+   * "from the mount root", and it still does — unless the route table has a route for its reading
+   * UNDER the request route ({@code /customers/acme} + {@code orders/x} → {@code
+   * customers/:customerId/orders/:orderId}): then it is a level below this one and comes back as
+   * {@code ./orders/${row.id}}, which every renderer resolves against the route on screen.
+   */
+  public static String relativeRowRoute(
+      String template, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (template == null || template.isBlank() || httpRequest == null) {
+      return template;
+    }
+    var t = template.trim();
+    if (t.startsWith("/")
+        || t.startsWith(".")
+        || t.startsWith("${")
+        || t.matches("^[a-zA-Z][a-zA-Z0-9+.-]*:.*")) {
+      return template;
+    }
+    var registry = registry();
+    if (registry == null) {
+      return template;
+    }
+    try {
+      var rq = httpRequest.runActionRq();
+      var current =
+          rq == null || rq.route() == null
+              ? ""
+              : io.mateu.core.infra.Slashes.trim(rq.route().split("\\?")[0]);
+      if (current.isEmpty() || "_empty".equals(current)) {
+        return template;
+      }
+      var sample = t.split("[?#]")[0].replaceAll("\\$\\{[^}]*}", "x");
+      var candidate = current + "/" + io.mateu.core.infra.Slashes.trim(sample);
+      var lookup = lookup(registry, candidate, null, httpRequest);
+      var normalized = io.mateu.core.infra.Slashes.trim(lookup.path());
+      return registry.authored().match(normalized).isPresent() ? "./" + t : template;
+    } catch (Throwable e) {
+      return template;
+    }
   }
 
   /** The chain answering {@code path} (outermost first), or empty — never throws. */
@@ -246,6 +321,9 @@ public final class RouteChains {
         return title;
       }
       var leaf = chain.get(chain.size() - 1);
+      if (leaf.entry().declaresPageDisplay()) {
+        return title; // a page of its own: no tab draws its label
+      }
       var requested =
           "/" + io.mateu.core.infra.Slashes.trim(route == null ? "" : route.split("\\?")[0]);
       if (!requested.equals(leaf.path())) {
@@ -376,7 +454,9 @@ public final class RouteChains {
     return childrenOf(concretePath, httpRequest).stream()
         .filter(
             child ->
-                io.mateu.core.domain.FeatureFlagGate.shows(child.entry().show(), httpRequest)
+                // a `display: page` child is a level of its own, never one of the master's tabs
+                !child.entry().declaresPageDisplay()
+                    && io.mateu.core.domain.FeatureFlagGate.shows(child.entry().show(), httpRequest)
                     && io.mateu.core.domain.Authorizer.isAuthorized(
                         child.entry().access(), httpRequest))
         .toList();

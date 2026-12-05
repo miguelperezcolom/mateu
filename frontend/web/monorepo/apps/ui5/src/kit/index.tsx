@@ -910,11 +910,15 @@ export function TreeView({ children, 'aria-label': label }: AnyProps & { 'aria-l
   const handlers = new Map<string, () => void>()
   const items = treeItems(children, handlers)
   return (
-    <Tree accessibleName={label} onItemClick={(e: CustomEvent<{ item: HTMLElement & { expanded?: boolean } }>) => {
+    // `Single`: the open node (`current` → `selected`) is announced as the selected one (aria-selected
+    // on its row); without a selection mode ui5 writes no aria-selected at all
+    <Tree accessibleName={label} selectionMode="Single" onItemClick={(e: CustomEvent<{ item: HTMLElement & { expanded?: boolean } }>) => {
       const item = e.detail.item
       const handler = handlers.get(item.getAttribute('data-key') ?? '')
       if (handler) return handler()
-      // a node that does not open (a group: `viewable: false`) unfolds on a click, like its toggle
+      // a node that does not open is never the selected one (no selection change)…
+      e.preventDefault()
+      // …and a group (`viewable: false`) unfolds on a click, like its toggle
       if (item.querySelector(':scope > [ui5-tree-item]')) item.expanded = !item.expanded
     }}>
       {items}

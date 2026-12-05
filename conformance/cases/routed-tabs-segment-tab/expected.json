@@ -91,6 +91,11 @@
       "route" : "/conformance/rt/customers/7",
       "type" : "ServerSide"
     },
+    "data" : {
+      "_routeParams" : {
+        "customerId" : "7"
+      }
+    },
     "state" : {
       "customerId" : "7",
       "text" : "notes"

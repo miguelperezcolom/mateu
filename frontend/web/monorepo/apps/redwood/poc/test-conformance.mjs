@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { evaluateExpression } from './rules.mjs'
 import { __setBundleForTests, applyQueryParams, applyRouteParams, matchBundledTemplate, toSyncPath } from './bundle.mjs'
 import { interpolateRestUrl, serviceFieldErrorsOf, serviceMessageOf } from './restSources.mjs'
+import { rowRouteOf, isExternalRoute } from './core/content.mjs'
 import { kanbanCardsFromRows, kanbanMovedColumns, kanbanMoveParametersOf } from './core/kanban.mjs'
 import { foldoutOpenStates } from './foldouts.mjs'
 import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs'
@@ -76,10 +77,24 @@ for (const s of routeParams.syncPaths) {
 const sourceTemplates = JSON.parse(readFileSync(corpusFile('source-templates.json'), 'utf8'))
 for (const c of sourceTemplates.cases) {
   try {
-    assert.equal(interpolateRestUrl(c.template, { state: c.state }), c.expected)
+    // the route scope reaches a view the way the server sends it: its data's `_routeParams`
+    assert.equal(interpolateRestUrl(c.template, { state: c.state, data: c.route ? { _routeParams: c.route } : {} }), c.expected)
     passed++
   } catch (e) {
     failures.push(`source template: ${c.name}: ${e.message}`)
+  }
+}
+
+// ── where a click on a listing row goes (conformance/client/row-routes.json) ──────────────────
+const rowRoutes = JSON.parse(readFileSync(corpusFile('row-routes.json'), 'utf8'))
+for (const c of rowRoutes.cases) {
+  try {
+    const route = rowRouteOf(c.template, c.row, { state: c.state, data: c.data, route: c.route }, c.current)
+    const actual = route === '' ? null : isExternalRoute(route) ? route : route.replace(/^\/+/, '')
+    assert.equal(actual, c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`row route: ${c.name}: ${e.message}`)
   }
 }
 
