@@ -73,6 +73,13 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   (Redwood), `src/core/sourceTemplates.conformance.test.ts` (React Native) and
   `SourceTemplatesConformanceTest.kt` (IntelliJ, `ui/RestFetch.kt` → `Expressions.interpolateUrl`);
   the servers' proxied leg pins the same rules in their own url-template tests.
+- `row-routes.json` — where a click on a listing row goes: a `rowRoute` template against the row and
+  the listing's scopes (`state`, `data`, `route` — the path params of every level of the route on
+  screen), resolved against the route on screen (`./x`, `../x` under it; `/x` and a bare `x` from the
+  mount root; a whole URL as it is), values encoded as path segments, no route for a missing value
+  or a dot segment. Run by `rowRoute.conformance.test.ts` (libs/mateu, the reference),
+  `poc/test-conformance.mjs` (Redwood), `src/core/rowRoutes.conformance.test.ts` (React Native)
+  and `RowRoutesConformanceTest.kt` (IntelliJ).
 - `figma-import.json` — Import from Figma's host-side rules: a Figma URL (or bare key, branch URLs)
   → the file key, which routes file gets the imported pages, the page → route rule and the minimal
   routes.yaml append (before a `# __ROUTES__` marker, else at the end; `expected: null` = an already

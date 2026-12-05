@@ -166,7 +166,8 @@ class UidlSchemaTest {
             "appData",
             "defaultChild",
             "show",
-            "access");
+            "access",
+            "display");
   }
 
   private static Path typesSchemaFile() {

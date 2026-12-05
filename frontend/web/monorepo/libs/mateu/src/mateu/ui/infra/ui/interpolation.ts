@@ -173,7 +173,18 @@ const buildContext = (
     state?: ComponentState,
     data?: ComponentData,
     extra?: InterpolationContext
-): InterpolationContext => ({ state: state ?? {}, data: data ?? {}, ...extra })
+): InterpolationContext => ({ state: state ?? {}, data: data ?? {}, route: routeScopeOf(data), ...extra })
+
+/**
+ * The `route` scope: the path parameters of every level of the route a view answers
+ * (`/customers/acme/orders/1234` → `{customerId: 'acme', orderId: '1234'}`), which the server sends
+ * in the view's data under `_routeParams` (RouteParamsData). `${route.customerId}` reads it in any
+ * text, source url, rowRoute or rule; `state` keeps carrying path parameters too.
+ */
+export const routeScopeOf = (data?: ComponentData): Record<string, unknown> => {
+    const params = (data as Record<string, unknown> | undefined)?.['_routeParams']
+    return params && typeof params === 'object' && !Array.isArray(params) ? params as Record<string, unknown> : {}
+}
 
 /**
  * Single source of truth for `${...}` label/title interpolation.

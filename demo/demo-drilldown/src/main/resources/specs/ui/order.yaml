@@ -1,0 +1,23 @@
+# Level 4 — a record two levels below the customer: both path parameters are in scope.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Form
+title: Order ${route.orderId}
+subtitle: Customer ${route.customerId}
+content:
+  - type: FormLayout
+    maxColumns: 3
+    content:
+      - {type: FormField, id: date, label: Date, readOnly: true}
+      - {type: FormField, id: status, label: Status, readOnly: true}
+      - {type: FormField, id: total, label: Total, readOnly: true}
+  - type: Listing
+    id: lines
+    title: Lines
+    rowRoute: ./lines/${row.id}
+    rowsSource:
+      ref: order-lines
+    columns:
+      - {type: GridColumn, id: product, label: Product, identifier: true}
+      - {type: GridColumn, id: quantity, label: Quantity}
+      - {type: GridColumn, id: price, label: Price}
+      - {type: GridColumn, id: amount, label: Amount}

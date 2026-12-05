@@ -85,7 +85,8 @@ define([
         return;
       }
       // @RowRoute: the row opens a ROUTE (the master of a record with tabs that are pages)
-      const rowRoute = listing && listing.rowRoute ? bridge.rowRouteOf(listing.rowRoute, row) : '';
+      // (a relative one — `./${row.id}` — opens one level below the route on screen)
+      const rowRoute = bridge.rowRouteTargetOf(listing, row);
       if (rowRoute) {
         await Actions.fireEvent(context, { name: 'application:mateuNavigate', payload: { route: rowRoute } });
         return;

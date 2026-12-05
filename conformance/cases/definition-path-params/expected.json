@@ -29,6 +29,11 @@
         "type" : "Form"
       },
       "type" : "ClientSide"
+    },
+    "data" : {
+      "_routeParams" : {
+        "missionId" : "6"
+      }
     }
   } ],
   "wireVersion" : "3.0"

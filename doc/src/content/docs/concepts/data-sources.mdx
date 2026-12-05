@@ -108,7 +108,8 @@ visibly rather than quietly calling an endpoint nobody declared.
 ## Values in a url, a header or a body: `${…}`
 
 A source's `url`, `headers` and `body` take `${…}` placeholders — `${state.x}` (the screen's state),
-`${appState.x}`, `${secret.X}` (proxy only) — and every leg resolves them the same way: the client
+`${route.x}` (the route's path parameters, see [the route scope](#the-route-scope)), `${appState.x}`,
+`${secret.X}` (proxy only) — and every leg resolves them the same way: the client
 (Vaadin and Redwood in the browser, the React Native app, the IntelliJ plugin) on a direct call, the
 Mateu server (Java, .NET, Python) on a proxied one.
 
@@ -149,6 +150,28 @@ The validator warns about both for a source that may be proxied (`proxy_unsafe_t
 about a url whose **host** a client value would choose (`${state.base}/people`, `https://${host}/…`):
 only a `${secret.X}` may name the origin, so the proxied leg refuses that call. A source that needs
 more runs direct.
+
+### The route scope
+
+`${route.<name>}` reads the **path parameters of every level** of the route the screen answers — the
+route declared in `routes.yaml` (or by a `RouteEntrySupplier`) and all its ancestors. On
+`/customers/acme/orders/1001`, answered by `customers/:customerId/orders/:orderId`:
+
+```yaml
+sources:
+  - name: order
+    source:
+      url: /api/customers/${route.customerId}/orders/${route.orderId}
+```
+
+It works on both legs — the browser on a direct call, the server on a proxied one — and anywhere
+else a template is read: a title (`title: Order ${route.orderId}`, which also names the window on
+the first load), a `rowRoute`, a rule. Like a state value it is chosen by the URL the client asked
+for: encoded where it lands, and never allowed to choose the origin. Path parameters still land in
+`state` too (`${state.orderId}` keeps working); `route` is the scope to use, because it never
+collides with a form field of the same name. The server sends it in each view's data under the
+reserved key `_routeParams`; a screen whose route is not declared in the route table has no route
+scope. See [drilling into a dataset](/concepts/routes-and-mounts/#drilling-into-a-dataset-a-child-that-is-its-own-page).
 
 **Money values.** A `dataType: money` field holds `{value, currency, locale}`. In a template it lands
 as its **amount** — `${state.budget}` → `12500000` — and its currency is `${state.budget.currency}`:

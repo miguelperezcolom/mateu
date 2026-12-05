@@ -561,11 +561,25 @@ internal sealed class RouteRegistry : ISpecsCache
         {
             DefaultChild = Str(node, "defaultChild") ?? Str(node, "default_child"),
             Show = Str(node, "show"),
+            Display = DisplayOf(node),
         });
         if (node.TryGetValue("children", out var raw) && raw is IEnumerable<object> children)
             foreach (var child in children)
                 if (child is IDictionary<object, object> childNode)
                     FlattenNode(childNode, full, full, basePath, entries);
+    }
+
+    /// <summary>The authored <c>display:</c> of a route node — page or slot; any other value warns
+    /// and counts as not declared (the default applies). (Java's RouteRegistry.displayOf.)</summary>
+    private static string? DisplayOf(IDictionary<object, object> node)
+    {
+        if (Str(node, "display") is not { } raw) return null;
+        var value = raw.Trim().ToLowerInvariant();
+        if (value is RouteEntry.DisplayPage or RouteEntry.DisplaySlot) return value;
+        MateuLogging.For("Mateu.Routes").LogWarning(
+            "Route '{Route}' declares display '{Display}': expected 'page' or 'slot'; using the default",
+            Str(node, "route") ?? "", value);
+        return null;
     }
 
     /// <summary>Prefix a relative route with the mount base path:

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.2</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>io.mateu.demo</groupId>
+    <artifactId>demo-drilldown</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <name>demo-drilldown</name>
+    <description>Navigating datasets in depth: customers → a customer → its orders → an order → its
+        lines, every level its own page with its own URL, authored as YAML (specs/ui). Each level reads
+        its ancestors' path parameters through the `route` scope (${route.customerId}) and its rows
+        open the next level with relative row routes (./${row.id}). The only Java is the Spring Boot
+        main and a tiny in-memory JSON API the pages read.</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <!-- The route scope, `display:` and relative row routes are newer than the last release:
+             build against your checkout with -Dmateu.version=0.0.1-MATEU after installing the
+             backend (see demo/README.md). -->
+        <mateu.version>3.0.19</mateu.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.mateu</groupId>
+            <artifactId>mateu-mvc</artifactId>
+            <version>${mateu.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+    <!-- The renderer: Vaadin by default; -Predwood, -Pprimer, -Pui5 or -Pslds for another. -->
+    <profiles>
+        <profile>
+            <id>vaadin</id>
+            <activation><activeByDefault>true</activeByDefault></activation>
+            <dependencies>
+                <dependency><groupId>io.mateu</groupId><artifactId>mateu-vaadin</artifactId><version>${mateu.version}</version></dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>redwood</id>
+            <dependencies>
+                <dependency><groupId>io.mateu</groupId><artifactId>mateu-redwood</artifactId><version>${mateu.version}</version></dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>primer</id>
+            <dependencies>
+                <dependency><groupId>io.mateu</groupId><artifactId>mateu-primer</artifactId><version>${mateu.version}</version></dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>ui5</id>
+            <dependencies>
+                <dependency><groupId>io.mateu</groupId><artifactId>mateu-ui5</artifactId><version>${mateu.version}</version></dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>slds</id>
+            <dependencies>
+                <dependency><groupId>io.mateu</groupId><artifactId>mateu-slds</artifactId><version>${mateu.version}</version></dependency>
+            </dependencies>
+        </profile>
+    </profiles>
+</project>

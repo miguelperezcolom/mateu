@@ -1,0 +1,11 @@
+# The app shell: a title and one menu entry. Everything below Customers is reached by drilling in.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: AppShell
+title: Sales
+subtitle: Navigating datasets in depth
+variant: MENU_ON_TOP
+homeRoute: customers
+menu:
+  - type: RouteLink
+    label: Customers
+    route: customers

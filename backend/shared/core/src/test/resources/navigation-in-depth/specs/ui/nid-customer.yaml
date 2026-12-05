@@ -1,0 +1,11 @@
+type: Form
+title: Customer ${route.customerId}
+content:
+  - type: Listing
+    id: orders
+    title: Orders
+    rowRoute: orders/${row.id}
+    rowsSource:
+      url: https://example.test/api/customers/${route.customerId}/orders
+    columns:
+      - {type: GridColumn, id: number, label: Number}
