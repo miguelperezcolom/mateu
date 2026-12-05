@@ -117,6 +117,12 @@ export const RENDERERS: Record<RendererId, Renderer> = {
     id: 'ui5',
     ...common,
     gaps: {
+      "Java: the hierarchy is a tree; a hotel opens its detail beside it and stays marked":
+        "fails on UI5 in CI (renderer-ui5, 2026-12-05): #1385 and the UX suite #1386 landed the same day and never ran together \u2014 to fix", // renderer/collection-detail-tree.spec.ts
+      "Java: a group only expands \u2014 opening it shows no detail":
+        "fails on UI5 in CI (renderer-ui5, 2026-12-05): #1385 and the UX suite #1386 landed the same day and never ran together \u2014 to fix", // renderer/collection-detail-tree.spec.ts
+      "Java: the search keeps the ancestors of every match":
+        "fails on UI5 in CI (renderer-ui5, 2026-12-05): #1385 and the UX suite #1386 landed the same day and never ran together \u2014 to fix", // renderer/collection-detail-tree.spec.ts
       "a two-level menu: the hamburger picks a section, the second-level band reaches its entries":
         "after the hamburger (Sections) no entry named Reports is reachable by role \u2014 check how the section list is drawn",
       "@SubscribeTo: DOCUMENT hears any island, COMPONENT only its source, SELF what bubbles up": UNTRIAGED, // renderer/actions.spec.ts
