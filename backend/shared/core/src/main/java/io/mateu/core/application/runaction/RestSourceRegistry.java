@@ -302,7 +302,8 @@ public class RestSourceRegistry implements io.mateu.core.infra.dev.SpecsCache {
         text(node, "totalPath"),
         text(node, "description"),
         node.hasNonNull("sample") ? plain(node.get("sample")) : sampleFromFile(name, sampleFile),
-        sampleFile);
+        sampleFile,
+        stepUpOf(node.get("stepUp")));
   }
 
   /**
@@ -354,6 +355,17 @@ public class RestSourceRegistry implements io.mateu.core.infra.dev.SpecsCache {
         .proxy(node.hasNonNull("proxy") && node.get("proxy").asBoolean())
         .sample(node.hasNonNull("sample") ? plain(node.get("sample")) : null)
         .build();
+  }
+
+  /** {@code stepUp: {maxAge, method}} ({@code stepUp: true} = the defaults); null when absent. */
+  private static io.mateu.uidl.data.StepUpPolicy stepUpOf(JsonNode node) {
+    if (node == null || node.isNull() || (node.isBoolean() && !node.asBoolean())) {
+      return null;
+    }
+    if (node.isObject()) {
+      return new io.mateu.uidl.data.StepUpPolicy(text(node, "maxAge"), text(node, "method"));
+    }
+    return new io.mateu.uidl.data.StepUpPolicy(null, null);
   }
 
   private RestSourceProvenance provenanceOf(JsonNode node) {

@@ -132,6 +132,8 @@ export default interface App extends ComponentMetadata {
     presence?: boolean
     /** `@App(webMcp)`: in a browser with WebMCP the page offers the browser's agent tools (webMcpHost.ts). Experimental. */
     webMcp?: boolean
+    /** The caller's saved listing views are kept on the server (`_saved-views-*`); else in the browser. */
+    savedViewsOnServer?: boolean
     /** The signed-in user, for the header's user menu (null/absent for an anonymous caller). Display only. */
     user?: { name: string, email?: string, picture?: string }
 

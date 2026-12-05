@@ -217,6 +217,7 @@ def app_component(
         presence=mapper._presence(_Shell, data_shell),
         web_mcp=mapper._web_mcp(_Shell, data_shell),
         user=mapper.signed_in_user(),
+        saved_views_on_server=mapper.saved_views_on_server(),
         idle_session=mapper._idle_session(_Shell, data_shell, mount),
         agent_push=mapper.agent_push_enabled,
         required_capabilities=mapper._required_capabilities(
@@ -330,7 +331,7 @@ def app_source_response(handler, rq):
     try:
         return UIIncrement(app_data={"_restfetch": handler._fetch_proxy(source, state)})
     except ProxyError as e:
-        return _restfetch_error(e.status, e.detail)
+        return _restfetch_error(e.status, e.detail, e.field_errors)
 
 
 class _ShellValues:

@@ -140,6 +140,10 @@ class AppMetadata(Wire):
     #: @app(web_mcp=True): in a browser that implements WebMCP the page offers the browser's agent
     #: tools to read and operate the screen on display (EXPERIMENTAL — mirrors AppDto.webMcp).
     web_mcp: bool = False
+    #: the caller's saved listing views are kept on the SERVER (the ``_saved-views-*`` app-level
+    #: actions): the app keeps them there and the caller signed in; False = in the browser.
+    #: EXPERIMENTAL — mirrors AppDto.savedViewsOnServer.
+    saved_views_on_server: bool = False
     #: The app has at least one offline dataset the caller may hold: the device downloads it and
     #: works without a connection (``_offline-*`` app-level actions; EXPERIMENTAL — mirrors
     #: AppDto.offline).

@@ -249,6 +249,31 @@ def closed(node, in_all_of=False):
     return out
 
 
+OVERRIDES_SCHEMA = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "..", "..",
+    "backend", "shared", "openapi", "src", "main", "resources", "META-INF", "mateu",
+    "openapi-overrides-schema.json")
+
+
+def check_overrides(s: dict, r: dict) -> None:
+    """A mateu-openapi overrides sample, validated (closed) against its own schema."""
+    import jsonschema
+    import yaml
+
+    try:
+        doc = yaml.safe_load(s["code"])
+    except yaml.YAMLError as e:
+        r["status"] = "fail"
+        r["errors"].append({"line": 0, "message": f"not YAML: {e}"})
+        return
+    own = closed(json.load(open(OVERRIDES_SCHEMA)))
+    validator = jsonschema.validators.validator_for(own)(own)
+    for e in validator.iter_errors(doc):
+        r["status"] = "fail"
+        path = "/".join(str(x) for x in e.absolute_path) or "(root)"
+        r["errors"].append({"line": 0, "message": f"{path}: {e.message}"})
+
+
 def check_yaml(snippets: list[dict], schema_path: str) -> list[dict]:
     import jsonschema
     import yaml
@@ -268,6 +293,10 @@ def check_yaml(snippets: list[dict], schema_path: str) -> list[dict]:
         results.append(r)
         if not wants_schema(s["code"]):
             r["status"] = "skipped"
+            continue
+        if "openapi-overrides-schema.json" in s["code"]:
+            # an overrides file of mateu-openapi is not a specs/ui file: it has its own schema
+            check_overrides(s, r)
             continue
         try:
             # elisions: `content: [...]`, `{…}`, a `- ...` item

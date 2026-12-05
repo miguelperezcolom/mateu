@@ -30,7 +30,7 @@ export function useLoadedRows(infinite: boolean, paging: Paging): Row[] {
 
 export interface PagerProps {
   /** What the listing declares: infiniteScrolling, its title, its layout, @Details rows. */
-  m: { infinite: boolean; title: string; layout: string; detailPath?: unknown }
+  m: { infinite: boolean; title: string; layout: string; detailPath?: unknown; allRowsVisible?: boolean }
   paging: Paging
   /** The rows on screen now. */
   loaded: number
@@ -39,8 +39,9 @@ export interface PagerProps {
 
 /** Under the rows: "Show more" with infiniteScrolling, else the pages (Table.Pagination). */
 export function ListingPager({ m, paging, loaded, onPage }: PagerProps) {
+  if (m.allRowsVisible) return null
   if (m.infinite) return <ShowMore loaded={loaded} total={paging.totalElements} onMore={() => onPage(paging.pageNumber + 1)} />
-  return <ListingPaging paging={paging} title={m.title} onPage={onPage} />
+  return <ListingPaging paging={paging} title={m.title} onPage={onPage} countRows={m.layout !== 'tree'} />
 }
 
 export function ShowMore({ loaded, total, onMore }: { loaded: number; total: number; onMore: () => void }) {
@@ -54,7 +55,7 @@ export function ShowMore({ loaded, total, onMore }: { loaded: number; total: num
   )
 }
 
-function ListingPaging({ paging, title, onPage }: { paging: Paging; title: string; onPage: (i: number) => void }) {
+function ListingPaging({ paging, title, onPage, countRows }: { paging: Paging; title: string; onPage: (i: number) => void; countRows: boolean }) {
   if (paging.totalElements > paging.pageSize && paging.pageSize > 0) {
     return (
       <Table.Pagination
@@ -67,6 +68,7 @@ function ListingPaging({ paging, title, onPage }: { paging: Paging; title: strin
       />
     )
   }
-  if (paging.totalElements <= 0) return null
+  // a tree's total counts its top-level rows only: no count under it (it would read wrong)
+  if (paging.totalElements <= 0 || !countRows) return null
   return <Text as="p" size="small" style={{ gridArea: 'footer', color: 'var(--fgColor-muted)' }}>{paging.totalElements} {paging.totalElements === 1 ? 'item' : 'items'}</Text>
 }

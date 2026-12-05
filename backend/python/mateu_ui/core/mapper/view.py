@@ -341,24 +341,40 @@ class ViewMapperMixin(MixinBase):
                 value = getattr(instance, name, None)
                 if value is None or isinstance(value, (str, int, float, bool)):
                     initial_data[camel_case(name)] = value
-            refresh = getattr(cls, "__mateu_refresh_action__", None)
-            if refresh:
-                # any field change re-renders the view in place (debounced) — the AutoSave
-                # trigger the shared frontend already honors
-                triggers = list(triggers) + [
-                    {
-                        "type": "AutoSave",
-                        "actionId": refresh,
-                        "debounceMillis": getattr(cls, "__mateu_refresh_debounce__", 400),
-                    }
-                ]
-                # ...and the action it fires is the view's own: unadvertised, the client let it
-                # bubble (web: lost; native: sent to the APP type → "Action not found"), so typing
-                # in a CollectionDetail / GeneralOverview search field never filtered anything
-                if all(a.id != refresh for a in actions):
-                    actions = list(actions) + [Action(id=refresh, validation_required=False)]
         else:
             initial_data = self.form_initial_data(cls, instance)
+        from mateu_ui.uidl import CollectionDetail
+
+        if isinstance(instance, CollectionDetail) and "selectedId" in initial_data:
+            # the selection rides under Java's key: the renderers mark the open row from
+            # state._selectedId (the listing contract)
+            initial_data[CollectionDetail.SELECTED_ID_KEY] = initial_data.pop("selectedId")
+        if isinstance(instance, CollectionDetail):
+            # A CollectionDetail (a reflected form, as Java's): its listing's search and row-open
+            # view, and the older selection / filter actions, all answered in place by the sync
+            # handler (Java's @Action methods on the archetype; advertised in this fixed order).
+            known = {a.id for a in actions}
+            actions = list(actions) + [
+                Action(id=aid, validation_required=False)
+                for aid in CollectionDetail.ACTION_IDS
+                if aid not in known
+            ]
+        refresh = getattr(cls, "__mateu_refresh_action__", None)
+        if refresh:
+            # any field change re-renders the view in place (debounced) — the AutoSave
+            # trigger the shared frontend already honors
+            triggers = list(triggers) + [
+                {
+                    "type": "AutoSave",
+                    "actionId": refresh,
+                    "debounceMillis": getattr(cls, "__mateu_refresh_debounce__", 400),
+                }
+            ]
+            # ...and the action it fires is the view's own: unadvertised, the client let it
+            # bubble (web: lost; native: sent to the APP type → "Action not found"), so typing
+            # in a CollectionDetail / GeneralOverview search field never filtered anything
+            if all(a.id != refresh for a in actions):
+                actions = list(actions) + [Action(id=refresh, validation_required=False)]
         # a field the YAML layout guarding this request hides from the caller: not sent
         from ..yaml_access import without_yaml_hidden
 

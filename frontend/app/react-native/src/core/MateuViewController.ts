@@ -25,6 +25,7 @@ import type { ConfirmationDialogTexts } from './actionConfirmation.ts';
 import { finishedAnnouncement, progressOf, type TaskAction, type TaskEvent } from './taskCenter.ts';
 import { inboxChangeOf } from './inbox.ts';
 import { classifyFailure, describeFailure, ExternalServiceError, isIdempotentAction } from './requestPolicy.ts';
+import { fieldErrorTarget, serviceFieldErrorsOf, serviceMessageOf } from './serviceErrors.ts';
 import { connectivity } from './connectivity.ts';
 import { actionIdInWords, actionShortcutsOf } from './keyShortcuts.ts';
 import { ANONYMOUS_OWNER, newIdempotencyKey, OUTBOX_TEXTS, outboxRecoveryTexts, shouldQueue, type QueuedRequest } from './offlineQueue.ts';
@@ -796,7 +797,7 @@ export class MateuViewController {
               if (method !== 'GET' && method !== 'HEAD' && target['body']) init.body = bodyOf(target, headers, rowCtx);
               await throughRestInterceptor(restSourceCallOf(source, rowCtx.state, false, this.session.sources, url), async () => {
                 const res = await fetch(url, init);
-                if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
+                if (!res.ok) throw await serviceFailureOf(res);
                 return null;
               });
             }
@@ -822,7 +823,7 @@ export class MateuViewController {
         // counted by the "waiting for the server" indicator until the body is read
         json = await throughRestInterceptor(restSourceCallOf(source, ctx.state, false, this.session.sources, url), () => this.session.activity.track(async () => {
           const res = await fetch(url, init);
-          if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
+          if (!res.ok) throw await serviceFailureOf(res);
           // a 204 (a DELETE) is a success with nothing to merge, never a parse error
           return jsonBodyOf(res);
         }));
@@ -852,6 +853,8 @@ export class MateuViewController {
       if (successRoute && !successRoute.includes('${')) this.handleCommand({ type: 'NavigateTo', data: successRoute });
       return true;
     } catch (e) {
+      // a validation answer naming the form's fields marks them, like a client-side validation
+      if (actionId !== '__restdata__' && e instanceof ExternalServiceError && this.showServiceFieldErrors(e.fieldErrors)) return false;
       // a screen-load fetch (@RestData) fails like a load: logged; a pressed action says so
       if (actionId === '__restdata__') devLog('[Mateu] rest data failed:', errorText(e));
       else this.session.notify(null, describeFailure(e, connectivity.isOnline), 'error');
@@ -890,7 +893,8 @@ export class MateuViewController {
     if (failure) {
       // what the SERVICE answered (its 401 is not this session's), with the detail the server passed on
       const detail = typeof failure['detail'] === 'string' ? failure['detail'] : undefined;
-      if (typeof failure['status'] === 'number' && failure['status'] > 0) throw new ExternalServiceError(failure['status'], detail);
+      const fields = textEntriesOf(failure['fieldErrors']);
+      if (typeof failure['status'] === 'number' && failure['status'] > 0) throw new ExternalServiceError(failure['status'], detail, fields);
       throw new Error(detail ?? 'The request failed');
     }
     return appData['_restfetch'] ?? {};
@@ -1046,6 +1050,35 @@ export class MateuViewController {
       orchestratorComponentRoute: this.orchestratorComponentRoute,
       navigationServerSideType: this.navigationServerSideType,
     });
+  }
+
+  /**
+   * A service refused a write naming fields (its problem+json): each lands on the form field it
+   * names (exact id, else ignoring case, else dots as `a-b`), the focus goes to the first, and the
+   * user is told like after a client-side validation. A field the form does not have is named in
+   * the message. False when there is nothing to show (the caller reports the failure as before).
+   */
+  showServiceFieldErrors(fieldErrors: Record<string, string> | undefined): boolean {
+    if (!fieldErrors || Object.keys(fieldErrors).length === 0) return false;
+    const ids = Object.keys(this.fieldAttributes ?? {}).concat(Object.keys(this.currentComponentState));
+    const errors: Record<string, string> = {};
+    const unplaced: string[] = [];
+    for (const [name, message] of Object.entries(fieldErrors)) {
+      const target = fieldErrorTarget(name, ids);
+      if (target) errors[target] = message;
+      else unplaced.push(`${name}: ${message}`);
+    }
+    if (Object.keys(errors).length === 0) {
+      this.session.notify('There are validation errors', unplaced.join('\n'), 'warning');
+      return true;
+    }
+    this.fieldErrors = errors;
+    this.focusRequest = Object.keys(errors)[0] ?? null;
+    this.publish({ ...this.view, state: { ...this.currentComponentState }, version: this.view.version + 1 });
+    const summary = ['Check the marked fields.', ...unplaced].join('\n');
+    this.session.notify('There are validation errors', summary, 'warning');
+    announce(`There are validation errors. ${summary}`);
+    return true;
   }
 
   private collectFieldErrors(): Record<string, string> {
@@ -1658,4 +1691,23 @@ function sameValue(a: unknown, b: unknown): boolean {
 function bodyOf(target: Json, headers: Record<string, string>, ctx: Record<string, unknown>): string {
   const template = str(target['body']);
   return interpolate(template, declaresJson(headers) ? jsonSafeContext(ctx) : ctx);
+}
+
+/** The text entries of a `_restfetchError.fieldErrors` (field → message), undefined when none. */
+function textEntriesOf(value: unknown): Record<string, string> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) if (typeof v === 'string' && v.trim()) out[k] = v;
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** A direct call's error answer: its status, what the service said and the fields it named. */
+async function serviceFailureOf(res: Response): Promise<ExternalServiceError> {
+  let text: string | undefined;
+  try {
+    text = await res.text();
+  } catch {
+    text = undefined;
+  }
+  return new ExternalServiceError(res.status, serviceMessageOf(text), serviceFieldErrorsOf(text));
 }

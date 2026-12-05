@@ -201,7 +201,14 @@ public record AppDto(
      * browser's agent tools to read and operate the screen on display, as the user. False
      * otherwise. Experimental.
      */
-    boolean webMcp)
+    boolean webMcp,
+    /**
+     * The caller's saved listing views are kept on the SERVER (the {@code _saved-views-*} app-level
+     * actions): the app keeps them there ({@code mateu.saved-views.storage}, default {@code
+     * server}) and the caller signed in. False = the renderer keeps them in the browser.
+     * Experimental.
+     */
+    boolean savedViewsOnServer)
     implements ComponentMetadataDto {
 
   public AppDto {

@@ -19,6 +19,74 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   Aura renderers for now. Docs: "Let the browser's agent operate the page (WebMCP)" in
   `reference/agent-operability.mdx`.
 
+### Changed — a collection-detail page navigates a dataset: a list, or a tree
+
+- The collection of a **collection-detail page** is now THE listing every renderer draws (wire
+  `Crud`), not a hand-made card queue: its `list` layout for a flat dataset, its `tree` layout as soon
+  as rows have `children` — the same contract either way. Java `CollectionDetail` gains the
+  (additive) hooks `childrenOf(row)`, `selectable(row)` (a group that only expands),
+  `matches(row, searchText)` (the search keeps the ancestors of every match) and `titleLabel()`;
+  .NET (`ChildrenOf`, `Selectable`, `Matches`) and Python (`children_of`, `selectable`, `matches`)
+  emit the identical wire (conformance cases `collection-detail`, `collection-detail-tree`,
+  `collection-detail-tree-view`). The rows
+  travel in `data.collection`, a row opens through the listing's own `view`, the counter
+  (`listLabel`) is the listing's subtitle and `allRowsVisible` drops the pager. `selectCollectionItem`
+  keeps working.
+- A YAML `template: CollectionDetailPage` takes a tree `Listing` in its `list` slot: the row whose
+  `rowRoute` is the page is the selected one, `viewable: false` rows only expand.
+- Every renderer draws the listing's tree as a real tree (expand/collapse, the WAI-ARIA tree /
+  treegrid keys, `aria-expanded`/`aria-level`, the open row marked, focus kept on the opened row
+  across the round trip): **Vaadin** Lumo and Aura (vaadin-grid tree: a click on a row's TEXT now
+  opens it — it was taken for the caret —, `rowRoute` and `viewable: false` honoured, a headless
+  navigation tree has no View cell; the DS-neutral tree is a keyboard treegrid), **Redwood**
+  (`oj-sp-collection-detail-page` again for the Java archetype, the listing body's tree with
+  treegrid roles and keys), **Primer** (TreeView), **UI5** (`ui5-tree`; a node's label no longer
+  carries its whole subtree's text), **SLDS** (tree blueprint), **React Native** (indented
+  collapsible tree) and the **IntelliJ** plugin (JTree reading the listing's own rows).
+- Generic listing rules that fell out of it: a REST-sourced tree keeps each row's `viewable`; a
+  listing whose columns are all unlabelled has no header row and no column chooser;
+  `allRowsVisible` on a single page drops the pager.
+
+### Added — a UI from an OpenAPI document (experimental)
+
+- **`mateu-openapi`** (`io.mateu:mateu-openapi`) + the Maven goal
+  **`mateu-bundle:ui-from-openapi`** (`-Dopenapi.spec=<url or file>`, `openapi.overrides`,
+  `openapi.out`, `openapi.dryRun`, `openapi.force`) and a command line (`OpenApiUiCli`): reads an
+  OpenAPI 3 document and writes ordinary `specs/ui` YAML — mount, app shell, routes, sources and,
+  per collection, a listing, a record page, an edit and a create form; sub-collections and item
+  actions; filters, search, sort and paging (page/size, offset/limit) read off the query
+  parameters. Calls are proxied by default, the API's credential is a server secret. An overrides
+  file (with a JSON Schema) changes what the document cannot say. Deterministic output; a file
+  without the generated header is never overwritten. Demo `demo/demo-openapi` (:8606, the Star
+  Wars API). Docs `define/yaml/from-openapi`.
+- **A refused write marks the fields its answer names**: a REST call refused with a problem+json
+  (or `errors`, `fieldErrors`, `violations`, FastAPI `detail`…) puts each message under its form
+  field, direct or proxied, on every renderer; a proxied failure carries them as
+  `_restfetchError.fieldErrors` (additive). Same rule in Java, .NET, Python and every client,
+  pinned by `conformance/client/service-errors.json`.
+- `conformance/client/source-templates.json`: offset paging, one-based pages and Spring sort cases.
+
+### Fixed
+
+- A definition-only YAML page whose route `data:` names a **proxied** source stayed empty: the
+  server had nothing declaring that source and answered `{}`. The route's own `data:` (from the
+  server's route table) now answers it — Java, .NET and Python.
+- Vaadin/Aura: going from one YAML listing to another through the menu carried the first one's
+  search over to the second (every YAML page shares one server-side type, so the reused element
+  took the new page for the same view). A YAML page's identity now includes its structure hash.
+
+### Added — step-up authentication (experimental)
+
+- **`@StepUp(maxAge, method, actions)`** (.NET `[StepUp]`, Python `@step_up`; YAML `stepUp:` on a
+  `sources.yaml` entry): the server holds the action right before it runs until the request carries
+  a proof it issued — signed, single use, bound to the caller, the view, the action and the payload,
+  valid for `maxAge`. Without one it answers a `StepUpRequired` command with a challenge; every
+  renderer asks the user ("Confirm it's you"), sends the answer to the reserved `_step-up-verify`
+  and repeats the request with `X-Mateu-Step-Up`. Providers: built-in TOTP over the app's
+  `TotpSecrets`, or the app's `StepUpProvider` (password, SMS, OIDC re-login). On a class,
+  `actions` names a CRUD's writes. Anonymous callers are refused; failures are limited. Setting
+  `mateu.step-up.secret`. Demo `demo/demo-bank` (:8650). Docs: `advanced/step-up`.
+
 ### Added — actions on a field (experimental)
 
 - **`@FieldAction(method, label, icon)`** (repeatable, any field; .NET `[FieldAction]`, Python

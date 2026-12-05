@@ -27,7 +27,7 @@ import { adoptShellSources, fetchGlobalSearch, sourcedNotificationsOf, paletteRo
 import { fetchNotifications } from './notify.mjs'
 import { jsonEscape, declaresJson, restAnswerOf as restAnswer, mapItemsToOptions as mapOptions, refreshActionsOf, serviceMessageOf } from './restSources.mjs'
 import { NESTED_LISTING_ACTION, NESTED_LISTING_PARAM, nestedListingKeyOf, nestedListingAtomOf, setNestedSelection, clearNestedSelection, withNestedSelection } from './core/listing.mjs'
-import { outboundActionOf } from './actionPlan.mjs'
+import { outboundActionOf, refusedFieldsOf } from './actionPlan.mjs'
 import { fieldWidgetOf, rowFieldsOf, isExtraLayoutField } from './core/rowEditor.mjs'
 import { fieldListOf } from './core/tree.mjs'
 import { filterDescriptorOf } from './core/listing.mjs'
@@ -565,6 +565,22 @@ test('a refused REST call shows what the service said, direct or proxied; the ge
   assert.equal(serviceMessageOf('{"message":"two\\u0007\\n  lines"}'), 'two lines')
 })
 
+test('a validation answer naming fields marks them (data.errors, as a refused save) — direct or proxied', async () => {
+  reset()
+  const direct = actionCtx({ source: { url: 'https://api.example.com/astronauts/1', method: 'PUT' } }, { id: 1 })
+  const marked = await restAnswerOf(direct, 'save', direct.state,
+    { fetchImpl: stubFetch({ title: 'Invalid', errors: { Id: ['must be positive'] } }, 400), route: '/x' })
+  assert.deepEqual(marked.fragments, [{ targetComponentId: marked.fragments[0].targetComponentId, data: { errors: { id: ['must be positive'] } } }])
+  assert.deepEqual(marked.messages, [{ variant: 'error', text: 'There are validation errors' }])
+  const proxied = actionCtx({ source: { url: 'https://api.example.com/astronauts/1', method: 'PUT', proxy: true } }, { id: 1 })
+  const server = async () => ({ appData: { _restfetchError: { status: 422, detail: 'Invalid', fieldErrors: { id: 'taken', zip: 'bad zip' } } } })
+  const viaServer = await restAnswerOf(proxied, 'save', proxied.state, { server, route: '/x' })
+  assert.deepEqual(viaServer.fragments[0].data, { errors: { id: ['taken'] } })
+  assert.deepEqual(viaServer.messages, [{ variant: 'error', text: 'There are validation errors\nzip: bad zip' }])
+  // and the chain's own reader finds them, as for a save the Mateu server refused
+  assert.deepEqual(refusedFieldsOf(viaServer, { contexts: {}, stack: [] }).messages, { id: 'taken' })
+})
+
 test('a nested listing with row selection: its toolbar is drawn, its table selects, a toolbar action carries the marked rows', () => {
   const key = nestedListingKeyOf(docsListing)
   const host = { ...recordPageCtx({}), data: { [key]: { page: { content: [{ id: 7, name: 'a.pdf', _rowNumber: '7' }, { id: 8, name: 'b.pdf', _rowNumber: '8' }] } } } }
@@ -713,6 +729,10 @@ test('helpers: options mapping and a page with no total', () => {
   reset()
   assert.deepEqual(mapItemsToOptions([{ v: 1 }], '', 'v', 'missing'), [{ value: 1, label: '1' }])
   assert.equal(restPageOf({ data: [] }, { url: '/x', itemsPath: 'data' }, []).total, null)
+  // a tree's group node keeps its `viewable: false` (the row contract) though it is no column
+  const groups = restPageOf({ content: [{ id: 'eu', name: 'Europe', viewable: false, children: [{ id: 'm', name: 'Madrid' }] }] },
+    { url: '/x', itemsPath: 'content' }, ['id', 'name'], 'children').rows
+  assert.deepEqual(groups, [{ id: 'eu', name: 'Europe', viewable: false, children: [{ id: 'm', name: 'Madrid' }] }])
   assert.equal(interpolateRest('Hi ${state.who.name}', { state: { who: { name: 'Ann' } } }), 'Hi Ann')
 })
 

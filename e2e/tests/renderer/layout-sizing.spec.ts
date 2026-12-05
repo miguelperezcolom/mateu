@@ -1,4 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { skipKnownGaps } from '../ux/renderers';
+
+// a renderer's known, NAMED gaps (tests/ux/renderers.ts) are known failures there, never silently skipped
+test.beforeEach(({}, testInfo) => skipKnownGaps(testInfo));
 
 /**
  * Layout sizing intent (coherence-plan #8, Phase 3). Verifies the viewport-height flex chain that

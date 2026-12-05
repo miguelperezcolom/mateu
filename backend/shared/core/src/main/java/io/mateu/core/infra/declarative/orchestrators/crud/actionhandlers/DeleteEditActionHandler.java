@@ -18,6 +18,8 @@ public class DeleteEditActionHandler implements CrudOrchestratorActionHandler {
     // refused too (403), not just undrawn
     io.mateu.core.infra.declarative.orchestrators.crud.CrudWriteGate.checkDelete(orchestrator);
     // the write gate passed: a repeated Idempotency-Key may now answer from memory
+    io.mateu.core.infra.security.stepup.StepUpGate.checkClass(
+        orchestrator.metadataSource(), httpRequest);
     io.mateu.core.infra.idempotency.IdempotencyKeys.checkpoint(httpRequest);
     List<?> selection = httpRequest.getSelectedRows(Map.class);
     if (selection != null) {

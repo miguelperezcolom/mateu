@@ -413,12 +413,17 @@ Mateu.Uidl.CollectionDetail<TRow> abstract method System.String IdOf(TRow)
 Mateu.Uidl.CollectionDetail<TRow> abstract method System.String TitleOf(TRow)
 Mateu.Uidl.CollectionDetail<TRow> ctor()
 Mateu.Uidl.CollectionDetail<TRow> method Mateu.Uidl.IComponent Component()
+Mateu.Uidl.CollectionDetail<TRow> property Mateu.Uidl.IComponent CollectionDetailPane { get;set; }
 Mateu.Uidl.CollectionDetail<TRow> property System.Int32 RefreshDebounceMillis { get; }
 Mateu.Uidl.CollectionDetail<TRow> property System.String ListWidth { get; }
 Mateu.Uidl.CollectionDetail<TRow> property System.String RefreshActionId { get; }
 Mateu.Uidl.CollectionDetail<TRow> property System.String Search { get;set; }
 Mateu.Uidl.CollectionDetail<TRow> property System.String SelectedId { get;set; }
+Mateu.Uidl.CollectionDetail<TRow> property System.String TitleLabel { get; }
 Mateu.Uidl.CollectionDetail<TRow> virtual method Mateu.Uidl.IComponent EmptyDetail()
+Mateu.Uidl.CollectionDetail<TRow> virtual method System.Boolean Matches(TRow, System.String)
+Mateu.Uidl.CollectionDetail<TRow> virtual method System.Boolean Selectable(TRow)
+Mateu.Uidl.CollectionDetail<TRow> virtual method System.Collections.Generic.IEnumerable<TRow> ChildrenOf(TRow)
 Mateu.Uidl.CollectionDetail<TRow> virtual method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Chip> BadgesOf(TRow)
 Mateu.Uidl.CollectionDetail<TRow> virtual method System.String CaptionOf(TRow)
 Mateu.Uidl.CollectionDetail<TRow> virtual method System.String ListLabel(System.Int32)
@@ -1152,6 +1157,11 @@ Mateu.Uidl.ICalendarPage abstract method System.Void NextMonth()
 Mateu.Uidl.ICalendarPage abstract method System.Void PreviousMonth()
 Mateu.Uidl.ICalendarPage abstract method System.Void SwitchView(System.String)
 Mateu.Uidl.ICalendarPage virtual method System.Void GoToDate(System.String)
+Mateu.Uidl.ICollectionDetail abstract method System.Object CollectionPage()
+Mateu.Uidl.ICollectionDetail abstract method System.Void Select(System.String)
+Mateu.Uidl.ICollectionDetail const field System.String CollectionId
+Mateu.Uidl.ICollectionDetail const field System.String SelectedIdKey
+Mateu.Uidl.ICollectionDetail static readonly field System.Collections.Generic.IReadOnlyList<System.String> ActionIds
 Mateu.Uidl.IComponent property System.String CssClasses { get; }
 Mateu.Uidl.IComponent property System.String Id { get; }
 Mateu.Uidl.IComponent property System.String Style { get; }
@@ -1258,16 +1268,25 @@ Mateu.Uidl.IRestorable<TId> abstract method System.Void RestoreAllById(System.Co
 Mateu.Uidl.IRestorable<TId> const field System.String RestoreAction
 Mateu.Uidl.IRestorable<TId> const field System.String RestoreIds
 Mateu.Uidl.IRuleSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Rule> Rules()
+Mateu.Uidl.ISavedViewStore abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.SavedListingView> List(System.String, System.String)
+Mateu.Uidl.ISavedViewStore abstract method System.Void Delete(System.String, System.String, System.String)
+Mateu.Uidl.ISavedViewStore abstract method System.Void Save(System.String, System.String, Mateu.Uidl.SavedListingView)
+Mateu.Uidl.ISavedViewStore abstract method System.Void SetPreferred(System.String, System.String, System.String)
 Mateu.Uidl.ISecretsProvider abstract method System.String Secret(System.String)
 Mateu.Uidl.ISelector<TRow> abstract method Mateu.Uidl.SelectedItem Selected(TRow)
 Mateu.Uidl.ISmartSearchPage abstract method System.String PageSubtitle()
 Mateu.Uidl.ISmartSearchPage virtual method Mateu.Uidl.IComponent PreSearchContent()
+Mateu.Uidl.IStepUpProvider abstract method System.Boolean Verify(System.String, Mateu.Uidl.Identity)
+Mateu.Uidl.IStepUpProvider property Mateu.Uidl.StepUpInput Input { get; }
+Mateu.Uidl.IStepUpProvider property System.String Method { get; }
+Mateu.Uidl.IStepUpProvider virtual method System.String Prompt(Mateu.Uidl.Identity)
 Mateu.Uidl.ISyncSource<T> virtual method Mateu.Uidl.PushOutcome Push(Mateu.Uidl.RecordChange<T>)
 Mateu.Uidl.ISyncSource<T> virtual method Mateu.Uidl.SyncPage<T> Pull(System.String, System.Int32)
 Mateu.Uidl.ISyncSource<T> virtual method System.Int64? Estimate()
 Mateu.Uidl.ITextTranslator abstract method System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> Translate(System.String, System.String, System.Collections.Generic.IReadOnlyList<System.String>)
 Mateu.Uidl.ITitlePlaceholderSupplier abstract method System.String TitlePlaceholder()
 Mateu.Uidl.ITodoList abstract method System.Object OpenTodoItem(System.String)
+Mateu.Uidl.ITotpSecrets abstract method System.String SecretFor(Mateu.Uidl.Identity)
 Mateu.Uidl.ITranslationsSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Translations> Translations()
 Mateu.Uidl.ITranslator abstract method System.String Translate(System.String)
 Mateu.Uidl.ITranslator property System.String Locale { get; }
@@ -1397,6 +1416,8 @@ Mateu.Uidl.ListingColumn ctor(System.String, System.String)
 Mateu.Uidl.ListingColumn property System.Boolean Identifier { get;init; }
 Mateu.Uidl.ListingColumn property System.Boolean Sortable { get;init; }
 Mateu.Uidl.ListingColumn property System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> Tones { get;init; }
+Mateu.Uidl.ListingColumn property System.Int32? Priority { get;init; }
+Mateu.Uidl.ListingColumn property System.String ActionId { get;init; }
 Mateu.Uidl.ListingColumn property System.String Align { get;init; }
 Mateu.Uidl.ListingColumn property System.String DataType { get;init; }
 Mateu.Uidl.ListingColumn property System.String Id { get;init; }
@@ -2212,6 +2233,7 @@ Mateu.Uidl.RestSourceEntry method System.Object EffectiveSample()
 Mateu.Uidl.RestSourceEntry method System.String PathOf(System.String)
 Mateu.Uidl.RestSourceEntry property Mateu.Uidl.RestDataSource Source { get;init; }
 Mateu.Uidl.RestSourceEntry property Mateu.Uidl.RestSourceProvenance Provenance { get;init; }
+Mateu.Uidl.RestSourceEntry property Mateu.Uidl.StepUpPolicy StepUp { get;init; }
 Mateu.Uidl.RestSourceEntry property System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> Fields { get;init; }
 Mateu.Uidl.RestSourceEntry property System.Object Sample { get;init; }
 Mateu.Uidl.RestSourceEntry property System.String Description { get;init; }
@@ -2255,6 +2277,10 @@ Mateu.Uidl.RuleAttribute property System.String Result { get;init; }
 Mateu.Uidl.RuleAttribute property System.String Value { get;init; }
 Mateu.Uidl.RunAction ctor(System.String)
 Mateu.Uidl.RunAction property System.String ActionId { get;init; }
+Mateu.Uidl.SavedListingView ctor(System.String, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>, System.Boolean)
+Mateu.Uidl.SavedListingView property System.Boolean Preferred { get;init; }
+Mateu.Uidl.SavedListingView property System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> Values { get;init; }
+Mateu.Uidl.SavedListingView property System.String Name { get;init; }
 Mateu.Uidl.Scoreboard ctor()
 Mateu.Uidl.Scoreboard property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MetricCard> Metrics { get;init; }
 Mateu.Uidl.Scroller ctor()
@@ -2380,6 +2406,16 @@ Mateu.Uidl.Step property System.String Status { get;init; }
 Mateu.Uidl.Step property System.String Title { get;init; }
 Mateu.Uidl.StepAttribute ctor(System.Int32)
 Mateu.Uidl.StepAttribute property System.Int32 Step { get; }
+Mateu.Uidl.StepUpAttribute ctor()
+Mateu.Uidl.StepUpAttribute property System.String MaxAge { get;set; }
+Mateu.Uidl.StepUpAttribute property System.String Method { get;set; }
+Mateu.Uidl.StepUpAttribute property System.String[] Actions { get;set; }
+Mateu.Uidl.StepUpInput enum Code
+Mateu.Uidl.StepUpInput enum Password
+Mateu.Uidl.StepUpInput enum Text
+Mateu.Uidl.StepUpPolicy ctor(System.String = null, System.String = null)
+Mateu.Uidl.StepUpPolicy property System.String MaxAge { get;init; }
+Mateu.Uidl.StepUpPolicy property System.String Method { get;init; }
 Mateu.Uidl.StereotypeAttribute ctor(System.String)
 Mateu.Uidl.StereotypeAttribute property System.String Value { get; }
 Mateu.Uidl.StoredFile const field System.String Scheme

@@ -84,9 +84,16 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         {
             EstablishRequestContext(rq);
             rq = GuardYamlAccess(rq);
-            return AimedAtTheInitiator(rq.ActionId == AppSourceAction
-                ? await AppSourceResponseAsync(rq, cancellationToken).ConfigureAwait(false)
-                : await RestFetchResponseAsync(rq, cancellationToken).ConfigureAwait(false), rq.InitiatorComponentId);
+            try
+            {
+                return AimedAtTheInitiator(rq.ActionId == AppSourceAction
+                    ? await AppSourceResponseAsync(rq, cancellationToken).ConfigureAwait(false)
+                    : await RestFetchResponseAsync(rq, cancellationToken).ConfigureAwait(false), rq.InitiatorComponentId);
+            }
+            catch (Exception e) when (StepUpRequiredException.Find(e) is { } stepUp)
+            {
+                return StepUpGate.Answer(stepUp, rq);
+            }
         }
         var pending = MicroFrontends.MicroFrontendPending.Begin();
         var increment = WithStreamsDrained(() => HandleUnresolved(rq, requestBaseUrl));
@@ -119,7 +126,24 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             : increment, rq), rq.InitiatorComponentId);
     }
 
+    /// <summary>The step-up providers ([StepUp]): the app's IStepUpProvider services, and Mateu's
+    /// TOTP provider when it registers an ITotpSecrets.</summary>
+    public IReadOnlyList<IStepUpProvider> StepUpProviders { get; init; } = [];
+
     private UIIncrementDto HandleUnresolved(RunActionRqDto rq, string? requestBaseUrl)
+    {
+        try
+        {
+            return HandleUnresolvedCore(rq, requestBaseUrl);
+        }
+        catch (Exception e) when (StepUpRequiredException.Find(e) is { } stepUp)
+        {
+            // a [StepUp] action without its proof: it did not run, the renderer asks the user
+            return StepUpGate.Answer(stepUp, rq);
+        }
+    }
+
+    private UIIncrementDto HandleUnresolvedCore(RunActionRqDto rq, string? requestBaseUrl)
     {
         // the request route + the deployment's flags, for the routed tabs deep in the mapping
         using var routed = RoutedTabs.Begin(rq.Route, registry.FeatureFlags, _routes, registry);
@@ -135,6 +159,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         EstablishRequestContext(rq);
         rq = FoldRouteMarkers(rq);
         rq = GuardYamlAccess(rq);
+        // step-up authentication's confirmation: answers for the action that asked for it, no view
+        if (rq.ActionId == StepUpGate.VerifyAction) return StepUpGate.Verify(rq);
 
         // 0a. The user cancels a running task (the renderer's Cancel on a LongTask): no instance
         // to resolve, and only the caller's own task can be stopped (mirrors Java's ProgressTasks).
@@ -322,6 +348,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     private void EstablishRequestContext(RunActionRqDto rq)
     {
         ActionGuard.SetIdentity(identity);
+        var caller = identity?.Invoke();
+        StepUpGate.Begin(new StepUpGate.Context(rq, RequestHeader, caller, caller?.Name ?? Principal?.Invoke(), StepUpProviders));
         FileUploads.SetCurrent(Uploads);
         RequestLocale.Value = locale?.Invoke();
         MultilingualSupport.SetCurrent(Multilingual, RequestLocale.Value);
@@ -598,6 +626,11 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // 4. A plain view.
         var instance = Activator.CreateInstance(type)!;
         BindState(instance, rq.ComponentState);
+        // a CollectionDetail's selection travels as state._selectedId (Java's key, the one the
+        // renderers mark the open row from); "selectedId", bound above, is still read
+        if (instance is ICollectionDetail selecting
+            && GetState(rq.ComponentState, ICollectionDetail.SelectedIdKey) is { } stateSelection)
+            selecting.Select(StateString(stateSelection));
         // A nested data object's method (nested-form-action-<field>-<method>).
         if (rq.ActionId?.StartsWith(ReflectionMapper.NestedFormActionPrefix, StringComparison.Ordinal) == true)
             return RunNestedFormAction(type, instance, rq, layoutOverride);
@@ -616,6 +649,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // The notification inbox's app-level actions — dispatched with the app's serverSideType,
         // like the app header actions (mirrors Java's NotificationsActionRunner).
         if (rq.ActionId?.StartsWith("_notifications-") == true) return Notifications(instance, rq);
+        // Saved listing views kept on the server (mirrors Java's SavedViewsActionRunner).
+        if (rq.ActionId?.StartsWith(SavedViews.ActionPrefix, StringComparison.Ordinal) == true) return SavedViewsAction(rq);
         // Offline operation: the manifest, a screen's pack, a dataset's pull and a device's change
         // (mirrors Java's OfflineActionRunner) — app-level like the inbox.
         if (IsOfflineAction(rq.ActionId)) return OfflineAction(type, rq);
@@ -643,6 +678,29 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
                 : IsRoutedViewResult(switched) ? Render(switched.GetType(), switched, rq)
                 : MapResult(switched, rq);
         }
+        // 4a''. A CollectionDetail's built-in actions (Java's @Action methods on the archetype):
+        // the listing's row-open "view" (the row's id in id, else _clickedRow.id, else _item) and
+        // the older selectCollectionItem (_item) select a row and re-render in place; the listing's
+        // own "search" answers the same rows as data; filterCollection re-renders with the search.
+        if (instance is ICollectionDetail collectionDetail)
+            switch (rq.ActionId)
+            {
+                case "view":
+                    if (RowIdOf(rq) is { } viewed) collectionDetail.Select(viewed);
+                    return Render(type, instance, rq);
+                case "selectCollectionItem":
+                    collectionDetail.Select(StateString(GetState(rq.Parameters, "_item")));
+                    return Render(type, instance, rq);
+                case "filterCollection":
+                    return Render(type, instance, rq);
+                case "search":
+                    return UIIncrementDto.Of(fragments:
+                    [
+                        new UIFragmentDto(rq.InitiatorComponentId ?? "", null, null,
+                            new Dictionary<string, object?> { [ICollectionDetail.CollectionId] = collectionDetail.CollectionPage() },
+                            "Replace", null),
+                    ]);
+            }
         // 4b. Archetype in-place actions (CollectionDetail / GeneralOverview): selection, search
         // filtering and record switching mutate the bound state and re-render the tree — no
         // navigation, no method dispatch.
@@ -923,8 +981,26 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // tab kept the previous page's title and screen readers heard no navigation (Java's
         // CommandMapper does the same for a ComponentTreeSupplier / [AutoPage] bridge).
         var namesWindow = isPage || type.Find<TitleAttribute>() is not null;
+        var data = LookupLabels(type, instance, instance);
+        // a CollectionDetail's rows ride in the fragment's data, where its listing reads them
+        // (Java's CollectionDetail.data: data["collection"], next to the form's own data)
+        if (instance is ICollectionDetail collectionDetail)
+            (data ??= new Dictionary<string, object?>())[ICollectionDetail.CollectionId] = collectionDetail.CollectionPage();
         return FragmentResponse(_mapper.TitleOf(type, instance), view, rq,
-            LookupLabels(type, instance, instance), emitWindowTitle: namesWindow && !embedded);
+            data, emitWindowTitle: namesWindow && !embedded);
+    }
+
+    /// <summary>The row a listing's row-open action carries: <c>id</c>, else <c>_clickedRow.id</c>,
+    /// else <c>_item</c> (Java's CollectionDetail.view).</summary>
+    private static string? RowIdOf(RunActionRqDto rq)
+    {
+        if (StateString(GetState(rq.Parameters, "id")) is { } id) return id;
+        var clicked = GetState(rq.Parameters, "_clickedRow");
+        if (clicked is JsonElement { ValueKind: JsonValueKind.Object } row && row.TryGetProperty("id", out var rowId))
+            return rowId.ValueKind == JsonValueKind.String ? rowId.GetString() : rowId.ToString();
+        if (clicked is IDictionary<string, object?> map && map.TryGetValue("id", out var mapId) && mapId is not null)
+            return mapId is JsonElement e ? StateString(e) : mapId.ToString();
+        return StateString(GetState(rq.Parameters, "_item"));
     }
 
     /// <summary>What a definition-only page names the window with (Java's

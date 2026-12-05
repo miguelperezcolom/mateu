@@ -114,6 +114,7 @@ from .remote import (  # noqa: F401
     ResolutionOutcome,
     cacheable_fragment,
 )
+from .step_up import StepUpInput, StepUpPolicy, StepUpProvider, TotpSecrets, step_up
 from .security import (  # noqa: F401
     Access,
     Audience,
@@ -141,6 +142,7 @@ from .push import (  # noqa: F401
     PushTokenStore,
 )
 from .presence_store import InMemoryPresenceStore, PresenceMember, PresenceStore  # noqa: F401
+from .saved_views import SavedListingView, SavedViewStore  # noqa: F401
 from .offline import (  # noqa: F401
     ChangeOp, ConflictPolicy, OfflineDatasetDefinition, OfflineDatasetSupplier, OfflineManifest,
     OfflineManifestBuilder, OfflineManifestSupplier, OfflineScreen, Preload, PushOutcome, RecordChange,
@@ -449,6 +451,11 @@ __all__ = [
     "GroupSummary",
     "wizard_completion_action",
     "eyes_only",
+    "step_up",
+    "StepUpInput",
+    "StepUpPolicy",
+    "StepUpProvider",
+    "TotpSecrets",
     "DeclaredRestSource",
     "RestDataSource",
     "RestSourceCatalogSupplier",
@@ -532,6 +539,7 @@ __all__ = [
     "PushToken", "PushMessage", "PushResult", "PushTokenStore", "PushSender",
     "InMemoryPushTokenStore", "PushNotifications",
     "PresenceStore", "PresenceMember", "InMemoryPresenceStore",
+    "SavedViewStore", "SavedListingView",
     # offline operation + sync (EXPERIMENTAL; Java's io.mateu.uidl.offline)
     "ChangeOp", "ConflictPolicy", "OfflineDatasetDefinition", "OfflineDatasetSupplier", "OfflineManifest",
     "OfflineManifestBuilder", "OfflineManifestSupplier", "OfflineScreen", "Preload", "PushOutcome",

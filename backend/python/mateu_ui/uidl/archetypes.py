@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
+from .components import Component
+from .markers import Colspan, Label
 from .views import ComponentTreeSupplier
 
 
@@ -112,20 +116,42 @@ class Welcome(ComponentTreeSupplier):
         return HeroTone.auto
 
 
-class CollectionDetail(ComponentTreeSupplier):
-    """Collection-detail page (the Redwood "Collection Detail" template, the Python analogue of
-    Java's CollectionDetail archetype): a searchable list of items on the left — clickable cards
-    with title, caption and badges — and the selected item's detail on the right, re-rendered in
-    place on every selection. Implement :meth:`rows`, :meth:`id_of`, :meth:`title_of` and
-    :meth:`detail`."""
+class StateOnly:
+    """Marks an archetype's own state field: it rides in the state, the form never draws it (a
+    CollectionDetail's selection — Java's ``@Hidden _selectedId``). Framework plumbing."""
 
-    search: str | None = None
-    selected_id: str | None = None
+
+class CollectionDetail:
+    """Collection-detail page (the Redwood "Collection Detail" template, the Python analogue of
+    Java's CollectionDetail archetype): navigation through a dataset — which may or may not have
+    a hierarchy — on the left, and the selected item's detail on the right, re-rendered in place
+    on every selection without leaving the page. Implement :meth:`rows`, :meth:`id_of`,
+    :meth:`title_of` and :meth:`detail`.
+
+    The collection is drawn by the one listing every renderer has (wire ``Crud``, id
+    ``collection``): its ``list`` layout for a flat dataset, its ``tree`` layout as soon as
+    :meth:`children_of` gives any row children. Opening a row is the listing's ``view``;
+    :meth:`selectable` keeps a group node from opening. The page is a reflected form (as Java's):
+    the Search field over one full-row component holding the list and the detail."""
+
+    search: Annotated[str | None, Label("Search")] = None
+    #: The selected row's id: state, never a field of the form (Java's ``@Hidden _selectedId``).
+    selected_id: Annotated[str | None, StateOnly()] = None
+    collection_detail_pane: Annotated[Component | None, Colspan(2), Label("")] = None
+
+    #: The id the collection listing travels under (``data["collection"]``).
+    COLLECTION_ID = "collection"
+    #: The state key the selection rides under (Java's ``_selectedId``): the renderers mark the open
+    #: row of the listing from it.
+    SELECTED_ID_KEY = "_selectedId"
+    #: The built-in actions the page advertises, in order.
+    ACTION_IDS = ("search", "view", "selectCollectionItem", "filterCollection")
 
     __mateu_refresh_action__ = "filterCollection"
     __mateu_refresh_debounce__ = 400
 
     def rows(self, search):
+        """The (already filtered) rows to list, in display order — for a tree, the top-level rows."""
         raise NotImplementedError
 
     def id_of(self, row):
@@ -149,6 +175,30 @@ class CollectionDetail(ComponentTreeSupplier):
     def list_width(self) -> str:
         return "24rem"
 
+    def children_of(self, row):
+        """The rows under a row — the next level of a hierarchical dataset. Empty (the default)
+        for a flat one. As soon as any row has children the collection is drawn as a tree: ``rows``
+        then returns the top-level rows, and the search keeps every row that :meth:`matches` plus
+        the ancestors of each match."""
+        return ()
+
+    def selectable(self, row) -> bool:
+        """Whether a row can be selected to show its detail. True by default; a tree whose inner
+        nodes are only groups answers False for them."""
+        return True
+
+    def matches(self, row, search_text) -> bool:
+        """Whether a row of a tree matches the search text — every word of it is in the row's
+        title or caption, case-insensitive. A flat collection is filtered by :meth:`rows` alone."""
+        if search_text is None or not str(search_text).strip():
+            return True
+        text = (str(self.title_of(row)) + " " + str(self.caption_of(row) or "")).lower()
+        return all(word in text for word in str(search_text).lower().split())
+
+    def title_label(self) -> str:
+        """The header of the title column (blank: the list needs none)."""
+        return ""
+
     def empty_detail(self):
         from mateu_ui.uidl import components as fluent
 
@@ -159,51 +209,141 @@ class CollectionDetail(ComponentTreeSupplier):
             style="flex: 1; margin-top: 3rem;",
         )
 
-    def component(self):
+    # ── wiring ──────────────────────────────────────────────────────────────────────────────
+
+    def select(self, item_id) -> None:
+        """Selects the row with that id (its detail renders on the next render)."""
+        self.selected_id = None if item_id is None else str(item_id)
+        self.__dict__.pop("_mateu_rendered", None)
+
+    def collection_page(self) -> dict:
+        """The collection's rows as the listing reads them — the envelope a listing's ``search``
+        answers."""
+        rows = self._rendered()[0]
+        return {
+            "page": {
+                "searchSignature": "",
+                "pageSize": max(len(rows), 1),
+                "pageNumber": 0,
+                "totalElements": len(rows),
+                "content": rows,
+            }
+        }
+
+    def _rendered(self):
+        """Walks the dataset once per render: (rows, tree, selected row, found)."""
+        cached = self.__dict__.get("_mateu_rendered")
+        if cached is not None:
+            return cached
+        found = [False, None]
+
+        def list_row(row, with_children):
+            row_id = self.id_of(row)
+            if row_id is not None and row_id == self.selected_id:
+                found[0], found[1] = True, row
+            mapped = {"id": row_id, "title": self.title_of(row)}
+            caption = self.caption_of(row)
+            if caption is not None:
+                mapped["caption"] = caption
+            badges = list(self.badges_of(row) or ())
+            if badges:
+                mapped["badges"] = " · ".join(
+                    b.label for b in badges if getattr(b, "label", None) is not None
+                )
+            if not self.selectable(row):
+                mapped["viewable"] = False
+            if with_children:
+                mapped["children"] = []
+            return mapped
+
+        def tree_row(row):
+            children = [m for m in (tree_row(c) for c in (self.children_of(row) or ())) if m is not None]
+            if not children and not self.matches(row, self.search):
+                return None
+            mapped = list_row(row, True)
+            mapped["children"].extend(children)
+            return mapped
+
+        roots = list(self.rows(self.search))
+        tree = any(list(self.children_of(r) or ()) for r in roots)
+        rows = [m for m in ((tree_row(r) if tree else list_row(r, False)) for r in roots) if m is not None]
+        result = (rows, tree, found[1], found[0])
+        self.__dict__["_mateu_rendered"] = result
+        return result
+
+    @property  # type: ignore[no-redef]
+    def collection_detail_pane(self):  # noqa: F811 - the field above declares it, this computes it
         from mateu_ui.uidl import components as fluent
 
-        items = []
-        selected = None
-        for row in self.rows(self.search):
-            row_id = self.id_of(row)
-            is_selected = row_id is not None and row_id == self.selected_id
-            if is_selected:
-                selected = row
-            items.append(
-                fluent.QueueItem(
-                    id=row_id,
-                    title=self.title_of(row),
-                    caption=self.caption_of(row),
-                    badges=tuple(self.badges_of(row)),
-                    selected=is_selected,
-                )
+        rows, tree, selected, found = self._rendered()
+
+        def count(rs):
+            return sum(1 + count(r.get("children") or []) for r in rs)
+
+        def has(rs, key):
+            return any(key in r or has(r.get("children") or [], key) for r in rs)
+
+        # the first column is the row's title — the tree's expandable column — and OPENS the row
+        columns = [
+            fluent.ListingColumn(
+                id="title", label=self.title_label(), data_type="string", priority=1, action_id="view"
             )
-        width = self.list_width()
-        queue = fluent.TaskQueue(
-            action_id="selectCollectionItem",
-            groups=(fluent.QueueGroup(label=self.list_label(len(items)), items=tuple(items)),),
+        ]
+        if has(rows, "caption"):
+            columns.append(fluent.ListingColumn(id="caption", label="", data_type="string", priority=2))
+        if has(rows, "badges"):
+            columns.append(fluent.ListingColumn(id="badges", label="", data_type="status", priority=2))
+        listing = fluent.ListingComponent(
+            id=self.COLLECTION_ID,
+            # the counter is the listing's subtitle: the page already names what is listed
+            subtitle=self.list_label(count(rows)),
+            searchable=False,
+            # the column scrolls with the page, not inside the grid
+            all_rows_visible=True,
+            grid_layout="tree" if tree else "list",
+            columns=tuple(columns),
+            style="display: block; width: 100%;",
         )
-        detail = self.detail(selected) if selected is not None else self.empty_detail()
+        detail = self.detail(selected) if found else self.empty_detail()
         # The screen IS a template + slots (coherence-plan #7) on the one responsive grid (#9): a
         # "list detail" template whose fixed-width list column and free-space detail column are the
-        # #8 sizing vocabulary, stacking to one column on a narrow container. Layout (the areas)
-        # separated from content (the slots).
-        return fluent.VerticalLayout(
-            spacing=True,
+        # #8 sizing vocabulary, stacking to one column on a narrow container.
+        return fluent.ResponsiveGrid(
+            id="collection-detail",
+            columns=(fluent.GridTrack.fixed(self.list_width()), fluent.GridTrack.fill()),
+            stack_below="48rem",
+            grid_template_areas='"list detail"',
             content=(
-                fluent.FormField(field_id="search", label="Search"),
-                fluent.ResponsiveGrid(
-                    id="collection-detail",
-                    columns=(fluent.GridTrack.fixed(width), fluent.GridTrack.fill()),
-                    stack_below="48rem",
-                    grid_template_areas='"list detail"',
-                    content=(
-                        fluent.Slotted(slot="list", content=queue),
-                        fluent.Slotted(slot="detail", content=detail),
-                    ),
-                ),
+                fluent.Slotted(slot="list", content=listing),
+                fluent.Slotted(slot="detail", content=detail),
             ),
         )
+
+    @collection_detail_pane.setter
+    def collection_detail_pane(self, value):  # never state: the page computes it
+        pass
+
+    def component(self):
+        """Deprecated: the page is a reflected form now — use ``collection_detail_pane``."""
+        import warnings
+
+        warnings.warn(
+            "CollectionDetail.component() is deprecated: use collection_detail_pane",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self.collection_detail_pane
+
+    def style(self) -> str | None:
+        """Deprecated: the page is a reflected form now, styled like any form (no replacement)."""
+        import warnings
+
+        warnings.warn(
+            "CollectionDetail.style() is deprecated: no replacement (it is a form now)",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return "max-width:900px;margin: auto;"
 
 
 class GeneralOverview(ComponentTreeSupplier):

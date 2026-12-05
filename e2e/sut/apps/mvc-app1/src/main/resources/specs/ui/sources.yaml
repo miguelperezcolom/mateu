@@ -12,3 +12,16 @@ sources:
         Content-Type: application/json
         X-Api-Key: ${secret.J_UPSTREAM_KEY}
       body: '{"zip":"${state.zip}","note":"${state.note}"}'
+
+  # The YAML collection-detail-over-a-tree fixture (specs/ui/cdtree): a hierarchical dataset served
+  # by this app itself (PlacesApi), so the renderers draw a tree with no upstream to start.
+  - name: e2e-places-tree
+    description: Regions › countries › hotels, as a tree
+    source:
+      url: /e2e-api/places/tree?search=${state.searchText ?? ''}
+      itemsPath: content
+    totalPath: totalElements
+  - name: e2e-place
+    description: One place by id
+    source:
+      url: /e2e-api/places/${state.id}

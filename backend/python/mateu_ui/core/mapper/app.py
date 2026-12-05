@@ -230,6 +230,7 @@ class AppMapperMixin(MixinBase):
             offline=bool(self.offline_held(cls)) if getattr(self, "offline_held", None) else False,
             # the header's user menu: the signed-in user, None (omitted) when anonymous
             user=self.signed_in_user(),
+            saved_views_on_server=self.saved_views_on_server(),
             # OS-level notifications (experimental): opt-in, mirrors AppDto.osNotifications
             os_notifications=bool(getattr(cls, "__mateu_app_os_notifications__", False)),
             idle_session=self._idle_session(cls, shell, mount),

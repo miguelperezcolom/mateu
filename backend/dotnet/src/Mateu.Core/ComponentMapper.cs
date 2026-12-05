@@ -270,6 +270,8 @@ internal static class ComponentMapper
                 AutoWidth = string.IsNullOrEmpty(c.Width),
                 Align = c.Align,
                 Tones = c.Tones,
+                Priority = c.Priority,
+                ActionId = c.ActionId,
             })).ToList(), [])
         {
             Subtitle = l.Subtitle,

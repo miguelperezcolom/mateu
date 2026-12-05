@@ -22,14 +22,14 @@ export function ListingActions({ m, listing, scope, columnPrefs, state, selected
   const press = useButtonPress()
   const [importing, setImporting] = useState(false)
   const offersViews = (m.searchable || m.filters.length > 0) && !controller.windowless
-  const tableLike = m.layout !== 'tree' && m.defs.length > 1
+  const tableLike = m.layout !== 'tree' && !m.navigation && m.defs.length > 1
   const hasFilterArea = m.searchable || m.filters.length > 0 || offersViews
   if (!m.toolbar.length && !hasFilterArea && !tableLike && !m.title) return null
   return (
     <>
       {hasFilterArea && part !== 'table' && (
       <div className="mateu-listing-filterbar">
-        <ListingSearch m={m} listing={listing} scope={scope} offersViews={offersViews} />
+        <ListingSearch m={m} listing={listing} scope={scope} offersViews={offersViews} columnPrefs={columnPrefs} />
       </div>
       )}
       {part !== 'filters' && <Toolbar className="mateu-listing-toolbar" design="Transparent" accessibleNameRef={m.title ? titleId : undefined}>

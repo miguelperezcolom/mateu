@@ -286,7 +286,7 @@ define([
       // behind this one (the screen stayed loading for ever), and on a fresh load nobody heard it.
       // (target.full: `route` is the bare path by now, so it never said «no filters» — it looped)
       if (listingSummary && !target.full.includes('?')) {
-        const preferred = bridge.defaultView(bridge.listingScope());
+        const preferred = (await bridge.loadSavedViews(bridge.listingScope())).find((v) => v.isDefault);
         if (preferred) {
           return this.navigate(context,
             { event: { route: bridge.viewRouteOf(bridge.listingScope(), preferred.values) }, force: true, fromUrl },

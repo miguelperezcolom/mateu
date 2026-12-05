@@ -478,6 +478,17 @@ class AppSession(
         apiClient.runAction(appRootRoute, "", Presence.ACTION_ID, appServerSideType, "mateu-presence", emptyMap(), emptyMap(), parameters)
     }
 
+    /** Saved listing views kept on the server (`AppDto.savedViewsOnServer`), else null: the IDE keeps them. */
+    @Volatile var savedViewsServer: io.mateu.ijp.ui.SavedViews.Server? = null
+        private set
+
+    fun syncSavedViews(onServer: Boolean) {
+        if (onServer == (savedViewsServer != null)) return
+        savedViewsServer = if (!onServer) null else io.mateu.ijp.ui.SavedViews.Server { action, parameters ->
+            apiClient.runAction(appRootRoute, "", "_saved-views-$action", appServerSideType, "saved-views", emptyMap(), appState, parameters)
+        }
+    }
+
     fun syncPresence(wanted: Boolean) {
         presenceWanted = wanted
         presence.configure(wanted)

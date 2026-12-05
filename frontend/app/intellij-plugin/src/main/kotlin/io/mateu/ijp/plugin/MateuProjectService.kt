@@ -44,6 +44,8 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
         // the status-bar progress while a request waits for its server: from the start, not only once a
         // UI is open (the hub's own requests — adding a UI, reading a manifest — wait for servers too)
         MateuServerProgress.install()
+        // step-up authentication: a @StepUp action asks the user to confirm who they are
+        io.mateu.ijp.ui.StepUpDialog.install()
     }
 
 

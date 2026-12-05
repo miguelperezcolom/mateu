@@ -714,6 +714,15 @@
       false
      ]
     ],
+    "children_of": [
+     [
+      "row",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "collection_detail_pane": "property",
+    "collection_page": [],
     "component": [],
     "detail": [
      [
@@ -738,6 +747,18 @@
      ]
     ],
     "list_width": [],
+    "matches": [
+     [
+      "row",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "search_text",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
     "rows": [
      [
       "search",
@@ -745,7 +766,22 @@
       false
      ]
     ],
+    "select": [
+     [
+      "item_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "selectable": [
+     [
+      "row",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
     "style": [],
+    "title_label": [],
     "title_of": [
      [
       "row",
@@ -4987,6 +5023,11 @@
      "sample_file",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "step_up",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ],
    "members": {
@@ -5128,6 +5169,93 @@
    ],
    "members": {
     "to_command": []
+   }
+  },
+  "SavedListingView": {
+   "class": [
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "values",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "preferred",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "SavedViewStore": {
+   "class": [],
+   "members": {
+    "delete": [
+     [
+      "owner",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "scope",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "list": [
+     [
+      "owner",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "scope",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "save": [
+     [
+      "owner",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "scope",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "view",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "set_preferred": [
+     [
+      "owner",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "scope",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
    }
   },
   "SearchRequest": {
@@ -5426,6 +5554,56 @@
      false
     ]
    ]
+  },
+  "StepUpInput": {
+   "enum": [
+    "code",
+    "password",
+    "text"
+   ]
+  },
+  "StepUpPolicy": {
+   "class": [
+    [
+     "max_age",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "method",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "StepUpProvider": {
+   "class": [],
+   "members": {
+    "prompt": [
+     [
+      "caller",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "verify": [
+     [
+      "response",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "caller",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
   },
   "Stereotype": {
    "class": [
@@ -5821,6 +5999,18 @@
      false
     ]
    ]
+  },
+  "TotpSecrets": {
+   "class": [],
+   "members": {
+    "secret_for": [
+     [
+      "caller",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
   },
   "Translations": {
    "class": [
@@ -7225,6 +7415,25 @@
   },
   "static_view": {
    "function": []
+  },
+  "step_up": {
+   "function": [
+    [
+     "max_age",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "method",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "style": {
    "function": [
@@ -10939,6 +11148,16 @@
     ],
     [
      "tones",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "priority",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "action_id",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

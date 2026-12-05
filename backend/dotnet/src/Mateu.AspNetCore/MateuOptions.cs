@@ -45,6 +45,12 @@ public sealed class MateuOptions
     /// default) reads <c>MATEU_ORACLE_CDN_URL</c>; blank = off. A value that is not an absolute http(s)
     /// URL, or that carries a quote, <c>&lt;</c>, <c>&gt;</c> or whitespace, is ignored with a warning.
     /// Java: <c>mateu.oracle-cdn.url</c>.</summary>
+    /// <summary>Where a signed-in caller's saved listing views are kept: <c>"server"</c> (default:
+    /// the app's ISavedViewStore service, else in memory) or <c>"browser"</c>. Env twin
+    /// <c>MATEU_SAVED_VIEWS_STORAGE</c>. EXPERIMENTAL.</summary>
+    public string SavedViewsStorage { get; set; } =
+        System.Environment.GetEnvironmentVariable("MATEU_SAVED_VIEWS_STORAGE") ?? "server";
+
     public string? OracleCdnUrl { get; set; }
 
     /// <summary>Pins the UI language for every request: a BCP 47 tag such as <c>es</c> or <c>pt-BR</c>.
@@ -140,6 +146,11 @@ public sealed class MateuOptions
     /// secret per process, fine for ONE instance — a deployment of several instances must set it, or a
     /// ticket one instance issued is refused by the others. EXPERIMENTAL. Java: <c>mateu.uploads.secret</c>.</summary>
     public string? UploadsSecret { get; set; }
+
+    /// <summary>The HMAC secret step-up proofs ([StepUp]) are signed with (env
+    /// <c>MATEU_STEP_UP_SECRET</c>); unset → random per process, fine for one instance — every
+    /// instance behind a load balancer must share one.</summary>
+    public string? StepUpSecret { get; set; }
 
     /// <summary>The languages of the multilingual fields that declare none (<c>[Multilingual]</c>), a
     /// comma list with the main one first — an <see cref="Mateu.Uidl.ILanguagesSupplier"/> service

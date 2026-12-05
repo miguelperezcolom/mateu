@@ -528,7 +528,8 @@ test('@RestAction runs against the endpoint in the client and merges the result 
     assert.equal(c.currentComponentState['city'], 'Palma');
     assert.equal(notes.at(-1)!.text, 'Found Palma');
     await c.runAction('bad');
-    assert.equal(notes.at(-1)!.text, 'The server could not complete the request (error 500). Please try again.');
+    // the SERVICE failed, not Mateu's server: said in the web's words, like a proxied failure
+    assert.equal(notes.at(-1)!.text, 'Request failed (HTTP 500)');
     assert.equal(calls.filter((x) => x.kind === 'action').length, 0, 'no Mateu round trip');
   } finally {
     globalThis.fetch = realFetch;
@@ -580,6 +581,31 @@ test('a write whose proxied call fails says so — not its success message', asy
   assert.notEqual(notes.at(-1)!.text, 'Deleted');
   // the SERVICE's failure, in the web's words (handleProxyResult) — not the Mateu server's
   assert.match(notes.at(-1)!.text, /Request failed \(HTTP 500\)/);
+});
+
+test('a validation answer naming fields marks them instead of a generic failure (proxied and direct)', async () => {
+  const { c, notes } = harness([fragment(ssc({
+    actions: [{ id: 'save', restAction: { source: { url: 'https://api.x/p', method: 'POST', proxy: true }, successMessage: 'Saved' } }],
+  }), { name: '', email: 'x' }), { appData: { _restfetchError: { status: 400, detail: 'Validation failed', fieldErrors: { name: 'must not be blank', zip: 'bad zip' } } } }]);
+  await c.initialLoad('/people/new');
+  assert.equal(await c.runAction('save'), false);
+  assert.deepEqual(c.fieldErrors, { name: 'must not be blank' });
+  assert.equal(notes.at(-1)!.text.includes('zip: bad zip'), true);
+
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async () => ({ ok: false, status: 422,
+    text: async () => '{"detail":[{"loc":["body","Email"],"msg":"not an email"}]}' })) as any;
+  try {
+    const direct = harness([fragment(ssc({
+      actions: [{ id: 'save', restAction: { source: { url: 'https://api.x/p', method: 'POST' }, successMessage: 'Saved' } }],
+    }), { name: 'Luke', email: 'x' })]);
+    await direct.c.initialLoad('/people/new');
+    assert.equal(await direct.c.runAction('save'), false);
+    assert.deepEqual(direct.c.fieldErrors, { email: 'not an email' });
+    assert.notEqual(direct.notes.at(-1)!.text, 'Saved');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
 
 test('forEachSelectedRow: a proxied source loops on the server (one call), a direct one per checked row', async () => {

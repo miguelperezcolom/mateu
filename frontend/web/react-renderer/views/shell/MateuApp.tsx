@@ -1,4 +1,5 @@
 import React from 'react'
+import { StepUpDialog } from './global/StepUpDialog'
 import { loadFailureMessage } from '@rn/core/uxRules'
 import type { StaticBundleLike } from '@mr/shell/appExtras'
 import { useMateuApp, focusMain, NO_APP } from '@mr/shell/useMateuApp'
@@ -58,6 +59,8 @@ export function MateuApp({ baseUrl, routeBase, bundle, accentCss }: {
       {!boot.failure && <GlobalLayer session={session} app={boot.app ?? NO_APP} current={content} onNavigate={go} onPreview={app.showPreview} />}
       <Overlays state={app.overlays} />
       <Toasts state={app.toasts} />
+      {/* step-up authentication: a @StepUp action asks the user to confirm who they are */}
+      <StepUpDialog />
       <Resilience session={session} />
       {dialog}
     </>

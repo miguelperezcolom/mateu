@@ -61,14 +61,25 @@ final class RestProxyCalls {
     /** What the service said about it (its error body), for the user; null when it said nothing. */
     final String detail;
 
+    /**
+     * The fields its error body names (field → message), null when none — {@link
+     * ServiceFieldErrors}.
+     */
+    final Map<String, String> fieldErrors;
+
     RestProxyException(int status, String message) {
-      this(status, message, null);
+      this(status, message, null, null);
     }
 
     RestProxyException(int status, String message, String detail) {
+      this(status, message, detail, null);
+    }
+
+    RestProxyException(int status, String message, String detail, Map<String, String> fieldErrors) {
       super(message);
       this.status = status;
       this.detail = detail;
+      this.fieldErrors = fieldErrors;
     }
   }
 
@@ -78,9 +89,20 @@ final class RestProxyCalls {
     var kind = String.valueOf(params.getOrDefault("_sourceKind", ""));
     var id = String.valueOf(params.getOrDefault("_sourceId", ""));
     RestSourceResolver.checkAccess(instance, kind, id, command.httpRequest());
-    var source = RestSourceResolver.resolve(instance, kind, id, restSourceRegistry.catalog());
+    var source =
+        RestSourceResolver.resolve(
+            instance, kind, id, restSourceRegistry.catalog(), command.httpRequest());
     if (source == null) {
       return body(Map.of());
+    }
+    // a source whose catalogue entry declares stepUp: waits for the user to confirm who they are
+    if (source.ref() != null && !source.ref().isBlank()) {
+      restSourceRegistry
+          .get(source.ref())
+          .ifPresent(
+              entry ->
+                  io.mateu.core.infra.security.stepup.StepUpGate.require(
+                      entry.stepUp(), command.httpRequest()));
     }
     // A route's fixedParams win over the client's state and the action's parameters on this leg
     // too (fixed > client state > path > query > defaults, as on the hydrating path): a pin
@@ -113,7 +135,8 @@ final class RestProxyCalls {
     try {
       return body(performRestCall(source, state, command.httpRequest()));
     } catch (RestProxyException e) {
-      return restFetchError(e.status, "Request failed" + statusSuffix(e.status), e.detail);
+      return restFetchError(
+          e.status, "Request failed" + statusSuffix(e.status), e.detail, e.fieldErrors);
     }
   }
 
@@ -145,7 +168,8 @@ final class RestProxyCalls {
       return restFetchError(
           firstError.status,
           failed + " of " + list.size() + " failed" + statusSuffix(firstError.status),
-          firstError.detail);
+          firstError.detail,
+          firstError.fieldErrors);
     }
     // The rows are gone; the client reloads the listing via successRoute, so no body is needed.
     return body(Map.of());
@@ -201,7 +225,8 @@ final class RestProxyCalls {
       try {
         return body(performRestCall(source, state, command.httpRequest()));
       } catch (RestProxyException e) {
-        return restFetchError(e.status, "Request failed" + statusSuffix(e.status), e.detail);
+        return restFetchError(
+            e.status, "Request failed" + statusSuffix(e.status), e.detail, e.fieldErrors);
       }
     };
   }
@@ -293,11 +318,22 @@ final class RestProxyCalls {
    * 400)". Only the upstream's message travels — never its headers or the url we called.
    */
   private static UIIncrementDto restFetchError(int status, String message, String detail) {
+    return restFetchError(status, message, detail, null);
+  }
+
+  /**
+   * …and the fields the service named ({@code fieldErrors}: field → message), shown on the form.
+   */
+  private static UIIncrementDto restFetchError(
+      int status, String message, String detail, Map<String, String> fieldErrors) {
     var error = new LinkedHashMap<String, Object>();
     error.put("status", status);
     error.put("message", message);
     if (detail != null) {
       error.put("detail", detail);
+    }
+    if (fieldErrors != null && !fieldErrors.isEmpty()) {
+      error.put("fieldErrors", fieldErrors);
     }
     return UIIncrementDto.builder().appData(Map.of(RESTFETCH_ERROR_KEY, error)).build();
   }
@@ -437,7 +473,8 @@ final class RestProxyCalls {
         throw new RestProxyException(
             response.statusCode(),
             "HTTP " + response.statusCode(),
-            serviceMessageOf(response.body()));
+            serviceMessageOf(response.body()),
+            ServiceFieldErrors.of(response.body()));
       }
       return parseBody(response.body());
     } catch (RestProxyException e) {

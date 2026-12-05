@@ -11,14 +11,16 @@ import './mateu-filter-bar'
 import './mateu-column-chooser'
 import type { ColumnChooserEntry } from './mateu-column-chooser'
 import './mateu-content-header'
-import { ColumnLike, applyColumnPrefs, isProtectedColumn, readColumnPrefs } from '../columnPrefsStore.ts'
-import { defaultView } from '../savedViewsStore.ts'
+import { ColumnLike, applyColumnPrefs, isProtectedColumn, readColumnPrefs, writeColumnPrefs } from '../columnPrefsStore.ts'
+import { defaultView, layoutOf, loadSavedViews, reconcileView, savedViewsLoaded } from '../savedViewsStore.ts'
 import { interpolate, templateResolver } from './interpolation'
 import { fetchExternalPage, fetchExternalRows, pageOf, proxiedCallOf } from '@infra/http/externalOptions.ts'
 import { interceptRestSource } from '@infra/http/restInterceptor.ts'
 import { filterExternalRows, sortExternalRows } from '@infra/http/restRowFilters.ts'
 import { rowRouteFields, leaveToRoute } from '@infra/ui/rowRoute.ts'
-import { rowOpenTargetOf } from '@infra/ui/rowOpen.ts'
+import { rowOpenTargetOf, rowOpens } from '@infra/ui/rowOpen.ts'
+import { ancestorKeysOf, treeKeyEffect, visibleNodes, type TreeRow } from '@infra/ui/tree/datasetTree.ts'
+import { rememberOpenedRow, takeOpenedRow } from '@infra/ui/tree/openedRowFocus.ts'
 import { sameSort, sortAfterChange, sortOfGrid } from './gridSort'
 import { isSampled, totalPathOf, viaProxy } from '@infra/http/restSourceCatalogue.ts'
 import './mateu-pagination'
@@ -154,6 +156,22 @@ export class MateuTableCrud extends LitElement {
     @state()
     private selectedItem: any = null
 
+    /** The tree layout's collapsed groups (keys of datasetTree) — a tree opens fully expanded. */
+    @state()
+    private treeCollapsed: Set<string> = new Set()
+
+    /** Where an opened row is remembered across the page painted again (openedRowFocus). */
+    private get treeFocusScope(): string {
+        // rows that open by ROUTE change the page: the listing is the same one when its route template is
+        const rowRoute = (this.component?.metadata as Crud | undefined)?.rowRoute
+        const where = rowRoute ? 'route:' + rowRoute : ((globalThis as { location?: Location }).location?.pathname ?? '')
+        return where + '#' + (this.id ?? '')
+    }
+
+    /** The tree row holding the roving tab stop (treegrid keyboard pattern). */
+    @state()
+    private treeFocusKey: string | undefined
+
     private resizeObserver?: ResizeObserver
 
     // ── user column personalization (client-only, columnPrefsStore) ──────────
@@ -208,6 +226,9 @@ export class MateuTableCrud extends LitElement {
     private renderColumnChooser(): TemplateResult | typeof nothing {
         const entries = this.columnChooserEntries
         if (entries.filter(entry => !entry.protected).length === 0) return nothing
+        // a listing with no column headers at all (a navigation list or tree) has no columns to choose
+        const metadata = this.component?.metadata as Crud | undefined
+        if ((metadata?.columns ?? []).every(c => !(c.metadata as { label?: string } | undefined)?.label)) return nothing
         return html`
             <mateu-column-chooser
                 .columns="${entries}"
@@ -504,10 +525,14 @@ export class MateuTableCrud extends LitElement {
         })
         this.resizeObserver.observe(this)
         this.addEventListener(SELECTION_CHANGED_EVENT, this.selectionChangedListener)
+        // a saved view applied in the filter bar wrote this route's column prefs
+        this.addEventListener('column-prefs-changed', this.columnPrefsChangedListener)
         window.addEventListener(URL_CHANGED_EVENT, this.urlChangedListener)
         window.addEventListener('popstate', this._onPopState)
         registerListing(this)
     }
+
+    columnPrefsChangedListener = () => { this._columnPrefsRevision++ }
 
     // the URL moved under this listing: updated() compares it with the one it applied
     urlChangedListener = () => this.requestUpdate()
@@ -518,6 +543,7 @@ export class MateuTableCrud extends LitElement {
 
     disconnectedCallback() {
         super.disconnectedCallback()
+        this.removeEventListener('column-prefs-changed', this.columnPrefsChangedListener)
         clearTimeout(this.loadingTimer)
         window.removeEventListener('resize', this.windowResizeListener)
         this.resizeObserver?.disconnect()
@@ -850,6 +876,8 @@ export class MateuTableCrud extends LitElement {
                 ...this.cols.map(c => c.id).filter(Boolean),
                 ...this.cols.flatMap(c => [c.captionPath, c.leadingPath, c.tooltipPath]).filter((f): f is string => !!f),
                 ...rowRouteFields(metadata.rowRoute),
+                // whether the row opens at all (a group of a tree answers `viewable: false`)
+                ...(metadata.rowRoute || this.effectiveGridLayout === 'tree' ? ['viewable'] : []),
             ]),
         ]
         const src = metadata.rowsSource!
@@ -1095,6 +1123,19 @@ export class MateuTableCrud extends LitElement {
                 // unfiltered opening one — whichever answer arrived last won, so the chip showed
                 // the view's filter over every row.
                 if (!urlChanged) this.state = this._withDefaultView(metadata, this.state)
+                // views kept on the SERVER are not known yet on the first opening: once they arrive,
+                // a default view still applies if nothing was set meanwhile (one more search)
+                if (!urlChanged && location && !location.search && !savedViewsLoaded(location.pathname)) {
+                    const opened = this._initializedForKey
+                    void loadSavedViews(location.pathname).then(() => {
+                        if (this._initializedForKey !== opened || !this.isConnected) return
+                        const before = this.state
+                        const after = this._withDefaultView(metadata, before)
+                        if (after === before) return
+                        this.state = after
+                        this.handleSearchRequested(undefined)
+                    })
+                }
                 const urlHasNonDefault = this.state.page !== defaultPage
                     || (this.state.sort?.length > 0)
                     || [...this._filterIds(metadata)].some(id => this.state[id] != null)
@@ -1134,8 +1175,17 @@ export class MateuTableCrud extends LitElement {
         if (!view) return base
         const filterIds = this._filterIds(metadata)
         if ([...filterIds].some(id => base[id] != null && base[id] !== '')) return base
-        const values = Object.fromEntries(Object.entries(view.values ?? {})
+        const values: Record<string, any> = Object.fromEntries(Object.entries(view.values ?? {})
             .filter(([key, value]) => filterIds.has(key) && value != null && value !== ''))
+        // and its layout: sort, page size, columns (columns are prefs of the route, written here)
+        const columnIds = (metadata.columns ?? []).map(c => (c.metadata as GridColumn)?.id).filter(Boolean) as string[]
+        const layout = layoutOf(reconcileView(view, [...filterIds], columnIds.length ? columnIds : undefined).values)
+        if (layout.sort?.length) values.sort = layout.sort.map(s => ({ ...s, field: s.fieldId }))
+        if (layout.pageSize) values.size = layout.pageSize
+        if (layout.columnOrder?.length || layout.hiddenColumns?.length) {
+            writeColumnPrefs(location.pathname, { order: layout.columnOrder ?? [], hidden: layout.hiddenColumns ?? [] })
+            this._columnPrefsRevision++
+        }
         return Object.keys(values).length ? { ...base, ...values } : base
     }
 
@@ -1332,9 +1382,45 @@ export class MateuTableCrud extends LitElement {
             return true
         }
 
+        // Which row is the open one: the one the server says (`_selectedId` — a collection-detail
+        // page's selection), the split pane's, or — a listing whose rows open by ROUTE — the row
+        // whose route is the page on screen (a YAML collection-detail page: the route IS the
+        // selection).
+        const selectedRowId = (idField: string | undefined): string | undefined => {
+            const declared = this.state._selectedId ?? this.appState?._splitDetailId
+            if (declared !== undefined && declared !== null) return String(declared)
+            if (!metadata.rowRoute || !idField) return undefined
+            const path = (globalThis as { location?: Location }).location?.pathname ?? ''
+            const onScreen = (items: any[]): any => {
+                for (const item of items ?? []) {
+                    const target = rowOpenTargetOf({ kind: 'route', template: metadata.rowRoute! }, item, this.state, this.data)
+                    if (target?.kind === 'route' && path.replace(/\/+$/, '').endsWith('/' + target.route.replace(/^\/+|\/+$/g, ''))) return item
+                    const inner = Array.isArray(item?.children) ? onScreen(item.children) : undefined
+                    if (inner) return inner
+                }
+                return undefined
+            }
+            const found = onScreen(rows)
+            return found && found[idField] !== undefined ? String(found[idField]) : undefined
+        }
+
+        // Opens a row of the list or the tree: by its route when the listing declares one, else the
+        // `view` action carrying the row (marked open at once, like the server will). A row that
+        // does not open (`viewable: false` — a group of a tree) does nothing.
+        const openRow = (item: any) => {
+            if (!rowOpens(item)) return
+            const idField = this.identifierFieldName ?? 'id'
+            if (item[idField] !== undefined) rememberOpenedRow(this.treeFocusScope, String(item[idField]))
+            if (openByRoute(item)) return
+            if (item[idField] !== undefined) {
+                this.state = { ...this.state, _selectedId: String(item[idField]) }
+            }
+            this.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: 'view', parameters: item }, bubbles: true, composed: true }))
+        }
+
         const renderTwoLineList = () => {
-            const idField = this.identifierFieldName
-            const selectedId = this.state._selectedId ?? this.appState?._splitDetailId
+            const idField = this.identifierFieldName ?? 'id'
+            const selectedId = selectedRowId(idField)
             const idCol = compact.find(c => c.identifier) ?? compact[0]
             const isActionButtonCol = (c: GridColumn) =>
                 c.dataType === 'action' || c.dataType === 'actionGroup' || c.dataType === 'menu' || c.stereotype === 'button'
@@ -1386,24 +1472,15 @@ export class MateuTableCrud extends LitElement {
                     ${rows.map(item => html`
                         <div role="button" tabindex="0" class="m-item"
                             ?selected="${idField && selectedId !== undefined && String(item[idField]) === String(selectedId)}"
-                            @click="${() => {
-                                if (openByRoute(item)) return
-                                if (idField && item[idField] !== undefined) {
-                                    this.state = { ...this.state, _selectedId: String(item[idField]) }
-                                }
-                                this.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: 'view', parameters: item }, bubbles: true, composed: true }))
-                            }}" @keydown="${onActivate(() => {
-                                if (openByRoute(item)) return
-                                if (idField && item[idField] !== undefined) {
-                                    this.state = { ...this.state, _selectedId: String(item[idField]) }
-                                }
-                                this.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: 'view', parameters: item }, bubbles: true, composed: true }))
-                            })}"
+                            aria-current="${idField && selectedId !== undefined && String(item[idField]) === String(selectedId) ? 'true' : nothing}"
+                            @click="${() => openRow(item)}" @keydown="${onActivate(() => openRow(item))}"
                             style="cursor: pointer;"
                         >
                             <div style="font-weight: 600;">${idCol ? valueLabel(item[idCol.id], idCol.valueLabels) ?? '' : ''}</div>
                             <div style="font-size: var(--lumo-font-size-s); color: var(--lumo-secondary-text-color); display: flex; flex-wrap: wrap; gap: var(--lumo-space-xs); align-items: center;">
-                                ${secCols.map(c => html`<span>${c.label}: ${formatListValue(c, item)}</span>`)}
+                                ${secCols.map(c => c.label
+                                    ? html`<span>${c.label}: ${formatListValue(c, item)}</span>`
+                                    : html`<span>${formatListValue(c, item)}</span>`)}
                             </div>
                             ${renderListActionButtons(item)}
                         </div>
@@ -1560,63 +1637,89 @@ export class MateuTableCrud extends LitElement {
                 </div>`
         }
 
-        // Hierarchical tree grid. Rows carry a self-referential `children` array; the first visible
-        // column is the expandable tree column. Behaviour mirrors renderTwoLineList: clicking a node
-        // dispatches the `view` action (drives the split detail pane) and the open node is highlighted
-        // by matching its id against appState._splitDetailId.
+        // Hierarchical tree grid — the same dataset contract as every listing (rows), each row with
+        // its optional `children`. The first column is the tree column. A treegrid (WAI-ARIA): one
+        // tab stop (roving), Up/Down move, Right expands / goes in, Left collapses / goes out,
+        // Enter or a click opens the row (`view` with the row, or its rowRoute); a group that does
+        // not open (`viewable: false`) only expands and collapses. Groups start expanded.
         const renderTree = () => {
-            const idField = this.identifierFieldName
-            const selectedId = this.state._selectedId ?? this.appState?._splitDetailId
+            const idField = this.identifierFieldName ?? 'id'
+            const selectedId = selectedRowId(idField)
             const treeCol = allCols[0]
             const restCols = allCols.slice(1)
-            // The list resolver injects actionId 'view' on the first column (withViewOnFirstColumn) when the
-            // crud is navigable; reuse its presence as the "is navigable" signal and render a per-row View
-            // button (so the disclosure toggle only expands/collapses and never opens by accident). The
-            // action is dispatched FROM THE ROW with the row in `parameters`, so a composite id
-            // (e.g. "aggregate:123") reaches the view route intact (the id in the row, not the opened form).
-            const navigable = !!treeCol?.actionId
-
-            // Vaadin's itemHasChildrenPath treats ANY non-null value as "has children", and an empty
-            // array `[]` is truthy — so leaf rows carrying `children: []` (records always serialize
-            // the field) wrongly show an expand toggle. Strip empty children arrays to undefined so
-            // leaves render without the caret.
-            const sanitize = (items: any[]): any[] => (items ?? []).map(it => {
-                const kids = Array.isArray(it.children) ? it.children : []
-                return kids.length > 0 ? { ...it, children: sanitize(kids) } : { ...it, children: undefined }
+            const collapsed = new Set(this.treeCollapsed)
+            // the open node is never hidden in a collapsed group
+            ancestorKeysOf(rows as TreeRow[], idField, selectedId).forEach(k => collapsed.delete(k))
+            const nodes = visibleNodes(rows as TreeRow[], idField, collapsed)
+            // a table tree (headed) keeps a View cell per row for whoever looks for it; a navigation
+            // tree (headless — e.g. a collection-detail page's collection) is its own link
+            const headed = allCols.some((c: any) => !!c.label)
+            const viewCell = headed && (!!treeCol?.actionId || !!metadata.rowRoute)
+            const domFocus = (key: string) => this.updateComplete.then(() => {
+                const row = this.renderRoot.querySelector(`tr[data-tree-key="${CSS.escape(key)}"]`) as HTMLElement | null
+                row?.focus()
             })
-            const treeRows = sanitize(rows)
-
-            const openRow = (e: Event, item: any, action: string) => {
-                e.stopPropagation()
-                if (idField && item[idField] !== undefined) {
-                    this.state = { ...this.state, _selectedId: String(item[idField]) }
-                }
-                this.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: action, parameters: item }, bubbles: true, composed: true }))
+            const focusRow = (key: string) => {
+                this.treeFocusKey = key
+                domFocus(key)
             }
-
-            // DS-neutral tree table: rows rendered recursively, children always expanded and
-            // indented (no vaadin-grid dataProvider / expand-collapse).
-            const renderTreeRow = (item: any, depth: number): unknown => html`
-                <tr class="${idField && selectedId !== undefined && String(item[idField]) === String(selectedId) ? 'selected' : ''}"
-                    style="cursor: pointer;" @click="${(e: Event) => openRow(e, item, 'view')}">
-                    ${treeCol ? html`<td style="padding-left: ${depth * 1.2 + 0.6}rem;">${item[treeCol.id] ?? ''}</td>` : nothing}
+            // the page was painted again after a row opened: the keyboard goes back to that row
+            const reopened = nodes.length ? takeOpenedRow(this.treeFocusScope) : undefined
+            const reopenedKey = reopened === undefined ? undefined : nodes.find(n => String(n.row[idField]) === reopened)?.key
+            if (reopenedKey) domFocus(reopenedKey)
+            const focusKey = reopenedKey ?? (nodes.some(n => n.key === this.treeFocusKey) ? this.treeFocusKey
+                : (nodes.find(n => idField && selectedId !== undefined && String(n.row[idField]) === selectedId) ?? nodes[0])?.key)
+            const toggle = (key: string, expand: boolean) => {
+                const next = new Set(this.treeCollapsed)
+                if (expand) next.delete(key); else next.add(key)
+                this.treeCollapsed = next
+            }
+            const onKey = (e: KeyboardEvent, key: string) => {
+                const effect = treeKeyEffect(nodes, key, e.key)
+                if (effect.kind === 'none') return
+                e.preventDefault()
+                e.stopPropagation()
+                if (effect.kind === 'focus') focusRow(effect.key)
+                else if (effect.kind === 'expand') toggle(effect.key, true)
+                else if (effect.kind === 'collapse') toggle(effect.key, false)
+                else if (effect.kind === 'open') {
+                    const node = nodes.find(n => n.key === effect.key)
+                    if (node) openRow(node.row)
+                }
+            }
+            const renderTreeRow = (node: typeof nodes[number]) => {
+                const item = node.row as any
+                const selected = idField && selectedId !== undefined && String(item[idField]) === selectedId
+                return html`
+                <tr role="row" class="${selected ? 'selected' : ''}" data-tree-key="${node.key}"
+                    aria-level="${node.level}" aria-selected="${selected ? 'true' : 'false'}"
+                    aria-expanded="${node.hasChildren ? String(node.expanded) : nothing}"
+                    tabindex="${node.key === focusKey ? 0 : -1}"
+                    style="cursor: ${rowOpens(item) ? 'pointer' : 'default'};"
+                    @focus="${() => { this.treeFocusKey = node.key }}"
+                    @keydown="${(e: KeyboardEvent) => onKey(e, node.key)}"
+                    @click="${(e: Event) => { e.stopPropagation(); this.treeFocusKey = node.key; if (rowOpens(item)) openRow(item); else if (node.hasChildren) toggle(node.key, !node.expanded) }}">
+                    ${treeCol ? html`<td role="gridcell" style="padding-left: ${(node.level - 1) * 1.2 + 0.4}rem;">
+                        ${node.hasChildren ? html`<button class="crud-tree-toggle" tabindex="-1" aria-hidden="true"
+                            @click="${(e: Event) => { e.stopPropagation(); toggle(node.key, !node.expanded) }}">${node.expanded ? '▾' : '▸'}</button>`
+                            : html`<span class="crud-tree-toggle" aria-hidden="true"></span>`}
+                        ${item[treeCol.id] ?? ''}</td>` : nothing}
                     ${restCols.map((c: any) => c.id === 'select'
-                        ? html`<td><button class="crud-btn small" @click="${(e: Event) => { e.stopPropagation(); this.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: 'action-on-row-select', parameters: { _clickedRow: item } }, bubbles: true, composed: true })) }}">${chromeText('select')}</button></td>`
-                        : html`<td>${item[c.id] ?? ''}</td>`)}
-                    ${navigable ? html`<td style="text-align: end;">${item?.viewable === false ? nothing : html`<button class="crud-btn small" @click="${(e: Event) => openRow(e, item, 'view')}">${chromeText('view')}</button>`}</td>` : nothing}
-                </tr>
-                ${(item.children ?? []).map((ch: any) => renderTreeRow(ch, depth + 1))}
-            `
+                        ? html`<td role="gridcell"><button class="crud-btn small" @click="${(e: Event) => { e.stopPropagation(); this.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: 'action-on-row-select', parameters: { _clickedRow: item } }, bubbles: true, composed: true })) }}">${chromeText('select')}</button></td>`
+                        : html`<td role="gridcell">${item[c.id] ?? ''}</td>`)}
+                    ${viewCell ? html`<td role="gridcell" style="text-align: end;">${rowOpens(item) ? html`<button class="crud-btn small" tabindex="-1" @click="${(e: Event) => { e.stopPropagation(); openRow(item) }}">${chromeText('view')}</button>` : nothing}</td>` : nothing}
+                </tr>`
+            }
             return html`
-                <table class="crud-table">
-                    <thead><tr>
-                        ${treeCol ? html`<th>${treeCol.label ?? nothing}</th>` : nothing}
-                        ${restCols.map((c: any) => html`<th>${c.label ?? nothing}</th>`)}
-                        ${navigable ? html`<th></th>` : nothing}
-                    </tr></thead>
+                <table class="crud-table crud-tree" role="treegrid" aria-label="${metadata.title || metadata.subtitle || nothing}">
+                    ${headed ? html`<thead><tr role="row">
+                        ${treeCol ? html`<th role="columnheader">${treeCol.label ?? nothing}</th>` : nothing}
+                        ${restCols.map((c: any) => html`<th role="columnheader">${c.label ?? nothing}</th>`)}
+                        ${viewCell ? html`<th role="columnheader"></th>` : nothing}
+                    </tr></thead>` : nothing}
                     <tbody>
-                        ${treeRows.length === 0 ? html`<tr><td colspan="99" style="padding: 1.5rem; text-align: center; color: var(--lumo-secondary-text-color, #888);">${emptyStateTemplate(emptyMsg)}</td></tr>` : nothing}
-                        ${treeRows.map((item: any) => renderTreeRow(item, 0))}
+                        ${nodes.length === 0 ? html`<tr><td colspan="99" style="padding: 1.5rem; text-align: center; color: var(--lumo-secondary-text-color, #888);">${emptyStateTemplate(emptyMsg)}</td></tr>` : nothing}
+                        ${nodes.map(renderTreeRow)}
                     </tbody>
                 </table>`
         }
@@ -1631,12 +1734,16 @@ export class MateuTableCrud extends LitElement {
         const treeContent = () => {
             const r = componentRenderer.get()
             if (r?.renderTreeComponent) {
+                const idField = this.identifierFieldName ?? 'id'
                 return r.renderTreeComponent(this, {
                     rows,
                     columns: allCols.map(c => ({ id: c.id, label: c.label })),
-                    idField: this.identifierFieldName,
-                    navigable: !!allCols[0]?.actionId,
-                    selectedId: this.state._selectedId ?? this.appState?._splitDetailId,
+                    idField,
+                    navigable: !!allCols[0]?.actionId || !!metadata.rowRoute,
+                    selectedId: selectedRowId(idField),
+                    open: openRow,
+                    label: metadata.title || metadata.subtitle,
+                    focusScope: this.treeFocusScope,
                 })
             }
             return renderTree()
@@ -1677,7 +1784,12 @@ export class MateuTableCrud extends LitElement {
             <slot></slot>
         `
 
-        const paginationHtml = metadata.infiniteScrolling ? nothing : componentRenderer.get()?.renderPagination(this, this.component)
+        // No pager when there is nothing to page: a listing that shows ALL its rows (allRowsVisible)
+        // and holds them all on this one page — a dataset navigated whole, like a collection-detail
+        // page's collection.
+        const onePage = metadata.allRowsVisible && (listing?.page?.pageNumber ?? 0) === 0
+            && (listing?.page?.totalElements ?? 0) <= rows.length
+        const paginationHtml = metadata.infiniteScrolling || onePage ? nothing : componentRenderer.get()?.renderPagination(this, this.component)
         const importDialog = this.showImportDialog ? html`
             <div role="button" tabindex="0" class="crud-modal-backdrop" @click="${(e: Event) => { if (e.target === e.currentTarget) this.showImportDialog = false }}" @keydown="${onActivate((e: Event) => { if (e.target === e.currentTarget) this.showImportDialog = false })}">
                 <div class="crud-modal">
@@ -1845,6 +1957,8 @@ export class MateuTableCrud extends LitElement {
         .crud-table td { padding: .4rem .6rem; border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.08)); }
         .crud-table tbody tr:hover { background: var(--lumo-contrast-5pct, rgba(0,0,0,.04)); }
         .crud-table tr.selected { background: var(--lumo-primary-color-10pct, rgba(26,115,232,.12)); }
+        .crud-tree tr:focus-visible { outline: 2px solid var(--lumo-primary-color, #1a73e8); outline-offset: -2px; }
+        .crud-tree-toggle { display: inline-block; width: 1.2rem; border: 0; background: none; padding: 0; cursor: pointer; color: inherit; font: inherit; }
 
         .crud-modal-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); padding: 1rem; }
         .crud-modal { background: var(--lumo-base-color, #fff); color: var(--lumo-body-text-color, #1a1a1a); border-radius: var(--lumo-border-radius-l, 12px); box-shadow: var(--lumo-box-shadow-xl, 0 12px 40px rgba(0,0,0,.3)); padding: 1.2rem; max-width: min(90vw, 28rem); }

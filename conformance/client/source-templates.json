@@ -25,6 +25,11 @@
     { "name": "a list includes a value", "template": "https://api.example.com/x?has=${state.tags.includes('b')}", "state": { "tags": ["a", "b"] }, "expected": "https://api.example.com/x?has=true" },
     { "name": "Math over a fallback", "template": "https://api.example.com/x?page=${Math.max(state.page ?? 0, 1)}", "state": { "page": 0 }, "expected": "https://api.example.com/x?page=1" },
     { "name": "a number with fixed decimals", "template": "https://api.example.com/x?p=${state.price.toFixed(2)}", "state": { "price": 3.14159 }, "expected": "https://api.example.com/x?p=3.14" },
-    { "name": "a method on a missing value through optional chaining", "template": "https://api.example.com/x?c=${state.missing?.toLowerCase() ?? 'none'}", "state": {}, "expected": "https://api.example.com/x?c=none" }
+    { "name": "a method on a missing value through optional chaining", "template": "https://api.example.com/x?c=${state.missing?.toLowerCase() ?? 'none'}", "state": {}, "expected": "https://api.example.com/x?c=none" },
+    { "name": "offset paging over the page size (mateu-openapi)", "template": "https://api.example.com/owners?offset=${(state.page ?? 0) * (state.size ?? 25)}&limit=${state.size ?? 25}", "state": { "page": 2, "size": 10 }, "expected": "https://api.example.com/owners?offset=20&limit=10" },
+    { "name": "offset paging with nothing in the state", "template": "https://api.example.com/owners?offset=${(state.page ?? 0) * (state.size ?? 25)}&limit=${state.size ?? 25}", "state": {}, "expected": "https://api.example.com/owners?offset=0&limit=25" },
+    { "name": "a one-based page", "template": "https://api.example.com/x?page=${(state.page ?? 0) + 1}", "state": { "page": 0 }, "expected": "https://api.example.com/x?page=1" },
+    { "name": "Spring sort with its direction suffix", "template": "https://api.example.com/x?sort=${state.sort?.[0]?.fieldId ?? ''}${state.sort?.[0]?.direction === 'descending' ? ',desc' : ''}", "state": { "sort": [{ "fieldId": "name", "direction": "descending" }] }, "expected": "https://api.example.com/x?sort=name%2Cdesc" },
+    { "name": "Spring sort, unsorted", "template": "https://api.example.com/x?sort=${state.sort?.[0]?.fieldId ?? ''}${state.sort?.[0]?.direction === 'descending' ? ',desc' : ''}", "state": {}, "expected": "https://api.example.com/x?sort=" }
   ]
 }

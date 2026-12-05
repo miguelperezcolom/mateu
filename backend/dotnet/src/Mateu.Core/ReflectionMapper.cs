@@ -86,7 +86,14 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         // FormFieldFilter.isPageDecoration), never form fields
         && !IsPageDecoration(member)
         // [HiddenInView] / [HiddenInEditor] / [HiddenInCreate] on the crud form being mapped
-        && !HiddenInCurrentForm(member);
+        && !HiddenInCurrentForm(member)
+        // an archetype's own selection: state, never a field (Java's @Hidden _selectedId)
+        && !IsArchetypeSelection(member);
+
+    /// <summary>CollectionDetail's <c>SelectedId</c>: it rides in the state, the form never draws it.</summary>
+    private static bool IsArchetypeSelection(MemberInfo member) =>
+        member is PropertyInfo { Name: "SelectedId", DeclaringType: { IsGenericType: true } declaring }
+        && declaring.GetGenericTypeDefinition() == typeof(CollectionDetail<>);
 
     /// <summary>An [Avatar], [Header] or [Footer] property: one of the page's own blocks.</summary>
     internal static bool IsPageDecoration(MemberInfo member) =>
@@ -419,21 +426,6 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
                 if (t != typeof(string) && !t.IsPrimitive && !t.IsEnum && t != typeof(decimal)) continue;
                 initialData[Naming.CamelCase(p.Name)] = p.GetValue(instance);
             }
-            if (instance is IRefreshOnChange refresh)
-            {
-                // any field change re-renders the view in place (debounced) — the AutoSave
-                // trigger the shared frontend already honors
-                triggers = [.. triggers, new
-                {
-                    type = "AutoSave", actionId = refresh.RefreshActionId,
-                    debounceMillis = refresh.RefreshDebounceMillis,
-                }];
-                // ...and the action it fires is the view's own: unadvertised, the client let it
-                // bubble (web: lost; native: sent to the APP type → "Action not found"), so typing
-                // in a CollectionDetail / GeneralOverview search field never filtered anything
-                if (!string.IsNullOrEmpty(refresh.RefreshActionId) && actions.All(a => a.Id != refresh.RefreshActionId))
-                    actions.Add(new ActionDto(refresh.RefreshActionId, ValidationRequired: false));
-            }
         }
         else if (tree is null)
         {
@@ -445,6 +437,34 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             // conformance normaliser drops default values (false / 0 / "" / empty), so an untouched
             // field simply does not appear.
             foreach (var kv in InitialDataOf(type, instance)) initialData[kv.Key] = kv.Value;
+        }
+        // A CollectionDetail (a reflected form, as Java's): its listing's search and row-open view,
+        // and the older selection / filter actions, all answered in place by the sync handler
+        // (Java's @Action methods on the archetype; advertised in this fixed order).
+        if (instance is ICollectionDetail)
+        {
+            // the selection rides under Java's key: the renderers mark the open row from
+            // state._selectedId (the listing contract)
+            if (initialData.Remove("selectedId", out var selected))
+                initialData[ICollectionDetail.SelectedIdKey] = selected;
+        }
+        if (instance is ICollectionDetail)
+            foreach (var id in ICollectionDetail.ActionIds)
+                if (actions.All(a => a.Id != id)) actions.Add(new ActionDto(id, ValidationRequired: false));
+        if (instance is IRefreshOnChange refresh)
+        {
+            // any field change re-renders the view in place (debounced) — the AutoSave
+            // trigger the shared frontend already honors
+            triggers = [.. triggers, new
+            {
+                type = "AutoSave", actionId = refresh.RefreshActionId,
+                debounceMillis = refresh.RefreshDebounceMillis,
+            }];
+            // ...and the action it fires is the view's own: unadvertised, the client let it
+            // bubble (web: lost; native: sent to the APP type → "Action not found"), so typing
+            // in a CollectionDetail / GeneralOverview search field never filtered anything
+            if (!string.IsNullOrEmpty(refresh.RefreshActionId) && actions.All(a => a.Id != refresh.RefreshActionId))
+                actions.Add(new ActionDto(refresh.RefreshActionId, ValidationRequired: false));
         }
         // [RestData]: fetch the screen's initial data client-side on load — a synthetic __restdata__
         // action carrying the REST descriptor plus an OnLoad trigger that fires it (reuses the

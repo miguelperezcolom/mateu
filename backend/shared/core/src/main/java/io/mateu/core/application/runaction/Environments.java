@@ -217,7 +217,8 @@ public final class Environments {
         entry.totalPath(),
         entry.description(),
         entry.sample(),
-        entry.sampleFile());
+        entry.sampleFile(),
+        entry.stepUp());
   }
 
   /**

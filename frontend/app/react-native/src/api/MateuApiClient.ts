@@ -1,4 +1,8 @@
 import { authHeaders, authHeadersFrom, type TokenProvider } from '../core/auth.ts';
+import {
+  confirmStepUp, STEP_UP_HEADER, STEP_UP_VERIFY_ACTION, stepUpAsker, stepUpChallengeOf, stepUpTexts, stepUpVerdictOf,
+  withoutStepUpNotice,
+} from '../core/stepUp.ts';
 import { handleSessionExpired } from '../core/sessionGuard.ts';
 import { checkWireVersion } from '../core/wireVersion.ts';
 import { parseSseChunk } from '../core/appShellExtras.ts';
@@ -56,6 +60,8 @@ export interface RunActionParams {
   /** Background traffic the user is not waiting for (a polling refresh, the offline queue's drain):
    *  not counted by the "waiting for the server" indicator (core/serverActivity.ts). Never sent. */
   background?: boolean;
+  /** The step-up proof the server issued for this very request (`X-Mateu-Step-Up`, core/stepUp.ts). */
+  stepUpProof?: string;
 }
 
 /** Counts `call` on `activity` as a request the UI is waiting for — unless it is background traffic. */
@@ -295,6 +301,22 @@ export class MateuApiClient {
   }
 
   async runAction(params: RunActionParams): Promise<unknown> {
+    const answer = await this.runActionOnce(params);
+    // a @StepUp action the server held: the user confirms who they are and the SAME request is
+    // repeated with the proof the server issued (core/stepUp.ts). Never from the offline queue's
+    // sends (silentReauth): nobody is there to ask.
+    const challenge = stepUpChallengeOf(answer);
+    const ask = stepUpAsker();
+    if (!challenge || !ask || params.stepUpProof || params.silentReauth) return answer;
+    const proof = await confirmStepUp(challenge, ask, async (response) => stepUpVerdictOf(await this.runActionOnce({
+      ...params, actionId: STEP_UP_VERIFY_ACTION, idempotencyKey: undefined,
+      parameters: { challenge: challenge.challenge, response },
+    })), stepUpTexts(uiLocale()).failed);
+    if (!proof) return withoutStepUpNotice(answer);
+    return this.runAction({ ...params, stepUpProof: proof });
+  }
+
+  private async runActionOnce(params: RunActionParams): Promise<unknown> {
     // a static bundle answers the LOADS. An ACTION goes on to the server: a hybrid deployment (the
     // bundle + its /mateu/** proxied to a backend, e.g. a secret-carrying write) has one, as the web
     // and Redwood renderers assume; a purely static host answers 404/405 → "no server".
@@ -347,7 +369,7 @@ export class MateuApiClient {
     const idempotent = isIdempotentAction(params.actionId ?? '', params.idempotent) || !!params.idempotencyKey;
     for (let attempt = 1; ; attempt++) {
       try {
-        return await this.postOnce(url, payload, timeoutMillis, params.idempotencyKey, !params.silentReauth);
+        return await this.postOnce(url, payload, timeoutMillis, params.idempotencyKey, !params.silentReauth, params.stepUpProof);
       } catch (e) {
         if (e instanceof StaleScreenError) throw e;
         if (!shouldRetry(classifyFailure(e, connectivity.isOnline), attempt, idempotent)) throw e;
@@ -359,14 +381,14 @@ export class MateuApiClient {
 
   /** One POST, bounded by `timeoutMillis` (fetch has no timeout of its own: an answer that never
    *  came left the screen waiting forever). Reports reachability to `connectivity`. */
-  private async postOnce(url: string, payload: string, timeoutMillis: number, idempotencyKey?: string, mayPrompt = true): Promise<unknown> {
+  private async postOnce(url: string, payload: string, timeoutMillis: number, idempotencyKey?: string, mayPrompt = true, stepUpProof?: string): Promise<unknown> {
     const abort = typeof AbortController !== 'undefined' ? new AbortController() : null;
     let timedOut = false;
     const timer = abort ? setTimeout(() => { timedOut = true; abort.abort(); }, timeoutMillis) : undefined;
     try {
       // headers are rebuilt per attempt: the retry after a re-auth must carry the NEW token
       const doFetch = async () =>
-        fetch(url, { method: 'POST', headers: { ...(await this.headers()), [RENDERER_HEADER]: rendererHeaderValue(), ...(idempotencyKey ? { [IDEMPOTENCY_HEADER]: idempotencyKey } : {}) }, body: payload, ...(abort ? { signal: abort.signal } : {}) });
+        fetch(url, { method: 'POST', headers: { ...(await this.headers()), [RENDERER_HEADER]: rendererHeaderValue(), ...(idempotencyKey ? { [IDEMPOTENCY_HEADER]: idempotencyKey } : {}), ...(stepUpProof ? { [STEP_UP_HEADER]: stepUpProof } : {}) }, body: payload, ...(abort ? { signal: abort.signal } : {}) });
       let response: Response;
       try {
         // a silent re-auth may join a sign-in another request opened: it is repeated only if the

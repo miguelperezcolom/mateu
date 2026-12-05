@@ -333,6 +333,130 @@ class WireConformanceTest {
   }
 
   /**
+   * The CollectionDetail archetype over a FLAT dataset: the collection is the one listing (wire
+   * Crud, id "collection") in its list layout, its rows in the fragment's data — title, caption and
+   * the badges joined — next to the empty detail.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/collection-detail")
+  @Title("Hotels")
+  public static class HotelCollection
+      extends io.mateu.core.infra.declarative.orchestrators.collectiondetail.CollectionDetail<
+          HotelCollection.Hotel> {
+
+    public record Hotel(String id, String name, String city, int rooms) {}
+
+    static final List<Hotel> HOTELS =
+        List.of(
+            new Hotel("h1", "Riu Palace", "Palma", 350),
+            new Hotel("h2", "Riu Plaza", "Madrid", 500),
+            new Hotel("h3", "Riu Playa", "Cancún", 420));
+
+    @Override
+    protected List<Hotel> rows(String searchText, io.mateu.uidl.interfaces.HttpRequest rq) {
+      return HOTELS;
+    }
+
+    @Override
+    protected String idOf(Hotel row) {
+      return row.id();
+    }
+
+    @Override
+    protected String titleOf(Hotel row) {
+      return row.name();
+    }
+
+    @Override
+    protected String captionOf(Hotel row) {
+      return row.city();
+    }
+
+    @Override
+    protected List<io.mateu.uidl.data.Chip> badgesOf(Hotel row) {
+      return List.of(new io.mateu.uidl.data.Chip(row.rooms() + " rooms", "normal"));
+    }
+
+    @Override
+    protected io.mateu.uidl.fluent.Component detail(
+        Hotel row, io.mateu.uidl.interfaces.HttpRequest rq) {
+      return new io.mateu.uidl.data.Text(row.name());
+    }
+  }
+
+  /**
+   * The CollectionDetail archetype over a HIERARCHY: the same listing in its tree layout, each row
+   * carrying its children; group nodes are not viewable; a caption on a nested node alone still
+   * adds the caption column.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/collection-detail-tree")
+  @Title("Catalogue")
+  public static class CatalogueTree
+      extends io.mateu.core.infra.declarative.orchestrators.collectiondetail.CollectionDetail<
+          CatalogueTree.Node> {
+
+    public record Node(String id, String name, String note, List<Node> children) {
+      Node(String id, String name) {
+        this(id, name, null, List.of());
+      }
+    }
+
+    static final List<Node> CATALOGUE =
+        List.of(
+            new Node(
+                "rooms",
+                "Rooms",
+                null,
+                List.of(
+                    new Node("double", "Double room"),
+                    new Node(
+                        "suites",
+                        "Suites",
+                        null,
+                        List.of(
+                            new Node("junior", "Junior suite"),
+                            new Node("royal", "Royal suite", "Sea view", List.of()))))),
+            new Node("spa", "Spa", null, List.of(new Node("massage", "Massage"))));
+
+    @Override
+    protected List<Node> rows(String searchText, io.mateu.uidl.interfaces.HttpRequest rq) {
+      return CATALOGUE;
+    }
+
+    @Override
+    protected List<Node> childrenOf(Node node) {
+      return node.children();
+    }
+
+    @Override
+    protected boolean selectable(Node node) {
+      return node.children().isEmpty();
+    }
+
+    @Override
+    protected String idOf(Node node) {
+      return node.id();
+    }
+
+    @Override
+    protected String titleOf(Node node) {
+      return node.name();
+    }
+
+    @Override
+    protected String captionOf(Node node) {
+      return node.note();
+    }
+
+    @Override
+    protected io.mateu.uidl.fluent.Component detail(
+        Node node, io.mateu.uidl.interfaces.HttpRequest rq) {
+      return new io.mateu.uidl.data.Text(node.name());
+    }
+  }
+
+  /**
    * A card menu authored in code: a group that opens as a panel of CARDS (display "cards"), each
    * entry a card with its description, its own entries the card's actions.
    */
@@ -2610,6 +2734,7 @@ class WireConformanceTest {
           java.util.Map.entry("app-no-home-content", NoHomeApp.class),
           java.util.Map.entry("crud-search", ProductsCrud.class),
           java.util.Map.entry("action-effects", ActionEffectsPage.class),
+          java.util.Map.entry("collection-detail-tree-view", CatalogueTree.class),
           java.util.Map.entry("drawer", DrawerPage.class),
           java.util.Map.entry("dialog-placement", DialogPlacementPage.class),
           java.util.Map.entry("crud-hidden-in-edit", EmployeesCrud.class),
@@ -2672,6 +2797,9 @@ class WireConformanceTest {
           "static-view",
           "small-enum-radio",
           "dashboard",
+          "collection-detail",
+          "collection-detail-tree",
+          "collection-detail-tree-view",
           "app-in-code",
           "validation",
           "validation-text",
@@ -2832,6 +2960,8 @@ class WireConformanceTest {
             StaticAbout.class,
             SmallEnumRadio.class,
             DashboardPage.class,
+            HotelCollection.class,
+            CatalogueTree.class,
             AppInCode.class,
             ValidatedForm.class,
             ValidatedTextForm.class,
@@ -3219,6 +3349,9 @@ class WireConformanceTest {
         if (MEDIATED_FORMS.contains(route)) {
           answer = withoutMediatedRoute(answer);
         }
+        if (ACTIONS_UNPINNED.contains(route)) {
+          answer = withoutPageActions(answer);
+        }
         return MEDIATOR_PROTOCOL_ONLY.contains(route)
             ? withoutMediatorProtocol(answer, FORM_STATE_PINNED.contains(route))
             : answer;
@@ -3244,7 +3377,31 @@ class WireConformanceTest {
       return withoutMediatorProtocol(
           mediated != null ? withoutEchoOf("c1_app", roundTrip(increment)) : roundTrip(increment));
     }
+    if (ACTIONS_UNPINNED.contains(route)) {
+      return withoutPageActions(roundTrip(increment));
+    }
     return roundTrip(increment);
+  }
+
+  /**
+   * Cases whose page advertises several bare {@code @Action} methods side by side — the
+   * CollectionDetail archetype's {@code search}, {@code view}, {@code selectCollectionItem} and
+   * {@code filterCollection}. Java advertises them in the JVM's method order, which is unspecified,
+   * so the page's {@code actions} stay out on every side (as for the wizard); each server's own
+   * tests assert the four ids as a set. Everything else — the listing, the rows, the state ({@code
+   * _selectedId}) — is pinned. Identical in the three runners.
+   */
+  static final Set<String> ACTIONS_UNPINNED =
+      Set.of("collection-detail", "collection-detail-tree", "collection-detail-tree-view");
+
+  /** Drops the {@code actions} of every fragment's component (see {@link #ACTIONS_UNPINNED}). */
+  static JsonNode withoutPageActions(JsonNode increment) {
+    for (var fragment : increment.path("fragments")) {
+      if (fragment.get("component") instanceof com.fasterxml.jackson.databind.node.ObjectNode c) {
+        c.remove("actions");
+      }
+    }
+    return increment;
   }
 
   /**

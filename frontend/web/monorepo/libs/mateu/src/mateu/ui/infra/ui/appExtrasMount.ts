@@ -5,6 +5,7 @@ import { appShortcutFor, isHelpKey, isTypingTarget } from '@infra/ui/appShortcut
 import { forgetDetachedHeaderScopes, installHeaderValuesWatcher, seedHeaderValues } from '@infra/ui/headerValues.ts'
 import { syncLiveUpdates } from '@infra/ui/liveUpdates.ts'
 import { syncPresence } from '@infra/presence/presence.ts'
+import { syncSavedViews } from '@infra/savedViewsServer.ts'
 import { syncAgentChannel } from '@infra/ui/agentChannel.ts'
 import { syncWebMcp } from '@infra/ui/webMcpHost.ts'
 import { dispatchAppHeaderAction } from '@infra/ui/renderers/appHeaderActions.ts'
@@ -100,6 +101,8 @@ export function syncAppExtras(host: Host): void {
     syncLiveUpdates(md, baseUrl)
     // record presence (@App(presence)): record pages report themselves (mateu-presence-chip)
     syncPresence(md, baseUrl)
+    // saved listing views: on the server for a signed-in caller (AppDto.savedViewsOnServer)
+    syncSavedViews(md, baseUrl, host)
 
     // live UI push: what an agent connected through MCP sends to this tab
     syncAgentChannel(md, baseUrl, host)

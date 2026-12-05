@@ -21,6 +21,7 @@ import { noteDetachedMessages } from './inbox.mjs'
 import { pageFlowOf } from './shellFlows.mjs'
 import { actionOriginOf } from './actionOrigin.mjs'
 import { viaOffline, offlineCallOf, setOfflinePorts, setOfflineModuleLoader } from './offline.mjs'
+import { STEP_UP_HEADER, STEP_UP_VERIFY_ACTION, confirmStepUp, stepUpAsker, stepUpChallengeOf, stepUpVerdictOf, withoutStepUpNotice } from './stepUp.mjs'
 
 /** An absolute base url on another origin than the page's (false outside a browser). */
 export function isForeignBase(base) {
@@ -71,7 +72,8 @@ export async function callMateu(base, body, options = {}) {
   const query = typeof options.urlQuery === 'string' && options.urlQuery[0] === '?' ? options.urlQuery : ''
   // `covered`: the app's offline copy answers it when the server cannot be reached (offline.mjs)
   const send = async (covered) => {
-    const res = await postSync(base, bare, query, body, {}, { ...options, view, offlineCovered: covered })
+    const res = await postSync(base, bare, query, body, options.stepUpProof ? { [STEP_UP_HEADER]: options.stepUpProof } : {},
+      { ...options, view, offlineCovered: covered })
     // R1: an origin the shell does not trust (an agent-named base, a remote's own remote) answers
     // through the untrusted strip: what it sends cannot run code in this tab
     return answeredBy(base, await res.json())
@@ -86,7 +88,16 @@ export async function callMateu(base, body, options = {}) {
   adoptReferencedSources(increment)
   // the body takes time too: whatever arrives after the screen changed is not applied either
   if (isViewStale(view)) throw staleResponseError(body.actionId)
-  return increment
+  // a @StepUp action the server held: the user confirms who they are and the SAME request is
+  // repeated with the proof the server issued (stepUp.mjs)
+  const challenge = stepUpChallengeOf(increment)
+  const ask = stepUpAsker()
+  if (!challenge || !ask || options.stepUpProof) return increment
+  const proof = await confirmStepUp(challenge, ask, async (response) => stepUpVerdictOf(await callMateu(base, {
+    ...body, actionId: STEP_UP_VERIFY_ACTION, parameters: { challenge: challenge.challenge, response },
+  }, { ...options, quiet: true })), chromeText('stepUpFailed'))
+  if (!proof) return withoutStepUpNotice(increment)
+  return callMateu(base, body, { ...options, stepUpProof: proof })
 }
 
 /** POST {base}/mateu/v3/sync/{bare}: the body as the server reads it, with these extra headers. */

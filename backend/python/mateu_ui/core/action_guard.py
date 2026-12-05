@@ -155,6 +155,10 @@ def ensure_may_invoke(mapper, type_, fn, action_id: str | None) -> None:
         reason = "disabled_unless"
     if reason is not None:
         deny(f"action '{_for_log(action_id)}' on {type_.__module__}.{type_.__qualname__} denied by {reason}")
+    # a @step_up action waits for its proof here: answered with a challenge, it never claims its key
+    from . import step_up
+
+    step_up.check(fn, type_, action_id)
     # the action passed every check it is subject to: only NOW may a repeated Idempotency-Key be
     # answered from memory (a refused request never is)
     from . import idempotency_keys

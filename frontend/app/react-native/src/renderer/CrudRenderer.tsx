@@ -11,7 +11,7 @@ import { splitCreateAction } from '../core/phoneLayout';
 import { canMove, dropOn, moveToLabel, zoneLabel, type MountedDropZone } from './dragDrop';
 import { DraggableRow, useRowDrag } from './RowDrag';
 import { useViewController } from './MateuViewHost';
-import { SavedView } from './savedViews';
+import { SavedView, conditionsOf, layoutOf, layoutValuesOf, reconcileView, staleViewText } from './savedViews';
 import { moveColumn, orderColumns } from './columnPrefs';
 import { listingScopeOf } from './persistedScopes';
 import { interpolate, interpolateUrl } from '../core/expressions';
@@ -43,6 +43,7 @@ import { showsPreSearch } from './patternGaps';
 import { cellText } from './cellText';
 import { useButtonPress } from './useButtonPress';
 import { rowOpenLabel, rowOpenOf, rowPressOf, rowRouteFields } from '../core/rowOpen';
+import { carriesListingRows, isSelectedRow, ownListingData, rowOpens, treeChildrenOf, withoutChildren } from '../core/datasetTree';
 import { openExternal } from './openExternal';
 import {
   activeFilterCount,
@@ -153,7 +154,13 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
 
   // Live listing data: seeded from the initial fragment, refreshed by every data-only
   // fragment (search/pagination responses) through the registered data handler.
-  const [liveData, setLiveData] = useState<unknown>(data);
+  // the listing's own rows in the page's data (`data[<id>]` — a collection-detail page pushes
+  // them), else the data as it came; a re-render carrying this listing's rows again brings fresh ones
+  const listingId = (component['id'] as string) || 'crud';
+  const [liveData, setLiveData] = useState<unknown>(() => ownListingData(data, listingId));
+  useEffect(() => {
+    if (carriesListingRows(data, listingId)) setLiveData(normalizeCrudData(ownListingData(data, listingId)));
+  }, [data, listingId]);
   // CrudlDto.preSearch: shown in place of the results until this listing's FIRST search answers;
   // from then on the results (or the normal empty state) replace it for good.
   const [searched, setSearched] = useState(false);
@@ -345,6 +352,15 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   // primary — e.g. "Check-in").
   const rowOpen = rowOpenOf(metadata['rowRoute'], columns.map((c) => (c.metadata ?? {}) as Record<string, unknown>));
   const firstRowAction = (row: Record<string, unknown>): string => firstRowActionOf(columns, row);
+  // the row on screen that is the selected one: the page's `_selectedId` (a collection-detail
+  // page), else — rows opened by rowRoute — the row whose route is the one on screen
+  const isSelectedListRow = (row: Record<string, unknown>) => isSelectedRow(row, {
+    selectedId: state['_selectedId'] ?? controller.currentComponentState['_selectedId'],
+    open: rowOpen,
+    currentRoute: String(controller.currentRoute ?? ''),
+  });
+  // a group node (`viewable: false`) only unfolds: it never opens
+  const opensListRow = (row: Record<string, unknown>) => (rowOpen ? rowOpens(rowOpen, row) : true);
   // A toolbar button carrying a `route` (a RouteLink actionable — a YAML "New character") NAVIGATES
   // (useButtonPress, like a form's buttons): its actionId is only the label's echo, which no server
   // claims — and a static UI has no server at all
@@ -360,7 +376,8 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
         // no label: a route is no title (the screen shows its own)
         controller.session.openView({ label: '', route: press.route, consumedRoute: '', serverSideType: '' });
       } else if (press) {
-        void controller.runAction(press.actionId, press.parameters);
+        // a tree node's view carries the row, not its subtree (the server reads its id)
+        void controller.runAction(press.actionId, withoutChildren(press.parameters));
       }
       return;
     }
@@ -477,8 +494,25 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   useEffect(() => controller.session.savedViews.subscribe(() => setViewsVersion((v) => v + 1)), [controller.session.savedViews]);
   void viewsVersion; // re-reading the (external) store depends on this bumping
   const savedViews = controller.session.savedViews.list(columnScope);
-  const applyView = (view: SavedView) => {
-    const { searchText: st, ...fv } = view.values as Record<string, unknown>;
+  const applyView = (view: SavedView, quiet = false) => {
+    // a filter renamed or removed since the view was saved: dropped, and the user is told
+    const known = ['searchText', ...filters.flatMap((f) => (f.stereotype === 'dateRange' || f.stereotype === 'numberRange' ? [`${f.fieldId}_from`, `${f.fieldId}_to`] : [f.fieldId]))];
+    const { values: reconciled, dropped } = reconcileView(view, known, allColDefs.map((c) => c.fieldId));
+    if (dropped.length && !quiet) controller.session.notify(null, staleViewText(uiLocale(), view.name, dropped), 'warning');
+    // the view's layout replaces the current one: sort, page size, columns (none = the default)
+    const layout = layoutOf(reconciled);
+    if (!rowsSource) controller.seedSearchState();
+    const sorted = layout.sort?.[0];
+    setSortState(sorted ? { field: sorted.fieldId, direction: sorted.direction } as SortState : null);
+    controller.currentComponentState['sort'] = (layout.sort ?? []).map((x) => ({ field: x.fieldId, direction: x.direction, fieldId: x.fieldId }));
+    const size = layout.pageSize ?? Number(metadata['pageSize']);
+    if (size > 0) controller.currentComponentState['size'] = size;
+    controller.currentComponentState['page'] = 0;
+    setHiddenCols(layout.hiddenColumns ?? []);
+    columnPrefs.set(columnScope, layout.hiddenColumns ?? []);
+    setColumnOrder(layout.columnOrder ?? []);
+    columnPrefs.setOrder(columnScope, layout.columnOrder ?? []);
+    const { searchText: st, ...fv } = conditionsOf(reconciled);
     const stStr = st != null ? String(st) : '';
     setSearchText(stStr);
     setFilterValues(fv);
@@ -488,10 +522,19 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   const saveCurrentView = () => {
     const values: Record<string, unknown> = { ...filterValues };
     if (searchText.trim()) values.searchText = searchText.trim();
+    // and the layout: sort, columns (order + hidden), page size
+    Object.assign(values, layoutValuesOf({
+      sort: sortState ? [{ fieldId: sortState.field, direction: sortState.direction }] : [],
+      columnOrder, hiddenColumns: hiddenCols,
+      pageSize: Number(controller.currentComponentState['size']) || undefined,
+    }, Number(metadata['pageSize']) || undefined));
     controller.session.savedViews.save(columnScope, { name: newViewName, values });
     setNewViewName('');
     setViewsVersion((v) => v + 1);
   };
+  const [renamingView, setRenamingView] = useState<string | null>(null);
+  const [renameText, setRenameText] = useState('');
+  const renameSavedView = (name: string) => { controller.session.savedViews.rename(columnScope, name, renameText); setRenamingView(null); setViewsVersion((v) => v + 1); };
   const removeView = (name: string) => { controller.session.savedViews.delete(columnScope, name); setViewsVersion((v) => v + 1); };
   const toggleDefaultView = (name: string) => { controller.session.savedViews.setDefault(columnScope, name); setViewsVersion((v) => v + 1); };
   // Auto-apply the default view once, when the screen still has no active conditions.
@@ -504,9 +547,10 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     if (defaultAppliedRef.current) return;
     defaultAppliedRef.current = true;
     // the stored views may still be loading on a cold start: apply the default once they are in
-    void controller.session.savedViews.whenReady().then(() => {
+    // (kept on the server: once this listing's views arrived)
+    void controller.session.savedViews.whenLoaded(columnScope).then(() => {
       const dv = controller.session.savedViews.defaultView(columnScope);
-      if (dv && Object.keys(filterValuesRef.current).length === 0 && !searchTextRef.current) applyView(dv);
+      if (dv && Object.keys(filterValuesRef.current).length === 0 && !searchTextRef.current) applyView(dv, true);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -813,7 +857,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                     // a Material list item: headline, supporting text, and the statuses as chips
                     const model = listRowModel(item, listColumns(colDefs), (v, c) => cellText(v, c.valueLabels, c));
                     return (
-                      <TouchableRipple {...rowA11y(item)} style={[styles.listRow, rowsSelectionEnabled && styles.listRowSelectable]} onPress={() => (masterDetail ? setDetailRow(detailRow === item ? null : item) : handleRowPress(item))} {...(masterDetail ? { accessibilityState: { expanded: detailRow === item } } : {})}>
+                      <TouchableRipple {...rowA11y(item)} style={[styles.listRow, rowsSelectionEnabled && styles.listRowSelectable, isSelectedListRow(item) && styles.rowSelected]} disabled={!masterDetail && !opensListRow(item)} onPress={() => (masterDetail ? setDetailRow(detailRow === item ? null : item) : handleRowPress(item))} {...(masterDetail ? { accessibilityState: { expanded: detailRow === item } } : isSelectedListRow(item) ? { accessibilityState: { selected: true } } : {})}>
                         <View style={styles.listRowInner}>
                           {!!model.leading && (
                             <Image source={{ uri: model.leading }} style={styles.listLeading} accessibilityIgnoresInvertColors importantForAccessibility="no" accessibilityElementsHidden />
@@ -873,7 +917,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
       ) : gridLayout === 'tree' ? (
         // Tree: hierarchical rows carrying a self-referential `children` list
         <ScrollView scrollEnabled={!nestedInScroll}>
-          <TreeRows rows={rawRows} colDefs={colDefs} depth={0} onPress={handleRowPress} opens={!!rowOpen}
+          <TreeRows rows={rawRows} colDefs={colDefs} depth={0} onPress={handleRowPress} opens={(r) => !!rowOpen && opensListRow(r)} selected={isSelectedListRow}
             expandAll={String(state['searchText'] ?? '').trim() !== ''} />
         </ScrollView>
       ) : (
@@ -1035,9 +1079,15 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
             {savedViews.length === 0 && <Text style={styles.columnsLabelDim}>No saved views yet.</Text>}
             {savedViews.map((v) => (
               <View key={v.name} style={styles.columnsRow}>
-                <TouchableOpacity {...buttonA11y({ label: `Apply ${v.name}` })} style={styles.viewApply} onPress={() => applyView(v)}>
-                  <Text style={styles.columnsLabel}>{v.name}</Text>
-                </TouchableOpacity>
+                {renamingView === v.name ? (
+                  <PaperTextInput mode="outlined" dense autoFocus style={styles.viewNameInput} label={`Rename “${v.name}”`}
+                    value={renameText} onChangeText={setRenameText} onSubmitEditing={() => renameSavedView(v.name)} onBlur={() => setRenamingView(null)} />
+                ) : (
+                  <TouchableOpacity {...buttonA11y({ label: `Apply ${v.name}` })} style={styles.viewApply} onPress={() => applyView(v)}>
+                    <Text style={styles.columnsLabel}>{v.name}</Text>
+                  </TouchableOpacity>
+                )}
+                <IconButton icon="pencil-outline" accessibilityLabel={`Rename ${v.name}`} onPress={() => { setRenamingView(v.name); setRenameText(v.name); }} />
                 <IconButton icon={v.isDefault ? 'star' : 'star-outline'} accessibilityLabel="Default" accessibilityState={{ selected: !!v.isDefault }} onPress={() => toggleDefaultView(v.name)} />
                 <IconButton icon="delete-outline" accessibilityLabel="Delete" onPress={() => removeView(v.name)} />
               </View>
@@ -1113,44 +1163,53 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
 
 /** Hierarchical rows (GridLayout.tree): indentation + expand carets; the caret is its own tap
  *  target so selectable group rows can still expand (same rule as the tree select). */
-function TreeRows({ rows, colDefs, depth, onPress, expandAll, opens }: {
+function TreeRows({ rows, colDefs, depth, onPress, expandAll, opens, selected }: {
   rows: Record<string, unknown>[];
   colDefs: { fieldId: string; label: string; valueLabels?: Record<string, string> | null }[];
   depth: number;
   onPress: (row: Record<string, unknown>) => void;
   /** While searching: what is left is the way to a match, so it shows open. */
   expandAll?: boolean;
-  /** The row has somewhere to go when pressed (a rowRoute, a view action). */
-  opens?: boolean;
+  /** Whether the row has somewhere to go when pressed (a rowRoute, a view action — never a group
+   *  node, `viewable: false`, which only unfolds). */
+  opens: (row: Record<string, unknown>) => boolean;
+  /** The row on screen that is the selected one (a collection-detail page's). */
+  selected?: (row: Record<string, unknown>) => boolean;
 }) {
+  // a group holding the selected row starts open (the selection is never hidden)
+  const holdsSelected = (row: Record<string, unknown>): boolean => treeChildrenOf(row).some((c) => !!selected?.(c) || holdsSelected(c));
   // a lone root (the Sun, one company) says nothing closed: it opens by itself
-  const [openRows, setOpenRows] = useState<number[]>(() => (depth === 0 && rows.length === 1 ? [0] : []));
+  const [openRows, setOpenRows] = useState<number[]>(() => rows.map((r, i) => ((depth === 0 && rows.length === 1) || holdsSelected(r) ? i : -1)).filter((i) => i >= 0));
   return (
-    <View>
+    <View accessibilityRole={depth === 0 ? 'list' : undefined}>
       {rows.map((row, i) => {
-        const children = Array.isArray(row['children']) ? (row['children'] as Record<string, unknown>[]) : [];
+        const children = treeChildrenOf(row);
         const open = !!expandAll || openRows.includes(i);
         const name = cellText(row[colDefs[0]?.fieldId ?? ''], colDefs[0]?.valueLabels);
         const supporting = colDefs.slice(1).map((c) => cellText(row[c.fieldId], c.valueLabels, c as never)).filter(Boolean).join(' · ');
         const toggle = () => setOpenRows(openRows.includes(i) ? openRows.filter((n) => n !== i) : [...openRows, i]);
+        const isSelected = !!selected?.(row);
+        const canOpen = opens(row);
         return (
           <View key={i}>
-            <View style={[styles.treeRow, { paddingLeft: 4 + depth * 20 }]}>
+            <View style={[styles.treeRow, { paddingLeft: 4 + depth * 20 }, isSelected && styles.rowSelected]}>
               {children.length > 0 ? (
                 <IconButton icon={open ? 'chevron-down' : 'chevron-right'} size={22} style={styles.treeCaret} onPress={toggle}
                   accessibilityLabel={`${open ? 'Collapse' : 'Expand'} ${name}`} accessibilityState={{ expanded: open }} />
               ) : (
                 <View style={styles.treeCaret} />
               )}
-              <TouchableRipple {...buttonA11y({ label: name })} style={styles.treeLabel} onPress={() => (opens ? onPress(row) : children.length > 0 ? toggle() : undefined)}>
+              <TouchableRipple {...buttonA11y({ label: name })}
+                accessibilityState={{ selected: isSelected, ...(children.length > 0 && !canOpen ? { expanded: open } : {}) }}
+                style={styles.treeLabel} onPress={() => (canOpen ? onPress(row) : children.length > 0 ? toggle() : undefined)}>
                 <View>
-                  <PaperText variant="titleMedium" style={styles.listHeadline} numberOfLines={1}>{name}</PaperText>
+                  <PaperText variant="titleMedium" style={[styles.listHeadline, isSelected && styles.rowSelectedText]} numberOfLines={1}>{name}</PaperText>
                   {!!supporting && <PaperText variant="bodyMedium" style={styles.listSecondary} numberOfLines={1}>{supporting}</PaperText>}
                 </View>
               </TouchableRipple>
             </View>
             {open && children.length > 0 && (
-              <TreeRows rows={children} colDefs={colDefs} depth={depth + 1} onPress={onPress} expandAll={expandAll} opens={opens} />
+              <TreeRows rows={children} colDefs={colDefs} depth={depth + 1} onPress={onPress} expandAll={expandAll} opens={opens} selected={selected} />
             )}
           </View>
         );
@@ -1351,6 +1410,9 @@ const styles = themed(() => StyleSheet.create({
   listSecondary: { color: theme.muted },
   listChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   listChevron: { marginHorizontal: 8, justifyContent: 'center' },
+  // the selected row (a collection-detail page's): tinted with the accent, like a selected list item
+  rowSelected: { backgroundColor: theme.primaryContainer },
+  rowSelectedText: { color: theme.onPrimaryContainer },
   treeRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.divider },
   treeCaret: { width: 40, height: 40, margin: 0, alignItems: 'center', justifyContent: 'center' },
   treeLabel: { flex: 1, minHeight: 56, justifyContent: 'center', paddingRight: 16 },

@@ -64,6 +64,12 @@ export interface ComponentRenderer {
         idField: string | undefined
         navigable: boolean
         selectedId: string | undefined
+        /** Opens a row: its rowRoute, else `view` with the row; ignores a row that does not open. */
+        open?: (row: unknown) => void
+        /** The listing's title, the tree's accessible name. */
+        label?: string
+        /** Where an opened row is remembered across the page painted again (openedRowFocus). */
+        focusScope?: string
     }): TemplateResult
 
     /**

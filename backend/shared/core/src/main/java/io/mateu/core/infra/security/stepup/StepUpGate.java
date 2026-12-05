@@ -1,0 +1,198 @@
+package io.mateu.core.infra.security.stepup;
+
+import io.mateu.core.application.security.MateuForbiddenException;
+import io.mateu.core.infra.reflection.MetaAnnotations;
+import io.mateu.core.infra.security.IdentityResolver;
+import io.mateu.dtos.MessageDto;
+import io.mateu.dtos.NotificationPositionDto;
+import io.mateu.dtos.NotificationVariantDto;
+import io.mateu.dtos.StepUpChallengeDto;
+import io.mateu.dtos.UICommandDto;
+import io.mateu.dtos.UICommandTypeDto;
+import io.mateu.dtos.UIIncrementDto;
+import io.mateu.uidl.UserFacingException;
+import io.mateu.uidl.annotations.StepUp;
+import io.mateu.uidl.interfaces.HttpRequest;
+import java.lang.reflect.AnnotatedElement;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Where a {@link StepUp} action is held until the request carries a valid proof: called right
+ * before the action runs — after every other check it is subject to and before its Idempotency-Key
+ * is claimed (so a request answered with a challenge never claims the key).
+ *
+ * <p>Valid = issued here ({@link StepUpTokens}), not expired, never used before, for the provider's
+ * method and bound to exactly this caller, view, action and payload. Anything else answers {@code
+ * StepUpRequired}; the action does not run.
+ */
+@Slf4j
+public final class StepUpGate {
+
+  /** The request header carrying the proof. */
+  public static final String HEADER = "X-Mateu-Step-Up";
+
+  public static final String REQUIRED_TITLE = "Confirm it's you";
+  public static final String REQUIRED_TEXT =
+      "This action needs you to confirm your identity first.";
+  public static final String UNAVAILABLE_TEXT =
+      "This action needs you to confirm your identity, and the app offers no way to do it.";
+
+  /** Proofs already used, by id, with their expiry. Bounded; expired ones are dropped. */
+  private static final Map<String, Long> USED =
+      Collections.synchronizedMap(
+          new LinkedHashMap<>(64, 0.75f, false) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<String, Long> eldest) {
+              return size() > 50_000;
+            }
+          });
+
+  private StepUpGate() {}
+
+  /**
+   * Holds the action {@code member} of {@code instanceClass} until the request proves a step-up:
+   * the member's own {@code @StepUp}, else one on the class naming the request's action.
+   */
+  public static void check(
+      AnnotatedElement member, Class<?> instanceClass, HttpRequest httpRequest) {
+    var declared = member != null ? MetaAnnotations.find(member, StepUp.class) : null;
+    if (declared != null) {
+      require(declared, httpRequest);
+      return;
+    }
+    checkClass(instanceClass, httpRequest);
+  }
+
+  /** A class-level {@code @StepUp} naming the request's action (crud writes, editable views). */
+  public static void checkClass(Class<?> instanceClass, HttpRequest httpRequest) {
+    if (instanceClass == null || httpRequest == null) {
+      return;
+    }
+    var declared = MetaAnnotations.find(instanceClass, StepUp.class);
+    if (declared == null) {
+      return;
+    }
+    var rq = httpRequest.runActionRq();
+    var actionId = rq != null ? rq.actionId() : null;
+    if (actionId != null && Arrays.asList(declared.actions()).contains(actionId)) {
+      require(declared, httpRequest);
+    }
+  }
+
+  static void require(StepUp declared, HttpRequest httpRequest) {
+    require(declared.maxAge(), declared.method(), httpRequest);
+  }
+
+  /**
+   * Holds a proxied call of a source whose catalogue entry declares {@code stepUp:} — the same
+   * proof as an action, bound to this {@code __restfetch__} request (the source it names included).
+   */
+  public static void require(io.mateu.uidl.data.StepUpPolicy policy, HttpRequest httpRequest) {
+    if (policy != null) {
+      require(policy.maxAge(), policy.method(), httpRequest);
+    }
+  }
+
+  static void require(String maxAgeText, String method, HttpRequest httpRequest) {
+    var identity = IdentityResolver.resolve(httpRequest);
+    if (identity.name() == null || identity.name().isBlank()) {
+      // a proof is bound to who confirmed: there is nobody to confirm for an anonymous caller
+      log.warn("Refused a @StepUp action: the caller is not signed in");
+      throw new MateuForbiddenException("@StepUp needs a signed-in caller");
+    }
+    var provider = StepUpProviders.find(method);
+    if (provider == null) {
+      log.error(
+          "A @StepUp action{} was refused: no StepUpProvider{} is registered",
+          method == null || method.isBlank() ? "" : " (method " + method + ")",
+          method == null || method.isBlank() ? "" : " for it");
+      throw new UserFacingException(REQUIRED_TITLE, UNAVAILABLE_TEXT);
+    }
+    var binding = StepUpTokens.Binding.of(httpRequest);
+    var token = header(httpRequest);
+    if (token != null && consume(token, provider.method(), binding)) {
+      return;
+    }
+    var maxAge = maxAgeSeconds(maxAgeText);
+    throw new StepUpRequiredException(
+        new StepUpChallengeDto(
+            StepUpTokens.challenge(provider.method(), maxAge, binding),
+            provider.method(),
+            provider.input().name(),
+            provider.prompt(identity, httpRequest),
+            binding.actionId()));
+  }
+
+  /** Whether {@code token} is a fresh proof for this binding; marks it used when it is. */
+  static boolean consume(String token, String method, StepUpTokens.Binding binding) {
+    var proof = StepUpTokens.readProof(token);
+    if (proof == null || !method.equals(proof.method()) || !binding.equals(proof.binding())) {
+      return false;
+    }
+    var id = StepUpTokens.idOf(token);
+    var now = StepUpTokens.now();
+    synchronized (USED) {
+      USED.values().removeIf(expires -> expires < now);
+      if (USED.containsKey(id)) {
+        return false;
+      }
+      USED.put(id, proof.expires());
+    }
+    return true;
+  }
+
+  /** The answer to a held action: the challenge, and a message for renderers that cannot ask. */
+  public static UIIncrementDto answer(StepUpRequiredException required, HttpRequest httpRequest) {
+    var rq = httpRequest != null ? httpRequest.runActionRq() : null;
+    var initiator =
+        rq != null && rq.initiatorComponentId() != null ? rq.initiatorComponentId() : "";
+    return UIIncrementDto.builder()
+        .commands(
+            List.of(
+                new UICommandDto(initiator, UICommandTypeDto.StepUpRequired, required.challenge())))
+        .messages(
+            List.of(
+                MessageDto.builder()
+                    .variant(NotificationVariantDto.warning)
+                    .position(NotificationPositionDto.middle)
+                    .title(REQUIRED_TITLE)
+                    .text(REQUIRED_TEXT)
+                    .duration(0)
+                    .build()))
+        .fragments(List.of())
+        .build();
+  }
+
+  static long maxAgeSeconds(String maxAge) {
+    try {
+      var seconds = Duration.parse(maxAge).getSeconds();
+      if (seconds > 0) {
+        return seconds;
+      }
+    } catch (RuntimeException e) {
+      // falls through
+    }
+    log.warn("@StepUp(maxAge = \"{}\") is not a positive ISO-8601 duration: PT5M used", maxAge);
+    return 300;
+  }
+
+  private static String header(HttpRequest httpRequest) {
+    try {
+      var value = httpRequest.getHeaderValue(HEADER);
+      return value == null || value.isBlank() ? null : value.trim();
+    } catch (RuntimeException e) {
+      return null;
+    }
+  }
+
+  /** Forgets the used proofs (tests). */
+  static void reset() {
+    USED.clear();
+  }
+}

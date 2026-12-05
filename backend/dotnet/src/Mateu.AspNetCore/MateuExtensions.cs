@@ -86,6 +86,7 @@ public static partial class MateuExtensions
                     ? new Mateu.Core.Push.ExpoPushSender(ExpoHttp, options.ExpoPushUrl,
                         options.ExpoPushAccessToken ?? System.Environment.GetEnvironmentVariable("MATEU_PUSH_EXPO_ACCESS_TOKEN"))
                     : null);
+            if (!string.IsNullOrWhiteSpace(options.StepUpSecret)) StepUpTokens.Secret = options.StepUpSecret;
             var handler = new SyncHandler(
                 registry,
                 sp.GetService<ITranslator>(),
@@ -139,6 +140,11 @@ public static partial class MateuExtensions
                 PushSender = pushSender,
                 PushTokenStore = sp.GetService<IPushTokenStore>(),
                 PresenceStore = sp.GetService<IPresenceStore>() ?? Presence.DefaultStore,
+                // saved listing views: the app's ISavedViewStore, else Mateu's in-memory one
+                SavedViewStore = sp.GetService<ISavedViewStore>() ?? SavedViewsDefault(),
+                SavedViewsServerStorage = !string.Equals(options.SavedViewsStorage, "browser", StringComparison.OrdinalIgnoreCase),
+                // step-up ([StepUp]): the app's providers, then Mateu's TOTP over its ITotpSecrets
+                StepUpProviders = StepUpProvidersOf(sp),
                 // the header's user menu: only for a caller the access checks know by name; the
                 // app's IUserProfileSupplier services first, else HttpContext.User's claims
                 SignedInUser = () => accessor.HttpContext is { } ctx
@@ -153,11 +159,32 @@ public static partial class MateuExtensions
         return services;
     }
 
+    /// <summary>The app's IStepUpProvider services, then — when it registers an ITotpSecrets and no
+    /// totp provider of its own — Mateu's TOTP provider.</summary>
+    private static IReadOnlyList<IStepUpProvider> StepUpProvidersOf(IServiceProvider sp)
+    {
+        var providers = sp.GetServices<IStepUpProvider>().ToList();
+        if (providers.All(p => p.Method != TotpStepUpProvider.MethodName) && sp.GetService<ITotpSecrets>() is { } secrets)
+            providers.Add(new TotpStepUpProvider(secrets));
+        return providers;
+    }
+
     /// <summary>The client Mateu's Expo sender posts with.</summary>
     private static readonly HttpClient ExpoHttp = new() { Timeout = TimeSpan.FromSeconds(30) };
 
     /// <summary>Mateu's in-memory inbox store, one per process (shared by every mount).</summary>
     private static readonly InMemoryInboxStore DefaultInboxStore = new();
+
+    private static int savedViewsWarned;
+
+    /// <summary>Mateu's in-memory saved views store, warning once that it is lost on restart.</summary>
+    private static ISavedViewStore SavedViewsDefault()
+    {
+        if (Interlocked.Exchange(ref savedViewsWarned, 1) == 0)
+            Console.Error.WriteLine("warn: Mateu: saved listing views are kept in memory and are lost on restart —"
+                + " register an ISavedViewStore service to keep them, or set MateuOptions.SavedViewsStorage = \"browser\"");
+        return SavedViews.DefaultStore;
+    }
 
     /// <summary>The client the server-side micro frontend resolution calls remotes with (each call
     /// has its own deadline; this is only the outer bound).</summary>

@@ -12,9 +12,15 @@ import {
     activeView,
     deleteView,
     listSavedViews,
+    onSavedViewsChange,
+    layoutOf,
+    layoutValuesOf,
+    reconcileView,
+    renameView,
     saveView,
     setDefaultView,
 } from "../savedViewsStore.ts";
+import { clearColumnPrefs, readColumnPrefs, writeColumnPrefs } from "../columnPrefsStore.ts";
 import { ListenerSlot } from '@infra/ui/connectionScope.ts'
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { notify } from '@application/Notifier.ts'
@@ -70,6 +76,10 @@ export class MateuFilterBar extends LitElement {
     @state()
     private activeFilter: FormField | undefined
 
+    // the saved view being renamed (its row shows an input instead of its name)
+    @state()
+    private renaming: string | undefined
+
     // Uncommitted free text (committed text lives in state.searchText, shown as a chip)
     @state()
     private draftText = ''
@@ -78,9 +88,19 @@ export class MateuFilterBar extends LitElement {
     // one slot, so opening one panel replaces the other's listener instead of leaking it.
     private outsideClick = new ListenerSlot()
 
+    // saved views kept on the server arrive later (and change on every edit): repaint then
+    private stopViewsWatch?: () => void
+
+    connectedCallback() {
+        super.connectedCallback();
+        this.stopViewsWatch = onSavedViewsChange(scope => { if (scope === this.viewsScope) this.requestUpdate() })
+    }
+
     disconnectedCallback() {
         super.disconnectedCallback();
         this.detachOutsideClick()
+        this.stopViewsWatch?.()
+        this.stopViewsWatch = undefined
     }
 
     // The filters the user can set. A read-only one is the listing's SCOPE — fixed by the route it
@@ -219,7 +239,21 @@ export class MateuFilterBar extends LitElement {
                 values[field.fieldId] = this.state[field.fieldId]
             }
         })
+        // the listing's layout too: its sort, its columns (order + hidden) and its page size
+        const prefs = readColumnPrefs(this.viewsScope)
+        Object.assign(values, layoutValuesOf({
+            sort: this.state.sort as Array<{ fieldId: string, direction: string }> | undefined,
+            columnOrder: prefs?.order,
+            hiddenColumns: prefs?.hidden,
+            pageSize: this.state.size as number | undefined,
+        }, this.metadata?.pageSize))
         return values
+    }
+
+    /** The ids of the listing's columns (a saved sort or column of another one is dropped). */
+    private get columnIds(): string[] {
+        return ((this.metadata?.columns ?? []) as Array<{ metadata?: { id?: string } }>)
+            .map(column => column?.metadata?.id).filter((id): id is string => !!id)
     }
 
     private applyView(view: SavedView) {
@@ -233,7 +267,31 @@ export class MateuFilterBar extends LitElement {
             bubbles: true,
             composed: true
         }))
-        Object.entries(view.values).forEach(([key, value]) => this.emitValueChanged(key, value))
+        // a filter renamed or removed since the view was saved: dropped, and the user is told
+        const { values, dropped } = reconcileView(view, fieldIds, this.columnIds.length ? this.columnIds : undefined)
+        const layout = layoutOf(values)
+        Object.entries(values).filter(([key]) => !key.startsWith('_'))
+            .forEach(([key, value]) => this.emitValueChanged(key, value))
+        // the view's layout replaces the current one (none saved = the listing's default)
+        // only what changes (a view without a layout on a listing at its defaults touches nothing)
+        const sort = (layout.sort ?? []).map(s => ({ ...s, field: s.fieldId }))
+        const currentSort = (this.state.sort ?? []) as unknown[]
+        const size = layout.pageSize ?? this.metadata?.pageSize
+        let laidOut = false
+        if (sort.length || currentSort.length) { this.emitValueChanged('sort', sort); laidOut = true }
+        if (size && size !== this.state.size) { this.emitValueChanged('size', size); laidOut = true }
+        if (laidOut) this.emitValueChanged('page', 0)
+        if (layout.columnOrder?.length || layout.hiddenColumns?.length) {
+            writeColumnPrefs(this.viewsScope, { order: layout.columnOrder ?? [], hidden: layout.hiddenColumns ?? [] })
+        } else {
+            clearColumnPrefs(this.viewsScope)
+        }
+        this.dispatchEvent(new CustomEvent('column-prefs-changed', { bubbles: true, composed: true }))
+        if (dropped.length) {
+            const stale = chromeTextf('savedViewStale', { name: view.name, fields: dropped.join(', ') })
+            notify({ text: stale, variant: 'warning', duration: 6000 }, this)
+            announce(stale)
+        }
         this.viewsOpened = false
         this.detachOutsideClick()
         this.requestSearch()
@@ -462,7 +520,7 @@ export class MateuFilterBar extends LitElement {
         if (!this.viewsOpened) return nothing
         const views = listSavedViews(this.viewsScope)
         const active = activeView(views, this.snapshotValues())
-        const anySet = !!this.state.searchText || this.filters.some(field => this.isSet(field))
+        const anySet = Object.keys(this.snapshotValues()).length > 0
         return html`
             <div class="panel views-panel">
                 <div class="panel-caption">${chromeText('savedViews')}</div>
@@ -472,7 +530,17 @@ export class MateuFilterBar extends LitElement {
                     <div class="panel-row view-row ${active?.name === view.name ? 'view-row--active' : ''}"
                          aria-current="${active?.name === view.name ? 'true' : 'false'}" @mousedown="${this.keepFocus}">
                         <span class="view-check" aria-hidden="true">${active?.name === view.name ? '✓' : ''}</span>
-                        <span class="view-name" @click="${() => this.applyView(view)}">${view.name}</span>
+                        ${this.renaming === view.name ? html`
+                            <input class="view-name-input view-rename-input" type="text" .value="${view.name}"
+                                   aria-label="${chromeTextf('renameViewNamed', { name: view.name })}"
+                                   @keydown="${(e: KeyboardEvent) => {
+                                       if (e.key === 'Enter') { renameView(this.viewsScope, view.name, (e.target as HTMLInputElement).value); this.renaming = undefined }
+                                       if (e.key === 'Escape') { e.stopPropagation(); this.renaming = undefined }
+                                   }}"/>` : html`
+                            <span class="view-name" @click="${() => this.applyView(view)}">${view.name}</span>`}
+                        <button class="view-rename" title="${chromeTextf('renameViewNamed', { name: view.name })}"
+                                aria-label="${chromeTextf('renameViewNamed', { name: view.name })}"
+                                @click="${() => { this.renaming = view.name }}">${icon('vaadin:pencil')}</button>
                         <button class="view-star ${view.isDefault ? 'view-star--on' : ''}"
                                 title="${view.isDefault ? chromeText('unsetDefaultView') : chromeText('openWithView')}"
                                 aria-label="${view.isDefault ? chromeText('unsetDefaultView') : chromeText('openWithView')}"
@@ -748,7 +816,7 @@ export class MateuFilterBar extends LitElement {
             flex: 1 1 auto;
             cursor: pointer;
         }
-        .view-star {
+        .view-star, .view-rename {
             border: none;
             background: none;
             cursor: pointer;
@@ -765,6 +833,9 @@ export class MateuFilterBar extends LitElement {
         }
         .view-name-input {
             flex: 1 1 auto;
+        }
+        .view-rename {
+            color: var(--lumo-contrast-40pct, #999);
         }
         .panel-caption {
             padding: 0.35rem 0.75rem;

@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.mateu.core.infra.declarative.orchestrators.collectiondetail.CollectionDetail;
 import io.mateu.core.testutil.TestMateu;
+import io.mateu.dtos.CrudlDto;
 import io.mateu.dtos.EmptyStateDto;
 import io.mateu.dtos.ResponsiveGridDto;
 import io.mateu.dtos.RunActionRqDto;
-import io.mateu.dtos.TaskQueueDto;
 import io.mateu.dtos.UIIncrementDto;
 import io.mateu.uidl.annotations.Title;
 import io.mateu.uidl.annotations.UI;
@@ -23,8 +23,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * CollectionDetail archetype (the Redwood "Collection Detail" template): a searchable card list on
- * the left, the selected item's detail re-rendered in place on the right.
+ * CollectionDetail archetype (the Redwood "Collection Detail" template): navigation through a
+ * dataset on the left — the one listing, drawn as a list or, with a hierarchy, as a tree — and the
+ * selected item's detail re-rendered in place on the right.
  */
 class CollectionDetailSyncTest {
 
@@ -107,28 +108,72 @@ class CollectionDetailSyncTest {
             .build());
   }
 
+  /** The collection's listing (wire Crud, id "collection"). */
+  static CrudlDto collection(UIIncrementDto increment) {
+    var listings =
+        FieldKindsSyncTest.collect(increment.fragments().get(0).component(), CrudlDto.class);
+    assertThat(listings).hasSize(1);
+    return listings.get(0);
+  }
+
+  /** The rows the listing draws: data["collection"].page.content. */
+  @SuppressWarnings("unchecked")
+  static List<Map<String, Object>> rowsOf(UIIncrementDto increment) {
+    var json =
+        new com.fasterxml.jackson.databind.ObjectMapper()
+            .findAndRegisterModules()
+            .convertValue(increment.fragments().get(0).data(), Map.class);
+    var collection = (Map<String, Object>) json.get(CollectionDetail.COLLECTION_ID);
+    var page = (Map<String, Object>) collection.get("page");
+    return (List<Map<String, Object>>) page.get("content");
+  }
+
   @Test
   void initialRenderShowsTheFullListAndTheEmptyDetail() {
     var increment = mateu.sync("/hotel-directory");
     var root = increment.fragments().get(0).component();
-    var queues = FieldKindsSyncTest.collect(root, TaskQueueDto.class);
-    assertThat(queues).hasSize(1);
-    assertThat(queues.get(0).groups().get(0).items())
-        .extracting(item -> item.title())
+    var listing = collection(increment);
+    assertThat(listing.gridLayout()).isEqualTo("list");
+    assertThat(listing.subtitle()).isEqualTo("3 items");
+    assertThat(rowsOf(increment))
+        .extracting(row -> row.get("title"))
         .containsExactly("Riu Palace", "Riu Plaza", "Riu Playa");
-    assertThat(queues.get(0).groups().get(0).label()).isEqualTo("3 items");
+    assertThat(rowsOf(increment).get(0))
+        .containsEntry("id", "h1")
+        .containsEntry("caption", "Palma")
+        .containsEntry("badges", "350 rooms")
+        .doesNotContainKey("children");
     assertThat(FieldKindsSyncTest.collect(root, EmptyStateDto.class)).isNotEmpty();
   }
 
   @Test
-  void selectingAnItemRendersItsDetailAndMarksTheCard() {
+  void openingARowOfTheListingSelectsItAndRendersItsDetail() {
+    // the listing's own "view", carrying the row (what every renderer sends on a row click)
+    var increment = run("view", Map.of(), Map.of("id", "h2", "title", "Riu Plaza"));
+    var root = increment.fragments().get(0).component();
+    assertThat(
+            new com.fasterxml.jackson.databind.ObjectMapper()
+                .convertValue(increment.fragments().get(0).state(), Map.class))
+        .containsEntry("_selectedId", "h2");
+    assertThat(FieldKindsSyncTest.collect(root, EmptyStateDto.class)).isEmpty();
+    var texts = FieldKindsSyncTest.collect(root, io.mateu.dtos.TextDto.class);
+    assertThat(texts).anySatisfy(text -> assertThat(text.text()).isEqualTo("Madrid · 500"));
+  }
+
+  @Test
+  void theFirstColumnOpensTheRowAndTheViewActionIsAdvertised() {
+    var increment = mateu.sync("/hotel-directory");
+    var listing = collection(increment);
+    var first = (io.mateu.dtos.ClientSideComponentDto) listing.columns().get(0);
+    assertThat(((io.mateu.dtos.GridColumnDto) first.metadata()).actionId()).isEqualTo("view");
+    var server = (io.mateu.dtos.ServerSideComponentDto) increment.fragments().get(0).component();
+    assertThat(server.actions()).extracting(a -> a.id()).contains("view");
+  }
+
+  @Test
+  void theOldSelectionActionStillSelects() {
     var increment = run("selectCollectionItem", Map.of(), Map.of("_item", "h2"));
     var root = increment.fragments().get(0).component();
-    var queues = FieldKindsSyncTest.collect(root, TaskQueueDto.class);
-    assertThat(queues.get(0).groups().get(0).items())
-        .filteredOn(item -> item.selected())
-        .extracting(item -> item.title())
-        .containsExactly("Riu Plaza");
     assertThat(FieldKindsSyncTest.collect(root, EmptyStateDto.class)).isEmpty();
     var texts = FieldKindsSyncTest.collect(root, io.mateu.dtos.TextDto.class);
     assertThat(texts).anySatisfy(text -> assertThat(text.text()).isEqualTo("Madrid · 500"));
@@ -190,12 +235,8 @@ class CollectionDetailSyncTest {
   @Test
   void typingInTheSearchBoxFiltersTheListThroughTheAutoSaveTrigger() {
     var increment = run("filterCollection", Map.of("search", "cancún"), Map.of());
-    var root = increment.fragments().get(0).component();
-    var queues = FieldKindsSyncTest.collect(root, TaskQueueDto.class);
-    assertThat(queues.get(0).groups().get(0).items())
-        .extracting(item -> item.title())
-        .containsExactly("Riu Playa");
+    assertThat(rowsOf(increment)).extracting(row -> row.get("title")).containsExactly("Riu Playa");
     // one result is "1 item", not "1 items"
-    assertThat(queues.get(0).groups().get(0).label()).isEqualTo("1 item");
+    assertThat(collection(increment).subtitle()).isEqualTo("1 item");
   }
 }

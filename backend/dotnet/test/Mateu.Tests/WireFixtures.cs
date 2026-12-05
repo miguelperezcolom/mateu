@@ -203,6 +203,57 @@ public class DashboardPage : Dashboard
     public Text Notes { get; } = new("All systems nominal");
 }
 
+/// <summary>The CollectionDetail archetype over a FLAT dataset (Java's HotelCollection): the one
+/// listing in its list layout, the rows in the fragment's data.</summary>
+[UI("conformance/collection-detail"), Title("Hotels")]
+public class HotelCollection : CollectionDetail<HotelCollection.Hotel>
+{
+    public record Hotel(string Id, string Name, string City, int Rooms);
+
+    private static readonly List<Hotel> Hotels =
+    [
+        new("h1", "Riu Palace", "Palma", 350),
+        new("h2", "Riu Plaza", "Madrid", 500),
+        new("h3", "Riu Playa", "Cancún", 420),
+    ];
+
+    protected override IEnumerable<Hotel> Rows(string? search) => Hotels;
+    protected override string? IdOf(Hotel row) => row.Id;
+    protected override string TitleOf(Hotel row) => row.Name;
+    protected override string? CaptionOf(Hotel row) => row.City;
+    protected override IReadOnlyList<Chip> BadgesOf(Hotel row) => [new Chip { Label = $"{row.Rooms} rooms", Color = "normal" }];
+    protected override IComponent Detail(Hotel row) => new Text(row.Name);
+}
+
+/// <summary>The CollectionDetail archetype over a HIERARCHY (Java's CatalogueTree): the tree
+/// layout, group nodes not viewable, a nested caption adding the caption column.</summary>
+[UI("conformance/collection-detail-tree"), Title("Catalogue")]
+public class CatalogueTree : CollectionDetail<CatalogueTree.Node>
+{
+    public record Node(string Id, string Name, string? Note = null, IReadOnlyList<Node>? Children = null)
+    {
+        public IReadOnlyList<Node> Kids => Children ?? [];
+    }
+
+    private static readonly List<Node> Catalogue =
+    [
+        new("rooms", "Rooms", null,
+        [
+            new("double", "Double room"),
+            new("suites", "Suites", null, [new("junior", "Junior suite"), new("royal", "Royal suite", "Sea view")]),
+        ]),
+        new("spa", "Spa", null, [new("massage", "Massage")]),
+    ];
+
+    protected override IEnumerable<Node> Rows(string? search) => Catalogue;
+    protected override IEnumerable<Node> ChildrenOf(Node row) => row.Kids;
+    protected override bool Selectable(Node row) => row.Kids.Count == 0;
+    protected override string? IdOf(Node row) => row.Id;
+    protected override string TitleOf(Node row) => row.Name;
+    protected override string? CaptionOf(Node row) => row.Note;
+    protected override IComponent Detail(Node row) => new Text(row.Name);
+}
+
 /// <summary>An app whose shell and its whole menu are composed IN CODE via IAppSupplier —
 /// mirrors the Java AppInCode fixture. The [App] title doubles as the window title (the .NET
 /// analogue of Java's @Title on the AppSupplier class).</summary>

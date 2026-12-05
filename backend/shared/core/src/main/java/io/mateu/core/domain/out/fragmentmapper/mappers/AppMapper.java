@@ -121,6 +121,7 @@ public final class AppMapper {
                     && io.mateu.core.application.push.Push.available())
             .presence(AppShellExtrasMapper.presence(app))
             .webMcp(AppShellExtrasMapper.webMcp(app))
+            .savedViewsOnServer(io.mateu.core.infra.savedviews.SavedViews.onServer(httpRequest))
             .user(signedInUser(httpRequest))
             .offline(
                 io.mateu.core.infra.offline.OfflineActionRunner.anyHeldBy(

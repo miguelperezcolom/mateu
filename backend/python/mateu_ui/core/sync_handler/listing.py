@@ -25,7 +25,7 @@ from mateu_ui.uidl import (
     SortSpec,
 )
 
-from .. import action_guard, idempotency_keys
+from .. import action_guard, idempotency_keys, step_up
 from ..mapper import (
     capability_class,
     crud_element_type,
@@ -227,6 +227,7 @@ class ListingHandlerMixin(MixinBase):
             key_names = set(keys) | {camel_case(k) for k in keys}
             state = {k: v for k, v in (rq.component_state or {}).items() if k not in key_names}
             self.bind_state(editor, without_hidden_inputs(editor_type or type(editor), state, False))
+            step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             saved_id = self._invoke(view.save, editor, rq)
             if drawer_editor:
@@ -240,6 +241,7 @@ class ListingHandlerMixin(MixinBase):
 
             form = self._invoke(view.creation_form, rq)
             self.bind_state(form, without_hidden_inputs(form_type or type(form), rq.component_state or {}, True))
+            step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             self._invoke(view.create, form, rq)
             if drawer_editor:
@@ -248,6 +250,7 @@ class ListingHandlerMixin(MixinBase):
             return self.navigate_after_create(base_route, rq)
         if deletable and aid == "delete":
             deleted = self._selected_ids(rq)
+            step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             self._invoke(view.delete_all_by_id, deleted, rq)
             refreshed = self.listing_search(view, rq)
@@ -258,6 +261,7 @@ class ListingHandlerMixin(MixinBase):
             ]})
         if deletable and is_restorable(view) and aid == Restorable.RESTORE_ACTION:
             ids = restore_ids(rq)
+            step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             if ids:
                 self._invoke(view.restore_all_by_id, ids, rq)
