@@ -21,7 +21,7 @@ export function ListingActions({ m, listing, scope, columnPrefs }: {
 }) {
   const controller = useController()
   const offersViews = (m.searchable || m.filters.length > 0) && !controller.windowless
-  const tableLike = m.layout !== 'tree' && m.defs.length > 1
+  const tableLike = m.layout !== 'tree' && !m.navigation && m.defs.length > 1
   if (!offersViews && !tableLike && !m.searchable && !m.filters.length) return null
   return (
     <Stack direction="horizontal" gap="condensed" wrap="wrap" align="center" className="mateu-listing-search">

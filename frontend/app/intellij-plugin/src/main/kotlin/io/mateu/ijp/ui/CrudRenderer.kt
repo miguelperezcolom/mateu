@@ -42,7 +42,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     // GridLayout.tree: hierarchical rows carrying a self-referential `children` list render as a
     // real JTree (double-click = the row link/select action). cards/list variants stay tables on
     // the desktop — the richer widget is the platform-appropriate adaptation.
-    if (metadata.text("gridLayout") == "tree") return renderTreeCrud(r, component, metadata, data)
+    if (metadata.text("gridLayout") == "tree") return renderTreeCrud(r, component, metadata, state, data)
     val ctx = r.ctx
     // the list slot of a Collection Detail page: the collection, beside the record it opens
     val inCollectionList = r.inCollectionList
@@ -619,7 +619,8 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         if (PageSlots.isListingAnswer(d)) leavePreSearch()
         // The listing envelope (the object carrying `page` — plus `aggregates`/`groups` when the
         // crud is grouped/aggregated); `eff` is the page itself.
-        val crudNode = d.path("crud")
+        // (a page that pushes this listing's rows carries them under its id — a collection-detail page)
+        val crudNode = DatasetTree.ownListing(d, component.text("id"))
         val listing = if (!crudNode.path("page").isMissingNode && !crudNode.path("page").isNull) crudNode else d
         val eff = listing.path("page").let { if (!it.isMissingNode && !it.isNull) it else d }
         val rows = extractRows(eff)
@@ -1179,8 +1180,10 @@ private class CrudTableModel(
 
 /** GridLayout.tree — rows (and their nested `children`) as a JTree; double-click dispatches the
  *  first LINK/select action with the clicked row, which is how tree lookup selectors resolve. */
-private fun renderTreeCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, data: JsonNode): JComponent {
+private fun renderTreeCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, state: JsonNode, data: JsonNode): JComponent {
     val ctx = r.ctx
+    // the list slot of a Collection Detail page: its rows open the record in place, beside it
+    val inCollectionList = r.inCollectionList
     val panel = JPanel(BorderLayout(0, JBUI.scale(8)))
     panel.border = JBUI.Borders.empty(16)
     val title = metadata.text("title")
@@ -1188,6 +1191,9 @@ private fun renderTreeCrud(r: ComponentRenderer, component: JsonNode, metadata: 
         val l = JBLabel(plain(title))
         l.font = l.font.deriveFont(Font.BOLD, PageChrome.fontSize(18f))
         panel.add(l, BorderLayout.NORTH)
+    } else if (metadata.text("subtitle").isNotBlank()) {
+        // a collection-detail page's counter ("9 items")
+        panel.add(JBLabel(plain(metadata.text("subtitle"))).apply { foreground = ToneColors.secondaryText() }, BorderLayout.NORTH)
     }
     val firstColumn = metadata.leafColumns().firstNotNullOfOrNull { col ->
         val cm = col.path("metadata")
@@ -1231,15 +1237,36 @@ private fun renderTreeCrud(r: ComponentRenderer, component: JsonNode, metadata: 
             if (children.isArray) fill(node, children.toList())
         }
     }
+    // the selected node (a collection-detail page's `_selectedId`, else the row whose route is on
+    // screen) is the tree's selection, revealed and scrolled to
+    val rowRoute = metadata.text("rowRoute")
+    val selectedId = state.path("_selectedId").takeIf { it.isValueNode && !it.isNull }?.asText()
+        ?: ctx.currentComponentState["_selectedId"]?.toString()
+    fun selectCurrent(rows: List<JsonNode>) {
+        val path = DatasetTree.pathTo(rows) { DatasetTree.isSelected(it, selectedId, rowRoute, ctx.currentRoute) }
+        if (path.isEmpty()) return
+        var node: javax.swing.tree.DefaultMutableTreeNode = root
+        val nodes = mutableListOf<Any>(root)
+        for (row in path) {
+            node = node.children().toList().map { it as javax.swing.tree.DefaultMutableTreeNode }.firstOrNull { it.userObject === row } ?: return
+            nodes += node
+        }
+        val treePath = javax.swing.tree.TreePath(nodes.toTypedArray())
+        tree.selectionPath = treePath
+        tree.scrollPathToVisible(treePath)
+    }
     fun publish(rows: List<JsonNode>) {
         root.removeAllChildren()
         fill(root, rows)
         treeModel.reload()
         for (i in 0 until tree.rowCount) tree.expandRow(i)
+        selectCurrent(rows)
     }
-    publish(extractRows(data))
-    ctx.registerDataHandler(component.text("id").ifBlank { "crud" }) { d -> javax.swing.SwingUtilities.invokeLater { publish(extractRows(d)) } }
-    ctx.registerDataHandler("crud") { d -> javax.swing.SwingUtilities.invokeLater { publish(extractRows(d)) } }
+    val listingId = component.text("id").ifBlank { "crud" }
+    val rowsOf = { d: JsonNode -> DatasetTree.rowsOf(DatasetTree.ownListing(d, listingId)) }
+    publish(rowsOf(data))
+    ctx.registerDataHandler(listingId) { d -> javax.swing.SwingUtilities.invokeLater { publish(rowsOf(d)) } }
+    ctx.registerDataHandler("crud") { d -> javax.swing.SwingUtilities.invokeLater { publish(rowsOf(d)) } }
     // A tree over a REST source (`rowsSource`, YAML listings): nobody runs a server search for it, so
     // it fetches its rows itself — the whole items, `children` included (the table's REST path keeps
     // the column fields only, which would drop the hierarchy).
@@ -1270,9 +1297,10 @@ private fun renderTreeCrud(r: ComponentRenderer, component: JsonNode, metadata: 
     )
     val openNode: (JsonNode) -> Unit = { row ->
         when (val target = RowOpen.targetOf(treeOpen, row)) {
-            is RowOpen.Target.Route -> ctx.openRoute(target.route)
+            is RowOpen.Target.Route -> if (inCollectionList) ctx.navigateInPlace(target.route) else ctx.openRoute(target.route)
             is RowOpen.Target.Url -> SafeHtml.browse(target.url)
-            is RowOpen.Target.Action -> ctx.runAction(target.actionId, rowAsParams(ctx, row))
+            // a node's view carries the row, not its subtree (the server reads its id)
+            is RowOpen.Target.Action -> ctx.runAction(target.actionId, rowAsParams(ctx, (row.deepCopy<JsonNode>() as? com.fasterxml.jackson.databind.node.ObjectNode)?.apply { remove("children") } ?: row))
             null -> Unit
         }
     }
@@ -1283,6 +1311,11 @@ private fun renderTreeCrud(r: ComponentRenderer, component: JsonNode, metadata: 
                 // only a click ON the node: the expand handle has no path at that point
                 val path = tree.getPathForLocation(e.x, e.y) ?: return
                 val row = (path.lastPathComponent as? javax.swing.tree.DefaultMutableTreeNode)?.userObject as? JsonNode ?: return
+                // a group node that does not open (`viewable: false`) unfolds on a click instead
+                if (RowOpen.targetOf(treeOpen, row) == null) {
+                    if (tree.isExpanded(path)) tree.collapsePath(path) else tree.expandPath(path)
+                    return
+                }
                 openNode(row)
                 return
             }

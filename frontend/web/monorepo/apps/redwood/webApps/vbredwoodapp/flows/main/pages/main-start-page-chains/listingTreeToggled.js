@@ -25,6 +25,8 @@ define([
       const listing = bridge.listingOf($application.variables.mateuRegistry.contexts[bridge.HOST_ID]);
       $application.variables.mateuListing = listing;
       $application.variables.mateuListingRows = listing ? listing.rows : [];
+      // the treegrid marks (aria-level/-expanded, tables.mjs) follow the rows now on screen
+      bridge.setListingTones(listing ? listing.rows : []);
     }
   }
 

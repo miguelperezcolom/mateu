@@ -3,6 +3,7 @@ import React, { createContext, useContext, useId, useRef, useState } from 'react
 import { cx, type P } from './core'
 import { ChevronRightIcon, ErrorIcon, InfoIcon, SuccessIcon, WarningIcon, XIcon } from './icons'
 import { tx } from '@mr/i18n/texts'
+import { treeKeyEffect, type VisibleNode } from '@rn/core/datasetTree'
 import emptyIllustration from '@salesforce-ux/design-system/assets/images/illustrations/empty-state-tasks.svg?url'
 
 /**
@@ -186,28 +187,26 @@ export const Breadcrumbs = Object.assign(BreadcrumbsRoot, { Item: BreadcrumbsIte
 const TreeLevel = createContext(1)
 
 function TreeViewRoot({ children, 'aria-label': ariaLabel, className }: P) {
+  // the keys of the WAI-ARIA tree pattern (one rule, @rn/core/datasetTree), over the items on screen
   const onKey = (e: React.KeyboardEvent<HTMLUListElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') return // the item itself opens (or unfolds)
     const items = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="treeitem"]')].filter((el) => el.offsetParent !== null)
-    const i = items.indexOf(document.activeElement as HTMLElement)
-    const cur = items[i]
-    if (!cur) return
-    let next = -1
-    if (e.key === 'ArrowDown') next = Math.min(items.length - 1, i + 1)
-    else if (e.key === 'ArrowUp') next = Math.max(0, i - 1)
-    else if (e.key === 'Home') next = 0
-    else if (e.key === 'End') next = items.length - 1
-    else if (e.key === 'ArrowRight' && cur.getAttribute('aria-expanded') === 'false') { e.preventDefault(); cur.dispatchEvent(new CustomEvent('mateu-tree-toggle')); return }
-    else if (e.key === 'ArrowLeft' && cur.getAttribute('aria-expanded') === 'true') { e.preventDefault(); cur.dispatchEvent(new CustomEvent('mateu-tree-toggle')); return }
-    else if (e.key === 'ArrowLeft') {
-      const parent = cur.parentElement?.closest<HTMLElement>('[role="treeitem"]')
-      if (parent) { e.preventDefault(); parent.focus() }
-      return
-    }
-    if (next < 0) return
+    const cur = items.indexOf(document.activeElement as HTMLElement)
+    if (cur < 0) return
+    const keyOf = (el: HTMLElement) => String(items.indexOf(el))
+    const nodes: VisibleNode[] = items.map((el) => {
+      const parent = el.parentElement?.closest<HTMLElement>('[role="treeitem"]')
+      const expanded = el.getAttribute('aria-expanded')
+      return { key: keyOf(el), level: Number(el.getAttribute('aria-level') ?? 1), parentKey: parent ? keyOf(parent) : undefined, hasChildren: expanded !== null, expanded: expanded === 'true' }
+    })
+    const effect = treeKeyEffect(nodes, String(cur), e.key)
+    if (effect.kind === 'none' || effect.kind === 'open') return
     e.preventDefault()
+    const target = items[Number(effect.key)]
+    if (effect.kind === 'expand' || effect.kind === 'collapse') { target.dispatchEvent(new CustomEvent('mateu-tree-toggle')); return }
     items.forEach((el) => el.setAttribute('tabindex', '-1'))
-    items[next].setAttribute('tabindex', '0')
-    items[next].focus()
+    target.setAttribute('tabindex', '0')
+    target.focus()
   }
   // one tab stop: the selected item, else the first
   const root = useRef<HTMLUListElement>(null)

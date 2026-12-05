@@ -1847,7 +1847,13 @@
         </oj-bind-for-each>
       </div>
     </oj-bind-if>
-    <!-- listing customisation (prefs.mjs, localStorage per route): columns and saved views -->
+    <!-- a collection's counter («5 hotels»: the CollectionDetail archetype's listing) -->
+    <oj-bind-if test="[[ !!$application.variables.mateuListing.counter ]]">
+      <div class="oj-typography-body-sm oj-text-color-secondary oj-sm-margin-2x-bottom mateu-listing-counter"><oj-bind-text value="[[ $application.variables.mateuListing.counter ]]"></oj-bind-text></div>
+    </oj-bind-if>
+    <!-- listing customisation (prefs.mjs, localStorage per route): columns and saved views (not on a
+         collection, which navigates a dataset rather than working on a table) -->
+    <oj-bind-if test="[[ !$application.variables.mateuListing.noTools ]]">
     <div class="oj-flex oj-sm-justify-content-flex-end oj-sm-align-items-center oj-sm-margin-2x-bottom mateu-listing-tools">
       <oj-menu-button chroming="borderless" class="oj-button-sm" id="mateuViewsButton">
         <span slot="startIcon" class="oj-ux-ico-bookmark"></span>
@@ -1870,6 +1876,7 @@
         <oj-bind-text value="[[ $application.translations.appBundle.columns ]]"></oj-bind-text>
       </oj-button>
     </div>
+    </oj-bind-if>
     <!-- CARDS (gridLayout = cards): a responsive grid of oj-action-cards in place of the table —
          the web renderer's card grid (image, title, status badges, @Line secondary lines,
          label/value pairs, row actions), each card precomputed in listingOf (listingCardsOf).

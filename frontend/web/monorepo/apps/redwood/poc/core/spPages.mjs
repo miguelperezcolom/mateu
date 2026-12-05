@@ -1,5 +1,5 @@
 import { islandContentOf, hostContentOf, interpolate } from './content.mjs'
-import { findByType, findFirst } from './listing.mjs'
+import { findByType, findFirst, collectionListingNodeOf, listingDataOf } from './listing.mjs'
 import { entityHeaderOf, badgeStatusOf } from './pageHeader.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): page archetypes painted with
 // Spectra's PAGE TEMPLATES whose regions are SLOTS the composed wire maps onto — the Data management
@@ -140,6 +140,8 @@ export const COLLECTION_DETAIL_ID = 'collection-detail'
 export function collectionDetailPageOf(ctx, { title = '' } = {}) {
   const tree = ctx && ctx.tree
   if (!tree) return null
+  const listed = listedCollectionDetailOf(ctx, title)
+  if (listed) return listed
   const queue = findByType(tree, 'TaskQueue')
   if (!queue || !queue.metadata || queue.metadata.actionId !== COLLECTION_ITEM_ACTION) return null
   if (!findFirst(tree, (n) => isNode(n, COLLECTION_DETAIL_ID))) return null
@@ -162,6 +164,44 @@ export function collectionDetailPageOf(ctx, { title = '' } = {}) {
     selectedItems: selected ? [{ id: String(selected.id) }] : [],
     detail: selected ? detailBlocks : [],
     noSelection: selected ? [] : detailBlocks,
+  }
+}
+
+/** Whether a row with that id is in a listing's rows (a tree's at any depth). */
+function holdsRow(rows, id) {
+  return (rows || []).some((r) => r && (String(r.id) === id || holdsRow(r.children, id)))
+}
+
+/**
+ * The CollectionDetail archetype as it composes its page now: its collection is a LISTING (wire
+ * Crud `collection`, gridLayout list or tree — the same listing contract either way), so the
+ * collection area is the page's listing, painted by the one listing body (listingOf, the
+ * `@listing-body cd` copy) above which the form's own search field stays; opening a row is the
+ * listing's `view` round trip, the server answering with the detail. Selected = the state's
+ * `_selectedId` while that row is still among the rows (a search may have dropped it: then the
+ * server answered the empty detail). `ownSearch`: the form searches (debounced `filterCollection`),
+ * so the listing body's search box stands aside.
+ */
+function listedCollectionDetailOf(ctx, title) {
+  if (!collectionListingNodeOf(ctx.tree)) return null
+  const blocks = hostContentOf(ctx, null, { title }) || []
+  const detail = blocks.filter((b) => b.fromTemplate)
+  if (!detail.length) return null
+  const rest = blocks.filter((b) => !b.fromTemplate)
+    .filter((b) => !((b.items || []).length === 1 && b.items[0].isText && b.items[0].text === title))
+  const state = ctx.state || {}
+  const id = state._selectedId == null ? '' : String(state._selectedId)
+  const loaded = listingDataOf(ctx)
+  const selected = !!id && holdsRow(loaded && loaded.page && loaded.page.content, id)
+  const full = (b) => ({ ...b, blockClass: FULL })
+  const detailBlocks = detail.map(full)
+  return {
+    title,
+    collection: rest.map(full),
+    selectedItems: selected ? [{ id }] : [],
+    detail: selected ? detailBlocks : [],
+    noSelection: selected ? [] : detailBlocks,
+    ownSearch: true,
   }
 }
 

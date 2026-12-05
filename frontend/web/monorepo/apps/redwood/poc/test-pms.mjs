@@ -11,7 +11,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { planningAtomOf, planningActionOf, overlayOf, panelExpanded, setPanelExpanded } from './reduceContexts.mjs'
-import { installStickyHeader } from './tables.mjs'
+import { installStickyHeader, treeRowMarksOf, treeKeyMoveOf, currentRowIndexOf } from './tables.mjs'
 import { planningNudged, planningNudgeOf, planningPendingOf, planningPendingChanged, planningApplyOf, planningPendingText, planningBlockAtContext, planningKeyNudge } from './planning.mjs'
 import { actionPanelAtomOf, shortcutHintOf } from './reduceContexts.mjs'
 import { shortcutMatches, parseShortcut } from './actionPanels.mjs'
@@ -28,7 +28,7 @@ import { hostContentPlanOf, archetypeVarsOf as archetypeVarsOfForTest, templateO
 import { templatedGeneralOverviewOf, templatedCollectionDetailOf, templatedMultimediaOf, templatedGuidedProcessOf, templatedHeroSearchOf, templatedMessageOf } from './core/overviews.mjs'
 import { tocOf } from './toc.mjs'
 import { foldoutSummaryOf } from './core/archetypes.mjs'
-import { dataManagementPageOf, collectionDetailPageOf, itemOverviewPageHeaderOf } from './reduceContexts.mjs'
+import { dataManagementPageOf, collectionDetailPageOf, itemOverviewPageHeaderOf, listingOf as listingOfForCd, rowOpens, currentRowTestOf, pageListingNodeOf as pageListingNodeOfForCd, setUiValue } from './reduceContexts.mjs'
 import { closeDockedPanel, dataManagementWithoutPanel } from './core/spPages.mjs'
 import { safeImageSrc } from './inputs.mjs'
 import { routeUnderMount, normalizeMount, baseUrlOf, routeOfPath, pathOfRoute, initMount, setMount, isPathMode, mateuBase, mateuAssetBase, urlOfRoute, currentRouteOf, currentRoutePathOf, scrollToTopOnNavigate, scrollToTopWhenReplaced, keepViewport, focusSelectorOf, keepsViewport, menuRoutesOf, pathLeavingMountOf, leftMountFor, requestPeerNavigation, spelledWithTheBase, underPublicBase, currentPublicBase, pageBackendOf, normalizePageBackend, assetRootOf } from './mount.mjs'
@@ -1651,6 +1651,7 @@ test('clic de fila entera (U1): toda la fila abre el registro salvo las celdas c
   assert.equal(rowActionIsRows(at(['[role="checkbox"]'])), false, 'la casilla de selección')
   assert.equal(rowActionIsRows(null), true, 'sin origen (Enter en la fila): es de la fila')
   // a WORK table (inline editing) no longer cuts the whole row click: only its editors
+  assert.match(webApp('flows/main/pages/main-start-page-chains/listingTreeToggled.js'), /bridge\.setListingTones\(/, 'the treegrid marks follow a toggle')
   const chain = webApp('flows/main/pages/main-start-page-chains/mateuRowClicked.js')
   assert.match(chain, /bridge\.rowActionIsRows\(origin, card\)/)
   assert.doesNotMatch(chain, /listing\.editable\)/)
@@ -2744,6 +2745,100 @@ test('CollectionDetail → oj-sp-collection-detail-page: the collection in its d
   assert.match(page, /selected-items="\[\[ \$application\.variables\.mateuCd\.selectedItems \]\]"/)
   assert.match(page, /<template slot="detailTemplate">[\s\S]*mateuCd\.detail/)
   assert.match(page, /<div slot="noSelection"[\s\S]*mateuCd\.noSelection/)
+})
+
+// The CollectionDetail archetype now draws its collection with the ONE listing (wire Crud `collection`,
+// gridLayout list or tree — rows + optional children), its rows in the page's data (data.collection).
+test('CollectionDetail with a LISTING collection: the page listing (list or tree) in the collection area, the form\'s search above it', () => {
+  const flat = realHost('tpl-collection-detail-list')
+  assert.equal(pageListingNodeOfForCd(flat.tree).id, 'collection', 'the collection is the page listing, though it sits in the form\'s card')
+  const list = listingOfForCd(flat)
+  assert.deepEqual(list.rows.map((r) => [r._rowNumber, r.title]), [[0, 'Riu Palace'], [1, 'Riu Plaza'], [2, 'Riu Playa']], 'rows read from data.collection, keyed by position')
+  assert.deepEqual(list.columns.map((c) => c.id), ['title', 'caption', 'badges'])
+  assert.ok(list.navigable, 'a row opens (the listing\'s view)')
+  // navigation through a dataset, not a work table: its counter, no header when no column names
+  // itself, no views/columns tools
+  assert.equal(list.counter, '3 items')
+  assert.ok(list.noTools)
+  assert.ok(list.columns.every((c) => c.headerText === '' && c.sortable === 'disabled'))
+  assert.match(list.tableClass, /mateu-table-no-header/)
+  const cd = collectionDetailPageOf(flat, { title: 'Catalogue' })
+  assert.ok(cd.ownSearch, 'the form searches itself: the listing body\'s search box stands aside')
+  assert.ok(cd.collection.some((b) => b.items.some((a) => a.isFormLayout)), 'the search field above the listing')
+  assert.ok(!cd.collection.some((b) => b.items.some((a) => a.isQueue)), 'no TaskQueue cards any more')
+  assert.deepEqual(cd.selectedItems, [])
+  assert.ok(cd.noSelection.flatMap((b) => flatAtoms(b.items)).some((a) => a.isEmptyStateAtom))
+  assert.equal(hostContentPlanOf(flat, { title: 'Catalogue', listing: true }).hostBlocks, null)
+
+  const tree = realHost('tpl-collection-detail-tree')
+  const tl = listingOfForCd(tree)
+  assert.deepEqual(tl.rows.map((r) => [r.title, r._treeDepth, !!r.__hasChildren]),
+    [['Rooms', 0, true], ['Double room', 1, false], ['Suites', 1, true], ['Junior suite', 2, false], ['Royal suite', 2, false], ['Spa', 0, true], ['Massage', 1, false]])
+  assert.equal(tl.columns[0].template, 'cellTreeToggle', 'the first column carries the disclosure')
+  // a new search of the collection's own field opens the closed branches again
+  setUiValue(tl.rows[0].__uiKey, true)
+  assert.equal(listingOfForCd(tree).rows.length, 3, 'Rooms closed: Rooms, Spa, Massage')
+  assert.equal(listingOfForCd({ ...tree, state: { search: 'suite' } }).rows.length, 7, 'a new search opens it')
+  // a group node does not open: it only expands and collapses
+  assert.equal(rowOpens(tl.rows[0]), false)
+  assert.equal(rowOpens(tl.rows[1]), true)
+  // selected: the state's _selectedId while the row is still there → the template's selectedItems,
+  // the server's detail stamped, the row marked current
+  const picked = { ...tree, state: { _selectedId: 'junior' } }
+  const sel = collectionDetailPageOf(picked, { title: 'Catalogue' })
+  assert.deepEqual(sel.selectedItems, [{ id: 'junior' }])
+  assert.equal(sel.detail.length, 1)
+  assert.deepEqual(sel.noSelection, [])
+  assert.deepEqual(listingOfForCd(picked).rows.filter((r) => r.__current).map((r) => r.title), ['Junior suite'])
+  // a search dropped the selected row: the server answered the empty detail
+  const gone = collectionDetailPageOf({ ...tree, state: { _selectedId: 'nope' } }, { title: 'Catalogue' })
+  assert.deepEqual(gone.selectedItems, [])
+  assert.equal(gone.detail.length, 0)
+  // the chain: a group node toggles instead of opening; the cd page paints the collection blocks first
+  const chain = webApp('flows/main/pages/main-start-page-chains/mateuRowClicked.js')
+  assert.match(chain, /if \(!bridge\.rowOpens\(row\)\) \{[\s\S]*chain: 'listingTreeToggled'/)
+  const html = webApp('flows/main/pages/main-start-page.html')
+  const page = sectionOf(html, '<oj-sp-collection-detail-page id="mateuCdPage"', '</oj-sp-collection-detail-page>')
+  assert.ok(page.indexOf('mateuCd.collection') < page.indexOf('@listing-body cd'), 'the form\'s blocks above the listing')
+  assert.match(page, /<oj-bind-if test="\[\[ !\$application\.variables\.mateuCd\.ownSearch \]\]">\s*<oj-input-search/)
+})
+
+test('a listing whose rows open a route marks the row of the page on screen (a YAML collection detail\'s selection)', () => {
+  const md = { rowRoute: 'yaml/places/${row.id}' }
+  const isCurrent = currentRowTestOf({ state: {}, outbound: { route: '/yaml/places/madrid' } }, { id: 'x' }, md)
+  assert.equal(isCurrent({ id: 'madrid' }), true)
+  assert.equal(isCurrent({ id: 'palma' }), false)
+  assert.equal(currentRowTestOf({ state: {}, outbound: { route: '/yaml/places' } }, { id: 'x' }, {}), null, 'no rowRoute: no notion of current')
+})
+
+test('a tree listing is a treegrid: levels, open state, the current row, and the arrow keys', () => {
+  const rows = [
+    { _rowNumber: 'a', _treeDepth: 0, __hasChildren: true, __uiValue: true },
+    { _rowNumber: 'a/0', _treeDepth: 1, __hasChildren: false, __current: true },
+    { _rowNumber: 'a/1', _treeDepth: 1, __hasChildren: true, __uiValue: false },
+    { _rowNumber: 'b', _treeDepth: 0, __hasChildren: false },
+  ]
+  const marks = treeRowMarksOf(rows)
+  assert.deepEqual(marks.map((m) => [m.level, m.expandable, m.expanded, m.current]),
+    [[1, true, true, false], [2, false, false, true], [2, true, false, false], [1, false, false, false]])
+  // a flat listing: only its current row says something
+  assert.deepEqual(treeRowMarksOf([{ _rowNumber: 0 }, { _rowNumber: 1, __current: true }]).map((m) => m && m.current), [null, true])
+  // → opens a closed node, else goes to its first child; ← closes an open node, else goes to the parent
+  assert.deepEqual(treeKeyMoveOf(marks, 2, 'ArrowRight'), { toggle: 2 })
+  assert.deepEqual(treeKeyMoveOf(marks, 0, 'ArrowRight'), { move: 1 })
+  assert.equal(treeKeyMoveOf(marks, 1, 'ArrowRight'), null, 'a leaf: nothing to open')
+  assert.deepEqual(treeKeyMoveOf(marks, 0, 'ArrowLeft'), { toggle: 0 })
+  assert.deepEqual(treeKeyMoveOf(marks, 1, 'ArrowLeft'), { move: 0 })
+  assert.equal(treeKeyMoveOf(marks, 3, 'ArrowLeft'), null, 'a closed top-level node: no parent')
+  assert.equal(treeKeyMoveOf(treeRowMarksOf([{ _rowNumber: 0, __current: true }]), 0, 'ArrowRight'), null, 'not a tree: the table keeps the key')
+  assert.deepEqual(treeKeyMoveOf(marks, 1, 'ArrowDown'), { move: 2 })
+  assert.equal(treeKeyMoveOf(marks, 3, 'ArrowDown'), null)
+  assert.deepEqual(treeKeyMoveOf(marks, 1, 'ArrowUp'), { move: 0 })
+  assert.equal(treeKeyMoveOf(marks, 0, 'ArrowUp'), null)
+  // after a repaint JET knows the current row's key before its index
+  assert.equal(currentRowIndexOf(marks, { rowKey: 'a/1' }), 2)
+  assert.equal(currentRowIndexOf(marks, { rowIndex: 3 }), 3)
+  assert.equal(currentRowIndexOf(marks, null), -1)
 })
 
 test('ItemOverview → oj-sp-item-overview-page: the key panel in oj-sp-item-overview (its leading heading is the item title), the tabs in main', () => {

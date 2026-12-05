@@ -1,14 +1,37 @@
 ---
 title: Collection detail
-description: A searchable list on the left, the selected item's detail on the right — the Redwood "Collection Detail" template as a Mateu archetype.
+description: Navigation through a dataset — a list, or a tree when it has a hierarchy — on the left, the selected item's detail on the right; the Redwood "Collection Detail" template as a Mateu archetype.
 ---
 
 The Redwood **Collection Detail** template shows a list of objects and, beside it, the details of the
 one the user picked — so the user can go through a collection, read or act on one item, and move to
 the next without ever leaving the page. In Mateu it is the `CollectionDetail<Row>` archetype: a
-**searchable list of items on the left** (clickable cards with title, caption and badges) and the
-**selected item's detail on the right**, re-rendered in place on every selection — no navigation, no
-page reload.
+**searchable collection on the left** and the **selected item's detail on the right**, re-rendered in
+place on every selection — no navigation, no page reload.
+
+## A dataset to navigate — flat or hierarchical
+
+The collection side is **navigation through a dataset, which may or may not have a hierarchy**. It is
+not a component of its own: it is the one [listing](/ux-patterns/filters-and-listing/) every
+renderer already draws, with the same contract whether the data is flat or not — rows, each with its
+optional `children` — drawn in the listing's `list` layout for a flat dataset and in its `tree`
+layout as soon as a row has children. Opening a row is the listing's ordinary row open (`view`, or a
+`rowRoute`); a group that is only there to hold others (`viewable: false`) expands and collapses
+and opens nothing.
+
+```java
+@Override
+protected List<Node> childrenOf(Node node) { return node.children(); }   // a hierarchy → a tree
+
+@Override
+protected boolean selectable(Node node) { return node.children().isEmpty(); }   // groups only expand
+```
+
+With `childrenOf`, `rows(...)` returns the top-level rows; the search keeps every row that
+`matches(row, searchText)` (by default: every word in its title or caption) **and the ancestors of
+each match**, so a hit deep in the tree is shown where it lives. The tree opens fully expanded,
+keeps the selected node visible, and follows the WAI-ARIA treegrid keyboard pattern (↑/↓ move, →
+expands or goes in, ← collapses or goes out, Enter opens).
 
 ![A collection detail page on Redwood: a list of hotels with one selected, its record card on the right](/images/docs/redwood-templates/collection-detail-1.png)
 
@@ -34,7 +57,7 @@ one record with several facets — a [general overview](/ux-patterns/general-ove
 |---|---|---|---|
 | 1 | **Header** | page title and the page's actions | `@Title` / `@Subtitle`, `@Toolbar` methods on the class |
 | 2 | **Search** | narrows the list as the user types | built in: the archetype's search box, passed to `rows(searchText, rq)` |
-| 3 | **List** | one card per item: title, secondary text, badges; the selected one highlighted | `rows(...)`, `idOf`, `titleOf`, `captionOf`, `badgesOf`; `listLabel(count)` labels it |
+| 3 | **Collection** | the listing — a list, or a tree with `childrenOf` — one row per item: title, secondary text, badges; the selected one highlighted | `rows(...)`, `idOf`, `titleOf`, `captionOf`, `badgesOf`, `childrenOf`, `selectable`; `listLabel(count)` counts it |
 | 4 | **Detail** | the selected item, any content | `detail(Row, HttpRequest)` |
 | 5 | **No selection** | what the detail pane shows before a pick | `emptyDetail()` |
 
@@ -63,7 +86,8 @@ The list column's width comes from `listWidth()` (default `24rem`); the detail t
 | Title, subtitle | `@Title`, `@Subtitle` | ✅ | |
 | Page actions (e.g. *Create*) | `@Toolbar` methods on the class | ✅ | in the page header, not over the list |
 | Search | built in, debounced 400 ms | 🟡 | a plain text box, not Redwood's smart filter bar; no filter chips |
-| Item title / secondary text / badges | `titleOf`, `captionOf`, `badgesOf` (`Chip`) | ✅ | painted as action cards |
+| Item title / secondary text / badges | `titleOf`, `captionOf`, `badgesOf` (`Chip`) | ✅ | the listing's row |
+| Hierarchy (a tree) | `childrenOf`, `selectable`, `matches` | ✅ | the listing's tree layout |
 | List label | `listLabel(count)` — default "1 item" / "N items", through your `Translator` | ✅ | |
 | List width | `listWidth()` | 🟡 | Redwood uses its template's column (5/12 large, 3/12 extra large) |
 | Detail | `detail(Row, rq)` — any component | ✅ | |
@@ -128,7 +152,8 @@ public class HotelDirectory extends CollectionDetail<HotelDirectory.Hotel> {
 }
 ```
 
-Optional hooks: `captionOf`/`badgesOf` enrich the list cards, `listLabel(count)` labels the list
+Optional hooks: `captionOf`/`badgesOf` enrich each row, `childrenOf` turns the list into a tree
+(with `selectable` and `matches`, above), `listLabel(count)` counts the collection
 (default `"1 item"` / `"N items"`, the built-in texts `item` and `items` through your `Translator`),
 `emptyDetail()` customizes the right pane before any selection, `listWidth()` sizes the list column
 (default `24rem`).
@@ -178,12 +203,12 @@ documented once in [Page templates](/ux-patterns/page-templates/).
 
 | Redwood prop / slot | Mateu | |
 |---|---|---|
-| **Slot** default (the list) | `rows(searchText, HttpRequest)` + `idOf`/`titleOf`, enriched by `captionOf`/`badgesOf` | ✅ |
+| **Slot** default (the list) | the listing (list or tree): `rows(searchText, HttpRequest)` + `idOf`/`titleOf`, enriched by `captionOf`/`badgesOf`, nested by `childrenOf` | ✅ |
 | **Slot** `detailTemplate` (receives the item's `data`) | `detail(Row, HttpRequest)` — server-side, so it receives the row itself rather than a client-side template binding | ✅ |
 | **Slot** `noSelection` | `emptyDetail()` | ✅ |
 | **Slot** `search` | the list's own search box (debounced 400 ms, declared by the archetype) | ✅ |
 | **Slot** `announcement` (aria-live) | live regions are installed client-side for a11y, but the backend cannot declare announcement content | 🟡 |
-| `selectedItems` (**plural** — multi-selection) | selection is single: `selectCollectionItem` sets one row | — |
+| `selectedItems` (**plural** — multi-selection) | selection is single: the listing's row open (`view`) sets one row | — |
 | `selectContext` switcher | — the record switcher is only available inside `GeneralOverview` | — |
 | List column sizing | `listWidth()` (default `24rem`), `listLabel(count)` — Mateu additions | ✅ |
 | `displayOptions.mobileMenu` | Redwood: the template's own small-screen drawer for the detail; Vaadin stacks | ✅ |
@@ -193,17 +218,19 @@ documented once in [Page templates](/ux-patterns/page-templates/).
 | `spSecondaryAction` | — page-level secondary actions come from the toolbar, not from the template | 🟡 |
 
 On Redwood the page **is** the `oj-sp-collection-detail-page` component: its header, its collection
-area (the search form and the item cards, in its default slot) and its detail. The template's
+area (the search form and the listing, in its default slot) and its detail. The template's
 `detailTemplate` is a client-side template it stamps for the selected item; Mateu's detail is built
 by the server per selection, so the item handed to the template is only `{ id }` and the stamp paints
-the detail the server sent. Picking an item is still the `selectCollectionItem` round trip; nothing
-selected shows `emptyDetail()` in the `noSelection` slot. The list items stay Redwood action cards
-(not `oj-list-view`) and the search a text box (not the smart filter bar).
+the detail the server sent. Picking an item is the listing's row open (`view`) round trip; nothing
+selected shows `emptyDetail()` in the `noSelection` slot. The search stays a text box (not the smart
+filter bar).
 
 ## Demo
 
 `demo/demo-redwood-showcase` (Redwood renderer, port 8597) and `demo-admin-panel` (Vaadin) —
-`HotelDirectory`, route `/collection-detail-demo`. Tests: `CollectionDetailSyncTest`.
+`HotelDirectory`, route `/collection-detail-demo`. Tests: `CollectionDetailSyncTest`,
+`CollectionDetailTreeSyncTest`; the e2e fixtures `/arch/collection-detail-tree` (Java) and
+`/yaml/collection-detail-tree` (YAML) with the renderer-agnostic `collection-detail-tree.spec.ts`.
 
 ## Known gaps
 
@@ -211,8 +238,7 @@ On the Redwood renderer (details and code references in [collection-detail revie
 in the repository):
 
 - the selection is page state, not part of the URL — a reload or a shared link loses it;
-- inside the template, the list is action cards and the search a plain text box, not its list view
-  and smart filter bar;
+- inside the template, the search is a plain text box, not the smart filter bar;
 - no list toolbar, no multi-selection, no avatar per item;
 - the *inline editing* and *create with a drawer* variations are composition, with no demo yet.
 

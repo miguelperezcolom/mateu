@@ -714,6 +714,15 @@
       false
      ]
     ],
+    "children_of": [
+     [
+      "row",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "collection_detail_pane": "property",
+    "collection_page": [],
     "component": [],
     "detail": [
      [
@@ -738,6 +747,18 @@
      ]
     ],
     "list_width": [],
+    "matches": [
+     [
+      "row",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "search_text",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
     "rows": [
      [
       "search",
@@ -745,7 +766,22 @@
       false
      ]
     ],
+    "select": [
+     [
+      "item_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "selectable": [
+     [
+      "row",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
     "style": [],
+    "title_label": [],
     "title_of": [
      [
       "row",
@@ -11107,6 +11143,16 @@
     ],
     [
      "tones",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "priority",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "action_id",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

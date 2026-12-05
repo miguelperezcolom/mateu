@@ -237,6 +237,8 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     toggleDefaultView,
     listingScope,
     installRowTones,
+    // a tree listing re-projected in the browser (a node opened or closed): its treegrid marks follow
+    setListingTones,
     // @OnRowSelected on a grid field: row click / shortcut + number (tables.mjs)
     installRowSelection,
     setRowSelectSink,
@@ -385,6 +387,8 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     // clic de fila entera: qué celdas tienen clic propio (decisión U1)
     isDisplayColumn,
     rowActionIsRows,
+    // a tree's group node (viewable: false) does not open, it expands and collapses
+    rowOpens,
     // inline editing: the row a committed cell sends, with the earlier commits on it (R-3)
     editedRowOf,
     committedCellValueOf,

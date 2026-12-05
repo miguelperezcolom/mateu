@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.mateu.core.testutil.TestMateu;
 import io.mateu.dtos.ButtonDto;
 import io.mateu.dtos.EmptyStateDto;
-import io.mateu.dtos.TaskQueueDto;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.Translator;
 import java.util.List;
@@ -84,7 +83,7 @@ class ArchetypeBuiltInTextsSyncTest {
     assertThat(collect(directory, EmptyStateDto.class))
         .extracting(EmptyStateDto::title)
         .contains("Selecciona un elemento");
-    assertThat(collect(directory, TaskQueueDto.class).get(0).groups().get(0).label())
+    assertThat(collect(directory, io.mateu.dtos.CrudlDto.class).get(0).subtitle())
         .endsWith(" elementos");
   }
 }
