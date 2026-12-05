@@ -21,8 +21,8 @@ import { underPublicBase } from '@infra/http/publicBase.ts'
 export function rowRouteOf(
     template: string | undefined,
     row: unknown,
-    state?: Record<string, any>,
-    data?: Record<string, any>,
+    state?: Record<string, unknown>,
+    data?: Record<string, unknown>,
     current?: string,
 ): string | undefined {
     return rowRouteTarget(template, row, { state, data }, current ?? currentRoute())
@@ -30,9 +30,9 @@ export function rowRouteOf(
 
 /** The scopes a row route reads besides the row. `route` defaults to `data._routeParams`. */
 export interface RowRouteScope {
-    state?: Record<string, any>
-    data?: Record<string, any>
-    route?: Record<string, any>
+    state?: Record<string, unknown>
+    data?: Record<string, unknown>
+    route?: Record<string, unknown>
 }
 
 /**
@@ -62,7 +62,7 @@ export function rowRouteTarget(
     if (!template || row == null) return undefined
     const state = scope.state
     const data = scope.data
-    const route = scope.route ?? (data?.['_routeParams'] as Record<string, any> | undefined) ?? {}
+    const route = scope.route ?? (data?.['_routeParams'] as Record<string, unknown> | undefined) ?? {}
     const extra = { row, route }
     const whole = /^\s*\$\{[^}]*\}\s*$/.test(template)
     let missing = false
