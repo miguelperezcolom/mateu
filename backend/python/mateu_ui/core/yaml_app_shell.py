@@ -330,7 +330,7 @@ def app_source_response(handler, rq):
     try:
         return UIIncrement(app_data={"_restfetch": handler._fetch_proxy(source, state)})
     except ProxyError as e:
-        return _restfetch_error(e.status, e.detail)
+        return _restfetch_error(e.status, e.detail, e.field_errors)
 
 
 class _ShellValues:

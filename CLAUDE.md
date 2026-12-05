@@ -548,6 +548,39 @@ supplies it.
   a writable clone: H2 in memory re-seeded at boot, reads open, writes behind `X-Api-Key`).
   Tests: `YamlDeclaredActionsSyncTest`.
 
+### UI from an OpenAPI document (`mateu-openapi`, 2026-12-04, `@Experimental`)
+
+`backend/shared/openapi` (`io.mateu:mateu-openapi`, `OpenApiUi.generate(openApi, overridesYaml)` →
+`Result(files, warnings)`) writes ORDINARY `specs/ui` YAML — never a new runtime: `<api>.ui.yaml`,
+`app.yaml` (AppShell, `menu` override orders it, first = home), `routes.yaml`, `sources.yaml`
+(`provenance: existing`, names `<api>-<slug>-list|get|create|update|delete|<action>`), and per
+collection `<slug>.yaml` (Listing) / `-record` / `-edit` / `-new` / `-<action>`. Slug = route minus
+`/:param` segments; the common literal prefix (`/api`) is dropped. Front doors: the Maven goal
+`mateu-bundle:ui-from-openapi` (`UiFromOpenApiMojo` — NOT `OpenApiMojo`, which is the unrelated
+`openapi` goal that DERIVES a contract) and `OpenApiUiCli`. Every file starts with `OpenApiUi.HEADER`;
+a file without it is never overwritten unless `force`. Output must stay DETERMINISTIC (a two-entry
+`Map.of` once reordered keys per JVM → every page rewritten on each regeneration; pinned by
+`everyTypedMappingNamesItsTypeFirst`) — use LinkedHashMap everywhere. Query: page/size (one-based
+when min/default 1), offset/limit as `${(state.page ?? 0) * (state.size ?? N)}`, cursor = warning
+only; bodies type values (`${state.x ?? 'null'}`, number lists `${JSON.stringify(state.x ?? null)}` —
+`ProxyExpression` has no `[]` literal). Secret or step-up ⇒ `proxy: true` whatever the overrides say.
+Overrides schema `META-INF/mateu/openapi-overrides-schema.json`. Tests `OpenApiUiTest` (validates
+every page with `UidlValidator` + `YamlUidlLoader`), `UiFromOpenApiMojoTest`. Demo `demo/demo-openapi`
+(:8606, generated from the live swapi document, committed; `-Pregenerate`). Docs `define/yaml/from-openapi`.
+**Service field errors** (same feature, all backends/clients): a refused REST call's body → `{message,
+fieldErrors}` by ONE rule pinned by `conformance/client/service-errors.json` (Java
+`ServiceFieldErrors`, .NET `ServiceFieldErrors.Of`, Python `service_field_errors_of`, libs
+`serviceMessage.ts` `fieldErrorsOf`/`fieldErrorTarget` (RN re-exports), Redwood `restSources.mjs`,
+IntelliJ `api/ServiceErrors.kt`); proxied → `_restfetchError.fieldErrors` (additive); a `restAction`
+failure with fields marks them on the form (match: exact, case-insensitive, dots as `-`).
+Two fixes found on its demo: (1) a route `data:` that is PROXIED is resolved server-side from the
+route table when the view declares no `data` source (`RestSourceResolver.resolve(…, httpRequest)` +
+`_routeData`; .NET `routeData` in `SyncHandler.RestFetch`, Python `_route_data_source`; tests
+`ProxiedRouteDataSyncTest`/`ProxiedRouteDataTests`/`test_proxied_route_data.py`) — before, a
+definition-only page's proxied record answered `{}`; (2) web `ComponentElement` identifies a view by
+`viewKeyOf` (`infra/ui/viewIdentity.ts`): `serverSideType`, plus `structureHash` for the shared
+`SeededYamlPage` type — without it a reused element restored one YAML listing's search over the next.
+
 ### REST source catalogue (`specs/ui/sources.yaml`) — 2026-08-19
 
 A **named endpoint**, declared once, that any surface references instead of repeating its URL:

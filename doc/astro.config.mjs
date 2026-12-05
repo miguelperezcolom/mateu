@@ -356,6 +356,7 @@ export default defineConfig({
 								{ slug: 'define/yaml/permissions', label: 'Permissions' },
 								{ slug: 'define/yaml/translations', label: 'Translations' },
 								{ slug: 'define/yaml/project-settings', label: 'Project settings' },
+								{ slug: 'define/yaml/from-openapi', label: 'From an OpenAPI document' },
 								{ slug: 'native/ide-tooling', label: 'IDE tooling (IntelliJ & VS Code)' },
 								{ slug: 'design-systems/figma', label: 'From Figma' },
 								{ slug: 'design-systems/figma-guide', label: 'From Figma: step by step' },

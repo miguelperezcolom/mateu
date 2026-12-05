@@ -27,7 +27,7 @@ import { adoptShellSources, fetchGlobalSearch, sourcedNotificationsOf, paletteRo
 import { fetchNotifications } from './notify.mjs'
 import { jsonEscape, declaresJson, restAnswerOf as restAnswer, mapItemsToOptions as mapOptions, refreshActionsOf, serviceMessageOf } from './restSources.mjs'
 import { NESTED_LISTING_ACTION, NESTED_LISTING_PARAM, nestedListingKeyOf, nestedListingAtomOf, setNestedSelection, clearNestedSelection, withNestedSelection } from './core/listing.mjs'
-import { outboundActionOf } from './actionPlan.mjs'
+import { outboundActionOf, refusedFieldsOf } from './actionPlan.mjs'
 import { fieldWidgetOf, rowFieldsOf, isExtraLayoutField } from './core/rowEditor.mjs'
 import { fieldListOf } from './core/tree.mjs'
 import { filterDescriptorOf } from './core/listing.mjs'
@@ -563,6 +563,22 @@ test('a refused REST call shows what the service said, direct or proxied; the ge
   assert.equal(serviceMessageOf('Astronaut still on a crew'), 'Astronaut still on a crew')
   for (const nothing of [null, '  ', '<html>502</html>', '[1]', 'x'.repeat(301), '{"status":500}', '{bad']) assert.equal(serviceMessageOf(nothing), undefined)
   assert.equal(serviceMessageOf('{"message":"two\\u0007\\n  lines"}'), 'two lines')
+})
+
+test('a validation answer naming fields marks them (data.errors, as a refused save) — direct or proxied', async () => {
+  reset()
+  const direct = actionCtx({ source: { url: 'https://api.example.com/astronauts/1', method: 'PUT' } }, { id: 1 })
+  const marked = await restAnswerOf(direct, 'save', direct.state,
+    { fetchImpl: stubFetch({ title: 'Invalid', errors: { Id: ['must be positive'] } }, 400), route: '/x' })
+  assert.deepEqual(marked.fragments, [{ targetComponentId: marked.fragments[0].targetComponentId, data: { errors: { id: ['must be positive'] } } }])
+  assert.deepEqual(marked.messages, [{ variant: 'error', text: 'There are validation errors' }])
+  const proxied = actionCtx({ source: { url: 'https://api.example.com/astronauts/1', method: 'PUT', proxy: true } }, { id: 1 })
+  const server = async () => ({ appData: { _restfetchError: { status: 422, detail: 'Invalid', fieldErrors: { id: 'taken', zip: 'bad zip' } } } })
+  const viaServer = await restAnswerOf(proxied, 'save', proxied.state, { server, route: '/x' })
+  assert.deepEqual(viaServer.fragments[0].data, { errors: { id: ['taken'] } })
+  assert.deepEqual(viaServer.messages, [{ variant: 'error', text: 'There are validation errors\nzip: bad zip' }])
+  // and the chain's own reader finds them, as for a save the Mateu server refused
+  assert.deepEqual(refusedFieldsOf(viaServer, { contexts: {}, stack: [] }).messages, { id: 'taken' })
 })
 
 test('a nested listing with row selection: its toolbar is drawn, its table selects, a toolbar action carries the marked rows', () => {

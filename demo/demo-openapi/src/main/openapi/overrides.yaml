@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/openapi/src/main/resources/META-INF/mateu/openapi-overrides-schema.json
+#
+# What mateu-openapi cannot read from the Star Wars API's OpenAPI document, or should read
+# otherwise. Everything else on the screens comes from the document itself.
+api: swapi
+title: Star Wars (from OpenAPI)
+# The API is open for reading; a write needs its key. The key is a SERVER secret — the env var
+# MATEU_SECRET_SWAPI_WRITE_KEY — so the writes go through the server and the key never reaches the
+# browser.
+auth:
+  type: apiKey
+  header: X-Api-Key
+  secret: SWAPI_WRITE_KEY
+  methods: [POST, PUT, PATCH, DELETE]
+# People first (and the home page); the rest follow in the document's order.
+menu: [people, films, planets]
+resources:
+  people:
+    subtitle: Everybody in the saga
+    icon: vaadin:users
+    # computed by the API: shown on the record, never sent back as an edit
+    readOnly: [homeworldName, url, image]
+  films:
+    subtitle: The saga, episode by episode
+    icon: vaadin:film
+  planets:
+    subtitle: Where it all happens
+    icon: vaadin:globe
+  species:
+    subtitle: Who lives there
+    icon: vaadin:specialist
+  starships:
+    subtitle: Capital ships and fighters
+    icon: vaadin:rocket
+  vehicles:
+    subtitle: What moves on the ground
+    icon: vaadin:car

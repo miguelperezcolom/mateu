@@ -2,7 +2,7 @@ import type RestDataSource from '@mateu/shared/apiClients/dtos/componentmetadata
 import { externalAuthHeaders } from './externalAuth.ts'
 import { declaresJson } from './jsonTemplate.ts'
 import { underPublicBase } from './publicBase.ts'
-import { ExternalRestError, serviceMessageOf } from './serviceMessage.ts'
+import { ExternalRestError, fieldErrorsOf, serviceMessageOf } from './serviceMessage.ts'
 import { interceptRestSource, type RestSourceCall } from './restInterceptor.ts'
 import { UnknownRestSourceError, getRestSource, isSampled, pathOfField, remoteCataloguesSettled, resolveRestSource, sampleOf, totalPathOf } from './restSourceCatalogue.ts'
 import type { TemplateResolver } from '../ui/interpolation.ts'
@@ -245,13 +245,17 @@ async function readJsonOnce(fetchImpl: typeof fetch, url: string, init: RequestI
     const res = await fetchImpl(url, init)
     if (!res.ok) {
         // keep what the service said about it (its error body) for the user's toast
+        // and the fields it names (a validation answer), for the form
         let detail: string | undefined
+        let fieldErrors: Record<string, string> | undefined
         try {
-            detail = typeof res.text === 'function' ? serviceMessageOf(await res.text()) : undefined
+            const text = typeof res.text === 'function' ? await res.text() : undefined
+            detail = serviceMessageOf(text)
+            fieldErrors = fieldErrorsOf(text)
         } catch {
             detail = undefined
         }
-        throw new ExternalRestError(res.status, detail)
+        throw new ExternalRestError(res.status, detail, fieldErrors)
     }
     // A write commonly answers 204 No Content (a DELETE almost always does): an empty body is a
     // success with nothing to merge, not a JSON parse error — which used to turn every such delete

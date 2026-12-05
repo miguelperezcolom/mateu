@@ -8,30 +8,34 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
-### Added — saved views keep the layout, and can be renamed
+### Added — a UI from an OpenAPI document (experimental)
 
-- A saved view now also keeps the listing's **sort, column order, hidden columns and page size**, as
-  reserved keys inside its `values` (`_sort`, `_columnOrder`, `_hiddenColumns`, `_pageSize`; only
-  when not the default). Applying one restores them; a sort or column the listing lost is dropped
-  and named, like a filter.
-- **Rename** a view (✎): new app-level action `_saved-views-rename {scope, name, newName}` in the
-  three backends (no SPI change: done with save, delete and setPreferred), and in every renderer.
+- **`mateu-openapi`** (`io.mateu:mateu-openapi`) + the Maven goal
+  **`mateu-bundle:ui-from-openapi`** (`-Dopenapi.spec=<url or file>`, `openapi.overrides`,
+  `openapi.out`, `openapi.dryRun`, `openapi.force`) and a command line (`OpenApiUiCli`): reads an
+  OpenAPI 3 document and writes ordinary `specs/ui` YAML — mount, app shell, routes, sources and,
+  per collection, a listing, a record page, an edit and a create form; sub-collections and item
+  actions; filters, search, sort and paging (page/size, offset/limit) read off the query
+  parameters. Calls are proxied by default, the API's credential is a server secret. An overrides
+  file (with a JSON Schema) changes what the document cannot say. Deterministic output; a file
+  without the generated header is never overwritten. Demo `demo/demo-openapi` (:8606, the Star
+  Wars API). Docs `define/yaml/from-openapi`.
+- **A refused write marks the fields its answer names**: a REST call refused with a problem+json
+  (or `errors`, `fieldErrors`, `violations`, FastAPI `detail`…) puts each message under its form
+  field, direct or proxied, on every renderer; a proxied failure carries them as
+  `_restfetchError.fieldErrors` (additive). Same rule in Java, .NET, Python and every client,
+  pinned by `conformance/client/service-errors.json`.
+- `conformance/client/source-templates.json`: offset paging, one-based pages and Spring sort cases.
 
-### Added — saved views kept on the server (experimental)
+### Fixed
 
-- A signed-in user's **saved listing views** now live on the SERVER and follow them across browsers,
-  the phone and the desktop app. SPI `SavedViewStore` (.NET `ISavedViewStore`, Python
-  `SavedViewStore`), default store in memory (warns once: lost on restart); an **optional**
-  `io.mateu:mateu-saved-views-jdbc` module (`JdbcSavedViewStore`) — no backend pulls a database
-  dependency unless the app adds it. The server checks everything: owner = the signed-in caller,
-  names, values, 50 views per listing.
-- Applying a view whose filters were renamed or removed keeps the rest and names what was dropped.
-- `mateu.saved-views.storage=browser` (.NET `MateuOptions.SavedViewsStorage`, Python
-  `add_mateu(saved_views="browser")`) keeps the previous browser-only behaviour; anonymous callers
-  always keep them in the browser. Wire (additive): `AppDto.savedViewsOnServer`, app-level actions
-  `_saved-views-list|save|delete|default` answering `data._savedViews`. Every renderer: Vaadin
-  (Lumo/Aura), Primer, UI5, SLDS, Redwood, React Native, IntelliJ — kept in memory, never in
-  localStorage. Docs `ux-patterns/saved-views`.
+- A definition-only YAML page whose route `data:` names a **proxied** source stayed empty: the
+  server had nothing declaring that source and answered `{}`. The route's own `data:` (from the
+  server's route table) now answers it — Java, .NET and Python.
+- Vaadin/Aura: going from one YAML listing to another through the menu carried the first one's
+  search over to the second (every YAML page shares one server-side type, so the reused element
+  took the new page for the same view). A YAML page's identity now includes its structure hash.
+
 ### Added — step-up authentication (experimental)
 
 - **`@StepUp(maxAge, method, actions)`** (.NET `[StepUp]`, Python `@step_up`; YAML `stepUp:` on a

@@ -565,7 +565,9 @@ jobs:
           python -m venv /tmp/wheelcheck
           /tmp/wheelcheck/bin/pip install /tmp/dist/*.whl
           # the one namespace imports with no warning at all
-          /tmp/wheelcheck/bin/python -W error -c "import mateu_ui.uidl, mateu_ui.dtos, mateu_ui.core, mateu_ui.fastapi"
+          # (but FastAPI's own telemetry imports opentelemetry._logs, deprecated in opentelemetry 1.46:
+          # a third party's warning, tolerated by its exact text — anything else still fails)
+          /tmp/wheelcheck/bin/python -W error -W "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning" -c "import mateu_ui.uidl, mateu_ui.dtos, mateu_ui.core, mateu_ui.fastapi"
 
   # The oldest versions the package's lower bounds admit: a bound nobody installs is a bound
   # nobody tests, and `>=` is a promise.

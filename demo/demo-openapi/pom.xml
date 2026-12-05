@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.2</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>io.mateu.demo</groupId>
+    <artifactId>demo-openapi</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <name>demo-openapi</name>
+    <description>A UI generated from an OpenAPI document: the Star Wars API's own OpenAPI
+        (https://swapi.mateu.io/v3/api-docs) turned into specs/ui YAML by the mateu-bundle goal
+        ui-from-openapi, plus a few overrides (src/main/openapi/overrides.yaml). The YAML in
+        src/main/resources/specs/ui is GENERATED and committed; regenerate it with -Pregenerate.
+        The only Java is the Spring Boot main.</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <!-- Latest Mateu release on Maven Central. Build against your checkout instead with
+             -Dmateu.version=0.0.1-MATEU after installing the backend (see demo/README.md). -->
+        <mateu.version>3.0.4</mateu.version>
+        <openapi.spec>https://swapi.mateu.io/v3/api-docs</openapi.spec>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.mateu</groupId>
+            <artifactId>mateu-mvc</artifactId>
+            <version>${mateu.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.mateu</groupId>
+            <artifactId>mateu-vaadin</artifactId>
+            <version>${mateu.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!-- mvn -Pregenerate generate-resources: reads the OpenAPI document again and rewrites the
+             generated files (never a file you wrote yourself: those have no generated header). -->
+        <profile>
+            <id>regenerate</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>io.mateu</groupId>
+                        <artifactId>mateu-bundle-maven-plugin</artifactId>
+                        <version>${mateu.version}</version>
+                        <executions>
+                            <execution>
+                                <id>ui-from-openapi</id>
+                                <phase>generate-resources</phase>
+                                <goals>
+                                    <goal>ui-from-openapi</goal>
+                                </goals>
+                                <configuration>
+                                    <spec>${openapi.spec}</spec>
+                                    <overrides>${basedir}/src/main/openapi/overrides.yaml</overrides>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+
+</project>
