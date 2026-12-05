@@ -24,41 +24,55 @@ export interface Renderer {
   gaps: Record<string, string>;
 }
 
-/** Deep text of the page (open shadow roots included) + whether something says it is busy. */
+/**
+ * What "settled" is read from: the deep text, the layout (scroll size of the document), how many
+ * custom elements are still undefined (Vaadin loads optional elements lazily — the text can be
+ * stable while a date picker has not upgraded and laid out yet) and whether something says it is
+ * busy. Open shadow roots included.
+ */
 const snapshot = (page: Page) =>
   page.evaluate(() => {
-    const parts: string[] = [];
     let busy = false;
+    let undefinedElements = 0;
     const walk = (root: Document | ShadowRoot) => {
       for (const el of Array.from(root.querySelectorAll('*'))) {
         if (el.getAttribute('aria-busy') === 'true' || el.matches('.mateu-busy-bar, .mateu-skeleton, mateu-skeleton')) busy = true;
+        if (el.tagName.includes('-') && !customElements.get(el.tagName.toLowerCase()) && !el.matches(':defined')) undefinedElements++;
         if ((el as HTMLElement).shadowRoot) walk((el as HTMLElement).shadowRoot!);
       }
     };
     walk(document);
-    parts.push(document.body ? document.body.innerText : '');
-    return { text: parts.join('\n'), busy };
-  }).catch(() => ({ text: '', busy: true }));
+    const d = document.documentElement;
+    const text = document.body ? document.body.innerText : '';
+    return { sig: `${text}|${d.scrollWidth}x${d.scrollHeight}|${undefinedElements}`, text, busy };
+  }).catch(() => ({ sig: '', text: '', busy: true }));
 
 /**
- * Generic readiness: the page shows text, nothing claims to be busy, and the text has not
- * changed for 800 ms (a screen that loads in several hops — shell, then content — settles).
+ * Generic readiness: the page shows text, nothing claims to be busy, fonts are loaded and the
+ * text, layout and element upgrades have not changed for 1 s (a screen that loads in several hops
+ * — shell, then content, then lazy elements — settles).
  */
-async function openSettled(page: Page, url: string) {
-  await page.goto(url, { waitUntil: 'domcontentloaded' });
-  const deadline = Date.now() + 25000;
+async function settle(page: Page, maxMs: number) {
+  await page.evaluate(() => document.fonts.ready).catch(() => {});
+  const deadline = Date.now() + maxMs;
   let last = '';
   let stableSince = Date.now();
   while (Date.now() < deadline) {
-    const { text, busy } = await snapshot(page);
-    if (text !== last || busy) {
-      last = text;
+    const { sig, text, busy } = await snapshot(page);
+    if (sig !== last || busy) {
+      last = sig;
       stableSince = Date.now();
-    } else if (text.trim().length > 0 && Date.now() - stableSince >= 800) {
+    } else if (text.trim().length > 0 && Date.now() - stableSince >= 1000) {
       return;
     }
     await page.waitForTimeout(200);
   }
+}
+
+async function openSettled(page: Page, url: string) {
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+  await settle(page, 25000);
 }
 
 const common = { themes: ['light', 'dark'] as ('light' | 'dark')[], open: openSettled, gaps: {} };
@@ -72,24 +86,13 @@ export const RENDERERS: Record<RendererId, Renderer> = {
     themes: ['light'],
     open: async (page, url) => {
       await gotoVbReady(page, url, { timeout: 45000 });
-      await openSettledAfterLoad(page);
+      await settle(page, 8000);
     },
   },
   primer: { id: 'primer', ...common },
   ui5: { id: 'ui5', ...common },
   slds: { id: 'slds', ...common },
 };
-
-async function openSettledAfterLoad(page: Page) {
-  let last = '';
-  const deadline = Date.now() + 5000;
-  while (Date.now() < deadline) {
-    const { text } = await snapshot(page);
-    if (text === last && text.trim()) return;
-    last = text;
-    await page.waitForTimeout(400);
-  }
-}
 
 /** The renderer a Playwright project stands for: `ux-<id>` (and the older `renderer-*` names). */
 export function rendererOf(testInfo: TestInfo): Renderer {

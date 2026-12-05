@@ -60,6 +60,17 @@ Decided 2026-12-04 (owner delegated): WebMCP → MCP Apps → A2UI direction 1 �
       the fixed bundle, upload to YouTube (playlist "Mateu deep dives"), LinkedIn post + first comment
 - [ ] The Aura bugs the owner mentioned at the office: ASK which ones (not recorded anywhere)
 
+## 6. A TypeScript backend? (owner's question, 2026-12-05)
+
+Go and Rust: no (Go discarded 2026-07-11, CLAUDE.md; Rust: small audience for business back
+offices, same lockstep cost). TypeScript: the one that makes sense — large audience (Node/Bun/Deno,
+NestJS), the browser expander + libs/mateu + the client conformance runners are already TS, and it
+fits the static-site line. Types vanish at runtime → schema-first (Zod-like) or decorators with
+explicit metadata, not a reflective mapper.
+
+- [ ] Design doc with measured cost, then a bounded spike (the Products CRUD starter passing the
+      conformance corpus). After the threads above unless the owner moves it up.
+
 ## Rules
 
 - Each piece of work in its own clone + branch; never run desktop installer builds locally.
