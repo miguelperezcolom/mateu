@@ -140,6 +140,7 @@ def _flatten_node(
             access=_access_of(node.get("access")),
             default_child=_normalize(node.get("defaultChild") or node.get("default_child")) or None,
             show=node.get("show"),
+            display=_display_of(node),
         )
     )
     children = node.get("children")
@@ -176,6 +177,31 @@ class RestSourceRef:
     value_path: str | None = None
     label_path: str | None = None
     proxy: bool = False
+
+
+#: ``display: page`` — the child route renders as its own page (a drill-down level).
+DISPLAY_PAGE = "page"
+#: ``display: slot`` — the child route renders inside its parent screen's slot (a tab).
+DISPLAY_SLOT = "slot"
+
+
+def _display_of(node: dict) -> str | None:
+    """The authored ``display:`` of a route node — page or slot; any other value warns and counts
+    as not declared (the default applies). Java's RouteRegistry.displayOf."""
+    raw = node.get("display")
+    if raw is None:
+        return None
+    value = str(raw).strip().lower()
+    if value in (DISPLAY_PAGE, DISPLAY_SLOT):
+        return value
+    import logging
+
+    logging.getLogger("mateu_ui.routes").warning(
+        "Route '%s' declares display '%s': expected 'page' or 'slot'; using the default",
+        node.get("route") or "",
+        value,
+    )
+    return None
 
 
 @dataclass(frozen=True)
@@ -221,6 +247,16 @@ class RouteEntry:
     #: A feature flag (optionally negated with ``!``): as a child route, the tab is offered only
     #: while it is on — its route keeps answering (Java's RouteEntry.show).
     show: str | None = None
+    #: How a CHILD route is shown: ``"page"`` — its own page, a level the user drills into, with
+    #: every ancestor's path parameters still available (the ``route`` scope) — or ``"slot"`` — the
+    #: content of its parent screen's slot (a record master's tab). ``None`` = the default: slot
+    #: when an ancestor is an app with a slot, page otherwise. A page child is never a tab (Java's
+    #: RouteEntry.display). EXPERIMENTAL.
+    display: str | None = None
+
+    def declares_page_display(self) -> bool:
+        """Whether this route declares ``display: page``."""
+        return (self.display or "").strip().lower() == DISPLAY_PAGE
 
     def restricts_access(self) -> bool:
         return self.access is not None and self.access.restricts()

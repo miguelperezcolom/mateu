@@ -448,6 +448,23 @@ public final class UidlSchemaGenerator {
   }
 
   /**
+   * {@code display:} on a route: {@code page} (its own page, a level the user drills into) or
+   * {@code slot} (its parent screen's slot, a record master's tab) — an enum, so an editor offers
+   * both and flags a typo instead of the loader warning about it at startup.
+   */
+  private static void describeDisplay(ObjectNode routeEntryProps) {
+    var display = routeEntryProps.putObject("display");
+    display.put("type", "string");
+    display.putArray("enum").add("page").add("slot");
+    display.put(
+        "description",
+        "How a CHILD route is shown: `page` — its own page, a level the user drills into, with every"
+            + " ancestor's path parameters still in the `route` scope — or `slot` — the content of its"
+            + " parent screen's slot (a record master's tab). Default: `slot` under an @App(TABS)"
+            + " record master, `page` otherwise.");
+  }
+
+  /**
    * The schema of a mount's route registry ({@code specs/ui/routes.yaml}), derived from {@link
    * io.mateu.uidl.data.RouteEntry} the same way — so the file that binds URLs to definitions gets
    * the same editor validation and completion as the definitions themselves.
@@ -468,6 +485,7 @@ public final class UidlSchemaGenerator {
             "The UI definition (layout) this route renders. May be omitted when the view model supplies its own tree. A"
                 + " definition shared by several routes lives in its own file and is named here.");
     routeEntryProps.remove("definition");
+    describeDisplay(routeEntryProps);
 
     allowSourceShorthand(routeEntryProps);
 
@@ -675,6 +693,7 @@ public final class UidlSchemaGenerator {
             "description",
             "The UI definition (layout) this route renders. Omit it when the view model supplies its own tree.");
     specsRouteEntryProps.remove("definition");
+    describeDisplay(specsRouteEntryProps);
     routeGen.defs.forEach(defs::set);
 
     var entryList = MAPPER.createObjectNode().put("type", "array");

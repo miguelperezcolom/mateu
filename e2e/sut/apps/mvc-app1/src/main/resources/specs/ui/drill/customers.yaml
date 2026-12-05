@@ -1,0 +1,9 @@
+type: Listing
+title: Drill customers
+rowRoute: ./${row.id}
+rowsSource:
+  url: /drill/customers.json
+  itemsPath: content
+columns:
+  - {type: GridColumn, id: name, label: Name, identifier: true}
+  - {type: GridColumn, id: city, label: City}

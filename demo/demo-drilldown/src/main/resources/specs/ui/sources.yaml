@@ -1,0 +1,35 @@
+# The sales API (SalesApi.java), one entry per endpoint. The urls read the path parameters of the
+# route on screen through the `route` scope: on /customers/acme/orders/1001, ${route.customerId} is
+# `acme` and ${route.orderId} is `1001` — whichever level of the path declared them.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/sources-schema.json
+sources:
+  - name: customers
+    description: Every customer
+    source:
+      url: /api/customers
+      itemsPath: content
+    totalPath: totalElements
+  - name: customer
+    description: One customer
+    source:
+      url: /api/customers/${route.customerId}
+  - name: customer-orders
+    description: The orders of the customer on screen
+    source:
+      url: /api/customers/${route.customerId}/orders
+      itemsPath: content
+    totalPath: totalElements
+  - name: order
+    description: One order of the customer on screen
+    source:
+      url: /api/customers/${route.customerId}/orders/${route.orderId}
+  - name: order-lines
+    description: The lines of the order on screen
+    source:
+      url: /api/orders/${route.orderId}/lines
+      itemsPath: content
+    totalPath: totalElements
+  - name: line
+    description: One line of the order on screen
+    source:
+      url: /api/orders/${route.orderId}/lines/${route.lineId}

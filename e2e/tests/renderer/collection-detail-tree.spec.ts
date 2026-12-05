@@ -22,11 +22,11 @@ const expectMarked = async (page: Page, name: string) =>
 /** The tree, whatever the renderer calls it: a treegrid (a tree table) or a tree. */
 const tree = (page: Page) => page.getByRole('treegrid').or(page.getByRole('tree')).first();
 
-/** A node of the tree by its name. A tree item is looked for on the page: a web-component tree
- *  (UI5's ui5-tree) slots its items into the tree's shadow root, so they are not DOM descendants of
- *  the element with role tree — and a treeitem only exists inside a tree anyway. */
+/** A node of the tree by its name. A tree item may not be a DOM descendant of its tree: UI5's
+ *  `role="tree"` is a list inside ui5-tree's shadow root, and its items are slotted beside it. */
 const node = (page: Page, name: string) =>
   tree(page).getByRole('row', { name: new RegExp(name) })
+    .or(tree(page).getByRole('treeitem', { name: new RegExp(name) }))
     .or(page.getByRole('treeitem', { name: new RegExp(name) }))
     .first();
 

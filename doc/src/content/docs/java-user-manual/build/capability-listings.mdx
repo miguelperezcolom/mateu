@@ -185,6 +185,15 @@ The rule, the same in Java, .NET and Python:
 - never the only column, and never a column you list yourself (a fluent or YAML `Listing`'s
   `columns:` are shown as written).
 
+### A row that opens the level below: a relative `rowRoute`
+
+`@RowRoute("./${row.id}")` (YAML `rowRoute: ./${row.id}`) resolves **under the route on screen**: the
+orders listing at `/customers/acme/orders` opens `/customers/acme/orders/1001`. A template starting
+with `/` is from the mount root; a bare one (`orders/${row.id}`) too, unless the route table declares
+that level below the current route — then it is relative. The template also reads `${state.x}`,
+`${data.x}` and `${route.x}` (the path parameters of every level of the route). See
+[drilling into a dataset](/concepts/routes-and-mounts/#drilling-into-a-dataset-a-child-that-is-its-own-page).
+
 ### A row that opens somewhere else: a `rowRoute` that is a URL
 
 A `rowRoute` is normally a route of the app (`people/${row.id}`). When it resolves to a **whole URL** — it starts with a scheme such as `https://`, or with `//` — the row leaves the app instead: a click opens that URL in a **new tab** (on React Native, in the phone's browser; in the IntelliJ plugin, in the system browser), and the app stays where it was. A row whose items have no page of their own can point at one that exists elsewhere:

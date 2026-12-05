@@ -934,7 +934,9 @@ export function TreeView({ children, 'aria-label': label }: AnyProps & { 'aria-l
       const item = e.detail.item
       const handler = handlers.get(item.getAttribute('data-key') ?? '')
       if (handler) return handler()
-      // a node that does not open (a group: `viewable: false`) unfolds on a click, like its toggle
+      // a node that does not open is never the selected one (no selection change)…
+      e.preventDefault()
+      // …and a group (`viewable: false`) unfolds on a click, like its toggle
       if (item.querySelector(':scope > [ui5-tree-item]')) item.expanded = !item.expanded
     }}>
       {items}

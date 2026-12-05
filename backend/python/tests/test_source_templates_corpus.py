@@ -15,13 +15,15 @@ CORPUS = json.loads(
 )
 
 
-def _url(template: str, state: dict) -> str:
-    return interpolate_url(template, lambda expr: template_text(resolve_expression(expr, state, lambda _k: None)))
+def _url(template: str, state: dict, route: dict | None = None) -> str:
+    return interpolate_url(
+        template, lambda expr: template_text(resolve_expression(expr, state, lambda _k: None, route))
+    )
 
 
 @pytest.mark.parametrize("case", CORPUS["cases"], ids=[c["name"] for c in CORPUS["cases"]])
 def test_the_proxied_leg_sends_what_the_browser_would(case):
-    assert _url(case["template"], case["state"]) == case["expected"]
+    assert _url(case["template"], case["state"], case.get("route")) == case["expected"]
 
 
 def test_an_expression_outside_the_subset_renders_empty_and_is_flagged():

@@ -223,20 +223,51 @@ export function notFoundOf(tree, lang) {
 }
 
 /** Wire interpolation (labels with templates): ${state.clave} → value from the state. */
-/** The route a row opens (`/customers/${row.id}`), or '' if the template does not fully resolve. */
-export function rowRouteOf(template, row) {
-  if (!template) return ''
-  let unresolved = false
-  // a template that is ONE placeholder takes the value whole (`${row.imageLarge}` → a URL): encoding
-  // it as a path segment turned https:// into https%3A%2F%2F. A value inside a path is a segment.
-  const whole = /^\s*\$\{\s*row\.[A-Za-z0-9_]+\s*\}\s*$/.test(String(template))
-  const route = String(template).replace(/\$\{\s*row\.([A-Za-z0-9_]+)\s*\}/g, (all, field) => {
-    const value = row ? row[field] : undefined
-    if (value == null || value === '') { unresolved = true; return '' }
-    const text = typeof value === 'object' ? String(value.value ?? value.message ?? '') : String(value)
-    return whole ? text.trim() : encodeURIComponent(text)
-  })
-  return unresolved || route.includes('${') ? '' : route
+/**
+ * The route a row opens (`/customers/${row.id}`, `./${row.id}`), or '' when it has none — the rule
+ * pinned by conformance/client/row-routes.json (libs/mateu rowRouteTarget is the reference):
+ * placeholders read the `row` and the listing's scopes (`state`, `data`, `route` — the path params of
+ * every level, data._routeParams); a template that is ONE placeholder takes its value whole, in a
+ * composed one every value is an encoded path segment; no value, or a dot segment a value made, gives
+ * no route; a whole URL is left as it is; `./x` / `../x` resolve under `current` (the route on
+ * screen, read as a directory); `/x` and a bare `x` keep the mount-relative meaning they always had.
+ */
+export function rowRouteOf(template, row, scope = {}, current = '') {
+  if (!template || row == null) return ''
+  const source = String(template)
+  const whole = /^\s*\$\{[^}]*\}\s*$/.test(source)
+  const full = { ...(scope || {}), row }
+  if (full.state == null) full.state = {}
+  let missing = false
+  const valueOf = (expr) => {
+    const value = evaluateExpression(expr, full)
+    if (value == null || value === '') { missing = true; return '' }
+    return typeof value === 'object' ? String(value.value ?? value.message ?? '') : String(value)
+  }
+  const route = whole
+    ? valueOf(source.replace(/^\s*\$\{|\}\s*$/g, '')).trim()
+    : source.replace(/\$\{([^}]*)\}/g, (all, expr) => encodeURIComponent(valueOf(expr)))
+  if (missing || !route || route.includes('${')) return ''
+  if (isExternalRoute(route)) return route.trim()
+  const prefixMatch = whole ? null : /^\s*((?:\.\.?\/)+|\.\.?$)/.exec(source)
+  return resolveRowRoute(route, current, prefixMatch ? prefixMatch[0].length : 0)
+}
+
+/** `route` resolved against `current`: only the template's own leading `./` / `../` steps resolve. */
+function resolveRowRoute(route, current, prefix) {
+  const trimmed = route.trim()
+  const cut = trimmed.search(/[?#]/)
+  const path = cut < 0 ? trimmed : trimmed.substring(0, cut)
+  const suffix = cut < 0 ? '' : trimmed.substring(cut)
+  const segments = (p) => p.split('/').filter((x) => x !== '')
+  const relative = prefix > 0
+  const stack = relative ? segments(String(current == null ? '' : current).split(/[?#]/)[0]) : []
+  if (relative) for (const step of path.substring(0, prefix).split('/')) if (step === '..') stack.pop()
+  for (const segment of segments(relative ? path.substring(prefix) : path)) {
+    if (segment === '.' || segment === '..') return ''
+    stack.push(segment)
+  }
+  return relative ? '/' + stack.join('/') + suffix : trimmed
 }
 
 /**

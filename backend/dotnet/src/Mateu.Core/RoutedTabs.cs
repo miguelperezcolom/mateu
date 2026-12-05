@@ -99,7 +99,8 @@ internal static class RoutedTabs
     /// <c>access:</c> the caller does not satisfy.</summary>
     public static List<ChildRoute> VisibleChildrenOf(RouteRegistry? routes, string? concretePath) =>
         ChildrenOf(routes, concretePath)
-            .Where(c => Shows(c.Entry.Show) && (c.Entry.Access is not { } access || ActionGuard.Authorized(access)))
+            // a `display: page` child is a level of its own, never one of the master's tabs
+            .Where(c => !c.Entry.DeclaresPageDisplay() && Shows(c.Entry.Show) && (c.Entry.Access is not { } access || ActionGuard.Authorized(access)))
             .ToList();
 
     /// <summary>The default child of the route answering <paramref name="concretePath"/> among the
@@ -176,6 +177,7 @@ internal static class RoutedTabs
             var chain = ChainLinks(context.Routes, route);
             if (chain.Count < 2) return title;
             var (leaf, leafPath) = chain[^1];
+            if (leaf.DeclaresPageDisplay()) return title; // a page of its own: no tab draws its label
             if ("/" + Normalize(route) != leafPath) return title; // a record inside the tab
             var (parent, parentPath) = chain[^2];
             var relative = leafPath[Math.Min(parentPath.Length, leafPath.Length)..];
@@ -268,9 +270,65 @@ internal static class RoutedTabs
         var done = consumed is null or "_empty" ? "" : Normalize(consumed);
         var pending = chain.FirstOrDefault(l =>
             Normalize(l.Path).Length > done.Length && (done.Length == 0 || Normalize(l.Path).StartsWith(done, StringComparison.Ordinal)));
+        // a level declared `display: page` is its own page: no ancestor ABOVE it renders it in a slot
+        var pageLevel = DeepestPageLevel(chain);
+        if (pending.Entry is not null && pageLevel > 0 && chain.IndexOf(pending) < pageLevel) pending = chain[pageLevel];
         if (pending.Entry is null || pending == chain[^1] || string.IsNullOrWhiteSpace(pending.Entry.ViewModel)) return null;
         var type = registry.TypeByName(pending.Entry.ViewModel);
         return type?.GetCustomAttributes(typeof(AppAttribute), false).Length > 0 ? type : null;
+    }
+
+    /// <summary>The index of the deepest level of <paramref name="chain"/> (below its root) declared
+    /// <c>display: page</c>, or 0 when none is (Java's RouteChains.deepestPageLevel).</summary>
+    internal static int DeepestPageLevel(List<(RouteEntry Entry, string Path)> chain)
+    {
+        for (var i = chain.Count - 1; i > 0; i--)
+            if (chain[i].Entry.DeclaresPageDisplay()) return i;
+        return 0;
+    }
+
+    /// <summary>The path parameters of every level of <paramref name="route"/>'s chain — the
+    /// <c>route</c> scope (<c>${route.customerId}</c>): outermost first, a deeper level's value
+    /// winning a repeated name. Empty when the route has no authored chain (Java's
+    /// RouteChains.routeParamsOf).</summary>
+    public static Dictionary<string, object?> RouteParamsOf(RouteRegistry? routes, string? route)
+    {
+        var values = new Dictionary<string, object?>();
+        if (routes is null) return values;
+        foreach (var (_, path) in ChainLinks(routes, route))
+            if (routes.Match(path) is { } match)
+                foreach (var (k, v) in match.PathParams) values[k] = v;
+        return values;
+    }
+
+    /// <summary>The <c>route</c> scope of the request being handled.</summary>
+    public static Dictionary<string, object?> RequestRouteParams() =>
+        RouteParamsOf(Current.Value?.Routes, Current.Value?.Route);
+
+    /// <summary>A listing's <c>rowRoute</c> as the clients should read it (Java's
+    /// RouteChains.relativeRowRoute): a BARE template (<c>orders/${row.id}</c>) whose reading UNDER
+    /// the request route is a declared route goes out as <c>./orders/${row.id}</c>; one starting with
+    /// <c>/</c> or <c>.</c>, a whole URL, a template starting with a placeholder and a bare one with
+    /// no such level come back unchanged (from the mount root, the meaning it always had).</summary>
+    public static string? RelativeRowRoute(string? template)
+    {
+        var context = Current.Value;
+        if (string.IsNullOrWhiteSpace(template) || context?.Routes is null) return template;
+        var t = template.Trim();
+        if (t.StartsWith('/') || t.StartsWith('.') || t.StartsWith("${", StringComparison.Ordinal)
+            || System.Text.RegularExpressions.Regex.IsMatch(t, "^[a-zA-Z][a-zA-Z0-9+.-]*:")) return template;
+        try
+        {
+            var current = Normalize(context.Route);
+            if (current.Length == 0 || current == "_empty") return template;
+            var sample = System.Text.RegularExpressions.Regex.Replace(t.Split('?', '#')[0], @"\$\{[^}]*}", "x");
+            var candidate = current + "/" + sample.Trim('/');
+            return context.Routes.Match(Normalize(candidate)) is not null ? "./" + t : template;
+        }
+        catch (Exception)
+        {
+            return template;
+        }
     }
 
     /// <summary>The route the authored table binds a type to (one with no path parameters), or null.</summary>

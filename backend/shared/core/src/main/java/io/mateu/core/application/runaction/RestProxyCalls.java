@@ -433,7 +433,12 @@ final class RestProxyCalls {
     try {
       // Values are percent-encoded by position (TemplateInterpolator.interpolateUrl), so a value
       // from the client state cannot add path segments, a query or another host to the request.
-      var resolvedUrl = TemplateInterpolator.interpolateUrl(source.url(), state, secrets);
+      // `${route.x}`: the path parameters of every level of the page's route
+      var route =
+          httpRequest == null || httpRequest.runActionRq() == null
+              ? Map.<String, Object>of()
+              : RouteChains.routeParamsOf(httpRequest.runActionRq().route(), httpRequest);
+      var resolvedUrl = TemplateInterpolator.interpolateUrl(source.url(), state, route, secrets);
       var builder =
           java.net.http.HttpRequest.newBuilder()
               .uri(java.net.URI.create(absolute(resolvedUrl, httpRequest)))
@@ -442,7 +447,9 @@ final class RestProxyCalls {
       if (source.headers() != null) {
         for (var e : source.headers().entrySet()) {
           builder.header(
-              e.getKey(), TemplateInterpolator.interpolate(e.getValue(), state, secrets));
+              e.getKey(),
+              TemplateInterpolator.interpolate(
+                  e.getValue(), state, route, secrets, UnaryOperator.identity()));
         }
       }
       if (!"GET".equals(method)
@@ -460,7 +467,7 @@ final class RestProxyCalls {
         builder.method(
             method,
             java.net.http.HttpRequest.BodyPublishers.ofString(
-                TemplateInterpolator.interpolate(source.body(), state, secrets, escape)));
+                TemplateInterpolator.interpolate(source.body(), state, route, secrets, escape)));
       } else {
         builder.method(method, java.net.http.HttpRequest.BodyPublishers.noBody());
       }

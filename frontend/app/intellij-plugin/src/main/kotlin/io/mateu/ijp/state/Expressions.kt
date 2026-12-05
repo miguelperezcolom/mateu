@@ -423,6 +423,9 @@ object Expressions {
                             }
                         }
                         t.value == "Math" && !ctx.containsKey("Math") -> MATH
+                        // `route`: the path parameters of every level of the route on screen, which
+                        // the server sends in the view's data (`_routeParams`)
+                        t.value == "route" && !ctx.containsKey("route") -> routeScopeOf(ctx)
                         else -> normalize(ctx[t.value])
                     }
                 }
@@ -459,6 +462,19 @@ object Expressions {
             is String -> if (prop == "length") target.length.toDouble() else prop.toIntOrNull()?.let { i -> target.getOrNull(i)?.toString() }
             else -> null
         })
+    }
+
+    /** The reserved data key the server carries the route scope under (Java RouteParamsData). */
+    const val ROUTE_PARAMS_KEY = "_routeParams"
+
+    /** The `route` scope of a context: its own `route`, else the view data's `_routeParams`. */
+    fun routeScopeOf(ctx: Map<String, Any?>): Any? {
+        ctx["route"]?.let { return normalize(it) }
+        return when (val data = ctx["data"]) {
+            is Map<*, *> -> normalize(data[ROUTE_PARAMS_KEY])
+            is com.fasterxml.jackson.databind.JsonNode -> data.path(ROUTE_PARAMS_KEY).takeUnless { it.isMissingNode || it.isNull }
+            else -> null
+        } ?: emptyMap<String, Any?>()
     }
 
     /** `Math`: only its pure rounding / min / max functions are reachable. */

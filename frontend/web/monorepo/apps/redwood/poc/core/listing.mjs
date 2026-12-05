@@ -4,7 +4,7 @@ import { dragMimeOf } from './atoms.mjs'
 import { buttonRouteOf, clearUiValues, columnPrefsReader, islandContentOf, interpolate, isExternalRoute, rowRouteOf, dataProviderFactory, uiValueOf } from './content.mjs'
 import { safeHref, treeDisclosureOf } from './display.mjs'
 import { stableHashOf } from './overviews.mjs'
-import { urlOfRoute } from '../mount.mjs'
+import { currentRoutePathOf, urlOfRoute } from '../mount.mjs'
 import { optionsOf } from './rowEditor.mjs'
 import { aggregateFootersOf, groupedRows, toneRows } from './boards.mjs'
 import { chromeText, chromeLanguage, dateConverterOptions, moneyText, temporalText } from '../i18n.mjs'
@@ -155,6 +155,29 @@ export function nestedListingTriggersOf(ctx) {
  * action card that navigates, a table row's first column a link). Its first page only: no search
  * bar, filters or pager — those belong to a page's own listing.
  */
+/** The mount-relative route the browser is on (what a `./` row route resolves under). */
+function routeOnScreen() {
+  return typeof location !== 'undefined' ? currentRoutePathOf(location) : ''
+}
+
+/** A listing's scopes for its rowRoute, without the listings' own pages (rows travel in the row). */
+function rowRouteScopeOf(ctx) {
+  const data = {}
+  for (const [k, v] of Object.entries((ctx && ctx.data) || {})) {
+    if (!(v && typeof v === 'object' && 'page' in v)) data[k] = v
+  }
+  return { state: (ctx && ctx.state) || {}, data }
+}
+
+/**
+ * Where a click on `row` of a projected listing goes ('' = nowhere): its rowRoute against the row,
+ * the listing's scopes and the route on screen. What the row-click chain calls.
+ */
+export function rowRouteTargetOf(listing, row) {
+  if (!listing || !listing.rowRoute) return ''
+  return rowRouteOf(listing.rowRoute, row, listing.rowRouteScope || {}, routeOnScreen())
+}
+
 export function nestedListingAtomOf(node, ctx) {
   const md = (node && node.metadata) || {}
   const key = nestedListingKeyOf(node)
@@ -169,7 +192,8 @@ export function nestedListingAtomOf(node, ctx) {
   const titleCol = columns.find((c) => c.identifier && c !== imageCol) || columns.find((c) => c !== imageCol)
   const cellOf = (row, c) => text(labelColumn(c) ? row[c.id + LABEL_CELL_SUFFIX] : row[c.id])
   const asCards = md.gridLayout === 'cards' || !!md.showCards
-  const routeOf = (row) => rowRouteOf(md.rowRoute, row)
+  // a relative rowRoute (`./${row.id}`) opens one level below the route on screen
+  const routeOf = (row) => rowRouteOf(md.rowRoute, row, { state, data: (ctx && ctx.data) || {} }, routeOnScreen())
   const cards = asCards ? rows.map((row, i) => ({
     key: String(row._rowNumber != null ? row._rowNumber : i),
     image: imageCol ? text(row[imageCol.id]) : '',
@@ -571,14 +595,17 @@ export function listingBaseOf(ctx, opts = {}) {
     // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
     // table footer with the range and the controls; precomputed (VB CSP)
     paging: listingPagingOf(page, md.pageSize || 20, opts.lang),
-    title: md.title || '',
-    subtitle: md.subtitle || '',
+    title: interpolate(String(md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
+    subtitle: interpolate(String(md.subtitle || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
     // the collection's counter («5 hotels»), painted above its rows (the listing page shows its
     // title in the page header instead); the listing tools (views, columns) only on a work listing
-    counter: collection ? String(md.subtitle || md.title || '') : '',
+    counter: collection ? interpolate(String(md.subtitle || md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }) : '',
     noTools: collection,
     // @RowRoute / Listing.rowRoute: a row OPENS a route (a record's master) — see rowRouteOf
     rowRoute: md.rowRoute || '',
+    // what the template reads besides the row: the listing's state and data (whose _routeParams
+    // is the `route` scope) — the chain resolves it against the route on screen (rowRouteTargetOf)
+    rowRouteScope: md.rowRoute ? rowRouteScopeOf(ctx) : null,
     searchable: !!md.searchable,
     pageSize: md.pageSize || 20,
     emptyStateMessage: listingEmptyMessageOf(loaded, md),
@@ -1015,7 +1042,7 @@ export function currentRowTestOf(ctx, crudNode, md) {
   const route = bareRoute(ctx && ctx.outbound && ctx.outbound.route)
   if (md && md.rowRoute && route) {
     return (row) => {
-      const own = rowRouteOf(md.rowRoute, row)
+      const own = rowRouteOf(md.rowRoute, row, { state, data: (ctx && ctx.data) || {} })
       return !!own && bareRoute(own) === route
     }
   }
