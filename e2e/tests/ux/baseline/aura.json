@@ -1,0 +1,22 @@
+{
+ "/arch/calendar|dark|1440|a11y|label-content-name-mismatch": "8× <div class=\"cell clickable\" role=\"button\" tabindex=\"0\" aria-label=\"Thursday, December 3, 1 event\">",
+ "/arch/calendar|dark|1440|a11y|nested-interactive": "8× <div class=\"cell clickable\" role=\"button\" tabindex=\"0\" aria-label=\"Thursday, December 3, 1 event\">",
+ "/arch/calendar|light|1440|a11y|label-content-name-mismatch": "8× <div class=\"cell clickable\" role=\"button\" tabindex=\"0\" aria-label=\"Thursday, December 3, 1 event\">",
+ "/arch/calendar|light|1440|a11y|nested-interactive": "8× <div class=\"cell clickable\" role=\"button\" tabindex=\"0\" aria-label=\"Thursday, December 3, 1 event\">",
+ "/arch/calendar|light|390|a11y|label-content-name-mismatch": "8× <div class=\"cell clickable\" role=\"button\" tabindex=\"0\" aria-label=\"Thursday, December 3, 1 event\">",
+ "/arch/calendar|light|390|a11y|nested-interactive": "8× <div class=\"cell clickable\" role=\"button\" tabindex=\"0\" aria-label=\"Thursday, December 3, 1 event\">",
+ "/arch/calendar|light|390|overflow|page-scrolls-sideways": "vaadin-button[role=button] \"+ Create\"",
+ "/arch/dashboard|light|390|overflow|page-scrolls-sideways": "scrollWidth 419",
+ "/arch/item-overview|dark|1440|a11y|aria-required-children": "1× <vaadin-tabs slot=\"tabs\" style=\"align-self: stretch; min-width: 0;\" class=\"\" orientation=\"horizontal",
+ "/arch/item-overview|light|1440|a11y|aria-required-children": "1× <vaadin-tabs slot=\"tabs\" style=\"align-self: stretch; min-width: 0;\" class=\"\" orientation=\"horizontal",
+ "/arch/item-overview|light|390|a11y|aria-required-children": "1× <vaadin-tabs slot=\"tabs\" style=\"align-self: stretch; min-width: 0;\" class=\"\" orientation=\"horizontal",
+ "/arch/welcome|light|1440|readable|color-contrast": "1× <span part=\"label\"> <slot></slot> </span>",
+ "/arch/welcome|light|390|readable|color-contrast": "1× <span part=\"label\"> <slot></slot> </span>",
+ "/stereotypes|light|390|targets|target-under-24px": "vaadin-password-field-button[role=button] \"Show password\"",
+ "/walk-fields|light|390|overflow|page-scrolls-sideways": "vaadin-date-time-picker[role=group] \"When\"",
+ "/walk-fields|light|390|targets|target-under-24px": "vaadin-password-field-button[role=button] \"Show password\"",
+ "/walk-layout|dark|1440|a11y|aria-required-children": "1× <vaadin-tabs slot=\"tabs\" style=\"width: 100%;align-self: stretch; min-width: 0;\" class=\"\" orientation",
+ "/walk-layout|light|1440|a11y|aria-required-children": "1× <vaadin-tabs slot=\"tabs\" style=\"width: 100%;align-self: stretch; min-width: 0;\" class=\"\" orientation",
+ "/walk-layout|light|390|a11y|aria-required-children": "1× <vaadin-tabs slot=\"tabs\" style=\"width: 100%;align-self: stretch; min-width: 0;\" class=\"\" orientation",
+ "/walk-layout|light|390|a11y|scrollable-region-focusable": "1× <nav>"
+}

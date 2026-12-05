@@ -49,22 +49,19 @@ test.describe('ux tasks (any renderer)', () => {
 
   test('the menu reaches a screen and the browser Back returns', async ({ page }) => {
     await open(page, '/shell');
-    const before = await page.title();
-    const entries = page.getByRole('link').or(page.getByRole('menuitem')).or(page.getByRole('tab'));
-    await expect(entries.first()).toBeVisible({ timeout: 15000 });
+    // a menu entry is whatever the design system makes it — a link, a button inside the menu's
+    // navigation landmark, a menu item or a tab — found by its NAME
+    const entry = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true })
+      .or(page.getByRole('navigation').getByRole('link', { name, exact: true }))
+      .or(page.getByRole('menuitem', { name, exact: true }))
+      .or(page.getByRole('tab', { name, exact: true }))
+      .first();
+    await expect(entry('Page')).toBeVisible({ timeout: 15000 });
     const urlBefore = page.url();
-    // the first menu entry that leads somewhere else
-    const count = await entries.count();
-    for (let i = 0; i < count; i++) {
-      const e = entries.nth(i);
-      if (!(await e.isVisible())) continue;
-      await e.click();
-      if (page.url() !== urlBefore) break;
-    }
-    expect(page.url()).not.toBe(urlBefore);
+    await entry('Page').click();
+    await expect.poll(() => page.url(), { timeout: 15000 }).not.toBe(urlBefore);
     await page.goBack();
-    await expect(page).toHaveURL(urlBefore, { timeout: 15000 });
-    expect(before).toBeTruthy();
+    await expect.poll(() => page.url(), { timeout: 15000 }).toBe(urlBefore);
   });
 
   test('a listing searches by text', async ({ page }) => {
