@@ -84,13 +84,23 @@ test.describe('ux tasks (any renderer)', () => {
   });
 
   test('a listing searches by text', async ({ page }) => {
+    // its own two records: other suites sharing the SUT edit and delete the seeded ones
+    test.setTimeout(90000); // three loads + two saves (Redwood loads its runtime from Oracle's CDN)
+    const tag = stamp();
+    for (const title of [`Alpha ${tag}`, `Omega ${tag}`]) {
+      await open(page, '/full-crud');
+      await button(page, /^(New|Create|Add)$/).click();
+      await field(page, 'Title').fill(title);
+      await button(page, /^(Save|Create)$/).click();
+      await expect(page.getByText(title).first()).toBeVisible({ timeout: 15000 });
+    }
     await open(page, '/full-crud');
-    await expect(page.getByText('Task Beta').first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(`Omega ${tag}`).first()).toBeVisible({ timeout: 15000 });
     const search = page.getByRole('searchbox').or(page.getByRole('textbox', { name: /search/i })).or(page.getByRole('combobox', { name: /search/i })).first();
-    await search.fill('Gamma');
+    await search.fill(`Alpha ${tag}`);
     await search.press('Enter');
-    await expect(page.getByText('Task Gamma').first()).toBeVisible();
-    await expect(page.getByText('Task Beta').filter({ visible: true })).toHaveCount(0, { timeout: 15000 });
+    await expect(page.getByText(`Alpha ${tag}`).first()).toBeVisible();
+    await expect(page.getByText(`Omega ${tag}`).filter({ visible: true })).toHaveCount(0, { timeout: 15000 });
   });
 
   test('a collection-detail page shows the picked item\'s detail', async ({ page }) => {
