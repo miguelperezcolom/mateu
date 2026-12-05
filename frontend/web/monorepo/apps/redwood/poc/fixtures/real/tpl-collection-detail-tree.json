@@ -1,0 +1,341 @@
+{
+  "commands" : [ {
+    "type" : "SetWindowTitle",
+    "data" : "Catalogue"
+  } ],
+  "messages" : [ ],
+  "fragments" : [ {
+    "component" : {
+      "type" : "ServerSide",
+      "id" : "0cc97e70-7c52-4601-a096-f1ee9a9f3138",
+      "serverSideType" : "io.mateu.core.application.CollectionDetailTreeSyncTest$CatalogueTree",
+      "route" : "_empty",
+      "children" : [ {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "Page",
+          "pageTitle" : "Catalogue tree",
+          "title" : "Catalogue",
+          "level" : 0,
+          "readOnly" : false,
+          "badges" : [ ],
+          "kpis" : [ ],
+          "banners" : [ ],
+          "toolbar" : [ ],
+          "buttons" : [ ],
+          "header" : [ ],
+          "footer" : [ ],
+          "fabs" : [ ],
+          "pageType" : "collection"
+        },
+        "children" : [ {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "Card",
+            "content" : {
+              "type" : "ClientSide",
+              "metadata" : {
+                "type" : "Div"
+              },
+              "id" : "fieldId",
+              "children" : [ {
+                "type" : "ClientSide",
+                "metadata" : {
+                  "type" : "VerticalLayout",
+                  "spacing" : false,
+                  "padding" : false,
+                  "margin" : false,
+                  "wrap" : false,
+                  "fullWidth" : false
+                },
+                "children" : [ {
+                  "type" : "ClientSide",
+                  "metadata" : {
+                    "type" : "FormLayout",
+                    "autoResponsive" : true,
+                    "labelsAside" : false,
+                    "maxColumns" : 1,
+                    "expandColumns" : true,
+                    "expandFields" : false
+                  },
+                  "children" : [ {
+                    "type" : "ClientSide",
+                    "metadata" : {
+                      "type" : "FormRow"
+                    },
+                    "children" : [ {
+                      "type" : "ClientSide",
+                      "metadata" : {
+                        "type" : "FormField",
+                        "fieldId" : "search",
+                        "dataType" : "string",
+                        "stereotype" : "regular",
+                        "observed" : false,
+                        "autofocus" : false,
+                        "label" : "Search",
+                        "description" : "",
+                        "badges" : [ ],
+                        "attributes" : [ ],
+                        "colspan" : 1,
+                        "rightAligned" : false,
+                        "bold" : false,
+                        "options" : [ ],
+                        "readOnly" : false,
+                        "required" : false,
+                        "style" : "",
+                        "columns" : [ ],
+                        "inlineEditing" : false,
+                        "formColumns" : 0,
+                        "sliderMin" : 0,
+                        "sliderMax" : 100,
+                        "stepButtonsVisible" : false,
+                        "step" : 0.0,
+                        "useButtonForDetail" : false,
+                        "optionsColumns" : 1,
+                        "mainFilter" : false,
+                        "treeLeavesOnly" : false,
+                        "multiline" : false,
+                        "propertyRow" : false
+                      },
+                      "id" : "search",
+                      "children" : [ ],
+                      "style" : ""
+                    } ]
+                  }, {
+                    "type" : "ClientSide",
+                    "metadata" : {
+                      "type" : "FormRow"
+                    },
+                    "children" : [ {
+                      "type" : "ClientSide",
+                      "metadata" : {
+                        "type" : "CustomField",
+                        "label" : "",
+                        "content" : {
+                          "type" : "ClientSide",
+                          "metadata" : {
+                            "type" : "ResponsiveGrid",
+                            "gridTemplateColumns" : "24rem 1fr",
+                            "stackBelow" : "48rem",
+                            "gridTemplateAreas" : "\"list detail\"",
+                            "reorderable" : false
+                          },
+                          "id" : "collection-detail",
+                          "children" : [ {
+                            "type" : "ClientSide",
+                            "metadata" : {
+                              "type" : "Crud",
+                              "crudlType" : "table",
+                              "title" : "7 items",
+                              "canEdit" : false,
+                              "selectionListened" : false,
+                              "hasActionOnSelectedRow" : false,
+                              "multipleRowSelectionEnabled" : false,
+                              "searchable" : false,
+                              "showCards" : false,
+                              "filters" : [ ],
+                              "columns" : [ {
+                                "type" : "ClientSide",
+                                "metadata" : {
+                                  "type" : "GridColumn",
+                                  "id" : "title",
+                                  "label" : "",
+                                  "dataType" : "string",
+                                  "stereotype" : "regular",
+                                  "sortable" : false,
+                                  "filterable" : false,
+                                  "frozen" : false,
+                                  "frozenToEnd" : false,
+                                  "autoWidth" : true,
+                                  "resizable" : false,
+                                  "actionId" : "view",
+                                  "priority" : 1,
+                                  "identifier" : false,
+                                  "editable" : false
+                                },
+                                "id" : "title",
+                                "children" : [ ]
+                              } ],
+                              "toolbar" : [ ],
+                              "child" : false,
+                              "searchOnEnter" : true,
+                              "autoFocusOnSearchText" : true,
+                              "allRowsVisible" : false,
+                              "size" : 0,
+                              "lazyLoading" : false,
+                              "lazyColumnRendering" : false,
+                              "infiniteScrolling" : false,
+                              "useButtonForDetail" : false,
+                              "columnReorderingAllowed" : false,
+                              "pageSize" : 10,
+                              "rowsSelectionEnabled" : false,
+                              "header" : [ ],
+                              "footer" : [ ],
+                              "wrapCellContent" : false,
+                              "compact" : false,
+                              "noBorder" : false,
+                              "noRowBorder" : false,
+                              "columnBorders" : false,
+                              "rowStripes" : false,
+                              "initialPage" : 0,
+                              "filtersLayout" : "auto",
+                              "gridLayout" : "tree",
+                              "groupActions" : [ ]
+                            },
+                            "id" : "collection",
+                            "children" : [ ],
+                            "style" : "display: block; width: 100%;",
+                            "slot" : "list",
+                            "sizing" : "fill"
+                          }, {
+                            "type" : "ClientSide",
+                            "metadata" : {
+                              "type" : "EmptyState",
+                              "icon" : "vaadin:list-select",
+                              "title" : "Select an item",
+                              "description" : "Pick an item from the list to see its detail."
+                            },
+                            "children" : [ ],
+                            "style" : "flex: 1; margin-top: 3rem;",
+                            "slot" : "detail"
+                          } ]
+                        },
+                        "colspan" : 2
+                      },
+                      "id" : "fieldId",
+                      "children" : [ ]
+                    } ]
+                  } ],
+                  "style" : ""
+                } ],
+                "style" : "width: 100%;"
+              } ],
+              "style" : "flex: 1; min-width: 0; width:100%;"
+            },
+            "variants" : [ "outlined" ]
+          },
+          "id" : "card-ea2b3ad",
+          "children" : [ ],
+          "style" : "",
+          "cssClasses" : "mateu-section"
+        } ]
+      } ],
+      "initialData" : {
+        "_collectionDetail" : { }
+      },
+      "style" : "",
+      "cssClasses" : "",
+      "actions" : [ {
+        "id" : "search",
+        "validationRequired" : false,
+        "confirmationRequired" : false,
+        "rowsSelectedRequired" : false,
+        "href" : "",
+        "js" : "",
+        "background" : false,
+        "sse" : false,
+        "fieldsToValidate" : "",
+        "bubble" : false,
+        "timeoutMillis" : 0,
+        "idempotent" : false
+      }, {
+        "id" : "view",
+        "validationRequired" : false,
+        "confirmationRequired" : false,
+        "rowsSelectedRequired" : false,
+        "href" : "",
+        "js" : "",
+        "background" : false,
+        "sse" : false,
+        "fieldsToValidate" : "",
+        "bubble" : false,
+        "timeoutMillis" : 0,
+        "idempotent" : false
+      }, {
+        "id" : "selectCollectionItem",
+        "validationRequired" : false,
+        "confirmationRequired" : false,
+        "rowsSelectedRequired" : false,
+        "href" : "",
+        "js" : "",
+        "background" : false,
+        "sse" : false,
+        "fieldsToValidate" : "",
+        "bubble" : false,
+        "timeoutMillis" : 0,
+        "idempotent" : false
+      }, {
+        "id" : "filterCollection",
+        "validationRequired" : false,
+        "confirmationRequired" : false,
+        "rowsSelectedRequired" : false,
+        "href" : "",
+        "js" : "",
+        "background" : false,
+        "sse" : false,
+        "fieldsToValidate" : "",
+        "bubble" : false,
+        "timeoutMillis" : 0,
+        "idempotent" : false
+      } ],
+      "triggers" : [ {
+        "type" : "AutoSave",
+        "actionId" : "filterCollection",
+        "debounceMillis" : 400
+      } ],
+      "rules" : [ ],
+      "validations" : [ ],
+      "confirmOnNavigationIfDirty" : false,
+      "pageType" : "collection",
+      "staticView" : false,
+      "structureHash" : "df1ea3b42689013f654589c5c2a80aec5e4945b80b511f2db1c93984645b5a04"
+    },
+    "state" : { },
+    "data" : {
+      "collection" : {
+        "page" : {
+          "searchSignature" : "",
+          "pageSize" : 2,
+          "pageNumber" : 0,
+          "totalElements" : 2,
+          "content" : [ {
+            "id" : "rooms",
+            "title" : "Rooms",
+            "viewable" : false,
+            "children" : [ {
+              "id" : "double",
+              "title" : "Double room",
+              "children" : [ ]
+            }, {
+              "id" : "suites",
+              "title" : "Suites",
+              "viewable" : false,
+              "children" : [ {
+                "id" : "junior",
+                "title" : "Junior suite",
+                "children" : [ ]
+              }, {
+                "id" : "royal",
+                "title" : "Royal suite",
+                "children" : [ ]
+              } ]
+            } ]
+          }, {
+            "id" : "spa",
+            "title" : "Spa",
+            "viewable" : false,
+            "children" : [ {
+              "id" : "massage",
+              "title" : "Massage",
+              "children" : [ ]
+            } ]
+          } ]
+        }
+      }
+    },
+    "action" : "Replace"
+  } ],
+  "banners" : [ ],
+  "appendBanners" : false,
+  "wireVersion" : "3.0"
+}

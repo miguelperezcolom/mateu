@@ -22,7 +22,7 @@ export function ListingActions({ m, listing, scope, columnPrefs, state, selected
   const press = useButtonPress()
   const [importing, setImporting] = useState(false)
   const offersViews = (m.searchable || m.filters.length > 0) && !controller.windowless
-  const tableLike = m.layout !== 'tree' && m.defs.length > 1
+  const tableLike = m.layout !== 'tree' && !m.navigation && m.defs.length > 1
   const hasFilterArea = m.searchable || m.filters.length > 0 || offersViews
   if (!m.toolbar.length && !hasFilterArea && !tableLike && !m.title) return null
   return (

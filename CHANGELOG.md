@@ -8,6 +8,34 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Changed — a collection-detail page navigates a dataset: a list, or a tree
+
+- The collection of a **collection-detail page** is now THE listing every renderer draws (wire
+  `Crud`), not a hand-made card queue: its `list` layout for a flat dataset, its `tree` layout as soon
+  as rows have `children` — the same contract either way. Java `CollectionDetail` gains the
+  (additive) hooks `childrenOf(row)`, `selectable(row)` (a group that only expands),
+  `matches(row, searchText)` (the search keeps the ancestors of every match) and `titleLabel()`;
+  .NET (`ChildrenOf`, `Selectable`, `Matches`) and Python (`children_of`, `selectable`, `matches`)
+  emit the identical wire (conformance cases `collection-detail`, `collection-detail-tree`,
+  `collection-detail-tree-view`). The rows
+  travel in `data.collection`, a row opens through the listing's own `view`, the counter
+  (`listLabel`) is the listing's subtitle and `allRowsVisible` drops the pager. `selectCollectionItem`
+  keeps working.
+- A YAML `template: CollectionDetailPage` takes a tree `Listing` in its `list` slot: the row whose
+  `rowRoute` is the page is the selected one, `viewable: false` rows only expand.
+- Every renderer draws the listing's tree as a real tree (expand/collapse, the WAI-ARIA tree /
+  treegrid keys, `aria-expanded`/`aria-level`, the open row marked, focus kept on the opened row
+  across the round trip): **Vaadin** Lumo and Aura (vaadin-grid tree: a click on a row's TEXT now
+  opens it — it was taken for the caret —, `rowRoute` and `viewable: false` honoured, a headless
+  navigation tree has no View cell; the DS-neutral tree is a keyboard treegrid), **Redwood**
+  (`oj-sp-collection-detail-page` again for the Java archetype, the listing body's tree with
+  treegrid roles and keys), **Primer** (TreeView), **UI5** (`ui5-tree`; a node's label no longer
+  carries its whole subtree's text), **SLDS** (tree blueprint), **React Native** (indented
+  collapsible tree) and the **IntelliJ** plugin (JTree reading the listing's own rows).
+- Generic listing rules that fell out of it: a REST-sourced tree keeps each row's `viewable`; a
+  listing whose columns are all unlabelled has no header row and no column chooser;
+  `allRowsVisible` on a single page drops the pager.
+
 ### Added — saved views keep the layout, and can be renamed
 
 - A saved view now also keeps the listing's **sort, column order, hidden columns and page size**, as

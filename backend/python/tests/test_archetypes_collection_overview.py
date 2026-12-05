@@ -4,6 +4,7 @@ CollectionDetailSyncTest / GeneralOverviewSyncTest and the .NET ArchetypeTests."
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -50,6 +51,36 @@ class HotelDirectory(CollectionDetail):
         return fluent.EntityHeader(title=row.name, subtitle=row.city)
 
 
+@ui("catalogue-tree")
+@title("Catalogue")
+class CatalogueTreeDirectory(CollectionDetail):
+    CATALOGUE = [
+        ("rooms", "Rooms", [
+            ("double", "Double room", []),
+            ("suites", "Suites", [("junior", "Junior suite", []), ("royal", "Royal suite", [])]),
+        ]),
+        ("spa", "Spa", [("massage", "Massage", [])]),
+    ]
+
+    def rows(self, search):
+        return self.CATALOGUE
+
+    def children_of(self, row):
+        return row[2]
+
+    def selectable(self, row):
+        return not row[2]
+
+    def id_of(self, row):
+        return row[0]
+
+    def title_of(self, row):
+        return row[1]
+
+    def detail(self, row):
+        return fluent.Text(text="Detail of " + row[1])
+
+
 @ui("requisition-overview")
 @title("Requisitions")
 class RequisitionOverview(GeneralOverview):
@@ -78,17 +109,66 @@ def render(inc) -> str:
     return inc.model_dump_json(by_alias=True)
 
 
-def test_collection_detail_renders_the_search_field_the_list_and_the_empty_detail():
-    inc = handler().handle(
-        RunActionRq(route="/hotel-directory", serverSideType=f"{__name__}.HotelDirectory",
-                    initiatorComponentId="ux_main")
+def run(route="/hotel-directory", type_="HotelDirectory", action=None, state=None, parameters=None):
+    return handler().handle(
+        RunActionRq(route=route, actionId=action, serverSideType=f"{__name__}.{type_}",
+                    initiatorComponentId="ux_main", componentState=state or {},
+                    parameters=parameters or {})
     )
+
+
+def as_json(inc) -> dict:
+    return json.loads(render(inc))
+
+
+def find(node, match):
+    if isinstance(node, dict):
+        if match(node):
+            return node
+        for v in node.values():
+            found = find(v, match)
+            if found is not None:
+                return found
+    elif isinstance(node, list):
+        for v in node:
+            found = find(v, match)
+            if found is not None:
+                return found
+    return None
+
+
+def listing(inc) -> dict:
+    """The collection listing (wire Crud, id "collection")."""
+    return find(as_json(inc)["fragments"][0]["component"], lambda n: n.get("id") == "collection")["metadata"]
+
+
+def rows_of(inc) -> list:
+    """The rows the listing draws: data["collection"].page.content."""
+    return as_json(inc)["fragments"][0]["data"]["collection"]["page"]["content"]
+
+
+def titles(rows) -> list:
+    return [r["title"] for r in rows]
+
+
+def test_collection_detail_renders_the_search_field_the_list_and_the_empty_detail():
+    inc = run()
     j = render(inc).replace(" ", "")
     assert '"type":"FormField"' in j
     assert '"fieldId":"search"' in j
-    assert '"type":"TaskQueue"' in j
-    assert "RiuPalace" in j
-    assert "3items" in j
+    # the collection is THE listing (wire Crud) in its list layout, not a hand-made card list
+    assert '"type":"TaskQueue"' not in j
+    meta = listing(inc)
+    assert meta["type"] == "Crud"
+    assert meta["gridLayout"] == "list"
+    assert meta["subtitle"] == "3 items"
+    assert meta.get("title") is None
+    assert meta["allRowsVisible"] is True
+    assert meta["searchable"] is False
+    assert titles(rows_of(inc)) == ["Riu Palace", "Riu Plaza", "Riu Playa"]
+    first = rows_of(inc)[0]
+    assert first["id"] == "h1" and first["caption"] == "Palma"
+    assert "children" not in first
     assert '"type":"EmptyState"' in j
     # typing re-filters through the AutoSave trigger
     assert '"type":"AutoSave"' in j
@@ -102,31 +182,93 @@ def test_collection_detail_renders_the_search_field_the_list_and_the_empty_detai
     assert '"type":"ContentLayout"' not in j
 
 
-def test_selecting_an_item_renders_its_detail_and_marks_the_card():
-    inc = handler().handle(
-        RunActionRq(route="/hotel-directory", actionId="selectCollectionItem",
-                    serverSideType=f"{__name__}.HotelDirectory", initiatorComponentId="ux_main",
-                    parameters={"_item": "h2"})
-    )
-    j = render(inc).replace(" ", "")
+def test_the_first_column_opens_the_row_and_the_built_in_actions_are_advertised():
+    inc = run()
+    column = listing(inc)["columns"][0]["metadata"]
+    assert column["id"] == "title" and column["actionId"] == "view"
+    ids = [a["id"] for a in as_json(inc)["fragments"][0]["component"]["actions"]]
+    assert {"search", "view", "selectCollectionItem", "filterCollection"} <= set(ids)
+
+
+def test_opening_a_row_of_the_listing_selects_it_and_renders_its_detail():
+    # the listing's own "view", carrying the row (what every renderer sends on a row click)
+    j = render(run(action="view", parameters={"id": "h2", "title": "Riu Plaza"})).replace(" ", "")
     assert '"type":"EntityHeader"' in j
-    assert "RiuPlaza" in j
-    assert '"selected":true' in j
+    assert '"subtitle":"Madrid"' in j
     assert '"type":"EmptyState"' not in j
     # the selection survives the response: it rides in initialData
-    assert '"selectedId":"h2"' in j
+    assert '"_selectedId":"h2"' in j
+
+
+def test_opening_a_row_reads_the_clicked_row_too():
+    j = render(run(action="view", parameters={"_clickedRow": {"id": "h3"}})).replace(" ", "")
+    assert '"type":"EntityHeader"' in j
+    assert '"_selectedId":"h3"' in j
+
+
+def test_the_old_selection_action_still_selects():
+    j = render(run(action="selectCollectionItem", parameters={"_item": "h2"})).replace(" ", "")
+    assert '"type":"EntityHeader"' in j
+    assert '"subtitle":"Madrid"' in j
+    assert '"type":"EmptyState"' not in j
+    assert '"_selectedId":"h2"' in j
+
+
+def test_the_listings_own_search_answers_the_same_rows_as_data():
+    inc = run(action="search", parameters={"crudId": "collection"})
+    assert as_json(inc)["fragments"][0].get("component") is None
+    assert titles(rows_of(inc)) == ["Riu Palace", "Riu Plaza", "Riu Playa"]
 
 
 def test_typing_in_the_search_box_filters_the_list():
-    inc = handler().handle(
-        RunActionRq(route="/hotel-directory", actionId="filterCollection",
-                    serverSideType=f"{__name__}.HotelDirectory", initiatorComponentId="ux_main",
-                    componentState={"search": "cancún"})
-    )
-    j = render(inc).replace(" ", "")
-    assert "RiuPlaya" in j
-    assert "RiuPalace" not in j
-    assert "\"label\":\"1item\"" in j
+    inc = run(action="filterCollection", state={"search": "cancún"})
+    assert titles(rows_of(inc)) == ["Riu Playa"]
+    # one result is "1 item", not "1 items"
+    assert listing(inc)["subtitle"] == "1 item"
+
+
+def test_a_hierarchy_is_drawn_by_the_listings_tree_layout():
+    inc = run("/catalogue-tree", "CatalogueTreeDirectory")
+    meta = listing(inc)
+    assert meta["gridLayout"] == "tree"
+    assert meta["subtitle"] == "7 items"  # every node counts
+    roots = rows_of(inc)
+    assert titles(roots) == ["Rooms", "Spa"]
+    assert roots[0]["viewable"] is False
+    assert titles(roots[0]["children"]) == ["Double room", "Suites"]
+    suites = roots[0]["children"][1]
+    assert [r["id"] for r in suites["children"]] == ["junior", "royal"]
+    # a leaf carries an empty children list and opens
+    junior = suites["children"][0]
+    assert junior["children"] == []
+    assert "viewable" not in junior
+
+
+def test_the_selection_rides_in_the_fragment_state_under_the_renderers_key():
+    # the renderers mark the open row from state._selectedId (the listing contract)
+    inc = run("/catalogue-tree", "CatalogueTreeDirectory", action="view", parameters={"id": "royal"})
+    state = as_json(inc)["fragments"][0]["state"]
+    assert state["_selectedId"] == "royal"
+    assert "selectedId" not in state
+    # and it is read back from there on the next request: the detail stays open
+    nxt = run("/catalogue-tree", "CatalogueTreeDirectory", action="filterCollection",
+              state={"_selectedId": "royal", "search": "suite"})
+    assert "Detail of Royal suite" in render(nxt)
+
+
+def test_opening_a_nested_node_shows_its_detail():
+    j = render(run("/catalogue-tree", "CatalogueTreeDirectory", action="view", parameters={"id": "royal"}))
+    assert "Detail of Royal suite" in j
+    assert '"type":"EmptyState"' not in j.replace(" ", "")
+
+
+def test_the_tree_search_keeps_the_ancestors_of_every_match():
+    inc = run("/catalogue-tree", "CatalogueTreeDirectory", action="filterCollection", state={"search": "royal"})
+    roots = rows_of(inc)
+    assert titles(roots) == ["Rooms"]
+    assert titles(roots[0]["children"]) == ["Suites"]
+    assert titles(roots[0]["children"][0]["children"]) == ["Royal suite"]
+    assert listing(inc)["subtitle"] == "3 items"
 
 
 def test_general_overview_selects_the_first_record_and_renders_the_switcher():

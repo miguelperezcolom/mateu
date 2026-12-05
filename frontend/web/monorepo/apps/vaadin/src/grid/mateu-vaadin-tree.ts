@@ -6,14 +6,21 @@ import '@vaadin/grid/vaadin-grid-column.js';
 import '@vaadin/grid/vaadin-grid-tree-column.js';
 import { columnBodyRenderer } from "@vaadin/grid/lit";
 import { chromeText } from '@infra/ui/chromeTexts.ts'
+import { rememberOpenedRow, takeOpenedRow } from '@infra/ui/tree/openedRowFocus.ts'
 
 type Row = Record<string, unknown> & { children?: Row[] }
 
-/** Whether the event landed on a control of its own: the caret (expand/collapse) or a button. */
+/**
+ * Whether the event landed on a control of its own: the caret (expand/collapse) or a button. The
+ * tree column's whole cell content IS a vaadin-grid-tree-toggle (the row's text is slotted into it),
+ * so only its `toggle` part — the caret itself — counts; a click on the text opens the row.
+ */
 export function opensItsOwnThing(e: Event): boolean {
     return (e.composedPath?.() ?? []).some((n) => {
-        const tag = (n as Element)?.tagName?.toLowerCase?.()
-        return tag === 'vaadin-grid-tree-toggle' || tag === 'vaadin-button' || tag === 'button' || tag === 'a'
+        const el = n as Element
+        const tag = el?.tagName?.toLowerCase?.()
+        if (tag === 'vaadin-button' || tag === 'button' || tag === 'a') return true
+        return (el?.getAttribute?.('part') ?? '').split(/\s+/).includes('toggle')
     })
 }
 
@@ -24,7 +31,10 @@ export function opensItsOwnThing(e: Event): boolean {
  * Vaadin override for the shared DS-neutral tree table (mateu-table-crud.renderTree). Clicks emit the
  * same `action-requested` events (`action-on-row-select` / `view`) the shared tree dispatches, so the
  * crud wire contract is unchanged. Nodes start expanded (matching the shared always-open tree) but
- * can be collapsed/expanded.
+ * can be collapsed/expanded. The grid is a WAI-ARIA treegrid (arrows move, Right/Left expand and
+ * collapse, Enter opens); the open row (`selectedId`) is the grid's selected item. A headless tree —
+ * a navigation tree, e.g. the collection of a collection-detail page — shows no View cell: the row
+ * is the link.
  */
 @customElement('mateu-vaadin-tree')
 export class MateuVaadinTree extends LitElement {
@@ -44,6 +54,18 @@ export class MateuVaadinTree extends LitElement {
 
     @property()
     selectedId: string | undefined
+
+    /** Opens a row (its rowRoute, else `view` with the row) — mateu-table-crud's rule. */
+    @property({ attribute: false })
+    open: ((row: unknown) => void) | undefined
+
+    /** The tree's accessible name (the listing's title). */
+    @property()
+    label: string | undefined
+
+    /** Where an opened row is remembered across the page painted again (openedRowFocus). */
+    @property()
+    focusScope: string | undefined
 
     @state()
     private expandedItems: Row[] = []
@@ -97,7 +119,27 @@ export class MateuVaadinTree extends LitElement {
         // to refetch, otherwise it keeps showing the initial empty page.
         if (changed.has('rows')) {
             this._grid?.clearCache?.()
+            this.refocusOpenedRow()
         }
+    }
+
+    /**
+     * Opening a row re-renders the page; the keyboard stays on the row it opened (openedRowFocus)
+     * instead of falling back to the body.
+     */
+    private refocusOpenedRow() {
+        if (!this.idField || !(this.rows ?? []).length) return
+        const id = takeOpenedRow(this.scope)
+        if (id === undefined) return
+        const tryFocus = (attempt: number) => {
+            const rows = Array.from(this._grid?.shadowRoot?.querySelectorAll('#items > tr') ?? []) as (HTMLElement & { _item?: Row })[]
+            const row = rows.find(r => r._item && String(r._item[this.idField!]) === id)
+            // the row's first cell: vaadin-grid's keyboard navigation starts from a focused cell
+            // (Left from it moves to row focus, where Left/Right collapse/expand)
+            if (row) ((row.firstElementChild as HTMLElement | null) ?? row).focus()
+            else if (attempt < 20) requestAnimationFrame(() => tryFocus(attempt + 1))
+        }
+        requestAnimationFrame(() => tryFocus(0))
     }
 
     // The grid is also handed the root size: the rows arrive after the first dataProvider call, and
@@ -109,6 +151,29 @@ export class MateuVaadinTree extends LitElement {
     ) => {
         const items = params.parentItem ? (params.parentItem.children ?? []) : this.normalized
         callback(items, items.length)
+    }
+
+    /** The open row, among the normalized ones the grid holds (selection is by identity). */
+    private selectedOf(items: Row[]): Row | undefined {
+        if (!this.idField || this.selectedId === undefined || this.selectedId === null) return undefined
+        for (const it of items) {
+            if (String(it[this.idField]) === String(this.selectedId)) return it
+            const inner = it.children ? this.selectedOf(it.children) : undefined
+            if (inner) return inner
+        }
+        return undefined
+    }
+
+    private get scope(): string {
+        return this.focusScope ?? (((globalThis as { location?: Location }).location?.pathname ?? '') + '#tree')
+    }
+
+    private openRow(item: Row) {
+        if (item.viewable === false) return
+        // the crud's open() remembers it itself (one scope for both)
+        if (!this.open && this.idField && item[this.idField] !== undefined) rememberOpenedRow(this.scope, String(item[this.idField]))
+        if (this.open) this.open(item)
+        else this.dispatch('view', item)
     }
 
     private dispatch(actionId: string, parameters: unknown) {
@@ -134,7 +199,16 @@ export class MateuVaadinTree extends LitElement {
         if (!this.navigable || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return
         if (opensItsOwnThing(e)) return
         const item = this.rowOf(e)
-        if (item && item.viewable !== false) this.dispatch('view', item)
+        if (!item) return
+        if (item.viewable !== false) this.openRow(item)
+        // a group that does not open: a click on it expands / collapses it
+        else if (item.children?.length) this.toggle(item)
+    }
+
+    private toggle(item: Row) {
+        this.expandedItems = this.expandedItems.includes(item)
+            ? this.expandedItems.filter(i => i !== item)
+            : [...this.expandedItems, item]
     }
 
     private onRowKey = (e: KeyboardEvent) => {
@@ -142,7 +216,7 @@ export class MateuVaadinTree extends LitElement {
         const item = this.rowOf(e)
         if (item && item.viewable !== false) {
             e.preventDefault()
-            this.dispatch('view', item)
+            this.openRow(item)
         }
     }
 
@@ -150,9 +224,14 @@ export class MateuVaadinTree extends LitElement {
         const cols = this.columns ?? []
         const treeCol = cols[0]
         const rest = cols.slice(1)
+        const selected = this.selectedOf(this.normalized)
+        const headed = cols.some(c => !!c.label)
         return html`
             <vaadin-grid
                     theme="compact no-row-borders"
+                    class="${headed ? '' : 'headless'}"
+                    aria-label="${this.label || nothing}"
+                    .selectedItems="${selected ? [selected] : []}"
                     all-rows-visible
                     .size="${this.normalized.length}"
                     .dataProvider="${this.dataProvider}"
@@ -172,13 +251,13 @@ export class MateuVaadinTree extends LitElement {
                                           @click="${() => this.dispatch('action-on-row-select', { _clickedRow: item })}">${chromeText('select')}</vaadin-button>`,
                                   [])}></vaadin-grid-column>`
                     : html`<vaadin-grid-column path="${c.id}" header="${c.label ?? ''}"></vaadin-grid-column>`)}
-                ${this.navigable ? html`
+                ${this.navigable && headed ? html`
                     <vaadin-grid-column auto-width flex-grow="0" text-align="end"
                           ${columnBodyRenderer(
                               (item: Row) => item?.viewable === false
                                   ? html``
                                   : html`<vaadin-button theme="tertiary small"
-                                          @click="${() => this.dispatch('view', item)}">${chromeText('view')}</vaadin-button>`,
+                                          @click="${() => this.openRow(item)}">${chromeText('view')}</vaadin-button>`,
                               [])}></vaadin-grid-column>
                 ` : nothing}
             </vaadin-grid>
@@ -192,7 +271,11 @@ export class MateuVaadinTree extends LitElement {
         }
         vaadin-grid {
             max-height: min(60vh, 32rem);
-            min-width: 22rem;
+            min-width: min(22rem, 100%);
+        }
+        /* a navigation tree (the collection of a collection-detail page) has no column headers */
+        vaadin-grid.headless::part(header-cell) {
+            display: none;
         }
     `
 }

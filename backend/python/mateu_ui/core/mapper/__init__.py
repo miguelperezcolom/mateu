@@ -406,6 +406,11 @@ class ReflectionMapper(
         # HiddenInView()/HiddenInEditor()/HiddenInCreate() inside the crud record form they name
         if hidden_in_current_form(f):
             return False
+        # an archetype's own state (a CollectionDetail's selection): state, never a field
+        from mateu_ui.uidl.archetypes import StateOnly
+
+        if f.has(StateOnly):
+            return False
         return self._permitted(f)
 
     def _permitted(self, f) -> bool:

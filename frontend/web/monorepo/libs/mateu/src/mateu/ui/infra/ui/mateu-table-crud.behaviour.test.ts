@@ -484,6 +484,63 @@ describe('row actions in the shared layouts', () => {
         expect(root.querySelector('tbody tr')!.classList.contains('selected')).toBe(true)
     })
 
+    it('tree: a navigation tree is a treegrid — collapse, arrows, Enter opens, groups that do not open only toggle', async () => {
+        const cols = [col('title', { actionId: 'view', label: '' })]
+        const tree = [
+            { id: 'eu', title: 'Europe', viewable: false, children: [{ id: 'es', title: 'Spain', children: [] }] },
+            { id: 'am', title: 'Americas', viewable: false, children: [{ id: 'mx', title: 'Mexico', children: [] }] },
+        ]
+        const { el, root, actions } = await mount(crud({ gridLayout: 'tree', columns: cols, title: '4 items' }), tree)
+        const table = root.querySelector('table[role="treegrid"]')!
+        expect(table.getAttribute('aria-label')).toBe('4 items')
+        expect(root.querySelector('thead')).toBeNull()
+        let trs = Array.from(root.querySelectorAll('tbody tr')) as HTMLElement[]
+        expect(trs.map(t => t.getAttribute('aria-level'))).toEqual(['1', '2', '1', '2'])
+        expect(trs[0].getAttribute('aria-expanded')).toBe('true')
+        expect(trs.filter(t => t.tabIndex === 0)).toHaveLength(1)
+        // no View cell in a headless tree
+        expect(trs[1].querySelectorAll('button')).toHaveLength(0)
+        // a group that does not open: a click collapses it, nothing is sent
+        trs[0].click()
+        await el.updateComplete
+        trs = Array.from(root.querySelectorAll('tbody tr')) as HTMLElement[]
+        expect(trs).toHaveLength(3)
+        expect(trs[0].getAttribute('aria-expanded')).toBe('false')
+        expect(actions().filter((a: any) => a.actionId === 'view')).toHaveLength(0)
+        // Right expands it again, Down moves to Spain, Enter opens Spain
+        trs[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+        await el.updateComplete
+        trs = Array.from(root.querySelectorAll('tbody tr')) as HTMLElement[]
+        expect(trs).toHaveLength(4)
+        trs[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+        expect(actions().at(-1)).toMatchObject({ actionId: 'view', parameters: { id: 'es' } })
+        await el.updateComplete
+        expect(el.state._selectedId).toBe('es')
+        expect(root.querySelector('tr[aria-selected="true"]')!.textContent).toContain('Spain')
+    })
+
+    it('tree: rows that open by ROUTE — the row whose route is the page is the open one, a click navigates', async () => {
+        history.replaceState(null, '', '/places/es')
+        const cols = [col('name', { label: 'Place', identifier: true })]
+        const tree = [{ id: 'eu', name: 'Europe', viewable: false, children: [{ id: 'es', name: 'Spain', children: [] }, { id: 'fr', name: 'France', children: [] }] }]
+        const { root, events } = await mount(crud({ gridLayout: 'tree', columns: cols, rowRoute: 'places/${row.id}' }), tree)
+        expect(root.querySelector('tr[aria-selected="true"]')!.textContent).toContain('Spain')
+        const france = Array.from(root.querySelectorAll('tbody tr')).find(t => t.textContent!.includes('France')) as HTMLElement
+        france.click()
+        expect(events.some(e => e.type === 'route-changed' || e.type === 'navigate-to-requested')).toBe(true)
+    })
+
+    it('list: a navigation list with a blank-labelled caption shows the value alone, marks the open row', async () => {
+        const cols = [col('title', { actionId: 'view', label: '', priority: 1 }), col('caption', { label: '', priority: 2 })]
+        const list = [{ id: 'h1', title: 'Riu Palace', caption: 'Palma' }, { id: 'h2', title: 'Riu Plaza', caption: 'Madrid' }]
+        const { root } = await mount(crud({ gridLayout: 'list', columns: cols }), list, { state: { _selectedId: 'h2' } })
+        const items = Array.from(root.querySelectorAll('.m-item')) as HTMLElement[]
+        expect(items[0].textContent).toContain('Palma')
+        expect(items[0].textContent).not.toContain(': Palma')
+        expect(items[1].getAttribute('aria-current')).toBe('true')
+        expect(items[0].hasAttribute('aria-current')).toBe(false)
+    })
+
     it('tree: an empty tree shows the empty state', async () => {
         const { root } = await mount(crud({ gridLayout: 'tree' }), [])
         expect(root.querySelector('.mateu-empty-state')).not.toBeNull()

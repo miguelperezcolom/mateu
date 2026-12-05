@@ -17,6 +17,7 @@ export function useLoadedRows(_infinite: boolean, paging: PagerProps['paging']):
 
 /** A table grows through ui5-table's own growing button (ListingTable); the other layouts get "More". */
 export function ListingPager({ m, paging, loaded, onPage }: PagerProps) {
+  if (m.allRowsVisible) return null
   if ((m.layout === 'table' || m.layout === 'auto') && !m.detailPath) return null
   return loaded < paging.totalElements
     ? <ShowMore loaded={loaded} total={paging.totalElements} onMore={() => onPage(paging.pageNumber + 1)} />

@@ -1917,6 +1917,12 @@ oj-sp-guided-process.mateu-wizard-completed .oj-sp-guided-process-step-count {
 .mateu-tree-cell { display: inline-flex; align-items: center; gap: 2px; }
 /* the toggle takes no height of its own: a row with children is as tall as a leaf */
 .mateu-tree-cell > oj-button { margin-block: -6px; }
+/* the row ON SCREEN (a collection detail's selected node, the record a rowRoute row opened):
+   painted as JET paints a selected table row (tables.mjs marks it aria-selected) */
+/* a collection whose columns name nothing (the CollectionDetail archetype's list/tree): no header row
+   (!important: oj-table writes the sticky header's display inline) */
+#mateuTable.mateu-table-no-header thead { display: none !important; }
+#mateuTable tr.mateu-row-current > td { background-color: var(--oj-collection-bg-color-selected, var(--oj-core-bg-color-selected, rgb(var(--oj-palette-neutral-rgb-20)))); }
 
 .mateu-rich-text-field { display: block; border: 1px solid var(--oj-core-border-color, #ccc); border-radius: var(--oj-core-border-radius-md, 6px);
   background: var(--oj-core-bg-color-content, #fff); }

@@ -161,6 +161,10 @@ public class WireConformanceTests
         }
         var json = JsonSerializer.Serialize(increment, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         var normalised = Normalise(JsonNode.Parse(json))!;
+        // the page's actions of the ActionsUnpinned cases stay out on every side
+        if (@case is not null && ActionsUnpinned.Contains(@case) && normalised["fragments"] is JsonArray pages)
+            foreach (var fragment in pages.OfType<JsonObject>())
+                (fragment["component"] as JsonObject)?.Remove("actions");
         if (@case is not null && MediatedForms.Contains(@case) && normalised["fragments"] is JsonArray forms)
             foreach (var fragment in forms.OfType<JsonObject>())
                 (fragment["component"] as JsonObject)?.Remove("route");
@@ -184,6 +188,15 @@ public class WireConformanceTests
          "crud-hidden-constraints-edit", "crud-hidden-constraints-new",
          "editable-view", "editable-view-edit", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
          "wizard-labels", "crud-generated-new", "crud-generated-edit"];
+
+    /// <summary>Cases whose page advertises several bare action methods side by side — the
+    /// CollectionDetail archetype's search / view / selectCollectionItem / filterCollection. Java
+    /// advertises them in the JVM's method order, which is unspecified, so the page's
+    /// <c>actions</c> stay out on every side (as for the wizard); each server's own tests assert
+    /// the four ids as a set. Everything else — the listing, the rows, the state
+    /// (<c>_selectedId</c>) — is pinned. Mirrors Java's <c>ACTIONS_UNPINNED</c> and Python's.</summary>
+    private static readonly HashSet<string> ActionsUnpinned =
+        ["collection-detail", "collection-detail-tree", "collection-detail-tree-view"];
 
     /// <summary>The CRUD's record forms: Java's mediator answers them on the CRUD's own route, the
     /// ports on the record's (<c>/new</c>, <c>/P-001/edit</c>) — the mediator protocol, left out on
@@ -260,6 +273,9 @@ public class WireConformanceTests
         { "static-view", typeof(StaticAbout) },
         { "small-enum-radio", typeof(SmallEnumRadio) },
         { "dashboard", typeof(DashboardPage) },
+        { "collection-detail", typeof(Wire.HotelCollection) },
+        { "collection-detail-tree", typeof(Wire.CatalogueTree) },
+        { "collection-detail-tree-view", typeof(Wire.CatalogueTree) },
         { "app-in-code", typeof(AppInCode) },
         { "validation", typeof(ValidatedForm) },
         { "validation-text", typeof(ValidatedTextForm) },
