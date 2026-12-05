@@ -64,6 +64,18 @@ test.describe('YAML actions (/yaml-actions)', () => {
     const asked: string[] = []
     page.on('dialog', d => { asked.push(d.type()); void d.accept() })
     await btn(page, 'Run a flow').click()
+    // the browser's confirm (Vaadin, Redwood) or the renderer's own confirmation dialog (the React
+    // renderers draw it in their design system): either way it asks, and confirming leaves
+    // (its confirming button found on the page: a web-component dialog slots its content, so the
+    // button is no DOM descendant of the element with role dialog)
+    const inPage = page.getByRole('alertdialog').or(page.getByRole('dialog')).first()
+    await Promise.race([
+      page.waitForURL(/\/fluent-counter$/),
+      inPage.waitFor({ timeout: 15000 }).then(async () => {
+        asked.push('confirm')
+        await page.getByRole('button', { name: /^(discard|leave)/i }).first().click()
+      }),
+    ]).catch(() => {})
     await expect(page).toHaveURL(/\/fluent-counter$/)
     expect(asked).toEqual(['confirm'])
     expect(sent.filter(s => s.body.includes('localFlow'))).toEqual([])

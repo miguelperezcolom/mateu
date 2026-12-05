@@ -14,7 +14,22 @@ test.beforeEach(({}, testInfo) => skipKnownGaps(testInfo));
  */
 
 /** The first-column texts of the rows on screen, whatever the renderer draws them with. */
-const firstColumn = (page: Page) =>
+const firstColumn = async (page: Page): Promise<string[]> => {
+    const drawn = await firstColumnOfTables(page)
+    if (drawn.length) return drawn
+    // any other grid (a web-component table: ui5-table), by role: each row's first cell
+    const out: string[] = []
+    for (const row of await page.getByRole('row').all()) {
+        const cell = row.getByRole('gridcell').or(row.getByRole('cell')).first()
+        if (!(await cell.count())) continue
+        const t = (await cell.innerText().catch(() => '')).trim().split(/\s+/)[0]
+        if (t) out.push(t)
+    }
+    return out
+}
+
+/** An HTML table's or a vaadin-grid's first-column texts (their cells are reached through the DOM). */
+const firstColumnOfTables = (page: Page) =>
     page.evaluate(() => {
         const out: string[] = []
         const tableRows = Array.from(document.querySelectorAll('table tbody tr'))

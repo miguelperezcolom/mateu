@@ -43,7 +43,7 @@ export function Testimonials({ metadata, state, data }: CatalogueProps) {
                 {Array.from({ length: 5 }, (_, s) => (s < rating ? <StarFillIcon key={s} /> : <StarIcon key={s} />))}
               </div>
             )}
-            <blockquote>“{text(t['quote'])}”</blockquote>
+            <blockquote>{text(t['quote'])}</blockquote>
             <figcaption>
               <MateuAvatar name={str(t['author'])} image={t['avatar']} size={32} />
               <span>
