@@ -1,5 +1,5 @@
 import { focusOf } from './agentScreenSummary'
-import { isIdempotentAction } from '@infra/http/retryPolicy.ts'
+import { isIdempotentAction } from '@infra/http/idempotentActions.ts'
 
 /**
  * WebMCP (`@App(webMcp = true)`, design/agent-ui-protocols/webmcp.md): the tools this page offers
@@ -61,7 +61,17 @@ export interface ActionMeta { confirmationRequired?: boolean, idempotent?: boole
 const clip = (s: string, max: number) => s.length <= max ? s : s.substring(0, max - 1) + '…'
 
 /** Never control characters in what reaches the agent's prompt from a label. */
-const plain = (s: unknown): string => String(s ?? '').replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').trim()
+const plain = (s: unknown): string =>
+    (typeof s === 'string' || typeof s === 'number' ? String(s) : '').replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').trim()
+
+/** `s` without leading and trailing `_` (a loop: no regex that backtracks). */
+const trimUnderscores = (s: string): string => {
+    let from = 0
+    let to = s.length
+    while (from < to && s[from] === '_') from++
+    while (to > from && s[to - 1] === '_') to--
+    return s.substring(from, to)
+}
 
 const EMPTY_INPUT = { type: 'object', properties: {} }
 
@@ -150,7 +160,7 @@ export function fixedTools(appTitle: string | undefined, routes: MenuRoute[]): T
 
 /** A tool name for an action id: letters, digits, `_` and `-`, at most {@link MAX_NAME}. */
 export function toolNameOf(actionId: string): string {
-    const safe = actionId.replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'action'
+    const safe = trimUnderscores(actionId.replace(/[^A-Za-z0-9_-]+/g, '_')) || 'action'
     return clip(`action_${safe}`, MAX_NAME).replace('…', '')
 }
 
@@ -204,6 +214,33 @@ const titleOf = (summary: any): string => {
     return plain(part?.title ?? part?.header?.title ?? summary?.windowTitle ?? '')
 }
 
+/** Whether an action of the summary gets a tool: enabled, not a group, not a bare navigation. */
+const isToolAction = (a: any): boolean => {
+    const id = String(a?.id ?? '')
+    return !!id && a.enabled !== false && !a.children?.length && !(a.navigatesTo && id === a.navigatesTo)
+}
+
+/** The tool name of `id`, made distinct from `taken` with a `_2`, `_3`… suffix. */
+const distinctName = (id: string, taken: Set<string>): string => {
+    const base = toolNameOf(id)
+    let name = base
+    let n = 2
+    while (taken.has(name)) {
+        const suffix = '_' + n++
+        name = base.substring(0, MAX_NAME - suffix.length) + suffix
+    }
+    return name
+}
+
+/** What the screen tool for an action says it does. */
+const actionDescription = (label: string, where: string, a: any, meta: ActionMeta): string => {
+    const on = where ? ' on the screen "' + where + '"' : ''
+    const rows = a.needsSelectedRows ? ' (needs rows selected in the listing first)' : ''
+    const confirm = meta.confirmationRequired ? '; the user is asked to confirm' : ''
+    return clip('Presses "' + label + '"' + on + ', as a click by the user' + rows + confirm
+        + '. Values given for fields are typed in first. Answers the screen afterwards.', MAX_DESCRIPTION)
+}
+
 /**
  * One tool per action the screen in front offers (enabled, not a bare navigation), at most
  * {@link MAX_SCREEN_TOOLS}. The input is the part's editable fields: whatever arrives is typed in
@@ -216,37 +253,26 @@ export function screenTools(summary: any, actionMeta: Record<string, ActionMeta>
     const actions = [
         ...flatActions(part?.actions),
         ...(part?.listings ?? []).flatMap((l: any) => flatActions(l.actions)),
-    ]
-    const out: ToolDef[] = []
+    ].filter(isToolAction)
     const names = new Set<string>()
-    for (const a of actions) {
-        if (out.length >= MAX_SCREEN_TOOLS) break
-        const id = String(a?.id ?? '')
-        if (!id || a.enabled === false || a.children?.length || (a.navigatesTo && id === a.navigatesTo)) continue
-        let name = toolNameOf(id)
-        for (let n = 2; names.has(name); n++) {
-            const suffix = `_${n}`
-            name = toolNameOf(id).substring(0, MAX_NAME - suffix.length) + suffix
-        }
+    return actions.slice(0, MAX_SCREEN_TOOLS).map((a: any): ToolDef => {
+        const id = String(a.id)
+        const name = distinctName(id, names)
         names.add(name)
         const meta = actionMeta[id] ?? {}
         const read = isIdempotentAction(id, meta.idempotent) && !meta.confirmationRequired
         const label = plain(a.label) || id
-        out.push({
+        return {
             name,
             title: clip(label, 60),
-            description: clip(`Presses "${label}"${where ? ` on the screen "${where}"` : ''}, as a click by the user`
-                + (a.needsSelectedRows ? ' (needs rows selected in the listing first)' : '')
-                + (meta.confirmationRequired ? '; the user is asked to confirm' : '')
-                + '. Values given for fields are typed in first. Answers the screen afterwards.', MAX_DESCRIPTION),
+            description: actionDescription(label, where, a, meta),
             inputSchema: schema,
             annotations: read
                 ? { readOnlyHint: true, untrustedContentHint: true }
                 : { consequentialHint: true, untrustedContentHint: true },
             call: { kind: 'action', actionId: id, fieldIds: ids },
-        })
-    }
-    return out
+        }
+    })
 }
 
 /** The action metadata of the components in front (`component.actions`), by id. */
@@ -267,30 +293,45 @@ export const toolSetKey = (tools: ToolDef[]): string =>
 
 // ── input and output ─────────────────────────────────────────────────────────────────────
 
+/** Whether `value` is of the JSON Schema `type` (a missing type is a string). */
+function hasType(type: string | undefined, value: unknown): boolean {
+    switch (type) {
+        case 'integer': return Number.isInteger(value)
+        case 'number': return typeof value === 'number' && Number.isFinite(value)
+        case 'boolean': return typeof value === 'boolean'
+        case 'array': return Array.isArray(value)
+        case 'object': return typeof value === 'object' && !Array.isArray(value)
+        default: return typeof value === 'string'
+    }
+}
+
+/** `an integer`, `a string`… */
+const withArticle = (type: string): string => (/^[aeiou]/.test(type) ? 'an ' : 'a ') + type
+
+/** Why one value does not fit its property's schema, or undefined. */
+function valueProblem(key: string, p: Record<string, any>, value: unknown): string | undefined {
+    if (value === null) return undefined
+    if (!hasType(p.type, value)) return '"' + key + '" must be ' + withArticle(p.type ?? 'string') + '.'
+    if (Array.isArray(p.enum) && !p.enum.includes(value)) return '"' + key + '" must be one of: ' + p.enum.join(', ') + '.'
+    return undefined
+}
+
 /**
  * Checks `input` against the tool's schema (the browser validates nothing): an object, the
  * required keys, primitive types and enums of the top level. Undefined when it passes, else why.
  */
 export function inputProblem(schema: Record<string, any>, input: unknown): string | undefined {
-    if (input === undefined || input === null) input = {}
-    if (typeof input !== 'object' || Array.isArray(input)) return 'The input must be an object.'
-    const values = input as Record<string, unknown>
-    for (const key of schema.required ?? []) {
-        if (values[key] === undefined) return `"${key}" is required.`
-    }
+    const given = input ?? {}
+    if (typeof given !== 'object' || Array.isArray(given)) return 'The input must be an object.'
+    const values = given as Record<string, unknown>
+    const missing = (schema.required ?? []).find((key: string) => values[key] === undefined)
+    if (missing) return '"' + missing + '" is required.'
     const properties = schema.properties ?? {}
     for (const [key, value] of Object.entries(values)) {
         const p = properties[key]
-        if (!p) return `"${key}" is not an input of this tool.`
-        if (value === null) continue
-        const ok = p.type === 'integer' ? Number.isInteger(value)
-            : p.type === 'number' ? typeof value === 'number' && Number.isFinite(value)
-            : p.type === 'boolean' ? typeof value === 'boolean'
-            : p.type === 'array' ? Array.isArray(value)
-            : p.type === 'object' ? typeof value === 'object' && !Array.isArray(value)
-            : typeof value === 'string'
-        if (!ok) return `"${key}" must be ${p.type === 'integer' ? 'an integer' : `a ${p.type}`}.`
-        if (Array.isArray(p.enum) && !p.enum.includes(value)) return `"${key}" must be one of: ${p.enum.join(', ')}.`
+        if (!p) return '"' + key + '" is not an input of this tool.'
+        const problem = valueProblem(key, p, value)
+        if (problem) return problem
     }
     return undefined
 }

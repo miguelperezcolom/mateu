@@ -55,64 +55,69 @@ const answerOf = (answer: QueryAnswer, full = false): ToolResult =>
 const valuesOf = (input: any): Record<string, unknown> =>
     input && typeof input === 'object' && !Array.isArray(input) ? input : {}
 
+type Args = Record<string, any>
+
+/** What each kind of tool does, given the app on show and the shell element (calls agentScreen.ts). */
+const RUNNERS: Record<ToolDef['call']['kind'], (def: ToolDef, args: Args, on: { app: App, host: HTMLElement }) => Promise<ToolResult>> = {
+    describe: async (_def, _args, { app }) => answerOf(describeScreen(app), true),
+    setFields: async (_def, args, { app }) => answerOf(await setFields(app, valuesOf(args.values))),
+    runAction: async (_def, args, { app, host }) => answerOf(await runAction(app, host, String(args.actionId),
+        args.parameters && typeof args.parameters === 'object' ? args.parameters as Record<string, unknown> : undefined,
+        Number.isInteger(args.row) ? args.row as number : undefined,
+        typeof args.listingId === 'string' ? args.listingId : undefined)),
+    navigate: async (_def, args, { app, host }) => {
+        // as a click on the menu entry: the leave question about unsaved changes included
+        if (!dirtyGuard.confirmLeave()) return refused('The user chose to stay on the screen (it has unsaved changes).')
+        for (const type of ['route-changed', 'navigate-to-requested']) {
+            host.dispatchEvent(new CustomEvent(type, { detail: { route: String(args.route) }, bubbles: true, composed: true }))
+        }
+        await settled()
+        return answerOf(describeScreen(app))
+    },
+    action: async (def, args, { app, host }) => {
+        const call = def.call as Extract<ToolDef['call'], { kind: 'action' }>
+        const values = Object.fromEntries(Object.entries(args).filter(([k]) => call.fieldIds.includes(k)))
+        if (Object.keys(values).length) {
+            const typed = await setFields(app, values)
+            if ('error' in typed) return answerOf(typed)
+        }
+        return answerOf(await runAction(app, host, call.actionId, undefined, undefined, undefined))
+    },
+}
+
 /** Runs one tool call (exported for tests). Never throws: a failure is an error result. */
 export async function callTool(def: ToolDef, input: unknown): Promise<ToolResult> {
     if (stopped || !app || !host) return refused(refusalText('stopped'))
     const problem = inputProblem(def.inputSchema, input)
     if (problem) return refused(problem)
-    const args = valuesOf(input)
     noteAgentQuery()
     try {
-        switch (def.call.kind) {
-            case 'describe':
-                return answerOf(describeScreen(app), true)
-            case 'setFields':
-                return answerOf(await setFields(app, valuesOf(args.values)))
-            case 'runAction':
-                return answerOf(await runAction(app, host as HTMLElement, String(args.actionId),
-                    args.parameters && typeof args.parameters === 'object' ? args.parameters as Record<string, unknown> : undefined,
-                    Number.isInteger(args.row) ? args.row as number : undefined,
-                    typeof args.listingId === 'string' ? args.listingId : undefined))
-            case 'navigate': {
-                // as a click on the menu entry: the leave question about unsaved changes included
-                if (!dirtyGuard.confirmLeave()) return refused('The user chose to stay on the screen (it has unsaved changes).')
-                for (const type of ['route-changed', 'navigate-to-requested']) {
-                    host.dispatchEvent(new CustomEvent(type, { detail: { route: String(args.route) }, bubbles: true, composed: true }))
-                }
-                await settled()
-                return answerOf(describeScreen(app))
-            }
-            case 'action': {
-                const values = Object.fromEntries(Object.entries(args).filter(([k]) => (def.call as any).fieldIds.includes(k)))
-                if (Object.keys(values).length) {
-                    const typed = await setFields(app, values)
-                    if ('error' in typed) return answerOf(typed)
-                }
-                return answerOf(await runAction(app, host as HTMLElement, def.call.actionId, undefined, undefined, undefined))
-            }
-        }
+        return await RUNNERS[def.call.kind](def, valuesOf(input), { app, host: host as HTMLElement })
     } catch (e) {
         console.warn('[mateu] WebMCP tool', def.name, e)
         return refused(refusalText('failed'))
     }
 }
 
+const toolOf = (def: ToolDef) => ({
+    name: def.name,
+    title: def.title,
+    description: def.description,
+    inputSchema: def.inputSchema,
+    annotations: def.annotations,
+    execute: (input: unknown) => callTool(def, input),
+})
+
+/** Registers `tools` (all at once; one that fails is logged and the rest stay). */
 const register = async (mc: ModelContext, tools: ToolDef[], signal: AbortSignal) => {
-    for (const def of tools) {
-        if (signal.aborted) return
+    if (signal.aborted) return
+    await Promise.all(tools.map(async (def) => {
         try {
-            await mc.registerTool({
-                name: def.name,
-                title: def.title,
-                description: def.description,
-                inputSchema: def.inputSchema,
-                annotations: def.annotations,
-                execute: (input: unknown) => callTool(def, input),
-            }, { signal })
+            await mc.registerTool(toolOf(def), { signal })
         } catch (e) {
             console.warn('[mateu] WebMCP could not register', def.name, e)
         }
-    }
+    }))
 }
 
 /** Registers the screen's own tools again when they changed (exported for tests). */

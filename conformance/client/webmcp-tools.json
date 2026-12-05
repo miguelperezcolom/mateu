@@ -1,0 +1,2775 @@
+{
+  "description": "WebMCP's tools (@App(webMcp), design/agent-ui-protocols/webmcp.md): the tools a page offers the browser's agent, built from the screen summary — the fixed four, one per action on screen with the editable fields as input — plus the input check, the answer text and the refusal texts. Expected values are written by libs/mateu (the reference: WEBMCP_CORPUS_WRITE=true vitest run webMcp.conformance) and checked there and by Redwood (poc/test-webmcp.mjs). The React renderers use libs/mateu's builder itself.",
+  "cases": [
+    {
+      "name": "a form with fields of every type, groups, a bare navigation and listing actions",
+      "kind": "tools",
+      "input": {
+        "appTitle": "Shop",
+        "menu": [
+          {
+            "label": "Orders",
+            "route": "/orders"
+          },
+          {
+            "separator": true
+          },
+          {
+            "label": "Admin",
+            "submenus": [
+              {
+                "label": "Users",
+                "route": "/users"
+              },
+              {
+                "label": "Roles",
+                "submenus": [
+                  {
+                    "label": "All",
+                    "route": "/roles"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "Docs"
+          }
+        ],
+        "summary": {
+          "route": "/orders/7",
+          "windowTitle": "Order 7",
+          "focus": "page",
+          "header": {
+            "title": "Order 7"
+          },
+          "fields": [
+            {
+              "id": "customer",
+              "label": "Customer",
+              "type": "string",
+              "required": true,
+              "value": ""
+            },
+            {
+              "id": "qty",
+              "label": "Quantity",
+              "type": "integer",
+              "value": 2,
+              "help": "How many units"
+            },
+            {
+              "id": "price",
+              "label": "Price",
+              "type": "money",
+              "value": 9.5
+            },
+            {
+              "id": "urgent",
+              "label": "Urgent",
+              "type": "bool",
+              "value": false
+            },
+            {
+              "id": "due",
+              "label": "Due",
+              "type": "date"
+            },
+            {
+              "id": "at",
+              "label": "At",
+              "type": "dateTime"
+            },
+            {
+              "id": "status",
+              "label": "Status",
+              "type": "string",
+              "options": [
+                {
+                  "value": "OPEN",
+                  "label": "Open"
+                },
+                {
+                  "value": "DONE",
+                  "label": "Done"
+                }
+              ]
+            },
+            {
+              "id": "tags",
+              "label": "Tags",
+              "type": "array",
+              "options": [
+                {
+                  "value": "a"
+                },
+                {
+                  "value": "b"
+                }
+              ]
+            },
+            {
+              "id": "code",
+              "label": "Code",
+              "type": "string",
+              "readOnly": true,
+              "value": "X"
+            }
+          ],
+          "actions": [
+            {
+              "id": "save",
+              "label": "Save",
+              "enabled": true
+            },
+            {
+              "id": "delete",
+              "label": "Delete",
+              "enabled": true
+            },
+            {
+              "id": "archive",
+              "label": "Archive",
+              "enabled": false
+            },
+            {
+              "id": "more",
+              "label": "More",
+              "enabled": true,
+              "children": [
+                {
+                  "id": "print",
+                  "label": "Print",
+                  "enabled": true
+                }
+              ]
+            },
+            {
+              "id": "/orders",
+              "label": "Back",
+              "enabled": true,
+              "navigatesTo": "/orders"
+            },
+            {
+              "id": "bulk",
+              "label": "Bulk",
+              "enabled": true,
+              "needsSelectedRows": true
+            }
+          ],
+          "listings": [
+            {
+              "id": "lines",
+              "actions": [
+                {
+                  "id": "search",
+                  "label": "Search",
+                  "enabled": true
+                },
+                {
+                  "id": "search-lines",
+                  "label": "Find"
+                }
+              ]
+            }
+          ]
+        },
+        "actionMeta": {
+          "delete": {
+            "confirmationRequired": true,
+            "idempotent": false
+          },
+          "bulk": {
+            "idempotent": true
+          }
+        }
+      },
+      "expected": {
+        "fixed": [
+          {
+            "name": "mateu_describe_screen",
+            "title": "Read the screen",
+            "description": "Reads what the user sees on the screen of \"Shop\": its fields and their values, the actions it offers, the listings with their rows, messages and validation errors. Hidden fields are left out and passwords shown as dots.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "readOnlyHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "describe"
+            }
+          },
+          {
+            "name": "mateu_set_fields",
+            "title": "Fill in fields",
+            "description": "Types values into editable fields of the screen in front (or of the dialog in front of it), as the user would: validation and rules run. Field ids come from mateu_describe_screen. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "values": {
+                  "type": "object",
+                  "description": "field id → value"
+                }
+              },
+              "required": [
+                "values"
+              ]
+            },
+            "annotations": {
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "setFields"
+            }
+          },
+          {
+            "name": "mateu_run_action",
+            "title": "Press an action",
+            "description": "Presses an action the screen offers, as a click by the user (a confirmation is shown to the user). With `row`, runs a row action of a listing (row = index on the current page; \"open-row\" opens it). Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "actionId": {
+                  "type": "string",
+                  "description": "an action id from mateu_describe_screen"
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "row": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "listingId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "actionId"
+              ]
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "runAction"
+            }
+          },
+          {
+            "name": "mateu_navigate",
+            "title": "Go to a menu screen",
+            "description": "Opens a screen of the app menu, as a click on its menu entry. Entries: Orders (/orders); Admin › Users (/users); Admin › Roles › All (/roles)",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "route": {
+                  "type": "string",
+                  "enum": [
+                    "/orders",
+                    "/users",
+                    "/roles"
+                  ]
+                }
+              },
+              "required": [
+                "route"
+              ]
+            },
+            "annotations": {
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "navigate"
+            }
+          }
+        ],
+        "screen": [
+          {
+            "name": "action_save",
+            "title": "Save",
+            "description": "Presses \"Save\" on the screen \"Order 7\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "customer": {
+                  "type": "string",
+                  "description": "Customer"
+                },
+                "qty": {
+                  "type": "integer",
+                  "description": "Quantity — How many units"
+                },
+                "price": {
+                  "type": "number",
+                  "description": "Price"
+                },
+                "urgent": {
+                  "type": "boolean",
+                  "description": "Urgent"
+                },
+                "due": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "Due"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "At"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "OPEN",
+                    "DONE"
+                  ],
+                  "description": "Status"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "a",
+                      "b"
+                    ]
+                  },
+                  "description": "Tags"
+                }
+              },
+              "required": [
+                "customer"
+              ]
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "save",
+              "fieldIds": [
+                "customer",
+                "qty",
+                "price",
+                "urgent",
+                "due",
+                "at",
+                "status",
+                "tags"
+              ]
+            }
+          },
+          {
+            "name": "action_delete",
+            "title": "Delete",
+            "description": "Presses \"Delete\" on the screen \"Order 7\", as a click by the user; the user is asked to confirm. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "customer": {
+                  "type": "string",
+                  "description": "Customer"
+                },
+                "qty": {
+                  "type": "integer",
+                  "description": "Quantity — How many units"
+                },
+                "price": {
+                  "type": "number",
+                  "description": "Price"
+                },
+                "urgent": {
+                  "type": "boolean",
+                  "description": "Urgent"
+                },
+                "due": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "Due"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "At"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "OPEN",
+                    "DONE"
+                  ],
+                  "description": "Status"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "a",
+                      "b"
+                    ]
+                  },
+                  "description": "Tags"
+                }
+              },
+              "required": [
+                "customer"
+              ]
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "delete",
+              "fieldIds": [
+                "customer",
+                "qty",
+                "price",
+                "urgent",
+                "due",
+                "at",
+                "status",
+                "tags"
+              ]
+            }
+          },
+          {
+            "name": "action_print",
+            "title": "Print",
+            "description": "Presses \"Print\" on the screen \"Order 7\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "customer": {
+                  "type": "string",
+                  "description": "Customer"
+                },
+                "qty": {
+                  "type": "integer",
+                  "description": "Quantity — How many units"
+                },
+                "price": {
+                  "type": "number",
+                  "description": "Price"
+                },
+                "urgent": {
+                  "type": "boolean",
+                  "description": "Urgent"
+                },
+                "due": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "Due"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "At"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "OPEN",
+                    "DONE"
+                  ],
+                  "description": "Status"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "a",
+                      "b"
+                    ]
+                  },
+                  "description": "Tags"
+                }
+              },
+              "required": [
+                "customer"
+              ]
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "print",
+              "fieldIds": [
+                "customer",
+                "qty",
+                "price",
+                "urgent",
+                "due",
+                "at",
+                "status",
+                "tags"
+              ]
+            }
+          },
+          {
+            "name": "action_bulk",
+            "title": "Bulk",
+            "description": "Presses \"Bulk\" on the screen \"Order 7\", as a click by the user (needs rows selected in the listing first). Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "customer": {
+                  "type": "string",
+                  "description": "Customer"
+                },
+                "qty": {
+                  "type": "integer",
+                  "description": "Quantity — How many units"
+                },
+                "price": {
+                  "type": "number",
+                  "description": "Price"
+                },
+                "urgent": {
+                  "type": "boolean",
+                  "description": "Urgent"
+                },
+                "due": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "Due"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "At"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "OPEN",
+                    "DONE"
+                  ],
+                  "description": "Status"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "a",
+                      "b"
+                    ]
+                  },
+                  "description": "Tags"
+                }
+              },
+              "required": [
+                "customer"
+              ]
+            },
+            "annotations": {
+              "readOnlyHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "bulk",
+              "fieldIds": [
+                "customer",
+                "qty",
+                "price",
+                "urgent",
+                "due",
+                "at",
+                "status",
+                "tags"
+              ]
+            }
+          },
+          {
+            "name": "action_search",
+            "title": "Search",
+            "description": "Presses \"Search\" on the screen \"Order 7\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "customer": {
+                  "type": "string",
+                  "description": "Customer"
+                },
+                "qty": {
+                  "type": "integer",
+                  "description": "Quantity — How many units"
+                },
+                "price": {
+                  "type": "number",
+                  "description": "Price"
+                },
+                "urgent": {
+                  "type": "boolean",
+                  "description": "Urgent"
+                },
+                "due": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "Due"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "At"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "OPEN",
+                    "DONE"
+                  ],
+                  "description": "Status"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "a",
+                      "b"
+                    ]
+                  },
+                  "description": "Tags"
+                }
+              },
+              "required": [
+                "customer"
+              ]
+            },
+            "annotations": {
+              "readOnlyHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "search",
+              "fieldIds": [
+                "customer",
+                "qty",
+                "price",
+                "urgent",
+                "due",
+                "at",
+                "status",
+                "tags"
+              ]
+            }
+          },
+          {
+            "name": "action_search-lines",
+            "title": "Find",
+            "description": "Presses \"Find\" on the screen \"Order 7\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "customer": {
+                  "type": "string",
+                  "description": "Customer"
+                },
+                "qty": {
+                  "type": "integer",
+                  "description": "Quantity — How many units"
+                },
+                "price": {
+                  "type": "number",
+                  "description": "Price"
+                },
+                "urgent": {
+                  "type": "boolean",
+                  "description": "Urgent"
+                },
+                "due": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "Due"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "At"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "OPEN",
+                    "DONE"
+                  ],
+                  "description": "Status"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "a",
+                      "b"
+                    ]
+                  },
+                  "description": "Tags"
+                }
+              },
+              "required": [
+                "customer"
+              ]
+            },
+            "annotations": {
+              "readOnlyHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "search-lines",
+              "fieldIds": [
+                "customer",
+                "qty",
+                "price",
+                "urgent",
+                "due",
+                "at",
+                "status",
+                "tags"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "no menu: no navigate tool; no title",
+      "kind": "tools",
+      "input": {
+        "menu": [],
+        "summary": {
+          "route": "/x",
+          "fields": [],
+          "actions": [
+            {
+              "id": "go",
+              "enabled": true
+            }
+          ]
+        },
+        "actionMeta": {}
+      },
+      "expected": {
+        "fixed": [
+          {
+            "name": "mateu_describe_screen",
+            "title": "Read the screen",
+            "description": "Reads what the user sees on the screen: its fields and their values, the actions it offers, the listings with their rows, messages and validation errors. Hidden fields are left out and passwords shown as dots.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "readOnlyHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "describe"
+            }
+          },
+          {
+            "name": "mateu_set_fields",
+            "title": "Fill in fields",
+            "description": "Types values into editable fields of the screen in front (or of the dialog in front of it), as the user would: validation and rules run. Field ids come from mateu_describe_screen. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "values": {
+                  "type": "object",
+                  "description": "field id → value"
+                }
+              },
+              "required": [
+                "values"
+              ]
+            },
+            "annotations": {
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "setFields"
+            }
+          },
+          {
+            "name": "mateu_run_action",
+            "title": "Press an action",
+            "description": "Presses an action the screen offers, as a click by the user (a confirmation is shown to the user). With `row`, runs a row action of a listing (row = index on the current page; \"open-row\" opens it). Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "actionId": {
+                  "type": "string",
+                  "description": "an action id from mateu_describe_screen"
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "row": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "listingId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "actionId"
+              ]
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "runAction"
+            }
+          }
+        ],
+        "screen": [
+          {
+            "name": "action_go",
+            "title": "go",
+            "description": "Presses \"go\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "go",
+              "fieldIds": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "an open overlay: its fields and actions, titled by the overlay",
+      "kind": "tools",
+      "input": {
+        "appTitle": "Shop",
+        "menu": [],
+        "actionMeta": {},
+        "summary": {
+          "route": "/orders/7",
+          "windowTitle": "Order 7",
+          "focus": "overlay",
+          "header": {
+            "title": "Order 7"
+          },
+          "fields": [
+            {
+              "id": "customer",
+              "label": "Customer",
+              "type": "string",
+              "required": true,
+              "value": ""
+            },
+            {
+              "id": "qty",
+              "label": "Quantity",
+              "type": "integer",
+              "value": 2,
+              "help": "How many units"
+            },
+            {
+              "id": "price",
+              "label": "Price",
+              "type": "money",
+              "value": 9.5
+            },
+            {
+              "id": "urgent",
+              "label": "Urgent",
+              "type": "bool",
+              "value": false
+            },
+            {
+              "id": "due",
+              "label": "Due",
+              "type": "date"
+            },
+            {
+              "id": "at",
+              "label": "At",
+              "type": "dateTime"
+            },
+            {
+              "id": "status",
+              "label": "Status",
+              "type": "string",
+              "options": [
+                {
+                  "value": "OPEN",
+                  "label": "Open"
+                },
+                {
+                  "value": "DONE",
+                  "label": "Done"
+                }
+              ]
+            },
+            {
+              "id": "tags",
+              "label": "Tags",
+              "type": "array",
+              "options": [
+                {
+                  "value": "a"
+                },
+                {
+                  "value": "b"
+                }
+              ]
+            },
+            {
+              "id": "code",
+              "label": "Code",
+              "type": "string",
+              "readOnly": true,
+              "value": "X"
+            }
+          ],
+          "actions": [
+            {
+              "id": "save",
+              "label": "Save",
+              "enabled": true
+            },
+            {
+              "id": "delete",
+              "label": "Delete",
+              "enabled": true
+            },
+            {
+              "id": "archive",
+              "label": "Archive",
+              "enabled": false
+            },
+            {
+              "id": "more",
+              "label": "More",
+              "enabled": true,
+              "children": [
+                {
+                  "id": "print",
+                  "label": "Print",
+                  "enabled": true
+                }
+              ]
+            },
+            {
+              "id": "/orders",
+              "label": "Back",
+              "enabled": true,
+              "navigatesTo": "/orders"
+            },
+            {
+              "id": "bulk",
+              "label": "Bulk",
+              "enabled": true,
+              "needsSelectedRows": true
+            }
+          ],
+          "listings": [
+            {
+              "id": "lines",
+              "actions": [
+                {
+                  "id": "search",
+                  "label": "Search",
+                  "enabled": true
+                },
+                {
+                  "id": "search-lines",
+                  "label": "Find"
+                }
+              ]
+            }
+          ],
+          "overlay": {
+            "kind": "dialog",
+            "title": "Edit line",
+            "fields": [
+              {
+                "id": "qty",
+                "label": "Qty",
+                "type": "int"
+              }
+            ],
+            "actions": [
+              {
+                "id": "ok",
+                "label": "OK",
+                "enabled": true
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "fixed": [
+          {
+            "name": "mateu_describe_screen",
+            "title": "Read the screen",
+            "description": "Reads what the user sees on the screen of \"Shop\": its fields and their values, the actions it offers, the listings with their rows, messages and validation errors. Hidden fields are left out and passwords shown as dots.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "readOnlyHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "describe"
+            }
+          },
+          {
+            "name": "mateu_set_fields",
+            "title": "Fill in fields",
+            "description": "Types values into editable fields of the screen in front (or of the dialog in front of it), as the user would: validation and rules run. Field ids come from mateu_describe_screen. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "values": {
+                  "type": "object",
+                  "description": "field id → value"
+                }
+              },
+              "required": [
+                "values"
+              ]
+            },
+            "annotations": {
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "setFields"
+            }
+          },
+          {
+            "name": "mateu_run_action",
+            "title": "Press an action",
+            "description": "Presses an action the screen offers, as a click by the user (a confirmation is shown to the user). With `row`, runs a row action of a listing (row = index on the current page; \"open-row\" opens it). Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "actionId": {
+                  "type": "string",
+                  "description": "an action id from mateu_describe_screen"
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "row": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "listingId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "actionId"
+              ]
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "runAction"
+            }
+          }
+        ],
+        "screen": [
+          {
+            "name": "action_ok",
+            "title": "OK",
+            "description": "Presses \"OK\" on the screen \"Edit line\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "qty": {
+                  "type": "integer",
+                  "description": "Qty"
+                }
+              }
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "ok",
+              "fieldIds": [
+                "qty"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a long, odd action id and a label with control characters",
+      "kind": "tools",
+      "input": {
+        "menu": [],
+        "actionMeta": {},
+        "summary": {
+          "windowTitle": "W",
+          "fields": [],
+          "actions": [
+            {
+              "id": "__a.very/long action id that keeps going__",
+              "label": "Do\nthis now",
+              "enabled": true
+            },
+            {
+              "id": "__a.very/long action id that keeps going!!",
+              "label": "Again",
+              "enabled": true
+            },
+            {
+              "id": "__a.very/long action id that keeps going??",
+              "label": "Third",
+              "enabled": true
+            },
+            {
+              "id": "***",
+              "enabled": true
+            }
+          ]
+        }
+      },
+      "expected": {
+        "fixed": [
+          {
+            "name": "mateu_describe_screen",
+            "title": "Read the screen",
+            "description": "Reads what the user sees on the screen: its fields and their values, the actions it offers, the listings with their rows, messages and validation errors. Hidden fields are left out and passwords shown as dots.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "readOnlyHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "describe"
+            }
+          },
+          {
+            "name": "mateu_set_fields",
+            "title": "Fill in fields",
+            "description": "Types values into editable fields of the screen in front (or of the dialog in front of it), as the user would: validation and rules run. Field ids come from mateu_describe_screen. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "values": {
+                  "type": "object",
+                  "description": "field id → value"
+                }
+              },
+              "required": [
+                "values"
+              ]
+            },
+            "annotations": {
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "setFields"
+            }
+          },
+          {
+            "name": "mateu_run_action",
+            "title": "Press an action",
+            "description": "Presses an action the screen offers, as a click by the user (a confirmation is shown to the user). With `row`, runs a row action of a listing (row = index on the current page; \"open-row\" opens it). Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "actionId": {
+                  "type": "string",
+                  "description": "an action id from mateu_describe_screen"
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "row": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "listingId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "actionId"
+              ]
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "runAction"
+            }
+          }
+        ],
+        "screen": [
+          {
+            "name": "action_a_very_long_action_id_",
+            "title": "Do this now",
+            "description": "Presses \"Do this now\" on the screen \"W\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "__a.very/long action id that keeps going__",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_a_very_long_action_id_2",
+            "title": "Again",
+            "description": "Presses \"Again\" on the screen \"W\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "__a.very/long action id that keeps going!!",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_a_very_long_action_id_3",
+            "title": "Third",
+            "description": "Presses \"Third\" on the screen \"W\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "__a.very/long action id that keeps going??",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_action",
+            "title": "***",
+            "description": "Presses \"***\" on the screen \"W\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "***",
+              "fieldIds": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "capped at twenty screen tools",
+      "kind": "tools",
+      "input": {
+        "menu": [],
+        "actionMeta": {},
+        "summary": {
+          "fields": [],
+          "actions": [
+            {
+              "id": "act0",
+              "label": "Act 0",
+              "enabled": true
+            },
+            {
+              "id": "act1",
+              "label": "Act 1",
+              "enabled": true
+            },
+            {
+              "id": "act2",
+              "label": "Act 2",
+              "enabled": true
+            },
+            {
+              "id": "act3",
+              "label": "Act 3",
+              "enabled": true
+            },
+            {
+              "id": "act4",
+              "label": "Act 4",
+              "enabled": true
+            },
+            {
+              "id": "act5",
+              "label": "Act 5",
+              "enabled": true
+            },
+            {
+              "id": "act6",
+              "label": "Act 6",
+              "enabled": true
+            },
+            {
+              "id": "act7",
+              "label": "Act 7",
+              "enabled": true
+            },
+            {
+              "id": "act8",
+              "label": "Act 8",
+              "enabled": true
+            },
+            {
+              "id": "act9",
+              "label": "Act 9",
+              "enabled": true
+            },
+            {
+              "id": "act10",
+              "label": "Act 10",
+              "enabled": true
+            },
+            {
+              "id": "act11",
+              "label": "Act 11",
+              "enabled": true
+            },
+            {
+              "id": "act12",
+              "label": "Act 12",
+              "enabled": true
+            },
+            {
+              "id": "act13",
+              "label": "Act 13",
+              "enabled": true
+            },
+            {
+              "id": "act14",
+              "label": "Act 14",
+              "enabled": true
+            },
+            {
+              "id": "act15",
+              "label": "Act 15",
+              "enabled": true
+            },
+            {
+              "id": "act16",
+              "label": "Act 16",
+              "enabled": true
+            },
+            {
+              "id": "act17",
+              "label": "Act 17",
+              "enabled": true
+            },
+            {
+              "id": "act18",
+              "label": "Act 18",
+              "enabled": true
+            },
+            {
+              "id": "act19",
+              "label": "Act 19",
+              "enabled": true
+            },
+            {
+              "id": "act20",
+              "label": "Act 20",
+              "enabled": true
+            },
+            {
+              "id": "act21",
+              "label": "Act 21",
+              "enabled": true
+            },
+            {
+              "id": "act22",
+              "label": "Act 22",
+              "enabled": true
+            },
+            {
+              "id": "act23",
+              "label": "Act 23",
+              "enabled": true
+            },
+            {
+              "id": "act24",
+              "label": "Act 24",
+              "enabled": true
+            }
+          ]
+        }
+      },
+      "expected": {
+        "fixed": [
+          {
+            "name": "mateu_describe_screen",
+            "title": "Read the screen",
+            "description": "Reads what the user sees on the screen: its fields and their values, the actions it offers, the listings with their rows, messages and validation errors. Hidden fields are left out and passwords shown as dots.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "readOnlyHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "describe"
+            }
+          },
+          {
+            "name": "mateu_set_fields",
+            "title": "Fill in fields",
+            "description": "Types values into editable fields of the screen in front (or of the dialog in front of it), as the user would: validation and rules run. Field ids come from mateu_describe_screen. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "values": {
+                  "type": "object",
+                  "description": "field id → value"
+                }
+              },
+              "required": [
+                "values"
+              ]
+            },
+            "annotations": {
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "setFields"
+            }
+          },
+          {
+            "name": "mateu_run_action",
+            "title": "Press an action",
+            "description": "Presses an action the screen offers, as a click by the user (a confirmation is shown to the user). With `row`, runs a row action of a listing (row = index on the current page; \"open-row\" opens it). Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "actionId": {
+                  "type": "string",
+                  "description": "an action id from mateu_describe_screen"
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "row": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "listingId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "actionId"
+              ]
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "runAction"
+            }
+          }
+        ],
+        "screen": [
+          {
+            "name": "action_act0",
+            "title": "Act 0",
+            "description": "Presses \"Act 0\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act0",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act1",
+            "title": "Act 1",
+            "description": "Presses \"Act 1\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act1",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act2",
+            "title": "Act 2",
+            "description": "Presses \"Act 2\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act2",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act3",
+            "title": "Act 3",
+            "description": "Presses \"Act 3\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act3",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act4",
+            "title": "Act 4",
+            "description": "Presses \"Act 4\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act4",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act5",
+            "title": "Act 5",
+            "description": "Presses \"Act 5\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act5",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act6",
+            "title": "Act 6",
+            "description": "Presses \"Act 6\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act6",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act7",
+            "title": "Act 7",
+            "description": "Presses \"Act 7\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act7",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act8",
+            "title": "Act 8",
+            "description": "Presses \"Act 8\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act8",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act9",
+            "title": "Act 9",
+            "description": "Presses \"Act 9\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act9",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act10",
+            "title": "Act 10",
+            "description": "Presses \"Act 10\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act10",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act11",
+            "title": "Act 11",
+            "description": "Presses \"Act 11\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act11",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act12",
+            "title": "Act 12",
+            "description": "Presses \"Act 12\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act12",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act13",
+            "title": "Act 13",
+            "description": "Presses \"Act 13\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act13",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act14",
+            "title": "Act 14",
+            "description": "Presses \"Act 14\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act14",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act15",
+            "title": "Act 15",
+            "description": "Presses \"Act 15\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act15",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act16",
+            "title": "Act 16",
+            "description": "Presses \"Act 16\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act16",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act17",
+            "title": "Act 17",
+            "description": "Presses \"Act 17\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act17",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act18",
+            "title": "Act 18",
+            "description": "Presses \"Act 18\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act18",
+              "fieldIds": []
+            }
+          },
+          {
+            "name": "action_act19",
+            "title": "Act 19",
+            "description": "Presses \"Act 19\", as a click by the user. Values given for fields are typed in first. Answers the screen afterwards.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "consequentialHint": true,
+              "untrustedContentHint": true
+            },
+            "call": {
+              "kind": "action",
+              "actionId": "act19",
+              "fieldIds": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "input: passes",
+      "kind": "inputProblem",
+      "input": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "type": "string"
+            },
+            "qty": {
+              "type": "integer"
+            },
+            "price": {
+              "type": "number"
+            },
+            "urgent": {
+              "type": "boolean"
+            },
+            "tags": {
+              "type": "array"
+            },
+            "values": {
+              "type": "object"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "DONE"
+              ]
+            },
+            "free": {}
+          },
+          "required": [
+            "customer"
+          ]
+        },
+        "value": {
+          "customer": "Ada",
+          "qty": 2,
+          "price": 1.5,
+          "urgent": true,
+          "tags": [
+            "a"
+          ],
+          "values": {},
+          "status": "OPEN",
+          "free": "x"
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "input: missing required",
+      "kind": "inputProblem",
+      "input": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "type": "string"
+            },
+            "qty": {
+              "type": "integer"
+            },
+            "price": {
+              "type": "number"
+            },
+            "urgent": {
+              "type": "boolean"
+            },
+            "tags": {
+              "type": "array"
+            },
+            "values": {
+              "type": "object"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "DONE"
+              ]
+            },
+            "free": {}
+          },
+          "required": [
+            "customer"
+          ]
+        },
+        "value": {
+          "qty": 2
+        }
+      },
+      "expected": "\"customer\" is required."
+    },
+    {
+      "name": "input: null is allowed",
+      "kind": "inputProblem",
+      "input": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "type": "string"
+            },
+            "qty": {
+              "type": "integer"
+            },
+            "price": {
+              "type": "number"
+            },
+            "urgent": {
+              "type": "boolean"
+            },
+            "tags": {
+              "type": "array"
+            },
+            "values": {
+              "type": "object"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "DONE"
+              ]
+            },
+            "free": {}
+          },
+          "required": [
+            "customer"
+          ]
+        },
+        "value": {
+          "customer": "Ada",
+          "qty": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "input: not an integer",
+      "kind": "inputProblem",
+      "input": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "type": "string"
+            },
+            "qty": {
+              "type": "integer"
+            },
+            "price": {
+              "type": "number"
+            },
+            "urgent": {
+              "type": "boolean"
+            },
+            "tags": {
+              "type": "array"
+            },
+            "values": {
+              "type": "object"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "DONE"
+              ]
+            },
+            "free": {}
+          },
+          "required": [
+            "customer"
+          ]
+        },
+        "value": {
+          "customer": "Ada",
+          "qty": 1.5
+        }
+      },
+      "expected": "\"qty\" must be an integer."
+    },
+    {
+      "name": "input: not a number",
+      "kind": "inputProblem",
+      "input": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "type": "string"
+            },
+            "qty": {
+              "type": "integer"
+            },
+            "price": {
+              "type": "number"
+            },
+            "urgent": {
+              "type": "boolean"
+            },
+            "tags": {
+              "type": "array"
+            },
+            "values": {
+              "type": "object"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "DONE"
+              ]
+            },
+            "free": {}
+          },
+          "required": [
+            "customer"
+          ]
+        },
+        "value": {
+          "customer": "Ada",
+          "price": "1"
+        }
+      },
+      "expected": "\"price\" must be a number."
+    },
+    {
+      "name": "input: not a boolean",
+      "kind": "inputProblem",
+      "input": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "type": "string"
+            },
+            "qty": {
+              "type": "integer"
+            },
+            "price": {
+              "type": "number"
+            },
+            "urgent": {
+              "type": "boolean"
+            },
+            "tags": {
+              "type": "array"
+            },
+            "values": {
+              "type": "object"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "DONE"
+              ]
+            },
+            "free": {}
+          },
+          "required": [
+            "customer"
+          ]
+        },
+        "value": {
+          "customer": "Ada",
+          "urgent": "yes"
+        }
+      },
+      "expected": "\"urgent\" must be a boolean."
+    },
+    {
+      "name": "input: not an array",
+      "kind": "inputProblem",
+      "input": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "type": "string"
+            },
+            "qty": {
+              "type": "integer"
+            },
+            "price": {
+              "type": "number"
+            },
+            "urgent": {
+              "type": "boolean"
+            },
+            "tags": {
+              "type": "array"
+            },
+            "values": {
+              "type": "object"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "DONE"
+              ]
+            },
+            "free": {}
+          },
+          "required": [
+            "customer"
+          ]
+        },
+        "value": {
+          "customer": "Ada",
+          "tags": "a"
+        }
+      },
+      "expected": "\"tags\" must be an array."
+    },
+    {
+      "name": "input: not an object",
+      "kind": "inputProblem",
+      "input": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "type": "string"
+            },
+            "qty": {
+              "type": "integer"
+            },
+            "price": {
+              "type": "number"
+            },
+            "urgent": {
+              "type": "boolean"
+            },
+            "tags": {
+              "type": "array"
+            },
+            "values": {
+              "type": "object"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "DONE"
+              ]
+            },
+            "free": {}
+          },
+          "required": [
+            "customer"
+          ]
+        },
+        "value": {
+          "customer": "Ada",
+          "values": []
+        }
+      },
+      "expected": "\"values\" must be an object."
+    },
+    {
+      "name": "input: not a string",
+      "kind": "inputProblem",
+      "input": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "type": "string"
+            },
+            "qty": {
+              "type": "integer"
+            },
+            "price": {
+              "type": "number"
+            },
+            "urgent": {
+              "type": "boolean"
+            },
+            "tags": {
+              "type": "array"
+            },
+            "values": {
+              "type": "object"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "DONE"
+              ]
+            },
+            "free": {}
+          },
+          "required": [
+            "customer"
+          ]
+        },
+        "value": {
+          "customer": 42
+        }
+      },
+      "expected": "\"customer\" must be a string."
+    },
+    {
+      "name": "input: untyped property is a string",
+      "kind": "inputProblem",
+      "input": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "type": "string"
+            },
+            "qty": {
+              "type": "integer"
+            },
+            "price": {
+              "type": "number"
+            },
+            "urgent": {
+              "type": "boolean"
+            },
+            "tags": {
+              "type": "array"
+            },
+            "values": {
+              "type": "object"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "DONE"
+              ]
+            },
+            "free": {}
+          },
+          "required": [
+            "customer"
+          ]
+        },
+        "value": {
+          "customer": "Ada",
+          "free": 1
+        }
+      },
+      "expected": "\"free\" must be a string."
+    },
+    {
+      "name": "input: not in the enum",
+      "kind": "inputProblem",
+      "input": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "type": "string"
+            },
+            "qty": {
+              "type": "integer"
+            },
+            "price": {
+              "type": "number"
+            },
+            "urgent": {
+              "type": "boolean"
+            },
+            "tags": {
+              "type": "array"
+            },
+            "values": {
+              "type": "object"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "DONE"
+              ]
+            },
+            "free": {}
+          },
+          "required": [
+            "customer"
+          ]
+        },
+        "value": {
+          "customer": "Ada",
+          "status": "LOST"
+        }
+      },
+      "expected": "\"status\" must be one of: OPEN, DONE."
+    },
+    {
+      "name": "input: unknown key",
+      "kind": "inputProblem",
+      "input": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "type": "string"
+            },
+            "qty": {
+              "type": "integer"
+            },
+            "price": {
+              "type": "number"
+            },
+            "urgent": {
+              "type": "boolean"
+            },
+            "tags": {
+              "type": "array"
+            },
+            "values": {
+              "type": "object"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "DONE"
+              ]
+            },
+            "free": {}
+          },
+          "required": [
+            "customer"
+          ]
+        },
+        "value": {
+          "customer": "Ada",
+          "code": "Y"
+        }
+      },
+      "expected": "\"code\" is not an input of this tool."
+    },
+    {
+      "name": "input: an array is not an object",
+      "kind": "inputProblem",
+      "input": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "type": "string"
+            },
+            "qty": {
+              "type": "integer"
+            },
+            "price": {
+              "type": "number"
+            },
+            "urgent": {
+              "type": "boolean"
+            },
+            "tags": {
+              "type": "array"
+            },
+            "values": {
+              "type": "object"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "DONE"
+              ]
+            },
+            "free": {}
+          },
+          "required": [
+            "customer"
+          ]
+        },
+        "value": [
+          "x"
+        ]
+      },
+      "expected": "The input must be an object."
+    },
+    {
+      "name": "input: a string is not an object",
+      "kind": "inputProblem",
+      "input": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "type": "string"
+            },
+            "qty": {
+              "type": "integer"
+            },
+            "price": {
+              "type": "number"
+            },
+            "urgent": {
+              "type": "boolean"
+            },
+            "tags": {
+              "type": "array"
+            },
+            "values": {
+              "type": "object"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "DONE"
+              ]
+            },
+            "free": {}
+          },
+          "required": [
+            "customer"
+          ]
+        },
+        "value": "x"
+      },
+      "expected": "The input must be an object."
+    },
+    {
+      "name": "input: absent input against a schema with no required keys",
+      "kind": "inputProblem",
+      "input": {
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "result: small screen as is",
+      "kind": "resultText",
+      "input": {
+        "screen": {
+          "route": "/a"
+        },
+        "full": false
+      },
+      "expected": "{\"route\":\"/a\"}"
+    },
+    {
+      "name": "result: large screen, short version",
+      "kind": "resultText",
+      "input": {
+        "screen": {
+          "route": "/a",
+          "windowTitle": "Big one",
+          "focus": "page",
+          "header": {
+            "title": "Big"
+          },
+          "errors": {
+            "qty": "Too many"
+          },
+          "messages": [
+            {
+              "variant": "error",
+              "text": "No"
+            }
+          ],
+          "rows": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "full": false
+      },
+      "expected": "{\"route\":\"/a\",\"windowTitle\":\"Big one\",\"focus\":\"page\",\"title\":\"Big\",\"messages\":[{\"variant\":\"error\",\"text\":\"No\"}],\"errors\":{\"qty\":\"Too many\"},\"note\":\"The screen is larger than this answer: call mateu_describe_screen to read all of it.\"}"
+    },
+    {
+      "name": "result: large screen, full when asked",
+      "kind": "resultText",
+      "input": {
+        "screen": {
+          "route": "/a",
+          "windowTitle": "Big one",
+          "focus": "page",
+          "header": {
+            "title": "Big"
+          },
+          "errors": {
+            "qty": "Too many"
+          },
+          "messages": [
+            {
+              "variant": "error",
+              "text": "No"
+            }
+          ],
+          "rows": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "full": true
+      },
+      "expected": "{\"route\":\"/a\",\"windowTitle\":\"Big one\",\"focus\":\"page\",\"header\":{\"title\":\"Big\"},\"errors\":{\"qty\":\"Too many\"},\"messages\":[{\"variant\":\"error\",\"text\":\"No\"}],\"rows\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+    },
+    {
+      "name": "result: a short version still too long",
+      "kind": "resultText",
+      "input": {
+        "screen": {
+          "route": "/a",
+          "focus": "page",
+          "header": {
+            "title": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+          },
+          "rows": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "full": false
+      },
+      "expected": "{\"route\":\"/a\",\"note\":\"The screen is larger than this answer: call mateu_describe_screen to read all of it.\"}"
+    },
+    {
+      "name": "result: short version of an overlay",
+      "kind": "resultText",
+      "input": {
+        "screen": {
+          "route": "/a",
+          "windowTitle": "Big one",
+          "focus": "overlay",
+          "header": {
+            "title": "Big"
+          },
+          "errors": {
+            "qty": "Too many"
+          },
+          "messages": [
+            {
+              "variant": "error",
+              "text": "No"
+            }
+          ],
+          "rows": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "overlay": {
+            "title": "Dlg",
+            "errors": {
+              "a": "b"
+            }
+          }
+        },
+        "full": false
+      },
+      "expected": "{\"route\":\"/a\",\"windowTitle\":\"Big one\",\"focus\":\"overlay\",\"title\":\"Dlg\",\"messages\":[{\"variant\":\"error\",\"text\":\"No\"}],\"errors\":{\"a\":\"b\"},\"note\":\"The screen is larger than this answer: call mateu_describe_screen to read all of it.\"}"
+    },
+    {
+      "name": "refusal: unknownField",
+      "kind": "refusal",
+      "input": {
+        "code": "unknownField",
+        "id": "qty"
+      },
+      "expected": "Field \"qty\" is not on the screen or cannot be edited."
+    },
+    {
+      "name": "refusal: unknownAction",
+      "kind": "refusal",
+      "input": {
+        "code": "unknownAction",
+        "id": "drop"
+      },
+      "expected": "Action \"drop\" is not offered by the screen."
+    },
+    {
+      "name": "refusal: disabledAction",
+      "kind": "refusal",
+      "input": {
+        "code": "disabledAction",
+        "id": "archive"
+      },
+      "expected": "Action \"archive\" is disabled."
+    },
+    {
+      "name": "refusal: unknownRow",
+      "kind": "refusal",
+      "input": {
+        "code": "unknownRow",
+        "id": "9"
+      },
+      "expected": "Row 9 is not on the current page of the listing."
+    },
+    {
+      "name": "refusal: unsupported",
+      "kind": "refusal",
+      "input": {
+        "code": "unsupported"
+      },
+      "expected": "This client does not support reading or operating its screen."
+    },
+    {
+      "name": "refusal: stopped",
+      "kind": "refusal",
+      "input": {
+        "code": "stopped"
+      },
+      "expected": "The user stopped AI agents on this screen."
+    },
+    {
+      "name": "refusal: failed",
+      "kind": "refusal",
+      "input": {
+        "code": "failed"
+      },
+      "expected": "The UI could not complete the request."
+    },
+    {
+      "name": "refusal: tooLarge",
+      "kind": "refusal",
+      "input": {
+        "code": "tooLarge"
+      },
+      "expected": "The UI could not complete the request."
+    },
+    {
+      "name": "refusal: unknownField (2)",
+      "kind": "refusal",
+      "input": {
+        "code": "unknownField",
+        "id": "a\nbzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+      },
+      "expected": "Field \"a bzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\" is not on the screen or cannot be edited."
+    },
+    {
+      "name": "tool name: save",
+      "kind": "toolName",
+      "input": {
+        "actionId": "save"
+      },
+      "expected": "action_save"
+    },
+    {
+      "name": "tool name: a.b/c",
+      "kind": "toolName",
+      "input": {
+        "actionId": "a.b/c"
+      },
+      "expected": "action_a_b_c"
+    },
+    {
+      "name": "tool name: ___",
+      "kind": "toolName",
+      "input": {
+        "actionId": "___"
+      },
+      "expected": "action_action"
+    },
+    {
+      "name": "tool name: _x_",
+      "kind": "toolName",
+      "input": {
+        "actionId": "_x_"
+      },
+      "expected": "action_x"
+    },
+    {
+      "name": "tool name: xxxxxxxxxxxxxxxxxxxx",
+      "kind": "toolName",
+      "input": {
+        "actionId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": "action_xxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "name": "tool name: ünïcödé",
+      "kind": "toolName",
+      "input": {
+        "actionId": "ünïcödé"
+      },
+      "expected": "action_n_c_d"
+    }
+  ]
+}

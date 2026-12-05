@@ -106,8 +106,12 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
   }, [routeBase])
 
   useEffect(() => {
-    session.notify = toasts.notify
-    session.setTitle = (title) => { document.title = title }
+    session.notify = (title, text, variant, options) => {
+      // the last messages are part of what an agent reading the screen is told (agentScreen.ts)
+      session.agentScreen.noteMessage({ variant, title, text })
+      toasts.notify(title, text, variant, options)
+    }
+    session.setTitle = (title) => { document.title = title; session.agentScreen.windowTitle = title }
     session.openOverlay = overlays.open
     session.closeTopOverlay = overlays.closeTop
     session.openView = (target) => go(target)

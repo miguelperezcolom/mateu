@@ -339,9 +339,17 @@ public class Home { … }
 ```
 
 .NET `[App(WebMcp = true)]`, Python `@app(web_mcp=True)`, YAML `webMcp: true` on a `type: AppShell`.
-On the wire it is `AppDto.webMcp`. Renderer support: the Vaadin and Vaadin Aura renderers; Redwood
-and the React renderers come later. Nothing is registered in a browser without
+On the wire it is `AppDto.webMcp`. Nothing is registered in a browser without
 `document.modelContext`, and Mateu ships no polyfill: an app that wants one loads it itself.
+
+Every web renderer offers the same tools, built by the same rules:
+
+| Renderer | WebMCP |
+|---|---|
+| Vaadin (Lumo) and Vaadin Aura | ✅ |
+| Redwood (Visual Builder) | ✅ — each call runs through the content page's chains, like a live-push query |
+| Primer, SAP (UI5), Salesforce (SLDS) | ✅ |
+| React Native app, desktop app | — not browsers (the desktop app has [its own MCP server](/native/desktop-app/#let-an-ai-agent-operate-the-app-mcp)) |
 
 ### The tools
 
@@ -390,6 +398,7 @@ One projection, two consumers: external agents (MCP) and the in-app assistant.
 cd frontend/mcp-server && npm test            # projection (against the conformance corpus) + protocol
 MATEU_BASE_URL=http://localhost:8080 node e2e/mcp-probe.mjs   # end-to-end against a live backend
 MATEU_BASE_URL=http://localhost:8080 node e2e/mcp-probe.mjs --native   # the app's own /mateu/mcp
+BASE=http://localhost:8080 ROUTE=/webmcp-lab node e2e/webmcp-probe.mjs   # WebMCP, with a stand-in document.modelContext
 ```
 
 See `frontend/mcp-server/README.md` for the full tool surface and configuration.

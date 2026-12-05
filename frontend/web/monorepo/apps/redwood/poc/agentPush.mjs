@@ -676,6 +676,8 @@ const agentOps = {
   stopped: false,
   noticeTimer: null,
   noticeShown: false,
+  local: new Map(), // requestId → resolve: a query of this page's own (WebMCP), answered here, not posted
+  stopListeners: new Set(), // who hears Stop besides the channel (WebMCP's tools)
 }
 
 /** The shell's sink for queries (it fires application:mateuAgentQuery at the content page). */
@@ -696,7 +698,8 @@ export function agentOperationState(now = Date.now()) {
 export function resetAgentOperation() {
   for (const t of agentOps.pending.values()) clearTimeout(t)
   if (agentOps.noticeTimer) clearTimeout(agentOps.noticeTimer)
-  Object.assign(agentOps, { host: null, pending: new Map(), messages: [], busy: 0, lastQueryAt: null, stopped: false, noticeTimer: null, noticeShown: false })
+  for (const resolve of agentOps.local.values()) resolve({ error: { code: 'failed' } })
+  Object.assign(agentOps, { host: null, pending: new Map(), messages: [], busy: 0, lastQueryAt: null, stopped: false, noticeTimer: null, noticeShown: false, local: new Map(), stopListeners: new Set() })
 }
 
 /** Paints the band (#mateuAgentOperating in shell-page.html): shown while an agent operates. */
@@ -726,6 +729,9 @@ export async function stopAgentOperation() {
   agentOps.lastQueryAt = null
   paintAgentNotice()
   for (const [requestId, t] of agentOps.pending) { clearTimeout(t); agentOps.pending.delete(requestId) }
+  for (const resolve of agentOps.local.values()) resolve({ error: { code: 'stopped' } })
+  agentOps.local.clear()
+  for (const listener of agentOps.stopListeners) { try { listener() } catch (e) { agentWarn(e) } }
   try { if (agentUi.target) await unpairAgents() } finally {
     if (agentChannel) agentChannel.stop()
     announce(chromeText('agentStopped'))
@@ -742,8 +748,50 @@ async function resumeAgentChannel(waitMs = 5000) {
   while (agentUi.channel !== 'open' && Date.now() < until) await new Promise((r) => setTimeout(r, 100))
 }
 
+/** Hears Stop (besides the channel): WebMCP's tools go too. Returns the unsubscribe. */
+export function onAgentOperationStop(listener) {
+  agentOps.stopListeners.add(listener)
+  return () => { agentOps.stopListeners.delete(listener) }
+}
+
+let agentLocalSeq = 0
+
+/**
+ * A query of this page's own (WebMCP, webMcp.mjs): it runs on the content page exactly like one an
+ * MCP agent sends through the channel (application:mateuAgentQuery → agentQueryRun → runAgentQuery),
+ * but its answer comes back HERE instead of being posted to `_agent-screen`. `silent` = no "agent
+ * operating" band (the page reading its own screen to refresh its tools). Resolves with the answer
+ * ({screen, front} | {error}); never rejects.
+ */
+export function localAgentQuery(event, detail = {}, { silent = false } = {}) {
+  if (agentOps.stopped) return Promise.resolve({ error: { code: 'stopped' } })
+  const requestId = 'webmcp-' + (++agentLocalSeq)
+  const query = screenQueryOf({ kind: 'query', event, detail: { ...detail, requestId } })
+  if (!query) return Promise.resolve({ error: { code: 'failed' } })
+  if (!silent) agentNoteQuery()
+  if (!agentOps.host || typeof agentOps.host.fire !== 'function') return Promise.resolve({ error: { code: 'unsupported' } })
+  return new Promise((resolve) => {
+    agentOps.local.set(requestId, (answer) => { agentOps.local.delete(requestId); resolve(answer) })
+    agentOps.pending.set(requestId, setTimeout(() => {
+      agentOps.pending.delete(requestId)
+      answerAgentQuery(requestId, { error: { code: 'failed' } })
+    }, AGENT_QUERY_CLAIM_MS))
+    Promise.resolve().then(() => agentOps.host.fire(query)).catch((e) => {
+      agentWarn(e)
+      const t = agentOps.pending.get(requestId)
+      if (t) { clearTimeout(t); agentOps.pending.delete(requestId) }
+      answerAgentQuery(requestId, { error: { code: 'failed' } })
+    })
+  })
+}
+
 /** Answers a query (`_agent-screen`). A screen over the server's limit is answered `tooLarge`. */
 export async function answerAgentQuery(requestId, answer) {
+  const local = agentOps.local.get(requestId)
+  if (local) {
+    local(answer && (answer.screen || answer.error) ? answer : { error: { code: 'failed' } })
+    return true
+  }
   if (!agentUi.target) return false
   let payload = answer && answer.screen ? { requestId, screen: answer.screen } : { requestId, error: (answer && answer.error) || { code: 'failed' } }
   if (payload.screen) {
@@ -814,8 +862,13 @@ export async function runAgentQuery(query, ops, opts = {}) {
   agentOps.pending.delete(query.requestId)
   const answer = (a) => answerAgentQuery(query.requestId, a).then(() => a)
   try {
-    const before = buildScreenSummary(ops.describe())
-    if (query.event === 'describe-screen') return await answer({ screen: before })
+    const input = ops.describe()
+    const before = buildScreenSummary(input)
+    if (query.event === 'describe-screen') {
+      // a query of the page's own (WebMCP) also gets the component in front: its actions' metadata
+      const front = agentOps.local.has(query.requestId) ? agentFrontComponentOf(input) : undefined
+      return await answer(front ? { screen: before, front } : { screen: before })
+    }
     if (query.event === 'set-fields') {
       const plan = planScreenEdits(before, query.values)
       if (!plan.ok) return await answer({ error: plan.error })
@@ -841,6 +894,13 @@ export async function runAgentQuery(query, ops, opts = {}) {
     agentWarn(e)
     return answer({ error: screenRefusalOf('failed') })
   }
+}
+
+/** The wire component in front of a describe input: the overlay's, else the page's. */
+function agentFrontComponentOf(input) {
+  const overlay = input && input.overlay
+  if (overlay && overlay.component && Object.keys(overlay.component).length) return overlay.component
+  return (input && input.view && input.view.content) || null
 }
 
 const agentQuote = (id) => String(id).replace(/["\\]/g, '\\$&')

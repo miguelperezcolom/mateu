@@ -12,6 +12,7 @@ import { AgentOperatingNotice, useAgentChannel } from './header/AgentPush'
 import { useColorControl } from './header/theme'
 import { OfflineBand } from './offline/OfflineSlots'
 import { useSavedViewsServer } from '../../shell/savedViews'
+import { useWebMcp } from '../../shell/webMcp'
 
 const MobileQrDialog = React.lazy(() => import('./header/MobileQr'))
 
@@ -51,6 +52,8 @@ export function useAppShell({ session, app, current, onNavigate }: {
 
   const navigate = (t: NavTarget) => { setDrawer(false); setHub(null); onNavigate(t) }
   const activate = useMenuActivation(session, app, target, navigate)
+  // WebMCP (@App(webMcp)): the browser's own agent gets tools to read and operate this screen
+  useWebMcp(session, agentMeta, activate)
   const h: MenuHandlers = { currentRoute, activate, openCards: (g) => { setDrawer(false); setCards(g) } }
 
   const title = String(app['title'] ?? '') || 'Mateu' // i18n-ok: the product name
