@@ -13,7 +13,7 @@ import React, { createContext, useContext, useEffect, useId, useMemo, useRef, us
 import {
   Avatar as Ui5Avatar, Bar, BusyIndicator, Button as Ui5Button, CheckBox, Dialog as Ui5Dialog,
   IllustratedMessage, Input, Label as Ui5Label, Link as Ui5Link, List, ListItemGroup, ListItemStandard,
-  Menu, MenuItem, MenuSeparator, MessageStrip, Option, ProgressIndicator, RadioButton,
+  Menu, MenuItem, MenuItemGroup, MenuSeparator, MessageStrip, Option, ProgressIndicator, RadioButton,
   ResponsivePopover, SegmentedButton, SegmentedButtonItem, Select as Ui5Select, Switch, Tab,
   TabContainer, Tag, TextArea, Title, Token as Ui5Token, Tokenizer, Tree, TreeItem,
 } from '@ui5/webcomponents-react'
@@ -276,7 +276,8 @@ export function Banner({ title, description, variant = 'info', onDismiss, primar
   )
 }
 Banner.PrimaryAction = function BannerAction({ onClick, children }: AnyProps & { onClick?: () => void }) {
-  return <Ui5Link onClick={() => onClick?.()} style={{ marginInlineStart: '0.5rem' }}>{children}</Ui5Link>
+  // an action, not a destination: ui5's own advice for an action-only link (role button)
+  return <Ui5Link accessibleRole="Button" onClick={() => onClick?.()} style={{ marginInlineStart: '0.5rem' }}>{children}</Ui5Link>
 }
 Banner.SecondaryAction = Banner.PrimaryAction
 
@@ -590,8 +591,10 @@ function ActionListItem({ onSelect, selected, active, disabled, variant, href, c
   const run = () => { if (href) window.location.assign(href); else onSelect?.(new Event('select')) }
   if (menu) {
     return (
-      <MenuItem ref={(el: HTMLElement | null) => menu.register(el, run)} text={text} additionalText={desc || undefined} icon={icon ?? (selection && selected ? 'accept' : undefined)}
-        disabled={disabled || undefined} checked={selection ? !!selected : undefined} accessibleName={rest['aria-label'] as string | undefined} />
+      // named by its text (ui5 names it by nothing it can see through its slot); a choice among
+      // several sits in a check group (ActionList), which draws its own mark and makes it a menuitemradio
+      <MenuItem ref={(el: HTMLElement | null) => menu.register(el, run)} text={text} additionalText={desc || undefined} icon={icon}
+        disabled={disabled || undefined} checked={selection ? !!selected : undefined} accessibleName={(rest['aria-label'] as string | undefined) ?? (text || undefined)} />
     )
   }
   return (
@@ -619,7 +622,14 @@ function ActionListDivider() {
 /** Actions or choices: menu items inside an action menu, a ui5-list anywhere else. */
 export function ActionList({ children, selectionVariant, 'aria-label': label, showDividers: _d, className, style, role: _r }: AnyProps & { selectionVariant?: string; 'aria-label'?: string; showDividers?: boolean; className?: string; style?: React.CSSProperties; role?: string }) {
   const menu = useContext(MenuContext)
-  if (menu) return <ListSelectionContext.Provider value={selectionVariant}>{children}</ListSelectionContext.Provider>
+  if (menu) {
+    const checkMode = selectionVariant === 'single' ? 'Single' : selectionVariant === 'multiple' ? 'Multiple' : null
+    return (
+      <ListSelectionContext.Provider value={selectionVariant}>
+        {checkMode ? <MenuItemGroup checkMode={checkMode}>{children}</MenuItemGroup> : children}
+      </ListSelectionContext.Provider>
+    )
+  }
   return (
     <ListSelectionContext.Provider value={selectionVariant}>
       <List accessibleName={label} separators="Inner" className={className} style={style}
@@ -910,7 +920,17 @@ export function TreeView({ children, 'aria-label': label }: AnyProps & { 'aria-l
   const handlers = new Map<string, () => void>()
   const items = treeItems(children, handlers)
   return (
-    <Tree accessibleName={label} onItemClick={(e: CustomEvent<{ item: HTMLElement & { expanded?: boolean } }>) => {
+    // "Single" selection (a highlight, no radio): the open node is SELECTED, so ui5 exposes it as
+    // aria-selected — in "None" it only looked selected. A node that does not open (a group) never
+    // keeps the selection a click gave it: the previous one comes back.
+    <Tree accessibleName={label} selectionMode="Single"
+      onSelectionChange={(e: CustomEvent<{ targetItem?: HTMLElement & { selected?: boolean }; previouslySelectedItems?: (HTMLElement & { selected?: boolean })[] }>) => {
+        const target = e.detail?.targetItem
+        if (!target || handlers.get(target.getAttribute('data-key') ?? '')) return
+        target.selected = false
+        for (const item of e.detail?.previouslySelectedItems ?? []) item.selected = true
+      }}
+      onItemClick={(e: CustomEvent<{ item: HTMLElement & { expanded?: boolean } }>) => {
       const item = e.detail.item
       const handler = handlers.get(item.getAttribute('data-key') ?? '')
       if (handler) return handler()

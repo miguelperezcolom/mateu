@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   onlyFields,
+  nestedAppChromeOf,
   claimOnLoad,
   actionFlagsOf, actionTargetOf, appHomeOf, fieldErrorsOf, routeQueryOf, seedSearchFromRoute, namedEventOf, orchestratorOf,
   buttonActionClaimed, ownsAction, seedSearchDefaults, subscriptionParameters, toastOf, triggerPlanOf,
@@ -200,4 +201,20 @@ test('claimOnLoad: once by default, `times` caps it, 0 = unlimited', () => {
   assert.equal(claimOnLoad(fired, 'tick', 2), true);
   assert.equal(claimOnLoad(fired, 'tick', 2), false);
   for (let i = 0; i < 5; i++) assert.equal(claimOnLoad(fired, 'poll', 0), true);
+});
+
+test('nestedAppChromeOf: a TABS app at a route of its own keeps its title and its entries as tabs', () => {
+  const chrome = nestedAppChromeOf({
+    type: 'App', variant: 'TABS', route: '/customers/7', title: 'Customer 7', serverSideType: 'Master',
+    homeRoute: '/customers/7/orders', homeConsumedRoute: '/customers/7', homeServerSideType: 'Orders',
+    menu: [
+      { label: 'Customer orders', route: '/customers/7/orders', consumedRoute: '/customers/7', serverSideType: 'Master' },
+      { label: 'Customer notes', route: '/customers/7/notes', consumedRoute: '/customers/7', serverSideType: 'Master' },
+    ],
+  });
+  assert.equal(chrome?.title, 'Customer 7');
+  assert.deepEqual(chrome?.tabs.map((t) => [t.label, t.serverSideType]), [['Customer orders', 'Orders'], ['Customer notes', 'Master']]);
+  // the root shell, or another variant, draws nothing in the content
+  assert.equal(nestedAppChromeOf({ variant: 'TABS', route: '' }), null);
+  assert.equal(nestedAppChromeOf({ variant: 'MENU_ON_TOP', route: '/x' }), null);
 });

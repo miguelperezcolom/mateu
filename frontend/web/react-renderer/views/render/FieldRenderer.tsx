@@ -99,6 +99,20 @@ export interface FieldCtx {
 /** A rule draws the field when it is its kind, or answers NOT_MINE and the next rule is tried. */
 export type Rule = (c: FieldCtx) => React.ReactNode | typeof NOT_MINE
 
+/** The focused element, inside shadow roots too. */
+function deepActiveElement(): Element | null {
+  let a: Element | null = document.activeElement
+  while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement
+  return a
+}
+
+/** Whether the focus is in a text entry other than `mine` (a web component's input included). */
+function typingElsewhere(mine: HTMLElement | null): boolean {
+  const a = deepActiveElement()
+  if (!a || a === document.body || (mine && (a === mine || mine.contains(a)))) return false
+  return a.matches('input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable="true"], [role="textbox"], [role="combobox"], [role="spinbutton"]')
+}
+
 function FieldBody({ metadata, state }: { metadata: Dict; state: Dict }) {
   const unlabelled = React.useContext(UnlabelledField)
   const m = metadata as FieldMeta
@@ -108,7 +122,16 @@ function FieldBody({ metadata, state }: { metadata: Dict; state: Dict }) {
   const options = sourced ? widgetOptionsOf(sourced) : widgetOptionsOf(m.options ?? [])
   const inputRef = useRef<HTMLElement | null>(null)
   const controlId = useId()
-  useEffect(() => controller.registerFieldFocus(fieldId, () => inputRef.current?.focus()), [controller, fieldId])
+  // the rejected field takes the focus a moment after it is drawn — unless the user has moved into
+  // another field since (a fast fill after the refusal: the late focus sent the text being typed
+  // into the rejected field — SLDS on the Linux runner, "Room …ab")
+  useEffect(() => {
+    const before = deepActiveElement()
+    controller.registerFieldFocus(fieldId, () => {
+      if (deepActiveElement() !== before && typingElsewhere(inputRef.current)) return
+      inputRef.current?.focus()
+    })
+  }, [controller, fieldId])
   // @Autofocus: the field takes the focus when the screen opens
   useEffect(() => {
     if (m['autofocus'] === true) inputRef.current?.focus()

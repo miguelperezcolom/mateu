@@ -44,13 +44,19 @@ export function usePageLayout(rootRef: React.RefObject<HTMLElement | null>, head
     const root = rootRef.current
     if (!root) return []
     // the page's own: not a nested view's (an island's sections are its own)
-    return [...root.querySelectorAll<HTMLElement>('section.mateu-section')]
+    // by the server's marker class, whatever element draws the card (a section here, SLDS's
+    // article.slds-card)
+    return [...root.querySelectorAll<HTMLElement>('.mateu-section')]
       .filter((el) => el.closest('.mateu-page') === root)
   }, [rootRef])
 
+  /** What the page scrolls in, found from a SECTION up: a Fiori dynamic page scrolls inside the
+   *  page's own root (its scroll container is a descendant), so from the root up it was the window. */
+  const scrollerOfPage = useCallback((): HTMLElement | null => pageScrollerOf(sections()[0] ?? rootRef.current), [rootRef, sections])
+
   /** Where the pinned region ends: the app header, the pinned page header, the stuck sticky cards. */
   const pinnedBottom = useCallback((exclude?: HTMLElement): number => {
-    const scroller = pageScrollerOf(rootRef.current)
+    const scroller = scrollerOfPage()
     let bottom = scroller ? scroller.getBoundingClientRect().top : shellStickyTop()
     const header = headerRef.current
     if (opts.toc && header) bottom = Math.max(bottom, header.getBoundingClientRect().bottom)
@@ -61,7 +67,7 @@ export function usePageLayout(rootRef: React.RefObject<HTMLElement | null>, head
       if (stuck) bottom = Math.max(bottom, r.bottom)
     }
     return bottom
-  }, [rootRef, headerRef, opts.toc, sections])
+  }, [headerRef, opts.toc, sections, scrollerOfPage])
 
   // the pinned tops: the page header under the app header, each sticky card under those before it
   useLayoutEffect(() => {
@@ -110,7 +116,7 @@ export function usePageLayout(rootRef: React.RefObject<HTMLElement | null>, head
       setActive(Math.max(0, current))
     }
     const unlock = () => { locked.current = false }
-    const scroller = pageScrollerOf(rootRef.current)
+    const scroller = scrollerOfPage()
     const scrolling: HTMLElement | Window = scroller ?? window
     spy()
     scrolling.addEventListener('scroll', spy, { passive: true })
@@ -123,7 +129,7 @@ export function usePageLayout(rootRef: React.RefObject<HTMLElement | null>, head
       window.removeEventListener('touchstart', unlock)
       window.removeEventListener('keydown', unlock)
     }
-  }, [rootRef, opts.toc, pinnedBottom, sections, opts.layoutKey])
+  }, [opts.toc, pinnedBottom, sections, scrollerOfPage, opts.layoutKey])
 
   const jump = useCallback((i: number) => {
     const el = sections()[i]
@@ -131,7 +137,7 @@ export function usePageLayout(rootRef: React.RefObject<HTMLElement | null>, head
     // a sticky card already in its place stays; anything else lands just below the pinned region
     const delta = el.getBoundingClientRect().top - (pinnedBottom(el) + GAP)
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    ;(pageScrollerOf(rootRef.current) ?? window).scrollBy({ top: delta, behavior: reduce ? 'auto' : 'smooth' })
+    ;(scrollerOfPage() ?? window).scrollBy({ top: delta, behavior: reduce ? 'auto' : 'smooth' })
     setActive(i)
     // locked AFTER the keydown that may have triggered it has passed (keydown unlocks)
     setTimeout(() => { locked.current = true }, 0)
@@ -141,7 +147,7 @@ export function usePageLayout(rootRef: React.RefObject<HTMLElement | null>, head
       heading.classList.add('mateu-focus-target')
       heading.focus({ preventScroll: true })
     }
-  }, [rootRef, pinnedBottom, sections])
+  }, [pinnedBottom, sections, scrollerOfPage])
 
   // Ctrl+Alt+1..9
   useEffect(() => {

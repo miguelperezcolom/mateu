@@ -152,3 +152,14 @@ test('polling: pendingCount tracks what is armed and drops to zero on navigation
   s.stop();
   assert.equal(s.pendingCount, 0);
 });
+
+test('polling: a failed action runs its OnError followers, never its OnSuccess ones', () => {
+  const { ran, s } = setup();
+  s.enterScreen('Lab|lab', [
+    { type: 'OnError', actionId: 'afterFail', calledActionId: 'fail' },
+    { type: 'OnSuccess', actionId: 'successAfterFail', calledActionId: 'fail' },
+  ], true);
+  assert.equal(s.actionFailed(s.currentGeneration, 'fail'), 1);
+  assert.deepEqual(ran, [{ actionId: 'afterFail', background: false }]);
+  assert.equal(s.actionFailed(s.currentGeneration, 'other'), 0);
+});
