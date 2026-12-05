@@ -26,11 +26,20 @@ class RenderHandlerMixin(MixinBase):
         composed = layout_override is None and (
             isinstance(instance, ComponentTreeSupplier) or page_inference.composes(type_)
         )
+        view = self.mapper.map_view(type_, instance, route, layout_override)
+        data = self.lookup_labels(type_, instance, instance)
+        from mateu_ui.uidl import CollectionDetail
+
+        if isinstance(instance, CollectionDetail):
+            # a CollectionDetail's rows ride in the fragment's data, where its listing reads them
+            # (Java's CollectionDetail.data: data["collection"], next to the form's own data)
+            data = dict(data or {})
+            data[CollectionDetail.COLLECTION_ID] = instance.collection_page()
         return self.fragment_response(
             self.record_title(type_, instance),
-            self.mapper.map_view(type_, instance, route, layout_override),
+            view,
             rq,
-            self.lookup_labels(type_, instance, instance),
+            data,
             with_title_command=not composed or "__mateu_title__" in vars(type_),
         )
 

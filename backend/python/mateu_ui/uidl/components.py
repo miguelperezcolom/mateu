@@ -266,6 +266,11 @@ class ListingColumn:
     align: str | None = None
     #: A status column's badge tone per value (success | warning | danger | info | neutral).
     tones: dict[str, str] | None = None
+    #: Which columns go first when the listing must drop some (1 = most important); None = unranked.
+    priority: int | None = None
+    #: The action a click on the cell runs with the row (e.g. ``view``: the row opens); None = a
+    #: plain cell.
+    action_id: str | None = None
 
 
 @dataclass(frozen=True)

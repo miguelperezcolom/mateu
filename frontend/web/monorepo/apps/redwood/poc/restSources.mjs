@@ -197,6 +197,9 @@ export function mapItemsToRows(json, itemsPath, columnIds, pathOf = (id) => id, 
   const shape = (items) => items.map((item) => {
     const row = {}
     for (const id of columnIds) row[id] = getByPath(item, pathOf(id))
+    // `viewable: false` is part of the listing row contract (a tree's group node: it expands, it
+    // does not open) — carried though it is no column, or a click on a group opened its route
+    if (item && item[ROW_VIEWABLE] === false) row[ROW_VIEWABLE] = false
     if (childrenId) {
       const kids = getByPath(item, pathOf(childrenId))
       if (Array.isArray(kids)) row[childrenId] = shape(kids)
@@ -205,6 +208,9 @@ export function mapItemsToRows(json, itemsPath, columnIds, pathOf = (id) => id, 
   })
   return shape(arr)
 }
+
+/** The row field that says a row does not open (a tree's group node). */
+export const ROW_VIEWABLE = 'viewable'
 
 /** The field a tree listing (`gridLayout: tree`) nests each row's next level under. */
 export const TREE_CHILDREN = 'children'

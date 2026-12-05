@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { ActionList, Avatar, Label, Stack, Text, TreeView } from '@kit'
 import { cellText } from '@rn/renderer/cellText'
 import { cardLayoutOf, listColumns, listRowModel, pictureUrlOf, type ColDef } from '@rn/renderer/crudListing'
@@ -35,14 +35,24 @@ export function Cards({ rows, defs, cellOf }: { rows: Row[]; defs: ColDef[]; cel
 }
 
 /** gridLayout = list (and masterDetail's rail): Primer's ActionList, the row's headline, line and chips. */
-export function List({ rows, defs, onOpen }: { rows: Row[]; defs: ColDef[]; onOpen: (r: Row) => void }) {
+export function List({ rows, defs, onOpen, opens, selected, label }: {
+  rows: Row[]; defs: ColDef[]; onOpen: (r: Row) => void
+  /** Whether the row opens (a `viewable: false` row does not). */
+  opens?: (r: Row) => boolean
+  /** The row on screen that is the selected one (a collection-detail page's). */
+  selected?: (r: Row) => boolean
+  label?: string
+}) {
   return (
     <div style={{ gridArea: 'table', border: 'var(--borderWidth-thin) solid var(--borderColor-default)', borderRadius: 'var(--borderRadius-medium)' }}>
-      <ActionList showDividers>
+      <ActionList showDividers aria-label={label}>
         {rows.map((row) => {
           const model = listRowModel(row, defs, (v, c) => cellText(v, c.valueLabels, c as never))
+          const isSelected = !!selected?.(row)
+          const canOpen = opens ? opens(row) : true
           return (
-            <ActionList.Item key={String(row['__mateuRowKey'])} onSelect={() => onOpen(row)}>
+            <ActionList.Item key={String(row['__mateuRowKey'])} active={isSelected || undefined} aria-current={isSelected || undefined}
+              onSelect={canOpen ? () => onOpen(row) : undefined}>
               {model.leading && <ActionList.LeadingVisual><Avatar src={model.leading} alt="" /></ActionList.LeadingVisual>}
               {model.headline}
               {model.supporting && <ActionList.Description variant="block">{model.supporting}</ActionList.Description>}
@@ -110,8 +120,11 @@ export function MasterDetail({ rows, defs, cellOf }: { rows: Row[]; defs: ColDef
  * each node the row's name with its other compact columns beside it; a node that opens (a row
  * action, a selector's Select) does so, the others unfold.
  */
-export function TreeListing({ rows, defs, label, onOpen, opens, selectLabel }: {
-  rows: Row[]; defs: ColDef[]; label: string; onOpen: (r: Row) => void; opens: (r: Row) => boolean; selectLabel?: string
+export function TreeListing({ rows, defs, label, onOpen, opens, selected, selectLabel }: {
+  rows: Row[]; defs: ColDef[]; label: string; onOpen: (r: Row) => void; opens: (r: Row) => boolean
+  /** The row on screen that is the selected one (a collection-detail page's): the tree's current node. */
+  selected?: (r: Row) => boolean
+  selectLabel?: string
 }) {
   const [head, ...rest] = listColumns(defs)
   const node = (row: Row, path: string): React.ReactNode => {
@@ -122,7 +135,8 @@ export function TreeListing({ rows, defs, label, onOpen, opens, selectLabel }: {
     // a selector's tree (a lookup's dialog): pressing the item — click, Enter — picks the row; the
     // trailing visual is decorative (aria-hidden), so no control may live there
     return (
-      <TreeView.Item key={path} id={path} defaultExpanded onSelect={canOpen ? () => onOpen(row) : undefined}>
+      <TreeView.Item key={path} id={treeItemId(path)} defaultExpanded current={!!selected?.(row) || undefined}
+        onSelect={canOpen ? () => { pendingTreeFocus = { id: treeItemId(path), until: Date.now() + 10_000 }; onOpen(row) } : undefined}>
         {name || '—'}
         {secondary && (
           <TreeView.TrailingVisual>
@@ -134,12 +148,34 @@ export function TreeListing({ rows, defs, label, onOpen, opens, selectLabel }: {
       </TreeView.Item>
     )
   }
+  // opening a node re-renders the page around the tree: the focus goes back to the node opened
+  // (a keyboard user stays where they were), once the new tree is on screen
+  useEffect(() => {
+    if (!pendingTreeFocus) return
+    if (Date.now() > pendingTreeFocus.until) { pendingTreeFocus = null; return }
+    const active = document.activeElement
+    if (active && active !== document.body && active.isConnected) return
+    const el = document.getElementById(pendingTreeFocus.id)
+    if (!el) return
+    pendingTreeFocus = null
+    // a web component's node (ui5-tree-item) takes the focus on the item inside its shadow root,
+    // which it may draw a frame later
+    const focusIt = () => (el.shadowRoot?.querySelector<HTMLElement>('[role="treeitem"]') ?? el).focus({ preventScroll: true })
+    focusIt()
+    if (document.activeElement === document.body) requestAnimationFrame(() => requestAnimationFrame(focusIt))
+  })
   return (
     <div style={{ gridArea: 'table', border: 'var(--borderWidth-thin) solid var(--borderColor-default)', borderRadius: 'var(--borderRadius-medium)', padding: 'var(--base-size-8)' }}>
       <TreeView aria-label={label}>{rows.map((r, i) => node(r, String(r['__mateuRowKey'] ?? i)))}</TreeView>
     </div>
   )
 }
+
+/** The node a press opened (its DOM id), focused again once the page re-renders. */
+let pendingTreeFocus: { id: string; until: number } | null = null
+
+/** A DOM id for a tree node (a row key may carry `#`, spaces…). */
+const treeItemId = (path: string): string => 'mateu-tree-' + path.replace(/[^A-Za-z0-9_-]/g, '_')
 
 /** A row's @Details: a component the server built (drawn as one), else its text. */
 export function RowDetail({ value, state, data }: { value: unknown; state: Dict; data?: unknown }) {

@@ -43,6 +43,7 @@ import { showsPreSearch } from './patternGaps';
 import { cellText } from './cellText';
 import { useButtonPress } from './useButtonPress';
 import { rowOpenLabel, rowOpenOf, rowPressOf, rowRouteFields } from '../core/rowOpen';
+import { carriesListingRows, isSelectedRow, ownListingData, rowOpens, treeChildrenOf, withoutChildren } from '../core/datasetTree';
 import { openExternal } from './openExternal';
 import {
   activeFilterCount,
@@ -159,7 +160,13 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
 
   // Live listing data: seeded from the initial fragment, refreshed by every data-only
   // fragment (search/pagination responses) through the registered data handler.
-  const [liveData, setLiveData] = useState<unknown>(data);
+  // the listing's own rows in the page's data (`data[<id>]` — a collection-detail page pushes
+  // them), else the data as it came; a re-render carrying this listing's rows again brings fresh ones
+  const listingId = (component['id'] as string) || 'crud';
+  const [liveData, setLiveData] = useState<unknown>(() => ownListingData(data, listingId));
+  useEffect(() => {
+    if (carriesListingRows(data, listingId)) setLiveData(normalizeCrudData(ownListingData(data, listingId)));
+  }, [data, listingId]);
   // CrudlDto.preSearch: shown in place of the results until this listing's FIRST search answers;
   // from then on the results (or the normal empty state) replace it for good.
   const [searched, setSearched] = useState(false);
@@ -351,6 +358,16 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   // primary — e.g. "Check-in").
   const rowOpen = rowOpenOf(metadata['rowRoute'], columns.map((c) => (c.metadata ?? {}) as Record<string, unknown>));
   const firstRowAction = (row: Record<string, unknown>): string => firstRowActionOf(columns, row);
+  // the row on screen that is the selected one: the page's `_selectedId` (a collection-detail
+  // page), else — rows opened by rowRoute — the row whose route is the one on screen
+  const isSelectedListRow = (row: Record<string, unknown>) => isSelectedRow(row, {
+    selectedId: state['_selectedId'] ?? controller.currentComponentState['_selectedId'],
+    open: rowOpen,
+    scope: { state, data: rowRouteDataOf(data, controller.rendered?.data) },
+    currentRoute: String(controller.currentRoute ?? ''),
+  });
+  // a group node (`viewable: false`) only unfolds: it never opens
+  const opensListRow = (row: Record<string, unknown>) => (rowOpen ? rowOpens(rowOpen, row) : true);
   // A toolbar button carrying a `route` (a RouteLink actionable — a YAML "New character") NAVIGATES
   // (useButtonPress, like a form's buttons): its actionId is only the label's echo, which no server
   // claims — and a static UI has no server at all
@@ -367,7 +384,8 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
         // no label: a route is no title (the screen shows its own)
         controller.session.openView({ label: '', route: press.route, consumedRoute: '', serverSideType: '' });
       } else if (press) {
-        void controller.runAction(press.actionId, press.parameters);
+        // a tree node's view carries the row, not its subtree (the server reads its id)
+        void controller.runAction(press.actionId, withoutChildren(press.parameters));
       }
       return;
     }
@@ -847,7 +865,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                     // a Material list item: headline, supporting text, and the statuses as chips
                     const model = listRowModel(item, listColumns(colDefs), (v, c) => cellText(v, c.valueLabels, c));
                     return (
-                      <TouchableRipple {...rowA11y(item)} style={[styles.listRow, rowsSelectionEnabled && styles.listRowSelectable]} onPress={() => (masterDetail ? setDetailRow(detailRow === item ? null : item) : handleRowPress(item))} {...(masterDetail ? { accessibilityState: { expanded: detailRow === item } } : {})}>
+                      <TouchableRipple {...rowA11y(item)} style={[styles.listRow, rowsSelectionEnabled && styles.listRowSelectable, isSelectedListRow(item) && styles.rowSelected]} disabled={!masterDetail && !opensListRow(item)} onPress={() => (masterDetail ? setDetailRow(detailRow === item ? null : item) : handleRowPress(item))} {...(masterDetail ? { accessibilityState: { expanded: detailRow === item } } : isSelectedListRow(item) ? { accessibilityState: { selected: true } } : {})}>
                         <View style={styles.listRowInner}>
                           {!!model.leading && (
                             <Image source={{ uri: model.leading }} style={styles.listLeading} accessibilityIgnoresInvertColors importantForAccessibility="no" accessibilityElementsHidden />
@@ -907,7 +925,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
       ) : gridLayout === 'tree' ? (
         // Tree: hierarchical rows carrying a self-referential `children` list
         <ScrollView scrollEnabled={!nestedInScroll}>
-          <TreeRows rows={rawRows} colDefs={colDefs} depth={0} onPress={handleRowPress} opens={!!rowOpen}
+          <TreeRows rows={rawRows} colDefs={colDefs} depth={0} onPress={handleRowPress} opens={(r) => !!rowOpen && opensListRow(r)} selected={isSelectedListRow}
             expandAll={String(state['searchText'] ?? '').trim() !== ''} />
         </ScrollView>
       ) : (
@@ -1153,44 +1171,53 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
 
 /** Hierarchical rows (GridLayout.tree): indentation + expand carets; the caret is its own tap
  *  target so selectable group rows can still expand (same rule as the tree select). */
-function TreeRows({ rows, colDefs, depth, onPress, expandAll, opens }: {
+function TreeRows({ rows, colDefs, depth, onPress, expandAll, opens, selected }: {
   rows: Record<string, unknown>[];
   colDefs: { fieldId: string; label: string; valueLabels?: Record<string, string> | null }[];
   depth: number;
   onPress: (row: Record<string, unknown>) => void;
   /** While searching: what is left is the way to a match, so it shows open. */
   expandAll?: boolean;
-  /** The row has somewhere to go when pressed (a rowRoute, a view action). */
-  opens?: boolean;
+  /** Whether the row has somewhere to go when pressed (a rowRoute, a view action — never a group
+   *  node, `viewable: false`, which only unfolds). */
+  opens: (row: Record<string, unknown>) => boolean;
+  /** The row on screen that is the selected one (a collection-detail page's). */
+  selected?: (row: Record<string, unknown>) => boolean;
 }) {
+  // a group holding the selected row starts open (the selection is never hidden)
+  const holdsSelected = (row: Record<string, unknown>): boolean => treeChildrenOf(row).some((c) => !!selected?.(c) || holdsSelected(c));
   // a lone root (the Sun, one company) says nothing closed: it opens by itself
-  const [openRows, setOpenRows] = useState<number[]>(() => (depth === 0 && rows.length === 1 ? [0] : []));
+  const [openRows, setOpenRows] = useState<number[]>(() => rows.map((r, i) => ((depth === 0 && rows.length === 1) || holdsSelected(r) ? i : -1)).filter((i) => i >= 0));
   return (
-    <View>
+    <View accessibilityRole={depth === 0 ? 'list' : undefined}>
       {rows.map((row, i) => {
-        const children = Array.isArray(row['children']) ? (row['children'] as Record<string, unknown>[]) : [];
+        const children = treeChildrenOf(row);
         const open = !!expandAll || openRows.includes(i);
         const name = cellText(row[colDefs[0]?.fieldId ?? ''], colDefs[0]?.valueLabels);
         const supporting = colDefs.slice(1).map((c) => cellText(row[c.fieldId], c.valueLabels, c as never)).filter(Boolean).join(' · ');
         const toggle = () => setOpenRows(openRows.includes(i) ? openRows.filter((n) => n !== i) : [...openRows, i]);
+        const isSelected = !!selected?.(row);
+        const canOpen = opens(row);
         return (
           <View key={i}>
-            <View style={[styles.treeRow, { paddingLeft: 4 + depth * 20 }]}>
+            <View style={[styles.treeRow, { paddingLeft: 4 + depth * 20 }, isSelected && styles.rowSelected]}>
               {children.length > 0 ? (
                 <IconButton icon={open ? 'chevron-down' : 'chevron-right'} size={22} style={styles.treeCaret} onPress={toggle}
                   accessibilityLabel={`${open ? 'Collapse' : 'Expand'} ${name}`} accessibilityState={{ expanded: open }} />
               ) : (
                 <View style={styles.treeCaret} />
               )}
-              <TouchableRipple {...buttonA11y({ label: name })} style={styles.treeLabel} onPress={() => (opens ? onPress(row) : children.length > 0 ? toggle() : undefined)}>
+              <TouchableRipple {...buttonA11y({ label: name })}
+                accessibilityState={{ selected: isSelected, ...(children.length > 0 && !canOpen ? { expanded: open } : {}) }}
+                style={styles.treeLabel} onPress={() => (canOpen ? onPress(row) : children.length > 0 ? toggle() : undefined)}>
                 <View>
-                  <PaperText variant="titleMedium" style={styles.listHeadline} numberOfLines={1}>{name}</PaperText>
+                  <PaperText variant="titleMedium" style={[styles.listHeadline, isSelected && styles.rowSelectedText]} numberOfLines={1}>{name}</PaperText>
                   {!!supporting && <PaperText variant="bodyMedium" style={styles.listSecondary} numberOfLines={1}>{supporting}</PaperText>}
                 </View>
               </TouchableRipple>
             </View>
             {open && children.length > 0 && (
-              <TreeRows rows={children} colDefs={colDefs} depth={depth + 1} onPress={onPress} expandAll={expandAll} opens={opens} />
+              <TreeRows rows={children} colDefs={colDefs} depth={depth + 1} onPress={onPress} expandAll={expandAll} opens={opens} selected={selected} />
             )}
           </View>
         );
@@ -1391,6 +1418,9 @@ const styles = themed(() => StyleSheet.create({
   listSecondary: { color: theme.muted },
   listChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   listChevron: { marginHorizontal: 8, justifyContent: 'center' },
+  // the selected row (a collection-detail page's): tinted with the accent, like a selected list item
+  rowSelected: { backgroundColor: theme.primaryContainer },
+  rowSelectedText: { color: theme.onPrimaryContainer },
   treeRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.divider },
   treeCaret: { width: 40, height: 40, margin: 0, alignItems: 'center', justifyContent: 'center' },
   treeLabel: { flex: 1, minHeight: 56, justifyContent: 'center', paddingRight: 16 },

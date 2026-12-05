@@ -1,0 +1,178 @@
+{
+  "commands" : [ {
+    "data" : "Hotels",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "children" : [ {
+          "cssClasses" : "mateu-section",
+          "metadata" : {
+            "content" : {
+              "children" : [ {
+                "children" : [ {
+                  "children" : [ {
+                    "children" : [ {
+                      "metadata" : {
+                        "colspan" : 1,
+                        "dataType" : "string",
+                        "fieldId" : "search",
+                        "label" : "Search",
+                        "optionsColumns" : 1,
+                        "sliderMax" : 100,
+                        "stereotype" : "regular",
+                        "type" : "FormField"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "type" : "FormRow"
+                    },
+                    "type" : "ClientSide"
+                  }, {
+                    "children" : [ {
+                      "metadata" : {
+                        "colspan" : 2,
+                        "content" : {
+                          "children" : [ {
+                            "metadata" : {
+                              "allRowsVisible" : true,
+                              "autoFocusOnSearchText" : true,
+                              "columns" : [ {
+                                "metadata" : {
+                                  "actionId" : "view",
+                                  "autoWidth" : true,
+                                  "dataType" : "string",
+                                  "priority" : 1,
+                                  "stereotype" : "regular",
+                                  "type" : "GridColumn"
+                                },
+                                "type" : "ClientSide"
+                              }, {
+                                "metadata" : {
+                                  "autoWidth" : true,
+                                  "dataType" : "string",
+                                  "priority" : 2,
+                                  "stereotype" : "regular",
+                                  "type" : "GridColumn"
+                                },
+                                "type" : "ClientSide"
+                              }, {
+                                "metadata" : {
+                                  "autoWidth" : true,
+                                  "dataType" : "status",
+                                  "priority" : 2,
+                                  "stereotype" : "regular",
+                                  "type" : "GridColumn"
+                                },
+                                "type" : "ClientSide"
+                              } ],
+                              "crudlType" : "table",
+                              "filtersLayout" : "auto",
+                              "gridLayout" : "list",
+                              "pageSize" : 10,
+                              "searchOnEnter" : true,
+                              "searchable" : false,
+                              "subtitle" : "3 items",
+                              "type" : "Crud"
+                            },
+                            "sizing" : "fill",
+                            "slot" : "list",
+                            "style" : "display: block; width: 100%;",
+                            "type" : "ClientSide"
+                          }, {
+                            "metadata" : {
+                              "description" : "Pick an item from the list to see its detail.",
+                              "icon" : "vaadin:list-select",
+                              "title" : "Select an item",
+                              "type" : "EmptyState"
+                            },
+                            "slot" : "detail",
+                            "style" : "flex: 1; margin-top: 3rem;",
+                            "type" : "ClientSide"
+                          } ],
+                          "metadata" : {
+                            "gridTemplateAreas" : "\"list detail\"",
+                            "gridTemplateColumns" : "24rem 1fr",
+                            "stackBelow" : "48rem",
+                            "type" : "ResponsiveGrid"
+                          },
+                          "type" : "ClientSide"
+                        },
+                        "type" : "CustomField"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "type" : "FormRow"
+                    },
+                    "type" : "ClientSide"
+                  } ],
+                  "metadata" : {
+                    "autoResponsive" : true,
+                    "expandColumns" : true,
+                    "maxColumns" : 1,
+                    "type" : "FormLayout"
+                  },
+                  "type" : "ClientSide"
+                } ],
+                "metadata" : {
+                  "type" : "VerticalLayout"
+                },
+                "style" : "width: 100%;",
+                "type" : "ClientSide"
+              } ],
+              "metadata" : {
+                "type" : "Div"
+              },
+              "style" : "flex: 1; min-width: 0; width:100%;",
+              "type" : "ClientSide"
+            },
+            "type" : "Card",
+            "variants" : [ "outlined" ]
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "pageTitle" : "Hotel collection",
+          "pageType" : "collection",
+          "title" : "Hotels",
+          "type" : "Page"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "collection",
+      "route" : "_empty",
+      "triggers" : [ {
+        "actionId" : "filterCollection",
+        "debounceMillis" : 400,
+        "type" : "AutoSave"
+      } ],
+      "type" : "ServerSide"
+    },
+    "data" : {
+      "collection" : {
+        "page" : {
+          "content" : [ {
+            "badges" : "350 rooms",
+            "caption" : "Palma",
+            "title" : "Riu Palace"
+          }, {
+            "badges" : "500 rooms",
+            "caption" : "Madrid",
+            "title" : "Riu Plaza"
+          }, {
+            "badges" : "420 rooms",
+            "caption" : "Cancún",
+            "title" : "Riu Playa"
+          } ],
+          "pageSize" : 3,
+          "totalElements" : 3
+        }
+      }
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

@@ -58,6 +58,13 @@ define([
       if (!row || row._group) {
         return; // a GROUP row (@GroupBy) is presentation only: it neither opens nor navigates
       }
+      // a GROUP NODE of a tree (viewable: false) does not open: a click (or Enter) opens or closes it
+      if (!bridge.rowOpens(row)) {
+        if (row.__hasChildren) {
+          await Actions.callChain(context, { chain: 'listingTreeToggled', params: { key: row.__uiKey, value: row.__uiValue } });
+        }
+        return;
+      }
       // gridLayout = masterDetail: the row's fields open in the detail pane beside the list
       if (listing && listing.masterDetail) {
         $application.variables.mateuRowDetail = bridge.masterDetailOf(listing, row);

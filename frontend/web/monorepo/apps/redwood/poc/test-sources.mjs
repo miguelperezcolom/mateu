@@ -729,6 +729,10 @@ test('helpers: options mapping and a page with no total', () => {
   reset()
   assert.deepEqual(mapItemsToOptions([{ v: 1 }], '', 'v', 'missing'), [{ value: 1, label: '1' }])
   assert.equal(restPageOf({ data: [] }, { url: '/x', itemsPath: 'data' }, []).total, null)
+  // a tree's group node keeps its `viewable: false` (the row contract) though it is no column
+  const groups = restPageOf({ content: [{ id: 'eu', name: 'Europe', viewable: false, children: [{ id: 'm', name: 'Madrid' }] }] },
+    { url: '/x', itemsPath: 'content' }, ['id', 'name'], 'children').rows
+  assert.deepEqual(groups, [{ id: 'eu', name: 'Europe', viewable: false, children: [{ id: 'm', name: 'Madrid' }] }])
   assert.equal(interpolateRest('Hi ${state.who.name}', { state: { who: { name: 'Ann' } } }), 'Hi Ann')
 })
 

@@ -7990,51 +7990,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /** Wire interpolation (labels with templates): ${state.clave} → value from the state. */
-  /**
-   * The route a row opens (`/customers/${row.id}`, `./${row.id}`), or '' when it has none — the rule
-   * pinned by conformance/client/row-routes.json (libs/mateu rowRouteTarget is the reference):
-   * placeholders read the `row` and the listing's scopes (`state`, `data`, `route` — the path params of
-   * every level, data._routeParams); a template that is ONE placeholder takes its value whole, in a
-   * composed one every value is an encoded path segment; no value, or a dot segment a value made, gives
-   * no route; a whole URL is left as it is; `./x` / `../x` resolve under `current` (the route on
-   * screen, read as a directory); `/x` and a bare `x` keep the mount-relative meaning they always had.
-   */
-  function rowRouteOf(template, row, scope = {}, current = '') {
-    if (!template || row == null) return ''
-    const source = String(template)
-    const whole = /^\s*\$\{[^}]*\}\s*$/.test(source)
-    const full = { ...(scope || {}), row }
-    if (full.state == null) full.state = {}
-    let missing = false
-    const valueOf = (expr) => {
-      const value = evaluateExpression(expr, full)
-      if (value == null || value === '') { missing = true; return '' }
-      return typeof value === 'object' ? String(value.value ?? value.message ?? '') : String(value)
-    }
-    const route = whole
-      ? valueOf(source.replace(/^\s*\$\{|\}\s*$/g, '')).trim()
-      : source.replace(/\$\{([^}]*)\}/g, (all, expr) => encodeURIComponent(valueOf(expr)))
-    if (missing || !route || route.includes('${')) return ''
-    if (isExternalRoute(route)) return route.trim()
-    const prefixMatch = whole ? null : /^\s*((?:\.\.?\/)+|\.\.?$)/.exec(source)
-    return resolveRowRoute(route, current, prefixMatch ? prefixMatch[0].length : 0)
-  }
-
-  /** `route` resolved against `current`: only the template's own leading `./` / `../` steps resolve. */
-  function resolveRowRoute(route, current, prefix) {
-    const trimmed = route.trim()
-    const cut = trimmed.search(/[?#]/)
-    const path = cut < 0 ? trimmed : trimmed.substring(0, cut)
-    const suffix = cut < 0 ? '' : trimmed.substring(cut)
-    const segments = (p) => p.split('/').filter((x) => x !== '')
-    const relative = prefix > 0
-    const stack = relative ? segments(String(current == null ? '' : current).split(/[?#]/)[0]) : []
-    if (relative) for (const step of path.substring(0, prefix).split('/')) if (step === '..') stack.pop()
-    for (const segment of segments(relative ? path.substring(prefix) : path)) {
-      if (segment === '.' || segment === '..') return ''
-      stack.push(segment)
-    }
-    return relative ? '/' + stack.join('/') + suffix : trimmed
+  /** The route a row opens (`/customers/${row.id}`), or '' if the template does not fully resolve. */
+  function rowRouteOf(template, row) {
+    if (!template) return ''
+    let unresolved = false
+    // a template that is ONE placeholder takes the value whole (`${row.imageLarge}` → a URL): encoding
+    // it as a path segment turned https:// into https%3A%2F%2F. A value inside a path is a segment.
+    const whole = /^\s*\$\{\s*row\.[A-Za-z0-9_]+\s*\}\s*$/.test(String(template))
+    const route = String(template).replace(/\$\{\s*row\.([A-Za-z0-9_]+)\s*\}/g, (all, field) => {
+      const value = row ? row[field] : undefined
+      if (value == null || value === '') { unresolved = true; return '' }
+      const text = typeof value === 'object' ? String(value.value ?? value.message ?? '') : String(value)
+      return whole ? text.trim() : encodeURIComponent(text)
+    })
+    return unresolved || route.includes('${') ? '' : route
   }
 
   /**
@@ -11522,9 +11491,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** The title the host's Crud declares, if any. */
   function crudTitleOf(host) {
     const crud = host && host.tree ? pageListingNodeOf(host.tree) : null
-    const title = crud && crud.metadata ? crud.metadata.title : ''
-    // a listing's title is a template too (`Orders of ${route.customerId}`)
-    return title ? interpolate(String(title), host.state || {}, { data: host.data || {} }) : ''
+    return crud && crud.metadata ? crud.metadata.title : ''
   }
 
   /** The form's action row minus the buttons its sections already draw (sectionButtonsOf). */
@@ -11719,6 +11686,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const all = cruds(tree)
     if (!all.length) return null
     const type = declaredTemplateTypeOf(tree)
+    // the CollectionDetail archetype's collection: the one listing of the page, though it sits in the
+    // form's card (its list slot) — the same listing a page owns, drawn in the template's collection area
+    if (!type) {
+      const collection = collectionListingNodeOf(tree)
+      if (collection) return collection
+    }
     // without a template, the page's listing is one the PAGE owns: one inside a card or a tab is that
     // part's content (an Explorer example's listing took the whole entry page over)
     if (!type) return all.find((n) => findPageLevel(tree, (x) => x === n)) || null
@@ -11728,6 +11701,30 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       return (list && cruds(list)[0]) || null
     }
     return all[0]
+  }
+
+  /** The CollectionDetail archetype's grid (its list + detail slots) and the id of its collection
+   *  listing, whose rows travel in the page's data under that id (CollectionDetail.java). */
+  const COLLECTION_DETAIL_GRID_ID = 'collection-detail'
+  const COLLECTION_LISTING_ID = 'collection'
+
+  /** The CollectionDetail archetype's collection — the Listing `collection` in its `collection-detail`
+   *  grid — or null: the navigation through its dataset, flat (gridLayout list) or a tree. */
+  function collectionListingNodeOf(tree) {
+    const grid = findFirst(tree, (n) => n && n.id === COLLECTION_DETAIL_GRID_ID)
+    if (!grid) return null
+    return findFirst(grid, (n) => n && n.id === COLLECTION_LISTING_ID && n.metadata && n.metadata.type === 'Crud') || null
+  }
+
+  /** Where a listing's search answer is: `data.crud` (a listing's search), or — the CollectionDetail
+   *  archetype's collection — `data.collection`, which the page itself carries (no search to run). */
+  function listingDataOf(ctx, crudNode) {
+    const data = (ctx && ctx.data) || {}
+    const node = crudNode === undefined ? (ctx && ctx.tree ? pageListingNodeOf(ctx.tree) : null) : crudNode
+    if (node && node.id === COLLECTION_LISTING_ID && !(data.crud && data.crud.page) && data[COLLECTION_LISTING_ID]) {
+      return data[COLLECTION_LISTING_ID]
+    }
+    return data.crud
   }
 
   /** The listings painted IN the content of a templated page (they read their rows from a source). */
@@ -11768,29 +11765,6 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * action card that navigates, a table row's first column a link). Its first page only: no search
    * bar, filters or pager — those belong to a page's own listing.
    */
-  /** The mount-relative route the browser is on (what a `./` row route resolves under). */
-  function routeOnScreen() {
-    return typeof location !== 'undefined' ? currentRoutePathOf(location) : ''
-  }
-
-  /** A listing's scopes for its rowRoute, without the listings' own pages (rows travel in the row). */
-  function rowRouteScopeOf(ctx) {
-    const data = {}
-    for (const [k, v] of Object.entries((ctx && ctx.data) || {})) {
-      if (!(v && typeof v === 'object' && 'page' in v)) data[k] = v
-    }
-    return { state: (ctx && ctx.state) || {}, data }
-  }
-
-  /**
-   * Where a click on `row` of a projected listing goes ('' = nowhere): its rowRoute against the row,
-   * the listing's scopes and the route on screen. What the row-click chain calls.
-   */
-  function rowRouteTargetOf(listing, row) {
-    if (!listing || !listing.rowRoute) return ''
-    return rowRouteOf(listing.rowRoute, row, listing.rowRouteScope || {}, routeOnScreen())
-  }
-
   function nestedListingAtomOf(node, ctx) {
     const md = (node && node.metadata) || {}
     const key = nestedListingKeyOf(node)
@@ -11805,8 +11779,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const titleCol = columns.find((c) => c.identifier && c !== imageCol) || columns.find((c) => c !== imageCol)
     const cellOf = (row, c) => text(labelColumn(c) ? row[c.id + LABEL_CELL_SUFFIX] : row[c.id])
     const asCards = md.gridLayout === 'cards' || !!md.showCards
-    // a relative rowRoute (`./${row.id}`) opens one level below the route on screen
-    const routeOf = (row) => rowRouteOf(md.rowRoute, row, { state, data: (ctx && ctx.data) || {} }, routeOnScreen())
+    const routeOf = (row) => rowRouteOf(md.rowRoute, row)
     const cards = asCards ? rows.map((row, i) => ({
       key: String(row._rowNumber != null ? row._rowNumber : i),
       image: imageCol ? text(row[imageCol.id]) : '',
@@ -11930,6 +11903,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * className), and a click inside one never opens the row.
    */
   const NO_OPEN_CELL_CLASS = 'mateu-cell-noopen'
+  /** On a listing's table that draws no column header (a collection whose columns name nothing). */
+  const NO_HEADER_CLASS = 'mateu-table-no-header'
   /** On a listing's table when a row click opens something: only then the rows show the hand cursor. */
   const ROWS_OPEN_CLASS = 'mateu-rows-open'
   const DISPLAY_DATA_TYPES = ['action', 'actionGroup', 'menu', 'component', 'link', 'button']
@@ -12017,7 +11992,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** Whether the listing has had a search answered: the server's page arrives in ctx.data.crud. */
   function listingSearchedOf(ctx) {
-    const crud = ctx && ctx.data ? ctx.data.crud : null
+    const crud = listingDataOf(ctx)
     return !!(crud && crud.page)
   }
 
@@ -12071,7 +12046,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // column groups flattened to their leaf columns (leafColumnsOf): from here on a listing only
     // ever sees plain columns
     const md = { ...crudNode.metadata, columns: leafColumnsOf(crudNode.metadata.columns) }
-    const page = (((ctx.data || {}).crud || {}).page) || {}
+    const loaded = listingDataOf(ctx, crudNode)
+    // the CollectionDetail archetype's collection: navigation through a dataset, not a work table — no
+    // column header when no column names itself, no views/columns tools, its counter above the rows
+    const collection = !declaredTemplateTypeOf(ctx.tree) && collectionListingNodeOf(ctx.tree) === crudNode
+    const headerless = collection && (md.columns || []).every((col) => !String((col.metadata || col).label || '').trim())
+    const page = ((loaded || {}).page) || {}
     // MULTI-LINE ROWS (@Line → GridColumn.line): the line-1 columns are the table's
     // (header, sort, widths); the rest are painted BELOW each row, full width, as secondary
     // «Label: value» pairs — see rowLinesOf / the cellLines template
@@ -12083,16 +12063,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // level indented under its parent, its first column carrying the disclosure. Every row starts
     // open, like Vaadin's tree; what is closed is client state (no round trip)
     const tree = md.gridLayout === 'tree'
-    const content = tree ? treeRowsOf(page.content || [], tableColumns, TREE_KEY + (crudNode.id || 'crud') + ':') : (page.content || [])
+    // the collection's own search field (the archetype's `search`, a debounced filterCollection) is a new
+    // search too: the tree opens again, or a branch closed before could hide the match
+    if (collection && tree) openTreeRowsOnNewSearch(String((ctx.state || {}).search || ''), null)
+    const content = withCurrentRow(tree ? treeRowsOf(page.content || [], tableColumns, TREE_KEY + (crudNode.id || 'crud') + ':') : keyedRows(page.content || []),
+      currentRowTestOf(ctx, crudNode, md))
     const cellRows = labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || [])
-    const footers = aggregateFootersOf(md, (ctx.data || {}).crud) || {}
+    const footers = aggregateFootersOf(md, loaded) || {}
     // the columns sized by the DEFAULT rule (they declare no width/flexGrow): id → their compact
     // width (fit) — finishColumnSizing lets them grow when no other column does
     const fitColumns = {}
     const defaultSized = []
     const columns = tableColumns.map((col, colIndex) => {
       const c = col.metadata || col
-      const def = { headerText: c.label || c.id, field: c.id }
+      const def = { headerText: headerless ? '' : (c.label || c.id), field: c.id }
       // editable cell → editor template per type (always visible, commit per cell:
       // the contract is update-row + parameters._editedRow; fixtures/real/update-row.json)
       if (c.editable && c.editorType) {
@@ -12111,7 +12095,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // sorts by (the cell may read another field, e.g. the abbreviated UUID)
       def.id = c.id
       // totals footer (@Aggregate): the footerTotal template reads totals[columnKey]
-      if (aggregateFootersOf(md, (ctx.data || {}).crud)) def.footerTemplate = 'footerTotal'
+      if (aggregateFootersOf(md, loaded)) def.footerTemplate = 'footerTotal'
       // STATUS as a badge (@Status): the cell value is {type, message} — the badge's JET
       // class is precomputed on the rows (statusBadgeRows, CSP without ternaries)
       if (c.dataType === 'status') {
@@ -12138,7 +12122,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         def.field = c.id + TREE_CELL_SUFFIX
         def.template = 'cellTreeToggle'
       }
-      if (tree) def.sortable = 'disabled'
+      // a tree has no order of its own to change; a collection is in the dataset's order
+      if (tree || collection) def.sortable = 'disabled'
       const align = alignOf(c)
       if (align && !def.template) {
         def.className = 'oj-helper-text-align-' + align
@@ -12191,21 +12176,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const masterDetail = md.gridLayout === 'masterDetail' && !md.rowRoute && !navigable
     const rowsOpen = !!md.rowRoute || navigable || !!md.detailPath || masterDetail
     const tableClass = (lines.extra.length ? 'oj-sm-12 mateu-multiline-table mateu-lines-' + Math.min(lines.extra.length, 4)
-      : 'oj-sm-12') + (rowsOpen ? ' ' + ROWS_OPEN_CLASS : '')
+      : 'oj-sm-12') + (rowsOpen ? ' ' + ROWS_OPEN_CLASS : '') + (headerless ? ' ' + NO_HEADER_CLASS : '')
     return {
       // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
       // table footer with the range and the controls; precomputed (VB CSP)
       paging: listingPagingOf(page, md.pageSize || 20, opts.lang),
-      title: interpolate(String(md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
-      subtitle: interpolate(String(md.subtitle || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
+      title: md.title || '',
+      subtitle: md.subtitle || '',
+      // the collection's counter («5 hotels»), painted above its rows (the listing page shows its
+      // title in the page header instead); the listing tools (views, columns) only on a work listing
+      counter: collection ? String(md.subtitle || md.title || '') : '',
+      noTools: collection,
       // @RowRoute / Listing.rowRoute: a row OPENS a route (a record's master) — see rowRouteOf
       rowRoute: md.rowRoute || '',
-      // what the template reads besides the row: the listing's state and data (whose _routeParams
-      // is the `route` scope) — the chain resolves it against the route on screen (rowRouteTargetOf)
-      rowRouteScope: md.rowRoute ? rowRouteScopeOf(ctx) : null,
       searchable: !!md.searchable,
       pageSize: md.pageSize || 20,
-      emptyStateMessage: listingEmptyMessageOf((ctx.data || {}).crud, md),
+      emptyStateMessage: listingEmptyMessageOf(loaded, md),
       columns: finishColumnSizing(columns, fitColumns),
       fitColumns,
       defaultSizedColumns: defaultSized,
@@ -12252,10 +12238,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         .concat((md.toolbar || []).filter((b) => b && b.rowsSelectedRequired).map((b) => b.actionId)),
       // @RowStatus: each row carries its tone (_tone) — tables.mjs paints it on the oj-table's tr;
       // @GroupBy: interleaved group rows (value (n) + subtotals), presentation only
-      rows: groupedRows(toneRows(rowLinesRows(cellRows, lines.extra), md.rowStatusField), md, (ctx.data || {}).crud),
+      rows: groupedRows(toneRows(rowLinesRows(cellRows, lines.extra), md.rowStatusField), md, loaded),
       // @Aggregate: the totals of the filtered set, per column (oj-table footer)
-      totals: aggregateFootersOf(md, (ctx.data || {}).crud),
-      hasTotals: !!aggregateFootersOf(md, (ctx.data || {}).crud),
+      totals: aggregateFootersOf(md, loaded),
+      hasTotals: !!aggregateFootersOf(md, loaded),
       rowStatusField: md.rowStatusField || '',
       // @DragRows: rows are dragged (JET oj-table dnd) with this MIME type — dnd.mjs
       dragType: md.dragType || '',
@@ -12613,6 +12599,49 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     })
     walk(rows, 0, null, null)
     return out
+  }
+
+  /** Rows the table can key: a row the server sent without its `_rowNumber` (the CollectionDetail
+   *  archetype's rows, which travel in the page's data) is keyed by its position. */
+  function keyedRows(rows) {
+    return (rows || []).map((r, i) => (r && typeof r === 'object' && r._rowNumber == null ? { ...r, _rowNumber: i } : r))
+  }
+
+  /** A route without its leading/trailing slashes, for comparing. */
+  const bareRoute = (route) => String(route == null ? '' : route).replace(/^\/+|\/+$/g, '')
+
+  /**
+   * Which row of a listing is the one ON SCREEN (the record its page shows): the CollectionDetail
+   * archetype's selected row (state `_selectedId`), or — a listing whose rows open a route
+   * (`rowRoute`) — the row whose route is the page's current one (a YAML collection detail: the route
+   * IS the selection). null when the listing has no such notion.
+   */
+  function currentRowTestOf(ctx, crudNode, md) {
+    const state = (ctx && ctx.state) || {}
+    if (crudNode && crudNode.id === COLLECTION_LISTING_ID && state._selectedId != null && state._selectedId !== '') {
+      const selected = String(state._selectedId)
+      return (row) => row && row.id != null && String(row.id) === selected
+    }
+    const route = bareRoute(ctx && ctx.outbound && ctx.outbound.route)
+    if (md && md.rowRoute && route) {
+      return (row) => {
+        const own = rowRouteOf(md.rowRoute, row)
+        return !!own && bareRoute(own) === route
+      }
+    }
+    return null
+  }
+
+  /** The rows with the current one marked (`__current`): painted selected (aria-selected, tables.mjs). */
+  function withCurrentRow(rows, isCurrent) {
+    if (!isCurrent) return rows
+    return (rows || []).map((r) => (isCurrent(r) ? { ...r, __current: true } : r))
+  }
+
+  /** Whether a row OPENS when clicked (or Enter): not a group node of a tree (`viewable: false`), which
+   *  only expands and collapses — the same row contract the server's listing writes. */
+  function rowOpens(row) {
+    return !!row && row.viewable !== false
   }
 
   /** The cell (of the technical ROW_LINES_COLUMN column) that paints each row's extra lines. */
@@ -17903,6 +17932,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function collectionDetailPageOf(ctx, { title = '' } = {}) {
     const tree = ctx && ctx.tree
     if (!tree) return null
+    const listed = listedCollectionDetailOf(ctx, title)
+    if (listed) return listed
     const queue = findByType(tree, 'TaskQueue')
     if (!queue || !queue.metadata || queue.metadata.actionId !== COLLECTION_ITEM_ACTION) return null
     if (!findFirst(tree, (n) => isNode(n, COLLECTION_DETAIL_ID))) return null
@@ -17925,6 +17956,44 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       selectedItems: selected ? [{ id: String(selected.id) }] : [],
       detail: selected ? detailBlocks : [],
       noSelection: selected ? [] : detailBlocks,
+    }
+  }
+
+  /** Whether a row with that id is in a listing's rows (a tree's at any depth). */
+  function holdsRow(rows, id) {
+    return (rows || []).some((r) => r && (String(r.id) === id || holdsRow(r.children, id)))
+  }
+
+  /**
+   * The CollectionDetail archetype as it composes its page now: its collection is a LISTING (wire
+   * Crud `collection`, gridLayout list or tree — the same listing contract either way), so the
+   * collection area is the page's listing, painted by the one listing body (listingOf, the
+   * `@listing-body cd` copy) above which the form's own search field stays; opening a row is the
+   * listing's `view` round trip, the server answering with the detail. Selected = the state's
+   * `_selectedId` while that row is still among the rows (a search may have dropped it: then the
+   * server answered the empty detail). `ownSearch`: the form searches (debounced `filterCollection`),
+   * so the listing body's search box stands aside.
+   */
+  function listedCollectionDetailOf(ctx, title) {
+    if (!collectionListingNodeOf(ctx.tree)) return null
+    const blocks = hostContentOf(ctx, null, { title }) || []
+    const detail = blocks.filter((b) => b.fromTemplate)
+    if (!detail.length) return null
+    const rest = blocks.filter((b) => !b.fromTemplate)
+      .filter((b) => !((b.items || []).length === 1 && b.items[0].isText && b.items[0].text === title))
+    const state = ctx.state || {}
+    const id = state._selectedId == null ? '' : String(state._selectedId)
+    const loaded = listingDataOf(ctx)
+    const selected = !!id && holdsRow(loaded && loaded.page && loaded.page.content, id)
+    const full = (b) => ({ ...b, blockClass: FULL })
+    const detailBlocks = detail.map(full)
+    return {
+      title,
+      collection: rest.map(full),
+      selectedItems: selected ? [{ id }] : [],
+      detail: selected ? detailBlocks : [],
+      noSelection: selected ? [] : detailBlocks,
+      ownSearch: true,
     }
   }
 
@@ -24008,22 +24077,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     String: (v) => String(v), Number: (v) => Number(v), Boolean: (v) => Boolean(v),
   }
 
-  /**
-   * The `route` scope: the path parameters of every level of the route a view answers, which the server
-   * sends in the view's data under `_routeParams` (RouteParamsData; libs/mateu routeScopeOf). A scope
-   * that names no `route` of its own gets it from its `data`, so `${route.customerId}` works wherever
-   * `${data.x}` does.
-   */
-  function withRouteScope(scope) {
-    if (!scope || typeof scope !== 'object' || scope.route !== undefined) return scope || {}
-    const params = scope.data && typeof scope.data === 'object' ? scope.data._routeParams : undefined
-    return { ...scope, route: params && typeof params === 'object' && !Array.isArray(params) ? params : {} }
-  }
-
-  /** Evaluates a rule expression against `scope` ({ state, data, appState, appData, component, route }).
+  /** Evaluates a rule expression against `scope` ({ state, data, appState, appData, component }).
    *  Never throws: what it does not understand yields undefined. */
-  function evaluateExpression(expr, rawScope = {}) {
-    const scope = withRouteScope(rawScope)
+  function evaluateExpression(expr, scope = {}) {
     if (expr == null) return undefined
     const src = String(expr).trim()
     if (src === '') return undefined
@@ -28008,11 +28064,152 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // without virtualisation). A MutationObserver repeats it when JET repaints (sort, page, refresh).
 
   let tones = []
+  // per row on screen: its place in a TREE listing (level, expandable, expanded) and whether it is the
+  // row the page shows (the current one) — or null for a row of a plain listing that is neither
+  let rowMarks = []
 
-  /** The tones of the rows on screen, in order (from listingOf(...).rows: each one's _tone). */
+  /** The tones of the rows on screen, in order (from listingOf(...).rows: each one's _tone), and their
+   *  tree / current marks (treeRowMarksOf). */
   function setListingTones(rows) {
     tones = (rows || []).map((r) => (r && r._tone) || '')
+    rowMarks = treeRowMarksOf(rows)
     applyRowTonesSoon()
+  }
+
+  /**
+   * What a TREE listing's rows say to assistive technology, and which row is the CURRENT one (the
+   * record the page shows), from the listing's rows (listingOf: `_treeDepth`, `__hasChildren`,
+   * `__uiValue` = open, `__current`): `{ level, expandable, expanded, current, key, uiKey }` per row,
+   * level 1-based (aria-level); null for a row with nothing to say. oj-table draws a tree listing as
+   * flattened rows (the disclosure is the first column's), so the treegrid semantics — aria-level,
+   * aria-expanded, aria-selected — are laid on its rows here (applyTreeMarks).
+   */
+  function treeRowMarksOf(rows) {
+    return (rows || []).map((r) => {
+      if (!r || typeof r !== 'object') return null
+      const tree = r._treeDepth != null
+      if (!tree && !r.__current) return null
+      return {
+        level: tree ? r._treeDepth + 1 : 0,
+        expandable: !!r.__hasChildren,
+        expanded: !!r.__hasChildren && !!r.__uiValue,
+        current: !!r.__current,
+        key: r._rowNumber,
+      }
+    })
+  }
+
+  /** The row a treegrid key leads to from row `i` (WAI-ARIA treegrid, row focus): → opens a closed
+   *  row, else goes to its first child; ← closes an open row, else goes to its parent; ↑/↓ the row
+   *  above/below. `{ toggle }`
+   *  (open/close row i), `{ move: j }`, or null (nothing to do: the table keeps the key). */
+  function treeKeyMoveOf(marks, i, key) {
+    const m = marks && marks[i]
+    if (!m || !m.level) return null
+    if (key === 'ArrowRight') {
+      if (m.expandable && !m.expanded) return { toggle: i }
+      if (m.expandable && m.expanded && marks[i + 1] && marks[i + 1].level > m.level) return { move: i + 1 }
+      return null
+    }
+    // ↑/↓ are ours too on a tree: after a node opens or closes the table is repainted and JET's own
+    // ↑/↓ restart from the first row, whatever its current row says
+    if (key === 'ArrowDown') return marks[i + 1] ? { move: i + 1 } : null
+    if (key === 'ArrowUp') return i > 0 ? { move: i - 1 } : null
+    if (key === 'ArrowLeft') {
+      if (m.expandable && m.expanded) return { toggle: i }
+      for (let j = i - 1; j >= 0; j--) if (marks[j] && marks[j].level && marks[j].level < m.level) return { move: j }
+      return null
+    }
+    return null
+  }
+
+  const CURRENT_ROW_CLASS = 'mateu-row-current'
+
+  /** Lays the marks on the table's rows: treegrid role, aria-level/-expanded, the current row selected. */
+  function applyTreeMarks(table, trs) {
+    const tree = rowMarks.some((m) => m && m.level)
+    const grid = table.querySelector('table')
+    if (grid) {
+      if (tree && grid.getAttribute('role') !== 'treegrid') grid.setAttribute('role', 'treegrid')
+      else if (!tree && grid.getAttribute('role') === 'treegrid') grid.setAttribute('role', 'grid')
+    }
+    trs.forEach((tr, i) => {
+      const m = rowMarks[i]
+      const set = (name, value) => { if (value == null) { if (tr.hasAttribute(name)) tr.removeAttribute(name) } else if (tr.getAttribute(name) !== value) tr.setAttribute(name, value) }
+      set('aria-level', m && m.level ? String(m.level) : null)
+      set('aria-expanded', m && m.level && m.expandable ? String(m.expanded) : null)
+      set('aria-selected', m && m.current ? 'true' : (tree ? 'false' : null))
+      if (m && m.current) tr.classList.add(CURRENT_ROW_CLASS)
+      else tr.classList.remove(CURRENT_ROW_CLASS)
+    })
+  }
+
+  // after a keyboard toggle the table repaints its rows: the row the user was on gets the focus back
+  let pendingFocusKey = null
+
+  function focusRowSoon(table, key, frames = 20) {
+    if (typeof requestAnimationFrame === 'undefined') return
+    let left = frames
+    const tick = () => {
+      // once the table painted the rows now projected, the row is set by its key AND its index: by
+      // the key alone JET takes it without its index and its own ↑/↓ restart from the top
+      const index = rowMarks.findIndex((m) => m && String(m.key) === String(key))
+      const painted = table.querySelectorAll('tbody tr').length === rowMarks.length
+      if (index >= 0 && painted) {
+        try { table.currentRow = { rowKey: key, rowIndex: index } } catch (ignored) { /* not painted yet */ }
+      }
+      const cr = table.currentRow
+      if (cr && String(cr.rowKey) === String(key) && cr.rowIndex != null) {
+        const target = [...table.querySelectorAll('tbody tr')][cr.rowIndex]
+        const cell = target ? target.querySelector('td') : null
+        if (cell && typeof cell.focus === 'function' && !table.contains(document.activeElement)) cell.focus()
+        return
+      }
+      if (--left > 0) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }
+
+  /** The row index (in the marks) the table's current row is: by its KEY — after a repaint JET may know
+   *  the key and not yet the index. -1 when there is none. */
+  function currentRowIndexOf(marks, currentRow) {
+    if (!currentRow) return -1
+    if (currentRow.rowKey != null) {
+      const i = (marks || []).findIndex((m) => m && String(m.key) === String(currentRow.rowKey))
+      if (i >= 0) return i
+    }
+    return currentRow.rowIndex != null ? currentRow.rowIndex : -1
+  }
+
+  /** The treegrid keys on a tree listing's table (heard in capture, before oj-table moves the cell). */
+  function installTreeKeys(doc) {
+    doc.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+      const table = e.target && typeof e.target.closest === 'function' ? e.target.closest('#mateuTable') : null
+      if (!table || !rowMarks.some((m) => m && m.level)) return
+      // a key typed INTO an editor of the row is the editor's
+      if (e.target.closest('input, textarea, oj-input-text, oj-input-number, oj-select-single, oj-c-select-single')) return
+      const trs = [...table.querySelectorAll('tbody tr')]
+      const tr = e.target.closest('tr')
+      let i = tr ? trs.indexOf(tr) : -1
+      if (i < 0) i = currentRowIndexOf(rowMarks, table.currentRow)
+      const plan = treeKeyMoveOf(rowMarks, i, e.key)
+      if (!plan) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (plan.toggle != null) {
+        const button = trs[plan.toggle] && trs[plan.toggle].querySelector('.mateu-tree-cell oj-button')
+        const inner = button && (button.querySelector('button') || button)
+        if (!inner) return
+        pendingFocusKey = rowMarks[plan.toggle].key
+        inner.click()
+        focusRowSoon(table, pendingFocusKey)
+        return
+      }
+      const key = rowMarks[plan.move] && rowMarks[plan.move].key
+      if (key != null) focusRowSoon(table, key, 2)
+    }, true)
   }
 
   const toneClassOf = (tone) => (tone ? 'mateu-row-tone-' + tone : '')
@@ -28021,6 +28218,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const table = doc.getElementById('mateuTable')
     if (!table) return 0
     const trs = table.querySelectorAll('tbody tr')
+    applyTreeMarks(table, trs)
     let n = 0
     trs.forEach((tr, i) => {
       const want = toneClassOf(tones[i])
@@ -28043,9 +28241,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!doc || doc.__mateuRowTones || typeof MutationObserver === 'undefined') return
     doc.__mateuRowTones = true
     installCellTitles(doc)
+    installTreeKeys(doc)
     let pending = false
     new MutationObserver(() => {
-      if (pending || !tones.some(Boolean)) return
+      if (pending || !(tones.some(Boolean) || rowMarks.some(Boolean))) return
       pending = true
       requestAnimationFrame(() => { pending = false; applyRowTones(doc) })
     }).observe(doc.body, { childList: true, subtree: true })
@@ -28768,6 +28967,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const shape = (items) => items.map((item) => {
       const row = {}
       for (const id of columnIds) row[id] = getByPath(item, pathOf(id))
+      // `viewable: false` is part of the listing row contract (a tree's group node: it expands, it
+      // does not open) — carried though it is no column, or a click on a group opened its route
+      if (item && item[ROW_VIEWABLE] === false) row[ROW_VIEWABLE] = false
       if (childrenId) {
         const kids = getByPath(item, pathOf(childrenId))
         if (Array.isArray(kids)) row[childrenId] = shape(kids)
@@ -28776,6 +28978,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     })
     return shape(arr)
   }
+
+  /** The row field that says a row does not open (a tree's group node). */
+  const ROW_VIEWABLE = 'viewable'
 
   /** The field a tree listing (`gridLayout: tree`) nests each row's next level under. */
   const TREE_CHILDREN = 'children'
@@ -28802,9 +29007,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * `encodeURIComponent(…)`) is EVALUATED, like libs/mateu's interpolateUrl — read as a path it came
    * out empty, so a listing's page, size, search and filters never reached its source.
    */
-  function restScopeValue(expr, rawScope) {
-    const scope = withRouteScope(rawScope)
-    if (!REST_PLAIN_PATH.test(String(expr))) return evaluateExpression(expr, scope)
+  function restScopeValue(expr, scope) {
+    if (!REST_PLAIN_PATH.test(String(expr))) return evaluateExpression(expr, scope || {})
     const path = String(expr).trim().replace(/\[\s*['"]([^'"\]]+)['"]\s*\]/g, '.$1')
     const parts = path.split('.').filter((p) => p !== '')
     if (!parts.length) return undefined
@@ -28898,7 +29102,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const raw = restScopeValue(valueExpr, scope)
       const value = explicitlyEncoded != null ? jsText(raw) : restText(raw)
       if (originOpen || (first && lit === '')) {
-        if (/^\s*(state|route)\b/.test(valueExpr)) throw new Error('A client state value cannot choose the origin of a URL: ' + src)
+        if (/^\s*state\b/.test(valueExpr)) throw new Error('A client state value cannot choose the origin of a URL: ' + src)
         out += explicitlyEncoded != null ? encodeURIComponent(value) : value
       } else if (/[?#]/.test(literal)) {
         out += encodeURIComponent(value)
@@ -29693,18 +29897,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       fragments: (increment.fragments || []).map((f) => ({
         ...f,
         state: { ...bundleWithDefaults(defaults, f.state), ...pathParams, ...fixed },
-        data: bundleRouteScoped({ ...bundleWithDefaults(defaults, f.data), ...pathParams, ...fixed }, f, pathParams),
+        data: { ...bundleWithDefaults(defaults, f.data), ...pathParams, ...fixed },
       })),
     }
-  }
-
-  /** The `route` scope of a view (`data._routeParams`, the server's RouteParamsData; libs/mateu
-   *  withRouteParamsData): a bundle was rendered with PLACEHOLDERS, the real path params replace them;
-   *  a fragment that draws no view gets none, like on the server. */
-  function bundleRouteScoped(data, fragment, params) {
-    if (!fragment || !fragment.component || !Object.keys(params || {}).length) return data
-    const rendered = data._routeParams
-    return { ...data, _routeParams: { ...(rendered && typeof rendered === 'object' ? rendered : {}), ...params } }
   }
 
   /** The registry entry answering a path, for callers that need its definition or view model. */
@@ -29846,7 +30041,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       fragments: (increment.fragments || []).map((f) => ({
         ...f,
         state: { ...f.state, ...params },
-        data: bundleRouteScoped({ ...f.data, ...params }, f, params),
+        data: { ...f.data, ...params },
       })),
     }
   }
@@ -29948,7 +30143,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
   // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts
-  // source sha256 6ea3bbd687eab4c32397c422d909b5759d80900216d59bdceabed26950cecc28
+  // source sha256 e8ae88aa29e6f90e7b9dea49b295eb14f620fa42f40eed1e0af3db00df137670
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -30248,22 +30443,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               fragments: (increment.fragments ?? []).map(f => ({
                   ...f,
                   state: { ...withDefaults(defaults, f.state), ...pathParams, ...fixed },
-                  data: withRouteParamsData({ ...withDefaults(defaults, f.data), ...pathParams, ...fixed }, f, pathParams),
+                  data: { ...withDefaults(defaults, f.data), ...pathParams, ...fixed },
               })),
-          }
-      }
-
-      /**
-       * The `route` scope of a view (`data._routeParams`, see the server's RouteParamsData): the path
-       * params of the route a statically served load answers. A bundle was rendered with PLACEHOLDERS, so
-       * the real values replace them; a fragment that draws no view gets none, like on the server.
-       */
-      const withRouteParamsData = (data                         , fragment                         , params                        ) => {
-          if (!fragment.component || !Object.keys(params).length) return data
-          const rendered = data['_routeParams']
-          return {
-              ...data,
-              _routeParams: { ...(rendered && typeof rendered === 'object' ? rendered                            : {}), ...params },
           }
       }
 
@@ -30317,7 +30498,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
                       ...f,
                       component: withInitialData(f.component, params),
                       state: { ...f.state, ...params },
-                      data: withRouteParamsData({ ...f.data, ...params }, f, params),
+                      data: { ...f.data, ...params },
                   })),
               }
               // …and then the registry's own, so a pinned parameter still outranks the path.
@@ -42373,6 +42554,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     toggleDefaultView,
     listingScope,
     installRowTones,
+    // a tree listing re-projected in the browser (a node opened or closed): its treegrid marks follow
+    setListingTones,
     // @OnRowSelected on a grid field: row click / shortcut + number (tables.mjs)
     installRowSelection,
     setRowSelectSink,
@@ -42513,7 +42696,6 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     busSubscribersOf,
     appLevelOf,
     rowRouteOf,
-    rowRouteTargetOf,
     listingOf,
     rowClickOpensRecord,
     // a docked panel with no toggle action closes on the client (spPages.mjs)
@@ -42522,6 +42704,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // clic de fila entera: qué celdas tienen clic propio (decisión U1)
     isDisplayColumn,
     rowActionIsRows,
+    // a tree's group node (viewable: false) does not open, it expands and collapses
+    rowOpens,
     // inline editing: the row a committed cell sends, with the earlier commits on it (R-3)
     editedRowOf,
     committedCellValueOf,

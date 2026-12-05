@@ -885,7 +885,7 @@ export function UnderlineNav({ children, 'aria-label': label }: AnyProps & { 'ar
 }
 UnderlineNav.Item = NavTab
 
-function TreeItemNode({ children }: AnyProps & { expanded?: boolean; defaultExpanded?: boolean; onSelect?: () => void; current?: boolean; onExpandedChange?: (e: boolean) => void }) { return <>{children}</> }
+function TreeItemNode({ children }: AnyProps & { id?: string; expanded?: boolean; defaultExpanded?: boolean; onSelect?: () => void; current?: boolean; onExpandedChange?: (e: boolean) => void }) { return <>{children}</> }
 function TreeSubTree({ children }: AnyProps) { return <>{children}</> }
 
 const treeItems = (children: React.ReactNode, handlers: Map<string, () => void>, path = 't'): React.ReactNode[] =>
@@ -896,7 +896,9 @@ const treeItems = (children: React.ReactNode, handlers: Map<string, () => void>,
     const sub = childrenOfType(it.props.children, TreeSubTree)[0]
     const trailing = textOf(childrenOfType(it.props.children, TrailingVisual)[0]?.props.children)
     return (
-      <TreeItem key={key} data-key={key} text={textOf(it.props.children)} additionalText={trailing || undefined}
+      <TreeItem key={key} data-key={key} id={(it.props as Dict)['id'] as string | undefined}
+        // the node's own label: its subtree is not part of it
+        text={textOf(React.Children.toArray(it.props.children).filter((c) => !(React.isValidElement(c) && c.type === TreeSubTree)))} additionalText={trailing || undefined}
         expanded={((it.props as Dict)['expanded'] ?? (it.props as Dict)['defaultExpanded']) !== false || undefined} selected={!!(it.props as Dict)['current'] || undefined}>
         {sub ? treeItems(sub.props.children, handlers, key) : null}
       </TreeItem>
@@ -908,7 +910,13 @@ export function TreeView({ children, 'aria-label': label }: AnyProps & { 'aria-l
   const handlers = new Map<string, () => void>()
   const items = treeItems(children, handlers)
   return (
-    <Tree accessibleName={label} onItemClick={(e: CustomEvent<{ item: HTMLElement }>) => handlers.get(e.detail.item.getAttribute('data-key') ?? '')?.()}>
+    <Tree accessibleName={label} onItemClick={(e: CustomEvent<{ item: HTMLElement & { expanded?: boolean } }>) => {
+      const item = e.detail.item
+      const handler = handlers.get(item.getAttribute('data-key') ?? '')
+      if (handler) return handler()
+      // a node that does not open (a group: `viewable: false`) unfolds on a click, like its toggle
+      if (item.querySelector(':scope > [ui5-tree-item]')) item.expanded = !item.expanded
+    }}>
       {items}
     </Tree>
   )

@@ -304,38 +304,80 @@ public interface IRefreshOnChange
     int RefreshDebounceMillis { get; }
 }
 
+/// <summary>The non-generic face of <see cref="CollectionDetail{TRow}"/>: lets the sync handler
+/// run the archetype's built-in actions without knowing the row type (the analogue of Java
+/// dispatching the archetype's @Action search / view / selectCollectionItem by reflection).</summary>
+public interface ICollectionDetail
+{
+    /// <summary>The id the collection listing travels under (<c>data["collection"]</c>).</summary>
+    const string CollectionId = "collection";
+
+    /// <summary>The state key the selection rides under (Java's <c>_selectedId</c>): the renderers
+    /// mark the open row of the listing from it.</summary>
+    const string SelectedIdKey = "_selectedId";
+
+    /// <summary>The built-in actions the page advertises, in order: the listing's <c>search</c>
+    /// and row-open <c>view</c>, and the older <c>selectCollectionItem</c> / <c>filterCollection</c>.</summary>
+    static readonly IReadOnlyList<string> ActionIds = ["search", "view", "selectCollectionItem", "filterCollection"];
+
+    /// <summary>Selects the row with that id (its detail renders on the next render).</summary>
+    void Select(string? id);
+
+    /// <summary>The collection's rows as the listing reads them — the envelope a listing's
+    /// <c>search</c> answers: <c>{page: {searchSignature, pageSize, pageNumber, totalElements,
+    /// content}}</c>.</summary>
+    object CollectionPage();
+}
+
 /// <summary>Collection-detail page (the Redwood "Collection Detail" template, the C# analogue of
-/// Java's CollectionDetail archetype): a searchable list of items on the left — clickable cards
-/// with title, caption and badges — and the selected item's detail on the right, re-rendered in
-/// place on every selection. Implement <see cref="Rows"/>, <see cref="IdOf"/>,
-/// <see cref="TitleOf"/> and <see cref="Detail"/>.</summary>
-public abstract class CollectionDetail<TRow> : IComponentTreeSupplier, IRefreshOnChange
+/// Java's CollectionDetail archetype): navigation through a dataset — which may or may not have a
+/// hierarchy — on the left, and the selected item's detail on the right, re-rendered in place on
+/// every selection without leaving the page. Implement <see cref="Rows"/>, <see cref="IdOf"/>,
+/// <see cref="TitleOf"/> and <see cref="Detail"/>.
+/// <para>The collection is drawn by the one listing every renderer has (wire <c>Crud</c>, id
+/// <c>collection</c>): its <c>list</c> layout for a flat dataset, its <c>tree</c> layout as soon as
+/// <see cref="ChildrenOf"/> gives any row children. Opening a row is the listing's <c>view</c>;
+/// <see cref="Selectable"/> keeps a group node from opening.</para></summary>
+public abstract class CollectionDetail<TRow> : ICollectionDetail, IRefreshOnChange
 {
     /// <summary>The search box value (bound from componentState).</summary>
+    [Label("Search")]
     public string? Search { get; set; }
 
-    /// <summary>The selected row's id (bound from componentState; set by the row click).</summary>
+    /// <summary>The selected row's id (bound from componentState; set by the row click). State,
+    /// never a field of the form (Java's <c>@Hidden _selectedId</c>).</summary>
     public string? SelectedId { get; set; }
+
+    /// <summary>The list and the detail, side by side: the page's one component field (Java's
+    /// <c>_collectionDetail</c> Callable). Never state.</summary>
+    [Colspan(2), Label("")]
+    public IComponent? CollectionDetailPane { get => Build(); set { } }
 
     public string RefreshActionId => "filterCollection";
     public int RefreshDebounceMillis => 400;
 
-    /// <summary>The (already filtered) rows to list, in display order.</summary>
+    /// <summary>The list and the detail side by side. Kept for compatibility: the page is now a
+    /// reflected form drawing <see cref="CollectionDetailPane"/>.</summary>
+    [Obsolete("CollectionDetail is drawn as a form now: use CollectionDetailPane.", DiagnosticId = "MATEU004")]
+    public IComponent Component() => Build();
+
+    /// <summary>The (already filtered) rows to list, in display order — for a tree, the top-level
+    /// rows.</summary>
     protected abstract IEnumerable<TRow> Rows(string? search);
 
     /// <summary>Stable id of a row (used to track the selection).</summary>
     protected abstract string? IdOf(TRow row);
 
-    /// <summary>Main line of the row's list card.</summary>
+    /// <summary>Main line of the row.</summary>
     protected abstract string TitleOf(TRow row);
 
     /// <summary>The detail pane for the selected row.</summary>
     protected abstract IComponent Detail(TRow row);
 
-    /// <summary>Secondary line of the row's list card. Null for none.</summary>
+    /// <summary>Secondary line of the row. Null for none.</summary>
     protected virtual string? CaptionOf(TRow row) => null;
 
-    /// <summary>Badges of the row's list card.</summary>
+    /// <summary>Badges of the row.</summary>
     protected virtual IReadOnlyList<Chip> BadgesOf(TRow row) => [];
 
     /// <summary>Label over the list. Default: a results counter.</summary>
@@ -343,6 +385,30 @@ public abstract class CollectionDetail<TRow> : IComponentTreeSupplier, IRefreshO
 
     /// <summary>CSS flex-basis of the list column.</summary>
     protected virtual string ListWidth => "24rem";
+
+    /// <summary>The rows under a row — the next level of a hierarchical dataset. Empty (the
+    /// default) for a flat one. As soon as any row has children the collection is drawn as a tree
+    /// (the listing's <c>tree</c> layout): <see cref="Rows"/> then returns the top-level rows, and
+    /// the search keeps every row that <see cref="Matches"/> plus the ancestors of each match.</summary>
+    protected virtual IEnumerable<TRow> ChildrenOf(TRow row) => [];
+
+    /// <summary>Whether a row can be selected to show its detail. True by default; a tree whose
+    /// inner nodes are only groups answers false for them.</summary>
+    protected virtual bool Selectable(TRow row) => true;
+
+    /// <summary>Whether a row of a tree matches the search text — every word of it is in the row's
+    /// title or caption, case-insensitive. A flat collection is filtered by <see cref="Rows"/> alone.</summary>
+    protected virtual bool Matches(TRow row, string? searchText)
+    {
+        if (string.IsNullOrWhiteSpace(searchText)) return true;
+        var text = (TitleOf(row) + " " + (CaptionOf(row) ?? "")).ToLowerInvariant();
+        return searchText.ToLowerInvariant().Trim()
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .All(text.Contains);
+    }
+
+    /// <summary>The header of the title column (blank: the list needs none).</summary>
+    protected virtual string TitleLabel => "";
 
     /// <summary>What the right pane shows before any selection.</summary>
     protected virtual IComponent EmptyDetail() => new EmptyState
@@ -352,47 +418,118 @@ public abstract class CollectionDetail<TRow> : IComponentTreeSupplier, IRefreshO
         Style = "flex: 1; margin-top: 3rem;",
     };
 
-    public IComponent Component()
+    // the rows of the request being served, computed once (the tree and its data both need them)
+    private List<Dictionary<string, object?>>? _rendered;
+    private bool _tree;
+    private TRow? _selected;
+    private bool _found;
+
+    void ICollectionDetail.Select(string? id)
     {
-        var items = new List<QueueItem>();
-        TRow? selected = default;
-        var found = false;
-        foreach (var row in Rows(Search))
+        SelectedId = id;
+        _rendered = null;
+    }
+
+    object ICollectionDetail.CollectionPage()
+    {
+        var rows = Rendered();
+        return new Dictionary<string, object?>
         {
-            var id = IdOf(row);
-            var isSelected = id is not null && id == SelectedId;
-            if (isSelected) { selected = row; found = true; }
-            items.Add(new QueueItem
+            ["page"] = new Dictionary<string, object?>
             {
-                Id = id, Title = TitleOf(row), Caption = CaptionOf(row),
-                Badges = BadgesOf(row), Selected = isSelected,
-            });
-        }
-        var list = new TaskQueue
-        {
-            ActionId = "selectCollectionItem",
-            Groups = [new QueueGroup { Label = ListLabel(items.Count), Items = items }],
+                ["searchSignature"] = "",
+                ["pageSize"] = Math.Max(rows.Count, 1),
+                ["pageNumber"] = 0,
+                ["totalElements"] = rows.Count,
+                ["content"] = rows,
+            },
         };
-        var detail = found ? Detail(selected!) : EmptyDetail();
+    }
+
+    /// <summary>Walks the dataset once: the matching rows (a tree keeps the ancestors of every
+    /// match) as the listing rows — <c>id</c>, <c>title</c>, <c>caption</c>, <c>badges</c>,
+    /// <c>viewable</c> and, for a tree, <c>children</c>.</summary>
+    private List<Dictionary<string, object?>> Rendered()
+    {
+        if (_rendered is not null) return _rendered;
+        _found = false;
+        _selected = default;
+        var roots = Rows(Search).ToList();
+        _tree = roots.Any(r => ChildrenOf(r).Any());
+        var rendered = new List<Dictionary<string, object?>>();
+        foreach (var row in roots)
+            if ((_tree ? TreeRow(row) : ListRow(row, false)) is { } mapped) rendered.Add(mapped);
+        return _rendered = rendered;
+    }
+
+    private Dictionary<string, object?> ListRow(TRow row, bool withChildren)
+    {
+        var id = IdOf(row);
+        if (id is not null && id == SelectedId) { _selected = row; _found = true; }
+        var map = new Dictionary<string, object?> { ["id"] = id, ["title"] = TitleOf(row) };
+        if (CaptionOf(row) is { } caption) map["caption"] = caption;
+        var badges = BadgesOf(row);
+        if (badges is { Count: > 0 })
+            map["badges"] = string.Join(" · ", badges.Select(b => b.Label).Where(l => l is not null));
+        if (!Selectable(row)) map["viewable"] = false;
+        if (withChildren) map["children"] = new List<Dictionary<string, object?>>();
+        return map;
+    }
+
+    /// <summary>A node when it matches the search or any of its descendants does; null otherwise.</summary>
+    private Dictionary<string, object?>? TreeRow(TRow row)
+    {
+        var children = new List<Dictionary<string, object?>>();
+        foreach (var child in ChildrenOf(row))
+            if (TreeRow(child) is { } mapped) children.Add(mapped);
+        if (children.Count == 0 && !Matches(row, Search)) return null;
+        var map = ListRow(row, true);
+        ((List<Dictionary<string, object?>>)map["children"]!).AddRange(children);
+        return map;
+    }
+
+    private static int Count(IEnumerable<Dictionary<string, object?>> rows) =>
+        rows.Sum(r => 1 + (r.TryGetValue("children", out var c) && c is List<Dictionary<string, object?>> l ? Count(l) : 0));
+
+    private static bool Has(IEnumerable<Dictionary<string, object?>> rows, string key) =>
+        rows.Any(r => r.ContainsKey(key)
+                      || (r.TryGetValue("children", out var c) && c is List<Dictionary<string, object?>> l && Has(l, key)));
+
+    private IComponent Build()
+    {
+        var rows = Rendered();
+        // the first column is the row's title — the tree's expandable column — and OPENS the row: a
+        // click (or Enter) on a node runs "view" with the row, which selects it here
+        var columns = new List<ListingColumn>
+        {
+            new("title", TitleLabel) { DataType = "string", Priority = 1, ActionId = "view" },
+        };
+        if (Has(rows, "caption")) columns.Add(new("caption", "") { DataType = "string", Priority = 2 });
+        if (Has(rows, "badges")) columns.Add(new("badges", "") { DataType = "status", Priority = 2 });
+        var list = new ListingComponent
+        {
+            Id = ICollectionDetail.CollectionId,
+            // the counter is the listing's subtitle: the page already names what is listed
+            Subtitle = ListLabel(Count(rows)),
+            Searchable = false,
+            // the column scrolls with the page, not inside the grid
+            AllRowsVisible = true,
+            GridLayout = _tree ? "tree" : "list",
+            Columns = columns,
+            Style = "display: block; width: 100%;",
+        };
+        var detail = _found ? Detail(_selected!) : EmptyDetail();
         // The screen IS a template + slots (coherence-plan #7) on the one responsive grid (#9): a
         // "list detail" template whose fixed-width list column and free-space detail column are the
         // #8 sizing vocabulary, stacking to one column on a narrow container. Layout (the areas)
         // separated from content (the slots).
-        return new VerticalLayout
+        return new ResponsiveGrid
         {
-            Id = Archetypes.IdOf(this), Spacing = true,
-            Content =
-            [
-                new FormField { FieldId = "search", Label = "Search" },
-                new ResponsiveGrid
-                {
-                    Id = "collection-detail",
-                    Columns = [GridTrack.Fixed(ListWidth), GridTrack.Fill()],
-                    StackBelow = "48rem",
-                    GridTemplateAreas = "\"list detail\"",
-                    Content = [new Slotted("list", list), new Slotted("detail", detail)],
-                },
-            ],
+            Id = "collection-detail",
+            Columns = [GridTrack.Fixed(ListWidth), GridTrack.Fill()],
+            StackBelow = "48rem",
+            GridTemplateAreas = "\"list detail\"",
+            Content = [new Slotted("list", list), new Slotted("detail", detail)],
         };
     }
 }

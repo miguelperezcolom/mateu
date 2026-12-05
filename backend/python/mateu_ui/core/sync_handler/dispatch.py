@@ -9,6 +9,7 @@ from mateu_ui.dtos import (
     RestDataSource,
     ServerSideComponent,
     Trigger,
+    UIFragment,
     UIIncrement,
 )
 from mateu_ui.uidl import (
@@ -527,6 +528,14 @@ class DispatchMixin(MixinBase):
         # 4. A plain view.
         instance = type_()
         self.bind_state(instance, rq.component_state)
+        # a CollectionDetail's selection travels as state._selectedId (Java's key, the one the
+        # renderers mark the open row from); "selectedId", bound above, is still read
+        from mateu_ui.uidl import CollectionDetail as _CollectionDetail
+
+        if isinstance(instance, _CollectionDetail):
+            selected = (rq.component_state or {}).get(_CollectionDetail.SELECTED_ID_KEY)
+            if selected is not None:
+                instance.select(selected)
         if isinstance(instance, (TodoList, CalendarPage)):
             # The archetype's data (and its click's action_on) may depend on the inbound
             # request — the port's analogue of Java's HttpRequest injection.
@@ -554,6 +563,36 @@ class DispatchMixin(MixinBase):
             if result is None or result is instance:
                 return self.render(type_, instance, rq, layout_override)
             return self.map_result(result, rq)
+        # 4a''. A CollectionDetail's built-in actions (Java's @Action methods on the archetype):
+        # the listing's row-open "view" (the row's id in id, else _clickedRow.id, else _item) and
+        # the older selectCollectionItem (_item) select a row and re-render in place; the listing's
+        # own "search" answers the same rows as data; filterCollection re-renders with the search.
+        from mateu_ui.uidl import CollectionDetail
+
+        if isinstance(instance, CollectionDetail) and rq.action_id in CollectionDetail.ACTION_IDS:
+            params = rq.parameters or {}
+            if rq.action_id == "view":
+                row_id = params.get("id")
+                clicked = params.get("_clickedRow")
+                if row_id is None and isinstance(clicked, dict):
+                    row_id = clicked.get("id")
+                if row_id is None:
+                    row_id = params.get("_item")
+                if row_id is not None:
+                    instance.select(row_id)
+            elif rq.action_id == "selectCollectionItem":
+                instance.select(params.get("_item"))
+            elif rq.action_id == "search":
+                return UIIncrement.of(
+                    fragments=[
+                        UIFragment(
+                            target_component_id=self.target(rq),
+                            data={CollectionDetail.COLLECTION_ID: instance.collection_page()},
+                            action="Replace",
+                        )
+                    ]
+                )
+            return self.render(type_, instance, rq)
         # 4b. Archetype in-place actions (CollectionDetail / GeneralOverview): selection, search
         # filtering and record switching mutate the bound state and re-render the tree — no
         # navigation, no method dispatch.

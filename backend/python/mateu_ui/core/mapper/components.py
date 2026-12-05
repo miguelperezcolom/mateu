@@ -994,6 +994,8 @@ class ComponentMapperMixin(MixinBase):
                         auto_width=not col.width,
                         align=col.align,
                         tones=col.tones,
+                        priority=col.priority,
+                        action_id=col.action_id,
                     ),
                     id=col.id,
                 )

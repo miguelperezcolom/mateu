@@ -7,11 +7,152 @@ import { shortcutMatches } from './actionPanels.mjs'
 // without virtualisation). A MutationObserver repeats it when JET repaints (sort, page, refresh).
 
 let tones = []
+// per row on screen: its place in a TREE listing (level, expandable, expanded) and whether it is the
+// row the page shows (the current one) — or null for a row of a plain listing that is neither
+let rowMarks = []
 
-/** The tones of the rows on screen, in order (from listingOf(...).rows: each one's _tone). */
+/** The tones of the rows on screen, in order (from listingOf(...).rows: each one's _tone), and their
+ *  tree / current marks (treeRowMarksOf). */
 export function setListingTones(rows) {
   tones = (rows || []).map((r) => (r && r._tone) || '')
+  rowMarks = treeRowMarksOf(rows)
   applyRowTonesSoon()
+}
+
+/**
+ * What a TREE listing's rows say to assistive technology, and which row is the CURRENT one (the
+ * record the page shows), from the listing's rows (listingOf: `_treeDepth`, `__hasChildren`,
+ * `__uiValue` = open, `__current`): `{ level, expandable, expanded, current, key, uiKey }` per row,
+ * level 1-based (aria-level); null for a row with nothing to say. oj-table draws a tree listing as
+ * flattened rows (the disclosure is the first column's), so the treegrid semantics — aria-level,
+ * aria-expanded, aria-selected — are laid on its rows here (applyTreeMarks).
+ */
+export function treeRowMarksOf(rows) {
+  return (rows || []).map((r) => {
+    if (!r || typeof r !== 'object') return null
+    const tree = r._treeDepth != null
+    if (!tree && !r.__current) return null
+    return {
+      level: tree ? r._treeDepth + 1 : 0,
+      expandable: !!r.__hasChildren,
+      expanded: !!r.__hasChildren && !!r.__uiValue,
+      current: !!r.__current,
+      key: r._rowNumber,
+    }
+  })
+}
+
+/** The row a treegrid key leads to from row `i` (WAI-ARIA treegrid, row focus): → opens a closed
+ *  row, else goes to its first child; ← closes an open row, else goes to its parent; ↑/↓ the row
+ *  above/below. `{ toggle }`
+ *  (open/close row i), `{ move: j }`, or null (nothing to do: the table keeps the key). */
+export function treeKeyMoveOf(marks, i, key) {
+  const m = marks && marks[i]
+  if (!m || !m.level) return null
+  if (key === 'ArrowRight') {
+    if (m.expandable && !m.expanded) return { toggle: i }
+    if (m.expandable && m.expanded && marks[i + 1] && marks[i + 1].level > m.level) return { move: i + 1 }
+    return null
+  }
+  // ↑/↓ are ours too on a tree: after a node opens or closes the table is repainted and JET's own
+  // ↑/↓ restart from the first row, whatever its current row says
+  if (key === 'ArrowDown') return marks[i + 1] ? { move: i + 1 } : null
+  if (key === 'ArrowUp') return i > 0 ? { move: i - 1 } : null
+  if (key === 'ArrowLeft') {
+    if (m.expandable && m.expanded) return { toggle: i }
+    for (let j = i - 1; j >= 0; j--) if (marks[j] && marks[j].level && marks[j].level < m.level) return { move: j }
+    return null
+  }
+  return null
+}
+
+const CURRENT_ROW_CLASS = 'mateu-row-current'
+
+/** Lays the marks on the table's rows: treegrid role, aria-level/-expanded, the current row selected. */
+function applyTreeMarks(table, trs) {
+  const tree = rowMarks.some((m) => m && m.level)
+  const grid = table.querySelector('table')
+  if (grid) {
+    if (tree && grid.getAttribute('role') !== 'treegrid') grid.setAttribute('role', 'treegrid')
+    else if (!tree && grid.getAttribute('role') === 'treegrid') grid.setAttribute('role', 'grid')
+  }
+  trs.forEach((tr, i) => {
+    const m = rowMarks[i]
+    const set = (name, value) => { if (value == null) { if (tr.hasAttribute(name)) tr.removeAttribute(name) } else if (tr.getAttribute(name) !== value) tr.setAttribute(name, value) }
+    set('aria-level', m && m.level ? String(m.level) : null)
+    set('aria-expanded', m && m.level && m.expandable ? String(m.expanded) : null)
+    set('aria-selected', m && m.current ? 'true' : (tree ? 'false' : null))
+    if (m && m.current) tr.classList.add(CURRENT_ROW_CLASS)
+    else tr.classList.remove(CURRENT_ROW_CLASS)
+  })
+}
+
+// after a keyboard toggle the table repaints its rows: the row the user was on gets the focus back
+let pendingFocusKey = null
+
+function focusRowSoon(table, key, frames = 20) {
+  if (typeof requestAnimationFrame === 'undefined') return
+  let left = frames
+  const tick = () => {
+    // once the table painted the rows now projected, the row is set by its key AND its index: by
+    // the key alone JET takes it without its index and its own ↑/↓ restart from the top
+    const index = rowMarks.findIndex((m) => m && String(m.key) === String(key))
+    const painted = table.querySelectorAll('tbody tr').length === rowMarks.length
+    if (index >= 0 && painted) {
+      try { table.currentRow = { rowKey: key, rowIndex: index } } catch (ignored) { /* not painted yet */ }
+    }
+    const cr = table.currentRow
+    if (cr && String(cr.rowKey) === String(key) && cr.rowIndex != null) {
+      const target = [...table.querySelectorAll('tbody tr')][cr.rowIndex]
+      const cell = target ? target.querySelector('td') : null
+      if (cell && typeof cell.focus === 'function' && !table.contains(document.activeElement)) cell.focus()
+      return
+    }
+    if (--left > 0) requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}
+
+/** The row index (in the marks) the table's current row is: by its KEY — after a repaint JET may know
+ *  the key and not yet the index. -1 when there is none. */
+export function currentRowIndexOf(marks, currentRow) {
+  if (!currentRow) return -1
+  if (currentRow.rowKey != null) {
+    const i = (marks || []).findIndex((m) => m && String(m.key) === String(currentRow.rowKey))
+    if (i >= 0) return i
+  }
+  return currentRow.rowIndex != null ? currentRow.rowIndex : -1
+}
+
+/** The treegrid keys on a tree listing's table (heard in capture, before oj-table moves the cell). */
+function installTreeKeys(doc) {
+  doc.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+    const table = e.target && typeof e.target.closest === 'function' ? e.target.closest('#mateuTable') : null
+    if (!table || !rowMarks.some((m) => m && m.level)) return
+    // a key typed INTO an editor of the row is the editor's
+    if (e.target.closest('input, textarea, oj-input-text, oj-input-number, oj-select-single, oj-c-select-single')) return
+    const trs = [...table.querySelectorAll('tbody tr')]
+    const tr = e.target.closest('tr')
+    let i = tr ? trs.indexOf(tr) : -1
+    if (i < 0) i = currentRowIndexOf(rowMarks, table.currentRow)
+    const plan = treeKeyMoveOf(rowMarks, i, e.key)
+    if (!plan) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (plan.toggle != null) {
+      const button = trs[plan.toggle] && trs[plan.toggle].querySelector('.mateu-tree-cell oj-button')
+      const inner = button && (button.querySelector('button') || button)
+      if (!inner) return
+      pendingFocusKey = rowMarks[plan.toggle].key
+      inner.click()
+      focusRowSoon(table, pendingFocusKey)
+      return
+    }
+    const key = rowMarks[plan.move] && rowMarks[plan.move].key
+    if (key != null) focusRowSoon(table, key, 2)
+  }, true)
 }
 
 export const toneClassOf = (tone) => (tone ? 'mateu-row-tone-' + tone : '')
@@ -20,6 +161,7 @@ function applyRowTones(doc) {
   const table = doc.getElementById('mateuTable')
   if (!table) return 0
   const trs = table.querySelectorAll('tbody tr')
+  applyTreeMarks(table, trs)
   let n = 0
   trs.forEach((tr, i) => {
     const want = toneClassOf(tones[i])
@@ -42,9 +184,10 @@ export function installRowTones(doc = typeof document !== 'undefined' ? document
   if (!doc || doc.__mateuRowTones || typeof MutationObserver === 'undefined') return
   doc.__mateuRowTones = true
   installCellTitles(doc)
+  installTreeKeys(doc)
   let pending = false
   new MutationObserver(() => {
-    if (pending || !tones.some(Boolean)) return
+    if (pending || !(tones.some(Boolean) || rowMarks.some(Boolean))) return
     pending = true
     requestAnimationFrame(() => { pending = false; applyRowTones(doc) })
   }).observe(doc.body, { childList: true, subtree: true })

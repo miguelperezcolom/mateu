@@ -76,6 +76,12 @@ export function pageListingNodeOf(tree) {
   const all = cruds(tree)
   if (!all.length) return null
   const type = declaredTemplateTypeOf(tree)
+  // the CollectionDetail archetype's collection: the one listing of the page, though it sits in the
+  // form's card (its list slot) — the same listing a page owns, drawn in the template's collection area
+  if (!type) {
+    const collection = collectionListingNodeOf(tree)
+    if (collection) return collection
+  }
   // without a template, the page's listing is one the PAGE owns: one inside a card or a tab is that
   // part's content (an Explorer example's listing took the whole entry page over)
   if (!type) return all.find((n) => findPageLevel(tree, (x) => x === n)) || null
@@ -85,6 +91,30 @@ export function pageListingNodeOf(tree) {
     return (list && cruds(list)[0]) || null
   }
   return all[0]
+}
+
+/** The CollectionDetail archetype's grid (its list + detail slots) and the id of its collection
+ *  listing, whose rows travel in the page's data under that id (CollectionDetail.java). */
+export const COLLECTION_DETAIL_GRID_ID = 'collection-detail'
+export const COLLECTION_LISTING_ID = 'collection'
+
+/** The CollectionDetail archetype's collection — the Listing `collection` in its `collection-detail`
+ *  grid — or null: the navigation through its dataset, flat (gridLayout list) or a tree. */
+export function collectionListingNodeOf(tree) {
+  const grid = findFirst(tree, (n) => n && n.id === COLLECTION_DETAIL_GRID_ID)
+  if (!grid) return null
+  return findFirst(grid, (n) => n && n.id === COLLECTION_LISTING_ID && n.metadata && n.metadata.type === 'Crud') || null
+}
+
+/** Where a listing's search answer is: `data.crud` (a listing's search), or — the CollectionDetail
+ *  archetype's collection — `data.collection`, which the page itself carries (no search to run). */
+export function listingDataOf(ctx, crudNode) {
+  const data = (ctx && ctx.data) || {}
+  const node = crudNode === undefined ? (ctx && ctx.tree ? pageListingNodeOf(ctx.tree) : null) : crudNode
+  if (node && node.id === COLLECTION_LISTING_ID && !(data.crud && data.crud.page) && data[COLLECTION_LISTING_ID]) {
+    return data[COLLECTION_LISTING_ID]
+  }
+  return data.crud
 }
 
 /** The listings painted IN the content of a templated page (they read their rows from a source). */
@@ -287,6 +317,8 @@ export function rowClickOpensRecord(listing) {
  * className), and a click inside one never opens the row.
  */
 export const NO_OPEN_CELL_CLASS = 'mateu-cell-noopen'
+/** On a listing's table that draws no column header (a collection whose columns name nothing). */
+export const NO_HEADER_CLASS = 'mateu-table-no-header'
 /** On a listing's table when a row click opens something: only then the rows show the hand cursor. */
 export const ROWS_OPEN_CLASS = 'mateu-rows-open'
 const DISPLAY_DATA_TYPES = ['action', 'actionGroup', 'menu', 'component', 'link', 'button']
@@ -374,7 +406,7 @@ export function rowActionIsRows(origin, row) {
 
 /** Whether the listing has had a search answered: the server's page arrives in ctx.data.crud. */
 export function listingSearchedOf(ctx) {
-  const crud = ctx && ctx.data ? ctx.data.crud : null
+  const crud = listingDataOf(ctx)
   return !!(crud && crud.page)
 }
 
@@ -428,7 +460,12 @@ export function listingBaseOf(ctx, opts = {}) {
   // column groups flattened to their leaf columns (leafColumnsOf): from here on a listing only
   // ever sees plain columns
   const md = { ...crudNode.metadata, columns: leafColumnsOf(crudNode.metadata.columns) }
-  const page = (((ctx.data || {}).crud || {}).page) || {}
+  const loaded = listingDataOf(ctx, crudNode)
+  // the CollectionDetail archetype's collection: navigation through a dataset, not a work table — no
+  // column header when no column names itself, no views/columns tools, its counter above the rows
+  const collection = !declaredTemplateTypeOf(ctx.tree) && collectionListingNodeOf(ctx.tree) === crudNode
+  const headerless = collection && (md.columns || []).every((col) => !String((col.metadata || col).label || '').trim())
+  const page = ((loaded || {}).page) || {}
   // MULTI-LINE ROWS (@Line → GridColumn.line): the line-1 columns are the table's
   // (header, sort, widths); the rest are painted BELOW each row, full width, as secondary
   // «Label: value» pairs — see rowLinesOf / the cellLines template
@@ -440,16 +477,20 @@ export function listingBaseOf(ctx, opts = {}) {
   // level indented under its parent, its first column carrying the disclosure. Every row starts
   // open, like Vaadin's tree; what is closed is client state (no round trip)
   const tree = md.gridLayout === 'tree'
-  const content = tree ? treeRowsOf(page.content || [], tableColumns, TREE_KEY + (crudNode.id || 'crud') + ':') : (page.content || [])
+  // the collection's own search field (the archetype's `search`, a debounced filterCollection) is a new
+  // search too: the tree opens again, or a branch closed before could hide the match
+  if (collection && tree) openTreeRowsOnNewSearch(String((ctx.state || {}).search || ''), null)
+  const content = withCurrentRow(tree ? treeRowsOf(page.content || [], tableColumns, TREE_KEY + (crudNode.id || 'crud') + ':') : keyedRows(page.content || []),
+    currentRowTestOf(ctx, crudNode, md))
   const cellRows = labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || [])
-  const footers = aggregateFootersOf(md, (ctx.data || {}).crud) || {}
+  const footers = aggregateFootersOf(md, loaded) || {}
   // the columns sized by the DEFAULT rule (they declare no width/flexGrow): id → their compact
   // width (fit) — finishColumnSizing lets them grow when no other column does
   const fitColumns = {}
   const defaultSized = []
   const columns = tableColumns.map((col, colIndex) => {
     const c = col.metadata || col
-    const def = { headerText: c.label || c.id, field: c.id }
+    const def = { headerText: headerless ? '' : (c.label || c.id), field: c.id }
     // editable cell → editor template per type (always visible, commit per cell:
     // the contract is update-row + parameters._editedRow; fixtures/real/update-row.json)
     if (c.editable && c.editorType) {
@@ -468,7 +509,7 @@ export function listingBaseOf(ctx, opts = {}) {
     // sorts by (the cell may read another field, e.g. the abbreviated UUID)
     def.id = c.id
     // totals footer (@Aggregate): the footerTotal template reads totals[columnKey]
-    if (aggregateFootersOf(md, (ctx.data || {}).crud)) def.footerTemplate = 'footerTotal'
+    if (aggregateFootersOf(md, loaded)) def.footerTemplate = 'footerTotal'
     // STATUS as a badge (@Status): the cell value is {type, message} — the badge's JET
     // class is precomputed on the rows (statusBadgeRows, CSP without ternaries)
     if (c.dataType === 'status') {
@@ -495,7 +536,8 @@ export function listingBaseOf(ctx, opts = {}) {
       def.field = c.id + TREE_CELL_SUFFIX
       def.template = 'cellTreeToggle'
     }
-    if (tree) def.sortable = 'disabled'
+    // a tree has no order of its own to change; a collection is in the dataset's order
+    if (tree || collection) def.sortable = 'disabled'
     const align = alignOf(c)
     if (align && !def.template) {
       def.className = 'oj-helper-text-align-' + align
@@ -548,13 +590,17 @@ export function listingBaseOf(ctx, opts = {}) {
   const masterDetail = md.gridLayout === 'masterDetail' && !md.rowRoute && !navigable
   const rowsOpen = !!md.rowRoute || navigable || !!md.detailPath || masterDetail
   const tableClass = (lines.extra.length ? 'oj-sm-12 mateu-multiline-table mateu-lines-' + Math.min(lines.extra.length, 4)
-    : 'oj-sm-12') + (rowsOpen ? ' ' + ROWS_OPEN_CLASS : '')
+    : 'oj-sm-12') + (rowsOpen ? ' ' + ROWS_OPEN_CLASS : '') + (headerless ? ' ' + NO_HEADER_CLASS : '')
   return {
     // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
     // table footer with the range and the controls; precomputed (VB CSP)
     paging: listingPagingOf(page, md.pageSize || 20, opts.lang),
     title: interpolate(String(md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
     subtitle: interpolate(String(md.subtitle || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
+    // the collection's counter («5 hotels»), painted above its rows (the listing page shows its
+    // title in the page header instead); the listing tools (views, columns) only on a work listing
+    counter: collection ? interpolate(String(md.subtitle || md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }) : '',
+    noTools: collection,
     // @RowRoute / Listing.rowRoute: a row OPENS a route (a record's master) — see rowRouteOf
     rowRoute: md.rowRoute || '',
     // what the template reads besides the row: the listing's state and data (whose _routeParams
@@ -562,7 +608,7 @@ export function listingBaseOf(ctx, opts = {}) {
     rowRouteScope: md.rowRoute ? rowRouteScopeOf(ctx) : null,
     searchable: !!md.searchable,
     pageSize: md.pageSize || 20,
-    emptyStateMessage: listingEmptyMessageOf((ctx.data || {}).crud, md),
+    emptyStateMessage: listingEmptyMessageOf(loaded, md),
     columns: finishColumnSizing(columns, fitColumns),
     fitColumns,
     defaultSizedColumns: defaultSized,
@@ -609,10 +655,10 @@ export function listingBaseOf(ctx, opts = {}) {
       .concat((md.toolbar || []).filter((b) => b && b.rowsSelectedRequired).map((b) => b.actionId)),
     // @RowStatus: each row carries its tone (_tone) — tables.mjs paints it on the oj-table's tr;
     // @GroupBy: interleaved group rows (value (n) + subtotals), presentation only
-    rows: groupedRows(toneRows(rowLinesRows(cellRows, lines.extra), md.rowStatusField), md, (ctx.data || {}).crud),
+    rows: groupedRows(toneRows(rowLinesRows(cellRows, lines.extra), md.rowStatusField), md, loaded),
     // @Aggregate: the totals of the filtered set, per column (oj-table footer)
-    totals: aggregateFootersOf(md, (ctx.data || {}).crud),
-    hasTotals: !!aggregateFootersOf(md, (ctx.data || {}).crud),
+    totals: aggregateFootersOf(md, loaded),
+    hasTotals: !!aggregateFootersOf(md, loaded),
     rowStatusField: md.rowStatusField || '',
     // @DragRows: rows are dragged (JET oj-table dnd) with this MIME type — dnd.mjs
     dragType: md.dragType || '',
@@ -970,6 +1016,49 @@ export function treeRowsOf(rows, columns, keyPrefix = TREE_KEY) {
   })
   walk(rows, 0, null, null)
   return out
+}
+
+/** Rows the table can key: a row the server sent without its `_rowNumber` (the CollectionDetail
+ *  archetype's rows, which travel in the page's data) is keyed by its position. */
+export function keyedRows(rows) {
+  return (rows || []).map((r, i) => (r && typeof r === 'object' && r._rowNumber == null ? { ...r, _rowNumber: i } : r))
+}
+
+/** A route without its leading/trailing slashes, for comparing. */
+const bareRoute = (route) => String(route == null ? '' : route).replace(/^\/+|\/+$/g, '')
+
+/**
+ * Which row of a listing is the one ON SCREEN (the record its page shows): the CollectionDetail
+ * archetype's selected row (state `_selectedId`), or — a listing whose rows open a route
+ * (`rowRoute`) — the row whose route is the page's current one (a YAML collection detail: the route
+ * IS the selection). null when the listing has no such notion.
+ */
+export function currentRowTestOf(ctx, crudNode, md) {
+  const state = (ctx && ctx.state) || {}
+  if (crudNode && crudNode.id === COLLECTION_LISTING_ID && state._selectedId != null && state._selectedId !== '') {
+    const selected = String(state._selectedId)
+    return (row) => row && row.id != null && String(row.id) === selected
+  }
+  const route = bareRoute(ctx && ctx.outbound && ctx.outbound.route)
+  if (md && md.rowRoute && route) {
+    return (row) => {
+      const own = rowRouteOf(md.rowRoute, row, { state, data: (ctx && ctx.data) || {} })
+      return !!own && bareRoute(own) === route
+    }
+  }
+  return null
+}
+
+/** The rows with the current one marked (`__current`): painted selected (aria-selected, tables.mjs). */
+export function withCurrentRow(rows, isCurrent) {
+  if (!isCurrent) return rows
+  return (rows || []).map((r) => (isCurrent(r) ? { ...r, __current: true } : r))
+}
+
+/** Whether a row OPENS when clicked (or Enter): not a group node of a tree (`viewable: false`), which
+ *  only expands and collapses — the same row contract the server's listing writes. */
+export function rowOpens(row) {
+  return !!row && row.viewable !== false
 }
 
 /** The cell (of the technical ROW_LINES_COLUMN column) that paints each row's extra lines. */

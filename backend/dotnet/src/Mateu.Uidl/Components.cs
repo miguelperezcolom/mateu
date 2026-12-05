@@ -1324,6 +1324,12 @@ public sealed record ListingColumn(string Id, string Label)
     public string? Align { get; init; }
     /// <summary>A status column's badge tone per value (success | warning | danger | info | neutral).</summary>
     public IReadOnlyDictionary<string, string>? Tones { get; init; }
+    /// <summary>Which columns go first when the listing must drop some (1 = most important); null
+    /// = unranked.</summary>
+    public int? Priority { get; init; }
+    /// <summary>The action a click on the cell runs with the row (e.g. <c>view</c>: the row
+    /// opens); null = a plain cell.</summary>
+    public string? ActionId { get; init; }
 }
 
 /// <summary>A listing authored as DATA (Java's fluent <c>Listing</c>, YAML <c>type: Listing</c>):

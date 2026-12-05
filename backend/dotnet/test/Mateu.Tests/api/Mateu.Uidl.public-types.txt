@@ -226,6 +226,7 @@ Mateu.Uidl.IAppActionsSupplier
 Mateu.Uidl.IAvatarSupplier
 Mateu.Uidl.IBreadcrumbsSupplier
 Mateu.Uidl.ICalendarPage
+Mateu.Uidl.ICollectionDetail
 Mateu.Uidl.IComponent
 Mateu.Uidl.IComponentAdapter
 Mateu.Uidl.IComponentCatalogSupplier

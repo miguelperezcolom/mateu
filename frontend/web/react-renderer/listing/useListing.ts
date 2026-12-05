@@ -5,6 +5,7 @@ import { fetchExternalJson, getByPath, mapItemsToRows } from '@rn/core/restFetch
 import { restListingPage } from '@rn/core/restListing'
 import { rowRouteFields } from '@rn/core/rowOpen'
 import { applySearchToState, normalizeCrudData } from '@rn/renderer/crudListing'
+import { carriesListingRows, ownListingData } from '@rn/core/datasetTree'
 import { conditionsOf, defaultView, layoutOf, loadSavedViews, reconcileView, savedViewsLoaded, type ListingLayout } from '@infra/savedViewsStore.ts'
 import { writeColumnPrefs } from '@infra/columnPrefsStore.ts'
 import { tx } from '@mr/i18n/texts'
@@ -135,7 +136,13 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
   const columnKeys = columnMetas.map((cm) => String(cm['id'] ?? '')).filter(Boolean)
   const [opening] = useState(() => openingStateOf(ownsUrl, filterKeys, columnKeys))
   const fromUrl = opening.fromUrl
-  const [live, setLive] = useState<unknown>(() => normalizeCrudData(data))
+  // the listing's own rows in the page's data (`data[<id>]` — a collection-detail page pushes them),
+  // else the data as it came; a re-render that carries this listing's rows again brings fresh ones
+  // (the page answered a search of its own, a selection)
+  const [live, setLive] = useState<unknown>(() => normalizeCrudData(ownListingData(data, id)))
+  useEffect(() => {
+    if (carriesListingRows(data, id)) setLive(normalizeCrudData(ownListingData(data, id)))
+  }, [data, id])
   const [searchText, setSearchText] = useState(
     fromUrl?.searchText ?? String(opening.fromView?.['searchText'] ?? controller.currentComponentState['searchText'] ?? ''),
   )

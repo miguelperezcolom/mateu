@@ -110,7 +110,7 @@ export class VaadinComponentRenderer extends BasicComponentRenderer implements C
 
     // Crud tree layout (tree lookup selector): a real vaadin-grid tree instead of the core's neutral
     // always-expanded HTML tree table (matches the inline mateu-vaadin-tree-select).
-    renderTreeComponent(_container: MateuTableCrud, tree: { rows: unknown[], columns: { id: string, label?: string }[], idField: string | undefined, navigable: boolean, selectedId: string | undefined }): TemplateResult {
+    renderTreeComponent(_container: MateuTableCrud, tree: { rows: unknown[], columns: { id: string, label?: string }[], idField: string | undefined, navigable: boolean, selectedId: string | undefined, open?: (row: unknown) => void, label?: string, focusScope?: string }): TemplateResult {
         return html`
             <mateu-vaadin-tree
                     .rows="${tree.rows}"
@@ -118,6 +118,9 @@ export class VaadinComponentRenderer extends BasicComponentRenderer implements C
                     .idField="${tree.idField}"
                     .navigable="${tree.navigable}"
                     .selectedId="${tree.selectedId}"
+                    .open="${tree.open}"
+                    .label="${tree.label}"
+                    .focusScope="${tree.focusScope}"
             ></mateu-vaadin-tree>`
     }
 

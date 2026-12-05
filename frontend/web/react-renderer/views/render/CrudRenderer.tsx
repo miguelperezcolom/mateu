@@ -3,6 +3,7 @@ import { Button, Flash, Stack, Text, Token } from '@kit'
 import { Blankslate, DataTable, Table } from '@kit'
 import { interpolate } from '@rn/core/expressions'
 import { rowOpenOf, rowPressOf } from '@rn/core/rowOpen'
+import { isSelectedRow, rowOpens, withoutChildren } from '@rn/core/datasetTree'
 import { groupRowCellText, type AggregatableColumn, type GroupRow } from '@rn/core/listingGroups'
 import { flattenColumnGroups } from '@rn/renderer/columnGroups'
 import { activeFilterCount, columnDefsOf, emptyMessageOf, firstRowAction, pagingOf, type ColDef } from '@rn/renderer/crudListing'
@@ -72,6 +73,11 @@ function listingModel(component: Dict, metadata: Dict, state: Dict, data?: unkno
     // infiniteScrolling: a "Show more" appends the next page instead of the pager
     infinite: metadata['infiniteScrolling'] === true,
     looks: tableLookClasses(metadata),
+    // every row on one page (a collection-detail page's dataset): no pager
+    allRowsVisible: metadata['allRowsVisible'] === true,
+    // columns with no header at all: a navigation list or tree (the row is the link) — no column
+    // headers, no column chooser
+    navigation: columnMetas.length > 0 && columnMetas.every((cm) => !String(cm['label'] ?? '').trim()),
     contentHeight: strOf(metadata['contentHeight']),
   }
 }
@@ -98,7 +104,7 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
   const columnPrefs = useColumnPrefs(scope, m.defs)
   const defs = columnPrefs.visible
   const selection = useSelection(m, controller, metadata)
-  const { openRow, opensRow } = useRowOpening(m, controller, state, (data ?? {}) as Dict)
+  const { openRow, opensRow, selectedRow } = useRowOpening(m, controller, state, (data ?? {}) as Dict)
 
   const paging = pagingOf(listing.live)
   const loaded = useLoadedRows(m.infinite, paging)
@@ -133,7 +139,7 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
             <ListingBody
               m={m} metadata={metadata} state={state} data={data} defs={defs} rows={dataRows} live={listing.live}
               restError={listing.restError} cellOf={cellOf} linkColumn={linkColumn} titleId={titleId}
-              openRow={openRow} opensRow={opensRow} sort={listing.initialSort} onSort={listing.sortBy} selection={selection} onMore={listing.toPage}
+              openRow={openRow} opensRow={opensRow} selectedRow={selectedRow} sort={listing.initialSort} onSort={listing.sortBy} selection={selection} onMore={listing.toPage}
             />
           </div>
         )}
@@ -153,15 +159,25 @@ function useRowOpening(m: Model, controller: Controller, state: Dict, data: Dict
       const p = rowPressOf(m.rowOpen, row, { state, data }, controller.currentRoute)
       if (p?.kind === 'url') { if (/^https?:/i.test(p.url)) window.open(p.url, '_blank', 'noopener') }
       else if (p?.kind === 'route') controller.session.openView({ label: '', route: p.route, consumedRoute: '', serverSideType: '' })
-      else if (p) void controller.runAction(p.actionId, withoutRowKey(p.parameters))
+      // a tree node's view carries the row, not its subtree (the server reads its id)
+      else if (p) void controller.runAction(p.actionId, withoutChildren(withoutRowKey(p.parameters)))
       return
     }
     if (m.selector) return void controller.runAction('action-on-row-select', { _clickedRow: withoutRowKey(row) })
     const fallback = firstRowAction(m.columns as never, row)
     if (fallback) void controller.runAction(fallback, { _clickedRow: withoutRowKey(row) })
   }
-  const opensRow = (row: Row) => !!m.rowOpen || m.selector || !!firstRowAction(m.columns as never, row)
-  return { openRow, opensRow }
+  // a navigable listing opens every row but a group node (`viewable: false`: it only unfolds)
+  const opensRow = (row: Row) => (m.rowOpen ? rowOpens(m.rowOpen, row) : m.selector || !!firstRowAction(m.columns as never, row))
+  // the row on screen that is the selected one: the page's `_selectedId` (a collection-detail page),
+  // else — rows opened by rowRoute — the row whose route is the one on screen
+  const selectedRow = (row: Row) => isSelectedRow(row, {
+    selectedId: state['_selectedId'] ?? controller.currentComponentState['_selectedId'],
+    open: m.rowOpen,
+    scope: { state, data },
+    currentRoute: controller.windowless ? String(controller.currentRoute ?? '') : window.location.pathname,
+  })
+  return { openRow, opensRow, selectedRow }
 }
 
 /** Whether the listing IS the view (the route answered with the listing itself, no page around it). */
@@ -246,7 +262,7 @@ function AppliedFilters({ m, listing }: { m: Model; listing: Listing }) {
 export interface BodyProps {
   m: Model; metadata: Dict; state: Dict; data?: unknown; defs: ColDef[]; rows: Row[]; live: unknown; restError: string | null
   cellOf: (r: Row, c: ColDef) => React.ReactNode; linkColumn?: ColDef; titleId: string
-  openRow: (r: Row) => void; opensRow: (r: Row) => boolean; sort: unknown; onSort: (f: string, d: 'ASC' | 'DESC') => void; selection: Selection
+  openRow: (r: Row) => void; opensRow: (r: Row) => boolean; selectedRow?: (r: Row) => boolean; sort: unknown; onSort: (f: string, d: 'ASC' | 'DESC') => void; selection: Selection
   /** Loads that page (a design system that grows a table asks for the next one). */
   onMore: (page: number) => void
 }
@@ -267,10 +283,10 @@ function ListingBody(p: BodyProps) {
   const actionsOf = m.actionColumns.length > 0 ? (row: Row) => <RowActions row={row} actionColumns={m.actionColumns} /> : undefined
   switch (m.layout) {
     case 'cards': return <Cards rows={rows} defs={defs} cellOf={cellOf} />
-    case 'list': return <List rows={rows} defs={defs} onOpen={(r) => (p.opensRow(r) ? p.openRow(r) : undefined)} />
+    case 'list': return <List rows={rows} defs={defs} onOpen={(r) => (p.opensRow(r) ? p.openRow(r) : undefined)} opens={p.opensRow} selected={p.selectedRow} label={m.title || m.subtitle || tx('rows')} />
     case 'masterDetail': return <MasterDetail rows={rows} defs={defs} cellOf={cellOf} />
     case 'tree':
-      return <TreeListing rows={rows} defs={defs} label={m.title || tx('rows')} onOpen={p.openRow} opens={p.opensRow} selectLabel={m.selector ? tx('select') : undefined} />
+      return <TreeListing rows={rows} defs={defs} label={m.title || m.subtitle || tx('rows')} onOpen={p.openRow} opens={p.opensRow} selected={p.selectedRow} selectLabel={m.selector ? tx('select') : undefined} />
     default:
       if (m.detailPath) {
         return <DetailsTable rows={rows} defs={defs} detailPath={m.detailPath} cellOf={cellOf} actionsOf={actionsOf} labelledBy={m.title ? p.titleId : undefined} state={p.state} data={p.data} />

@@ -310,7 +310,7 @@ same concepts.
 
 - `io.mateu.core.infra.declarative.orchestrators.MultiView`: `wrapView`
 - `io.mateu.core.infra.declarative.orchestrators.calendar.CalendarPage`: `bindRequest`
-- `io.mateu.core.infra.declarative.orchestrators.collectiondetail.CollectionDetail`: `bindRequest`
+- `io.mateu.core.infra.declarative.orchestrators.collectiondetail.CollectionDetail`: `bindRequest`, `search`, `view`
 - `io.mateu.core.infra.declarative.orchestrators.crud.Crud`: `addButtonsToList`, `behaviourSource`, `getStyleForList`, `isListingRoute`, `list`, `metadataSource`, `restorable`, `restoreDeleted`, `stateSource`
 - `io.mateu.core.infra.declarative.orchestrators.generaloverview.GeneralOverview`: `bindRequest`
 - `io.mateu.core.infra.declarative.orchestrators.todolist.TodoList`: `bindRequest`
