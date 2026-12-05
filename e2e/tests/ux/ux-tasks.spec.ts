@@ -68,18 +68,28 @@ test.describe('ux tasks (any renderer)', () => {
     // chrome parity: every renderer draws the second level of an @App(HAMBURGER_SECTIONS) menu
     // (Primer was found without it, 2026-12-04)
     await open(page, '/shell-sections');
-    const entry = (name: string | RegExp) => page.getByRole('menuitem', { name })
-      .or(page.getByRole('button', { name }))
-      .or(page.getByRole('link', { name }))
-      .or(page.getByRole('tab', { name }))
-      .filter({ visible: true })
-      .first();
+    // a name given as text is the whole name: the app's own title, "Shell sections", is a button too
+    const entry = (name: string | RegExp) => {
+      const exact = typeof name === 'string';
+      return page.getByRole('menuitem', { name, exact })
+        .or(page.getByRole('button', { name, exact }))
+        .or(page.getByRole('link', { name, exact }))
+        .or(page.getByRole('tab', { name, exact }))
+        // a side navigation drawn as a tree (Fiori's)
+        .or(page.getByRole('treeitem', { name, exact }))
+        .filter({ visible: true })
+        .first();
+    };
     await entry('Sections').click();
     await entry('Reports').click();
     await expect.poll(() => page.url(), { timeout: 15000 }).toMatch(/\/shell-sections\/reports\/monthly$/);
     // the band holds the section's entries: Archive › Yearly is reachable from it
     await entry(/^Archive/).click();
-    await entry('Yearly').click();
+    // (Fiori's tab bar opens a group's entries as a list in a popover: its items are read by their
+    // text — ui5 slots it, so it is no descendant of the item — and clicked on its box)
+    const listed = page.getByText('Yearly', { exact: true }).filter({ visible: true });
+    await entry('Yearly').or(listed).first().waitFor();
+    await ((await entry('Yearly').count()) ? entry('Yearly') : listed.locator('..').first()).click();
     await expect.poll(() => page.url(), { timeout: 15000 }).toMatch(/\/shell-sections\/reports\/archive\/yearly$/);
   });
 

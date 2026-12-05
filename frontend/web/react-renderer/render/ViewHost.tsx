@@ -43,12 +43,36 @@ interface Props {
  * is) and re-renders on every increment it applies. The web twin of RN's MateuViewHost, without
  * its native concerns (keyboard avoidance, the FAB band, the screen stack).
  */
+/**
+ * The live controller of each island NODE on screen (the React Native host's rule). A host view
+ * re-rendered for its own reasons (a state-only answer bumps its version, remounting its subtree)
+ * hands the island the SAME node: the island keeps its controller — its state, its subscriptions —
+ * instead of starting again from its initialData. (A listener island that had just heard an event
+ * went back to "heard nothing (0)" when its host re-rendered in the same instant; the web's nested
+ * mateu-component keeps its state the same way.) A new node (a fresh answer) is a new island.
+ */
+const islands = new WeakMap<object, { controller: MateuViewController; mounted: boolean; release?: ReturnType<typeof setTimeout> }>()
+
 export function ViewHost({ session, target, serverSideNode, opener, embedded, preview, chrome, onController, onNavigate }: Props) {
   const { ViewBody, PresenceChip } = useRendererKit()
-  const controller = useMemo(() => new MateuViewController(session), [session])
+  const islandKey = serverSideNode && typeof serverSideNode === 'object' ? (serverSideNode as object) : null
+  const controller = useMemo(() => {
+    const kept = islandKey ? islands.get(islandKey) : undefined
+    if (kept && kept.controller.session === session) return kept.controller
+    const created = new MateuViewController(session)
+    if (islandKey) islands.set(islandKey, { controller: created, mounted: false })
+    return created
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session])
   const [view, setView] = useState<RenderedView>(controller.rendered)
 
   useEffect(() => {
+    const kept = islandKey ? islands.get(islandKey) : undefined
+    if (kept?.release) {
+      // the same island, remounted in the same commit: it stays alive
+      clearTimeout(kept.release)
+      kept.release = undefined
+    }
     controller.onRender = (v) => setView({ ...v })
     controller.windowless = !!embedded || !!serverSideNode
     controller.embeddedChrome = chrome ?? undefined
@@ -65,7 +89,11 @@ export function ViewHost({ session, target, serverSideNode, opener, embedded, pr
         // a selector picked in a lookup's dialog writes its value into the form that opened it
         controller.openerController = (opener.controller as MateuViewController | undefined) ?? null
       }
-      controller.mountServerSide(serverSideNode)
+      if (kept?.controller === controller && kept.mounted) setView({ ...controller.rendered })
+      else {
+        controller.mountServerSide(serverSideNode)
+        if (kept) kept.mounted = true
+      }
     } else if (preview) {
       controller.currentRoute = preview.route
       controller.currentConsumedRoute = preview.consumedRoute
@@ -83,8 +111,20 @@ export function ViewHost({ session, target, serverSideNode, opener, embedded, pr
     return () => {
       if (isContent) setContentController(session, null)
       controller.onRender = () => {}
-      session.unsubscribeAll(controller)
-      controller.dispose()
+      const release = () => {
+        session.unsubscribeAll(controller)
+        controller.dispose()
+      }
+      const island = islandKey ? islands.get(islandKey) : undefined
+      if (island) {
+        // released only if the island does not come straight back (see `islands`)
+        island.release = setTimeout(() => {
+          islands.delete(islandKey!)
+          release()
+        }, 0)
+        return
+      }
+      release()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [controller])
