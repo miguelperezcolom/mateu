@@ -10,9 +10,9 @@ import { fileURLToPath } from 'node:url'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
-export default async function writeUxBaseline() {
-  if (process.env.UX_BASELINE_WRITE !== 'true') return
-  const runs = path.join(here, 'test-results', 'ux-findings')
+export default async function writeUxBaseline(findingsDir) {
+  if (process.env.UX_BASELINE_WRITE !== 'true' && typeof findingsDir !== 'string') return
+  const runs = typeof findingsDir === 'string' ? path.resolve(findingsDir) : path.join(here, 'test-results', 'ux-findings')
   if (!fs.existsSync(runs)) return
   for (const renderer of fs.readdirSync(runs)) {
     const file = path.join(here, 'tests', 'ux', 'baseline', `${renderer}.json`)
@@ -26,4 +26,9 @@ export default async function writeUxBaseline() {
     fs.writeFileSync(file, JSON.stringify(sorted, null, 1) + '\n')
     console.log(`ux baseline ${renderer}: ${Object.keys(sorted).length} known findings`)
   }
+}
+
+// `node ux-baseline.mjs <dir>` merges a downloaded CI artifact's ux-findings into the baselines
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) && process.argv[2]) {
+  await writeUxBaseline(process.argv[2])
 }

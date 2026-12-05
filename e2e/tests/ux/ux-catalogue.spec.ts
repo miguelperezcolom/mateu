@@ -46,10 +46,10 @@ for (const route of CATALOGUE) {
       }
     }
 
-    if (writing()) {
-      record(renderer.id, route, seen, covered);
-      return;
-    }
+    // always kept (test-results/ux-findings, uploaded by CI): a baseline can be rebuilt from a CI run
+    // — where fonts and metrics are the runners' — with `node ux-baseline.mjs <findings dir>`
+    record(renderer.id, route, seen, covered);
+    if (writing()) return;
     const known = Object.keys(baseline).filter((k) => covered.some((c) => k.startsWith(c)));
     const fresh = Object.keys(seen).filter((k) => !(k in baseline)).map((k) => `${k} — ${seen[k]}`);
     const stale = known.filter((k) => !(k in seen));
