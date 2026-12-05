@@ -2,6 +2,26 @@
 
 Newest entry first. Each entry: date, what was done, what comes next.
 
+## 2026-12-05 (8) — WebMCP on every web renderer, same PR #1377
+
+PR #1377 brought up to date with master (merge; bundles rebuilt from the merged sources) and finished:
+- CI fixes: the API stability page and supported-components list regenerated (`webMcp`); SonarCloud
+  issues of the new code fixed (complexity, a backtracking regex, nested templates, an unsorted sort).
+- **React renderers** (Primer, UI5, SLDS): they import libs/mateu's `webMcp.ts` directly (its only
+  non-summary import is now the dependency-free `infra/http/idempotentActions.ts`);
+  `react-renderer/shell/webMcpHost.ts` registers the tools and answers each call with the RN core's
+  `answerQuery` (a local requestId — no server round trip); navigate = `activate` of the menu entry.
+  Found on the way: the React renderers never fed toasts/window title into the agent's summary (live
+  push too) and the SLDS notice sat under the global header — both fixed.
+- **Redwood**: what entry 7 asked for — `agentPush.mjs localAgentQuery` (local answer path in
+  `answerAgentQuery`, `silent` = no band) + `poc/webMcp.mjs` (port, prefixed names), installed from
+  `loadMateuShell`, refreshed from the after-reduce hook and the transport's onSettle.
+- One rule for the tools: corpus `conformance/client/webmcp-tools.json` (libs writes it; Redwood checks it).
+- Verified in a browser: `e2e/webmcp-probe.mjs` against the SUT's `/webmcp-lab` (`WebMcpLabApp`),
+  mvc-app1 built per renderer with `-Dmateu.renderer=mateu-<r>`: 12/12 on all six web renderers.
+
+Next: MCP Apps (mcp-apps.md; decisions in PLAN.md) — new branch from master once #1377 is merged.
+
 ## 2026-12-04 (7) — WebMCP implemented (Vaadin + Aura), PR #1377
 
 Branch `feat/webmcp` (worktree ../mateu-webmcp), PR #1377:

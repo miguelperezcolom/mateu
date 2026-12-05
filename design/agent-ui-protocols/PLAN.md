@@ -1,6 +1,6 @@
 # Agent UI protocols — WebMCP, MCP Apps, A2UI
 
-Status: **scope decided, implementing WebMCP** (2026-12-04). Branch `design/agent-ui-protocols`.
+Status: **WebMCP done on every web renderer (PR #1377, awaiting merge); next: MCP Apps** (2026-12-05). Branch `design/agent-ui-protocols`.
 The work log is [ACTIVITY.md](ACTIVITY.md): read it first to pick the work up again.
 
 ## Goal
@@ -33,7 +33,7 @@ screen operation (`describe-screen` / `set-fields` / `run-action`), the desktop 
 - [x] a2ui.md
 - [x] Review and scope decision (2026-12-04: Miguel delegated it — "aplica tu propio criterio"; see Decisions)
 - [x] WebMCP, Vaadin + Aura — PR #1377 (branch `feat/webmcp`)
-- [ ] WebMCP, Redwood (follow-up PR; see ACTIVITY 7)
+- [x] WebMCP, Redwood + the React renderers (Primer, UI5, SLDS) — same PR #1377 (ACTIVITY 8)
 - [ ] MCP Apps
 - [ ] A2UI direction 1 (chat)
 - [ ] A2UI direction 2 spike
