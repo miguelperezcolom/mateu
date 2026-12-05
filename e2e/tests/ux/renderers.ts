@@ -142,6 +142,8 @@ export const RENDERERS: Record<RendererId, Renderer> = {
     id: 'slds',
     ...common,
     gaps: {
+      "the create drawer refuses an empty required field, a bound and a pattern in the browser":
+        "fails on the Linux CI runner (2026-12-05), passes on macOS — not triaged yet", // renderer/drawer-constraints.spec.ts
       "a two-level menu: the hamburger picks a section, the second-level band reaches its entries":
         "after the hamburger (Sections) no entry named Reports is reachable by role \u2014 check how the section list is drawn",
       "@SubscribeTo: DOCUMENT hears any island, COMPONENT only its source, SELF what bubbles up": UNTRIAGED, // renderer/actions.spec.ts

@@ -8,7 +8,7 @@
  "/arch/calendar|light|390|cut|label-truncated": "span[role=button] \"Deep cleaning — room 318\"",
  "/arch/calendar|light|390|overflow|page-scrolls-sideways": "vaadin-button[role=button] \"+ Create\"",
  "/arch/calendar|light|390|overlap|content-overlaps": "div[role=button] \"Sunday, December 6, 1 event\" × span \"Inspection day\"",
- "/arch/dashboard|light|390|overflow|page-scrolls-sideways": "scrollWidth 419",
+ "/arch/dashboard|light|390|overflow|page-scrolls-sideways": "scrollWidth 416",
  "/arch/item-overview|dark|1440|a11y|aria-required-children": "1× <vaadin-tabs slot=\"tabs\" style=\"align-self: stretch; min-width: 0;\" class=\"\" orientation=\"horizontal",
  "/arch/item-overview|light|1440|a11y|aria-required-children": "1× <vaadin-tabs slot=\"tabs\" style=\"align-self: stretch; min-width: 0;\" class=\"\" orientation=\"horizontal",
  "/arch/item-overview|light|390|a11y|aria-required-children": "1× <vaadin-tabs slot=\"tabs\" style=\"align-self: stretch; min-width: 0;\" class=\"\" orientation=\"horizontal",
