@@ -1,0 +1,171 @@
+{
+  "description": "Hierarchical actions (design/backoffice-components.md §B, implementation contract): which rows a button's expressions see (selectionOf), whether an item is shown and enabled and why not (enablement), the entries of a menu (menus) and which toolbar buttons go into More (overflow). Labels stand for the items in menus/overflow.",
+  "selectionOf": [
+    {"name": "the button's own listing first", "state": {"orders_selected_items": [{"id": 1}], "crud_selected_items": [{"id": 9}, {"id": 8}]}, "listingId": "orders", "expectedCount": 1},
+    {"name": "else the crud's selection", "state": {"orders_selected_items": [{"id": 1}], "crud_selected_items": [{"id": 9}, {"id": 8}]}, "expectedCount": 2},
+    {"name": "else the first *_selected_items by sorted key", "state": {"zeta_selected_items": [{"id": 1}], "alpha_selected_items": [{"id": 1}, {"id": 2}, {"id": 3}]}, "expectedCount": 3},
+    {"name": "a listing id with no selection of its own falls back", "state": {"crud_selected_items": [{"id": 1}]}, "listingId": "lines", "expectedCount": 1},
+    {"name": "a non-list value is no selection", "state": {"crud_selected_items": "1,2"}, "expectedCount": 0},
+    {"name": "nothing selected anywhere", "state": {"status": "OPEN"}, "expectedCount": 0}
+  ],
+  "enablement": [
+    {"name": "a plain button is shown and enabled", "button": {"label": "Save"}, "scope": {}, "expected": {"visible": true, "enabled": true, "reason": null, "confirm": null}},
+    {"name": "disabled by the server, with its reason", "button": {"disabled": true, "disabledReason": "Locked by finance"}, "scope": {}, "expected": {"visible": true, "enabled": false, "reason": "Locked by finance", "confirm": null}},
+    {"name": "enabledWhen over the state", "button": {"enabledWhen": "state.status == 'OPEN'", "disabledReason": "Only open orders can be invoiced"}, "scope": {"state": {"status": "CLOSED"}}, "expected": {"visible": true, "enabled": false, "reason": "Only open orders can be invoiced", "confirm": null}},
+    {"name": "enabledWhen holds", "button": {"enabledWhen": "state.status == 'OPEN'", "disabledReason": "Only open orders can be invoiced"}, "scope": {"state": {"status": "OPEN"}}, "expected": {"visible": true, "enabled": true, "reason": null, "confirm": null}},
+    {"name": "a reason is interpolated", "button": {"enabledWhen": "state.total > 0", "disabledReason": "Order ${state.code} has no lines"}, "scope": {"state": {"total": 0, "code": "A-7"}}, "expected": {"visible": true, "enabled": false, "reason": "Order A-7 has no lines", "confirm": null}},
+    {"name": "disabled without a reason has none", "button": {"enabledWhen": "false"}, "scope": {}, "expected": {"visible": true, "enabled": false, "reason": null, "confirm": null}},
+    {"name": "visibleWhen hides", "button": {"visibleWhen": "appState.role === 'admin'"}, "scope": {"appState": {"role": "clerk"}}, "expected": {"visible": false, "enabled": true, "reason": null, "confirm": null}},
+    {"name": "visibleWhen shows", "button": {"visibleWhen": "appState.role === 'admin'"}, "scope": {"appState": {"role": "admin"}}, "expected": {"visible": true, "enabled": true, "reason": null, "confirm": null}},
+    {"name": "selectionCount: exactly one", "button": {"enabledWhen": "selectionCount == 1", "disabledReason": "Select one row"}, "scope": {"selection": [{"id": 1}, {"id": 2}]}, "expected": {"visible": true, "enabled": false, "reason": "Select one row", "confirm": null}},
+    {"name": "selectionCount: at least one", "button": {"enabledWhen": "selectionCount >= 1", "disabledReason": "Select at least one row"}, "scope": {"selection": [{"id": 1}, {"id": 2}]}, "expected": {"visible": true, "enabled": true, "reason": null, "confirm": null}},
+    {"name": "selection: the rows themselves are in scope", "button": {"enabledWhen": "selectionCount == 1 && selection[0].status === 'OPEN'", "disabledReason": "Only an open line can be confirmed"}, "scope": {"selection": [{"status": "DONE"}]}, "expected": {"visible": true, "enabled": false, "reason": "Only an open line can be confirmed", "confirm": null}},
+    {"name": "rowsSelectedRequired with nothing selected", "button": {"rowsSelectedRequired": true, "disabledReason": "Select at least one row"}, "scope": {"selection": []}, "expected": {"visible": true, "enabled": false, "reason": "Select at least one row", "confirm": null}},
+    {"name": "rowsSelectedRequired with a row selected", "button": {"rowsSelectedRequired": true}, "scope": {"selection": [{"id": 1}]}, "expected": {"visible": true, "enabled": true, "reason": null, "confirm": null}},
+    {"name": "a failing expression fails open", "button": {"enabledWhen": "state.total @ 2", "disabledReason": "never shown"}, "scope": {"state": {"total": 1}}, "expected": {"visible": true, "enabled": true, "reason": null, "confirm": null}},
+    {"name": "confirm is interpolated with the selection", "button": {"confirm": "Delete ${selectionCount} rows?"}, "scope": {"selection": [{"id": 1}, {"id": 2}, {"id": 3}]}, "expected": {"visible": true, "enabled": true, "reason": null, "confirm": "Delete 3 rows?"}},
+    {"name": "data and appData are in scope on the client", "button": {"enabledWhen": "data.canInvoice && appData.open"}, "scope": {"data": {"canInvoice": true}, "appData": {"open": false}}, "expected": {"visible": true, "enabled": false, "reason": null, "confirm": null}}
+  ],
+  "menus": [
+    {
+      "name": "sections get a heading and a separator between them",
+      "items": [
+        {"label": "Edit", "actionId": "edit"},
+        {"label": "CSV", "actionId": "csv", "section": "Export"},
+        {"label": "PDF", "actionId": "pdf", "section": "Export"},
+        {"label": "Archive", "actionId": "archive"}
+      ],
+      "scope": {},
+      "expected": [
+        {"kind": "item", "label": "Edit", "enabled": true},
+        {"kind": "separator"},
+        {"kind": "heading", "label": "Export"},
+        {"kind": "item", "label": "CSV", "enabled": true},
+        {"kind": "item", "label": "PDF", "enabled": true},
+        {"kind": "separator"},
+        {"kind": "item", "label": "Archive", "enabled": true}
+      ]
+    },
+    {
+      "name": "a first section has its heading and no leading separator",
+      "items": [
+        {"label": "CSV", "actionId": "csv", "section": "Export"},
+        {"label": "Print", "actionId": "print", "section": "Output"}
+      ],
+      "scope": {},
+      "expected": [
+        {"kind": "heading", "label": "Export"},
+        {"kind": "item", "label": "CSV", "enabled": true},
+        {"kind": "separator"},
+        {"kind": "heading", "label": "Output"},
+        {"kind": "item", "label": "Print", "enabled": true}
+      ]
+    },
+    {
+      "name": "hidden items go, and their separators never double or trail",
+      "items": [
+        {"label": "Edit", "actionId": "edit"},
+        {"label": "Secret", "actionId": "secret", "separatorBefore": true, "visibleWhen": "false"},
+        {"label": "Copy", "actionId": "copy", "separatorBefore": true},
+        {"label": "Gone", "actionId": "gone", "separatorBefore": true, "visibleWhen": "false"}
+      ],
+      "scope": {},
+      "expected": [
+        {"kind": "item", "label": "Edit", "enabled": true},
+        {"kind": "separator"},
+        {"kind": "item", "label": "Copy", "enabled": true}
+      ]
+    },
+    {
+      "name": "a disabled item stays, with its reason",
+      "items": [
+        {"label": "Invoice", "actionId": "invoice", "enabledWhen": "state.status == 'OPEN'", "disabledReason": "Only open orders"}
+      ],
+      "scope": {"state": {"status": "DONE"}},
+      "expected": [
+        {"kind": "item", "label": "Invoice", "enabled": false, "reason": "Only open orders"}
+      ]
+    },
+    {
+      "name": "groups nest as submenus",
+      "items": [
+        {"label": "Print", "children": [
+          {"label": "Invoice", "actionId": "printInvoice"},
+          {"label": "Labels", "children": [
+            {"label": "Small", "actionId": "small"},
+            {"label": "Large", "actionId": "large"}
+          ]}
+        ]},
+        {"label": "Email", "actionId": "email"}
+      ],
+      "scope": {},
+      "expected": [
+        {"kind": "item", "label": "Print", "enabled": true, "children": [
+          {"kind": "item", "label": "Invoice", "enabled": true},
+          {"kind": "item", "label": "Labels", "enabled": true, "children": [
+            {"kind": "item", "label": "Small", "enabled": true},
+            {"kind": "item", "label": "Large", "enabled": true}
+          ]}
+        ]},
+        {"kind": "item", "label": "Email", "enabled": true}
+      ]
+    },
+    {
+      "name": "the fourth level is inlined under a heading in the third",
+      "items": [
+        {"label": "A", "children": [
+          {"label": "B", "children": [
+            {"label": "C", "children": [
+              {"label": "D1", "actionId": "d1"},
+              {"label": "D2", "actionId": "d2"}
+            ]},
+            {"label": "B2", "actionId": "b2"}
+          ]}
+        ]}
+      ],
+      "scope": {},
+      "expected": [
+        {"kind": "item", "label": "A", "enabled": true, "children": [
+          {"kind": "item", "label": "B", "enabled": true, "children": [
+            {"kind": "heading", "label": "C"},
+            {"kind": "item", "label": "D1", "enabled": true},
+            {"kind": "item", "label": "D2", "enabled": true},
+            {"kind": "separator"},
+            {"kind": "item", "label": "B2", "enabled": true}
+          ]}
+        ]}
+      ]
+    },
+    {
+      "name": "a group whose items are all hidden is dropped",
+      "items": [
+        {"label": "Admin", "children": [
+          {"label": "Purge", "actionId": "purge", "visibleWhen": "appState.role === 'admin'"}
+        ]},
+        {"label": "Refresh", "actionId": "refresh"}
+      ],
+      "scope": {"appState": {"role": "clerk"}},
+      "expected": [
+        {"kind": "item", "label": "Refresh", "enabled": true}
+      ]
+    },
+    {
+      "name": "a confirmation travels with the item",
+      "items": [
+        {"label": "Delete", "actionId": "delete", "confirm": "Delete ${selectionCount} rows?"}
+      ],
+      "scope": {"selection": [{"id": 1}, {"id": 2}]},
+      "expected": [
+        {"kind": "item", "label": "Delete", "enabled": true, "confirm": "Delete 2 rows?"}
+      ]
+    }
+  ],
+  "overflow": [
+    {"name": "all fit", "buttons": [{"label": "A"}, {"label": "B"}], "capacity": 3, "expected": {"inline": ["A", "B"], "overflow": []}},
+    {"name": "exactly fit", "buttons": [{"label": "A"}, {"label": "B"}, {"label": "C"}], "capacity": 3, "expected": {"inline": ["A", "B", "C"], "overflow": []}},
+    {"name": "one slot goes to More", "buttons": [{"label": "A"}, {"label": "B"}, {"label": "C"}, {"label": "D"}], "capacity": 3, "expected": {"inline": ["A", "B"], "overflow": ["C", "D"]}},
+    {"name": "primaries are kept inline first, declared order kept", "buttons": [{"label": "A"}, {"label": "B"}, {"label": "C", "buttonStyle": "primary"}, {"label": "D"}], "capacity": 3, "expected": {"inline": ["A", "C"], "overflow": ["B", "D"]}},
+    {"name": "hidden buttons take no slot", "buttons": [{"label": "A"}, {"label": "H", "visibleWhen": "false"}, {"label": "B"}, {"label": "C"}], "capacity": 3, "expected": {"inline": ["A", "B", "C"], "overflow": []}},
+    {"name": "capacity one puts everything in More", "buttons": [{"label": "A"}, {"label": "B"}], "capacity": 1, "expected": {"inline": [], "overflow": ["A", "B"]}}
+  ]
+}
