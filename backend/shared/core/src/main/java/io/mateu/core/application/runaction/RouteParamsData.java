@@ -34,20 +34,25 @@ public final class RouteParamsData {
       return increment;
     }
     var params = RouteChains.routeParamsOf(route, rq);
-    if (params.isEmpty()) {
+    // the trail of the levels the user navigated travels next to it (see RouteTrail)
+    var trail = RouteTrail.of(route, rq);
+    if (params.isEmpty() && trail.isEmpty()) {
       return increment;
     }
     var changed = false;
     var fragments = new java.util.ArrayList<UIFragmentDto>(increment.fragments().size());
     for (var fragment : increment.fragments()) {
-      var with = withRouteParams(fragment, params);
+      var with = withRouteParams(fragment, params, trail);
       changed |= with != fragment;
       fragments.add(with);
     }
     return changed ? increment.withFragments(fragments) : increment;
   }
 
-  private static UIFragmentDto withRouteParams(UIFragmentDto fragment, Map<String, Object> params) {
+  private static UIFragmentDto withRouteParams(
+      UIFragmentDto fragment,
+      Map<String, Object> params,
+      java.util.List<Map<String, Object>> trail) {
     if (fragment == null || fragment.component() == null) {
       return fragment;
     }
@@ -57,7 +62,12 @@ public final class RouteParamsData {
     } else if (fragment.data() != null) {
       return fragment; // not a map: nothing we can add a key to
     }
-    data.put(KEY, new LinkedHashMap<>(params));
+    if (!params.isEmpty()) {
+      data.put(KEY, new LinkedHashMap<>(params));
+    }
+    if (!trail.isEmpty()) {
+      data.put(RouteTrail.KEY, trail);
+    }
     return fragment.withData(data);
   }
 }

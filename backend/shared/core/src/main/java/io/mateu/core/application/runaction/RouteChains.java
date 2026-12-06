@@ -358,7 +358,7 @@ public final class RouteChains {
     return io.mateu.uidl.Humanizer.toUpperCaseFirst(last.replace('-', ' '));
   }
 
-  private static String staticTitleOf(String viewModel) {
+  static String staticTitleOf(String viewModel) {
     if (viewModel == null || viewModel.isBlank()) {
       return null;
     }

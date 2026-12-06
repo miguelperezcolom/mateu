@@ -94,7 +94,16 @@
     "data" : {
       "_routeParams" : {
         "customerId" : "7"
-      }
+      },
+      "_trail" : [ {
+        "kind" : "record",
+        "label" : "Customer",
+        "route" : "/conformance/rt/customers/7"
+      }, {
+        "kind" : "collection",
+        "label" : "Notes",
+        "route" : "/conformance/rt/customers/7/notes"
+      } ]
     },
     "state" : {
       "customerId" : "7",

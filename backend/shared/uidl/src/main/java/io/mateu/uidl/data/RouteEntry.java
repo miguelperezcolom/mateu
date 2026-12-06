@@ -73,6 +73,15 @@ import lombok.Builder;
  *     restriction answers 403 — for this route AND every route nested under it — the same as a
  *     class-level {@code @EyesOnly} on a {@code @UI}; a menu link to it is hidden. {@code null} =
  *     anybody. Decided on the server from the request identity.
+ * @param title how this level names itself in the trail (the breadcrumb of the levels the user
+ *     navigated): literal text, or a template over the {@code route} scope ({@code Order
+ *     ${route.orderId}}) — the server fills those. A template reading anything else ({@code
+ *     ${data.customer.name}}) is not cheap to evaluate for an ancestor: the client names the level
+ *     with the title the user saw on the way down, else its id. {@code null} = a collection names
+ *     itself by its view model's {@code @Title}, else its segment; a record by what the client saw.
+ * @param kind what this level is: {@code collection} (a list or a tree) or {@code record}. {@code
+ *     null} = inferred: a route whose last segment is a {@code :param} is a record, any other a
+ *     collection (a view model's {@code @Level} also declares it).
  */
 @Builder
 public record RouteEntry(
@@ -90,13 +99,21 @@ public record RouteEntry(
     String defaultChild,
     String show,
     @Experimental("YAML access keys (since 3.0)") Access access,
-    @Experimental("navigating datasets in depth (since 3.0)") String display) {
+    @Experimental("navigating datasets in depth (since 3.0)") String display,
+    @Experimental("navigating datasets in depth (since 3.0)") String title,
+    @Experimental("navigating datasets in depth (since 3.0)") String kind) {
 
   /** {@code display: page} — the child route renders as its own page (a drill-down level). */
   public static final String DISPLAY_PAGE = "page";
 
   /** {@code display: slot} — the child route renders inside its parent screen's slot (a tab). */
   public static final String DISPLAY_SLOT = "slot";
+
+  /** {@code kind: collection} — the level is a list or a tree of records. */
+  public static final String KIND_COLLECTION = "collection";
+
+  /** {@code kind: record} — the level is one record. */
+  public static final String KIND_RECORD = "record";
 
   public RouteEntry {
     route = route == null ? "" : route;
@@ -105,6 +122,43 @@ public record RouteEntry(
     children = children == null ? List.of() : List.copyOf(children);
     state = state == null ? Map.of() : Map.copyOf(state);
     appState = appState == null ? Map.of() : Map.copyOf(appState);
+  }
+
+  /** An entry with no declared trail title or kind (the shape before {@code title:} existed). */
+  public RouteEntry(
+      String route,
+      String definition,
+      String viewModel,
+      Map<String, Object> fixedParams,
+      Map<String, Object> defaultParams,
+      String parent,
+      List<RouteEntry> children,
+      Map<String, Object> state,
+      Map<String, Object> appState,
+      RestDataSource data,
+      RestDataSource appData,
+      String defaultChild,
+      String show,
+      Access access,
+      String display) {
+    this(
+        route,
+        definition,
+        viewModel,
+        fixedParams,
+        defaultParams,
+        parent,
+        children,
+        state,
+        appState,
+        data,
+        appData,
+        defaultChild,
+        show,
+        access,
+        display,
+        null,
+        null);
   }
 
   /** An entry with no declared {@code display} (the shape before {@code display:} existed). */
@@ -138,6 +192,8 @@ public record RouteEntry(
         defaultChild,
         show,
         access,
+        null,
+        null,
         null);
   }
 
@@ -278,6 +334,19 @@ public record RouteEntry(
   /** Whether this route declares {@code display: page} (named so it is not read as a getter). */
   public boolean declaresPageDisplay() {
     return DISPLAY_PAGE.equalsIgnoreCase(display == null ? "" : display.trim());
+  }
+
+  /**
+   * The level this route is in the trail: its declared {@code kind}, else a record when its last
+   * segment is a path parameter, else a collection (named so it is not read as a getter).
+   */
+  public String levelKindOrInferred() {
+    if (kind != null && !kind.isBlank()) {
+      return kind.trim().toLowerCase(java.util.Locale.ROOT);
+    }
+    var segments = route.split("/");
+    var last = segments.length == 0 ? "" : segments[segments.length - 1];
+    return last.startsWith(":") ? KIND_RECORD : KIND_COLLECTION;
   }
 
   /** Whether this route fills the slot of a parent screen rather than replacing the page. */
