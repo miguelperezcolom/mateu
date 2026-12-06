@@ -976,6 +976,8 @@ export class Mapper {
   /** The few components whose wire shape is not their members one to one. */
   private specialMetadata(wireType: string, _c: Component, props: Json, children: ComponentDto[]): { metadata: ReturnType<typeof meta>; children: ComponentDto[] } {
     switch (wireType) {
+      case "Text":
+        return { metadata: meta("Text", { ...props, text: typeof props["text"] === "string" ? this.T(props["text"]) : props["text"], container: props["container"] ?? "div" }), children };
       case "Scoreboard": {
         const cards = (props["cards"] ?? props["metrics"] ?? []) as ComponentDto[];
         delete props["cards"];

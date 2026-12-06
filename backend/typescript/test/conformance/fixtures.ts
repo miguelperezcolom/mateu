@@ -72,6 +72,10 @@ import {
   actionOptions,
   groupBy,
   aggregate,
+  action,
+  Drawer,
+  Dialog,
+  Text,
 } from "../../src/index.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
@@ -730,6 +734,108 @@ class SalesCrud extends Crud(Sale) {
   delete(): void {}
 }
 
+@ui("/conformance/action-effects")
+@title("Action effects")
+class ActionEffectsPage {
+  name = "Ada";
+
+  @action()
+  confirm(): unknown[] {
+    return [
+      new Message("Saved", { variant: "success", title: "Done", duration: 4000 }),
+      new Message("Could not notify the warehouse", { variant: "error", title: "Warehouse", duration: 4000 }),
+      "/conformance/simple-form",
+    ];
+  }
+}
+
+@ui("/conformance/drawer")
+@title("Drawer")
+class DrawerPage {
+  name = "Ada";
+
+  @action()
+  openDetails(): unknown {
+    return new Drawer({ headerTitle: "Details", subtitle: "Read only", content: new Text({ text: "Nothing to edit here" }), position: "end" });
+  }
+}
+
+@ui("/conformance/dialog-placement")
+@title("Dialog placement")
+class DialogPlacementPage {
+  name = "Ada";
+
+  @action()
+  openNotes(): unknown {
+    return new Dialog({
+      headerTitle: "Notes",
+      content: new Text({ text: "Free text" }),
+      top: "4rem",
+      left: "2rem",
+      draggable: true,
+      resizable: true,
+      width: "30rem",
+      height: "20rem",
+      modeless: true,
+      closeButtonOnHeader: true,
+    });
+  }
+}
+
+@ui("/conformance/action-extras")
+@title("Action extras")
+class ActionExtrasPage {
+  name = "Ada";
+
+  @action({
+    sse: true,
+    background: true,
+    confirmationRequired: true,
+    confirmationTitle: "Delete?",
+    confirmationMessage: "It cannot be undone",
+    confirmationText: "Delete",
+    confirmationDenialText: "Keep",
+    href: "https://mateu.io",
+    js: "console.log('hi')",
+    customEvent: "order-picked",
+  })
+  act(): Message {
+    return new Message("Done");
+  }
+}
+
+@ui("/conformance/rejected-save")
+@title("Rejected save")
+class RejectedSaveForm {
+  @required() @text() name: string | null = null;
+
+  @button()
+  save(): Message {
+    return new Message("Saved");
+  }
+}
+
+@ui("/conformance/error-boundary")
+@title("Error boundary")
+class FailingActionPage {
+  name = "Ada";
+
+  @action()
+  explode(): never {
+    throw new Error("database is down at db-01");
+  }
+}
+
+@ui("/conformance/peer-nav")
+@title("Record 2")
+class PeerNavPage {
+  name = "Two";
+
+  peers() {
+    return { prevLabel: "Record 1", prevRoute: "/records/1", nextLabel: "Record 3", nextRoute: "/records/3" };
+  }
+}
+
 const cases: Record<string, Function> = {
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
@@ -786,6 +892,13 @@ const cases: Record<string, Function> = {
   "listing-navigable": NavigableBooks,
   "listing-columns": MeasurementsListing,
   "crud-grouped": SalesCrud,
+  "action-effects": ActionEffectsPage,
+  drawer: DrawerPage,
+  "dialog-placement": DialogPlacementPage,
+  "action-extras": ActionExtrasPage,
+  "rejected-save": RejectedSaveForm,
+  "error-boundary": FailingActionPage,
+  "peer-nav": PeerNavPage,
 };
 
 export const fixtures: Fixtures = {

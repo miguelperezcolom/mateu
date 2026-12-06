@@ -191,6 +191,7 @@ export function mapView(mapper: Mapper, cls: Function, instance: object, route: 
     titlePlaceholder: mapper.optT(typeof supplier.titlePlaceholder === "function" ? supplier.titlePlaceholder() : classMarker<string>(cls, "titlePlaceholder")),
     titleIsText: titledByData(cls, instance) || undefined,
     noBreadcrumbs: classMarker<boolean>(cls, "noBreadcrumbs") || undefined,
+    peerNav: typeof (instance as { peers?: () => unknown }).peers === "function" ? ((instance as { peers: () => unknown }).peers() ?? undefined) : undefined,
   });
   let serverChildren: ComponentDto[];
   let serverStyle: string | undefined;

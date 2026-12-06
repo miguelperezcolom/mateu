@@ -77,6 +77,8 @@ export class SyncHandler {
 
   async handle(rq: RunActionRq): Promise<Increment> {
     const answer = await this.handleInner(rq);
+    const messages = answer["messages"] as Json[] | undefined;
+    if (messages) answer["messages"] = messages.map(wireMessage);
     return aimedAtTheInitiator(answer, rq.initiatorComponentId ?? "");
   }
 
@@ -313,6 +315,20 @@ export class SyncHandler {
     }
     return increment();
   }
+}
+
+/** A message as the wire carries it (Java's MessageMapper): an error is sticky, the rest a toast;
+ * a sticky message stays (duration 0); the undo is listed among its actions. */
+export function wireMessage(m: Json): Json {
+  const out = { ...m };
+  if (!out["persistence"]) out["persistence"] = out["variant"] === "error" ? "sticky" : "toast";
+  if (out["persistence"] === "sticky") out["duration"] = 0;
+  const actions = [...((out["actions"] as Json[]) ?? [])];
+  if (out["undoActionId"] && !actions.some((a) => a["actionId"] === out["undoActionId"])) {
+    actions.push(stripUndefined({ label: out["undoLabel"], actionId: out["undoActionId"], parameters: out["undoParameters"], style: "undo" }));
+  }
+  if (actions.length) out["actions"] = actions;
+  return stripUndefined(out);
 }
 
 // ── helpers ───────────────────────────────────────────────────────────────────────────────────

@@ -124,3 +124,39 @@ export interface FormFieldProps extends ComponentProps {
 }
 /** A form field placed by hand in a component tree (bound to the view's state by its id). */
 export const FormField = fluent<FormFieldProps>("FormField");
+
+export interface DrawerProps extends ComponentProps {
+  headerTitle?: string;
+  subtitle?: string;
+  content?: Component;
+  header?: Component;
+  footer?: Component;
+  position?: "start" | "end" | "bottom";
+  width?: string;
+  size?: "s" | "m" | "l" | "xl";
+  maximizable?: boolean;
+  collapsible?: boolean;
+  modeless?: boolean;
+  noPadding?: boolean;
+  initialData?: Record<string, unknown>;
+}
+/** A panel sliding in from a viewport edge over the page (returned from an action). */
+export const Drawer = fluent<DrawerProps>("Drawer");
+
+export interface DialogProps extends ComponentProps {
+  headerTitle?: string;
+  content?: Component;
+  header?: Component;
+  footer?: Component;
+  width?: string;
+  height?: string;
+  top?: string;
+  left?: string;
+  draggable?: boolean;
+  resizable?: boolean;
+  modeless?: boolean;
+  noPadding?: boolean;
+  closeButtonOnHeader?: boolean;
+}
+/** A modal (or modeless) dialog over the page (returned from an action). */
+export const Dialog = fluent<DialogProps>("Dialog");
