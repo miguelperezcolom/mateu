@@ -8,7 +8,7 @@ import { classMarker, ownMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, Message, PageBanner, PageBanners, UICommand, UserFacingException } from "../uidl/messages.js";
 import { Component } from "../uidl/components.js";
 import { consoleLogger, type Logger } from "./errors.js";
-import { Mapper, type Translator } from "./mapper/mapper.js";
+import { Mapper, triggeredActionIds, type Translator } from "./mapper/mapper.js";
 import { isTreeSupplier, mapView, type MapViewOptions } from "./mapper/view.js";
 import { recordTitle } from "./mapper/titles.js";
 import { camelCase } from "./naming.js";
@@ -225,8 +225,7 @@ export class SyncHandler {
       const sel = f.marker<{ method: string }>("onRowSelected");
       if (sel) ids.add(camelCase(sel.method));
     }
-    const { triggers } = this.mapper.eventsOf(type);
-    for (const t of triggers) if (typeof t["actionId"] === "string") ids.add(t["actionId"] as string);
+    for (const id of triggeredActionIds(type)) ids.add(id);
     const appActions = (instance as { appActions?: () => { actionId: string | null; children?: unknown[] }[] }).appActions;
     if (typeof appActions === "function") {
       const walk = (list: { actionId: string | null; children?: unknown[] }[]) => {

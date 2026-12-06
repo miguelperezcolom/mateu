@@ -6,6 +6,7 @@ export * from "./uidl/messages.js";
 export * from "./uidl/app.js";
 export { SyncHandler, type ActionRequest, type Increment } from "./core/sync.js";
 export { MateuRegistry, typeName } from "./core/registry.js";
+export type { ComponentTreeSupplier } from "./core/mapper/view.js";
 export type { RunActionRq, CallerIdentity } from "./core/request.js";
 export { withRequest, currentRequest } from "./core/request.js";
 export { errorIncrement, newCorrelationId } from "./core/errors.js";

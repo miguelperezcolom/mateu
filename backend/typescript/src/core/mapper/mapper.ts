@@ -804,7 +804,7 @@ export class Mapper {
   /** The view's triggers (subscriptions, auto save) and the name it emits under. */
   eventsOf(cls: Function): { triggers: Json[]; emits?: string } {
     const triggers: Json[] = [];
-    for (const t of classMarker<Json[]>(cls, "triggers") ?? []) triggers.push(t);
+    for (const t of classMarker<Json[]>(cls, "triggers") ?? []) triggers.push(triggerWire(t));
     for (const s of classMarker<Json[]>(cls, "subscribeTo") ?? []) {
       triggers.push({
         type: "OnCustomEvent",
@@ -919,6 +919,36 @@ export class Mapper {
   }
 
   meta = metaOf;
+}
+
+function triggerWire(t: Json): Json {
+  const actionId = camelCase(String(t["action"]));
+  const called = t["calledAction"] ? camelCase(String(t["calledAction"])) : undefined;
+  switch (t["type"]) {
+    case "OnSuccess":
+      return { type: "OnSuccess", actionId, calledActionId: called, condition: t["condition"], timeoutMillis: t["timeoutMillis"], background: t["background"] };
+    case "OnError":
+      return { type: "OnError", actionId, calledActionId: called, condition: t["condition"] };
+    case "OnValueChange":
+      return { type: "OnValueChange", actionId, propertyName: t["propertyName"], condition: t["condition"] };
+    case "OnCustomEvent":
+      return { type: "OnCustomEvent", eventName: t["eventName"], actionId, source: "SELF", condition: t["condition"] || undefined };
+    default:
+      return { type: "OnLoad", actionId, timeoutMillis: t["timeoutMillis"], times: t["times"] ?? 1, condition: t["condition"], background: t["background"] };
+  }
+}
+
+/** The action ids a view's own triggers name (each trigger's action, then the one it follows). */
+export function triggeredActionIds(cls: Function): string[] {
+  const ids: string[] = [];
+  for (const t of classMarker<Json[]>(cls, "triggers") ?? []) {
+    ids.push(camelCase(String(t["action"])));
+    if ((t["type"] === "OnSuccess" || t["type"] === "OnError") && t["calledAction"]) ids.push(camelCase(String(t["calledAction"])));
+  }
+  for (const s of classMarker<Json[]>(cls, "subscribeTo") ?? []) if (s["action"]) ids.push(camelCase(String(s["action"])));
+  const autoSave = classMarker<{ action: string }>(cls, "autoSave");
+  if (autoSave?.action) ids.push(camelCase(autoSave.action));
+  return [...new Set(ids)].filter(Boolean);
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────────────────────

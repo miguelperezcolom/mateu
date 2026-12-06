@@ -3,17 +3,26 @@ import { client, meta, newId, stripUndefined, type ComponentDto, type Json } fro
 import type { AccessGate } from "../../uidl/decorators.js";
 import { classMarker } from "../../uidl/meta.js";
 import { camelCase, humanize } from "../naming.js";
-import { methodsWith, viewFields, type MethodInfo } from "../reflection.js";
+import { methodsWith, viewFields, type FieldInfo, type MethodInfo } from "../reflection.js";
+import { Component } from "../../uidl/components.js";
 import { typeName } from "../registry.js";
 import { clientValidations } from "../validation.js";
-import { COMPACT_STYLE, type Mapper } from "./mapper.js";
+import { COMPACT_STYLE, triggeredActionIds, type Mapper } from "./mapper.js";
+
+/** Whether the view has a method answering `actionId` (its name camelCased). */
+export function hasMethod(instance: object, actionId: string): boolean {
+  for (let p = Object.getPrototypeOf(instance); p && p !== Object.prototype; p = Object.getPrototypeOf(p)) {
+    for (const n of Object.getOwnPropertyNames(p)) if (n !== "constructor" && camelCase(n) === actionId && typeof p[n] === "function") return true;
+  }
+  return false;
+}
 import { pageTypeOf } from "./pageType.js";
 import { recordTitle, titledByData } from "./titles.js";
 
 /** A view supplying its own component tree (no form reflection). */
 export interface ComponentTreeSupplier {
   component(): unknown;
-  style?(): string;
+  style?(): string | null | undefined;
 }
 
 export function isTreeSupplier(instance: object): instance is ComponentTreeSupplier {
@@ -178,7 +187,7 @@ export function mapView(mapper: Mapper, cls: Function, instance: object, route: 
   let serverStyle: string | undefined;
   if (treeSupplier) {
     serverChildren = children;
-    serverStyle = typeof (instance as ComponentTreeSupplier).style === "function" ? (instance as ComponentTreeSupplier).style!() : "max-width:900px;margin: auto;";
+    serverStyle = typeof (instance as ComponentTreeSupplier).style === "function" ? ((instance as ComponentTreeSupplier).style!() ?? undefined) : "max-width:900px;margin: auto;";
   } else {
     const declaredStyle = classMarker<string>(cls, "style");
     const pageStyle = compact ? COMPACT_STYLE + (declaredStyle ?? "") : declaredStyle;
@@ -186,9 +195,8 @@ export function mapView(mapper: Mapper, cls: Function, instance: object, route: 
   }
   const { triggers, emits } = mapper.eventsOf(cls);
   const known = new Set(actions.map((a) => a["id"]));
-  for (const t of triggers) {
-    const id = t["actionId"] as string | undefined;
-    if (id && !known.has(id) && typeof (instance as unknown as Record<string, unknown>)[id] === "function") {
+  for (const id of triggeredActionIds(cls)) {
+    if (!known.has(id) && hasMethod(instance, id)) {
       known.add(id);
       actions.push({ id, validationRequired: false });
     }
@@ -222,18 +230,62 @@ export function mapView(mapper: Mapper, cls: Function, instance: object, route: 
   });
 }
 
-/** The actions a view's fields declare (grid row editing, row selection, lookups). */
-export function fieldActionsOf(mapper: Mapper, cls: Function): Json[] {
+export const LIST_FIELD_ACTION_SUFFIXES = [
+  "_create",
+  "_create-and-stay",
+  "_add",
+  "_select",
+  "_selected",
+  "_prev",
+  "_next",
+  "_save",
+  "_remove",
+  "_move-up",
+  "_move-down",
+  "_cancel",
+];
+const VALIDATING_SUFFIXES = new Set(["_create", "_create-and-stay", "_save"]);
+
+function isListField(f: FieldInfo): boolean {
+  return f.type.kind === "list" && !(f.type.of.kind === "class" && isComponentClass(f.type.of.cls)) && f.type.of.kind !== "component";
+}
+
+function isComponentClass(cls: Function): boolean {
+  return cls === Component || cls.prototype instanceof Component;
+}
+
+/** The actions a view's FIELDS declare, in Java's FieldActionCollector order. */
+export function fieldActionsOf(mapper: Mapper, cls: Function, only?: FieldInfo[]): Json[] {
+  const fields = (only ?? viewFields(cls)).filter((f) => mapper.visible(f));
   const out: Json[] = [];
   const add = (a: Json) => {
     if (out.every((b) => b["id"] !== a["id"])) out.push(a);
   };
-  for (const f of viewFields(cls)) {
-    if (!mapper.visible(f)) continue;
+  for (const f of fields) {
+    if (!isListField(f)) continue;
+    const rowType = mapper.gridRowType(f);
+    const constrained = rowType
+      ? viewFields(rowType)
+          .filter((c) => ["required", "min", "max", "length", "pattern"].some((m) => c.has(m)))
+          .map((c) => c.name)
+          .join(",")
+      : "";
+    for (const suffix of LIST_FIELD_ACTION_SUFFIXES) {
+      const validating = VALIDATING_SUFFIXES.has(suffix);
+      add(stripUndefined({ id: f.name + suffix, validationRequired: validating, fieldsToValidate: validating ? constrained || undefined : undefined }));
+    }
+  }
+  for (const f of fields) {
     const sel = f.marker<{ method: string }>("onRowSelected");
     if (sel) add({ id: camelCase(sel.method), validationRequired: false });
-    if (f.has("lookup")) add({ id: `search-${f.name}`, validationRequired: false, background: true });
   }
+  for (const f of fields) {
+    for (const a of f.marker<{ id: string }[]>("fieldActions") ?? []) add({ id: `field-action-${f.name}-${a.id}`, validationRequired: false });
+  }
+  for (const f of fields) if (isListField(f) && f.has("inlineEditing")) add({ id: `search-${f.name}-*`, validationRequired: false });
+  for (const f of fields) if (f.has("lookup")) add({ id: `search-${f.name}`, validationRequired: false });
+  for (const f of fields) if (f.has("searchable")) add({ id: `code-${f.name}`, validationRequired: false });
+  for (const f of fields) if (f.has("searchable")) add({ id: `codesearch-${f.name}`, validationRequired: false });
   return out;
 }
 

@@ -41,6 +41,19 @@ import {
   type AppShell,
   type AppSupplier,
   type AppActionsSupplier,
+  treeSelect,
+  Notice,
+  FormField,
+  autoSave,
+  bool,
+  trigger,
+  subscribeTo,
+  help,
+  sliderMin,
+  sliderMax,
+  toolbar,
+  bulletedList,
+  type ComponentTreeSupplier,
 } from "../../src/index.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
@@ -366,6 +379,96 @@ class StyledFabPage {
   edit(): void {}
 }
 
+@ui("/conformance/tree-select")
+@title("Tree select")
+class TreeSelectForm {
+  @treeSelect({ leavesOnly: true }) zone = "";
+
+  options(fieldName: string): unknown[] {
+    if (fieldName === "zone") {
+      return [
+        { value: "es", label: "Spain", children: [{ value: "mca", label: "Mallorca" }, { value: "men", label: "Menorca" }] },
+        { value: "pt", label: "Portugal" },
+      ];
+    }
+    return [];
+  }
+}
+
+@ui("/conformance/notice")
+@title("Notice")
+class NoticePage implements ComponentTreeSupplier {
+  style(): string | null {
+    return null;
+  }
+
+  component() {
+    return new Notice({ text: "2 complaints pending", theme: "warning", actionLabel: "Review", actionId: "review", slim: true });
+  }
+}
+
+@ui("/conformance/auto-save")
+@title("Settings")
+@autoSave({ debounceMillis: 500, action: "persist" })
+class AutoSaveForm {
+  nickname = "ada";
+  @bool() newsletter: boolean | null = null;
+
+  persist(): Message {
+    return new Message("Saved");
+  }
+}
+
+@ui("/conformance/triggers")
+@title("Triggers")
+@trigger("OnLoad", "refresh", { timeoutMillis: 5000, times: 0, background: true })
+@trigger("OnSuccess", "reload", { calledAction: "save" })
+@trigger("OnError", "notifyFailure", { calledAction: "save" })
+@trigger("OnValueChange", "recalculate", { propertyName: "quantity" })
+@subscribeTo({ event: "order-saved", action: "reload" })
+class TriggersForm {
+  quantity = 1;
+  refresh(): void {}
+  reload(): void {}
+  save(): void {}
+  notifyFailure(): void {}
+  recalculate(): void {}
+}
+
+@ui("/conformance/field-help")
+@title("Field help")
+class FieldHelpForm {
+  @help("We never share it") email = "";
+  @sliderMin(10) @sliderMax(50) volume = 20;
+}
+
+@ui("/conformance/field-hints")
+@title("Field hints")
+class FieldHintsPage implements ComponentTreeSupplier {
+  style(): string | null {
+    return null;
+  }
+
+  component() {
+    return new FormField({ fieldId: "amount", label: "Amount", dataType: "number", placeholder: "0.00", description: "Including taxes", autofocus: true, step: 0.5, sliderMin: 10, sliderMax: 50 });
+  }
+}
+
+@ui("/conformance/page-toolbar")
+@title("Page toolbar")
+class PageToolbarForm {
+  name = "Ada";
+
+  @toolbar({ label: "Publish now", buttonStyle: "primary" })
+  publish(): void {}
+}
+
+@ui("/conformance/bulleted-list")
+@title("Bulleted list")
+class BulletedListPage {
+  @bulletedList() preferences = ["Extra pillow", "High floor", "Sea view"];
+}
+
 const cases: Record<string, Function> = {
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
@@ -396,6 +499,14 @@ const cases: Record<string, Function> = {
   "app-back-link": BackLinkApp,
   "app-fabs": FabApp,
   "fab-style": StyledFabPage,
+  "tree-select": TreeSelectForm,
+  notice: NoticePage,
+  "auto-save": AutoSaveForm,
+  triggers: TriggersForm,
+  "field-help": FieldHelpForm,
+  "field-hints": FieldHintsPage,
+  "page-toolbar": PageToolbarForm,
+  "bulleted-list": BulletedListPage,
 };
 
 export const fixtures: Fixtures = {

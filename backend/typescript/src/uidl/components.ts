@@ -94,3 +94,23 @@ export const EmptyState = fluent<ComponentProps & { icon?: string; title?: strin
 export const Notice = fluent<ComponentProps & { text?: string; theme?: string; icon?: string; slim?: boolean; fullWidth?: boolean; actionLabel?: string; actionId?: string; content?: Component[] }>("Notice");
 export const BulletedList = fluent<ComponentProps & { items?: string[] }>("BulletedList");
 export const StatusList = fluent<ComponentProps & { items?: { label?: string; status?: string; detail?: string }[] }>("StatusList");
+
+export interface FormFieldProps extends ComponentProps {
+  fieldId: string;
+  label?: string;
+  dataType?: string;
+  stereotype?: string;
+  required?: boolean;
+  readOnly?: boolean;
+  placeholder?: string;
+  description?: string;
+  autofocus?: boolean;
+  step?: number;
+  sliderMin?: number;
+  sliderMax?: number;
+  options?: { value: unknown; label: string }[];
+  colspan?: number;
+  initialValue?: unknown;
+}
+/** A form field placed by hand in a component tree (bound to the view's state by its id). */
+export const FormField = fluent<FormFieldProps>("FormField");

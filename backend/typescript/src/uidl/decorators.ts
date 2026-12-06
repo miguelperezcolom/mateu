@@ -99,6 +99,27 @@ export function subscribeTo(options: SubscribeToOptions): AnyDecorator {
   };
 }
 
+export type TriggerType = "OnLoad" | "OnSuccess" | "OnError" | "OnValueChange" | "OnCustomEvent";
+export interface TriggerOptions {
+  calledAction?: string;
+  propertyName?: string;
+  eventName?: string;
+  condition?: string;
+  timeoutMillis?: number;
+  times?: number;
+  background?: boolean;
+}
+/** A client-side trigger of the view (repeatable; declaration order kept). */
+export function trigger(type: TriggerType, action: string, options: TriggerOptions = {}): AnyDecorator {
+  return (_v, context) => {
+    const md = (context.metadata ?? {}) as Record<symbol, unknown>;
+    const key = Symbol.for("mateu.triggers");
+    if (!Object.prototype.hasOwnProperty.call(md, key)) md[key] = [];
+    (md[key] as unknown[]).unshift({ type, action, ...options });
+    mark(context, { triggers: md[key] });
+  };
+}
+
 export interface WelcomeBannerOptions {
   title?: string;
   subtitle?: string;
