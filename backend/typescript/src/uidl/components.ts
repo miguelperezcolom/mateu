@@ -198,3 +198,37 @@ export class EmbeddedView extends Component {
     Object.defineProperty(this, "wireType", { value: "EmbeddedView", enumerable: false });
   }
 }
+
+export interface ListingColumn {
+  id: string;
+  label?: string;
+  dataType?: string;
+  stereotype?: string;
+  sortable?: boolean;
+  identifier?: boolean;
+  width?: string;
+  align?: string;
+  tones?: Record<string, string>;
+  priority?: number;
+  actionId?: string;
+}
+/** A listing placed in a component tree (rows from a REST source or the view's `search`). */
+export const ListingComponent = fluent<
+  ComponentProps & {
+    title?: string;
+    subtitle?: string;
+    columns?: ListingColumn[];
+    searchable?: boolean;
+    pageSize?: number;
+    gridLayout?: string;
+    listingType?: string;
+    toolbar?: Component[];
+    groupActions?: Component[];
+    header?: Component[];
+    footer?: Component[];
+    preSearch?: Component[];
+    rowsSource?: Record<string, unknown>;
+    rowRoute?: string;
+    [flag: string]: unknown;
+  }
+>("Crud");

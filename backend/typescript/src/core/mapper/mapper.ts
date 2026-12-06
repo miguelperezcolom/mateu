@@ -1122,7 +1122,7 @@ export class Mapper {
       style: anyC["style"] as string,
       cssClasses: anyC["cssClasses"] as string,
       slot: anyC["slot"] as string,
-      sizing: anyC["sizing"] as string,
+      sizing: special.sizing ?? (anyC["sizing"] as string),
     });
   }
 
@@ -1144,7 +1144,7 @@ export class Mapper {
   }
 
   /** The few components whose wire shape is not their members one to one. */
-  private specialMetadata(wireType: string, _c: Component, props: Json, children: ComponentDto[]): { metadata: ReturnType<typeof meta>; children: ComponentDto[] } {
+  private specialMetadata(wireType: string, _c: Component, props: Json, children: ComponentDto[]): { metadata: ReturnType<typeof meta>; children: ComponentDto[]; sizing?: string } {
     switch (wireType) {
       case "Button":
         return { metadata: this.buttonMetadata(props, true), children };
@@ -1154,6 +1154,37 @@ export class Mapper {
           if (list) props[key] = list.map((b) => this.buttonMetadata({ ...((b["metadata"] as Json) ?? {}) }, false));
         }
         return { metadata: meta("Form", props), children };
+      }
+      case "Crud": {
+        const columns = ((props["columns"] as Json[]) ?? []).map((col) =>
+          client(
+            meta("GridColumn", {
+              ...col,
+              label: typeof col["label"] === "string" ? this.T(col["label"] as string) : col["label"],
+              dataType: col["dataType"] ?? "string",
+              stereotype: col["stereotype"] ?? "regular",
+              autoWidth: !col["width"],
+            }),
+            { id: col["id"] as string },
+          ),
+        );
+        const buttons = (key: string) => ((props[key] as ComponentDto[]) ?? []).map((b) => this.buttonMetadata({ ...((b["metadata"] as Json) ?? {}) }, false));
+        const md: Json = {
+          ...props,
+          title: typeof props["title"] === "string" ? this.T(props["title"] as string) : undefined,
+          columns,
+          searchable: props["searchable"] === true,
+          pageSize: (props["pageSize"] as number) > 0 ? props["pageSize"] : 10,
+          gridLayout: props["gridLayout"] ?? "auto",
+          crudlType: props["listingType"] ?? "table",
+          filtersLayout: props["filtersLayout"] ?? "auto",
+          toolbar: buttons("toolbar"),
+          groupActions: buttons("groupActions"),
+          searchOnEnter: props["searchOnEnter"] ?? true,
+          autoFocusOnSearchText: props["autoFocusOnSearchText"] ?? true,
+        };
+        delete md["listingType"];
+        return { metadata: meta("Crud", md), children, sizing: "fill" };
       }
       case "ConfirmDialog":
         return { metadata: meta("ConfirmDialog", { openedCondition: "true", ...props }), children };

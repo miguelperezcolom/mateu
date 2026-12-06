@@ -140,6 +140,7 @@ import {
   HeroSearchListing,
   multilingual,
   EmbeddedView,
+  ListingComponent,
 } from "../../src/index.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
@@ -1403,6 +1404,44 @@ class IslandDataPage implements ComponentTreeSupplier {
   }
 }
 
+@ui("/conformance/fluent-crudl-options")
+@title("Fluent listing options")
+class FluentCrudlOptionsPage implements ComponentTreeSupplier {
+  style(): null {
+    return null;
+  }
+  component() {
+    return new ListingComponent({
+      id: "orders",
+      title: "Orders",
+      listingType: "card",
+      columns: [{ id: "customer", label: "Customer", dataType: "string" }],
+      toolbar: [new Button({ label: "Export", actionId: "export" })],
+      size: 3,
+      initialPage: 2,
+      header: [new Text({ text: "Head" })],
+      footer: [new Text({ text: "Foot" })],
+      preSearch: [new Text({ text: "Search to start" })],
+      detailPath: "notes",
+      useButtonForDetail: true,
+      lazyColumnRendering: true,
+      lazyLoading: true,
+      infiniteScrolling: true,
+      vaadinGridCellBackground: "#fafafa",
+      vaadinGridCellPadding: "4px",
+      onRowSelectionChangedActionId: "rowsChanged",
+      contentHeight: "20rem",
+      searchOnEnter: false,
+      autoFocusOnSearchText: false,
+      groupBy: "status",
+      groupActions: [new Button({ label: "Close group", actionId: "closeGroup" })],
+      rowStatusField: "status",
+      dragType: "order",
+      rowsSelectionEnabled: true,
+    });
+  }
+}
+
 const cases: Record<string, Function> = {
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
@@ -1514,6 +1553,7 @@ const cases: Record<string, Function> = {
   "hero-search-filters": HeroBooks,
   "multilingual-field": MultilingualFieldForm,
   "island-data": IslandDataPage,
+  "fluent-crudl-options": FluentCrudlOptionsPage,
 };
 
 export const fixtures: Fixtures = {
