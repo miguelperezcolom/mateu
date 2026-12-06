@@ -103,8 +103,9 @@ function deepQuery(root: ParentNode, selector: string, out: Element[] = []): Ele
  * offers `focusRow(id)` is asked. Returns whether the row was found.
  */
 export function focusOpenedRow(root: ParentNode, id: string): boolean {
-    const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id.replace(/"/g, '\\"')
-    const hit = deepQuery(root, `[data-mateu-row-id="${escaped}"]`)[0] as HTMLElement | undefined
+    // compared as an attribute VALUE, not spliced into a selector: an id is data
+    const hit = deepQuery(root, '[data-mateu-row-id]')
+        .find(e => e.getAttribute('data-mateu-row-id') === id) as HTMLElement | undefined
     if (hit) {
         hit.setAttribute('data-last-opened', '')
         hit.focus({ preventScroll: true })
