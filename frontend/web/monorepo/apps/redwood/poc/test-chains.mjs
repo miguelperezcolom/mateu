@@ -552,6 +552,12 @@ test('@AutoSave also runs from the generic form (not only from display-block inp
   assert.ok(edited.includes('bridge.autoSaveOf('), 'mateuFieldEdited honors @AutoSave')
 })
 
+test('one progress indicator per request: the busy bar stands down for the page loader and the pressed control', () => {
+  const css = webApp('resources/css/app.css')
+  assert.ok(css.includes('body:has(.mateu-content.mateu-navigating) .mateu-busy-bar'), 'no bar over the page loader')
+  assert.ok(css.includes('body:has([data-mateu-pending]) .mateu-busy-bar { display: none; }'), 'no bar over the pulsing control')
+})
+
 test('a Separator draws a visible rule, not an empty spacer', () => {
   const page = webApp('flows/main/pages/main-start-page.html')
   assert.ok(/isSeparator \]\]">\s*<hr class="mateu-separator/.test(page), 'the separator atom is an <hr>')

@@ -401,6 +401,12 @@ oj-action-card.mateu-row-card:first-of-type {
   50%  { transform: scaleX(.7); }
   100% { transform: scaleX(1); opacity: .2; }
 }
+/* ONE progress indicator per request: the bar is the LAST resort. While the screen changes, Redwood's
+   page loader takes the old screen's place (.mateu-navigating, below) and IS the indicator; while the
+   pressed control pulses ([data-mateu-pending]), the press shows its own wait. The bar used to come
+   on top of both — a progress circle and a bar, or a pulsing button and a bar, for the same request. */
+body:has(.mateu-content.mateu-navigating) .mateu-busy-bar,
+body:has([data-mateu-pending]) .mateu-busy-bar { display: none; }
 
 /* Status bands: light pastels with dark ink, always legible in any theme —
    the same convention as the page bands of the web renderers. */

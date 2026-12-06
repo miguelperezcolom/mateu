@@ -9,7 +9,7 @@ import { chromeText } from '@infra/ui/chromeTexts.ts'
 interface VButton { id?: string; actionId?: string; iconOnLeft?: string; iconOnRight?: string; disabled?: boolean }
 
 /** Vaadin adapter toolbar button (mateu-content-header renderToolbarButton hook) — vaadin-button. */
-export const renderVaadinToolbarButton = (button: unknown, label: string, onClick: () => void): TemplateResult => {
+export const renderVaadinToolbarButton = (button: unknown, label: string, onClick: (event?: Event) => void): TemplateResult => {
     const b = button as VButton
     return html`
         <vaadin-button

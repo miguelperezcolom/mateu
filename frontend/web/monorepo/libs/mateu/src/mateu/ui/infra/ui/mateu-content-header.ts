@@ -31,6 +31,7 @@ import { chromeText } from '@infra/ui/chromeTexts.ts'
 import '@infra/ui/mateu-record-switcher.ts'
 import { factActionStyles, renderFactAction } from '@infra/ui/factAction.ts'
 import { embeddingChromeOf, isInsideMicroFrontend, ownEmbeddedChromeOf } from '@infra/ui/embeddedChrome.ts'
+import { pressedControl } from '@infra/ui/pendingIndicator.ts'
 
 export { possiblyHtml } from './interpolation'
 
@@ -230,7 +231,7 @@ export class MateuContentHeader extends LitElement {
         if (menu.getBoundingClientRect().left < 0) menu.classList.add('flip')
     }
 
-    handleButtonClick = (button: Button) => {
+    handleButtonClick = (button: Button, event?: Event) => {
         this._overflowOpen = false
         // A header button (a back chevron, a "New") carrying a route NAVIGATES on the client instead
         // of running a server action — so a pure-DSL page reaches its sibling screens with no view
@@ -245,8 +246,10 @@ export class MateuContentHeader extends LitElement {
         // action — the enclosing mateu-component's rowsSelectedRequired gate, a bulk restAction and
         // the componentState sent to the server all read it. Absent a listing, this is an empty array
         // and changes nothing.
+        const origin = pressedControl(event)
         this.dispatchEvent(new CustomEvent('action-requested', {
-            detail: { actionId: button.actionId, parameters: { crud_selected_items: this.listingSelection() } },
+            detail: { actionId: button.actionId, parameters: { crud_selected_items: this.listingSelection() },
+                ...(origin ? { _originElement: origin } : {}) },
             bubbles: true,
             composed: true
         }))
@@ -308,7 +311,7 @@ export class MateuContentHeader extends LitElement {
                 data-action-id="${button.id || button.actionId}"
                 title="${label}"
                 aria-label="${label}"
-                @click="${() => this.handleButtonClick(button)}">
+                @click="${(e: Event) => this.handleButtonClick(button, e)}">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor"
                       stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -336,7 +339,7 @@ export class MateuContentHeader extends LitElement {
         // Renderers with their own design system provide the button through
         // the renderToolbarButton hook; the Vaadin default stays here.
         const custom = componentRenderer.get()?.renderToolbarButton?.(
-            button, label, () => this.handleButtonClick(button))
+            button, label, (e?: Event) => this.handleButtonClick(button, e))
         if (custom) {
             return stampButton(button, custom)
         }
@@ -345,7 +348,7 @@ export class MateuContentHeader extends LitElement {
         return stampButton(button, html`
         <button class="mtb ${neutralButtonClass(button)}"
                 data-action-id="${button.id || button.actionId}"
-                @click="${() => this.handleButtonClick(button)}"
+                @click="${(e: Event) => this.handleButtonClick(button, e)}"
                 ?disabled="${button.disabled}"
         >${label}</button>
     `)
@@ -376,7 +379,7 @@ export class MateuContentHeader extends LitElement {
                                 ${menu.flatMap(b => isButtonGroup(b) ? [...(b.split ? [{ ...b, children: [] } as Button] : []), ...b.children] : [b]).map(this.gated).map(b => html`
                                     <button class="overflow-item" ?disabled="${b.disabled}"
                                             data-action-id="${b.actionId}"
-                                            @click="${() => this.handleButtonClick(b)}">${this.evalLabel(b.label)}</button>
+                                            @click="${(e: Event) => this.handleButtonClick(b, e)}">${this.evalLabel(b.label)}</button>
                                 `)}
                             </div>
                         ` : nothing}
