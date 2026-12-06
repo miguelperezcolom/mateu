@@ -91,7 +91,7 @@ export class Mapper {
     const mode = currentRequest().crudMode;
     if (mode === "view" && f.has("hiddenInView")) return false;
     if (mode === "edit" && f.has("hiddenInEditor")) return false;
-    if (mode === "new" && f.has("hiddenInCreate")) return false;
+    if (mode === "new" && (f.has("hiddenInCreate") || isTechnicalId(f))) return false;
     return this.permitted(f);
   }
 

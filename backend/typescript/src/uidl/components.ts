@@ -93,7 +93,17 @@ export const HeroSection = fluent<ComponentProps & { title?: string; subtitle?: 
 export const EmptyState = fluent<ComponentProps & { icon?: string; title?: string; description?: string; actionId?: string; actionLabel?: string }>("EmptyState");
 export const Notice = fluent<ComponentProps & { text?: string; theme?: string; icon?: string; slim?: boolean; fullWidth?: boolean; actionLabel?: string; actionId?: string; content?: Component[] }>("Notice");
 export const BulletedList = fluent<ComponentProps & { items?: string[] }>("BulletedList");
-export const StatusList = fluent<ComponentProps & { items?: { label?: string; status?: string; detail?: string }[] }>("StatusList");
+export interface StatusItem {
+  id?: string;
+  icon?: string;
+  title?: string;
+  description?: string;
+  status?: string;
+  statusColor?: string;
+  actionLabel?: string;
+  actionId?: string;
+}
+export const StatusList = fluent<ComponentProps & { items?: StatusItem[] }>("StatusList");
 
 export interface FormFieldProps extends ComponentProps {
   fieldId: string;

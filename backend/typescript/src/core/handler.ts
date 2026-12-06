@@ -1,5 +1,8 @@
 // Builds the sync handler with every request kind wired in.
 import { AppMapper, isApp, renderApp } from "./app.js";
+import { CrudHandler } from "./crud.js";
+import { crudElementType, listingTypes } from "../uidl/crud.js";
+import { classMarker } from "../uidl/meta.js";
 import type { Logger } from "./errors.js";
 import type { Translator } from "./mapper/mapper.js";
 import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
@@ -47,9 +50,24 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
           return renderApp(handler, apps, t0, rq);
         }
       }
+      // a CRUD (by type, or by the route prefix of its /new, /:id, /:id/edit sub-routes)
+      const crud = resolveBy(rq, (c) => crudElementType(c) !== undefined);
+      if (crud) return cruds.handleCrud(crud[0], crudElementType(crud[0])!, crud[1], rq);
+      const listing = resolveBy(rq, (c) => listingTypes(c) !== undefined);
+      if (listing) return cruds.handleListing(listing[0], listing[1], rq);
       return undefined;
     },
   });
+  const cruds = new CrudHandler(handler);
+  const resolveBy = (rq: { serverSideType?: string | null; route?: string | null }, test: (c: Function) => boolean): [Function, string] | undefined => {
+    if (rq.serverSideType) {
+      const byName = registry.byTypeName(rq.serverSideType);
+      if (byName && test(byName)) return [byName, "/" + normalizeRoute(classMarker<string>(byName, "ui"))];
+    }
+    const pref = registry.resolveByPrefix(rq.route);
+    if (pref && test(pref[0])) return [pref[0], "/" + pref[1]];
+    return undefined;
+  };
   handler.appMapper = apps;
   return handler;
 }

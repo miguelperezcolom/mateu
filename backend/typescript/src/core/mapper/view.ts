@@ -33,23 +33,32 @@ const ACTION_MARKERS = ["action", "button", "toolbar", "fab"];
 
 export function actionOf(id: string, cls: Function, overrides: Json = {}): Json {
   const m = methodMarkersByActionId(cls, id);
-  const options = (m?.["action"] ?? {}) as Json;
+  return withActionOptions({ id, validationRequired: true, ...overrides }, m);
+}
+
+/** An action with the knobs its method declares (`@action` / `@actionOptions`). */
+export function withActionOptions(action: Json, markers: Json | undefined): Json {
+  const o = { ...((markers?.["action"] ?? {}) as Json), ...((markers?.["actionOptions"] ?? {}) as Json) } as Json;
+  const texts = [o["confirmationTitle"], o["confirmationMessage"], o["confirmationText"], o["confirmationDenialText"]];
   return stripUndefined({
-    id,
-    validationRequired: true,
-    confirmationRequired: options["confirmationRequired"] || undefined,
-    background: options["background"] || undefined,
-    sse: options["sse"] || undefined,
-    timeoutMillis: options["timeoutMillis"] || undefined,
-    idempotent: options["idempotent"] || undefined,
-    offline: options["offline"],
-    ...overrides,
+    ...action,
+    timeoutMillis: o["timeoutMillis"] || action["timeoutMillis"] || undefined,
+    idempotent: o["idempotent"] || action["idempotent"] || undefined,
+    background: o["background"] || action["background"] || undefined,
+    confirmationRequired: o["confirmationRequired"] || action["confirmationRequired"] || undefined,
+    sse: o["sse"] || action["sse"] || undefined,
+    href: o["href"] || undefined,
+    js: o["js"] || undefined,
+    confirmationTexts: texts.some(Boolean)
+      ? stripUndefined({ title: texts[0], message: texts[1], confirmationText: texts[2], denialText: texts[3] })
+      : undefined,
+    customEvent: o["customEvent"] || o["customEventDetail"] ? stripUndefined({ eventName: o["customEvent"] ?? "", detail: o["customEventDetail"] }) : undefined,
+    offline: o["offline"] === "queue" ? "queue" : undefined,
   });
 }
 
 function methodMarkersByActionId(cls: Function, id: string): Json | undefined {
-  for (const m of methodsWith(cls, "action")) if (camelCase(m.name) === id) return m.markers;
-  for (const name of ACTION_MARKERS) for (const m of methodsWith(cls, name)) if (camelCase(m.name) === id) return m.markers;
+  for (const name of [...ACTION_MARKERS, "actionOptions"]) for (const m of methodsWith(cls, name)) if (camelCase(m.name) === id) return m.markers;
   return undefined;
 }
 

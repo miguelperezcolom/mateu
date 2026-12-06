@@ -1,0 +1,137 @@
+// CRUDs and capability listings.
+//
+//   class ProductsCrud extends Crud(Product) { fetch() {…} get(id) {…} save(p) {…} delete(id) {…} }
+//   class Books extends Listing(Book, { searchable: true, filters: BookFilters }) { search(rq) {…} }
+//
+// A listing grows by DECLARING capabilities, as in the other servers: it is Navigable when it has
+// a `view(id)` method, Editable with `edit(id)` + `save(form)`, Creatable with `creationForm()` +
+// `create(form)`, Deletable with `deleteAllById(ids)`.
+import type { Ctor } from "./meta.js";
+
+export interface Sort {
+  field: string;
+  direction: "ascending" | "descending";
+}
+
+export interface Pageable {
+  page: number;
+  size: number;
+  sort: Sort[];
+}
+
+/** What a listing's search receives. */
+export interface SearchRequest<F = unknown> {
+  searchText: string;
+  filters: F | null;
+  pageable: Pageable;
+}
+
+/** A page of rows: `totalElements` set = the rows are already the page (database pushdown). */
+export class ListingData<T> {
+  constructor(
+    readonly rows: T[],
+    readonly totalElements?: number,
+    readonly pageSize?: number,
+  ) {}
+}
+
+export type Awaitable<T> = T | Promise<T>;
+
+export interface CrudDisplay {
+  create?: "on" | "off" | "disabled";
+  delete?: "on" | "off" | "disabled";
+}
+
+const CRUD = Symbol.for("mateu.crud");
+const LISTING = Symbol.for("mateu.listing");
+
+export abstract class CrudBase<T> {
+  /** The rows of the listing (filtered by `searchText` by default: every word, any field). */
+  abstract fetch(searchText: string): Awaitable<T[]>;
+  /** The record with that id. */
+  abstract get(id: string): Awaitable<T | null | undefined>;
+  /** Stores a created or edited record. */
+  abstract save(entity: T): Awaitable<void>;
+  /** Removes a record. */
+  abstract delete(id: string): Awaitable<void>;
+
+  display(): CrudDisplay {
+    return {};
+  }
+  canCreate(): boolean {
+    return true;
+  }
+  canEdit(): boolean {
+    return true;
+  }
+  canDelete(): boolean {
+    return true;
+  }
+  idOf(entity: T): string | undefined {
+    const id = (entity as { id?: unknown } | null)?.id;
+    return id === undefined || id === null ? undefined : String(id);
+  }
+}
+
+/** A full CRUD over `entity` (list / view / edit / new / save / delete). */
+export function Crud<T extends object>(entity: Ctor<T>) {
+  abstract class C extends CrudBase<T> {
+    static readonly entity = entity;
+    static readonly mateuPageType = "collection";
+  }
+  Object.defineProperty(C, CRUD, { value: true });
+  return C;
+}
+
+export function crudElementType(cls: Function | undefined): Ctor | undefined {
+  if (!cls || !(cls.prototype instanceof CrudBase)) return undefined;
+  return (cls as unknown as { entity?: Ctor }).entity;
+}
+
+export interface ListingOptions<F> {
+  /** A free-text search box. */
+  searchable?: boolean;
+  /** The filters type: its fields become the smart search bar. */
+  filters?: Ctor<F>;
+  gridLayout?: string;
+}
+
+export abstract class ListingBase<T, F = unknown> {
+  abstract search(request: SearchRequest<F>): Awaitable<T[] | ListingData<T>>;
+  gridLayout(): string {
+    return "auto";
+  }
+}
+
+/** A listing of `row`s, with the capabilities it declares. */
+export function Listing<T extends object, F = unknown>(row: Ctor<T>, options: ListingOptions<F> = {}) {
+  abstract class L extends ListingBase<T, F> {
+    static readonly row = row;
+    static readonly listingOptions = options;
+    static readonly mateuPageType = "collection";
+  }
+  Object.defineProperty(L, LISTING, { value: true });
+  return L;
+}
+
+export function listingTypes(cls: Function | undefined): { row: Ctor; options: ListingOptions<unknown> } | undefined {
+  if (!cls || !(cls.prototype instanceof ListingBase)) return undefined;
+  const c = cls as unknown as { row: Ctor; listingOptions: ListingOptions<unknown> };
+  return { row: c.row, options: c.listingOptions ?? {} };
+}
+
+function hasOwnMethod(cls: Function, name: string): boolean {
+  for (let p = cls.prototype; p && p !== ListingBase.prototype && p !== Object.prototype; p = Object.getPrototypeOf(p)) {
+    if (Object.prototype.hasOwnProperty.call(p, name) && typeof p[name] === "function") return true;
+  }
+  return false;
+}
+
+export function capabilities(cls: Function) {
+  return {
+    navigable: hasOwnMethod(cls, "view"),
+    editable: hasOwnMethod(cls, "edit") && hasOwnMethod(cls, "save"),
+    creatable: hasOwnMethod(cls, "creationForm") && hasOwnMethod(cls, "create"),
+    deletable: hasOwnMethod(cls, "deleteAllById"),
+  };
+}

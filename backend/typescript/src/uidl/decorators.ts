@@ -235,6 +235,26 @@ export const optionsLayout = (columns: number): AnyDecorator => marker({ options
 export const fieldStyle = (value: string): AnyDecorator => marker({ fieldStyle: value });
 export const onRowSelected = (method: string, shortcut = ""): AnyDecorator => marker({ onRowSelected: { method, shortcut } });
 export const version = (): AnyDecorator => marker({ version: true });
+export const groupBy = (): AnyDecorator => marker({ groupBy: true });
+export type AggregateFunction = "sum" | "avg" | "min" | "max" | "count";
+export const aggregate = (fn: AggregateFunction): AnyDecorator => marker({ aggregate: fn });
+export const hiddenInList = (): AnyDecorator => marker({ hiddenInList: true });
+export const hiddenInView = (): AnyDecorator => marker({ hiddenInView: true });
+export const hiddenInEditor = (): AnyDecorator => marker({ hiddenInEditor: true });
+export const hiddenInCreate = (): AnyDecorator => marker({ hiddenInCreate: true });
+export const mainFilter = (): AnyDecorator => marker({ mainFilter: true });
+export const rangeFilter = (): AnyDecorator => marker({ rangeFilter: true });
+export const primaryColumn = (options: { caption?: string; leading?: string } = {}): AnyDecorator => marker({ primaryColumn: options });
+export const columnWidth = (value: string): AnyDecorator => marker({ columnWidth: value });
+export const priority = (value: number, identifier = false): AnyDecorator => marker({ priority: { value, identifier } });
+export const line = (value: number): AnyDecorator => marker({ line: value });
+export const tooltip = (field: string): AnyDecorator => marker({ tooltip: field });
+export const rowStatus = (): AnyDecorator => marker({ rowStatus: true });
+export const details = (): AnyDecorator => marker({ details: true });
+export const inlineEditing = (): AnyDecorator => marker({ inlineEditing: true });
+export const generatedValue = (generate?: () => unknown): AnyDecorator => marker({ generatedValue: generate ?? true });
+export const editableOnlyWhenCreating = (): AnyDecorator => marker({ editableOnlyWhenCreating: true });
+export const editInDrawer = (): AnyDecorator => marker({ editInDrawer: true });
 
 // ── Security ──────────────────────────────────────────────────────────────────────────────────
 
@@ -254,15 +274,33 @@ export interface ActionOptions {
   timeoutMillis?: number;
   idempotent?: boolean;
   confirmationRequired?: boolean;
+  confirmationTitle?: string;
+  confirmationMessage?: string;
+  confirmationText?: string;
+  confirmationDenialText?: string;
   background?: boolean;
   sse?: boolean;
-  validationRequired?: boolean;
+  href?: string;
+  js?: string;
+  customEvent?: string;
+  customEventDetail?: string;
   shortcut?: string;
   offline?: "queue";
 }
 
 /** An action method the client may run by its name (advertised, not validated). */
 export const action = (options: ActionOptions = {}): AnyDecorator => marker({ action: options });
+
+/** Transport knobs of an action (composes with @button / @toolbar / @fab on the same method). */
+export const actionOptions = (options: ActionOptions): AnyDecorator => marker({ actionOptions: options });
+
+/** A BULK button on a listing's toolbar, run over the selected rows (`request.selectedRows`). */
+export const listToolbarButton = (label?: string, options: { confirmationRequired?: boolean; rowsSelectedRequired?: boolean } = {}): AnyDecorator =>
+  marker({ listToolbarButton: { label, confirmationRequired: options.confirmationRequired ?? false, rowsSelectedRequired: options.rowsSelectedRequired ?? true } });
+
+/** A button on a crud's record VIEW page, run on the record shown. */
+export const viewToolbarButton = (label?: string, options: { confirmationRequired?: boolean } = {}): AnyDecorator =>
+  marker({ viewToolbarButton: { label, confirmationRequired: options.confirmationRequired ?? true } });
 
 /** A button under the form (its label = the method's name humanized, unless given). */
 export const button = (label?: string): AnyDecorator => marker({ button: label ?? true });

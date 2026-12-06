@@ -1,0 +1,855 @@
+// CRUDs and capability listings: the listing page, its search, and the record forms (new / view /
+// edit) — Java's ListRouteResolver / PageListingBuilder / CrudFormComponentBuilder, the ports'
+// map_crud / map_listing / map_entity_form and handle_crud / handle_listing.
+import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
+import type { AccessGate } from "../uidl/decorators.js";
+import { classMarker, ownMarker } from "../uidl/meta.js";
+import { MateuForbiddenException, UserFacingException } from "../uidl/messages.js";
+import { capabilities, crudElementType, CrudBase, ListingBase, ListingData, listingTypes, type Pageable, type SearchRequest } from "../uidl/crud.js";
+import { isTechnicalId, type Mapper } from "./mapper/mapper.js";
+import { pageTypeOf } from "./mapper/pageType.js";
+import { recordTitle, titledByData } from "./mapper/titles.js";
+import { actionOf, fieldActionsOf, withActionOptions } from "./mapper/view.js";
+import { camelCase, humanize } from "./naming.js";
+import { enumMembers, methodsWith, viewFields, type FieldInfo, type FieldType } from "./reflection.js";
+import { normalizeRoute, typeName } from "./registry.js";
+import { currentRequest, withOverride, type RunActionRq } from "./request.js";
+import { increment, type Increment, type SyncHandler } from "./sync.js";
+import { clientValidations, editable, violations } from "./validation.js";
+import { rowCell } from "./values.js";
+import { enumName } from "./reflection.js";
+
+export const LISTING_BOX_STYLE = "min-width: min(30rem, 100%); display: block;";
+const FULL_WIDTH = "width: 100%;";
+
+const STEREOTYPE_WEIGHTS: Record<string, number> = {
+  icon: 1.0,
+  combobox: 2.0,
+  select: 2.0,
+  link: 2.5,
+  image: 4.0,
+  html: 5.0,
+  richText: 5.0,
+  markdown: 5.0,
+  textarea: 5.0,
+};
+
+function columnWeight(t: FieldType, stereotype: string | undefined): number {
+  if (stereotype && STEREOTYPE_WEIGHTS[stereotype] !== undefined) return STEREOTYPE_WEIGHTS[stereotype]!;
+  switch (t.kind) {
+    case "bool":
+      return 1.0;
+    case "integer":
+      return 1.5;
+    case "dateTime":
+      return 2.5;
+    case "number":
+    case "date":
+      return 2.0;
+    default:
+      return 3.0;
+  }
+}
+
+function sortableType(t: FieldType): boolean {
+  return ["string", "integer", "number", "bool", "date", "dateTime", "time", "enum"].includes(t.kind);
+}
+
+function parsePx(value: string): number {
+  const n = Number(value.trim().toLowerCase().replace("px", "").trim());
+  return Number.isFinite(n) ? n / 76.0 : 3.0;
+}
+
+export function listingDataType(t: FieldType): string {
+  switch (t.kind) {
+    case "bool":
+      return "bool";
+    case "integer":
+      return "integer";
+    case "number":
+      return "number";
+    case "dateTime":
+      return "dateTime";
+    case "date":
+      return "date";
+    case "time":
+      return "time";
+    default:
+      return "string";
+  }
+}
+
+function withoutTechnicalId(fields: FieldInfo[], rowsClickable: boolean): FieldInfo[] {
+  if (!rowsClickable || fields.length < 2) return fields;
+  return fields.filter((f) => !(f.name === "id" && !f.has("label")));
+}
+
+function groupByOf(rowType: Function): string | undefined {
+  return viewFields(rowType).find((f) => f.has("groupBy"))?.name;
+}
+
+function rowStatusFieldOf(rowType: Function): string | undefined {
+  return viewFields(rowType).find((f) => f.has("rowStatus"))?.name;
+}
+
+export class CrudMapper {
+  constructor(readonly mapper: Mapper) {}
+
+  /** One listing column (ListingColumnBuilder + GridColumnMapper). */
+  column(f: FieldInfo, actionId: string | undefined, grouped: boolean): ComponentDto {
+    const m = this.mapper;
+    const md: Json = {
+      id: f.name,
+      label: f.marker<string>("label") ?? humanize(f.name),
+      dataType: listingDataType(f.type),
+      aggregate: f.marker<string>("aggregate"),
+      stereotype: m.columnStereotypeOf(f),
+      captionPath: f.marker<{ caption?: string }>("primaryColumn")?.caption || undefined,
+      leadingPath: f.marker<{ leading?: string }>("primaryColumn")?.leading || undefined,
+      tooltipPath: f.marker<string>("tooltip") || undefined,
+      valueLabels: m.valueLabelsOf(f.type),
+      actionId,
+    };
+    if (f.has("status")) md["dataType"] = "status";
+    const priority = f.marker<{ value: number; identifier: boolean }>("priority");
+    if (priority) {
+      md["priority"] = priority.value;
+      md["identifier"] = priority.identifier || undefined;
+    }
+    const width = f.marker<string>("columnWidth");
+    if (width) {
+      md["width"] = width;
+      md["flexGrow"] = "0";
+      if (!md["tooltipPath"]) md["tooltipPath"] = f.name;
+    }
+    if (f.marker("line") !== undefined) md["line"] = f.marker("line");
+    if (f.marker<string>("fieldStyle")) md["style"] = f.marker("fieldStyle");
+    const stereotype = (md["stereotype"] as string) || "regular";
+    let align: string | undefined;
+    if (["integer", "number", "money"].includes(md["dataType"] as string) || stereotype === "money") align = "end";
+    else if (md["dataType"] === "bool") align = "center";
+    Object.assign(md, {
+      stereotype,
+      resizable: true,
+      sortable: !grouped && sortableType(f.type),
+      autoWidth: md["autoWidth"] || md["width"] === undefined,
+      align,
+      weight: md["width"] ? parsePx(md["width"] as string) : columnWeight(f.type, f.marker<string>("stereotype") ?? (m.columnStereotypeOf(f) || undefined)),
+    });
+    return client(meta("GridColumn", md), { id: f.name });
+  }
+
+  crudFilters(element: Function): Json[] {
+    const out: Json[] = [];
+    for (const f of viewFields(element)) {
+      if (!this.mapper.permitted(f)) continue;
+      const t = f.type;
+      if (!["enum", "string", "bool", "integer", "number", "date", "dateTime"].includes(t.kind)) continue;
+      const label = f.marker<string>("label") ?? humanize(f.name);
+      let stereotype = "regular";
+      let options: Json[] = [];
+      if (t.kind === "enum") {
+        stereotype = "multiSelect";
+        options = this.mapper.fieldOptions(f, null);
+      } else if (t.kind === "date" || t.kind === "dateTime") stereotype = "dateRange";
+      else if ((t.kind === "integer" || t.kind === "number") && f.has("rangeFilter")) stereotype = "numberRange";
+      out.push(meta("FormField", { fieldId: f.name, dataType: this.mapper.inferDataType(t, f), label, stereotype, options, optionsColumns: 0, mainFilter: f.has("mainFilter") || undefined }));
+    }
+    return out;
+  }
+
+  listingFilters(filtersType: Function): Json[] {
+    const out: Json[] = [];
+    for (const f of viewFields(filtersType)) {
+      if (!this.mapper.permitted(f)) continue;
+      const label = f.marker<string>("label") ?? humanize(f.name);
+      const kind = f.marker<string>("filterKind");
+      let field: Json;
+      if (kind === "dateRange") field = meta("FormField", { fieldId: f.name, dataType: "date", label, stereotype: "dateRange" });
+      else if (kind === "numberRange") field = meta("FormField", { fieldId: f.name, dataType: "number", label, stereotype: "numberRange" });
+      else if (f.type.kind === "list" && f.type.of.kind === "enum")
+        field = meta("FormField", { fieldId: f.name, dataType: "string", label, stereotype: "multiSelect", options: this.mapper.fieldOptions(f, null) });
+      else if (f.type.kind === "enum") field = meta("FormField", { fieldId: f.name, dataType: "string", label, stereotype: "select", options: this.mapper.fieldOptions(f, null) });
+      else field = meta("FormField", { fieldId: f.name, dataType: this.mapper.inferDataType(f.type, f), label });
+      field["optionsColumns"] = 0;
+      if (f.has("mainFilter")) field["mainFilter"] = true;
+      out.push(field);
+    }
+    return out;
+  }
+
+  /** The @listToolbarButton methods as toolbar buttons + their advertised actions. */
+  bulkToolbar(cls: Function, prefix: string, bubble: boolean, plain = false): [Json[], Json[]] {
+    const methods = methodsWith(cls, "listToolbarButton")
+      .filter((m) => this.mapper.authorized(m.markers["eyesOnly"] as AccessGate))
+      .sort((a, b) => (((a.markers["toolbar"] as Json)?.["order"] as number) ?? 0) - (((b.markers["toolbar"] as Json)?.["order"] as number) ?? 0));
+    const buttons: Json[] = [];
+    const actions: Json[] = [];
+    for (const m of methods) {
+      const marker = m.markers["listToolbarButton"] as { label?: string; confirmationRequired: boolean; rowsSelectedRequired: boolean };
+      const look = (m.markers["toolbar"] ?? {}) as Json;
+      const actionId = prefix + camelCase(m.name);
+      const label = plain ? marker.label || camelCase(m.name) : this.mapper.T(marker.label || humanize(m.name));
+      const style = look["buttonStyle"] as string | undefined;
+      buttons.push(
+        stripUndefined({
+          type: "Button",
+          label,
+          actionId,
+          buttonStyle: style && style !== "none" ? style : undefined,
+          color: look["color"] && look["color"] !== "none" ? look["color"] : undefined,
+          size: look["size"] && look["size"] !== "none" ? look["size"] : undefined,
+          separatorBefore: look["separatorBefore"] || undefined,
+          rowsSelectedRequired: marker.rowsSelectedRequired || undefined,
+        }),
+      );
+      actions.push(
+        withActionOptions(
+          stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined, rowsSelectedRequired: marker.rowsSelectedRequired || undefined, bubble: bubble || undefined }),
+          m.markers,
+        ),
+      );
+    }
+    return [buttons, actions];
+  }
+
+  mapCrud(cls: Function, element: Function, route: string, instance: CrudBase<unknown>): Json {
+    const title = classMarker<string>(cls, "title") ?? humanize(cls.name);
+    const grouped = groupByOf(element) !== undefined;
+    const columns: ComponentDto[] = [];
+    for (const f of withoutTechnicalId(viewFields(element).filter((f) => this.mapper.visible(f) && !f.has("hiddenInList")), true)) {
+      columns.push(this.column(f, columns.length ? undefined : "view", grouped));
+    }
+    const display = instance.display();
+    const createShown = display.create !== "off" && instance.canCreate();
+    const deleteShown = display.delete !== "off" && instance.canDelete();
+    let toolbar: Json[] = [];
+    if (createShown) toolbar.push(stripUndefined({ type: "Button", label: "New", actionId: "new", disabled: display.create === "disabled" || undefined }));
+    if (deleteShown) toolbar.push(stripUndefined({ type: "Button", label: "Delete", actionId: "delete", color: "error", disabled: display.delete === "disabled" || undefined }));
+    const [bulkButtons, bulkActions] = this.bulkToolbar(cls, "action-on-row-", true);
+    toolbar = [...bulkButtons, ...toolbar];
+    const compact = classMarker<boolean>(cls, "compact") === true;
+    const crud = client(
+      meta("Crud", {
+        title,
+        columns,
+        toolbar,
+        filters: this.crudFilters(element),
+        crudlType: "table",
+        groupBy: groupByOf(element),
+        rowStatusField: rowStatusFieldOf(element),
+        compact: compact || undefined,
+        rowsSelectionEnabled: true,
+      }),
+      { id: "crud", sizing: "fill", style: LISTING_BOX_STYLE },
+    );
+    const page = client(meta("Page"), { children: [crud], style: compact ? undefined : FULL_WIDTH });
+    const actions: Json[] = [
+      { id: "search", validationRequired: false },
+      { id: "new", validationRequired: false },
+      { id: "delete", validationRequired: false, confirmationRequired: true, rowsSelectedRequired: true },
+      { id: "view", validationRequired: false },
+      ...bulkActions,
+    ];
+    if (classMarker(cls, "inlineEditing")) actions.push({ id: "update-row", validationRequired: true });
+    const triggers: Json[] = [{ type: "OnLoad", actionId: "search", times: 1 }, ...this.mapper.eventsOf(cls).triggers];
+    return stripUndefined({
+      type: "ServerSide",
+      id: newId(),
+      serverSideType: typeName(cls),
+      route,
+      children: [page],
+      initialData: {},
+      actions,
+      triggers,
+      pageWidth: classMarker<string>(cls, "pageWidth"),
+      pageType: pageTypeOf(cls),
+      style: FULL_WIDTH,
+    });
+  }
+
+  mapListing(cls: Function, route: string): Json {
+    const lt = listingTypes(cls)!;
+    const rowType = lt.row;
+    const title = classMarker<string>(cls, "title") ?? humanize(cls.name);
+    const caps = capabilities(cls);
+    const rowsClickable = caps.navigable || caps.editable;
+    const grouped = groupByOf(rowType) !== undefined;
+    const columns: ComponentDto[] = [];
+    const rowFields = viewFields(rowType).filter((f) => this.mapper.gridRowType(f) === null && this.mapper.visible(f));
+    for (const f of withoutTechnicalId(rowFields, rowsClickable)) {
+      columns.push(this.column(f, rowsClickable && !columns.length ? "view" : undefined, grouped));
+    }
+    const bridged = caps.navigable || caps.editable || caps.creatable || caps.deletable;
+    const actions: Json[] = [{ id: "search", validationRequired: false }];
+    if (!bridged) {
+      actions.push({ id: "action-on-row-*", validationRequired: false });
+      actions.push({ id: "action-on-view-*", validationRequired: false });
+    }
+    if (rowsClickable) actions.push({ id: "view", validationRequired: false });
+    if (caps.editable) actions.push({ id: "edit", validationRequired: false }, { id: "save", validationRequired: true }, { id: "cancel-edit", validationRequired: false });
+    if (caps.creatable) actions.push({ id: "new", validationRequired: false }, { id: "create", validationRequired: true }, { id: "cancel-new", validationRequired: false });
+    if (caps.deletable) actions.push({ id: "delete", validationRequired: false, confirmationRequired: true, rowsSelectedRequired: true });
+    let toolbar: Json[] = [];
+    if (caps.creatable) toolbar.push({ type: "Button", label: "New", actionId: "new" });
+    if (caps.deletable) toolbar.push({ type: "Button", label: "Delete", actionId: "delete", color: "error" });
+    const [bulkButtons, bulkActions] = this.bulkToolbar(cls, bridged ? "action-on-row-" : "", bridged, !bridged);
+    toolbar = [...bulkButtons, ...toolbar];
+    actions.splice(1, 0, ...bulkActions);
+    const instance = new (cls as new () => ListingBase<unknown>)();
+    const compact = classMarker<boolean>(cls, "compact") === true;
+    const crud = client(
+      meta("Crud", {
+        title: bridged ? title : undefined,
+        columns,
+        toolbar,
+        filtersLayout: bridged ? "auto" : "inline",
+        searchable: lt.options.searchable === true,
+        canEdit: caps.editable || undefined,
+        rowsSelectionEnabled: caps.deletable || undefined,
+        filters: lt.options.filters ? this.listingFilters(lt.options.filters) : [],
+        gridLayout: lt.options.gridLayout ?? instance.gridLayout(),
+        groupBy: groupByOf(rowType),
+        rowStatusField: rowStatusFieldOf(rowType),
+        compact: compact || undefined,
+      }),
+      { id: "crud", sizing: "fill", style: LISTING_BOX_STYLE },
+    );
+    let page: ComponentDto;
+    if (bridged) page = client(meta("Page"), { children: [crud], style: FULL_WIDTH });
+    else page = client(meta("Page", { title, pageTitle: humanize(cls.name), pageType: pageTypeOf(cls), toolbar: bulkButtons }), { children: [crud] });
+    return stripUndefined({
+      type: "ServerSide",
+      id: newId(),
+      serverSideType: typeName(cls),
+      route,
+      children: [page],
+      initialData: {},
+      actions,
+      triggers: [{ type: "OnLoad", actionId: "search", times: 1 }, ...this.mapper.eventsOf(cls).triggers],
+      pageWidth: classMarker<string>(cls, "pageWidth"),
+      pageType: pageTypeOf(cls),
+      style: bridged ? FULL_WIDTH : undefined,
+    });
+  }
+
+  /** The new / view / edit form of a record (CrudFormComponentBuilder). */
+  mapEntityForm(crudType: Function, element: Function, entity: object, mode: "new" | "view" | "edit", route: string, opts: { canEdit?: boolean; saveActionId?: string } = {}): Json {
+    return withOverride({ crudMode: mode }, () => {
+      const m = this.mapper;
+      if (mode === "new") {
+        for (const f of viewFields(element)) {
+          const g = f.marker("generatedValue");
+          if (typeof g === "function") (entity as Json)[f.name] = (g as () => unknown)();
+        }
+      }
+      const title = m.T(recordTitle(element, entity));
+      const viewActions: Json[] = [];
+      let saveActionId = opts.saveActionId ?? "create";
+      let toolbar: Json[];
+      if (mode === "view") {
+        toolbar = [];
+        for (const vm of methodsWith(crudType, "viewToolbarButton")) {
+          if (!m.authorized(vm.markers["eyesOnly"] as AccessGate)) continue;
+          const marker = vm.markers["viewToolbarButton"] as { label?: string; confirmationRequired: boolean };
+          const actionId = "action-on-view-" + camelCase(vm.name);
+          toolbar.push({ type: "Button", label: m.T(marker.label || humanize(vm.name)), actionId });
+          viewActions.push(stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined }));
+        }
+        toolbar.push({ type: "Button", label: "Back to list", actionId: "cancel-view", buttonStyle: "tertiary" });
+        if (opts.canEdit !== false) toolbar.push({ type: "Button", label: "Edit", actionId: "edit" });
+      } else if (mode === "edit") {
+        if (saveActionId === "create") saveActionId = "save";
+        toolbar = [
+          { type: "Button", label: "Cancel", actionId: "cancel-edit", buttonStyle: "tertiary" },
+          { type: "Button", label: "Save", actionId: saveActionId, buttonStyle: "primary" },
+        ];
+      } else {
+        toolbar = [
+          { type: "Button", label: "Cancel", actionId: "cancel-new", buttonStyle: "tertiary" },
+          { type: "Button", label: "Save", actionId: saveActionId, buttonStyle: "primary" },
+        ];
+      }
+      const page = client(meta("Page", { title, toolbar, titleIsText: titledByData(element, entity) || undefined }), {
+        children: m.formCards(element, entity, mode === "view"),
+        style: "max-width:900px;margin: auto;",
+      });
+      return stripUndefined({
+        type: "ServerSide",
+        id: newId(),
+        serverSideType: typeName(crudType),
+        route,
+        children: [page],
+        style: FULL_WIDTH,
+        initialData: m.formInitialData(element, entity),
+        actions: [
+          ...fieldActionsOf(m, element),
+          ...viewActions,
+          ...toolbar.filter((b) => viewActions.every((a) => a["id"] !== b["actionId"])).map((b) => ({ id: b["actionId"], validationRequired: b["actionId"] === saveActionId })),
+        ],
+        triggers: [],
+        rules: m.mapRules(element, entity),
+        pageWidth: classMarker<string>(crudType, "pageWidth"),
+        pageType: mode === "view" ? "detail" : "form",
+        confirmOnNavigationIfDirty: mode !== "view" || undefined,
+        validations: clientValidations(m, element, entity, mode === "view"),
+      });
+    });
+  }
+}
+
+// ── Handling ─────────────────────────────────────────────────────────────────────────────────
+
+export function parseCrudRoute(baseRoute: string, route: string | null | undefined): ["list" | "new" | "view" | "edit", string | undefined] {
+  const r = "/" + normalizeRoute(route);
+  const bp = baseRoute.replace(/\/+$/, "");
+  const suffix = r.length > bp.length && r.startsWith(bp) ? r.slice(bp.length).replace(/^\/+|\/+$/g, "") : "";
+  if (suffix === "") return ["list", undefined];
+  if (suffix === "new") return ["new", undefined];
+  const parts = suffix.split("/");
+  if (parts.length >= 2 && parts[1] === "edit") return ["edit", parts[0]];
+  return ["view", parts[0]];
+}
+
+function sortKey(value: unknown): [number, number, string] {
+  if (value === null || value === undefined) return [0, 0, ""];
+  if (typeof value === "boolean" || typeof value === "number") return [1, Number(value), ""];
+  if (value instanceof Date) return [1, value.getTime(), ""];
+  return [1, 0, String(value).toLowerCase()];
+}
+
+function compare(a: unknown, b: unknown): number {
+  const ka = sortKey(a);
+  const kb = sortKey(b);
+  for (let i = 0; i < 3; i++) {
+    if (ka[i]! < kb[i]!) return -1;
+    if (ka[i]! > kb[i]!) return 1;
+  }
+  return 0;
+}
+
+function multiValues(raw: unknown): string[] {
+  if (raw === null || raw === undefined) return [];
+  if (Array.isArray(raw)) return raw.map(String).filter((v) => v !== "");
+  return String(raw)
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+}
+
+function blank(v: unknown): boolean {
+  return v === null || v === undefined || (typeof v === "string" && v.trim() === "");
+}
+
+function inRange(value: unknown, t: FieldType, from: unknown, to: unknown): boolean {
+  if (blank(from) && blank(to)) return true;
+  if (value === null || value === undefined) return false;
+  if (t.kind === "date" || t.kind === "dateTime") {
+    const day = value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10);
+    if (!blank(from) && day < String(from).trim().slice(0, 10)) return false;
+    if (!blank(to) && day > String(to).trim().slice(0, 10)) return false;
+    return true;
+  }
+  if (t.kind === "integer" || t.kind === "number") {
+    const n = Number(value);
+    if (!blank(from) && Number.isFinite(Number(from)) && n < Number(from)) return false;
+    if (!blank(to) && Number.isFinite(Number(to)) && n > Number(to)) return false;
+  }
+  return true;
+}
+
+export function matchesFilters(item: Json, props: FieldInfo[], state: Json): boolean {
+  for (const p of props) {
+    const key = p.name;
+    const t = p.type;
+    const value = item[p.name];
+    if (!inRange(value, t, state[key + "_from"], state[key + "_to"])) return false;
+    if (!(key in state)) continue;
+    const raw = state[key];
+    if (t.kind === "enum") {
+      const wanted = multiValues(raw);
+      const current = value === null || value === undefined ? "" : (enumName(t.enum, value) ?? String(value));
+      if (wanted.length && !wanted.includes(current)) return false;
+      continue;
+    }
+    if (blank(raw)) continue;
+    if (t.kind === "string") {
+      if (!String(value ?? "").toLowerCase().includes(String(raw).toLowerCase())) return false;
+    } else if (t.kind === "bool") {
+      const wanted = typeof raw === "boolean" ? raw : String(raw).toLowerCase() === "true";
+      if (value !== wanted) return false;
+    } else if (t.kind === "integer" || t.kind === "number") {
+      if (Number.isFinite(Number(raw)) && (value === null || value === undefined || Number(value) !== Number(raw))) return false;
+    } else if (String(value).toLowerCase() !== String(raw).toLowerCase()) return false;
+  }
+  return true;
+}
+
+/** Every whitespace-separated word of the search text, in some field (case-insensitive). */
+function matchesText(item: Json, props: FieldInfo[], text: string): boolean {
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const haystack = props.map((p) => String(rowCell(p.type, item[p.name]) ?? "").toLowerCase()).join(" ");
+  return words.every((w) => haystack.includes(w));
+}
+
+export class CrudHandler {
+  readonly crudMapper: CrudMapper;
+
+  constructor(readonly handler: SyncHandler) {
+    this.crudMapper = new CrudMapper(handler.mapper);
+  }
+
+  private get mapper(): Mapper {
+    return this.handler.mapper;
+  }
+
+  rowProps(rowType: Function): FieldInfo[] {
+    return viewFields(rowType).filter((p) => this.mapper.permitted(p));
+  }
+
+  rowDict(item: unknown, props: FieldInfo[]): Json {
+    const row: Json = {};
+    for (const p of props) {
+      const value = (item as Json | null)?.[p.name];
+      const child = this.mapper.gridRowType(p);
+      if (child) row[p.name] = ((value as unknown[]) ?? []).map((c) => this.rowDict(c, this.rowProps(child)));
+      else if (p.type.kind === "class" && value) row[p.name] = this.mapper.formInitialData(p.type.cls, value as object);
+      else row[p.name] = rowCell(p.type, value);
+    }
+    return row;
+  }
+
+  guardedState(state: Json, rowType: Function | undefined): Json {
+    const out = { ...state };
+    if (rowType) {
+      const hidden = new Set(viewFields(rowType).filter((p) => !this.mapper.permitted(p)).map((p) => p.name));
+      if (hidden.size) {
+        if (Array.isArray(out["sort"])) out["sort"] = (out["sort"] as Json[]).filter((s) => !hidden.has(String(s["fieldId"] ?? s["field"] ?? "")));
+        for (const key of Object.keys(out)) {
+          const base = key.endsWith("_from") ? key.slice(0, -5) : key.endsWith("_to") ? key.slice(0, -3) : key;
+          if (hidden.has(key) || hidden.has(base)) delete out[key];
+        }
+      }
+    }
+    const page = Number(out["page"]);
+    if (Number.isFinite(page) && page < 0) out["page"] = 0;
+    const size = out["size"] === undefined ? undefined : Number(out["size"]);
+    const cap = Number(process.env["MATEU_LISTING_MAX_PAGE_SIZE"] ?? 500) || 500;
+    if (size !== undefined && Number.isFinite(size) && (size <= 0 || size > cap)) out["size"] = cap;
+    return out;
+  }
+
+  pageable(state: Json): Pageable {
+    return {
+      page: Number(state["page"] ?? 0) || 0,
+      size: Number(state["size"] ?? 10) || 10,
+      sort: ((state["sort"] as Json[]) ?? [])
+        .filter((s) => s && typeof s === "object")
+        .map((s) => ({ field: String(s["field"] ?? s["fieldId"] ?? ""), direction: s["direction"] === "descending" ? "descending" : "ascending" })),
+    };
+  }
+
+  pageRows(items: unknown[], props: FieldInfo[], state: Json, rq: RunActionRq, sort?: Pageable["sort"]): Increment {
+    const byName = new Set(props.map((p) => p.name));
+    const sorted = [...items];
+    for (const spec of [...(sort ?? this.pageable(state).sort)].reverse()) {
+      if (!byName.has(spec.field)) continue;
+      const desc = spec.direction === "descending";
+      sorted.sort((a, b) => compare((a as Json)[spec.field], (b as Json)[spec.field]) * (desc ? -1 : 1));
+    }
+    const total = sorted.length;
+    const page = Number(state["page"] ?? 0) || 0;
+    let size = Number(state["size"] ?? 10) || 10;
+    if (size <= 0) size = total || 1;
+    const window = sorted.slice(page * size, page * size + size);
+    const rows = window.map((item, i) => ({ ...this.rowDict(item, props), _rowNumber: page * size + i }));
+    return increment({
+      fragments: [{ targetComponentId: this.handler.target(rq), data: { crud: { page: { content: rows, pageSize: size, pageNumber: page, totalElements: total } } }, action: "Replace" }],
+    });
+  }
+
+  async crudSearch(crud: CrudBase<unknown>, element: Function, rq: RunActionRq): Promise<Increment> {
+    const state = this.guardedState(rq.componentState ?? {}, element);
+    const props = this.rowProps(element);
+    const text = typeof state["searchText"] === "string" ? (state["searchText"] as string) : "";
+    const group = groupByOf(element);
+    let sort = this.pageable(state).sort;
+    if (group && !(sort.length && sort[0]!.field === group)) sort = [{ field: group, direction: "ascending" }, ...sort.filter((s) => s.field !== group)];
+    const items = ((await crud.fetch(text)) ?? []).filter((i) => matchesText(i as Json, props, text) && matchesFilters(i as Json, props, state));
+    return this.pageRows(items, props, state, rq, sort);
+  }
+
+  async listingSearch(view: ListingBase<unknown>, rq: RunActionRq): Promise<Increment> {
+    const lt = listingTypes(view.constructor)!;
+    const state = this.guardedState(rq.componentState ?? {}, lt.row);
+    const request: SearchRequest = {
+      searchText: lt.options.searchable && typeof state["searchText"] === "string" ? (state["searchText"] as string) : "",
+      filters: lt.options.filters ? this.assembleFilters(lt.options.filters, state) : null,
+      pageable: this.pageable(state),
+    };
+    const found = await view.search(request);
+    const props = this.rowProps(lt.row);
+    if (found instanceof ListingData && found.totalElements !== undefined) {
+      const rows = found.rows.map((item, i) => ({ ...this.rowDict(item, props), _rowNumber: request.pageable.page * request.pageable.size + i }));
+      return increment({
+        fragments: [
+          {
+            targetComponentId: this.handler.target(rq),
+            data: { crud: { page: { content: rows, pageSize: found.pageSize ?? request.pageable.size, pageNumber: request.pageable.page, totalElements: found.totalElements } } },
+            action: "Replace",
+          },
+        ],
+      });
+    }
+    const items = found instanceof ListingData ? found.rows : (found ?? []);
+    return this.pageRows(items, props, state, rq);
+  }
+
+  assembleFilters(filtersType: Function, state: Json): unknown {
+    const filters = new (filtersType as new () => object)();
+    this.handler.bindState(filters, state);
+    return filters;
+  }
+
+  navigate(route: string, successText: string | undefined, rq: RunActionRq): Increment {
+    const t = this.handler.target(rq);
+    return increment({
+      commands: [
+        { targetComponentId: t, type: "MarkAsClean", data: null },
+        { targetComponentId: t, type: "NavigateTo", data: route },
+      ],
+      messages: successText ? [{ variant: "success", position: "middle", title: "", text: successText, duration: 3000 }] : [],
+    });
+  }
+
+  navigateAfterCreate(route: string, rq: RunActionRq): Increment {
+    return {
+      ...this.navigate(route, undefined, rq),
+      messages: [{ variant: "success", position: "middle", title: "", text: "Saved", duration: 10000, undoLabel: "Add another", undoActionId: "new", undoParameters: {} }],
+    };
+  }
+
+  private rowId(rq: RunActionRq): string | undefined {
+    const raw = rq.parameters?.["id"] ?? rq.componentState?.["id"];
+    return raw === undefined || raw === null ? undefined : String(raw);
+  }
+
+  private async getOrNew(crud: CrudBase<unknown>, element: Function, id: string | undefined): Promise<object> {
+    const found = id !== undefined ? await crud.get(id) : undefined;
+    return (found as object) ?? new (element as new () => object)();
+  }
+
+  private renderEntity(crudType: Function, element: Function, entity: object, mode: "new" | "view" | "edit", route: string, rq: RunActionRq, opts: { canEdit?: boolean; saveActionId?: string } = {}): Increment {
+    const form = this.crudMapper.mapEntityForm(crudType, element, entity, mode, route, opts);
+    return this.handler.fragmentResponse(this.mapper.T(recordTitle(element, entity)), form, rq);
+  }
+
+  async handleCrud(crudType: Function, element: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
+    this.handler.ensureClassAccess(crudType);
+    const crud = new (crudType as new () => CrudBase<unknown>)();
+    const [mode, id] = parseCrudRoute(baseRoute, rq.route);
+    const aid = rq.actionId ?? "";
+    if (aid === "search") return this.crudSearch(crud, element, rq);
+    const display = crud.display();
+    const readOnlyCrud = classMarker<boolean>(crudType, "readOnly") === true;
+    const mayCreate = !readOnlyCrud && display.create !== "off" && display.create !== "disabled" && crud.canCreate();
+    const mayEdit = !readOnlyCrud && crud.canEdit();
+    const mayDelete = !readOnlyCrud && display.delete !== "off" && display.delete !== "disabled" && crud.canDelete();
+    const persists = aid === "create" || aid === "save";
+    const refused =
+      (aid === "new" && !mayCreate) ||
+      (persists && id === undefined && !mayCreate) ||
+      (persists && id !== undefined && !mayEdit) ||
+      (aid === "update-row" && !mayEdit) ||
+      (aid === "delete" && !mayDelete) ||
+      (aid === "edit" && !mayEdit) ||
+      (aid === "" && mode === "new" && !mayCreate) ||
+      (aid === "" && mode === "edit" && !mayEdit);
+    if (refused) throw new MateuForbiddenException(`Forbidden: ${aid || mode} on ${crudType.name}`);
+    if (persists) return this.crudSave(crud, element, id, rq, baseRoute);
+    if (aid === "delete" && id === undefined) {
+      const selected = ((rq.componentState?.["crud_selected_items"] as Json[]) ?? []).filter((i) => i && i["id"] !== undefined).map((i) => String(i["id"]));
+      for (const rowId of selected) await crud.delete(rowId);
+      const refreshed = await this.crudSearch(crud, element, rq);
+      return { ...refreshed, messages: [{ variant: "success", position: "middle", title: "", text: "Deleted", duration: 3000 }] };
+    }
+    if (aid === "delete") {
+      await crud.delete(id!);
+      return this.navigate(baseRoute, "Deleted", rq);
+    }
+    if (aid === "view") {
+      const rowId = this.rowId(rq);
+      if (rowId !== undefined) return this.navigate(`${baseRoute}/${rowId}`, undefined, rq);
+    }
+    const base = baseRoute.replace(/\/+$/, "");
+    if (aid === "new") return this.navigate(`${base}/new`, undefined, rq);
+    if (aid === "edit" && id !== undefined) return this.navigate(`${base}/${id}/edit`, undefined, rq);
+    if (aid === "cancel-new" || aid === "cancel-view") return this.navigate(baseRoute, undefined, rq);
+    if (aid === "cancel-edit") return this.navigate(id === undefined ? baseRoute : `${base}/${id}`, undefined, rq);
+    if (aid === "") {
+      const canEdit = crud.canEdit() && !readOnlyCrud;
+      if (mode === "new") return this.renderEntity(crudType, element, new (element as new () => object)(), "new", `${baseRoute}/new`, rq);
+      if (mode === "view") return this.renderEntity(crudType, element, await this.getOrNew(crud, element, id), "view", `${baseRoute}/${id}`, rq, { canEdit });
+      if (mode === "edit") return this.renderEntity(crudType, element, await this.getOrNew(crud, element, id), "edit", `${baseRoute}/${id}/edit`, rq);
+      return this.handler.fragmentResponse(classMarker<string>(crudType, "title") ?? humanize(crudType.name), this.crudMapper.mapCrud(crudType, element, baseRoute, crud), rq);
+    }
+    if (aid.startsWith("action-on-row-")) return this.actionOnRows(crud, crudType, element, rq, aid.slice("action-on-row-".length));
+    if (aid.startsWith("action-on-view-")) return this.actionOnView(crud, crudType, element, id, rq, aid.slice("action-on-view-".length));
+    throw new MateuForbiddenException(`no such action '${aid}' on ${crudType.name}`);
+  }
+
+  private selectedRows(element: Function, rq: RunActionRq): object[] {
+    const raw = (rq.componentState?.["crud_selected_items"] as Json[]) ?? [];
+    return raw
+      .filter((r) => r && typeof r === "object")
+      .map((r) => {
+        const row = new (element as new () => object)();
+        this.handler.bindState(row, r);
+        return row;
+      });
+  }
+
+  private async actionOnRows(view: object, cls: Function, element: Function, rq: RunActionRq, name: string): Promise<Increment> {
+    const m = methodsWith(cls, "listToolbarButton").find((x) => camelCase(x.name) === name);
+    if (!m) throw new MateuForbiddenException(`no such action 'action-on-row-${name}' on ${cls.name}`);
+    if (!this.mapper.authorized(m.markers["eyesOnly"] as AccessGate)) throw new MateuForbiddenException("Forbidden");
+    const rq2 = { ...this.handler.actionRequest(rq), selectedRows: this.selectedRows(element, rq) };
+    const result = await m.fn.call(view, rq2);
+    return this.handler.mapResult(result, rq);
+  }
+
+  private async actionOnView(crud: CrudBase<unknown>, cls: Function, element: Function, id: string | undefined, rq: RunActionRq, name: string): Promise<Increment> {
+    const m = methodsWith(cls, "viewToolbarButton").find((x) => camelCase(x.name) === name);
+    if (!m) throw new MateuForbiddenException(`no such action 'action-on-view-${name}' on ${cls.name}`);
+    const entity = await this.getOrNew(crud, element, id);
+    this.handler.bindState(entity, rq.componentState ?? {});
+    const result = await m.fn.call(crud, entity, this.handler.actionRequest(rq));
+    return this.handler.mapResult(result, rq);
+  }
+
+  private async crudSave(crud: CrudBase<unknown>, element: Function, id: string | undefined, rq: RunActionRq, baseRoute: string): Promise<Increment> {
+    const entity = id !== undefined ? await this.getOrNew(crud, element, id) : new (element as new () => object)();
+    const mode = id === undefined ? "new" : "edit";
+    const state = withoutHiddenInputs(element, rq.componentState ?? {}, mode);
+    await withOverride({ crudMode: mode }, async () => this.handler.bindState(entity, state));
+    if (id !== undefined) (entity as Json)["id"] = id;
+    else {
+      const chosen = crud.idOf(entity);
+      if (chosen && chosen.trim() && (await crud.get(chosen))) {
+        if (!crud.canEdit()) throw new MateuForbiddenException("Forbidden");
+        throw new UserFacingException("A record with that id already exists. Open it to change it, or give this one another id.");
+      }
+    }
+    const [missing, broken] = withOverride({ crudMode: mode }, () => {
+      const fields = viewFields(element).filter((f) => !hiddenInMode(f, mode) && editable(this.mapper, element, f));
+      const miss = fields
+        .filter((f) => f.has("required"))
+        .filter((f) => {
+          const v = (entity as Json)[f.name];
+          return v === null || v === undefined || (typeof v === "string" && v.trim() === "");
+        })
+        .map((f) => f.marker<string>("label") ?? humanize(f.name));
+      const br = violations(entity, element, fields)
+        .filter(([, msg]) => msg !== "Cannot be empty")
+        .map(([l, msg]) => `${l}: ${msg}`);
+      return [miss, br];
+    });
+    if (missing.length) return this.handler.error("Please fill: " + missing.join(", "));
+    if (broken.length) return this.handler.error(broken.join("; "));
+    await crud.save(entity);
+    if (id === undefined && crud.display().create !== "off" && crud.display().create !== "disabled") return this.navigateAfterCreate(baseRoute, rq);
+    return this.navigate(baseRoute, "Saved", rq);
+  }
+
+  async handleListing(cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
+    this.handler.ensureClassAccess(cls);
+    const view = new (cls as new () => ListingBase<unknown> & Record<string, (...a: unknown[]) => unknown>)();
+    const lt = listingTypes(cls)!;
+    const caps = capabilities(cls);
+    const aid = rq.actionId ?? "";
+    if (aid === "search") return this.listingSearch(view, rq);
+    if (aid.startsWith("action-on-row-")) return this.actionOnRows(view, cls, lt.row, rq, aid.slice("action-on-row-".length));
+    const bulk = methodsWith(cls, "listToolbarButton").find((m) => camelCase(m.name) === aid);
+    if (bulk) return this.actionOnRows(view, cls, lt.row, rq, aid);
+    const base = baseRoute.replace(/\/+$/, "");
+    const [mode, id] = parseCrudRoute(baseRoute, rq.route);
+    if (caps.navigable && aid === "view") {
+      const rowId = this.rowId(rq);
+      if (rowId !== undefined) return this.navigate(`${baseRoute}/${rowId}`, undefined, rq);
+    }
+    if (aid === "new" && caps.creatable) return this.navigate(`${base}/new`, undefined, rq);
+    if (aid === "edit" && caps.editable && id !== undefined) return this.navigate(`${base}/${id}/edit`, undefined, rq);
+    if (aid === "cancel-new" || aid === "cancel-view") return this.navigate(baseRoute, undefined, rq);
+    if (aid === "cancel-edit") return this.navigate(caps.navigable && id !== undefined ? `${base}/${id}` : baseRoute, undefined, rq);
+    if (caps.editable && aid === "save") {
+      const rowId = id ?? this.rowId(rq);
+      const editor = rowId !== undefined ? ((await view["edit"]!(rowId)) as object | null) : null;
+      if (!editor) throw new UserFacingException("This record no longer exists. Reload the list to see the current records.");
+      const state = { ...(rq.componentState ?? {}) };
+      delete state["id"];
+      await withOverride({ crudMode: "edit" }, async () => this.handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, state, "edit")));
+      const savedId = await view["save"]!(editor);
+      return this.navigate(savedId !== undefined && savedId !== null ? `${baseRoute}/${savedId}` : baseRoute, "Saved", rq);
+    }
+    if (caps.creatable && aid === "create") {
+      const form = (await view["creationForm"]!()) as object;
+      await withOverride({ crudMode: "new" }, async () => this.handler.bindState(form, withoutHiddenInputs(form.constructor as Function, rq.componentState ?? {}, "new")));
+      await view["create"]!(form);
+      return this.navigateAfterCreate(baseRoute, rq);
+    }
+    if (caps.deletable && aid === "delete") {
+      const ids = ((rq.componentState?.["crud_selected_items"] as Json[]) ?? []).filter((i) => i && i["id"] !== undefined).map((i) => String(i["id"]));
+      await view["deleteAllById"]!(ids);
+      const refreshed = await this.listingSearch(view, rq);
+      return { ...refreshed, messages: [{ variant: "success", position: "middle", title: "", text: "Deleted", duration: 3000 }] };
+    }
+    if (aid === "") {
+      if (mode === "new" && caps.creatable) {
+        const form = (await view["creationForm"]!()) as object;
+        const ft = form.constructor as Function;
+        return this.handler.fragmentResponse(this.mapper.T(recordTitle(ft, form)), this.crudMapper.mapEntityForm(cls, ft, form, "new", `${baseRoute}/new`, { canEdit: caps.editable }), rq);
+      }
+      if (mode === "view" && caps.navigable && id !== undefined) {
+        const detail = await view["view"]!(id);
+        if (typeof detail === "string" && (detail.startsWith("/") || detail.includes("://"))) return this.navigate(detail, undefined, rq);
+        const dt = (detail as object).constructor as Function;
+        return this.handler.fragmentResponse(this.mapper.T(recordTitle(dt, detail as object)), this.crudMapper.mapEntityForm(cls, dt, detail as object, "view", `${baseRoute}/${id}`, { canEdit: caps.editable }), rq);
+      }
+      if (mode === "edit" && caps.editable && id !== undefined) {
+        const editor = (await view["edit"]!(id)) as object;
+        const et = editor.constructor as Function;
+        return this.handler.fragmentResponse(this.mapper.T(recordTitle(et, editor)), this.crudMapper.mapEntityForm(cls, et, editor, "edit", `${baseRoute}/${id}/edit`, { canEdit: caps.editable, saveActionId: "save" }), rq);
+      }
+      const bridged = caps.navigable || caps.editable || caps.creatable || caps.deletable;
+      const route = bridged ? baseRoute : (rq.consumedRoute ?? "_empty");
+      return this.handler.fragmentResponse(classMarker<string>(cls, "title") ?? humanize(cls.name), this.crudMapper.mapListing(cls, route), rq);
+    }
+    return this.handler.runAction(cls, view, rq);
+  }
+}
+
+export function hiddenInMode(f: FieldInfo, mode: string): boolean {
+  return (mode === "new" && (f.has("hiddenInCreate") || isTechnicalId(f))) || (mode === "edit" && f.has("hiddenInEditor")) || (mode === "view" && f.has("hiddenInView"));
+}
+
+/** The state minus what the form did not let the user write (Java's ClientWritableFields). */
+export function withoutHiddenInputs(element: Function, state: Json, mode: string): Json {
+  const creating = mode === "new";
+  const readOnlyRecord = classMarker<boolean>(element, "readOnly") === true;
+  const owned = new Set(
+    viewFields(element)
+      .filter(
+        (f) =>
+          f.has(creating ? "hiddenInCreate" : "hiddenInEditor") ||
+          (creating && isTechnicalId(f)) ||
+          ((readOnlyRecord || f.has("readOnly")) && !f.has("version")) ||
+          (!creating && (f.has("generatedValue") || f.has("editableOnlyWhenCreating"))),
+      )
+      .map((f) => f.name),
+  );
+  if (!owned.size) return state;
+  return Object.fromEntries(Object.entries(state).filter(([k]) => !owned.has(k.split("-", 1)[0]!)));
+}
+
+export { crudElementType, listingTypes, ownMarker, currentRequest, enumMembers };

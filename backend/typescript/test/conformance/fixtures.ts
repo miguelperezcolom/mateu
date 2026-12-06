@@ -62,6 +62,16 @@ import {
   eyesOnly,
   button,
   disabledUnless,
+  decimal,
+  dateTime,
+  text,
+  Crud,
+  Listing,
+  viewToolbarButton,
+  listToolbarButton,
+  actionOptions,
+  groupBy,
+  aggregate,
 } from "../../src/index.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
@@ -535,6 +545,191 @@ class AccessAnnotations {
   approve(): void {}
 }
 
+enum ProductStatus {
+  Available = "Available",
+  OutOfStock = "OutOfStock",
+  Discontinued = "Discontinued",
+}
+
+class Product {
+  id = "";
+  name = "";
+  @decimal() price = 0;
+  @enumOf(ProductStatus) status = ProductStatus.Available;
+
+  static of(id: string, name: string, price: number, status: ProductStatus): Product {
+    return Object.assign(new Product(), { id, name, price, status });
+  }
+
+  toString(): string {
+    return this.name && this.name.trim() ? this.name : "New product";
+  }
+}
+
+const PRODUCTS = [
+  Product.of("P-001", "Espresso machine", 249.0, ProductStatus.Available),
+  Product.of("P-002", "Coffee grinder", 89.5, ProductStatus.Available),
+  Product.of("P-003", "Milk frother", 39.9, ProductStatus.OutOfStock),
+];
+
+@ui("/conformance/crud")
+@title("Products")
+class ProductsCrud extends Crud(Product) {
+  fetch(): Product[] {
+    return [...PRODUCTS];
+  }
+  get(id: string): Product | undefined {
+    return PRODUCTS.find((p) => p.id === id);
+  }
+  save(): void {}
+  delete(): void {}
+}
+
+@ui("/conformance/view-toolbar-button")
+@title("Products")
+class ProductsWithViewButton extends ProductsCrud {
+  @viewToolbarButton(undefined, { confirmationRequired: true })
+  discontinue(): Message {
+    return new Message("Discontinued");
+  }
+}
+
+@ui("/conformance/bulk-actions")
+@title("Products")
+class BulkProductsCrud extends ProductsCrud {
+  @listToolbarButton("Discontinue", { confirmationRequired: true })
+  @toolbar({ buttonStyle: "secondary", color: "error", size: "small", order: 10 })
+  @actionOptions({
+    confirmationTitle: "Discontinue products",
+    confirmationMessage: "The selected products leave the catalogue.",
+    confirmationText: "Discontinue them",
+    confirmationDenialText: "Keep them",
+  })
+  discontinue(request: { selectedRows: unknown[] }): Message {
+    return new Message(`${request.selectedRows.length} discontinued`);
+  }
+
+  @listToolbarButton("Refresh prices", { rowsSelectedRequired: false })
+  @toolbar({ order: 1 })
+  refreshPrices(): Message {
+    return new Message("Prices refreshed");
+  }
+}
+
+class Book {
+  id = "";
+  title = "";
+  pages = 0;
+  static of(id: string, title: string, pages: number): Book {
+    return Object.assign(new Book(), { id, title, pages });
+  }
+}
+
+class BookFilters {
+  title: string | null = null;
+  classic = false;
+}
+
+const BOOKS = [Book.of("b1", "El Quijote", 863), Book.of("b2", "Rayuela", 600)];
+
+@ui("/conformance/listing-filters")
+@title("Books")
+class FilteredBooks extends Listing(Book, { searchable: true, filters: BookFilters }) {
+  search(): Book[] {
+    return [...BOOKS];
+  }
+}
+
+@ui("/conformance/bulk-actions-listing")
+@title("Books")
+class BulkBooks extends Listing(Book) {
+  search(): Book[] {
+    return [...BOOKS];
+  }
+
+  @listToolbarButton("Withdraw", { confirmationRequired: true })
+  @toolbar({ buttonStyle: "secondary", color: "error", size: "small", order: 10 })
+  @actionOptions({
+    confirmationTitle: "Withdraw books",
+    confirmationMessage: "The selected books leave the shelves.",
+    confirmationText: "Withdraw them",
+    confirmationDenialText: "Keep them",
+  })
+  withdraw(request: { selectedRows: unknown[] }): Message {
+    return new Message(`${request.selectedRows.length} withdrawn`);
+  }
+}
+
+@ui("/conformance/bulk-actions-unlabeled")
+@title("Books")
+class UnlabeledBulkBooks extends Listing(Book) {
+  search(): Book[] {
+    return [...BOOKS];
+  }
+
+  @listToolbarButton()
+  markRead(request: { selectedRows: unknown[] }): Message {
+    return new Message(`${request.selectedRows.length} marked`);
+  }
+}
+
+@ui("/conformance/listing-navigable")
+@title("Books")
+class NavigableBooks extends Listing(Book) {
+  search(): Book[] {
+    return [...BOOKS];
+  }
+  view(): Book {
+    return BOOKS[0]!;
+  }
+}
+
+class Sale {
+  id = "";
+  @groupBy() region = "";
+  @aggregate("sum") @decimal() amount = 0;
+  @aggregate("count") @text() invoice: string | null = null;
+  static of(id: string, region: string, amount: number, invoice: string): Sale {
+    return Object.assign(new Sale(), { id, region, amount, invoice });
+  }
+}
+
+enum Tone {
+  calm = "calm",
+  loud = "loud",
+}
+
+class Measurement {
+  label = "";
+  count = 0;
+  @decimal() amount = 0;
+  active = false;
+  @date() day: Date | null = null;
+  @dateTime() at: Date | null = null;
+  @enumOf(Tone) tone = Tone.calm;
+}
+
+@ui("/conformance/listing-columns")
+@title("Measurements")
+class MeasurementsListing extends Listing(Measurement) {
+  search(): Measurement[] {
+    return [];
+  }
+}
+
+@ui("/conformance/crud-grouped")
+@title("Sales")
+class SalesCrud extends Crud(Sale) {
+  fetch(): Sale[] {
+    return [Sale.of("1", "North", 100.0, "F-1"), Sale.of("2", "South", 50.0, "F-2"), Sale.of("3", "North", 25.0, "F-3")];
+  }
+  get(): undefined {
+    return undefined;
+  }
+  save(): void {}
+  delete(): void {}
+}
+
 const cases: Record<string, Function> = {
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
@@ -578,6 +773,19 @@ const cases: Record<string, Function> = {
   "status-list": StatusListPage,
   compact: CompactPage,
   "access-annotations": AccessAnnotations,
+  crud: ProductsCrud,
+  "crud-search": ProductsCrud,
+  "crud-new": ProductsCrud,
+  "crud-edit": ProductsCrud,
+  "crud-view": ProductsCrud,
+  "view-toolbar-button": ProductsWithViewButton,
+  "bulk-actions": BulkProductsCrud,
+  "listing-filters": FilteredBooks,
+  "bulk-actions-listing": BulkBooks,
+  "bulk-actions-unlabeled": UnlabeledBulkBooks,
+  "listing-navigable": NavigableBooks,
+  "listing-columns": MeasurementsListing,
+  "crud-grouped": SalesCrud,
 };
 
 export const fixtures: Fixtures = {
