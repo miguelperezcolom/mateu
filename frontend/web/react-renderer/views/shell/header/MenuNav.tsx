@@ -142,20 +142,6 @@ export function TopNav({ menu, h, onHub, hub, label = tx('mainMenu'), className 
 
 // ---- tabs (TABS; HAMBURGER_SECTIONS' band) -------------------------------------------------------
 
-/**
- * HAMBURGER_SECTIONS' second level: the current section's entries. Flat ones are Primer's
- * UnderlineNav; a section holding sub-groups gets the same bar with each group as a dropdown
- * (an UnderlineNav item cannot open one), so every entry of the section is reachable from the band
- * — Archive › Yearly — like Vaadin's second band.
- */
-export function SectionNav({ items, h, label }: { items: MenuItem[]; h: MenuHandlers; label: string }) {
-  const shown = items.filter((m) => !m.separator)
-  if (shown.some((m) => isGroup(m) && !isCardsGroup(m))) {
-    return <TopNav menu={shown} h={h} label={label} className="mateu-bandnav" />
-  }
-  return <TabsNav items={shown} h={h} label={label} />
-}
-
 /** The entries as Primer's UnderlineNav (it folds what does not fit into "More"). A group opens its first entry. */
 export function TabsNav({ items, h, label = tx('mainMenu') }: { items: MenuItem[]; h: MenuHandlers; label?: string }) {
   const leaves = items.filter((m) => !m.separator)

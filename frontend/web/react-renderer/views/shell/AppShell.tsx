@@ -11,8 +11,9 @@ import { OfflineIndicator } from './offline/OfflineSlots'
 import { HeaderValues } from './header/LiveHeader'
 import { UserMenu } from './header/UserMenu'
 import { ConnectAi } from './header/AgentPush'
-import { CardsDialog, SectionNav, SideNav, TabsNav, TilesHub, TopNav } from './header/MenuNav'
-import { firstLeaf, visibleItems } from '@mr/shell/menu'
+import { CardsDialog, SideNav, TabsNav, TilesHub, TopNav } from './header/MenuNav'
+import { firstLeaf, isGroup, visibleItems, type MenuHandlers, type MenuItem } from '@mr/shell/menu'
+import { isCardsGroup } from '@rn/renderer/menuCards'
 import { ShellBand, useAppShell } from './appShellState'
 import './header/header.css'
 import { tx } from '@mr/i18n/texts'
@@ -106,4 +107,19 @@ export function AppShell({ session, app, current, onNavigate, children }: {
       {cards && <CardsDialog group={cards} h={h} baseUrl={session.api.baseUrl} onClose={() => setCards(null)} />}
     </div>
   )
+}
+
+/**
+ * HAMBURGER_SECTIONS' second level: the current section's entries. Flat ones are Primer's
+ * UnderlineNav; a section holding sub-groups gets the same bar with each group as a dropdown
+ * (an UnderlineNav item cannot open one). Kept here, not exported from MenuNav: a renderer's
+ * MenuNav override must export everything the shared one does, so every entry of the section is reachable from the band
+ * — Archive › Yearly — like Vaadin's second band.
+ */
+function SectionNav({ items, h, label }: { items: MenuItem[]; h: MenuHandlers; label: string }) {
+  const shown = items.filter((m) => !m.separator)
+  if (shown.some((m) => isGroup(m) && !isCardsGroup(m))) {
+    return <TopNav menu={shown} h={h} label={label} className="mateu-bandnav" />
+  }
+  return <TabsNav items={shown} h={h} label={label} />
 }
