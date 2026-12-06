@@ -14,8 +14,10 @@ A ref that resolves to nothing is **not** fatal — the partial renders as no co
 worth taking down over one piece of it, and the alternative turns a typo into a 500 on every request
 to every page that mentions the ref.
 
-Unlike the Java server, a ref here cannot name a class: the ports carry the declarative form only,
-as with ``@Overline``.
+As in Java, a ref may also name a CLASS — ``module.QualName`` of a class already imported (nothing
+is ever imported for a ref): a ``ComponentTreeSupplier`` contributes its tree, a fluent component
+class an instance of itself (:meth:`PartialRegistry.from_class`). Precedence as in Java: registered
+in code, then a class, then a file.
 """
 
 from __future__ import annotations
@@ -69,6 +71,30 @@ class PartialRegistry:
         if nodes is not _NONE:
             self._by_ref[ref] = nodes
         return nodes
+
+    def from_class(self, ref: str | None) -> list[Any] | None:
+        """The components a ref naming a CLASS stands for (Java's ``PartialRegistry.fromClass``):
+        None when the ref names no loaded class (a dotted YAML name is perfectly legal — the caller
+        falls through to the file); a ``ComponentTreeSupplier`` subclass → its tree (built per call:
+        a supplier may answer differently per request), a fluent ``Component`` subclass → a fresh
+        instance; a class that cannot be built is no content and a warning. LOOKUP ONLY: the class
+        must already be imported (refs also reach here from request-supplied YAML — the preview)."""
+        if not ref or "." not in ref or ref.endswith((".yaml", ".yml")) or ref in self._registered:
+            return None
+        cls = _loaded_component_class(ref)
+        if cls is None:
+            return None
+        from mateu_ui.uidl.views import ComponentTreeSupplier
+
+        try:
+            instance = cls()
+            if isinstance(instance, ComponentTreeSupplier):
+                tree = instance.component()
+                return [] if tree is None else [tree]
+            return [instance]
+        except Exception:  # noqa: BLE001 - a broken partial costs the partial, not the page
+            logging.getLogger("mateu_ui.partials").exception("Could not build partial from class %r", ref)
+            return []
 
     @staticmethod
     def candidate_paths(ref: str) -> list[str]:
@@ -237,3 +263,27 @@ def _mentions_partial(node: Any) -> bool:
     if isinstance(node, list):
         return any(_mentions_partial(v) for v in node)
     return False
+
+
+def _subclasses(root: type) -> list[type]:
+    out: list[type] = []
+    todo = list(root.__subclasses__())
+    while todo:
+        cls = todo.pop()
+        if cls not in out:
+            out.append(cls)
+            todo.extend(cls.__subclasses__())
+    return out
+
+
+def _loaded_component_class(ref: str) -> type | None:
+    """The already-imported ``ComponentTreeSupplier`` or fluent ``Component`` subclass whose
+    ``module.QualName`` is ``ref`` (Mateu's own component classes are not partials)."""
+    from mateu_ui.uidl.components import Component
+    from mateu_ui.uidl.views import ComponentTreeSupplier
+
+    for root in (ComponentTreeSupplier, Component):
+        for cls in _subclasses(root):
+            if f"{cls.__module__}.{cls.__qualname__}" == ref and not cls.__module__.startswith("mateu_ui."):
+                return cls
+    return None

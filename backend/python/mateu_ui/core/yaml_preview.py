@@ -228,6 +228,10 @@ def _in_list(node: Any, partials: PartialRegistry, chain: list[str]) -> list[flu
             return []
         chain.append(key)
         try:
+            # a ref naming a class contributes its components (Java: PartialRegistry.fromClass)
+            from_class = partials.from_class(ref)
+            if from_class is not None:
+                return list(from_class)
             resolved: list[fluent.Component] = []
             for child in partials.resolve(ref):
                 resolved.extend(_in_list(_resolve_types(child), partials, chain))

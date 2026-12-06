@@ -315,3 +315,40 @@ def test_settings_come_from_the_options_else_the_environment(monkeypatch):
     assert settings.self_base_url == "http://localhost:8000"
     assert MicroFrontendSettings.from_env(self_base_url="http://h/with/path").self_base_url is None
     assert MicroFrontendSettings.from_env(default_timeout_ms=-1).default_timeout_ms == 500
+
+
+def test_the_settings_declare_remotes_like_javas_mateu_remotes_properties():
+    # Java: DefaultRemoteRegistry over MateuSettings (mateu.remotes + mateu.remotes.<id>.*)
+    from mateu_ui.core.microfrontends import env_name_of, remotes_from_settings
+
+    settings = {
+        "mateu.remotes": " props, ,broken,typo ",
+        "mateu.remotes.props.base-url": "https://b.com/p",
+        "mateu.remotes.props.timeout-ms": "250",
+        "mateu.remotes.props.identity": "none",
+        "mateu.remotes.broken.base-url": "ftp://b.com",
+        "mateu.remotes.typo.base-url": "https://c.com",
+        "mateu.remotes.typo.timeout-ms": "soon",
+    }
+    declared = remotes_from_settings(settings.get)
+    assert [r.id for r in declared] == ["props", "broken", "typo"]
+    assert declared[0] == RemoteDescriptor("props", "https://b.com/p", 250, "none")
+    assert declared[2].timeout_ms is None  # not a number: warned, ignored
+    registry = DefaultRemoteRegistry(remotes=declared)
+    assert registry.for_url("https://b.com/p/q").timeout_ms == 250
+    assert registry.by_id("broken") is None  # not an http(s) url: not registered
+    assert remotes_from_settings(lambda _k: None) == []
+    assert env_name_of("mateu.remotes.my-content.base-url") == "MATEU_REMOTES_MY_CONTENT_BASE_URL"
+
+
+def test_the_environment_declares_remotes_and_add_mateu_ones_win(monkeypatch):
+    from mateu_ui.core.microfrontends import remotes_from_settings
+
+    monkeypatch.setenv("MATEU_REMOTES", "content")
+    monkeypatch.setenv("MATEU_REMOTES_CONTENT_BASE_URL", "https://content.acme.com")
+    monkeypatch.setenv("MATEU_REMOTES_CONTENT_TIMEOUT_MS", "150")
+    assert remotes_from_settings() == [RemoteDescriptor("content", "https://content.acme.com", 150, None)]
+    registry = DefaultRemoteRegistry(
+        remotes=[*remotes_from_settings(), RemoteDescriptor("content", "https://other.acme.com")]
+    )
+    assert registry.by_id("content").base_url == "https://other.acme.com"

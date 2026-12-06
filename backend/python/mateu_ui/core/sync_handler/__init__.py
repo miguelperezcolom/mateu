@@ -419,7 +419,12 @@ class SyncHandler(
         self.microfrontends = mfe.MicroFrontendServerResolver(
             registry=remote_registry
             or getattr(registry, "remote_registry", None)
-            or mfe.DefaultRemoteRegistry(getattr(registry, "remote_suppliers", []), remotes or ()),
+            or mfe.DefaultRemoteRegistry(
+                getattr(registry, "remote_suppliers", []),
+                # the settings' remotes (MATEU_REMOTES + MATEU_REMOTES_<ID>_*), then the explicit
+                # ones, which win on the same id
+                [*mfe.remotes_from_settings(), *(remotes or ())],
+            ),
             http=http_client,
             cache=fragment_cache_store or getattr(registry, "fragment_cache_store", None),
             identities=mfe.RemoteIdentityStrategies(
