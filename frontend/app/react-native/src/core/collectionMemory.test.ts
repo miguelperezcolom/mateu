@@ -130,3 +130,13 @@ test('peeking at a return does not consume it', () => {
   assert.equal(memory.takeReturn('k')?.offset, 5);
   assert.equal(memory.peekReturn('k'), null);
 });
+
+test('with no query to put back (the web, keyed by URL), a record of another page never becomes the row a return focuses', () => {
+  const memory = new CollectionMemory(memoryStore());
+  const key = collectionKeyOf('/people', 'crud');
+  memory.opened(key, { page: pageOfRows(rows, { page: 0, size: 3, total: 6 }), offset: 0, openedId: '3' });
+  memory.landed(key, pageOfRows([{ id: 4 }, { id: 5 }, { id: 6 }], { page: 1, size: 3, total: 6 }));
+  assert.ok(memory.atRecord('/people/4'));
+  // Back shows the URL's page 0: the row opened from it is the one to focus, not 4
+  assert.equal(memory.takeReturn(key)?.openedId, '3');
+});

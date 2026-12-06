@@ -16,8 +16,8 @@ const open = async (page: Page, route: string) => {
   const renderer = rendererOf(test.info());
   await renderer.open(page, new URL(route, test.info().project.use.baseURL!).toString());
 };
-/** The text of the focused element (through shadow roots) and the row it is in — a grid cell's
- *  text is slotted, so the row around it is read too. */
+/** The text of the focused element (through shadow roots), the row it is in and the hosts it sits
+ *  in — a grid cell's text is slotted, so what is around it is read too. */
 const focusedText = (page: Page) => page.evaluate(() => {
   let el: Element | null = document.activeElement;
   while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
@@ -26,10 +26,21 @@ const focusedText = (page: Page) => page.evaluate(() => {
     const slots = e.querySelectorAll('slot');
     const slotted = Array.from(slots).flatMap(s => (s as HTMLSlotElement).assignedNodes({ flatten: true }))
       .map(n => n.textContent ?? '').join(' ');
-    return `${(e as HTMLElement).innerText ?? e.textContent ?? ''} ${slotted}`;
+    // textContent, not innerText: a design-system row's cells can be laid out where innerText reads nothing
+    return `${e.textContent ?? ''} ${slotted}`;
   };
   const row = el.closest('tr, [role="row"], li') ?? el;
-  return `${textOf(el)} ${textOf(row)}`;
+  // a design-system row (ui5-table-row…) keeps its cells in light DOM slotted into its shadow root:
+  // the hosts the focused element sits in carry the text
+  const hosts: string[] = [];
+  let root = el.getRootNode() as ShadowRoot | Document;
+  for (let i = 0; i < 3 && root instanceof ShadowRoot; i++) {
+    const host = root.host;
+    // only a row's own host: a page-level host would hold every row's text
+    if (/row|item/.test(host.localName) || /^(row|listitem|option)$/.test(host.getAttribute('role') ?? '')) hosts.push(textOf(host));
+    root = root.host.getRootNode() as ShadowRoot | Document;
+  }
+  return `${textOf(el)} ${textOf(row)} ${hosts.join(' ')}`;
 });
 
 const stamp = () => Date.now().toString(36).slice(-5);

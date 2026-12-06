@@ -78,6 +78,9 @@ export interface RememberedCollection {
   pages: RememberedPage[];
   /** The list's scroll offset (px / dp) when the row was opened. */
   offset: number;
+  /** The page number the row was opened from: without a query to put back (the web keys by URL), a
+   *  return shows that page, so only a record of that page can be the one focused. */
+  openedPage?: number;
   /** The id of the row last opened (or reached sideways) — the one focused on return. */
   openedId: string;
   /** Whether the next showing of the collection is a return (restore once). */
@@ -233,6 +236,7 @@ export class CollectionMemory {
       pages: [p.page],
       offset: Math.max(0, Number(p.offset) || 0),
       openedId: p.openedId,
+      openedPage: p.page.page,
       returnPending: true,
       active: true,
       openedAt: nextTick(),
@@ -273,7 +277,9 @@ export class CollectionMemory {
         const id = pageHolds(page, current);
         if (id === null) continue;
         const sideways = sidewaysOf(page, current);
-        if (id !== e.openedId || (e.query && Number(e.query['page'] ?? 0) !== page.page)) {
+        // the phone puts the query back (page included); the web returns to the URL's page
+        const returnShowsIt = !!e.query || e.openedPage === undefined || e.openedPage === page.page;
+        if (returnShowsIt && (id !== e.openedId || (e.query && Number(e.query['page'] ?? 0) !== page.page))) {
           this.write({ ...e, openedId: id, query: e.query ? { ...e.query, page: page.page } : e.query });
         }
         return { key: e.key, page, sideways, replay: e.replay ?? null, routing: e.routing ?? null, labelField: e.labelField ?? null };
