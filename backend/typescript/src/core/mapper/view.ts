@@ -1,4 +1,5 @@
 // A plain view → its ServerSideComponent (Java's ReflectionPageMapper / Python's map_view).
+import { dedupeTitle } from "../routedTabs.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../../dtos/build.js";
 import type { AccessGate } from "../../uidl/decorators.js";
 import { classMarker } from "../../uidl/meta.js";
@@ -187,7 +188,8 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
   const pageType = pageTypeOf(cls);
   const supplier = instance as { overline?: () => string; titlePlaceholder?: () => string };
   const pageMeta = meta("Page", {
-    title,
+    // a routed tab's own page does not repeat the tab's label (Java's RouteChains.dedupeTitle)
+    title: dedupeTitle(title),
     pageTitle: humanize(cls.name),
     subtitle: mapper.optT(classMarker<string>(cls, "subtitle")),
     toolbar,

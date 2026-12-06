@@ -1,6 +1,7 @@
 // Turns a view class + instance into the Mateu component tree — the TypeScript analogue of Java's
 // reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
 // so the normalised wire is identical (held by the conformance corpus).
+import { routedTabKey, shows } from "../routedTabs.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../../dtos/build.js";
 import type { AccessGate, SectionMarker } from "../../uidl/decorators.js";
 import { Component } from "../../uidl/components.js";
@@ -694,11 +695,14 @@ export class Mapper {
 
   tabLayout(cls: Function, groups: TabGroup[], instance: object, readOnly: boolean): ComponentDto {
     const maxColumns = this.formColumns(cls);
+    // a tab whose `show` flag is off is not offered at all; the tab the URL names is the open one
+    groups = groups.filter((g) => shows(g.show));
+    const routedKey = routedTabKey(groups.map((g) => g.key));
     const tabs = groups.map((g) =>
       client(
         meta("Tab", {
           label: this.T(g.name),
-          active: g.open || undefined,
+          active: (routedKey !== undefined ? routedKey === g.key : g.open) || undefined,
           routeKey: g.key || undefined,
           shortcut: g.shortcut || undefined,
         }),

@@ -13,6 +13,7 @@ import type { Translator } from "./mapper/mapper.js";
 import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
 import { SyncHandler } from "./sync.js";
 import { FeatureFlags, RouteEntrySupplier } from "../uidl/routes.js";
+import { mountOf } from "./routedTabs.js";
 import { definitionWindowTitle, mapYamlNode, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
 import { currentRequest } from "./request.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
@@ -79,12 +80,15 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   handler.routes = routes;
   /** A route with no view class: a definition-only YAML page (layout + declared actions/triggers). */
   const definitionPage = (rq: import("./request.js").RunActionRq) => {
-    if (!specsDirectory) return undefined;
-    const match = routes.match(rq.route);
+    // the type the client names is resolved where it is MOUNTED in the route — the shortest prefix
+    // the authored table binds to it (Java's ActionInstanceCreator.mountOf)
+    const mount = mountOf(routes, rq.route, rq.serverSideType);
+    const match = routes.match(mount ?? rq.route);
     if (match?.entry.viewModel && registry.byTypeName(match.entry.viewModel)) {
       rq.componentState = RouteRegistry.params(match, rq.componentState ?? {}, currentRequest().query ?? {});
       return handler.handleView(registry.byTypeName(match.entry.viewModel)!, rq);
     }
+    if (!specsDirectory) return undefined;
     if (rq.serverSideType && registry.byTypeName(rq.serverSideType)) return undefined;
     if (match && !handler.mapper.authorized(match.entry.access)) throw new MateuForbiddenException("route refused");
     const spec = specs.specFor(rq.route, (g) => handler.mapper.authorized(g));
