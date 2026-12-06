@@ -11,7 +11,7 @@ import { MateuForbiddenException } from "../uidl/messages.js";
 import type { Logger } from "./errors.js";
 import type { Translator } from "./mapper/mapper.js";
 import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
-import { increment, SyncHandler } from "./sync.js";
+import { SyncHandler } from "./sync.js";
 import { definitionWindowTitle, mapYamlNode, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
 import { currentRequest } from "./request.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
