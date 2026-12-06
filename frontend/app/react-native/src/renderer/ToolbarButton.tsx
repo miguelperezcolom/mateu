@@ -1,42 +1,94 @@
-import React from 'react';
-import { GroupMenuButton } from './GroupMenuButton';
+import React, { useState } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SplitMenuButton } from './SplitMenuButton';
 import { MateuButton } from '../ui/controls';
 import { interpolate } from '../core/expressions';
 import { buttonGroupMembers, splitButtonParts } from '../core/buttonGroup';
-import { useButtonPress } from './useButtonPress';
+import { buttonPressOf } from '../core/buttonRoute';
+import { actionScopeOf, toolbarCapacity, toolbarLayout, triggerState, type ActionNode, type ActionScope } from '../core/actionMenus';
+import { ActionMenuButton, useActionRunner, useActionWords } from './ActionMenu';
 import { usePendingAction } from './usePendingAction';
 
 type Dict = Record<string, unknown>;
+type Ctx = { state?: unknown; data?: unknown; appState?: unknown; appData?: unknown };
 
 /**
- * A button of a page header's toolbar. A ButtonGroup there (a Button whose `children` are its
- * buttons and which has no action of its own) is ONE trigger opening a menu of its buttons, as the
- * web draws it — it was drawn as a plain button that ran an empty action (the page reloaded) and
- * never showed Export / Print.
+ * One wire Button wherever a bar draws it (page header toolbar, bottom bar, form actions, listing
+ * toolbar, content). A ButtonGroup (children, no action of its own) is ONE trigger opening an action
+ * sheet of its buttons; a split button is the primary + ▾; a plain button follows its
+ * `enabledWhen` / `visibleWhen` / `disabledReason` / `confirm` (core actionTree) — a hidden one is not
+ * drawn, a disabled one says why (its accessible name and hint).
  */
-export function ToolbarButton({ button, ctx, runAction }: { button: Dict; ctx: { state?: unknown; data?: unknown; appState?: unknown }; runAction: (actionId: string, parameters?: Dict) => void }) {
-  const pressButton = useButtonPress();
-  const members = buttonGroupMembers(button);
+export function ToolbarButton({ button, ctx, scope: given, runAction }: { button: Dict; ctx: Ctx; scope?: ActionScope; runAction: (actionId: string, parameters?: Dict) => void }) {
+  const scope = given ?? actionScopeOf(ctx);
+  const runNode = useActionRunner(ctx);
   const id = String(button['actionId'] ?? button['id'] ?? '');
-  const label = interpolate(String(button['label'] ?? id), ctx as never);
   const pending = usePendingAction(id);
-  if (members) {
-    return <GroupMenuButton group={button} members={members} ctx={ctx as never} run={(a, p) => runAction(a, p)} />;
-  }
   const split = splitButtonParts(button);
   if (split) {
-    return <SplitMenuButton primary={split.primary} more={split.more} ctx={ctx as never} pending={pending} run={(a, p) => runAction(a, p)} />;
+    return <SplitMenuButton primary={split.primary} more={split.more} ctx={ctx} scope={scope} pending={pending} run={runAction} />;
   }
-  const press = pressButton(button, ctx, () => runAction(id, (button['parameters'] as Dict | undefined) ?? undefined), label);
+  const node = button as unknown as ActionNode;
+  if (buttonGroupMembers(button)) {
+    return (
+      <ActionMenuButton
+        trigger={node}
+        scope={scope}
+        ctx={ctx}
+        run={runAction}
+        buttonStyle={button['buttonStyle'] as string | undefined}
+        color={button['color'] as string | undefined}
+        size={button['size'] as string | undefined}
+      />
+    );
+  }
+  const state = triggerState(node, scope);
+  if (!state.visible) return null;
+  const label = interpolate(String(button['label'] ?? id), ctx as never);
   return (
     <MateuButton
       label={label}
       buttonStyle={button['buttonStyle'] as string | undefined}
       color={button['color'] as string | undefined}
-      disabled={button['disabled'] === true || press.disabled || pending}
+      size={button['size'] as string | undefined}
+      disabled={!state.enabled || pending || buttonPressOf(button, ctx).kind === 'unresolvedRoute'}
       loading={pending}
-      onPress={press.onPress}
+      accessibilityLabel={!state.enabled && state.reason ? `${label}, ${state.reason}` : undefined}
+      accessibilityHint={state.reason ?? undefined}
+      onPress={() => runNode(node, state.confirm, runAction)}
     />
   );
 }
+
+/**
+ * A bar of wire Buttons that do not all have to fit: measured by its width, the ones beyond it go
+ * into a "More" trigger (primaries stay out first — the core's overflowSplit), sections kept.
+ */
+export function ActionToolbar({ buttons, ctx, scope: given, runAction, style }: {
+  buttons: Dict[];
+  ctx: Ctx;
+  scope?: ActionScope;
+  runAction: (actionId: string, parameters?: Dict) => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const [width, setWidth] = useState(0);
+  const words = useActionWords();
+  const scope = given ?? actionScopeOf(ctx);
+  const nodes = buttons as unknown as ActionNode[];
+  const labels = buttons.map((b) => interpolate(String(b['label'] ?? b['actionId'] ?? ''), ctx as never));
+  const { inline, more } = toolbarLayout(nodes, toolbarCapacity(labels, width), scope, words.more);
+  return (
+    <View style={[styles.bar, style]} onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}>
+      {inline.map((b, i) => (
+        <ToolbarButton key={i} button={b as unknown as Dict} ctx={ctx} scope={scope} runAction={runAction} />
+      ))}
+      {more && (
+        <ActionMenuButton trigger={more} scope={scope} ctx={ctx} run={runAction} label={words.more} accessibilityLabel={words.moreActions} buttonStyle="tertiary" />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+});
