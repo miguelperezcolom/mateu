@@ -138,6 +138,7 @@ import {
   ConfirmDialog,
   restOptions,
   HeroSearchListing,
+  multilingual,
 } from "../../src/index.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
@@ -1376,6 +1377,13 @@ class HeroBooks extends HeroSearchListing(Book, { filters: BookFilters }) {
   }
 }
 
+@ui("/conformance/multilingual-field")
+@title("Multilingual field")
+class MultilingualFieldForm {
+  @multilingual({ languages: ["es", "en", "de"], multiline: true }) @required() description: Record<string, string> = { es: "Mesa" };
+  @multilingual({ languages: ["en", "fr"], translatable: false, autoTranslate: true }) slogan: Record<string, string> = {};
+}
+
 const cases: Record<string, Function> = {
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
@@ -1485,6 +1493,7 @@ const cases: Record<string, Function> = {
   "generic-components": GenericComponentsPage,
   "rest-source": RestSourceForm,
   "hero-search-filters": HeroBooks,
+  "multilingual-field": MultilingualFieldForm,
 };
 
 export const fixtures: Fixtures = {

@@ -53,6 +53,9 @@ interface FormSection {
 
 export const NESTED_ACTION_PREFIX = "nested-form-action-";
 
+/** A multilingual value on the wire: language → text (kept whole in the state). */
+export class MultilingualTexts {}
+
 /** Whether a class is a plain data class rendered as a nested form. */
 export function isNestedFormType(cls: Function): boolean {
   if (cls === Object || cls === Date || cls === Array || cls === Map) return false;
@@ -301,6 +304,13 @@ export class Mapper {
     const attributes: Json[] = [];
     const divStyle = f.marker<string>("divStyle");
     if (divStyle) attributes.push({ key: "divStyle", value: divStyle });
+    const ml = f.marker<{ languages?: string[]; multiline?: boolean; autoTranslate?: boolean; translatable?: boolean }>("multilingual");
+    if (ml) {
+      attributes.push({ key: "languages", value: (ml.languages ?? ["en"]).join(",") });
+      if (ml.multiline) attributes.push({ key: "multiline", value: "true" });
+      if (ml.autoTranslate) attributes.push({ key: "autoTranslate", value: "true" });
+      if (ml.translatable === false) attributes.push({ key: "translatable", value: "false" });
+    }
     const fileUpload = f.marker<{ accept?: string }>("fileUpload");
     if (fileUpload?.accept) attributes.push({ key: "accept", value: fileUpload.accept });
     const style = f.marker<string>("fieldStyle") ?? f.marker<string>("style");
@@ -913,7 +923,10 @@ export class Mapper {
       }
       if (typeof value === "function") continue;
       if (f.type.kind === "map") {
-        out[f.name] = value;
+        if (f.has("multilingual")) {
+          // a text per language travels whole, never flattened (Java leaves an empty one out)
+          if (Object.keys(value as object).length) out[f.name] = Object.assign(Object.create(MultilingualTexts.prototype), value);
+        } else out[f.name] = value;
         continue;
       }
       out[f.name] = toWire(f.type, value);

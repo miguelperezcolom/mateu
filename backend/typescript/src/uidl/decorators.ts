@@ -445,3 +445,7 @@ export interface RestOptionsSpec {
 }
 /** Options fetched from a REST endpoint (client-side, or proxied by the server). */
 export const restOptions = (spec: RestOptionsSpec): AnyDecorator => marker({ restOptions: spec });
+
+/** A text in several languages (value: language → text); the first language is the main one. */
+export const multilingual = (options: { languages?: string[]; multiline?: boolean; autoTranslate?: boolean; translatable?: boolean } = {}): AnyDecorator =>
+  marker({ multilingual: { translatable: true, ...options }, type: { kind: "map" } });

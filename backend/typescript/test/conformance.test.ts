@@ -18,7 +18,6 @@ export const KNOWN_GAPS = new Map<string, string>([
   ["fluent-crudl-options", "the fluent Listing component not ported yet"],
   ["island-data", "embedded views (islands) not ported yet"],
   ["more-components", "the long tail of fluent components (boards, carousels, menus, grid, chat…) not ported yet"],
-  ["multilingual-field", "multilingual fields not ported yet"],
   ["page-back-link-chain", "back-link chains across a route chain (RouteEntrySupplier) not ported yet"],
   ["page-back-link-chain-nested", "back-link chains across a route chain (RouteEntrySupplier) not ported yet"],
   ["page-back-link-code-shell", "back-link chains across a route chain (RouteEntrySupplier) not ported yet"],

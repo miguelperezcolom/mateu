@@ -41,7 +41,12 @@ export function fieldConstraints(f: FieldInfo, prefix = ""): [string, string][] 
   if (high) out.push([`${absent} || ${ref} <= ${num(high.value)}`, high.message || `Must be at most ${num(high.value)}`]);
   const pattern = f.marker<{ regexp: string; message?: string }>("pattern");
   if (pattern) out.push([`${absent} || /${pattern.regexp}/.test(${ref})`, pattern.message || "Invalid format"]);
-  if (f.has("required")) out.push([requiredCondition(ref), "Cannot be empty"]);
+  const ml = f.marker<{ languages?: string[] }>("multilingual");
+  if (f.has("required") && ml) {
+    const main = (ml.languages ?? ["en"])[0]!.replace(/'/g, "");
+    const text = `${ref}['${main}']`;
+    out.push([`${ref} != null && ${text} != null && /\\S/.test(${text})`, "Cannot be empty"]);
+  } else if (f.has("required")) out.push([requiredCondition(ref), "Cannot be empty"]);
   return out;
 }
 
@@ -117,6 +122,11 @@ function isBlank(value: unknown): boolean {
 /** The messages of the constraints `value` breaks (server-side leg). */
 export function fieldViolations(f: FieldInfo, value: unknown): string[] {
   const problems: string[] = [];
+  const ml = f.marker<{ languages?: string[] }>("multilingual");
+  if (ml) {
+    const text = value && typeof value === "object" ? (value as Json)[(ml.languages ?? ["en"])[0]!] : undefined;
+    return f.has("required") && (text === null || text === undefined || String(text).trim() === "") ? ["Cannot be empty"] : [];
+  }
   if (f.has("required") && isBlank(value)) return ["Cannot be empty"];
   if (isBlank(value)) return problems;
   const size = f.marker<{ min?: number; max?: number; message?: string }>("length");
