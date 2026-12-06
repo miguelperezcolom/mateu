@@ -19,7 +19,7 @@ import { NATIVE_RULES } from './fields/native'
 import { FieldActions } from './fields/fieldActions'
 import { MultilingualField } from './fields/multilingual'
 import { interpolate, interpolateUrl } from '@rn/core/expressions'
-import { fieldPlaceholder } from '@rn/core/uxRules'
+import { fieldPlaceholder, fieldStereotype } from '@rn/core/uxRules'
 import { readOnlyFieldText } from '@rn/core/readOnlyDisplay'
 import { isMultiValued, pickedStrings, pickedValue, pickedValues, widgetOptionsOf, type TypedOption, type WidgetOption } from '@rn/core/fieldOptions'
 import { fetchExternalJson, mapItemsToOptions, type FetchedOption } from '@rn/core/restFetch'
@@ -162,7 +162,8 @@ function FieldBody({ metadata, state }: { metadata: Dict; state: Dict }) {
   const c: FieldCtx = {
     m, controller, state, fieldId, raw, label, required, readOnly, disabled, editable, error, help, options, sourced, unlabelled, controlId,
     dataType: String(m.dataType ?? 'string'),
-    stereotype: String(m.stereotype ?? ''),
+    // @Multiline: a multiline field naming no other widget is a textarea (uxRules.fieldStereotype)
+    stereotype: fieldStereotype(m),
     text: raw === null || raw === undefined ? '' : String(raw),
     placeholder: fieldPlaceholder(m) ?? undefined,
     ref: inputRef as never,
