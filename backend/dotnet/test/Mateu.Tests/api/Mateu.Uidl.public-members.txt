@@ -208,6 +208,20 @@ Mateu.Uidl.AsideAttribute property System.String Position { get;init; }
 Mateu.Uidl.AsideAttribute property System.String Width { get;init; }
 Mateu.Uidl.AudienceAttribute ctor(System.String[])
 Mateu.Uidl.AudienceAttribute property System.String[] Audiences { get; }
+Mateu.Uidl.AuditEntry ctor()
+Mateu.Uidl.AuditEntry ctor(System.DateTime?, System.String, System.String, System.String, System.String, System.String)
+Mateu.Uidl.AuditEntry property System.DateTime? When { get;set; }
+Mateu.Uidl.AuditEntry property System.String Action { get;set; }
+Mateu.Uidl.AuditEntry property System.String Field { get;set; }
+Mateu.Uidl.AuditEntry property System.String NewValue { get;set; }
+Mateu.Uidl.AuditEntry property System.String OldValue { get;set; }
+Mateu.Uidl.AuditEntry property System.String Who { get;set; }
+Mateu.Uidl.AuditFilters ctor()
+Mateu.Uidl.AuditFilters property System.DateOnly? DateFrom { get;set; }
+Mateu.Uidl.AuditFilters property System.DateOnly? DateTo { get;set; }
+Mateu.Uidl.AuditFilters property System.String Action { get;set; }
+Mateu.Uidl.AuditFilters property System.String Field { get;set; }
+Mateu.Uidl.AuditFilters property System.String Value { get;set; }
 Mateu.Uidl.AutoEditableView<T> abstract method System.Void Persist(T)
 Mateu.Uidl.AutoEditableView<T> abstract method T Load()
 Mateu.Uidl.AutoEditableView<T> ctor()
@@ -1080,6 +1094,7 @@ Mateu.Uidl.GroupSummaries static method System.Collections.Generic.IReadOnlyList
 Mateu.Uidl.GroupSummaries static method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.GroupSummary> Synthesize(System.Collections.Generic.IEnumerable<System.Object>, System.Type)
 Mateu.Uidl.GroupSummaries static method System.Collections.Generic.IReadOnlyList<System.String> GroupActionIds(System.Type)
 Mateu.Uidl.GroupSummaries static method System.Reflection.PropertyInfo GroupByProperty(System.Type)
+Mateu.Uidl.GroupSummaries static method System.String GroupText(System.Object)
 Mateu.Uidl.GroupSummary ctor(System.String, System.Int64, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> = null, System.Collections.Generic.IReadOnlyList<System.String> = null)
 Mateu.Uidl.GroupSummary property System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> Aggregates { get;init; }
 Mateu.Uidl.GroupSummary property System.Collections.Generic.IReadOnlyList<System.String> HiddenActions { get;init; }
@@ -1150,6 +1165,10 @@ Mateu.Uidl.HorizontalLayout property System.Collections.Generic.IReadOnlyList<Ma
 Mateu.Uidl.IActionAuditListener abstract method System.Void OnAction(Mateu.Uidl.ActionAuditEvent)
 Mateu.Uidl.IActionCatalogSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.CatalogAction> ActionCatalog()
 Mateu.Uidl.IAppActionsSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.AppHeaderAction> AppActions()
+Mateu.Uidl.IAuditable abstract method Mateu.Uidl.ListingData<Mateu.Uidl.AuditEntry> History(System.String, Mateu.Uidl.AuditFilters, Mateu.Uidl.Pageable)
+Mateu.Uidl.IAuditable const field System.String HistoryAction
+Mateu.Uidl.IAuditable const field System.String IslandMarker
+Mateu.Uidl.IAuditable property System.String HistoryLabel { get; }
 Mateu.Uidl.IAvatarSupplier abstract method Mateu.Uidl.IComponent Avatar()
 Mateu.Uidl.IBreadcrumbsSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Breadcrumb> Breadcrumbs()
 Mateu.Uidl.ICalendarPage abstract method System.Object CreateCalendarEvent()

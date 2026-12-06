@@ -151,6 +151,7 @@ in the same change.
 | Proxied REST leg: the browser's expression subset (`ProxyExpression`, corpus `source-templates.json`), the action's parameters over the state, `forEachSelectedRow` one call per row, a refused direct source (403), a route's `fixedParams` over the state | ✅ | ✅ | ✅ |
 | Deep links to a dotted id (`/people/ana.perez`): a FILE is an asset extension, anything else is a route (Java `SpaFallback.ASSET_EXTENSIONS`, .NET `UiPage.IsAsset`, Python `ui_page.is_asset`); pinned on the five Java adapters by `AdapterParityITFoundation.answersADottedIdDeepLinkWithTheIndex` | ✅ | ✅ | ✅ |
 | [Undo a delete](/java-user-manual/build/capability-listings/) (`Restorable<Id>` on the listing, .NET `IRestorable<TId>`, Python `Restorable`: the delete loses its confirmation, answers an undoable "N records deleted" toast and `restore-deleted` calls `restoreAllById`; 403 without it) | ✅ | ✅ | ✅ |
+| CRUD history (`Auditable` on a crud or listing, .NET `IAuditable`, Python `Auditable`: a History button opening a dialog that lists `history(…)` — searchable, filtered by `AuditFilters`, grouped by save moment; conformance `audit-history*`) | ✅ | ✅ | ✅ |
 | A listing whose rows open by click leaves out the reflected column of the row's declared id (`@PrimaryKey`, else `id`; .NET `[Id]`/`Id`; Python `id`) unless it is labelled (cases `crud`, `crud-grouped`, `listing-navigable`) | ✅ | ✅ | ✅ |
 | `MetricCard.timeframe` (the period a number covers, under the value; .NET `Timeframe`, Python `timeframe`) | ✅ | ✅ | ✅ |
 | [Long-running tasks](/ux-patterns/long-running-jobs/): the ETA computed by the server from the progress it streams (corpus `conformance/progress/eta.json`) and re-attaching to a task after a reload (`_progress-tasks` / `_progress-resume`, a grace period before an unfollowed task is cancelled; `MATEU_PROGRESS_REATTACH_GRACE_SECONDS` everywhere) | ✅ | ✅ | ✅ |
@@ -355,7 +356,7 @@ None of them is in the conformance corpus, so the hard gate does not see them:
   `@FoldoutDetail` with `@Section(panelWidth)` (a whole read-only renderer; use the `Foldout`
   archetype — `panelWidth` only matters with `@FoldoutDetail`) and `@SplitCrud` (a layout mode; the
   nearest equivalent is edit-in-drawer).
-- **Supplier interfaces**: `WidgetSupplier` and `Auditable` (the ports have no CRUD history) in both;
+- **Supplier interfaces**: `WidgetSupplier` in both;
   .NET also `ColspanSupplier` and `StereotypeSupplier`, whose static attributes (`[Colspan]`,
   `[Stereotype]`) cover the common case.
 

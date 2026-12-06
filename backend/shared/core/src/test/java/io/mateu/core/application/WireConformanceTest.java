@@ -2758,6 +2758,10 @@ class WireConformanceTest {
           java.util.Map.entry("crud-nested-form", PurchaseOrdersCrud.class),
           // the record form's own component: its serverSideType is the ENTITY
           java.util.Map.entry("crud-nested-form-action", PurchaseOrder.class),
+          java.util.Map.entry(
+              "audit-history-dialog", ParityConformanceFixtures.AuditedPrices.class),
+          java.util.Map.entry(
+              "audit-history-search", ParityConformanceFixtures.AuditedPrices.class),
           java.util.Map.entry("wizard-completion-error", RefusedSignUpWizard.class),
           java.util.Map.entry("routed-tabs-master", RtCustomerMaster.class),
           java.util.Map.entry("routed-tabs-master-on-tab", RtCustomerMaster.class),
@@ -2882,6 +2886,9 @@ class WireConformanceTest {
           "multilingual-field",
           "bulk-actions",
           "bulk-actions-listing",
+          "audit-history",
+          "audit-history-dialog",
+          "audit-history-search",
           "bulk-actions-unlabeled",
           "wizard-completion-error",
           "crud-nested-form",
@@ -3041,7 +3048,8 @@ class WireConformanceTest {
             ParityConformanceFixtures.StyledFabPage.class,
             ParityConformanceFixtures.FieldDecorations.class,
             ParityConformanceFixtures.ClassRulesForm.class,
-            ParityConformanceFixtures.BannerOptionsPage.class);
+            ParityConformanceFixtures.BannerOptionsPage.class,
+            ParityConformanceFixtures.AuditedPrices.class);
     // Like the other backends' runners, no view of the local socket: a relative proxied url fails
     // before any call, whatever listens on this machine's port 8080 (definition-proxied-bulk).
     mateu.withoutSelfBaseUrl();

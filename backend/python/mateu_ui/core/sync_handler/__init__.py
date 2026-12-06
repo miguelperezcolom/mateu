@@ -127,6 +127,7 @@ from ..route_registry import has_unsafe_segments
 from ..yaml_access import yaml_hidden
 from ._base import MixinBase
 from .dispatch import DispatchMixin
+from .audit import AuditHandlerMixin
 from .wizard import WizardHandlerMixin
 from .listing import ListingHandlerMixin
 from .crud import CrudHandlerMixin
@@ -255,6 +256,7 @@ def _scalar(annotation) -> bool:
 
 class SyncHandler(
     DispatchMixin,
+    AuditHandlerMixin,
     WizardHandlerMixin,
     ListingHandlerMixin,
     CrudHandlerMixin,
