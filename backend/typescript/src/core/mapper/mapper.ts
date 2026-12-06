@@ -1,6 +1,23 @@
 // Turns a view class + instance into the Mateu component tree — the TypeScript analogue of Java's
 // reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
 // so the normalised wire is identical (held by the conformance corpus).
+import {
+  badge as subresourceBadge,
+  context as subresourceContext,
+  EMBEDDED_MARKER,
+  fieldClass,
+  HIDE_TITLE_MARKER,
+  INLINE_MARKER,
+  isOrchestrator,
+  isSubresource,
+  LAZY_MARKER,
+  markerOf as subresourceMarkerOf,
+  place as placeSubresources,
+  SCOPE_MARKER,
+  seedState,
+  title as subresourceTitle,
+} from "../subresources.js";
+import { routedTabKey, shows } from "../routedTabs.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../../dtos/build.js";
 import type { AccessGate, SectionMarker } from "../../uidl/decorators.js";
 import { Component } from "../../uidl/components.js";
@@ -16,6 +33,7 @@ import {
   type MethodInfo,
 } from "../reflection.js";
 import { currentRequest } from "../request.js";
+import { normalizeRoute, typeName } from "../registry.js";
 import { rowCell, toWire } from "../values.js";
 
 export type Translator = (text: string) => string;
@@ -267,6 +285,8 @@ export class Mapper {
   mapField(f: FieldInfo, instance: object, readOnly = false, prefix = this.prefix): ComponentDto {
     const fieldId = prefix + f.name;
     if (this.gridRowType(f)) return this.mapGridField(f, instance, readOnly, prefix);
+    // an orchestrator held by a field (a sub-listing): its own island
+    if (isSubresource(f) || (isOrchestrator(fieldClass(f)) && !(instance instanceof fieldClass(f)!))) return this.mapOrchestratorField(f, instance, 1);
     if (isNestedFormField(f)) return this.mapNestedForm(f, instance, readOnly);
     const holder = this.mapHolderField(f, instance);
     if (holder) return holder;
@@ -376,6 +396,85 @@ export class Mapper {
       }
     }
     return value ?? null;
+  }
+
+  /** A field whose TYPE is an orchestrator (a listing, a crud): an independent island — a MEDIATOR
+   * app shell bound to the type, in a ServerSide wrapper seeded with the context — and, for a
+   * `@subresource`, its title and help line above it (Java's EmbeddedOrchestratorFieldBuilder).
+   * `currentTab` = [label, sub-resources in it, fields in it] when it sits in a tab. */
+  mapOrchestratorField(f: FieldInfo, instance: object, maxColumns: number, currentTab?: [string, number, number]): ComponentDto {
+    const cls = fieldClass(f)!;
+    const marker = subresourceMarkerOf(f);
+    const ui = classMarker<string>(cls, "ui");
+    let route = ui !== undefined ? "/" + normalizeRoute(ui) : "";
+    if (!route) {
+      const entry = currentRequest().routing?.routes?.entries.find((e) => e.viewModel === typeName(cls) && !e.route.includes(":"));
+      route = entry ? "/" + normalizeRoute(entry.route) : "";
+    }
+    if (!route) {
+      if (!marker) {
+        // the island would load route "" — the app's ROOT — and render the page inside itself
+        // forever: fail where the cause is
+        throw new Error(
+          `${instance.constructor.name}.${f.name} embeds ${cls.name}, an orchestrator with no route of its own, so its island would load the app's root route and render the page inside itself forever. Give ${cls.name} a route (@ui("/…") or a routes.yaml entry), or declare the field @subresource.`,
+        );
+      }
+      // a sub-resource needs no route of its own: its island is addressed by its type
+      route = `/_subresource/${instance.constructor.name}/${camelCase(f.name)}`;
+    }
+    const inline = f.has("inline");
+    let marked = `${route}?${EMBEDDED_MARKER}=1`;
+    if (inline) marked += `&${INLINE_MARKER}=1`;
+    const ctx = marker ? subresourceContext(f, instance) : {};
+    if (marker) {
+      marked += `&${HIDE_TITLE_MARKER}=1`;
+      if (Object.keys(ctx).length) marked += `&${SCOPE_MARKER}=` + Object.keys(ctx).join(",");
+      if (String(marker.load).toUpperCase() !== "EAGER") marked += `&${LAZY_MARKER}=1`;
+    }
+    const islandType = typeName(cls);
+    const componentId = "_" + camelCase(f.name);
+    const app = client(
+      meta("App", {
+        title: "",
+        variant: "MEDIATOR",
+        route,
+        homeRoute: marked,
+        homeConsumedRoute: route,
+        homeServerSideType: islandType,
+        serverSideType: islandType,
+        rootRoute: "_empty",
+        layout: "SINGLE_SLOT",
+        style: "width: 100%;",
+      }),
+      { id: componentId + "_app", style: "width: 100%;" },
+    );
+    const initial: Json = { [EMBEDDED_MARKER]: true };
+    if (inline) initial[INLINE_MARKER] = true;
+    if (marker) Object.assign(initial, { [HIDE_TITLE_MARKER]: true }, ctx);
+    const value = (instance as Json)[f.name];
+    if (value && typeof value === "object") Object.assign(initial, seedState(value));
+    const wrapper: ComponentDto = { type: "ServerSide", id: componentId, serverSideType: islandType, route: marked, children: [app], initialData: initial, actions: [], style: "width: 100%;" } as unknown as ComponentDto;
+    let content: ComponentDto = wrapper;
+    if (marker) {
+      const heading = subresourceTitle(f);
+      const pageTitle = classMarker<string>(instance.constructor, "title") ?? "";
+      const showTitle =
+        marker.showTitle &&
+        !(currentTab && (heading.toLowerCase() === currentTab[0].toLowerCase() || (currentTab[1] === 1 && currentTab[2] === 1))) &&
+        heading.toLowerCase() !== pageTitle.toLowerCase();
+      const parts: ComponentDto[] = [];
+      if (showTitle) parts.push(client(meta("Text", { text: heading, container: "h3", noMargins: true }), { style: "", cssClasses: "mateu-subresource-title" }));
+      if (marker.help) {
+        parts.push(
+          client(meta("Text", { text: marker.help, container: "p", noMargins: true }), {
+            style: "color: var(--lumo-secondary-text-color, #666); margin: 0 0 .5rem 0;",
+            cssClasses: "mateu-subresource-help",
+          }),
+        );
+      }
+      if (parts.length) content = client(meta("VerticalLayout"), { children: [...parts, wrapper], style: "width: 100%; gap: .25rem;", cssClasses: "mateu-subresource" });
+    }
+    return client(meta("CustomField", { label: "", content, colspan: maxColumns }), { id: "fieldId", style: "width: 100%;" });
   }
 
   /** A field holding a nested data object (Java's NestedFormFieldBuilder). */
@@ -619,7 +718,7 @@ export class Mapper {
   formCards(cls: Function, instance: object, readOnly = false, columnWidth?: string): ComponentDto[] {
     readOnly = readOnly || classMarker<boolean>(cls, "readOnly") === true;
     const fields = viewFields(cls).filter((f) => this.visible(f) && (readOnly || !f.has("version")));
-    if (fields.some((f) => f.has("tab"))) {
+    if (fields.some((f) => f.has("tab") || isSubresource(f))) {
       return [this.sectionCardWrapper(this.tabbedBody(cls, fields, instance, readOnly))];
     }
     const sections: FormSection[] = [];
@@ -678,7 +777,10 @@ export class Mapper {
     return cards;
   }
 
-  tabbedBody(cls: Function, fields: FieldInfo[], instance: object, readOnly: boolean): ComponentDto[] {
+  tabbedBody(cls: Function, allFields: FieldInfo[], instance: object, readOnly: boolean): ComponentDto[] {
+    // every @subresource field (without its own @tab) moves into the tab it names
+    const movable = allFields.filter((f) => isSubresource(f) && !f.has("tab"));
+    const fields = allFields.filter((f) => !movable.includes(f));
     const first = fields.findIndex((f) => f.has("tab"));
     const untabbed = fields.slice(0, first < 0 ? fields.length : first);
     const tabbed = fields.slice(first < 0 ? fields.length : first);
@@ -688,29 +790,36 @@ export class Mapper {
       out.push(client(meta("FormLayout", { maxColumns }), { children: this.formRows(this.mapFields(untabbed, instance, readOnly), maxColumns) }));
     }
     const groups = tabGroups(tabbed);
+    placeSubresources(groups, movable);
     if (groups.length) out.push(this.tabLayout(cls, groups, instance, readOnly));
     return out;
   }
 
   tabLayout(cls: Function, groups: TabGroup[], instance: object, readOnly: boolean): ComponentDto {
     const maxColumns = this.formColumns(cls);
-    const tabs = groups.map((g) =>
-      client(
+    // a tab whose `show` flag is off is not offered at all; the tab the URL names is the open one
+    groups = groups.filter((g) => shows(g.show));
+    const routedKey = routedTabKey(groups.map((g) => g.key));
+    const tabs = groups.map((g) => {
+      const label = this.T(g.name);
+      const count = g.fields.filter(isSubresource).length;
+      const mapped: ComponentDto[] = [];
+      for (const f of g.fields) {
+        // a sub-listing: an island in the tab (Java's EmbeddedOrchestratorFieldBuilder)
+        if (isSubresource(f) || isOrchestrator(fieldClass(f))) mapped.push(this.mapOrchestratorField(f, instance, maxColumns, [label, count, g.fields.length]));
+        else mapped.push(...this.mapFields([f], instance, readOnly));
+      }
+      return client(
         meta("Tab", {
-          label: this.T(g.name),
-          active: g.open || undefined,
+          label,
+          active: (routedKey !== undefined ? routedKey === g.key : g.open) || undefined,
           routeKey: g.key || undefined,
+          badge: subresourceBadge(g.fields, instance),
           shortcut: g.shortcut || undefined,
         }),
-        {
-          children: [
-            client(meta("FormLayout", { maxColumns }), {
-              children: this.formRows(this.mapFields(g.fields, instance, readOnly), maxColumns),
-            }),
-          ],
-        },
-      ),
-    );
+        { children: [client(meta("FormLayout", { maxColumns }), { children: this.formRows(mapped, maxColumns) })] },
+      );
+    });
     return client(meta("TabLayout", { groupRelationship: "alternative", adaptable: this.layoutInference(cls) || undefined }), {
       children: tabs,
       style: "width: 100%;",

@@ -143,6 +143,7 @@ import {
   ListingComponent,
 } from "../../src/index.js";
 import { moreCases } from "./fixtures-more.js";
+import { routedTabsCases, routedTabsClasses } from "./routedTabsFixtures.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
 
@@ -1563,9 +1564,10 @@ const cases: Record<string, Function> = {
   "island-data": IslandDataPage,
   "fluent-crudl-options": FluentCrudlOptionsPage,
   ...moreCases,
+  ...routedTabsCases,
 };
 
 export const fixtures: Fixtures = {
-  classes: [...new Set([...Object.values(cases), BackLinkParent])].filter((c) => c !== YamlCase),
+  classes: [...new Set([...Object.values(cases), BackLinkParent, ...routedTabsClasses])].filter((c) => c !== YamlCase),
   cases,
 };

@@ -19,6 +19,8 @@ import { clientValidations, editable, violations } from "./validation.js";
 import { rowCell } from "./values.js";
 import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
+import { dedupeTitle, hidesListingTitle, routeScope, scopeValuesFor } from "./routedTabs.js";
+import { EMBEDDED_MARKER } from "./subresources.js";
 
 export const LISTING_BOX_STYLE = "min-width: min(30rem, 100%); display: block;";
 const FULL_WIDTH = "width: 100%;";
@@ -157,6 +159,10 @@ export class CrudMapper {
       else if ((t.kind === "integer" || t.kind === "number") && f.has("rangeFilter")) stereotype = "numberRange";
       out.push(meta("FormField", { fieldId: f.name, dataType: this.mapper.inferDataType(t, f), label, stereotype, options, optionsColumns: 0, mainFilter: f.has("mainFilter") || undefined }));
     }
+    // a filter named like a path parameter of the route's chain is fixed by where the listing is
+    // mounted, not chosen by the user (Java's CrudlMapper.routeScope)
+    const scope = routeScope();
+    for (const f of out) if (scope.has(f["fieldId"] as string)) f["readOnly"] = true;
     return out;
   }
 
@@ -233,7 +239,7 @@ export class CrudMapper {
     const compact = classMarker<boolean>(cls, "compact") === true;
     const crud = client(
       meta("Crud", {
-        title,
+        title: hidesListingTitle() ? undefined : dedupeTitle(title),
         columns,
         toolbar,
         filters: this.crudFilters(element),
@@ -302,7 +308,7 @@ export class CrudMapper {
     const compact = classMarker<boolean>(cls, "compact") === true;
     const crud = client(
       meta("Crud", {
-        title: bridged ? title : undefined,
+        title: bridged ? dedupeTitle(title) : undefined,
         columns,
         toolbar,
         filtersLayout: bridged ? "auto" : "inline",
@@ -409,7 +415,8 @@ export class CrudMapper {
 // ── Handling ─────────────────────────────────────────────────────────────────────────────────
 
 export function parseCrudRoute(baseRoute: string, route: string | null | undefined): ["list" | "new" | "view" | "edit", string | undefined] {
-  const r = "/" + normalizeRoute(route);
+  // an island's route carries its markers as a query string (`?_embeddedMediator=1…`)
+  const r = "/" + normalizeRoute((route ?? "").split("?")[0]);
   const bp = trimTrailingSlashes(baseRoute);
   const suffix = r.length > bp.length && r.startsWith(bp) ? trimSlashes(r.slice(bp.length)) : "";
   if (suffix === "") return ["list", undefined];
@@ -656,6 +663,14 @@ export class CrudHandler {
   async handleCrud(crudType: Function, element: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
     this.handler.ensureClassAccess(crudType);
     const crud = new (crudType as new () => CrudBase<unknown>)();
+    // a crud inside a record master's tab gets the chain's path parameters (its customerId), and
+    // the request state hydrates its own fields (a sub-resource's parent context, its vcnId)
+    Object.assign(crud, scopeValuesFor(crudType));
+    const own = crud as unknown as Json;
+    for (const f of viewFields(crudType)) {
+      const value = rq.componentState?.[f.name];
+      if (value !== undefined && value !== null && (own[f.name] === null || own[f.name] === undefined)) own[f.name] = value;
+    }
     const [mode, id] = parseCrudRoute(baseRoute, rq.route);
     const aid = rq.actionId ?? "";
     if (aid === "search") return this.crudSearch(crud, element, rq);
@@ -697,13 +712,15 @@ export class CrudHandler {
     if (aid === "cancel-edit") return this.navigate(id === undefined ? baseRoute : `${base}/${id}`, undefined, rq);
     if (aid === "") {
       const canEdit = crud.canEdit() && !readOnlyCrud;
-      if (mode === "new") return this.renderEntity(crudType, element, new (element as new () => object)(), "new", `${baseRoute}/new`, rq);
+      if (mode === "new") return this.renderEntity(crudType, element, newChild(element), "new", `${baseRoute}/new`, rq);
       if (mode === "view") return this.renderEntity(crudType, element, await this.getOrNew(crud, element, id), "view", `${baseRoute}/${id}`, rq, { canEdit });
       if (mode === "edit") return this.renderEntity(crudType, element, await this.getOrNew(crud, element, id), "edit", `${baseRoute}/${id}/edit`, rq);
-      return this.handler.fragmentResponse(classMarker<string>(crudType, "title") ?? humanize(crudType.name), this.crudMapper.mapCrud(crudType, element, baseRoute, crud), rq);
+      // an island's listing is a block of the host page: it does not name the window
+      const island = (rq.route ?? "").includes(EMBEDDED_MARKER);
+      return this.handler.fragmentResponse(classMarker<string>(crudType, "title") ?? humanize(crudType.name), this.crudMapper.mapCrud(crudType, element, baseRoute, crud), rq, undefined, !island);
     }
     if (aid.startsWith(NESTED_ACTION_PREFIX)) {
-      const stored = id !== undefined ? await this.getOrNew(crud, element, id) : new (element as new () => object)();
+      const stored = id !== undefined ? await this.getOrNew(crud, element, id) : newChild(element);
       const entity = structuredCloneObject(stored);
       const mode = id === undefined ? "new" : "edit";
       this.handler.bindState(entity, withoutHiddenInputs(element, rq.componentState ?? {}, mode));
@@ -744,7 +761,7 @@ export class CrudHandler {
   }
 
   private async crudSave(crud: CrudBase<unknown>, element: Function, id: string | undefined, rq: RunActionRq, baseRoute: string): Promise<Increment> {
-    const entity = id !== undefined ? await this.getOrNew(crud, element, id) : new (element as new () => object)();
+    const entity = id !== undefined ? await this.getOrNew(crud, element, id) : newChild(element);
     const mode = id === undefined ? "new" : "edit";
     const state = withoutHiddenInputs(element, rq.componentState ?? {}, mode);
     await withOverride({ crudMode: mode }, async () => this.handler.bindState(entity, state));
@@ -890,3 +907,9 @@ export function withoutHiddenInputs(element: Function, state: Json, mode: string
 }
 
 export { crudElementType, listingTypes, ownMarker, currentRequest, enumMembers };
+
+/** A fresh record — under a record master, with its fields named like the chain's path parameters
+ * filled in (Java's FilteredAutoCrud.buildCreationForm + RouteChains.scopeValuesFor). */
+function newChild(element: Function): object {
+  return Object.assign(new (element as new () => object)(), scopeValuesFor(element));
+}

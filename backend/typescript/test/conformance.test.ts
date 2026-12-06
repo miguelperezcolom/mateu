@@ -10,26 +10,6 @@ import { fixtures } from "./conformance/fixtures.js";
 export const KNOWN_GAPS = new Map<string, string>([
   ["app-source-no-such-role", "YAML app shells (type: AppShell) and the _appsource proxy not ported yet"],
   ["app-source-proxied", "YAML app shells (type: AppShell) and the _appsource proxy not ported yet"],
-  ["page-back-link-chain", "back-link chains across a route chain (RouteEntrySupplier) not ported yet"],
-  ["page-back-link-chain-nested", "back-link chains across a route chain (RouteEntrySupplier) not ported yet"],
-  ["page-back-link-code-shell", "back-link chains across a route chain (RouteEntrySupplier) not ported yet"],
-  ["routed-tabs-crud-listing", "routed tabs (record masters, route chains, feature flags) not ported yet"],
-  ["routed-tabs-crud-new", "routed tabs (record masters, route chains, feature flags) not ported yet"],
-  ["routed-tabs-crud-search", "routed tabs (record masters, route chains, feature flags) not ported yet"],
-  ["routed-tabs-deep-link", "routed tabs (record masters, route chains, feature flags) not ported yet"],
-  ["routed-tabs-default-child", "routed tabs (record masters, route chains, feature flags) not ported yet"],
-  ["routed-tabs-hidden-tab", "routed tabs (record masters, route chains, feature flags) not ported yet"],
-  ["routed-tabs-key-in-url", "routed tabs (record masters, route chains, feature flags) not ported yet"],
-  ["routed-tabs-keys", "routed tabs (record masters, route chains, feature flags) not ported yet"],
-  ["routed-tabs-master", "routed tabs (record masters, route chains, feature flags) not ported yet"],
-  ["routed-tabs-master-on-tab", "routed tabs (record masters, route chains, feature flags) not ported yet"],
-  ["routed-tabs-segment-tab", "routed tabs (record masters, route chains, feature flags) not ported yet"],
-  ["routed-tabs-tab", "routed tabs (record masters, route chains, feature flags) not ported yet"],
-  ["subresource-inline-trap", "@subresource sub-listings not ported yet"],
-  ["subresource-listing", "@subresource sub-listings not ported yet"],
-  ["subresource-only", "@subresource sub-listings not ported yet"],
-  ["subresource-page", "@subresource sub-listings not ported yet"],
-  ["subresource-search", "@subresource sub-listings not ported yet"],
 ]);
 
 describe("wire conformance corpus", () => {
