@@ -9,11 +9,13 @@ Mateu.Uidl.Access
 Mateu.Uidl.ActionAttribute
 Mateu.Uidl.ActionAuditEvent
 Mateu.Uidl.ActionCatalog
+Mateu.Uidl.ActionItems
 Mateu.Uidl.ActionOptionsAttribute
 Mateu.Uidl.ActionOutcome
 Mateu.Uidl.ActionPanel
 Mateu.Uidl.ActionPanelCategory
 Mateu.Uidl.ActionPanelItem
+Mateu.Uidl.ActionSection
 Mateu.Uidl.AdaptedView
 Mateu.Uidl.AddOn
 Mateu.Uidl.AddOnPicker
@@ -222,6 +224,7 @@ Mateu.Uidl.HiddenInViewAttribute
 Mateu.Uidl.HorizontalLayout
 Mateu.Uidl.IActionAuditListener
 Mateu.Uidl.IActionCatalogSupplier
+Mateu.Uidl.IActionItem
 Mateu.Uidl.IAppActionsSupplier
 Mateu.Uidl.IAvatarSupplier
 Mateu.Uidl.IBreadcrumbsSupplier
@@ -359,6 +362,7 @@ Mateu.Uidl.MenuDisplay
 Mateu.Uidl.MenuGroupAttribute
 Mateu.Uidl.MenuItemAttribute
 Mateu.Uidl.MenuOption
+Mateu.Uidl.MenuSeparator
 Mateu.Uidl.MergeField
 Mateu.Uidl.MergeRecord
 Mateu.Uidl.Message
@@ -484,6 +488,7 @@ Mateu.Uidl.SearchRequestExtensions
 Mateu.Uidl.SearchableAttribute
 Mateu.Uidl.SectionAttribute
 Mateu.Uidl.SelectedItem
+Mateu.Uidl.Selection
 Mateu.Uidl.Separator
 Mateu.Uidl.SeparatorBeforeAttribute
 Mateu.Uidl.ShortcutAttribute

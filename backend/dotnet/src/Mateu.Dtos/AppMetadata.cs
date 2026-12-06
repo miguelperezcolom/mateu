@@ -275,6 +275,27 @@ public record AppHeaderActionDto(
     /// absolute like a menu route. Omitted when null. (Java's AppHeaderActionDto.route.)</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? Route { get; init; }
+    /// <summary>The heading of the section this entry belongs to inside its menu. Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Section { get; init; }
+    /// <summary>Draws a separator before the entry. Omitted when false.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SeparatorBefore { get; init; }
+    /// <summary>Rendered disabled. Omitted when false.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Disabled { get; init; }
+    /// <summary>The <c>${…}</c> text shown while the entry is disabled. Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? DisabledReason { get; init; }
+    /// <summary>The <c>${…}</c> question asked before dispatching. Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Confirm { get; init; }
+    /// <summary>An expression (scope appState, appData); falsy → disabled. Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? EnabledWhen { get; init; }
+    /// <summary>An expression; falsy → not drawn. Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? VisibleWhen { get; init; }
 }
 
 public record MenuItemDto(string Label, string Route, string ServerSideType)

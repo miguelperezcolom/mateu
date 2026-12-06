@@ -1,3 +1,4 @@
+using Mateu.Dtos;
 using System.Collections;
 using System.Reflection;
 using Mateu.Uidl;
@@ -136,12 +137,17 @@ internal static class ActionGuard
     /// state, so a check on it would only stop a client that chose to be stopped. It is a
     /// projection of what is rendered (mirrors Java's AudienceGate); access control is
     /// [EyesOnly]/[DisabledUnless], matched against the server-resolved identity.</para></summary>
-    internal static void EnsureMayInvoke(Type type, MethodInfo method, string actionId)
+    /// <para>With the request (<paramref name="rq"/>), the button that dispatches the action is
+    /// re-checked too: a false <c>enabledWhen</c> refuses it with its disabled reason
+    /// (<see cref="ActionEnablement"/>, design D-B2) before the method runs.</para>
+    internal static void EnsureMayInvoke(Type type, MethodInfo method, string actionId,
+        object? instance = null, RunActionRqDto? rq = null)
     {
         string? reason = null;
         if (!Authorized(method.Find<DisabledUnlessAttribute>())) reason = "[DisabledUnless]";
         else if (!Authorized(method.Find<EyesOnlyAttribute>())) reason = "[EyesOnly]";
         if (reason is not null) Deny($"action '{actionId}' on {type.FullName} denied by {reason}");
+        if (rq is not null) ActionEnablement.Ensure(instance, method, actionId, rq);
         // a [StepUp] action waits for its proof here: answered with a challenge, it never claims its key
         StepUpGate.Check(method, type, actionId);
         // the action passed every check it is subject to: only NOW may a repeated Idempotency-Key

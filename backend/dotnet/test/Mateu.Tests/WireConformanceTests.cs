@@ -317,6 +317,8 @@ public class WireConformanceTests
         { "crud-view", typeof(ProductsCrud) },
         { "generic-components", typeof(Wire.GenericComponentsPage) },
         { "button-groups", typeof(Wire.ButtonGroupsPage) },
+        { "action-tree", typeof(Wire.ActionTreePage) },
+        { "action-tree-refused", typeof(Wire.ActionTreePage) },
         { "field-actions", typeof(Wire.FieldActionsForm) },
         { "field-action-run", typeof(Wire.FieldActionsForm) },
         { "multilingual-field", typeof(Wire.MultilingualFieldForm) },

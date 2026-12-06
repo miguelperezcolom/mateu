@@ -210,7 +210,7 @@ internal sealed partial class SyncHandler
         // method of the crud (security: the actionId comes from the wire).
         var method = ActionGuard.ResolveRowAction(crudType, name);
         if (method is null) throw ActionGuard.NoSuchAction($"{rq.ActionId}");
-        ActionGuard.EnsureMayInvoke(crudType, method, rq.ActionId);
+        ActionGuard.EnsureMayInvoke(crudType, method, rq.ActionId, crud, rq);
         var result = method.Invoke(crud, BuildBulkArguments(method, rq));
         if (result is null) return CrudSearch(crud, element, rq);
         // A result that only TELLS the user something (a Message, or a list of them) changed the
