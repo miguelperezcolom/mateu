@@ -1,5 +1,5 @@
 // Builds the sync handler with every request kind wired in.
-import { AppMapper, isApp, renderApp } from "./app.js";
+import { AppMapper, isApp, parentLink, renderApp } from "./app.js";
 import { CrudHandler } from "./crud.js";
 import { handleWizard } from "./wizard.js";
 import { handleCollectionDetail, isCollectionDetail } from "./collectionDetail.js";
@@ -22,6 +22,7 @@ import { stripUndefined, type Json } from "../dtos/build.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { RestSourceRegistry, type RestDataSource, type RestSourceEntry } from "./restSources.js";
 import { callState, RestProxy } from "./proxy.js";
+import { appSourceAnswer, backLinkParent, YamlAppShell } from "./yamlAppShell.js";
 import { increment } from "./sync.js";
 import { viewFields } from "./reflection.js";
 
@@ -53,6 +54,22 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   handler.ext.add({
     before(rq) {
       if (rq.actionId === "__restfetch__") return restFetch(rq);
+      if (rq.actionId === "_appsource") {
+        const mount = routes.mountOf(rq.route);
+        const spec = specs.specFor(mount.basePath, (g) => handler.mapper.authorized(g));
+        const shell = spec && spec.layout["type"] === "AppShell" ? spec.layout : undefined;
+        return appSourceAnswer(shell, rq.parameters ?? {}, restSources, proxyFor(rq), (m) => new MateuForbiddenException(m));
+      }
+      // a FRESH deep link to a route of a mount whose root is a `type: AppShell`: the SHELL answers,
+      // opening on that route — the page is its content load (Java's wrapsInAppShell)
+      if (specsDirectory && !rq.actionId && !rq.serverSideType && rq.consumedRoute === "_empty" && !isTerminalRoute(rq.route)) {
+        const mount = routes.mountOf(rq.route);
+        const relativeRoute = trimSlashes(normalizeRoute(rq.route).slice(mount.basePath.length));
+        if (relativeRoute) {
+          const root = specs.specFor(mount.basePath, (g) => handler.mapper.authorized(g));
+          if (root && root.layout["type"] === "AppShell") return shellResponse(root.layout, mount, rq, "/" + relativeRoute);
+        }
+      }
       // a load naming no type (a fresh deep link, a reload) of a TAB of a record master not on
       // screen yet: the master renders it in its slot (Java's RouteChains.pendingAppAncestor)
       if (!rq.actionId && !rq.serverSideType) {
@@ -111,6 +128,18 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   apps.restSources = restSources;
   const proxyFor = (rq: import("./request.js").RunActionRq) =>
     new RestProxy({ selfBaseUrl: options.selfBaseUrl, secrets: options.secrets, timeoutMillis: options.proxyTimeoutMillis, route: routes.match(rq.route)?.pathParams ?? {} });
+  const shells = new YamlAppShell(handler.mapper, restSources, (n) => mapYamlNode(handler.mapper, n));
+  /** A `type: AppShell` answer: no window title of its own, as an @app class emits none; its "← Parent" link when it asks. */
+  const shellResponse = (shell: Json, mount: { basePath: string; home?: string }, rq: import("./request.js").RunActionRq, homeRoute?: string) => {
+    const component = shells.component(shell, mount.basePath, mount.home, homeRoute);
+    const md = component["metadata"] as Json;
+    if (backLinkParent(shell)) {
+      const [route, label] = parentLink(registry, md["rootRoute"] as string);
+      md["backRoute"] = route;
+      md["backLabel"] = label;
+    }
+    return handler.fragmentResponse("", component, rq, undefined, false);
+  };
   /** The sources a definition-only page declares, each resolved against the catalogue. */
   const definitionSources = (spec: import("./yaml.js").YamlSpec) => spec.sources.map((d) => ({ ...d, source: restSources.resolve(d.source) ?? d.source }));
   /**
@@ -174,6 +203,8 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     const spec = specs.specFor(rq.route, (g) => handler.mapper.authorized(g));
     if (!spec) return undefined;
     if (spec.viewModel && registry.byTypeName(spec.viewModel)) return undefined;
+    // a `type: AppShell` definition: the App of the mount, named by no class (Java's YamlAppLoader)
+    if (spec.layout["type"] === "AppShell") return shellResponse(spec.layout, routes.mountOf(rq.route), rq);
     const query = currentRequest().query ?? {};
     const hidden = new Set(spec.hiddenFields);
     const clientState = Object.fromEntries(Object.entries(rq.componentState ?? {}).filter(([k]) => !hidden.has(k)));

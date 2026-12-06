@@ -52,11 +52,17 @@ export class RouteRegistry {
   readonly entries: RouteEntry[] = [];
 
   /** `supplied`: the routes authored in CODE (RouteEntrySupplier), which routes.yaml overrides. */
+  /** The `type: UI` mounts the specs directory declares: base path and `home:`. */
+  readonly mounts: { basePath: string; home?: string; file: string }[] = [];
+
   constructor(
     readonly directory: string | null,
     supplied: RouteEntry[] = [],
   ) {
-    if (directory) this.load(directory);
+    if (directory) {
+      this.load(directory);
+      this.applyHomes();
+    }
     const authored = new Set(this.entries.map((e) => e.route));
     const flatten = (raw: RouteEntry, parent?: string) => {
       const route = [parent ?? "", norm(raw.route)].filter(Boolean).join("/");
@@ -68,10 +74,52 @@ export class RouteRegistry {
     for (const raw of supplied) flatten(raw);
   }
 
+  /**
+   * Each mount's `home:` — a route of the mount that is its home page. A mount that authors no root
+   * route gets its root as a copy of the home entry; an authored root wins; a home naming no route
+   * (or carrying `:params`) is warned about and ignored (Java's RouteRegistry.applyHomes).
+   */
+  private applyHomes(): void {
+    const applied = new Set<string>();
+    for (const m of this.mounts) {
+      if (!m.home || applied.has(m.basePath)) continue;
+      const absolute = [m.basePath, m.home].filter(Boolean).join("/");
+      const entry = this.entries.find((e) => e.route === absolute);
+      if (!entry || m.home.includes(":")) {
+        console.warn("[mateu]", `Mount ${m.file} declares home '${m.home}', which ${entry ? "has path parameters the mount root cannot fill" : "is not a route of the mount"}; ignoring it`);
+        continue;
+      }
+      applied.add(m.basePath);
+      if (this.entries.some((e) => e.route === m.basePath)) continue;
+      const { parent: _p, ...rest } = entry;
+      void _p;
+      this.entries.push({ ...rest, route: m.basePath });
+    }
+  }
+
+  /** The mount `route` belongs to (the longest base path it sits under); the root when none claims it. */
+  mountOf(route: string | null | undefined): { basePath: string; home?: string } {
+    const path = norm(route);
+    let best: { basePath: string; home?: string } = { basePath: "" };
+    let bestLen = -1;
+    for (const m of this.mounts) {
+      if ((!m.basePath || path === m.basePath || path.startsWith(m.basePath + "/")) && m.basePath.length > bestLen) {
+        best = { basePath: m.basePath, home: m.home };
+        bestLen = m.basePath.length;
+      }
+    }
+    return best;
+  }
+
   private load(directory: string): void {
     for (const file of yamlFiles(directory)) {
       const data = readYaml(file) as Json | undefined;
       if (!data || typeof data !== "object") continue;
+      if (data["type"] === "UI") {
+        const home = typeof data["home"] === "string" ? norm(data["home"]) : "";
+        this.mounts.push({ basePath: norm((data["basePath"] ?? data["base_path"]) as string), home: home || undefined, file });
+        continue;
+      }
       const isRoutes = basename(file).replace(/\.ya?ml$/, "") === "routes" || data["type"] === "Routes";
       if (!isRoutes || !Array.isArray(data["routes"])) continue;
       const base = norm(data["basePath"] as string);

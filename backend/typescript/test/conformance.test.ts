@@ -8,8 +8,6 @@ import { fixtures } from "./conformance/fixtures.js";
  * it is removed (the list may only shrink); an unlisted case must match.
  */
 export const KNOWN_GAPS = new Map<string, string>([
-  ["app-source-no-such-role", "YAML app shells (type: AppShell) and the _appsource proxy not ported yet"],
-  ["app-source-proxied", "YAML app shells (type: AppShell) and the _appsource proxy not ported yet"],
 ]);
 
 describe("wire conformance corpus", () => {

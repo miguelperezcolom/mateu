@@ -278,7 +278,7 @@ export function renderApp(handler: SyncHandler, appMapper: AppMapper, cls: Funct
   });
 }
 
-function parentLink(registry: MateuRegistry, appRoute: string | undefined): [string | undefined, string | undefined] {
+export function parentLink(registry: MateuRegistry, appRoute: string | undefined): [string | undefined, string | undefined] {
   let path = trimTrailingSlashes(appRoute ?? "");
   while (path.lastIndexOf("/") > 0) {
     path = path.slice(0, path.lastIndexOf("/"));
