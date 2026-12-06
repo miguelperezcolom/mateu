@@ -84,9 +84,7 @@ export const RENDERERS: Record<RendererId, Renderer> = {
     id: 'redwood',
     ...common,
     themes: ['light'],
-    gaps: {
-      "a two-level menu: the hamburger picks a section, the second-level band reaches its entries": "no control named Sections: Redwood draws HAMBURGER_SECTIONS another way \u2014 check whether the sections are reachable",
-    },
+    gaps: {},
     open: async (page, url) => {
       await gotoVbReady(page, url, { timeout: 45000 });
       await settle(page, 8000);
