@@ -13,3 +13,5 @@ export { withRequest, currentRequest } from "./core/request.js";
 export { errorIncrement, newCorrelationId } from "./core/errors.js";
 export { WIRE_VERSION } from "./dtos/wire.js";
 export type * as wire from "./dtos/wire.js";
+export { MateuHttp, createMateu, type MateuHttpOptions, type MateuHttpRequest, type MateuHttpResponse } from "./http/server.js";
+export { createSyncHandler, type HandlerOptions } from "./core/handler.js";
