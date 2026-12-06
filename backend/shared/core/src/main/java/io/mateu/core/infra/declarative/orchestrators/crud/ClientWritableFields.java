@@ -124,8 +124,7 @@ public final class ClientWritableFields {
                 (T)
                     io.mateu.uidl.interfaces.MateuInstanceFactory.newInstance(
                         entityClass, merged, httpRequest));
-    keepUntravelled(entity, baselineInstance);
-    return entity;
+    return keepUntravelled(entity, baselineInstance);
   }
 
   /**
@@ -230,6 +229,15 @@ public final class ClientWritableFields {
     var cells = new LinkedHashMap<String, Object>();
     for (Field field : getAllFields(entityClass)) {
       var name = field.getName();
+      if (row.containsKey(name)
+          && !Modifier.isStatic(field.getModifiers())
+          && (MetaAnnotations.isPresent(field, Version.class)
+              || OptimisticLock.isStoreManaged(field))) {
+        // never a cell, but the guard of the edit: the conflict check compares the row's copy (a
+        // @Hidden version dropped here made every stale inline edit save over the newer record)
+        cells.put(name, row.get(name));
+        continue;
+      }
       if (!row.containsKey(name)
           || Modifier.isStatic(field.getModifiers())
           || MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Hidden.class)
@@ -370,16 +378,28 @@ public final class ClientWritableFields {
    * The fields of {@code entity} the state never carries ({@link #neverTravels}) copied from {@code
    * baselineInstance}: a state-shaped baseline has no entry for them, so the rebuilt entity came
    * back with their initializers — a secret hash or a lazy collection blanked by every ordinary
-   * edit (GA round 2, N4). A record cannot be changed once built, so it keeps what it was built
-   * with.
+   * edit (GA round 2, N4). A record cannot be changed once built, so it is rebuilt with them.
    */
-  private static void keepUntravelled(Object entity, Object baselineInstance) {
+  private static <T> T keepUntravelled(T entity, Object baselineInstance) {
     if (entity == null
         || baselineInstance == null
         || entity == baselineInstance
-        || entity.getClass().isRecord()
         || !entity.getClass().isInstance(baselineInstance)) {
-      return;
+      return entity;
+    }
+    if (entity.getClass().isRecord()) {
+      var kept = new LinkedHashMap<String, Object>();
+      for (var component : io.mateu.core.domain.Records.components(entity.getClass())) {
+        try {
+          var field = entity.getClass().getDeclaredField(component.getName());
+          if (neverTravels(field)) {
+            kept.put(component.getName(), component.getAccessor().invoke(baselineInstance));
+          }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+          // not reachable (a module boundary): left as built
+        }
+      }
+      return kept.isEmpty() ? entity : io.mateu.core.domain.Records.with(entity, kept);
     }
     for (Field field : getAllFields(entity.getClass())) {
       var modifiers = field.getModifiers();
@@ -397,5 +417,6 @@ public final class ClientWritableFields {
         // not reachable (a module boundary): left as built
       }
     }
+    return entity;
   }
 }

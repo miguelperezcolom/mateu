@@ -7,19 +7,20 @@ import java.lang.reflect.Field;
 import java.util.Optional;
 
 /**
- * Optimistic locking over the entity's {@code @Version} field: {@link #check} compares the incoming
- * entity's version against the stored one and throws {@link StaleEditException} when someone else
- * saved in between (unless the request carries {@code _forceOverwrite}, the conflict dialog's
- * explicit override), and {@link #bump} increments the version before persisting. Both are no-ops
- * for entities without a {@code @Version} field.
+ * Optimistic locking over the entity's {@code @Version} field: {@link #checked} compares the
+ * incoming entity's version against the stored one and throws {@link StaleEditException} when
+ * someone else saved in between (unless the request carries {@code _forceOverwrite}, the conflict
+ * dialog's explicit override), and {@link #bumped} increments the version before persisting. Both
+ * return the entity to save — the same instance for a class, a rebuilt one for a RECORD, whose
+ * fields are final — and both are no-ops for entities without a {@code @Version} field.
  *
  * <p>A <em>store-managed</em> version — a field carrying JPA's {@code jakarta.persistence.Version}
  * (or {@code javax.persistence.Version}, or Spring Data's {@code
- * org.springframework.data.annotation.Version}) — takes part in {@link #check} exactly like Mateu's
- * own {@code @Version}, so a stale save opens the same conflict dialog and the overwrite button
- * adopts the stored version; but {@link #bump} leaves it alone, because the persistence provider
- * increments it itself (bumping it here would make the provider see a version that is not the
- * stored one and reject every save). The annotations are matched by name, so core needs no JPA
+ * org.springframework.data.annotation.Version}) — takes part in {@link #checked} exactly like
+ * Mateu's own {@code @Version}, so a stale save opens the same conflict dialog and the overwrite
+ * button adopts the stored version; but {@link #bumped} leaves it alone, because the persistence
+ * provider increments it itself (bumping it here would make the provider see a version that is not
+ * the stored one and reject every save). The annotations are matched by name, so core needs no JPA
  * dependency.
  */
 public final class OptimisticLock {
@@ -72,38 +73,42 @@ public final class OptimisticLock {
     return false;
   }
 
-  public static <T> void check(T incoming, Optional<T> stored, HttpRequest httpRequest) {
-    if (stored.isEmpty()) {
-      return;
+  /**
+   * Compares {@code incoming}'s version with {@code stored}'s and answers the entity to save: the
+   * same instance with its version set to the one the write continues from (the stored one), or —
+   * for a record, whose fields are final — a NEW record built with that version. Throws {@link
+   * StaleEditException} when the stored record is newer, unless the request carries {@code
+   * _forceOverwrite} (then the stored version is adopted). Save what this returns, never {@code
+   * incoming}.
+   */
+  public static <T> T checked(T incoming, Optional<T> stored, HttpRequest httpRequest) {
+    if (incoming == null || stored.isEmpty()) {
+      return incoming;
     }
     var field = versionField(incoming.getClass());
     if (field.isEmpty()) {
-      return;
+      return incoming;
     }
     // the @Version field is setAccessible(true) in versionField, so IllegalAccessException is
     // effectively unreachable — wrapped so callers don't need @SneakyThrows.
     try {
+      Object storedVersion = field.get().get(stored.get());
       if (forceOverwrite(httpRequest)) {
         // the user chose to overwrite from the conflict dialog: adopt the STORED version so the
         // bump below moves it forward instead of resurrecting the stale one
-        field.get().set(incoming, field.get().get(stored.get()));
-        return;
+        return withVersion(incoming, field.get(), storedVersion);
       }
       Object incomingVersion = field.get().get(incoming);
-      Object storedVersion = field.get().get(stored.get());
-      if (incomingVersion == null || storedVersion == null) {
-        // the form did not carry the version (or the row has none yet): nothing to compare — the
-        // write continues from the stored version, never from none
-        field.get().set(incoming, storedVersion);
-        return;
-      }
-      if (isNewer(storedVersion, incomingVersion)) {
+      if (incomingVersion != null
+          && storedVersion != null
+          && isNewer(storedVersion, incomingVersion)) {
         throw new StaleEditException();
       }
-      // not stale: the version the record is saved from is the STORED one. The client's copy only
-      // answers "did you see the latest?" — a version AHEAD of the stored one (an inline-edited or
-      // crafted 999) used to be saved and bumped to 1000
-      field.get().set(incoming, storedVersion);
+      // not stale (or nothing to compare: the form did not carry the version, or the row has none
+      // yet): the version the record is saved from is the STORED one, never none. The client's
+      // copy only answers "did you see the latest?" — a version AHEAD of the stored one (an
+      // inline-edited or crafted 999) used to be saved and bumped to 1000
+      return withVersion(incoming, field.get(), storedVersion);
     } catch (IllegalAccessException e) {
       throw new RuntimeException(e);
     }
@@ -121,25 +126,80 @@ public final class OptimisticLock {
     return !stored.equals(incoming);
   }
 
-  public static <T> void bump(T entity) {
+  /**
+   * Answers {@code entity} with its Mateu {@code @Version} moved one forward: the same instance, or
+   * — for a record — a new record built with the next version. A store-managed version and a
+   * version that is not a number are left alone. Save what this returns, never {@code entity}.
+   */
+  public static <T> T bumped(T entity) {
+    if (entity == null) {
+      return null;
+    }
     var field = versionField(entity.getClass());
     if (field.isEmpty() || isStoreManaged(field.get())) {
-      return;
+      return entity;
     }
     try {
       Object current = field.get().get(entity);
       if (!(current instanceof Number number)) {
-        return;
+        return entity;
       }
       long version = number.longValue();
-      if (field.get().getType() == int.class || field.get().getType() == Integer.class) {
-        field.get().set(entity, (int) (version + 1));
+      var type = field.get().getType();
+      // not a conditional expression: its numeric promotion would turn the int into a long
+      Object next;
+      if (type == int.class || type == Integer.class) {
+        next = Integer.valueOf((int) (version + 1));
       } else {
-        field.get().set(entity, version + 1);
+        next = Long.valueOf(version + 1);
       }
+      return withVersion(entity, field.get(), next);
     } catch (IllegalAccessException e) {
       throw new RuntimeException(e);
     }
+  }
+
+  /**
+   * @deprecated mutates {@code incoming}, which a record refuses; use {@link #checked} and save
+   *     what it returns.
+   */
+  @Deprecated(since = "3.0.21", forRemoval = true)
+  public static <T> void check(T incoming, Optional<T> stored, HttpRequest httpRequest) {
+    requireSame(incoming, checked(incoming, stored, httpRequest), "checked");
+  }
+
+  /**
+   * @deprecated mutates {@code entity}, which a record refuses; use {@link #bumped} and save what
+   *     it returns.
+   */
+  @Deprecated(since = "3.0.21", forRemoval = true)
+  public static <T> void bump(T entity) {
+    requireSame(entity, bumped(entity), "bumped");
+  }
+
+  private static void requireSame(Object given, Object answered, String replacement) {
+    if (given != answered) {
+      throw new IllegalStateException(
+          given.getClass().getName()
+              + " is a record: its version cannot be changed in place — use OptimisticLock."
+              + replacement
+              + "(…) and save the entity it returns");
+    }
+  }
+
+  /**
+   * {@code entity} with {@code field} holding {@code value}: set in place on a class; a record's
+   * fields are final, so a record is rebuilt through its canonical constructor with every other
+   * component as it was.
+   */
+  static <T> T withVersion(T entity, Field field, Object value) throws IllegalAccessException {
+    if (!entity.getClass().isRecord()) {
+      field.set(entity, value);
+      return entity;
+    }
+    var replacement = new java.util.HashMap<String, Object>();
+    replacement.put(field.getName(), value);
+    return io.mateu.core.domain.Records.with(entity, replacement);
   }
 
   /**

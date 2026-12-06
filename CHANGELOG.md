@@ -79,6 +79,16 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Fixed
 
+- A CRUD whose row is a Java **record** with a version field (`@Version`, or JPA's / Spring Data's)
+  could not save an edit ("Something went wrong": `IllegalAccessException: Can not set final …
+  field version`). The optimistic lock set the version on the incoming entity, which a record's
+  final field refuses; it now rebuilds the record through its canonical constructor. New
+  `OptimisticLock.checked(…)` / `bumped(…)` return the entity to save; `check` / `bump` are
+  deprecated (they mutate in place). Saves, inline edits, the stale-version conflict dialog and its
+  overwrite work on records like on classes. Also: a record component the state never carries
+  (`@JsonIgnore`) now keeps its stored value on an edit, and an inline edit of a row whose version is
+  `@Hidden` is checked against it again (the version was dropped with the hidden columns, so a stale
+  inline edit saved over the newer record — classes too).
 - A definition-only YAML page whose route `data:` names a **proxied** source stayed empty: the
   server had nothing declaring that source and answered `{}`. The route's own `data:` (from the
   server's route table) now answers it — Java, .NET and Python.

@@ -137,4 +137,55 @@ class OptimisticLockVersionTypesTest {
     assertThat(text).contains("Someone saved first", "reload", "update-row", "_forceOverwrite");
     assertThat(text).contains("_editedRow");
   }
+
+  public record Row(String id, String name, @Version Integer version) {}
+
+  public record JpaRow(String id, @jakarta.persistence.Version Long version) {}
+
+  @Test
+  void aRecordIsRebuiltWithTheSettledVersionNeverMutated() {
+    var stored = new Row("1", "stored", 4);
+    var incoming = new Row("1", "mine", 4);
+    var checked = OptimisticLock.checked(incoming, Optional.of(stored), rq(Map.of()));
+    assertThat(checked).isSameAs(incoming);
+    assertThat(OptimisticLock.bumped(checked)).isEqualTo(new Row("1", "mine", 5));
+    // ahead of the stored one: saved from the stored one
+    assertThat(OptimisticLock.checked(new Row("1", "x", 99), Optional.of(stored), rq(Map.of())))
+        .isEqualTo(new Row("1", "x", 4));
+    // no version on the form: continues from the stored one
+    assertThat(OptimisticLock.checked(new Row("1", "x", null), Optional.of(stored), rq(Map.of())))
+        .isEqualTo(new Row("1", "x", 4));
+    assertThatThrownBy(
+            () ->
+                OptimisticLock.checked(new Row("1", "stale", 3), Optional.of(stored), rq(Map.of())))
+        .isInstanceOf(OptimisticLock.StaleEditException.class);
+    assertThat(
+            OptimisticLock.checked(
+                new Row("1", "forced", 3),
+                Optional.of(stored),
+                rq(Map.of("_forceOverwrite", true))))
+        .isEqualTo(new Row("1", "forced", 4));
+  }
+
+  @Test
+  void aStoreManagedVersionOnARecordIsComparedButNeverBumped() {
+    var row = new JpaRow("1", 2L);
+    assertThat(OptimisticLock.bumped(row)).isSameAs(row);
+    assertThatThrownBy(
+            () -> OptimisticLock.checked(new JpaRow("1", 1L), Optional.of(row), rq(Map.of())))
+        .isInstanceOf(OptimisticLock.StaleEditException.class);
+  }
+
+  @Test
+  @SuppressWarnings("removal")
+  void theDeprecatedInPlaceMethodsSayWhatToUseForARecord() {
+    assertThatThrownBy(() -> OptimisticLock.bump(new Row("1", "x", 1)))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("OptimisticLock.bumped");
+    // a class still changes in place
+    var boxed = new Boxed();
+    boxed.version = 1;
+    OptimisticLock.bump(boxed);
+    assertThat(boxed.version).isEqualTo(2);
+  }
 }
