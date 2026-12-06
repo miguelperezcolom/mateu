@@ -128,6 +128,83 @@ public class NavigationInDepthTests
         Assert.Equal("9", scope["shipmentId"]);
     }
 
+    // ── phase 2: the trail ───────────────────────────────────────────────────────────────────
+
+    private static JsonNode? TrailOf(JsonNode wire) =>
+        wire["fragments"]!.AsArray().Select(f => f?["data"]?["_trail"]).FirstOrDefault(p => p is not null);
+
+    private static List<string> Crumbs(JsonNode trail) =>
+        trail.AsArray().Select(l => $"{l!["route"]} | {l["label"]?.GetValue<string>() ?? "<none>"} | {l["kind"]}").ToList();
+
+    [Fact]
+    public void A_deep_page_carries_the_trail_of_every_level()
+    {
+        Assert.Equal(
+        [
+            "/nid/customers | Customers | collection",
+            // `${data.customer.name}` is not cheap on a deep link: the client fills it
+            "/nid/customers/acme | <none> | record",
+            "/nid/customers/acme/orders | Orders of acme | collection",
+            "/nid/customers/acme/orders/1234 | Order 1234 | record",
+            // the route's own title wins over its layout's
+            "/nid/customers/acme/orders/1234/lines/3 | Line 3 of 1234 | record",
+        ], Crumbs(TrailOf(Load("/nid/customers/acme/orders/1234/lines/3"))!));
+    }
+
+    [Fact]
+    public void A_top_level_route_carries_no_trail() =>
+        Assert.Null(TrailOf(Load("/nid/customers")));
+
+    [Fact]
+    public void Routes_yaml_carries_title_and_kind()
+    {
+        var routes = new RouteRegistry(FixtureSpecs());
+        var customer = routes.Match("nid/customers/acme")!.Entry;
+        Assert.Equal("${data.customer.name}", customer.Title);
+        Assert.Equal("record", customer.LevelKindOrInferred());
+        Assert.Equal("collection", routes.Match("nid/customers")!.Entry.LevelKindOrInferred());
+        Assert.Equal("collection", (RouteEntry.Of("x/:id", null) with { Kind = "Collection" }).LevelKindOrInferred());
+    }
+
+    [Fact]
+    public void A_label_is_filled_only_from_the_route_scope()
+    {
+        Assert.Equal("Order 7", SyncHandler.TrailLabel("Order ${route.orderId}", new Dictionary<string, object?> { ["orderId"] = "7" }));
+        Assert.Equal("1-2", SyncHandler.TrailLabel("${ route.a }-${route.b}", new Dictionary<string, object?> { ["a"] = "1", ["b"] = "2" }));
+        Assert.Null(SyncHandler.TrailLabel("${data.customer.name}", None));
+        Assert.Null(SyncHandler.TrailLabel("Order ${route.missing}", None));
+        Assert.Equal("Orders", SyncHandler.TrailLabel("Orders", None));
+        Assert.Null(SyncHandler.TrailLabel("  ", None));
+        Assert.Equal("Sales orders", SyncHandler.SegmentLabel("a/sales-orders"));
+        Assert.Null(SyncHandler.SegmentLabel("a/:id"));
+    }
+
+    [Fact]
+    public void A_view_model_declares_its_level_kind()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "mateu-trail-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "routes.yaml"), $"""
+                routes:
+                  - route: lvl/items
+                    viewModel: {typeof(TrailLevelItems).FullName}
+                    children:
+                      - route: ":id"
+                        viewModel: {typeof(TrailLevelItem).FullName}
+                """);
+            var handler = new SyncHandler(new MateuRegistry(typeof(NavigationInDepthTests).Assembly), specsDir: dir);
+            var increment = handler.Handle(new RunActionRqDto { Route = "/lvl/items/9", ConsumedRoute = "_empty", ActionId = "" });
+            var wire = JsonNode.Parse(JsonSerializer.Serialize(increment, new JsonSerializerOptions(JsonSerializerDefaults.Web)))!;
+            Assert.Equal(["/lvl/items | Items | record", "/lvl/items/9 | Item | record"], Crumbs(TrailOf(wire)!));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
     [Fact]
     public void A_proxied_url_reads_the_route_scope_and_a_route_value_never_chooses_the_origin()
     {
@@ -144,4 +221,17 @@ public class NavigationInDepthTests
 public class NidMaster
 {
     public string? CustomerId { get; set; }
+}
+
+[Title("Items")]
+[Level(LevelKind.Record)]
+public class TrailLevelItems
+{
+    public string? Note { get; set; }
+}
+
+[Title("Item")]
+public class TrailLevelItem
+{
+    public string? Id { get; set; }
 }

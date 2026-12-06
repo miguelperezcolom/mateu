@@ -80,6 +80,46 @@ object PageChrome {
     }
 
     /**
+     * The page's breadcrumb, above the title: its declared breadcrumbs (`PageDto.breadcrumbs`) when
+     * it has them, else the server's trail ([TrailCrumbs]) with the menu path in front of its first
+     * level. Only on a routed view's own top-level header (never an island's or an embedded micro
+     * frontend's), and not when the page or the shell turns breadcrumbs off. It also notes the
+     * page's title under its route, which names that level in later trails.
+     */
+    private fun breadcrumbRow(r: ComponentRenderer, metadata: JsonNode, title: String, texts: Boolean): JComponent? {
+        val ctx = r.ctx
+        if (!texts || ctx.silentErrors || ctx.embeddedChrome != null || metadata.path("level").asInt(0) != 0) return null
+        if (title.isNotBlank()) ctx.session.seenTitles.note(ctx.currentRoute, title)
+        if (metadata.bool("noBreadcrumbs") || ctx.session.appMetadata?.bool("noBreadcrumbs") == true) return null
+        val declared = metadata.path("breadcrumbs")
+        val crumbs = if (declared.isArray && declared.size() > 0) {
+            declared.map { TrailCrumbs.Crumb(it.text("text"), it.text("link").ifBlank { null }) }
+        } else {
+            TrailCrumbs.withMenuPrefix(
+                TrailCrumbs.crumbsOf(ctx.trail, title) { ctx.session.seenTitles.titleOf(it) },
+                ctx.session.appMenu,
+            )
+        }
+        if (crumbs.isEmpty()) return null
+        val row = JPanel(FlushFlowLayout(JBUI.scale(4)))
+        row.isOpaque = false
+        crumbs.forEachIndexed { i, crumb ->
+            if (i > 0) row.add(JBLabel("›").apply { foreground = ToneColors.secondaryText() })
+            val route = crumb.route
+            row.add(
+                if (route != null) {
+                    com.intellij.ui.components.ActionLink(plain(crumb.text)) { ctx.openRoute(route) }
+                        .accessibleName(crumb.text)
+                } else {
+                    JBLabel(plain(crumb.text)).apply { foreground = ToneColors.secondaryText() }
+                        .accessibleName("${crumb.text} (current page)")
+                },
+            )
+        }
+        return row.accessibleName("Breadcrumb")
+    }
+
+    /**
      * The page header: overline, title (+ record switcher), subtitle, timestamp, peer navigation,
      * header badges, KPIs, toolbar (published to the host's native toolbar when there is one), FABs
      * and banners. Null when the metadata declares none of them.
@@ -97,6 +137,7 @@ object PageChrome {
         fun shown(text: String) = if (parts.texts) text else ""
         val title = shown(Expressions.interpolate(metadata.text("title", metadata.text("pageTitle")), exprCtx))
         val switcher = if (parts.texts) PageSlots.switcherOf(metadata) else null
+        breadcrumbRow(r, metadata, title, parts.texts)?.let { header.addStacked(it, 4) }
         val overline = shown(Expressions.interpolate(metadata.text("overline"), exprCtx))
         if (overline.isNotBlank()) {
             header.addStacked(JBLabel(plain(overline.uppercase())).apply {

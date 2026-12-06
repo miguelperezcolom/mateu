@@ -141,6 +141,8 @@ def _flatten_node(
             default_child=_normalize(node.get("defaultChild") or node.get("default_child")) or None,
             show=node.get("show"),
             display=_display_of(node),
+            title=str(node["title"]) if node.get("title") is not None else None,
+            kind=_kind_of(node),
         )
     )
     children = node.get("children")
@@ -183,6 +185,31 @@ class RestSourceRef:
 DISPLAY_PAGE = "page"
 #: ``display: slot`` — the child route renders inside its parent screen's slot (a tab).
 DISPLAY_SLOT = "slot"
+
+
+#: ``kind: collection`` — the level is a list or a tree of records.
+KIND_COLLECTION = "collection"
+#: ``kind: record`` — the level is one record.
+KIND_RECORD = "record"
+
+
+def _kind_of(node: dict) -> str | None:
+    """The authored ``kind:`` of a route node — collection or record; any other value warns and
+    counts as not declared (the kind is inferred). Java's RouteRegistry.kindOf."""
+    raw = node.get("kind")
+    if raw is None:
+        return None
+    value = str(raw).strip().lower()
+    if value in (KIND_COLLECTION, KIND_RECORD):
+        return value
+    import logging
+
+    logging.getLogger("mateu_ui.routes").warning(
+        "Route '%s' declares kind '%s': expected 'collection' or 'record'; inferring it",
+        node.get("route") or "",
+        value,
+    )
+    return None
 
 
 def _display_of(node: dict) -> str | None:
@@ -253,6 +280,25 @@ class RouteEntry:
     #: when an ancestor is an app with a slot, page otherwise. A page child is never a tab (Java's
     #: RouteEntry.display). EXPERIMENTAL.
     display: str | None = None
+    #: How this level names itself in the trail (the breadcrumb of the levels navigated): literal
+    #: text, or a template over the ``route`` scope (``Order ${route.orderId}``) the server fills.
+    #: A template reading anything else is left to the client (the title the user saw, else the
+    #: id). ``None`` = the layout's title, else the view model's title, else (a collection) its
+    #: segment (Java's RouteEntry.title). EXPERIMENTAL.
+    title: str | None = None
+    #: What this level is: ``"collection"`` or ``"record"``. ``None`` = inferred (a route whose last
+    #: segment is a ``:param`` is a record, any other a collection; a view model's ``@level`` also
+    #: declares it) (Java's RouteEntry.kind). EXPERIMENTAL.
+    kind: str | None = None
+
+    def level_kind_or_inferred(self) -> str:
+        """The declared ``kind``, else ``record`` when the last segment is a path parameter, else
+        ``collection`` (Java's RouteEntry.levelKindOrInferred)."""
+        if self.kind and self.kind.strip():
+            return self.kind.strip().lower()
+        segments = self.route.split("/")
+        last = segments[-1] if segments else ""
+        return KIND_RECORD if last.startswith(":") else KIND_COLLECTION
 
     def declares_page_display(self) -> bool:
         """Whether this route declares ``display: page``."""

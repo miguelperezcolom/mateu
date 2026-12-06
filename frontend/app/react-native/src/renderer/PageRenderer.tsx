@@ -9,6 +9,7 @@ import { interpolate } from '../core/expressions';
 import { PageBanner } from '../core/MateuViewController';
 import { useViewController } from './MateuViewHost';
 import { BreadcrumbsRenderer } from './WireComponents';
+import { pageTrailCrumbs, trailOf } from '../core/trailCrumbs';
 import { ComponentRenderer } from './ComponentRenderer';
 import { theme, themed } from '../theme';
 import { Chip, FAB, IconButton, Text as PaperText } from 'react-native-paper';
@@ -148,7 +149,15 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
 
   // the page's breadcrumb trail (BreadcrumbsSupplier / the derived trail) unless it opts out — it
   // was never drawn; and the page's HEADER components (HeaderSupplier: a listing's drop zones…)
-  const crumbs = metadata['noBreadcrumbs'] === true || chrome ? [] : ((metadata['breadcrumbs'] as Record<string, unknown>[] | undefined) ?? []);
+  const declaredCrumbs = (metadata['breadcrumbs'] as Record<string, unknown>[] | undefined) ?? [];
+  // declared breadcrumbs win; else the server's trail of the levels navigated (navigation in depth)
+  const trailCrumbList = declaredCrumbs.length > 0 || Number(metadata['level'] ?? 0) > 0 ? [] : pageTrailCrumbs(trailOf(data).length ? trailOf(data) : trailOf(controller.rendered?.data), declaredTitle, controller.session.chatApp.menu);
+  const crumbs = metadata['noBreadcrumbs'] === true || chrome
+    ? []
+    : declaredCrumbs.length > 0
+      ? declaredCrumbs
+      : trailCrumbList.slice(0, -1).map((c) => ({ text: c.text, link: c.route }));
+  const currentCrumb = declaredCrumbs.length > 0 ? title : (trailCrumbList[trailCrumbList.length - 1]?.text ?? title);
   const headerComponents = (metadata['header'] as unknown[] | undefined) ?? [];
   // a page whose body draws nothing (only its buttons, say) gets no empty band between dividers
   const bodyEmpty = children.every(drawsNothing);
@@ -158,7 +167,7 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
     <View style={[styles.root, fits && FIT_CONTENT]}>
       {(!!title || !!subtitle || toolbar.length > 0 || !!switcher || !!extras.overline || !!extras.placeholder || !!extras.peers || crumbs.length > 0) && (
         <View style={styles.header}>
-          {crumbs.length > 0 && <BreadcrumbsRenderer metadata={{ breadcrumbs: crumbs, currentItemText: title }} />}
+          {crumbs.length > 0 && <BreadcrumbsRenderer metadata={{ breadcrumbs: crumbs, currentItemText: currentCrumb }} />}
           {!!extras.overline && <Text style={styles.overline}>{extras.overline}</Text>}
           {!declaredTitle && !!extras.placeholder && (
             <PaperText variant="headlineSmall" style={[styles.title, styles.placeholder]} {...headingA11y(1)}>{extras.placeholder}</PaperText>

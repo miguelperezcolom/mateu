@@ -178,6 +178,31 @@ def page_template(page_type: PageType) -> Callable[[type], type]:
     return deco
 
 
+class LevelKind(Enum):
+    """What a level of the navigation path is (see :func:`level`): a COLLECTION (a list or a tree
+    of records) or one RECORD. The member values are the wire names in the trail. The Python
+    analogue of Java's LevelKind. EXPERIMENTAL."""
+
+    COLLECTION = "collection"
+    RECORD = "record"
+
+
+def level(kind: LevelKind) -> Callable[[type], type]:
+    """Class-level: what the view model of a route is as a level of the navigation path — a
+    collection or a record — for the trail (the breadcrumb of the levels the user navigated). A
+    route's ``kind:`` in routes.yaml wins over it; without either, a route whose last segment is a
+    path parameter is a record and any other a collection. The level's name in the trail is its
+    ``@title`` (the route's ``title:`` wins). The Python analogue of Java's @Level. EXPERIMENTAL."""
+
+    value = coerce_enum(kind, LevelKind, "@level(kind)").value
+
+    def deco(cls: type) -> type:
+        setattr(cls, "__mateu_level__", value)
+        return cls
+
+    return deco
+
+
 def rest_listing(
     url: str = "",
     method: str = "GET",

@@ -1,6 +1,6 @@
 # Navigating datasets in depth
 
-Status: **approved 2026-12-05** — the owner accepted the four proposals below ("ok a todo"); phase 1 in progress.
+Status: **approved 2026-12-05** — the owner accepted the four proposals below ("ok a todo"); phase 1 done (PR #1389), phase 2 done (the trail: `_trail` on the wire, drawn by every renderer).
 
 ## The problem
 

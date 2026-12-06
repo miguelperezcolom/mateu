@@ -37,6 +37,13 @@ class AppContext(val session: AppSession) {
      * Expressions read it as `${'$'}{route.customerId}`; replaced by every fragment that draws a view.
      */
     var routeScope: Map<String, Any?> = emptyMap()
+
+    /**
+     * The trail of the view on display: one `{route, label?, kind}` per level of the path navigated
+     * (`_trail` in the view fragment's data, Java RouteTrail); drawn as the page's breadcrumb by
+     * [io.mateu.ijp.ui.PageChrome]. Replaced by every fragment that draws a view.
+     */
+    var trail: JsonNode? = null
     var currentConsumedRoute: String = ""
     var currentServerSideType: String = ""
 
@@ -836,7 +843,7 @@ class AppContext(val session: AppSession) {
      * view's title — its editor tab — follows it ([WindowTitle]).
      */
     private fun followPageTitle() {
-        WindowTitle.resolved(lastContent, currentComponentState)?.let { if (it != lastWindowTitle) setWindowTitle(it) }
+        WindowTitle.resolved(lastContent, currentComponentState, routeScope)?.let { if (it != lastWindowTitle) setWindowTitle(it) }
     }
 
     /**
@@ -1065,6 +1072,7 @@ class AppContext(val session: AppSession) {
             val params = data.path(Expressions.ROUTE_PARAMS_KEY)
             @Suppress("UNCHECKED_CAST")
             routeScope = if (params.isObject) mapper.convertValue(params, Map::class.java) as Map<String, Any?> else emptyMap()
+            trail = data.path(io.mateu.ijp.ui.TrailCrumbs.KEY).takeIf { it.isArray }
         }
 
         // The app shell carries the REST source catalogue (AppDto.restSources); register it so a

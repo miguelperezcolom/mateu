@@ -149,7 +149,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     {
         // the request route + the deployment's flags, for the routed tabs deep in the mapping
         using var routed = RoutedTabs.Begin(rq.Route, registry.FeatureFlags, _routes, registry);
-        return StampFragmentCache(WithRouteParams(WithBackLinkBreadcrumbs(WithReferencedRestSources(HandleCore(rq, requestBaseUrl)), rq)),
+        return StampFragmentCache(WithRouteParams(WithBackLinkBreadcrumbs(WithReferencedRestSources(HandleCore(rq, requestBaseUrl)), rq), rq.Route),
             LoadActionNormalised(rq));
     }
 
@@ -159,11 +159,13 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// <summary>The <c>route</c> scope on the wire: the path parameters of EVERY level of the request
     /// route's chain, added under <c>_routeParams</c> to the data of each fragment that draws a view
     /// (Java's RouteParamsData.apply). Every renderer reads <c>${route.x}</c> off it.</summary>
-    private static UIIncrementDto WithRouteParams(UIIncrementDto increment)
+    private UIIncrementDto WithRouteParams(UIIncrementDto increment, string? route)
     {
         if (increment.Fragments is not { Count: > 0 } fragments) return increment;
         var parameters = RoutedTabs.RequestRouteParams();
-        if (parameters.Count == 0) return increment;
+        // the trail of the levels the user navigated travels next to it (Java's RouteTrail)
+        var trail = TrailOf(route);
+        if (parameters.Count == 0 && trail.Count == 0) return increment;
         var changed = false;
         var result = new List<UIFragmentDto>(fragments.Count);
         foreach (var fragment in fragments)
@@ -177,7 +179,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
                 case IReadOnlyDictionary<string, object?> ro: data = ro.ToDictionary(kv => kv.Key, kv => kv.Value); break;
                 default: result.Add(fragment); continue; // not a map: nothing to add a key to
             }
-            data[RouteParamsKey] = new Dictionary<string, object?>(parameters);
+            if (parameters.Count > 0) data[RouteParamsKey] = new Dictionary<string, object?>(parameters);
+            if (trail.Count > 0) data[TrailKey] = trail;
             result.Add(fragment with { Data = data });
             changed = true;
         }

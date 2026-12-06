@@ -22,7 +22,7 @@ import { leaveToRoute, navigateToRoute } from './rowRoute'
 import { peerRouteLeavesApp } from './peerNavigation'
 import '@infra/presence/mateu-presence-chip.ts'
 import { presenceEnabled } from '@infra/presence/presence.ts'
-import { shellTrail, pathOfPage, Crumb, navigateLikeMenu, onShellMenuChange } from './breadcrumbTrail'
+import { shellTrail, shellRouteTrail, trailOf, pathOfPage, Crumb, navigateLikeMenu, onShellMenuChange } from './breadcrumbTrail'
 import { dirtyGuard } from '@infra/ui/dirtyGuard.ts'
 import { ComponentMetadataType } from "@mateu/shared/apiClients/dtos/ComponentMetadataType.ts";
 import { linkStyles } from "@infra/ui/linkStyles.ts";
@@ -462,10 +462,19 @@ export class MateuContentHeader extends LitElement {
         if (metadata?.breadcrumbs && metadata.breadcrumbs.length > 0) {
             return metadata.breadcrumbs.map(b => ({ text: interpolate(b.text, this.state, this.data), route: b.link || undefined }))
         }
-        if (level > 0 || metadata?.type !== ComponentMetadataType.Page || metadata.noBreadcrumbs) return []
+        if (level > 0 || !metadata || metadata.noBreadcrumbs) return []
         // the title as the heading shows it (`\${` resolved, expressions evaluated), so the trail
         // and the h2 never disagree on one string
-        return shellTrail(pathOfPage(metadata), { title: interpolate(metadata.title, this.state, this.data), pageType: metadata.pageType })
+        const page = () => ({ title: interpolate(metadata.title, this.state, this.data), pageType: metadata.pageType })
+        // the levels the user navigated, as the server resolved the route (navigation in depth):
+        // on any top-level page header — a YAML record page is a Form, not a Page
+        const trail = trailOf(this.data)
+        if (trail && (metadata.type === ComponentMetadataType.Page || metadata.type === ComponentMetadataType.Form
+            || metadata.type === ComponentMetadataType.Crud)) {
+            return shellRouteTrail(trail, pathOfPage(metadata), page())
+        }
+        if (metadata.type !== ComponentMetadataType.Page) return []
+        return shellTrail(pathOfPage(metadata), page())
     }
 
     /** Inside the app for a path (the menu's own navigation), a full load for anything else. */

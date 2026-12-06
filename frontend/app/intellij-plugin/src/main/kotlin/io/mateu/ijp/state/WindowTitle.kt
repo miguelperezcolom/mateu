@@ -28,13 +28,20 @@ object WindowTitle {
         return null
     }
 
-    /** The page's title resolved against its state, or null while anything is unresolved. */
-    fun resolved(component: JsonNode?, state: Map<String, Any?>): String? {
+    /** A plain `${route.x}` reference of a title template (the route scope). */
+    private val ROUTE_REF = Regex("""\$\{\s*route\.([A-Za-z_]\w*)\s*}""")
+
+    /**
+     * The page's title resolved against its state and the route scope (`${route.lineId}`), or null
+     * while anything is unresolved.
+     */
+    fun resolved(component: JsonNode?, state: Map<String, Any?>, route: Map<String, Any?> = emptyMap()): String? {
         val template = template(component) ?: return null
         // a state value the page does not have yet (a route parameter the client has not seeded) is
         // unresolved, not empty: "Mission ${state.missionId}" must not become the title "Mission"
         if (STATE_REF.findAll(template).any { state[it.groupValues[1]] == null }) return null
-        val title = runCatching { Expressions.interpolate(template, mapOf("state" to state)).trim() }.getOrNull() ?: return null
+        if (ROUTE_REF.findAll(template).any { route[it.groupValues[1]] == null }) return null
+        val title = runCatching { Expressions.interpolate(template, mapOf("state" to state, "route" to route)).trim() }.getOrNull() ?: return null
         return title.takeIf { it.isNotEmpty() && !it.contains("\${") }
     }
 }
