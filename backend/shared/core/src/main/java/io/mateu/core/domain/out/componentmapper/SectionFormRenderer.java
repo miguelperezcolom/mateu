@@ -577,8 +577,11 @@ final class SectionFormRenderer {
     var rowContent = new ArrayList<Component>();
     rowContent.add(titleText);
     toolbar.forEach(t -> rowContent.add((Component) t));
+    // the buttons wrap under the title when they do not fit: in a zoned row they used to run on
+    // over the next column (the check-in's "Huéspedes" toolbar over "Información cliente"). Same
+    // style in the .NET and Python ports.
     return HorizontalLayout.builder()
-        .style("align-items: center; width: 100%;")
+        .style("align-items: center; flex-wrap: wrap; width: 100%;")
         .content(rowContent)
         .spacing(true)
         .build();

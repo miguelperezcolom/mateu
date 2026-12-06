@@ -278,7 +278,7 @@ def test_the_inline_toolbar_sits_on_the_section_title_row_and_its_buttons_below(
         n for n in walk(wire)
         if isinstance(n.get("metadata"), dict) and n["metadata"].get("type") == "HorizontalLayout"
     ]
-    title_row = next(r for r in rows if r.get("style") == "align-items: center; width: 100%;")
+    title_row = next(r for r in rows if r.get("style") == "align-items: center; flex-wrap: wrap; width: 100%;")
     assert [c["metadata"].get("text") or c["metadata"].get("actionId") for c in title_row["children"]] == [
         "Address", "nested-form-action-address-verify"]
     footer = next(r for r in rows if r.get("style") == "justify-content: flex-end; width: 100%;")

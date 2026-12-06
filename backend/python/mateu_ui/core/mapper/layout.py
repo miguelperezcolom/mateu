@@ -654,7 +654,7 @@ class LayoutMapperMixin(MixinBase):
             children.append(ClientSideComponent(
                 metadata=HorizontalLayoutMetadata(),
                 children=[heading, *top],
-                style="align-items: center; width: 100%;",
+                style="align-items: center; flex-wrap: wrap; width: 100%;",
             ))
         elif title:
             children.append(ClientSideComponent(
@@ -688,7 +688,7 @@ class LayoutMapperMixin(MixinBase):
         return ClientSideComponent(
             metadata=HorizontalLayoutMetadata(spacing=True),
             children=[heading, *toolbar],
-            style="align-items: center; width: 100%;",
+            style="align-items: center; flex-wrap: wrap; width: 100%;",
         )
 
     def inline_triggers(self, fields, instance) -> tuple[list, list]:

@@ -100,7 +100,7 @@
                     "spacing" : true,
                     "type" : "HorizontalLayout"
                   },
-                  "style" : "align-items: center; width: 100%;",
+                  "style" : "align-items: center; flex-wrap: wrap; width: 100%;",
                   "type" : "ClientSide"
                 }, {
                   "children" : [ {
