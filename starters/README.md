@@ -49,6 +49,10 @@ Inside the repository they build against the sources instead: `starters/Director
 swaps the NuGet references for `backend/dotnet` (`-p:MateuFromSources=false` opts out), and for
 Python put the sources first: `PYTHONPATH=../../backend/python uvicorn main:app --port 8080`.
 
+The TypeScript starter resolves `@mateu/server` to `backend/typescript` (a `file:` dependency; build
+that package first). The New Project generator pins the npm release of the chosen version instead
+(`3.0-beta.N` → `3.0.0-beta.N`, `scripts/npm-version.sh`) and leaves the starter's lockfile behind.
+
 ## What CI checks
 
 `.github/workflows/examples.yml` compiles every Java starter against the reactor build, boots each

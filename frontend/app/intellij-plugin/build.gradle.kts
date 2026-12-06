@@ -261,13 +261,13 @@ tasks.named("processResources") { dependsOn(copySpecsSchema) }
 // index.txt listing them, since a jar's resources cannot be listed.
 val startersDir = projectDir.resolve("../../../starters")
 val startersResourceDir = layout.buildDirectory.dir("generated/starters")
-val startersExcluded = setOf("target", "node_modules", "bin", "obj", "__pycache__", ".pytest_cache", ".venv", ".idea", ".DS_Store")
+val startersExcluded = setOf("target", "node_modules", "dist", "bin", "obj", "__pycache__", ".pytest_cache", ".venv", ".idea", ".DS_Store")
 val copyStarters = tasks.register("copyStarters") {
     description = "Copy the Mateu starters (New Project templates) into the plugin resources."
     val source = startersDir
     val excluded = startersExcluded
     val target = startersResourceDir
-    inputs.files(fileTree(source) { exclude("**/target/**", "**/node_modules/**", "**/bin/**", "**/obj/**", "**/__pycache__/**", "**/.venv/**") })
+    inputs.files(fileTree(source) { exclude("**/target/**", "**/node_modules/**", "**/dist/**", "**/bin/**", "**/obj/**", "**/__pycache__/**", "**/.venv/**") })
     outputs.dir(target)
     doLast {
         check(source.resolve("generator/new-project.json").exists()) { "missing $source/generator/new-project.json" }
