@@ -55,6 +55,32 @@ public class HierarchicalFluentView : IComponentTreeSupplier
     public void Close() => Calls.Add("close");
 }
 
+[App("Header gate"), UI("hierarchical-app")]
+public class HierarchicalHeaderApp : IAppActionsSupplier
+{
+    public static readonly List<string> Calls = [];
+
+    [MenuItem("Home")] public void Home() { }
+
+    public IReadOnlyList<AppHeaderAction> AppActions() =>
+    [
+        AppHeaderAction.Menu("Admin", null,
+        [
+            new("purge", "Purge")
+            {
+                EnabledWhen = "appState.role === 'admin'", DisabledReason = "Admins only", Section = "Danger",
+                Confirm = "Purge?",
+            },
+        ]),
+    ];
+
+    public Message Purge()
+    {
+        Calls.Add("purge");
+        return new("Purged");
+    }
+}
+
 /// <summary>Hierarchical actions (design/backoffice-components.md §B, wave 0 contract): nesting,
 /// sections, separators, the selection sugar and the server re-check of enabledWhen.</summary>
 public class HierarchicalActionsTests
@@ -237,5 +263,28 @@ public class HierarchicalActionsTests
             new JsonSerializerOptions(JsonSerializerDefaults.Web));
         Assert.DoesNotContain("section", plain);
         Assert.DoesNotContain("disabled", plain);
+    }
+
+    [Fact]
+    public void An_app_header_actions_enabled_when_is_rechecked_on_the_app_level_rail()
+    {
+        HierarchicalHeaderApp.Calls.Clear();
+        var handler = Handler();
+        RunActionRqDto Purge(string role) => new()
+        {
+            ServerSideType = typeof(HierarchicalHeaderApp).FullName, ActionId = "purge",
+            AppState = new() { ["role"] = JsonSerializer.SerializeToElement(role) },
+        };
+        var error = Assert.Throws<UserFacingException>(() => handler.Handle(Purge("user")));
+        Assert.Equal("Admins only", error.Message);
+        Assert.Empty(HierarchicalHeaderApp.Calls);
+        handler.Handle(Purge("admin"));
+        Assert.Equal(["purge"], HierarchicalHeaderApp.Calls);
+        // and the members travel on the shell
+        var shell = handler.Handle(new RunActionRqDto { ServerSideType = typeof(HierarchicalHeaderApp).FullName });
+        var app = (AppMetadataDto)((ClientSideComponentDto)shell.Fragments.Single().Component!).Metadata;
+        var purge = app.ContextActions.Single().Children!.Single();
+        Assert.Equal(("Danger", "Purge?", "appState.role === 'admin'", "Admins only"),
+            (purge.Section, purge.Confirm, purge.EnabledWhen, purge.DisabledReason));
     }
 }
