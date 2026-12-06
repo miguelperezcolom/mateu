@@ -5,6 +5,10 @@ target
 target-vb
 # … and with the Vaadin Aura renderer (-Dsut.build.dir=target-aura)
 target-aura
+# … and with the React renderers (target-ui5, target-primer, target-slds)
+target-ui5
+target-primer
+target-slds
 overlays
 *.iml
 mdd-vaadin/src/main/webapp/tmp
