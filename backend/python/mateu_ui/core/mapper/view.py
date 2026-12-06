@@ -21,6 +21,7 @@ from mateu_ui.uidl.suppliers import (
 
 from mateu_ui.dtos import (
     Action,
+    Button,
     ClientSideComponent,
     PageMetadata,
     ServerSideComponent,
