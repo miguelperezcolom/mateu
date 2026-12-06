@@ -224,6 +224,84 @@ disabled reason read by the screen reader profile), wire-schema regen.
 
 Effort for B: **M–L**.
 
+### B — implementation contract (wave 0, 2026-12-06)
+
+What every backend emits and every renderer honours. The wire stays the three models (D-B1); each
+gains the same abilities. All new members are additive ("absent == default").
+
+**Wire `ButtonDto`** (also reached by YAML `Button`/`ButtonGroup`, fluent `Button`/`ButtonGroup`):
+
+| Member | Meaning |
+|---|---|
+| `children` | unchanged shape, now NESTS: a child with `children` is a submenu (depth ≤ 3 drawn, see menu model) |
+| `section` | heading of the section this item belongs to inside its menu. Consecutive siblings with the same non-blank `section` form one section |
+| `enabledWhen` | expression; falsy → the item is disabled |
+| `visibleWhen` | expression; falsy → the item is not drawn |
+| `disabledReason` | `${…}` text shown when the item is disabled (any cause): tooltip AND accessible description |
+| `confirm` | `${…}` text; the client asks it (OK/Cancel) before dispatching; Cancel sends nothing |
+
+Expression scope (client): `state`, `data`, `appState`, `appData`, `selection` (rows), `selectionCount`.
+`selection` = `state[<listingId>_selected_items]` for a button of a listing/grid toolbar, else
+`state.crud_selected_items`, else the first (by sorted key) `*_selected_items` array, else `[]`.
+Evaluation errors fail OPEN (visible / enabled), the server re-check is the backstop.
+
+`enabled = !disabled && (!rowsSelectedRequired || selectionCount > 0) && truthy(enabledWhen ?? true)`;
+`reason = enabled ? null : interpolate(disabledReason) || null`.
+
+**Selection sugar** (`selection = ANY | NONE | ONE | MANY` on `@Toolbar`/`@Button`/
+`@ListToolbarButton`, .NET `Selection`, Python `selection=`) is compiled by the SERVER into
+`enabledWhen` (`selectionCount == 0` | `selectionCount == 1` | `selectionCount >= 1`, ANDed before a
+declared `enabledWhen`: `(selectionCount == 1) && (<declared>)`) and, when no `disabledReason` is
+declared AND no `enabledWhen` is declared, the default reason `Clear the selection first` /
+`Select one row` / `Select at least one row`. `MANY` also sets `rowsSelectedRequired`. No `selection`
+member on the wire.
+
+**Declarative nesting**: `group = "Documents/Print"` — `/` nests (the outer group "Documents", inside it
+the submenu "Print"); `section = "Export"` sets `section`. The first member marked `groupPrimary`
+makes the OUTER-most group a split button (unchanged rule, applied per level).
+
+**Fluent**: `Button.section/enabledWhen/visibleWhen/disabledReason/confirm`; `ButtonGroup` gains
+`items` (`Button | ButtonGroup | ActionSection | MenuSeparator`, appended after `buttons`) and
+`section/visibleWhen/enabledWhen/disabledReason`; `ActionSection(label, items)` flattens into its
+items carrying `section = label`; a `MenuSeparator` in `items` sets `separatorBefore` on the next item.
+
+**Row actions (`ColumnAction`, row data — no DTO)**: gains `section`, `separatorBefore`,
+`disabledReason`, `confirm`, `children` (`List<ColumnAction>`, submenu). Enablement stays per row,
+decided by the server (`disabled`). A row's ⋮ (`ColumnActionGroup`) is drawn with the menu model.
+
+**App header (`AppHeaderAction` → `AppHeaderActionDto`)**: gains `section`, `separatorBefore`,
+`disabled`, `disabledReason`, `confirm`, `enabledWhen`, `visibleWhen` (scope: `appState`, `appData`,
+`state = {}`, `selection = []`).
+
+**Menu model** (pure, pinned by `conformance/client/action-enablement.json` `menus`): a menu's
+entries from its `children` + scope → `[{kind: "heading", label} | {kind: "separator"} |
+{kind: "item", label, actionId, route, enabled, reason, confirm, children?}]`:
+hidden items dropped; a group whose children are all hidden dropped; a separator before an item with
+`separatorBefore`, and when the `section` changes (a heading follows when the new section is
+non-blank); never a leading, trailing or doubled separator; menu level 1 = the trigger's menu, an
+item with children opens a submenu up to level 3; at level 3 an item with children is replaced by a
+heading (its label) followed by its children inlined (recursively flattened).
+
+**Overflow** (pure, `overflow` in the corpus): `overflowSplit(buttons, capacity)` — hidden dropped;
+if `count ≤ capacity` all inline; else `capacity - 1` slots (one for "More ▾") are filled first by the
+`buttonStyle == "primary"` items, then the rest, both in declared order; inline drawn in declared order,
+the remainder becomes the "More ▾" menu's children (in declared order, sections kept). Capacity is
+measured by each renderer (width / platform).
+
+**Server re-check (D-B2)**: before an action method / fluent button handler runs, the server finds the
+button that dispatches it (annotation on the method; the fluent tree of a `ComponentTreeSupplier`)
+and, when it declares `enabledWhen` (incl. compiled selection), evaluates it with the proxy expression
+evaluator over `state` (componentState), `appState`, `selection`/`selectionCount` (rule above, no
+listing id). An expression naming a client-only root (`data`, `appData`) or outside the subset is NOT
+checked. Falsy → refused with `UserFacingException(<interpolated disabledReason>)`, else
+`This action is not available.`, never run. Same texts in Java/.NET/Python.
+
+**Keyboard/ARIA (B5)**: menu button pattern — `aria-haspopup="menu"`, `aria-expanded`, ↑/↓ move,
+Enter/Space activate, Esc closes and returns focus to the trigger, type-ahead by first letter, →/←
+open/close submenus; a disabled item stays focusable and reads its reason (`aria-disabled` +
+description). Natives: platform idioms (RN bottom sheet with section headers, IntelliJ `JPopupMenu`
++ `JMenu`, disabled items with tooltip).
+
 ---
 
 ## 1. Compact density per app
