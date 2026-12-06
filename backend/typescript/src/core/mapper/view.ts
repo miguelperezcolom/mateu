@@ -193,6 +193,10 @@ export function mapView(mapper: Mapper, cls: Function, instance: object, route: 
     titlePlaceholder: mapper.optT(typeof supplier.titlePlaceholder === "function" ? supplier.titlePlaceholder() : classMarker<string>(cls, "titlePlaceholder")),
     titleIsText: titledByData(cls, instance) || undefined,
     noBreadcrumbs: classMarker<boolean>(cls, "noBreadcrumbs") || undefined,
+    breadcrumbs: declaredBreadcrumbs(cls, instance),
+    avatar: pageAvatarOf(mapper, cls, instance),
+    header: pageBlocksOf(mapper, cls, instance, "pageHeader", "header"),
+    footer: pageBlocksOf(mapper, cls, instance, "pageFooter", "footer"),
     peerNav: typeof (instance as { peers?: () => unknown }).peers === "function" ? ((instance as { peers: () => unknown }).peers() ?? undefined) : undefined,
   });
   let serverChildren: ComponentDto[];
@@ -299,6 +303,37 @@ export function fieldActionsOf(mapper: Mapper, cls: Function, only?: FieldInfo[]
   for (const f of fields) if (f.has("searchable")) add({ id: `code-${f.name}`, validationRequired: false });
   for (const f of fields) if (f.has("searchable")) add({ id: `codesearch-${f.name}`, validationRequired: false });
   return out;
+}
+
+function declaredBreadcrumbs(cls: Function, instance: object): Json[] | undefined {
+  const supplier = instance as { breadcrumbs?: () => { text: string; link: string }[] | null };
+  if (typeof supplier.breadcrumbs === "function") {
+    const b = supplier.breadcrumbs();
+    return b ? b.map((x) => ({ text: x.text, link: x.link })) : undefined;
+  }
+  return classMarker<Json[]>(cls, "breadcrumbs");
+}
+
+function blocksOf(cls: Function, instance: object, marker: string): unknown[] {
+  return viewFields(cls)
+    .filter((f) => f.has(marker))
+    .map((f) => (instance as Record<string, unknown>)[f.name])
+    .filter((v) => v !== null && v !== undefined);
+}
+
+function pageAvatarOf(mapper: Mapper, cls: Function, instance: object): Json | undefined {
+  const supplier = instance as { avatar?: () => unknown };
+  const value = typeof supplier.avatar === "function" ? supplier.avatar() : blocksOf(cls, instance, "pageAvatar")[0];
+  if (value === null || value === undefined) return undefined;
+  const mapped = mapper.mapComponent(value as never);
+  return { ...mapped, style: `${(mapped["style"] as string) ?? ""};width: 4rem;height: 4rem;` };
+}
+
+function pageBlocksOf(mapper: Mapper, cls: Function, instance: object, marker: string, supplierMethod: string): Json[] | undefined {
+  const supplier = (instance as Record<string, unknown>)[supplierMethod];
+  const blocks = typeof supplier === "function" ? (((supplier as () => unknown[]).call(instance) ?? []) as unknown[]) : blocksOf(cls, instance, marker);
+  const out = blocks.map((b) => mapper.mapComponent(b as never));
+  return out.length ? out : undefined;
 }
 
 /** The actions of the view's nested data objects (nested-form-action-<field>-<method>). */

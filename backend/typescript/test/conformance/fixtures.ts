@@ -88,6 +88,30 @@ import {
   step,
   wizardCompletionAction,
   wizardLabels,
+  noBreadcrumbs,
+  breadcrumbs,
+  pageAvatar,
+  pageHeader,
+  pageFooter,
+  Avatar,
+  priority,
+  columnWidth,
+  line,
+  fieldStyle,
+  tooltip,
+  status,
+  mappedValue,
+  ListingData,
+  generatedValue,
+  editableOnlyWhenCreating,
+  style,
+  cssClasses,
+  useRadioButtons,
+  optionsLayout,
+  divStyle,
+  notice,
+  rule,
+  validation,
 } from "../../src/index.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
@@ -1039,6 +1063,153 @@ class LabelledWizard extends Wizard {
   }
 }
 
+@ui("/conformance/page-no-breadcrumbs")
+@title("Welcome")
+@noBreadcrumbs()
+class PageNoBreadcrumbs {
+  @text() name: string | null = null;
+}
+
+@ui("/conformance/page-breadcrumbs")
+@title("Order 7")
+@breadcrumbs(["Home", "/"], ["Orders", "/orders"])
+class PageBreadcrumbs {
+  @text() name: string | null = null;
+}
+
+@ui("/conformance/page-decorations")
+@title("Customer")
+class PageDecorationsPage {
+  @pageAvatar() avatar = new Avatar({ name: "Ada Lovelace" });
+  @pageHeader() banner = new Text({ text: "Gold member" });
+  @pageFooter() legal = new Text({ text: "Data kept for five years" });
+  name = "Ada";
+}
+
+@ui("/conformance/page-decorations-supplied")
+@title("Customer")
+class SuppliedDecorationsPage {
+  name = "Ada";
+
+  header() {
+    return [new Text({ text: "Gold member" }), new Text({ text: "Since 2019" })];
+  }
+
+  footer() {
+    return [new Text({ text: "Data kept for five years" })];
+  }
+
+  avatar() {
+    return new Avatar({ name: "Ada Lovelace" });
+  }
+}
+
+@ui("/conformance/tab-shortcuts")
+@title("Tabs")
+class TabShortcuts {
+  @tab("General", { shortcut: "alt+1" }) name = "Ada";
+  @tab("Details", { shortcut: "alt+2" }) city = "London";
+}
+
+class Shipment {
+  @priority(1, true) code = "";
+  @columnWidth("9rem") carrier = "";
+  @line(2) destination = "";
+  @fieldStyle("color: grey;") notes = "";
+  @tooltip("notes") state = "";
+}
+
+@ui("/conformance/listing-column-options")
+@title("Shipments")
+class ShipmentsListing extends Listing(Shipment) {
+  search(): Shipment[] {
+    return [];
+  }
+}
+
+class Ticket {
+  id = "";
+  @status({ OPEN: "WARNING", DONE: "SUCCESS" }, "NONE") state = "";
+  @mappedValue({ H: "High", L: "Low" }, "Normal") urgency = "";
+  static of(id: string, state: string, urgency: string): Ticket {
+    return Object.assign(new Ticket(), { id, state, urgency });
+  }
+}
+
+@ui("/conformance/listing-mapped-values")
+@title("Tickets")
+class TicketsListing extends Listing(Ticket) {
+  search(): ListingData<Ticket> {
+    const rows = [Ticket.of("t1", "OPEN", "H"), Ticket.of("t2", "DONE", "X")];
+    return new ListingData(rows, rows.length, rows.length);
+  }
+}
+
+class Case {
+  id = "";
+  @generatedValue(() => "T-100") reference = "";
+  @editableOnlyWhenCreating() code = "";
+  title = "";
+  static of(id: string, reference: string, code: string, title: string): Case {
+    return Object.assign(new Case(), { id, reference, code, title });
+  }
+  toString(): string {
+    return this.title && this.title.trim() ? this.title : "New case";
+  }
+}
+
+const CASES_STORE = [Case.of("T-001", "T-001", "INC", "Printer jam")];
+
+@ui("/conformance/crud-generated")
+@title("Cases")
+class CasesCrud extends Crud(Case) {
+  fetch(): Case[] {
+    return [...CASES_STORE];
+  }
+  get(id: string): Case | undefined {
+    return CASES_STORE.find((c) => c.id === id);
+  }
+  save(): void {}
+  delete(): void {}
+}
+
+enum FieldSize {
+  S = "S",
+  M = "M",
+  L = "L",
+}
+
+@ui("/conformance/field-decorations")
+@title("Decorations")
+@style("max-width: 40rem;")
+@cssClasses("decorated")
+class FieldDecorations {
+  @enumOf(FieldSize) @useRadioButtons() @optionsLayout(3) size = FieldSize.M;
+  @fieldStyle("color: grey;") styled = "a";
+  @divStyle("padding: 1rem;") wrapped = "c";
+  @notice({ theme: "warning", slim: true, actionLabel: "Review", actionId: "review" }) complaints = "2 complaints pending";
+}
+
+@ui("/conformance/class-rules")
+@title("Order")
+@rule("state.total > 100", "SetDataValue", { fieldName: "discount", fieldAttribute: "hidden", expression: "false" })
+@validation("state.total >= 0", "total", "Cannot be negative")
+class ClassRulesForm {
+  total = 10;
+  discount = "";
+}
+
+@ui("/conformance/banner-options")
+@title("Banners")
+class BannerOptionsPage {
+  name = "Ada";
+
+  @banner("WARNING", "Maintenance", { closeable: true, timeoutSeconds: 10 })
+  maintenance(): string {
+    return "Tonight at 22:00";
+  }
+}
+
 const cases: Record<string, Function> = {
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
@@ -1117,6 +1288,18 @@ const cases: Record<string, Function> = {
   "wizard-step-2": SignUpWizard,
   "wizard-completion-error": RefusedSignUpWizard,
   "wizard-labels": LabelledWizard,
+  "page-no-breadcrumbs": PageNoBreadcrumbs,
+  "page-breadcrumbs": PageBreadcrumbs,
+  "page-decorations": PageDecorationsPage,
+  "page-decorations-supplied": SuppliedDecorationsPage,
+  "tab-shortcuts": TabShortcuts,
+  "listing-column-options": ShipmentsListing,
+  "listing-mapped-values": TicketsListing,
+  "crud-generated-new": CasesCrud,
+  "crud-generated-edit": CasesCrud,
+  "field-decorations": FieldDecorations,
+  "class-rules": ClassRulesForm,
+  "banner-options": BannerOptionsPage,
 };
 
 export const fixtures: Fixtures = {

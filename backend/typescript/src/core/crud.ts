@@ -10,7 +10,7 @@ import { isTechnicalId, NESTED_ACTION_PREFIX, type Mapper } from "./mapper/mappe
 import { pageTypeOf } from "./mapper/pageType.js";
 import { recordTitle, titledByData } from "./mapper/titles.js";
 import { fieldActionsOf, nestedFormActions, withActionOptions } from "./mapper/view.js";
-import { camelCase, humanize } from "./naming.js";
+import { camelCase, humanize, humanizeConstant } from "./naming.js";
 import { enumMembers, methodsWith, viewFields, type FieldInfo, type FieldType } from "./reflection.js";
 import { normalizeRoute, typeName } from "./registry.js";
 import { currentRequest, withOverride, type RunActionRq } from "./request.js";
@@ -123,7 +123,8 @@ export class CrudMapper {
       if (!md["tooltipPath"]) md["tooltipPath"] = f.name;
     }
     if (f.marker("line") !== undefined) md["line"] = f.marker("line");
-    if (f.marker<string>("fieldStyle")) md["style"] = f.marker("fieldStyle");
+    const colStyle = f.marker<string>("fieldStyle") ?? f.marker<string>("style");
+    if (colStyle) md["style"] = colStyle;
     const stereotype = (md["stereotype"] as string) || "regular";
     let align: string | undefined;
     if (["integer", "number", "money"].includes(md["dataType"] as string) || stereotype === "money") align = "end";
@@ -136,7 +137,7 @@ export class CrudMapper {
       align,
       weight: md["width"] ? parsePx(md["width"] as string) : columnWeight(f.type, f.marker<string>("stereotype") ?? (m.columnStereotypeOf(f) || undefined)),
     });
-    return client(meta("GridColumn", md), { id: f.name });
+    return client(meta("GridColumn", md), { id: f.name, style: (md["style"] as string) || undefined });
   }
 
   crudFilters(element: Function): Json[] {
@@ -516,7 +517,7 @@ export class CrudHandler {
       const child = this.mapper.gridRowType(p);
       if (child) row[p.name] = ((value as unknown[]) ?? []).map((c) => this.rowDict(c, this.rowProps(child)));
       else if (p.type.kind === "class" && value) row[p.name] = this.mapper.formInitialData(p.type.cls, value as object);
-      else row[p.name] = rowCell(p.type, value);
+      else row[p.name] = mappedValue(p, rowCell(p.type, value));
     }
     return row;
   }
@@ -844,6 +845,19 @@ function structuredCloneObject<T extends object>(o: T): T {
     (copy as Record<string, unknown>)[k] = v && typeof v === "object" && !(v instanceof Date) && !Array.isArray(v) ? structuredCloneObject(v as object) : Array.isArray(v) ? [...v] : v;
   }
   return copy;
+}
+
+/** A row value as it travels: a status chip, a mapped text, or the value (Java's StatusFieldMapper / MappedValueFieldMapper). */
+function mappedValue(p: FieldInfo, value: unknown): unknown {
+  const st = p.marker<{ mappings: Record<string, string>; default: string }>("status");
+  if (st) {
+    if (value === null || value === undefined) return null;
+    const text = String(value);
+    return { type: String(st.mappings[text] ?? st.default), message: humanizeConstant(text), value: text };
+  }
+  const mv = p.marker<{ mappings: Record<string, string>; default: string }>("mappedValue");
+  if (mv) return mv.mappings[String(value)] ?? mv.default;
+  return value;
 }
 
 export function hiddenInMode(f: FieldInfo, mode: string): boolean {

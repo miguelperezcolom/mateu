@@ -365,3 +365,50 @@ export const wizardCompletionAction = (label = "Finish", options: { availableFro
 export const wizardLabels = (labels: { back?: string; next?: string }): AnyDecorator => marker({ wizardLabels: labels });
 /** The progress indicator: a bar (default), step bullets, or a sticky right-hand rail. */
 export const wizardProgress = (style: "bar" | "steps" | "rail"): AnyDecorator => marker({ wizardProgress: style });
+
+// ── Page pieces, listing values, class rules ─────────────────────────────────────────────────
+
+/** A field holding the page's avatar block (a component). */
+export const pageAvatar = (): AnyDecorator => marker({ pageAvatar: true, type: { kind: "component" } });
+/** A field holding a block of the page header (a component). */
+export const pageHeader = (): AnyDecorator => marker({ pageHeader: true, type: { kind: "component" } });
+/** A field holding a block of the page footer (a component). */
+export const pageFooter = (): AnyDecorator => marker({ pageFooter: true, type: { kind: "component" } });
+/** The page's own breadcrumb trail. */
+export const breadcrumbs = (...trail: [text: string, link: string][]): AnyDecorator => marker({ breadcrumbs: trail.map(([text, link]) => ({ text, link })) });
+/** A listing row field shown as a status chip: raw value → NONE | INFO | SUCCESS | WARNING | DANGER. */
+export const status = (mappings: Record<string, string>, defaultStatus = "NONE"): AnyDecorator => marker({ status: { mappings, default: defaultStatus } });
+/** A listing row field shown MAPPED: raw value → text. */
+export const mappedValue = (mappings: Record<string, string>, defaultText = ""): AnyDecorator => marker({ mappedValue: { mappings, default: defaultText } });
+/** The div around the field gets this style. */
+export const divStyle = (value: string): AnyDecorator => marker({ divStyle: value });
+/** The field's VALUE shown as an inline notice (a blank value hides it). */
+export const notice = (options: { theme?: string; icon?: string; slim?: boolean; fullWidth?: boolean; actionLabel?: string; actionId?: string } = {}): AnyDecorator =>
+  marker({ notice: options });
+
+export interface RuleOptions {
+  fieldName?: string;
+  fieldAttribute?: string;
+  value?: unknown;
+  expression?: string;
+  result?: string;
+  actionId?: string;
+}
+/** A client-side rule of the view (repeatable, declaration order kept). */
+export function rule(filter: string, actionName: string, options: RuleOptions = {}): AnyDecorator {
+  return accumulate("rules", { filter, action: actionName, result: options.result ?? "Continue", ...options });
+}
+/** A client-side validation of the view (repeatable). */
+export function validation(condition: string, fieldId: string, message: string): AnyDecorator {
+  return accumulate("validations", { condition, fieldId, message });
+}
+
+function accumulate(name: string, item: unknown): AnyDecorator {
+  return (_v, context) => {
+    const md = (context.metadata ?? {}) as Record<symbol, unknown>;
+    const key = Symbol.for("mateu." + name);
+    if (!Object.prototype.hasOwnProperty.call(md, key)) md[key] = [];
+    (md[key] as unknown[]).unshift(item);
+    mark(context, { [name]: md[key] });
+  };
+}

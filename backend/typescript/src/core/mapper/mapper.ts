@@ -303,7 +303,7 @@ export class Mapper {
     if (divStyle) attributes.push({ key: "divStyle", value: divStyle });
     const fileUpload = f.marker<{ accept?: string }>("fileUpload");
     if (fileUpload?.accept) attributes.push({ key: "accept", value: fileUpload.accept });
-    const style = f.marker<string>("fieldStyle");
+    const style = f.marker<string>("fieldStyle") ?? f.marker<string>("style");
     const md = meta("FormField", {
       fieldId,
       dataType: this.inferDataType(f.type, f, plain),

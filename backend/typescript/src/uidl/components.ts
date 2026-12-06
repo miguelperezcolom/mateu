@@ -160,3 +160,5 @@ export interface DialogProps extends ComponentProps {
 }
 /** A modal (or modeless) dialog over the page (returned from an action). */
 export const Dialog = fluent<DialogProps>("Dialog");
+
+export const Avatar = fluent<ComponentProps & { name?: string; abbreviation?: string; image?: string }>("Avatar");
