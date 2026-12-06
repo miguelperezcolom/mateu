@@ -180,6 +180,11 @@ export function nugetVersion(version: string): string {
     return version.replace(/^(\d+)\.(\d+)(-|$)/, '$1.$2.0$3')
 }
 
+/** `3.0-beta.58` → `3.0.0-beta.58` (what the release job publishes to npm: scripts/npm-version.sh, the NuGet spelling). */
+export function npmVersion(version: string): string {
+    return nugetVersion(version)
+}
+
 /** `3.0-alpha.408` → `3.0.0a408` (PEP 440, backend/python/scripts/set_version.py). */
 export function pypiVersion(version: string): string {
     const m = /^(\d+(?:\.\d+)*)(?:[-.]?([A-Za-z]+)[-.]?(\d+)?)?$/.exec(version.trim().replace(/^[vV]/, ''))
@@ -377,6 +382,7 @@ export function generateProject(sources: Sources, o: NewProjectOptions): Map<str
         version: o.version,
         nugetVersion: nugetVersion(o.version),
         pypiVersion: pypiVersion(o.version),
+        npmVersion: npmVersion(o.version),
         renderer,
         rendererArtifactId: manifest.renderers.find((x) => x.id === renderer)?.artifactId ?? 'mateu-vaadin',
         runtime: r.runtime?.id ?? '',

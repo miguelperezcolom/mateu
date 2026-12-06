@@ -1261,6 +1261,70 @@
           "browseProducts"
         ]
       }
+    },
+    {
+      "name": "TypeScript",
+      "options": {
+        "runtime": "typescript",
+        "authoring": "code",
+        "sample": "crud",
+        "pages": [],
+        "groupId": "",
+        "artifactId": "my-shop",
+        "packageName": "",
+        "version": "3.0-alpha.999"
+      },
+      "files": [
+        "package.json",
+        "tsconfig.json",
+        "src/main.ts",
+        "src/views.ts",
+        "src/starter.test.ts",
+        "README.md",
+        "AGENTS.md",
+        "CLAUDE.md",
+        ".gitignore",
+        ".claude/settings.json"
+      ],
+      "absent": [
+        "package-lock.json",
+        "claude/settings.json",
+        "gitignore"
+      ],
+      "contains": {
+        "package.json": [
+          "\"name\": \"my-shop\"",
+          "\"@mateu/server\": \"3.0.0-alpha.999\""
+        ],
+        "src/views.ts": [
+          "@app(\"My shop\")",
+          "@title(\"My shop\")"
+        ],
+        "src/main.ts": [
+          "{ title: \"My shop\" }"
+        ],
+        "AGENTS.md": [
+          "`@mateu/server` is pinned to the npm release of Mateu 3.0.0-alpha.999."
+        ],
+        ".gitignore": [
+          "node_modules/",
+          "dist/"
+        ],
+        ".claude/settings.json": [
+          "\"mateu@mateu\": true",
+          "\"repo\": \"miguelperezcolom/mateu\""
+        ]
+      },
+      "lacks": {
+        "package.json": [
+          "file:",
+          "../../backend",
+          "mateu-starter-typescript"
+        ],
+        "AGENTS.md": [
+          "Inside the Mateu repository"
+        ]
+      }
     }
   ]
 }
