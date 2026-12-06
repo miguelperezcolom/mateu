@@ -232,3 +232,31 @@ public class BannerOptionsPage
     [Banner(BannerTheme.Warning, "Maintenance", Closeable = true, TimeoutSeconds = 10)]
     public string Maintenance() => "Tonight at 22:00";
 }
+
+// ── audit-history / audit-history-dialog / audit-history-search ────────────────────────────────
+
+public class PriceRow
+{
+    public string Id { get; set; } = "";
+    public string Product { get; set; } = "";
+}
+
+// A read-only listing with an audit trail: the History button, its dialog and that dialog's own
+// search (fixed entries, so the three servers answer the same rows).
+[UI("conformance/audit-history"), Title("Prices")]
+public class AuditedPrices : IListing<PriceRow>, IAuditable
+{
+    public ListingData<PriceRow> Search(SearchRequest request) =>
+        ListingData.From(new List<PriceRow> { new() { Id = "p1", Product = "Coffee" } });
+
+    public ListingData<AuditEntry> History(string searchText, AuditFilters filters, Pageable pageable)
+    {
+        var saved = new DateTime(2026, 11, 2, 10, 30, 0);
+        return ListingData.From(new List<AuditEntry>
+        {
+            new(saved, "ada", "update", "price", "4.5", "5.0"),
+            new(saved, "ada", "update", "currency", "USD", "EUR"),
+            new(new DateTime(2026, 10, 1, 9, 0, 0), "bob", "create", "price", null, "4.5"),
+        });
+    }
+}

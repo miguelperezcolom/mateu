@@ -230,7 +230,9 @@ class ResponseHelpersMixin(MixinBase):
         if value is None:
             return None
         if isinstance(value, datetime):
-            return value.date().isoformat()
+            from ..mapper._common import local_date_time_text
+
+            return local_date_time_text(value)
         if isinstance(value, date):
             return value.isoformat()
         if isinstance(value, Enum):

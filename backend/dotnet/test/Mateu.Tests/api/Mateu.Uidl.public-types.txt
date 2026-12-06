@@ -31,6 +31,8 @@ Mateu.Uidl.AppVariant
 Mateu.Uidl.ArchetypeComposers
 Mateu.Uidl.AsideAttribute
 Mateu.Uidl.AudienceAttribute
+Mateu.Uidl.AuditEntry
+Mateu.Uidl.AuditFilters
 Mateu.Uidl.AutoEditableView`1
 Mateu.Uidl.AutoLayoutAttribute
 Mateu.Uidl.AutoPageAttribute
@@ -223,6 +225,7 @@ Mateu.Uidl.HorizontalLayout
 Mateu.Uidl.IActionAuditListener
 Mateu.Uidl.IActionCatalogSupplier
 Mateu.Uidl.IAppActionsSupplier
+Mateu.Uidl.IAuditable
 Mateu.Uidl.IAvatarSupplier
 Mateu.Uidl.IBreadcrumbsSupplier
 Mateu.Uidl.ICalendarPage
