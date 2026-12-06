@@ -166,6 +166,7 @@ Mateu.Uidl.FilterOperator
 Mateu.Uidl.FlowStep
 Mateu.Uidl.FoldedLayoutAttribute
 Mateu.Uidl.Foldout
+Mateu.Uidl.FoldoutDetailAttribute
 Mateu.Uidl.FoldoutLayout
 Mateu.Uidl.FoldoutNavigation
 Mateu.Uidl.FoldoutPage
@@ -416,6 +417,7 @@ Mateu.Uidl.PageWidthAttribute
 Mateu.Uidl.PageWidthStyle
 Mateu.Uidl.Pageable
 Mateu.Uidl.PanelAttribute
+Mateu.Uidl.PanelWidth
 Mateu.Uidl.PasswordAttribute
 Mateu.Uidl.PaymentMethod
 Mateu.Uidl.PaymentPicker
@@ -499,6 +501,7 @@ Mateu.Uidl.Slotted
 Mateu.Uidl.SmartSearchPage`2
 Mateu.Uidl.SortSpec
 Mateu.Uidl.SourceOverride
+Mateu.Uidl.SplitCrudAttribute
 Mateu.Uidl.SplitLayout
 Mateu.Uidl.SplitLayoutVariant
 Mateu.Uidl.Stat

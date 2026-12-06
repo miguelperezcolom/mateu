@@ -351,10 +351,7 @@ A fluent listing's `triggers` are not on the wire in Java either.
 Declarations Java has and the ports do not (beyond the [port idioms](#port-idioms-same-wire-different-declaration)).
 None of them is in the conformance corpus, so the hard gate does not see them:
 
-- **Rendering modes**: `@WizardLayout` ACCORDION / ACCUMULATIVE (a second wizard renderer),
-  `@FoldoutDetail` with `@Section(panelWidth)` (a whole read-only renderer; use the `Foldout`
-  archetype — `panelWidth` only matters with `@FoldoutDetail`) and `@SplitCrud` (a layout mode; the
-  nearest equivalent is edit-in-drawer).
+- **Rendering modes**: `@WizardLayout` ACCORDION / ACCUMULATIVE (a second wizard renderer).
 - **Supplier interfaces**: `WidgetSupplier` and `Auditable` (the ports have no CRUD history) in both;
   .NET also `ColspanSupplier` and `StereotypeSupplier`, whose static attributes (`[Colspan]`,
   `[Stereotype]`) cover the common case.
@@ -396,6 +393,8 @@ last column says where the review (3.0-alpha.412) did converge, and why.
 | Wizard branching | override `stepApplies(String stepFieldName)` | override `StepApplies(int step)` | override `step_applies(step: int)` | Idiom (a step field in Java, a step number in the ports); same semantics everywhere: a step that does not apply is skipped by Next and Back, left out of the progress, and when the penultimate step does not apply the completion moves to the last step that does (ports since 2026-11-08). |
 | Wizard progress style | `@WizardProgress(WizardProgressStyle.STEPS)` (enum) | `[WizardProgress("steps")]` | `@wizard_progress("steps")` | Idiom (a string where Java has an enum); values `bar` / `steps` / `rail` everywhere. |
 | Edit in a drawer | override `Crud.editInDrawer()` | override the `EditInDrawer` property | `@edit_in_drawer` class decorator | Idiom. |
+| Foldout detail view | `@FoldoutDetail(overview, folded, orientation)` + `@Section(panelWidth = PanelWidth.WIDE)` | `[FoldoutDetail(Overview = […], Folded = […], Orientation = "vertical")]` + `[Section(PanelWidth = PanelWidth.Wide)]` | `@foldout_detail(overview=[…], folded=[…], orientation="vertical")` + `Section(panel_width=PanelWidth.WIDE)` | Idiom; same `FoldoutLayout` on the record's read view (a crud's view page, an editable view in view mode), pinned by case `foldout-detail`. |
+| Split crud | `@SplitCrud` — the crud mediator's content area is split: list left, form right | `[SplitCrud]` | `@split_crud` | **Different shape, same experience.** Java splits its crud MEDIATOR; the ports have no mediator, so the form opens in a MODELESS edit-in-drawer beside the listing (both usable at once). Everywhere: no Cancel on the creation form, no Back to list on the view, the listing refreshes after a save. Not in the corpus (the wires differ by construction); covered by each port's tests. |
 | Action timeout / idempotency / shortcut | attributes of `@Action(timeoutMillis, idempotent, shortcut)` | `[ActionOptions(...)]`, `[Shortcut("ctrl+s")]` | `@action_options(...)`, `@shortcut("ctrl+s")` | Idiom: the ports have no `@Action` equivalent, so each knob is its own composable attribute / decorator. |
 | Toast variants | `NotificationVariant { success, warning, error, primary, contrast }` | `MessageVariant { Success, Info, Warning, Error, Contrast }` | `MessageVariant` (same as .NET) | Idiom; each maps to the wire's variant string. |
 | Length constraint | Bean Validation `@Size(min, max)` | — (not ported: `[Size]` is the sizing intent) | `Length(min=, max=)` | **Converged (3.0-alpha.412)**: Python's `Size` is now `Length`, because in Java and .NET `Size` is a component's *sizing intent* — the same name meaning two things across ports was a real trap. The old `Size` name was removed for 3.0.0. |

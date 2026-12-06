@@ -36,6 +36,7 @@ from .messages import (  # noqa: F401
 )
 from .markers import (  # noqa: F401
     Avatar,
+    PanelWidth,
     ColumnWidth,
     DivStyle,
     EditableOnlyWhenCreating,
@@ -214,6 +215,7 @@ from .class_decorators import (  # noqa: F401
     edit_in_drawer,
     emits,
     folded_layout,
+    foldout_detail,
     form_layout,
     inline_editing,
     mobile_app,
@@ -223,6 +225,7 @@ from .class_decorators import (  # noqa: F401
     page_width,
     plain_text,
     read_only,
+    split_crud,
     remote_menu,
     app_shortcut,
     rest_action,
@@ -506,7 +509,7 @@ __all__ = [
     "OfflinePolicy",
     "menu_group",
     "Message", "MessageVariant", "BannerTheme", "PageBanner", "PageBanners", "PageWidth", "PageType",
-    "Required", "Label", "Section", "Tab", "Subresource", "Stereotype", "Multiline", "Password",
+    "Required", "Label", "Section", "PanelWidth", "foldout_detail", "split_crud", "Tab", "Subresource", "Stereotype", "Multiline", "Password",
     "Money", "PlainText", "ReadOnly", "Version", "Lookup", "RestOptions", "Hidden", "HiddenInList", "HiddenInView", "HiddenInEditor", "HiddenInCreate", "MainFilter", "Disabled", "OnRowSelected", "Tooltip", "InlineEditing", "EyesOnly", "ReadOnlyUnless", "DisabledUnless", "Identity", "SignInProvider", "disabled_unless", "read_only_unless", "Audience", "audience", "LookupLabelSupplier", "Rule", "RuleSupplier", "AppHeaderAction", "AppActionsSupplier", "PeerNav", "PeerNavigationSupplier", "AppNotification", "NotificationsSupplier", "BulletedList", "SeparatorBefore", "Signature", "PhotoCapture", "FileUpload", "RangeFilter", "Aggregate", "AggregateFunction", "GroupBy", "RowStatus", "TreeSelect", "UseRadioButtons", "HeaderBadge", "Timestamp", "Step", "Panel", "SizeMode", "size", "FlowStep", "Navigate", "Emit", "CloseOverlay", "RunAction", "MarkClean", "MarkDirty",
     "ai", "remote_menu", "ui", "title", "subtitle", "app", "mobile_app", "auto_layout", "read_only", "compact",
     "static_view",

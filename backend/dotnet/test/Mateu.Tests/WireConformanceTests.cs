@@ -186,7 +186,7 @@ public class WireConformanceTests
         ["crud", "crud-grouped", "listing-navigable", "wizard", "wizard-step-2", "crud-new", "crud-edit", "crud-view",
          "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new",
          "crud-hidden-constraints-edit", "crud-hidden-constraints-new",
-         "editable-view", "editable-view-edit", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
+         "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
          "wizard-labels", "crud-generated-new", "crud-generated-edit"];
 
     /// <summary>Cases whose page advertises several bare action methods side by side — the
@@ -203,7 +203,7 @@ public class WireConformanceTests
     /// every side (Java's <c>MEDIATED_FORMS</c>).</summary>
     private static readonly HashSet<string> MediatedForms =
         ["crud-new", "crud-edit", "crud-view", "crud-hidden-in-edit", "crud-hidden-in-new",
-         "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "editable-view", "editable-view-edit", "view-toolbar-button",
+         "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button",
          "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
          "crud-generated-new", "crud-generated-edit"];
 
@@ -337,6 +337,7 @@ public class WireConformanceTests
         { "auto-save", typeof(Wire.AutoSaveForm) },
         { "editable-view", typeof(Wire.ProfileView) },
         { "editable-view-edit", typeof(Wire.ProfileView) },
+        { "foldout-detail", typeof(Wire.FoldoutDetailView) },
         { "view-toolbar-button", typeof(Wire.ViewToolbarProductsCrud) },
         { "grid-field-detail", typeof(Wire.GridFieldDetail) },
         { "fluent-crudl-options", typeof(Wire.FluentCrudlOptionsPage) },

@@ -868,6 +868,10 @@ Mateu.Uidl.Foldout property System.String Orientation { get; }
 Mateu.Uidl.Foldout property System.String OverviewEditActionId { get; }
 Mateu.Uidl.Foldout virtual method Mateu.Uidl.IComponent PanelSummary(System.String)
 Mateu.Uidl.Foldout virtual method Mateu.Uidl.PageWidthStyle? PageWidth()
+Mateu.Uidl.FoldoutDetailAttribute ctor()
+Mateu.Uidl.FoldoutDetailAttribute property System.String Orientation { get;set; }
+Mateu.Uidl.FoldoutDetailAttribute property System.String[] Folded { get;set; }
+Mateu.Uidl.FoldoutDetailAttribute property System.String[] Overview { get;set; }
 Mateu.Uidl.FoldoutLayout ctor()
 Mateu.Uidl.FoldoutLayout property Mateu.Uidl.FoldoutNavigation Navigation { get;init; }
 Mateu.Uidl.FoldoutLayout property Mateu.Uidl.IComponent Overview { get;init; }
@@ -1932,6 +1936,10 @@ Mateu.Uidl.PanelAttribute property System.Int32 RowSpan { get;set; }
 Mateu.Uidl.PanelAttribute property System.String Icon { get;set; }
 Mateu.Uidl.PanelAttribute property System.String Subtitle { get;set; }
 Mateu.Uidl.PanelAttribute property System.String Title { get;set; }
+Mateu.Uidl.PanelWidth enum Auto
+Mateu.Uidl.PanelWidth enum Medium
+Mateu.Uidl.PanelWidth enum Narrow
+Mateu.Uidl.PanelWidth enum Wide
 Mateu.Uidl.PasswordAttribute ctor()
 Mateu.Uidl.PaymentMethod ctor()
 Mateu.Uidl.PaymentMethod property System.String Id { get;init; }
@@ -2299,6 +2307,7 @@ Mateu.Uidl.SearchRequestExtensions static method TFilters Filters<TFilters>(Mate
 Mateu.Uidl.SearchableAttribute ctor(System.Type)
 Mateu.Uidl.SearchableAttribute property System.Type Selector { get; }
 Mateu.Uidl.SectionAttribute ctor(System.String)
+Mateu.Uidl.SectionAttribute property Mateu.Uidl.PanelWidth PanelWidth { get;set; }
 Mateu.Uidl.SectionAttribute property System.Boolean Frameless { get;set; }
 Mateu.Uidl.SectionAttribute property System.Boolean PropertyList { get;set; }
 Mateu.Uidl.SectionAttribute property System.Boolean Sticky { get;set; }
@@ -2360,6 +2369,7 @@ Mateu.Uidl.SourceOverride property System.Boolean? Proxy { get;init; }
 Mateu.Uidl.SourceOverride property System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> Headers { get;init; }
 Mateu.Uidl.SourceOverride property System.String BaseUrl { get;init; }
 Mateu.Uidl.SourceOverride property System.String Url { get;init; }
+Mateu.Uidl.SplitCrudAttribute ctor()
 Mateu.Uidl.SplitLayout ctor(Mateu.Uidl.IComponent, Mateu.Uidl.IComponent)
 Mateu.Uidl.SplitLayout property Mateu.Uidl.IComponent Detail { get;init; }
 Mateu.Uidl.SplitLayout property Mateu.Uidl.IComponent Master { get;init; }
