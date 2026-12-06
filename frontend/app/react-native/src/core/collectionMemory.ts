@@ -34,8 +34,8 @@ export function memoryStore(): KeyValueStore {
   const m = new Map<string, string>();
   return {
     getItem: (k) => (m.has(k) ? m.get(k)! : null),
-    setItem: (k, v) => void m.set(k, v),
-    removeItem: (k) => void m.delete(k),
+    setItem: (k, v) => { m.set(k, v); },
+    removeItem: (k) => { m.delete(k); },
   };
 }
 

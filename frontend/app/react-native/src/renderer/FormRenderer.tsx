@@ -76,7 +76,7 @@ export function FormRenderer({ component, metadata, state }: Props) {
   const hasPeers = !noHeader && (!!metadata['peerNav'] || !!autoPeers);
   return (
     <View style={[styles.root, fits && FIT_CONTENT]}>
-      {(hasPeers || title || subtitle || overline || timestamp || badges.length > 0 || kpis.length > 0 || toolbar.length > 0 || (declared.length > 0 && !readOnly)) && (
+      {!!(hasPeers || title || subtitle || overline || timestamp || badges.length > 0 || kpis.length > 0 || toolbar.length > 0 || (declared.length > 0 && !readOnly)) && (
         <View style={styles.header}>
           {!!overline && <Text style={styles.overline}>{overline}</Text>}
           {!!title && <PaperText variant="headlineSmall" style={styles.title} accessibilityRole="header">{title}</PaperText>}
