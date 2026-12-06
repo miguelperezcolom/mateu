@@ -200,7 +200,7 @@ class FormLayoutBuilder {
     // a tab whose `show` flag is off is not offered at all (its fields go with it)
     fieldsPerTab.removeIf(
         pair -> !io.mateu.core.domain.FeatureFlagGate.shows(pair.first().show(), httpRequest));
-    // the tab the URL names (its @Tab(key) as the route's last segment) is the open one
+    // the tab the URL names (its @Tab(key) after the keys of the tabs holding this form) is open
     var routedKey = routedTabKey(fieldsPerTab, httpRequest);
     var content = new ArrayList<Component>();
     if (!noTabFields.isEmpty()) {
@@ -293,8 +293,9 @@ class FormLayoutBuilder {
   }
 
   /**
-   * The {@code @Tab(key)} the request route ends with, or {@code null}: {@code /vcns/7/gateways}
-   * opens the Gateways tab of the page answering {@code /vcns/7}.
+   * The {@code @Tab(key)} the request route names, or {@code null}: {@code /vcns/7/gateways} opens
+   * the Gateways tab of the page answering {@code /vcns/7}; in a strip held by the tab {@code
+   * conditions}, {@code /hotels/42/conditions/prices} opens Prices ({@link TabPaths}).
    */
   private static String routedTabKey(
       List<Pair<Tab, List<Field>>> fieldsPerTab, HttpRequest httpRequest) {
@@ -305,14 +306,9 @@ class FormLayoutBuilder {
     if (route == null || route.isBlank()) {
       return null;
     }
-    var path = route.contains("?") ? route.substring(0, route.indexOf('?')) : route;
-    path = io.mateu.core.infra.Slashes.trimTrailing(path);
-    var last = path.substring(path.lastIndexOf('/') + 1);
-    return fieldsPerTab.stream()
-        .map(pair -> pair.first().key())
-        .filter(key -> key != null && !key.isBlank() && key.equals(last))
-        .findFirst()
-        .orElse(null);
+    var keys = fieldsPerTab.stream().map(pair -> pair.first().key()).toList();
+    var index = TabPaths.selectedIndex(route, TabPaths.enclosing(httpRequest), keys);
+    return index < 0 ? null : keys.get(index);
   }
 
   /**
@@ -332,7 +328,8 @@ class FormLayoutBuilder {
         new Subresources.CurrentTab(
             getTabName(pair), Subresources.count(pair.second()), pair.second().size()));
     try {
-      return content.get();
+      // the strips inside this tab name it as their ancestor (a nested tab path in the URL)
+      return TabPaths.within(httpRequest, pair.first().key(), content);
     } finally {
       httpRequest.setAttribute(Subresources.CURRENT_TAB, previous);
     }

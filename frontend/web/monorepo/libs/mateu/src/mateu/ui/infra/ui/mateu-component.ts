@@ -86,6 +86,7 @@ import { humanizeFieldId } from '@infra/ui/humanize.ts'
 import { trapFocus, type FocusTrap } from '@infra/a11y/focusTrap.ts'
 import { ISLAND_HOST_STYLE } from '@infra/ui/islandHost.ts'
 import { MESSAGE_PAGE_STYLES } from '@infra/ui/layout/messagePage.ts'
+import { revealHiddenAncestors } from "@infra/a11y/revealInvalid.ts";
 
 let _pendingInitiatorComponent: MateuComponent | null = null
 
@@ -1292,8 +1293,17 @@ export class MateuComponent extends ComponentElement {
         const attempt = (remaining: number) => requestAnimationFrame(() => {
             const control = this.findFirstInvalid(this.renderRoot as ParentNode)
             if (control) {
-                control.focus?.()
-                control.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+                // a field in a hidden tab (at any depth) or a collapsed panel cannot take the
+                // focus: open everything on the way first, then focus once it shows
+                const focus = () => {
+                    control.focus?.()
+                    control.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+                }
+                if (revealHiddenAncestors(control) > 0) {
+                    requestAnimationFrame(() => requestAnimationFrame(focus))
+                } else {
+                    focus()
+                }
                 return
             }
             if (remaining > 0) attempt(remaining - 1)
