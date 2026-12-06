@@ -279,8 +279,8 @@ The endpoint and the stream follow this contract:
 The requests carry the same credentials as the chat. Each user only sees their own conversations.
 
 The renderers built on the shared chat panel (Vaadin and Vaadin Aura) offer
-saved conversations. The Redwood renderer and the native apps (React Native, the desktop app) keep
-the conversation in the panel for now: they ignore `conversationsUrl`.
+saved conversations. The other renderers (Redwood, Primer, SAP UI5, Salesforce, and the React
+Native and desktop apps) keep the conversation in the panel for now: they ignore `conversationsUrl`.
 
 Mateu also forwards the current JWT and session-id as request headers so your endpoint can authenticate and personalise responses.
 
