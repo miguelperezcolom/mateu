@@ -369,6 +369,83 @@ class NavigationInDepthSyncTest {
     }
   }
 
+  // ── phase 5: a GeneralOverview as a level of a trail hands its records to the switcher ───────
+
+  @Nested
+  class GeneralOverviewAsALevel {
+
+    @Title("Units")
+    @Level(LevelKind.COLLECTION)
+    public static class Units {}
+
+    public static class UnitOverview extends GeneralOverviewSyncTest.RequisitionOverview {}
+
+    @UI("/_nidgo")
+    @Title("Nidgo")
+    public static class Home {
+      @Menu String units = "/_nidgo/units";
+    }
+
+    public static class Routes implements RouteEntrySupplier {
+      @Override
+      public List<RouteEntry> routes() {
+        return List.of(
+            RouteEntry.builder()
+                .route("_nidgo/units")
+                .viewModel(Units.class.getName())
+                .children(
+                    List.of(
+                        RouteEntry.builder()
+                            .route("overview")
+                            .viewModel(UnitOverview.class.getName())
+                            .display("page")
+                            .kind("record")
+                            .build()))
+                .build());
+      }
+    }
+
+    private JsonNode load(TestMateu mateu, String route) {
+      return JSON.valueToTree(
+          mateu.run(
+              RunActionRqDto.builder()
+                  .route(route)
+                  .consumedRoute("")
+                  .serverSideType(UnitOverview.class.getName())
+                  .actionId("")
+                  .initiatorComponentId("ux")
+                  .componentState(Map.of())
+                  .parameters(Map.of())
+                  .build()));
+    }
+
+    @Test
+    void itsRecordsBecomeTheSiblingsOfItsLevelAndItsOwnSwitcherIsNotDrawn() {
+      try (var mateu = TestMateu.withUisAndBeans(List.of(new Routes()), Home.class)) {
+        var wire = load(mateu, "/_nidgo/units/overview?record=r2");
+        var trail = trailOf(wire);
+        assertThat(trail).isNotNull();
+        var level = trail.get(trail.size() - 1);
+        assertThat(level.path("route").asText()).isEqualTo("/_nidgo/units/overview");
+        var siblings = new java.util.ArrayList<String>();
+        level
+            .path("siblings")
+            .forEach(
+                sibling ->
+                    siblings.add(
+                        sibling.path("route").asText() + " | " + sibling.path("label").asText()));
+        assertThat(siblings)
+            .containsExactly(
+                "/_nidgo/units/overview?record=r1 | Requisition 204",
+                "/_nidgo/units/overview?record=r2 | Requisition 205");
+        // the breadcrumb's switcher replaces the page's own: no `record` field is drawn
+        assertThat(wire.toString()).doesNotContain("\"fieldId\":\"record\"");
+        // the selection still comes from the URL
+        assertThat(wire.toString()).contains("Vision Services");
+      }
+    }
+  }
+
   // ── server-side templates: the route scope on the proxied leg ───────────────────────────────
 
   @Test

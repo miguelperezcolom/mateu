@@ -23,9 +23,13 @@ import com.fasterxml.jackson.databind.JsonNode
  */
 class CollectionMemory(private val capacity: Int = 50) {
 
-    /** Runs the collection's own search for [page] (off the EDT); null when it fails. */
+    /**
+     * Runs the collection's own search for [page] (off the EDT) — with [searchText] in place of the
+     * one the collection was searched with when given (the level switcher's search, §7); null when
+     * it fails.
+     */
     fun interface PageFetcher {
-        fun fetch(page: Int): Sideways.FetchedPage?
+        fun fetch(page: Int, searchText: String?): Sideways.FetchedPage?
     }
 
     class Entry internal constructor(
@@ -105,6 +109,18 @@ class CollectionMemory(private val capacity: Int = 50) {
             }
         }
         return null
+    }
+
+    /**
+     * The collection a record [route] was already reached from (opened from it, through the arrows
+     * or the level switcher), without claiming anything — the level switcher's siblings of an
+     * ancestor level.
+     */
+    @Synchronized
+    fun collectionOf(route: String): Entry? {
+        if (route.isBlank()) return null
+        val here = Sideways.normalizeRoute(route)
+        return entries.values.reversed().firstOrNull { here in it.reached }
     }
 
     /** A sideways step landed on [route] (on [page] after crossing a page edge). */

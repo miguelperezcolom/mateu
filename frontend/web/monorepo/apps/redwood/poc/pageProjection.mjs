@@ -11,6 +11,7 @@ import { parentCrumb } from './breadcrumbs.mjs'
 import { currentRoutePathOf, urlOfRoute } from './mount.mjs'
 import { automaticPeerNavOf, recordShown } from './collectionMemory.mjs'
 import { chromeText } from './i18n.mjs'
+import { noteLevelVisit, withLevelSwitchers } from './levelSwitcherPanel.mjs'
 import { withoutOverlays } from './shellFlows.mjs'
 
 // THE PAGE PROJECTION — what the two big page chains (shell onMateuNavigate: a navigation;
@@ -420,6 +421,12 @@ export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeade
   const stamp = headerTimestampOf(extras.timestamp)
   // the other badges are chips of their own under the header (moreBadges), not subtitle text
   const subtitle = [baseSubtitle].concat([stamp.text]).filter((t) => t).join(' · ')
+  // the server's trail drawn (not a declared one): its record levels get the level switcher's ▾,
+  // and a record on screen joins its level's recents
+  const drawnLevels = extras.breadcrumbs.length || !(summary.drawnTrail || []).length ? [] : (summary.trailLevels || [])
+  noteLevelVisit(summary.trailLevels || [], declaredTitle)
+  const switchableCrumbs = withLevelSwitchers(
+    headerCrumbsOf(extras.breadcrumbs.length ? extras.breadcrumbs : (summary.drawnTrail || [])), drawnLevels)
   const header = {
     // with an EntityHeader (a record's card) the band stays FIXED on scroll and compacts
     bandClass: hostEntity ? 'oj-bg-neutral-30 oj-sm-padding-10x-bottom mateu-sticky-header' : 'oj-bg-neutral-30 oj-sm-padding-10x-bottom',
@@ -436,7 +443,8 @@ export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeade
     // the trail a page DECLARES (BreadcrumbsSupplier), above the header: Spectra has no breadcrumbs
     // component (its go-to-parent stays the parent crumb); the last crumb is where we are
     // …else the server's trail of the levels navigated (summarizeHost: RouteTrail's `_trail`)
-    crumbs: headerCrumbsOf(extras.breadcrumbs.length ? extras.breadcrumbs : (summary.drawnTrail || [])),
+    // …each switchable record level with its ▾ (levelSwitcherPanel.mjs)
+    crumbs: switchableCrumbs,
     // "last updated": oj-sp's own timestamp element, only ever with a date (else '' — and the
     // text went to the subtitle)
     timestamp: stamp.iso,
@@ -475,7 +483,7 @@ export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeade
     // a page holding a LISTING (an order with its lines) paints the listing's band, not the general
     // header band: the trail goes there, above the smart filter search — once, never in both bands
     listCrumbs: showListBand && !(showBand && !gopOn && !iopOn)
-      ? headerCrumbsOf(extras.breadcrumbs.length ? extras.breadcrumbs : (summary.drawnTrail || []))
+      ? switchableCrumbs
       : [],
     primary: primaryBtn ? { label: primaryBtn.label, display: primaryBtn.disabled ? 'disabled' : 'on' } : { label: '', display: 'off' },
     primaryId: primaryBtn ? primaryBtn.actionId : '',

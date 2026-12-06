@@ -16,6 +16,7 @@ import { kanbanCardsFromRows, kanbanMovedColumns, kanbanMoveParametersOf } from 
 import { foldoutOpenStates } from './foldouts.mjs'
 import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs'
 import { trailCrumbs } from './breadcrumbs.mjs'
+import { levelKeyOf, siblingsOf, switchableLevels, switcherEntries, switchTarget, withRecent } from './core/levelSwitcher.mjs'
 
 const corpusFile = (name) => fileURLToPath(new URL('../../../../../../conformance/client/' + name, import.meta.url))
 const isMarker = (v, key) => !!v && typeof v === 'object' && v[key] === true
@@ -120,6 +121,29 @@ for (const c of sideways.landings) {
   }
 }
 
+// ── the breadcrumb's level switcher (conformance/client/level-switcher.json) ──────────────────
+const levelSwitcher = JSON.parse(readFileSync(corpusFile('level-switcher.json'), 'utf8'))
+const levelCase = (kind, c, check) => {
+  try {
+    check()
+    passed++
+  } catch (e) {
+    failures.push(`level switcher ${kind}: ${c.name}: ${e.message}`)
+  }
+}
+for (const c of levelSwitcher.switchable) levelCase('switchable', c, () => assert.deepEqual(switchableLevels(c.trail), c.expected))
+for (const c of levelSwitcher.targets) levelCase('target', c, () => assert.equal(switchTarget(c.trail, c.index, c.chosen), c.expected))
+for (const c of levelSwitcher.siblings) levelCase('siblings', c, () => assert.deepEqual(siblingsOf(c.page, c.levelRoute), c.expected))
+for (const c of levelSwitcher.entries) {
+  levelCase('entries', c, () => assert.deepEqual(switcherEntries({
+    current: c.current, declared: c.declared, siblings: c.siblings, recents: c.recents, query: c.query,
+  }), c.expected))
+}
+for (const c of levelSwitcher.recents) levelCase('recents', c, () => assert.deepEqual(withRecent(c.recents, c.visited, c.max == null ? undefined : c.max), c.expected))
+for (const c of levelSwitcher.levelKeys) levelCase('level key', c, () => assert.equal(levelKeyOf(c.trail, c.index), c.expected))
+const levelSwitcherCount = levelSwitcher.switchable.length + levelSwitcher.targets.length + levelSwitcher.siblings.length
+  + levelSwitcher.entries.length + levelSwitcher.recents.length + levelSwitcher.levelKeys.length
+
 // ── the breadcrumb drawn from the server's trail (conformance/client/trail-crumbs.json) ────────
 const trailCorpus = JSON.parse(readFileSync(corpusFile('trail-crumbs.json'), 'utf8'))
 for (const c of trailCorpus.cases) {
@@ -197,9 +221,10 @@ for (const c of serviceErrors.cases) {
 
 const total = expressions.cases.length + routeParams.cases.length + routeParams.syncPaths.length
   + sourceTemplates.cases.length + rowRoutes.cases.length + sideways.sideways.length + sideways.landings.length + kanbanOrder.sort.length + kanbanOrder.move.length + foldoutAuto.cases.length + signInFlow.cases.length + serviceErrors.cases.length
+  + levelSwitcherCount
 if (failures.length) {
   console.error(failures.map((f) => '  ✗ ' + f).join('\n'))
   console.error(`${failures.length} of ${total} client conformance cases FAILED`)
   process.exit(1)
 }
-console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, foldout auto-open, sign-in flow, service errors, trail crumbs)`)
+console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher)`)

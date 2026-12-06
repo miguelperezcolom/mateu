@@ -280,15 +280,20 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         val stateNow = HashMap(ctx.currentComponentState)
         val restPage = restPageOf
         val fetcher: CollectionMemory.PageFetcher = if (restPage != null) {
-            CollectionMemory.PageFetcher { n -> restPage(n, stateNow) }
+            CollectionMemory.PageFetcher { n, search ->
+                restPage(n, if (search != null) stateNow + ("searchText" to search) else stateNow)
+            }
         } else {
             val call = ctx.requestSnapshot("search")
             val api = ctx.apiClient
-            CollectionMemory.PageFetcher { n ->
+            CollectionMemory.PageFetcher { n, search ->
                 runCatching {
+                    val state = call.state + ("page" to n) + (if (search != null) mapOf("searchText" to search) else emptyMap())
+                    // like the web's replay: the search state also rides `_searchState`
+                    val params: Map<String, Any?> = if (search != null) mapOf("crudId" to listingId, "_searchState" to state) else emptyMap()
                     val answer = api.runAction(
                         call.route, call.consumedRoute, "search", call.serverSideType, call.componentId,
-                        call.state + ("page" to n), call.appState, emptyMap(), call.embeddedChrome,
+                        state, call.appState, params, call.embeddedChrome,
                     )
                     CollectionMemory.searchAnswerOf(answer, listingId)?.let { (rows, total) ->
                         CollectionMemory.fetchedOf(rows, idColumn, idColumn, routeOf, total)

@@ -1000,7 +1000,9 @@ Mateu.Uidl.GeneralOverview<TRow> abstract method System.Collections.Generic.IRea
 Mateu.Uidl.GeneralOverview<TRow> abstract method TRow Load(System.String)
 Mateu.Uidl.GeneralOverview<TRow> ctor()
 Mateu.Uidl.GeneralOverview<TRow> method Mateu.Uidl.IComponent Component()
+Mateu.Uidl.GeneralOverview<TRow> method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> RecordOptions()
 Mateu.Uidl.GeneralOverview<TRow> property Mateu.Uidl.GeneralOverviewDisplay Display { get; }
+Mateu.Uidl.GeneralOverview<TRow> property System.Boolean SwitcherInTrail { get;set; }
 Mateu.Uidl.GeneralOverview<TRow> property System.Int32 RefreshDebounceMillis { get; }
 Mateu.Uidl.GeneralOverview<TRow> property System.String InfoWidth { get; }
 Mateu.Uidl.GeneralOverview<TRow> property System.String Record { get;set; }
@@ -1213,7 +1215,9 @@ Mateu.Uidl.IFragmentCacheStore abstract method System.String Get(System.String)
 Mateu.Uidl.IFragmentCacheStore abstract method System.Void Put(System.String, System.String, System.TimeSpan)
 Mateu.Uidl.IGanttPage abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.GanttTask> GanttTasks()
 Mateu.Uidl.IGanttPage abstract method System.Object SelectGanttTask(System.String)
+Mateu.Uidl.IGeneralOverview abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> RecordOptions()
 Mateu.Uidl.IGeneralOverview const field System.String UrlParameter
+Mateu.Uidl.IGeneralOverview property System.Boolean SwitcherInTrail { get;set; }
 Mateu.Uidl.IGeneralOverview property System.String Record { get;set; }
 Mateu.Uidl.IGlobalSearchSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.GlobalSearchResult> GlobalSearch(System.String)
 Mateu.Uidl.IGroupActionVisibility abstract method System.Boolean GroupActionVisible(System.String, System.String)

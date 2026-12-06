@@ -230,11 +230,19 @@ export function rowIdAtRoute(page, route) {
   return ''
 }
 
-/** The collection's own search for page `page` (a snapshot from collectionSearchOf), as landingOf takes it. */
-export async function fetchCollectionPage(search, page, run = runMateuAction) {
+/**
+ * The collection's own search for page `page` (a snapshot from collectionSearchOf), as landingOf
+ * takes it. With `searchText` (the level switcher's box) it asks that text instead of the one
+ * remembered: in the state a REST source interpolates and, for the server's `search`, in the
+ * component state and in `_searchState`.
+ */
+export async function fetchCollectionPage(search, page, run = runMateuAction, searchText) {
   const ctx = collectionClone(search.ctx)
-  const componentState = { ...(search.componentState || {}), page }
-  const increment = await run(search.base, ctx, search.route, 'search', componentState, { appState: search.appState || {} })
+  const asked = searchText == null ? {} : { searchText: String(searchText) }
+  const componentState = { ...(search.componentState || {}), ...asked, page }
+  const extra = { appState: search.appState || {} }
+  if (searchText != null) extra.parameters = { _searchState: { ...componentState } }
+  const increment = await run(search.base, ctx, search.route, 'search', componentState, extra)
   const reg = reduceContexts({ contexts: { [HOST_ID]: ctx }, stack: [], shell: null }, increment || { fragments: [] })
   const listing = listingOf(reg.contexts[HOST_ID])
   return fetchedPageOf(listing, collectionRowRouteOf(listing, search.screenRoute || ''))

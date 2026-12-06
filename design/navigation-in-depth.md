@@ -1,6 +1,6 @@
 # Navigating datasets in depth
 
-Status: **approved 2026-12-05** — the owner accepted the four proposals below ("ok a todo"). Phase 1 done (#1389); phase 2 done (the trail: `_trail` on the wire, drawn by every renderer); phase 3 done (Back restoration + automatic prev/next, `conformance/client/sideways.json`).
+Status: **approved 2026-12-05** — the owner accepted the four proposals below ("ok a todo"). Phase 1 done (#1389); phase 2 done (the trail: `_trail` on the wire, drawn by every renderer); phase 3 done (Back restoration + automatic prev/next, `conformance/client/sideways.json`); phase 4 done (the level switcher, `conformance/client/level-switcher.json`, every renderer); phase 5 done (a GeneralOverview that is a level hands its records to the trail as `siblings`; CollectionDetail/TodoList/SmartSearch/HeroSearch got no archetype-specific change — a listing inside them goes deeper with the phase-1 relative `rowRoute` like any other); phase 6 done (UX task in `e2e/tests/ux/ux-tasks.spec.ts`).
 
 ## The problem
 

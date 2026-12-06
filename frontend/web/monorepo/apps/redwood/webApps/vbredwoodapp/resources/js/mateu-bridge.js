@@ -253,6 +253,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Slides',
       pages: 'Pages',
       breadcrumb: 'Breadcrumb',
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: 'Switch {label}',
+      findRecord: 'Find…',
+      recentRecords: 'Recent',
+      noRecordMatches: 'No matches',
       directory: 'Directory',
       heatmap: 'Heatmap',
       processDiagram: 'Process diagram: {names}',
@@ -603,6 +608,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Diapositivas',
       pages: 'Páginas',
       breadcrumb: 'Ruta de navegación',
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: 'Cambiar {label}',
+      findRecord: 'Buscar…',
+      recentRecords: 'Recientes',
+      noRecordMatches: 'Sin coincidencias',
       directory: 'Directorio',
       heatmap: 'Mapa de calor',
       processDiagram: 'Diagrama del proceso: {names}',
@@ -945,6 +955,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Diapositives',
       pages: 'Pages',
       breadcrumb: "Fil d'Ariane",
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: 'Changer {label}',
+      findRecord: 'Rechercher…',
+      recentRecords: 'Récents',
+      noRecordMatches: 'Aucun résultat',
       directory: 'Annuaire',
       heatmap: 'Carte de chaleur',
       processDiagram: 'Diagramme de processus : {names}',
@@ -1298,6 +1313,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Folien',
       pages: 'Seiten',
       breadcrumb: 'Brotkrümelnavigation',
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: '{label} wechseln',
+      findRecord: 'Suchen…',
+      recentRecords: 'Zuletzt besucht',
+      noRecordMatches: 'Keine Treffer',
       directory: 'Verzeichnis',
       heatmap: 'Heatmap',
       processDiagram: 'Prozessdiagramm: {names}',
@@ -1651,6 +1671,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Slides',
       pages: 'Páginas',
       breadcrumb: 'Trilha de navegação',
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: 'Trocar {label}',
+      findRecord: 'Procurar…',
+      recentRecords: 'Recentes',
+      noRecordMatches: 'Nenhum resultado',
       directory: 'Diretório',
       heatmap: 'Mapa de calor',
       processDiagram: 'Diagrama de processo: {names}',
@@ -2004,6 +2029,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Diapositive',
       pages: 'Pagine',
       breadcrumb: 'Percorso di navigazione',
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: 'Cambia {label}',
+      findRecord: 'Cerca…',
+      recentRecords: 'Recenti',
+      noRecordMatches: 'Nessun risultato',
       directory: 'Rubrica',
       heatmap: 'Mappa di calore',
       processDiagram: 'Diagramma di processo: {names}',
@@ -11642,6 +11672,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             : autoTrail(menu, route, { title: declaredTitle || crudTitleOf(host) })),
       // the server's trail, drawn as the breadcrumb row above the header (pageHeaderOf)
       drawnTrail: fromServer,
+      // …and its levels as they came (`siblings` kept): the level switcher's ▾ and recents read them
+      trailLevels: host.data && Array.isArray(host.data._trail) ? host.data._trail.filter((l) => l && typeof l === 'object') : [],
       text: formMetadata ? '' : String(state.message == null ? '' : state.message),
       formMetadata,
       fields,
@@ -18300,6 +18332,185 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    *  what links a record opened by the crud's `view` action (its route known only once it shows). */
   function isAmongRemembered(page, current) {
     return !!page && Array.isArray(page.ids) && page.ids.length > 0 && !!sidewaysMatchOf(page, current)
+  }
+
+
+  // The switcher on a record level of the trail (design/navigation-in-depth.md §7) — GitHub's
+  // `owner / repo ▾`: a record crumb opens a list of the other records of that level, and picking one
+  // replaces that level's segment, keeping the deeper path when it still exists
+  // (`/customers/acme/orders` → `/customers/globex/orders`).
+  //
+  // A 1:1 port of libs/mateu `infra/ui/levelSwitcher.ts` (the reference), held to the same corpus,
+  // conformance/client/level-switcher.json (run by test-conformance.mjs). Pure: no DOM, no storage.
+  //
+  // The rules:
+  // - Which levels switch (switchableLevels): a `record` level right below a `collection` level (its
+  //   siblings are that collection's rows), or any level the server gave `siblings` of its own.
+  // - Where a pick goes (switchTarget): the picked record's route, plus every deeper level that is a
+  //   `collection`, up to the first deeper `record` level (dropped: it belonged to the old record).
+  //   The picked route's query is kept; the old URL's is not.
+  // - The siblings (siblingsOf): the rows of the page remembered for the collection the record was
+  //   opened from, each at its own route, else at the level's route with its LAST segment replaced by
+  //   the row's id, percent-encoded.
+  // - What the list shows (switcherEntries): the server's siblings, then the remembered ones, then the
+  //   recent records of that level, each route once (first wins), filtered by the text typed
+  //   (case-insensitive, label or id), the one on screen marked `current`.
+  // - Recent records (withRecent): per level — keyed by the route of the collection above it
+  //   (levelKeyOf) — newest first, each route once, at most LEVEL_MAX_RECENTS.
+  //
+  // The private helpers carry a `level` prefix: every bridge module falls into ONE scope.
+
+
+  const LEVEL_MAX_RECENTS = 8
+
+  const levelSegmentsOf = (route) => String(route == null ? '' : route).split(/[?#]/)[0].split('/').filter((s) => s !== '')
+
+  const levelQueryOf = (route) => {
+    const text = String(route == null ? '' : route)
+    const at = text.indexOf('?')
+    if (at < 0) return ''
+    return text.slice(at + 1).split('#')[0]
+  }
+
+  const levelDecoded = (segment) => {
+    try { return decodeURIComponent(segment) } catch (e) { return segment }
+  }
+
+  /** A route spelled one way, keeping its query: `/a/b?x=1`. */
+  const levelWithQuery = (route) => {
+    const query = levelQueryOf(route)
+    return normalizeRoute(route) + (query ? '?' + query : '')
+  }
+
+  const levelIdOfRoute = (route) => {
+    const segments = levelSegmentsOf(route)
+    return levelDecoded(segments[segments.length - 1] || '')
+  }
+
+  const levelLabelOrNull = (label) => (label === undefined || label === null || label === '' ? null : label)
+
+  /** The trail levels that offer a switcher (indexes into the trail). */
+  function switchableLevels(trail) {
+    const out = []
+    const levels = Array.isArray(trail) ? trail : []
+    for (let i = 0; i < levels.length; i++) {
+      const level = levels[i] || {}
+      if (Array.isArray(level.siblings) && level.siblings.length > 0) out.push(i)
+      else if (level.kind === 'record' && i > 0 && (levels[i - 1] || {}).kind === 'collection') out.push(i)
+    }
+    return out
+  }
+
+  /**
+   * Where picking `chosen` at level `index` goes: the chosen route, plus the deeper levels that are
+   * collections, up to the first deeper record level.
+   */
+  function switchTarget(trail, index, chosen) {
+    const base = levelSegmentsOf(chosen)
+    const kept = []
+    for (let j = index + 1; j < trail.length; j++) {
+      if (trail[j].kind !== 'collection') break
+      const parent = levelSegmentsOf(trail[j - 1].route)
+      const own = levelSegmentsOf(trail[j].route)
+      const extendsParent = own.length > parent.length && parent.every((s, k) => own[k] === s)
+      if (!extendsParent) break
+      kept.push(...own.slice(parent.length))
+    }
+    const query = levelQueryOf(chosen)
+    return '/' + [...base, ...kept].join('/') + (query ? '?' + query : '')
+  }
+
+  /** The rows of a remembered page as records of the level whose record is at `levelRoute`. */
+  function siblingsOf(page, levelRoute) {
+    if (!page || !Array.isArray(page.ids)) return []
+    const segments = levelSegmentsOf(levelRoute)
+    return page.ids.map((rawId, i) => {
+      const id = String(rawId)
+      const own = page.routes ? page.routes[i] : null
+      let route
+      if (own) {
+        route = levelWithQuery(own)
+      } else {
+        const swapped = [...segments]
+        if (swapped.length === 0) swapped.push('')
+        swapped[swapped.length - 1] = encodeURIComponent(id)
+        route = '/' + swapped.join('/')
+      }
+      const label = page.labels ? page.labels[i] : undefined
+      return { route, label: label === undefined || label === null || label === '' ? null : String(label), id }
+    })
+  }
+
+  /** The switcher's list: server siblings, remembered siblings, recents — once each, filtered. */
+  function switcherEntries(p) {
+    const here = levelWithQuery(p.current)
+    const seen = new Set()
+    const out = []
+    const q = String(p.query == null ? '' : p.query).trim().toLowerCase()
+    const add = (route, label, id, recent) => {
+      const key = levelWithQuery(route)
+      if (seen.has(key)) return
+      seen.add(key)
+      const text = label === undefined || label === null || label === '' ? id : String(label)
+      if (q && !text.toLowerCase().includes(q) && !id.toLowerCase().includes(q)) return
+      out.push({ route: key, text, current: key === here, recent })
+    }
+    for (const d of p.declared || []) add(d.route, d.label, levelIdOfRoute(d.route), false)
+    for (const s of p.siblings || []) add(s.route, s.label, s.id, false)
+    for (const r of p.recents || []) add(r.route, r.label, levelIdOfRoute(r.route), true)
+    return out
+  }
+
+  /** The recent records of a level with `visited` first (each route once, at most `max`). */
+  function withRecent(recents, visited, max = LEVEL_MAX_RECENTS) {
+    const key = levelWithQuery(visited.route)
+    const label = visited.label === undefined || visited.label === '' ? null : visited.label
+    const rest = (recents || []).filter((r) => levelWithQuery(r.route) !== key)
+      .map((r) => ({ route: levelWithQuery(r.route), label: r.label === undefined || r.label === '' ? null : r.label }))
+    return [{ route: key, label }, ...rest].slice(0, Math.max(0, max == null ? LEVEL_MAX_RECENTS : max))
+  }
+
+  /** The key a level's recents are kept under: the route of the level above it (its collection). */
+  function levelKeyOf(trail, index) {
+    if (index <= 0) return normalizeRoute((trail[index] && trail[index].route) || '') + '#'
+    return normalizeRoute(trail[index - 1].route)
+  }
+
+  /** Whether the switcher has anything to offer besides the record on screen. */
+  function switcherHasChoices(entries, searchable) {
+    return !!searchable || (entries || []).some((e) => !e.current)
+  }
+
+  // ── beyond the reference: what the renderer adds around the rule ────────────────────────────────
+
+  /**
+   * The list once the collection's own search ANSWERED the text typed: the answer's rows are not
+   * filtered again (they ARE the answer to that text); the server's and the recent ones still are.
+   * Same order and first-wins as switcherEntries.
+   */
+  function switcherEntriesAnswered(p) {
+    const all = switcherEntries({ ...p, query: '' })
+    const matching = new Set(switcherEntries(p).map((e) => e.route))
+    const answered = new Set((p.siblings || []).map((s) => levelWithQuery(s.route)))
+    return all.filter((e) => matching.has(e.route) || (!e.recent && answered.has(e.route)))
+  }
+
+  /** Whether the last level of a trail is a record (what the recents of a level remember). */
+  function trailEndsOnRecord(trail) {
+    const last = Array.isArray(trail) && trail.length ? trail[trail.length - 1] : null
+    return !!last && (last.kind === 'record' || (Array.isArray(last.siblings) && last.siblings.length > 0))
+  }
+
+  /**
+   * Which trail level a drawn crumb is, when the drawn trail is `crumbCount` crumbs long: the first
+   * trail level may have been replaced by the menu path to it (breadcrumbs.mjs serverTrail), so the
+   * crumbs before the trail's own are the menu's; the LAST of them stands for level 0. -1 = none.
+   */
+  function levelOfCrumb(crumbIndex, crumbCount, trailLength) {
+    if (!(trailLength > 0) || crumbCount < trailLength) return -1
+    const offset = crumbCount - trailLength
+    const level = crumbIndex - offset
+    return level >= 0 && level < trailLength ? level : -1
   }
 
 
@@ -36017,11 +36228,19 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return ''
   }
 
-  /** The collection's own search for page `page` (a snapshot from collectionSearchOf), as landingOf takes it. */
-  async function fetchCollectionPage(search, page, run = runMateuAction) {
+  /**
+   * The collection's own search for page `page` (a snapshot from collectionSearchOf), as landingOf
+   * takes it. With `searchText` (the level switcher's box) it asks that text instead of the one
+   * remembered: in the state a REST source interpolates and, for the server's `search`, in the
+   * component state and in `_searchState`.
+   */
+  async function fetchCollectionPage(search, page, run = runMateuAction, searchText) {
     const ctx = collectionClone(search.ctx)
-    const componentState = { ...(search.componentState || {}), page }
-    const increment = await run(search.base, ctx, search.route, 'search', componentState, { appState: search.appState || {} })
+    const asked = searchText == null ? {} : { searchText: String(searchText) }
+    const componentState = { ...(search.componentState || {}), ...asked, page }
+    const extra = { appState: search.appState || {} }
+    if (searchText != null) extra.parameters = { _searchState: { ...componentState } }
+    const increment = await run(search.base, ctx, search.route, 'search', componentState, extra)
     const reg = reduceContexts({ contexts: { [HOST_ID]: ctx }, stack: [], shell: null }, increment || { fragments: [] })
     const listing = listingOf(reg.contexts[HOST_ID])
     return fetchedPageOf(listing, collectionRowRouteOf(listing, search.screenRoute || ''))
@@ -36066,6 +36285,362 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       try { console.warn('mateu: the adjacent page of the collection could not be loaded', e) } catch (ignored) { /* no console */ }
     })
     return true
+  }
+
+
+  // The breadcrumb's level switcher on the page (design/navigation-in-depth.md §7): the state and the
+  // DOM around the rule of core/levelSwitcher.mjs.
+  //
+  //  - Recents: per level key (levelKeyOf), for this tab — sessionStorage `mateu-level-recents`, at most
+  //    LEVEL_RECENTS_MAX_KEYS keys —, updated every time a page whose trail ends on a record is shown
+  //    (noteLevelVisit, from pageHeaderOf), with that level's label, else the page's title.
+  //  - The ▾ of a crumb (withLevelSwitchers, from pageHeaderOf): only on a switchable level whose list
+  //    has something besides the record on screen — or that can ask its collection's search.
+  //  - The panel (installLevelSwitchers, wired once by loadMateuShell): plain markup with Redwood's
+  //    tokens, like the trail it hangs from (Spectra has no breadcrumbs, hence no switcher). A text box
+  //    filters at once; after a pause it also asks the collection's own search (collectionReturn
+  //    fetchCollectionPage) when the collection the record was opened from was remembered with it.
+  //    Picking a record navigates like a crumb (navigation-requested → onMateuNavigate, which asks about
+  //    unsaved changes) to switchTarget; a record taken from the remembered collection is linked to it,
+  //    so the automatic previous / next keeps working at that level.
+  //
+  // Every name is prefixed: the bridge is ONE scope.
+
+
+
+
+
+  const LEVEL_RECENTS_KEY = 'mateu-level-recents'
+  const LEVEL_RECENTS_MAX_KEYS = 30
+  /** The pause after typing before the collection's own search is asked (ms). */
+  const LEVEL_SEARCH_DELAY = 300
+
+  // ── the recents ────────────────────────────────────────────────────────────────────────────────
+
+  let levelRecentsStoreOverride
+  let levelRecentsFallback = {}
+
+  /** Test seam: the storage to use (null = none, kept in memory); undefined = sessionStorage again. */
+  function setLevelRecentsStorage(store) {
+    levelRecentsStoreOverride = store
+    levelRecentsFallback = {}
+  }
+
+  function levelRecentsStore() {
+    if (levelRecentsStoreOverride !== undefined) return levelRecentsStoreOverride
+    try { return globalThis.sessionStorage || null } catch (e) { return null }
+  }
+
+  function readLevelRecents() {
+    const store = levelRecentsStore()
+    if (store) {
+      try {
+        const parsed = JSON.parse(store.getItem(LEVEL_RECENTS_KEY) || 'null')
+        if (parsed && typeof parsed === 'object') return parsed
+      } catch (e) { /* unreadable: start again */ }
+      return {}
+    }
+    return levelRecentsFallback
+  }
+
+  function writeLevelRecents(all) {
+    const keys = Object.keys(all)
+    if (keys.length > LEVEL_RECENTS_MAX_KEYS) {
+      keys.sort((a, b) => ((all[b] && all[b].at) || 0) - ((all[a] && all[a].at) || 0))
+      for (const k of keys.slice(LEVEL_RECENTS_MAX_KEYS)) delete all[k]
+    }
+    const store = levelRecentsStore()
+    if (store) {
+      try { store.setItem(LEVEL_RECENTS_KEY, JSON.stringify(all)); return } catch (e) { /* full: memory only */ }
+    }
+    levelRecentsFallback = all
+  }
+
+  /** The recent records of a level key ([{route, label}], newest first). */
+  function levelRecentsOf(key) {
+    const entry = readLevelRecents()[key]
+    return entry && Array.isArray(entry.recents) ? entry.recents : []
+  }
+
+  /** A page is shown: when its trail ends on a record, that record joins its level's recents. */
+  function noteLevelVisit(trail, title, now = Date.now()) {
+    if (!trailEndsOnRecord(trail)) return false
+    const index = trail.length - 1
+    const level = trail[index]
+    const label = String(level.label || '').trim() || String(title || '').trim() || null
+    const key = levelKeyOf(trail, index)
+    const all = readLevelRecents()
+    const before = all[key] && Array.isArray(all[key].recents) ? all[key].recents : []
+    all[key] = { at: now, recents: withRecent(before, { route: level.route, label }) }
+    writeLevelRecents(all)
+    return true
+  }
+
+  // ── the ▾ of the crumbs ────────────────────────────────────────────────────────────────────────
+
+  // the trail on screen: the panel reads it when a ▾ is pressed
+  let levelTrailOnScreen = []
+
+  /** The trail levels of a page as the header reads them (objects only, `siblings` kept). */
+  function trailLevelsOf(trail) {
+    return Array.isArray(trail) ? trail.filter((l) => l && typeof l === 'object') : []
+  }
+
+  /** Whether the collection a record route was opened from can be asked with a search text. */
+  const levelSearchOf = (route) => {
+    const found = collectionOfRecord(route)
+    return found && found.entry && found.entry.search ? found : null
+  }
+
+  /** What the switcher of level `index` lists now (query = the text typed; answer = the search's rows). */
+  function levelEntriesOf(trail, index, { query = '', answer = null } = {}) {
+    const level = trail[index]
+    const found = collectionOfRecord(level.route)
+    const p = {
+      current: level.route,
+      declared: Array.isArray(level.siblings) ? level.siblings : null,
+      siblings: answer || siblingsOf(found && found.entry ? found.entry.page : null, level.route),
+      recents: levelRecentsOf(levelKeyOf(trail, index)),
+      query,
+    }
+    return answer ? switcherEntriesAnswered(p) : switcherEntries(p)
+  }
+
+  /**
+   * The drawn crumbs (headerCrumbsOf) with the ▾ of the switchable levels: `hasSwitch`, its name
+   * (`switchLabel`, «Switch ACME Corp») and the level (`switchLevel`). `trail` = the server's trail the
+   * crumbs were drawn from ([] for a declared trail: nothing to switch).
+   */
+  function withLevelSwitchers(crumbs, trail, lang) {
+    const levels = trailLevelsOf(trail)
+    levelTrailOnScreen = levels
+    const switchable = new Set(switchableLevels(levels))
+    return (crumbs || []).map((crumb, c) => {
+      const level = levelOfCrumb(c, crumbs.length, levels.length)
+      const offers = level >= 0 && switchable.has(level)
+        && switcherHasChoices(levelEntriesOf(levels, level), !!levelSearchOf(levels[level].route))
+      return offers
+        ? { ...crumb, hasSwitch: true, switchLevel: String(level), switchLabel: chromeText('switchLevel', { label: crumb.text }, lang) }
+        : { ...crumb, hasSwitch: false, switchLevel: '', switchLabel: '' }
+    })
+  }
+
+  /** Test seam: the trail the ▾ read. */
+  function levelTrailShown() {
+    return levelTrailOnScreen
+  }
+
+  // ── the panel ──────────────────────────────────────────────────────────────────────────────────
+
+  const LEVEL_PANEL_CLASS = 'mateu-level-switcher'
+  let levelPanelSeq = 0
+
+  /**
+   * Wires the ▾ buttons of the trail (delegated: VB repaints the crumbs). `fetchPage` = the collection's
+   * own search (tests pass a double), `delay` = the pause before asking it.
+   */
+  function installLevelSwitchers(doc = typeof document !== 'undefined' ? document : null,
+    { fetchPage = fetchCollectionPage, delay = LEVEL_SEARCH_DELAY } = {}) {
+    if (!doc || doc.__mateuLevelSwitchers) return false
+    doc.__mateuLevelSwitchers = true
+    let open = null
+    const win = doc.defaultView || (typeof window !== 'undefined' ? window : null)
+    const timers = {
+      set: (fn, ms) => (win && win.setTimeout ? win.setTimeout(fn, ms) : setTimeout(fn, ms)),
+      clear: (t) => (win && win.clearTimeout ? win.clearTimeout(t) : clearTimeout(t)),
+    }
+
+    const close = (focusBack) => {
+      if (!open) return
+      const { panel, button, timer } = open
+      if (timer) timers.clear(timer)
+      open = null
+      panel.remove()
+      button.setAttribute('aria-expanded', 'false')
+      if (focusBack && typeof button.focus === 'function') button.focus()
+    }
+
+    const paint = () => {
+      const o = open
+      if (!o) return
+      const entries = levelEntriesOf(o.trail, o.index, { query: o.query, answer: o.answer })
+      o.entries = entries
+      if (o.active >= entries.length) o.active = entries.length - 1
+      if (o.active < 0 && entries.length) o.active = Math.max(0, entries.findIndex((e) => e.current))
+      o.list.textContent = ''
+      const own = entries.filter((e) => !e.recent)
+      const recent = entries.filter((e) => e.recent)
+      const option = (entry) => {
+        const at = entries.indexOf(entry)
+        const li = doc.createElement('li')
+        li.setAttribute('role', 'option')
+        li.setAttribute('id', o.id + '-o' + at)
+        li.setAttribute('aria-selected', entry.current ? 'true' : 'false')
+        li.setAttribute('data-level-entry', String(at))
+        li.className = 'mateu-level-switcher-option' + (entry.current ? ' mateu-level-switcher-current' : '')
+          + (at === o.active ? ' mateu-level-switcher-active' : '')
+        li.textContent = entry.text
+        return li
+      }
+      for (const e of own) o.list.appendChild(option(e))
+      if (recent.length) {
+        const group = doc.createElement('li')
+        group.setAttribute('role', 'group')
+        group.setAttribute('aria-labelledby', o.id + '-recent')
+        const heading = doc.createElement('div')
+        heading.setAttribute('role', 'presentation')
+        heading.setAttribute('id', o.id + '-recent')
+        heading.className = 'mateu-level-switcher-heading oj-typography-body-xs oj-text-color-secondary'
+        heading.textContent = chromeText('recentRecords')
+        group.appendChild(heading)
+        const inner = doc.createElement('ul')
+        inner.setAttribute('role', 'none')
+        for (const e of recent) inner.appendChild(option(e))
+        group.appendChild(inner)
+        o.list.appendChild(group)
+      }
+      o.empty.hidden = entries.length > 0
+      if (o.active >= 0 && entries.length) o.input.setAttribute('aria-activedescendant', o.id + '-o' + o.active)
+      else o.input.removeAttribute('aria-activedescendant')
+    }
+
+    const pick = (at) => {
+      const o = open
+      if (!o) return
+      const entry = o.entries[at]
+      if (!entry) return
+      if (entry.current) { close(true); return }
+      const { trail, index } = o
+      // a record taken from the remembered collection: linked to it, so previous / next follow there
+      if (!entry.recent) {
+        const declared = switcherEntries({ current: '', declared: trail[index].siblings || [] }).some((d) => d.route === entry.route)
+        const found = declared ? null : collectionOfRecord(trail[index].route)
+        if (found) {
+          const pool = o.answer || siblingsOf(found.entry.page, trail[index].route)
+          const sibling = pool.find((s) => s.route === entry.route)
+          if (sibling) linkRecordToCollection(entry.route, found.key, sibling.id)
+        }
+      }
+      const route = switchTarget(trail, index, entry.route)
+      close(false)
+      doc.dispatchEvent(new CustomEvent('navigation-requested', { detail: { route }, bubbles: true, composed: true }))
+    }
+
+    const ask = () => {
+      const o = open
+      if (!o) return
+      o.timer = null
+      const found = levelSearchOf(o.trail[o.index].route)
+      if (!found) return
+      const text = o.query
+      const seq = ++o.seq
+      Promise.resolve().then(() => fetchPage(found.entry.search, 0, undefined, text)).then((fetched) => {
+        if (open !== o || o.seq !== seq) return
+        o.answer = text.trim() ? siblingsOf(fetched, o.trail[o.index].route) : null
+        o.active = -1
+        paint()
+      }, (e) => {
+        try { console.warn('mateu: the level switcher could not search its collection', e) } catch (ignored) { /* no console */ }
+      })
+    }
+
+    const openFor = (button) => {
+      const index = Number(button.getAttribute('data-mateu-level'))
+      const trail = levelTrailOnScreen
+      if (!(index >= 0) || !trail[index]) return
+      const id = 'mateu-level-switcher-' + (++levelPanelSeq)
+      const panel = doc.createElement('div')
+      panel.className = LEVEL_PANEL_CLASS + ' oj-bg-neutral-0'
+      panel.setAttribute('id', id)
+      const input = doc.createElement('input')
+      input.setAttribute('type', 'text')
+      input.className = 'mateu-level-switcher-input oj-typography-body-md'
+      input.setAttribute('aria-label', chromeText('findRecord'))
+      input.setAttribute('placeholder', chromeText('findRecord'))
+      input.setAttribute('autocomplete', 'off')
+      input.setAttribute('aria-controls', id + '-list')
+      const list = doc.createElement('ul')
+      list.setAttribute('role', 'listbox')
+      list.setAttribute('id', id + '-list')
+      list.setAttribute('aria-label', button.getAttribute('aria-label') || '')
+      list.className = 'mateu-level-switcher-list'
+      const empty = doc.createElement('div')
+      empty.className = 'mateu-level-switcher-empty oj-typography-body-sm oj-text-color-secondary'
+      empty.textContent = chromeText('noRecordMatches')
+      empty.hidden = true
+      panel.appendChild(input)
+      panel.appendChild(list)
+      panel.appendChild(empty)
+      const box = typeof button.getBoundingClientRect === 'function' ? button.getBoundingClientRect() : null
+      if (box) {
+        panel.style.top = Math.round(box.bottom + 4) + 'px'
+        panel.style.left = Math.round(box.left) + 'px'
+      }
+      doc.body.appendChild(panel)
+      button.setAttribute('aria-expanded', 'true')
+      button.setAttribute('aria-controls', id)
+      open = { panel, button, input, list, empty, id, trail, index, query: '', answer: null, entries: [], active: -1, timer: null, seq: 0 }
+      paint()
+      try { input.focus() } catch (e) { /* not focusable */ }
+    }
+
+    doc.addEventListener('click', (e) => {
+      const t = e.target && e.target.closest ? e.target : null
+      if (!t) return
+      const button = t.closest('.mateu-level-switch')
+      if (button) {
+        e.preventDefault()
+        const same = open && open.button === button
+        close(false)
+        if (!same) openFor(button)
+        return
+      }
+      if (!open) return
+      const option = t.closest('[data-level-entry]')
+      if (option && open.panel.contains(option)) { pick(Number(option.getAttribute('data-level-entry'))); return }
+      if (!open.panel.contains(t)) close(false)
+    }, true)
+
+    doc.addEventListener('input', (e) => {
+      if (!open || e.target !== open.input) return
+      open.query = String(open.input.value == null ? '' : open.input.value)
+      // the answer belonged to the previous text: until the new one arrives, the local filter rules
+      open.answer = null
+      open.active = -1
+      paint()
+      if (open.timer) timers.clear(open.timer)
+      open.timer = levelSearchOf(open.trail[open.index].route) ? timers.set(ask, delay) : null
+    }, true)
+
+    doc.addEventListener('keydown', (e) => {
+      if (!open || !open.panel.contains(e.target)) return
+      const n = open.entries.length
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        close(true)
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        if (!n) return
+        const step = e.key === 'ArrowDown' ? 1 : -1
+        open.active = open.active < 0 ? (step > 0 ? 0 : n - 1) : (open.active + step + n) % n
+        paint()
+      } else if (e.key === 'Enter') {
+        e.preventDefault()
+        if (open.active >= 0) pick(open.active)
+      } else if (e.key === 'Tab') {
+        close(false)
+      }
+    }, true)
+
+    // a navigation (any): the panel belonged to the page that is going
+    if (win && typeof win.addEventListener === 'function') win.addEventListener('popstate', () => close(false))
+    return true
+  }
+
+  /** Test seam: whether a panel is open. */
+  function levelSwitcherOpen(doc = typeof document !== 'undefined' ? document : null) {
+    return !!(doc && doc.querySelector('.' + LEVEL_PANEL_CLASS))
   }
 
 
@@ -38800,6 +39375,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // THE PAGE PROJECTION — what the two big page chains (shell onMateuNavigate: a navigation;
   // content runMateuAction: an action's answer) assign to the VB variables once the registry is
   // reduced. Both chains used to carry their own inline copy of it (~300 lines each, already
@@ -39207,6 +39783,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const stamp = headerTimestampOf(extras.timestamp)
     // the other badges are chips of their own under the header (moreBadges), not subtitle text
     const subtitle = [baseSubtitle].concat([stamp.text]).filter((t) => t).join(' · ')
+    // the server's trail drawn (not a declared one): its record levels get the level switcher's ▾,
+    // and a record on screen joins its level's recents
+    const drawnLevels = extras.breadcrumbs.length || !(summary.drawnTrail || []).length ? [] : (summary.trailLevels || [])
+    noteLevelVisit(summary.trailLevels || [], declaredTitle)
+    const switchableCrumbs = withLevelSwitchers(
+      headerCrumbsOf(extras.breadcrumbs.length ? extras.breadcrumbs : (summary.drawnTrail || [])), drawnLevels)
     const header = {
       // with an EntityHeader (a record's card) the band stays FIXED on scroll and compacts
       bandClass: hostEntity ? 'oj-bg-neutral-30 oj-sm-padding-10x-bottom mateu-sticky-header' : 'oj-bg-neutral-30 oj-sm-padding-10x-bottom',
@@ -39223,7 +39805,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // the trail a page DECLARES (BreadcrumbsSupplier), above the header: Spectra has no breadcrumbs
       // component (its go-to-parent stays the parent crumb); the last crumb is where we are
       // …else the server's trail of the levels navigated (summarizeHost: RouteTrail's `_trail`)
-      crumbs: headerCrumbsOf(extras.breadcrumbs.length ? extras.breadcrumbs : (summary.drawnTrail || [])),
+      // …each switchable record level with its ▾ (levelSwitcherPanel.mjs)
+      crumbs: switchableCrumbs,
       // "last updated": oj-sp's own timestamp element, only ever with a date (else '' — and the
       // text went to the subtitle)
       timestamp: stamp.iso,
@@ -39262,7 +39845,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // a page holding a LISTING (an order with its lines) paints the listing's band, not the general
       // header band: the trail goes there, above the smart filter search — once, never in both bands
       listCrumbs: showListBand && !(showBand && !gopOn && !iopOn)
-        ? headerCrumbsOf(extras.breadcrumbs.length ? extras.breadcrumbs : (summary.drawnTrail || []))
+        ? switchableCrumbs
         : [],
       primary: primaryBtn ? { label: primaryBtn.label, display: primaryBtn.disabled ? 'disabled' : 'on' } : { label: '', display: 'off' },
       primaryId: primaryBtn ? primaryBtn.actionId : '',
@@ -42898,7 +43481,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installActionOriginTracker', 'installInputPurpose',
     'trackPressedControls', 'installRecordMerges', 'installFactActions', 'installToc', 'installScoreboards', 'installPaymentPickers', 'installRowClickSelectionGuard',
     'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection',
-    'installFieldActions',
+    'installFieldActions', 'installLevelSwitchers',
   ])
 
   /** The sinks that run a page action (an Element event, a rule, a calendar day, a drop…). */
@@ -43498,6 +44081,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     installPlanningRange,
     installPlanningTools,
     installActionPanels,
+    // the breadcrumb's level switcher (levelSwitcherPanel.mjs): the ▾ of a record crumb and its panel
+    installLevelSwitchers,
     installRecordMerges,
     setRecordMergeSink,
     recordMergeAtomOf,

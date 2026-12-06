@@ -8,6 +8,20 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added — navigating datasets in depth, phases 4–6: the level switcher (experimental)
+
+- A record crumb right below a collection carries a **▾** (GitHub's `owner / repo ▾`): the rows of
+  the listing it was opened from, that listing's own search for the text typed, and the records of
+  that level visited recently. Picking one swaps that level and keeps the collections below it
+  (`/customers/acme/orders` → `/customers/globex/orders`); a deeper record is dropped. Every
+  renderer: Vaadin/Aura, Redwood, Primer, UI5, SLDS, React Native, IntelliJ. One rule,
+  `conformance/client/level-switcher.json`, run by libs/mateu, Redwood, React Native and IntelliJ.
+- A trail level may carry `siblings` (`[{route, label}]`): a `GeneralOverview` that is a level of a
+  trail hands its records to its crumb and stops drawing its own context switcher (Java, .NET,
+  Python). Outside a trail nothing changes.
+- A cross-renderer UX task drills customers → ACME → order, goes Back, steps sideways and switches
+  the customer in the trail (`e2e/tests/ux/ux-tasks.spec.ts`).
+
 ### Added — navigating datasets in depth, phase 3: Back and sideways (experimental)
 
 - **Back finds a listing as the user left it**: when a row is opened, the client remembers for that

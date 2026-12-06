@@ -38,6 +38,19 @@ public final class RouteTrail {
   /** The reserved data key the trail travels under. */
   public static final String KEY = "_trail";
 
+  /**
+   * The request attribute a view sets to give the CURRENT level of its trail the records of that
+   * level (navigation in depth §7, the level switcher): a {@link LevelSiblings}. A GeneralOverview
+   * does — its switcher's records become the breadcrumb's.
+   */
+  public static final String SIBLINGS_ATTRIBUTE = "mateu.trail.siblings";
+
+  /**
+   * The records of the current level: each is the leaf route with {@code parameter} set to the
+   * option's value in its query ({@code /requisitions/overview?record=r2}).
+   */
+  public record LevelSiblings(String parameter, List<io.mateu.uidl.data.Option> options) {}
+
   private static final Pattern ROUTE_PLACEHOLDER =
       Pattern.compile("\\$\\{\\s*route\\.([A-Za-z_$][A-Za-z0-9_$]*)\\s*}");
 
@@ -80,7 +93,36 @@ public final class RouteTrail {
       item.put("kind", kind);
       trail.add(item);
     }
-    return trail.size() < 2 ? List.of() : trail;
+    if (trail.size() < 2) {
+      return List.of();
+    }
+    var siblings = rq == null ? null : rq.getAttribute(SIBLINGS_ATTRIBUTE);
+    if (siblings instanceof LevelSiblings level && level.options() != null) {
+      var last = trail.get(trail.size() - 1);
+      var path = String.valueOf(last.get("route"));
+      var list = new ArrayList<Map<String, Object>>();
+      for (var option : level.options()) {
+        if (option == null || option.value() == null) {
+          continue;
+        }
+        var sibling = new LinkedHashMap<String, Object>();
+        sibling.put(
+            "route",
+            path + "?" + encode(level.parameter()) + "=" + encode(String.valueOf(option.value())));
+        sibling.put(
+            "label", option.label() != null ? option.label() : String.valueOf(option.value()));
+        list.add(sibling);
+      }
+      if (!list.isEmpty()) {
+        last.put("siblings", list);
+      }
+    }
+    return trail;
+  }
+
+  private static String encode(String text) {
+    return java.net.URLEncoder.encode(text, java.nio.charset.StandardCharsets.UTF_8)
+        .replace("+", "%20");
   }
 
   /** The route's declared {@code kind:}, else its view model's {@code @Level}, else inferred. */

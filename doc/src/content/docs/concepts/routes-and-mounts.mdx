@@ -351,6 +351,28 @@ A page that declares its own breadcrumbs (`@Breadcrumbs`, `BreadcrumbsSupplier`)
 `RouteEntrySupplier`) have a trail; on the wire it travels in the page's data as `_trail`, one
 `{route, label, kind}` per level (no `label` when the client has to name it).
 
+### Switching the record of a level
+
+A record crumb that sits right below a collection carries a small **▾** (GitHub's `owner / repo ▾`).
+It opens the other records of that level and a box to find one:
+
+- the rows of the listing the record was opened from (the page the user saw, in the order shown);
+- what that listing's own search answers for the text typed (after a short pause), when the
+  listing is still known to the tab;
+- the records of that level visited recently in the tab (at most 8).
+
+Picking one replaces that level **and keeps the levels below it that still make sense**: on
+`Customers › ACME Corp › Orders`, choosing *Globex* goes to `/customers/globex/orders`. A deeper
+*record* (an order of ACME) belonged to the old customer, so the switch stops above it
+(`…/acme/orders/1001` → `…/globex/orders`). Unsaved changes are asked about first, like any
+navigation. A cold deep link with nothing remembered shows no ▾. Every renderer draws it (Vaadin,
+Redwood, Primer, UI5, SLDS, the phone app, the desktop app); the rule is one, pinned by
+`conformance/client/level-switcher.json`.
+
+A level can also name its records itself: a `GeneralOverview` that is a level of a trail hands its
+switcher's records to its crumb (`siblings` on the wire) and does **not** draw its own context
+switcher — the crumb's ▾ is the switcher. Outside a trail it keeps its own.
+
 ## Recipe: a record master whose tabs are pages
 
 The pattern of a cloud console's resource page: `/customers/7` is the customer, and its tabs —

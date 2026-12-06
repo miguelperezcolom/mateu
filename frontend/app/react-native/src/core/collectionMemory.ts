@@ -288,6 +288,24 @@ export class CollectionMemory {
     return null;
   }
 
+  /**
+   * The collection a record at `route` (a trail level's, mount-relative) was reached from — the
+   * latest active one holding it, with its page and how to ask it for more — WITHOUT touching the
+   * memory (atRecord moves the row a return focuses; an ancestor level of the trail must not).
+   * Null: not reached from a collection (a cold deep link).
+   */
+  recordIn(route: string): Omit<RecordSideways, 'sideways'> | null {
+    const entries = this.keys().map((k) => this.read(k)).filter((e): e is RememberedCollection => !!e && e.active)
+      .sort((a, b) => b.openedAt - a.openedAt);
+    for (const e of entries) {
+      for (const page of e.pages) {
+        if (pageHolds(page, route) === null) continue;
+        return { key: e.key, page, replay: e.replay ?? null, routing: e.routing ?? null, labelField: e.labelField ?? null };
+      }
+    }
+    return null;
+  }
+
   /** A page step answered: that page is remembered too (the latest first). */
   landed(key: string, page: RememberedPage): void {
     const e = this.read(key);

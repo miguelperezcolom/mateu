@@ -6,6 +6,7 @@ title) and relative row routes (a bare rowRoute naming a level below → ``./…
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -203,7 +204,8 @@ def test_a_label_is_filled_only_from_the_route_scope():
     assert routed_tabs.segment_label("a/:id") is None
 
 
-from mateu_ui.uidl import LevelKind, level, title  # noqa: E402
+from mateu_ui.uidl import GeneralOverview, LevelKind, level, title  # noqa: E402
+from mateu_ui.uidl import components as fluent  # noqa: E402
 
 
 @title("Items")
@@ -240,3 +242,47 @@ def test_a_view_model_declares_its_level_kind(tmp_path):
 def test_level_refuses_an_unknown_kind():
     with pytest.raises((TypeError, ValueError)):
         level("folder")
+
+
+class TrailOverview(GeneralOverview):
+    RECORDS = {"r1": ("Requisition 204", "Vision Operations"), "r2": ("Requisition 205", "Vision Services")}
+
+    def switcher_options(self):
+        return [(rid, data[0]) for rid, data in self.RECORDS.items()]
+
+    def load(self, record_id):
+        return self.RECORDS.get(record_id)
+
+    def overview(self, row):
+        return fluent.EntityHeader(title=row[0], facts=(fluent.Fact(label="Business Unit", value=row[1]),))
+
+
+def test_a_general_overview_that_is_a_level_gives_its_records_to_the_trail(tmp_path):
+    # phase 5 (design/navigation-in-depth.md §8): the breadcrumb's switcher replaces the page's own
+    (tmp_path / "routes.yaml").write_text(
+        f"""routes:
+  - route: nidgo/units
+    title: Units
+    kind: collection
+    children:
+      - route: overview
+        viewModel: {__name__}.TrailOverview
+        display: page
+        kind: record
+"""
+    )
+    h = SyncHandler(MateuRegistry(MODULE))
+    h.routes = RouteRegistry(str(tmp_path))
+    h.yaml_specs = YamlSpecLoader(str(tmp_path), h.routes)
+    wire = h.handle(
+        RunActionRq(route="/nidgo/units/overview?record=r2", consumed_route="_empty", action_id="")
+    ).model_dump(by_alias=True, mode="json", exclude_none=True)
+    level = trail_of(wire)[-1]
+    assert level["route"] == "/nidgo/units/overview"
+    assert [s["route"] + " | " + s["label"] for s in level["siblings"]] == [
+        "/nidgo/units/overview?record=r1 | Requisition 204",
+        "/nidgo/units/overview?record=r2 | Requisition 205",
+    ]
+    text = json.dumps(wire)
+    assert '"fieldId": "record"' not in text
+    assert "Vision Services" in text

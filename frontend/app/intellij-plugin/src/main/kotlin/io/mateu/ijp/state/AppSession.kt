@@ -59,6 +59,10 @@ class AppSession(
      *  previous / next from them) — in memory, for as long as this session lives. */
     val collections = io.mateu.ijp.ui.CollectionMemory()
 
+    /** The recent records of each trail level, for the breadcrumb's level switcher (navigation in
+     *  depth §7) — in memory, for as long as this session lives. */
+    val levelRecents = io.mateu.ijp.ui.LevelSwitcher.Recents()
+
     /** The app's AI chat (App.sseUrl) — published by the app shell, null when it has none. */
     data class Assistant(val sseUrl: String, val uploadUrl: String?, val label: String)
 

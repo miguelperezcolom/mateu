@@ -659,6 +659,8 @@ export function summarizeHost(reg, route) {
           : autoTrail(menu, route, { title: declaredTitle || crudTitleOf(host) })),
     // the server's trail, drawn as the breadcrumb row above the header (pageHeaderOf)
     drawnTrail: fromServer,
+    // …and its levels as they came (`siblings` kept): the level switcher's ▾ and recents read them
+    trailLevels: host.data && Array.isArray(host.data._trail) ? host.data._trail.filter((l) => l && typeof l === 'object') : [],
     text: formMetadata ? '' : String(state.message == null ? '' : state.message),
     formMetadata,
     fields,

@@ -90,17 +90,25 @@ object PageChrome {
         val ctx = r.ctx
         if (!texts || ctx.silentErrors || ctx.embeddedChrome != null || metadata.path("level").asInt(0) != 0) return null
         if (title.isNotBlank()) ctx.session.seenTitles.note(ctx.currentRoute, title)
+        val levels = LevelSwitcher.levelsOf(ctx.trail)
+        // a record shown at the trail's last level: a recent record of that level (the switcher's)
+        ctx.session.levelRecents.noteShown(levels, title)
         if (metadata.bool("noBreadcrumbs") || ctx.session.appMetadata?.bool("noBreadcrumbs") == true) return null
         val declared = metadata.path("breadcrumbs")
+        // the trail level of each crumb (null: a declared crumb, or a menu group in front of level 0)
+        var levelOfCrumb: (Int) -> Int? = { null }
         val crumbs = if (declared.isArray && declared.size() > 0) {
             declared.map { TrailCrumbs.Crumb(it.text("text"), it.text("link").ifBlank { null }) }
         } else {
-            TrailCrumbs.withMenuPrefix(
-                TrailCrumbs.crumbsOf(ctx.trail, title) { ctx.session.seenTitles.titleOf(it) },
-                ctx.session.appMenu,
-            )
+            val ofTrail = TrailCrumbs.crumbsOf(ctx.trail, title) { ctx.session.seenTitles.titleOf(it) }
+            val withMenu = TrailCrumbs.withMenuPrefix(ofTrail, ctx.session.appMenu)
+            // the menu path REPLACES the first crumb: its last entry is level 0
+            val offset = withMenu.size - ofTrail.size
+            levelOfCrumb = { c -> (c - offset).takeIf { it >= 0 && it < levels.size } }
+            withMenu
         }
         if (crumbs.isEmpty()) return null
+        val switchable = if (crumbs.size > 1) LevelSwitcher.switchableLevels(levels).toSet() else emptySet()
         val row = JPanel(FlushFlowLayout(JBUI.scale(4)))
         row.isOpaque = false
         crumbs.forEachIndexed { i, crumb ->
@@ -115,6 +123,10 @@ object PageChrome {
                         .accessibleName("${crumb.text} (current page)")
                 },
             )
+            // the level switcher (§7): a ▾ right after a switchable level's crumb, when it offers a choice
+            levelOfCrumb(i)?.takeIf { it in switchable }?.let { level ->
+                LevelSwitcherUi.buttonFor(ctx, levels, level, crumb.text)?.let { row.add(it) }
+            }
         }
         return row.accessibleName("Breadcrumb")
     }

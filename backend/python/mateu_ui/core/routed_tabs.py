@@ -13,6 +13,8 @@ raising, so an app with no authored routes behaves as before.
 
 from __future__ import annotations
 
+import re
+
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
@@ -287,6 +289,10 @@ def route_params(routes=None, route: str | None = None) -> dict[str, Any]:
 #: The reserved data key the trail travels under (Java's RouteTrail.KEY).
 TRAIL_KEY = "_trail"
 
+#: The records a GeneralOverview gives the CURRENT level of its trail (Java's
+#: ``RouteTrail.SIBLINGS_ATTRIBUTE``): ``(parameter, [(value, label), …])``, per request.
+trail_siblings: ContextVar[tuple[str, list] | None] = ContextVar("mateu_trail_siblings", default=None)
+
 _ROUTE_PLACEHOLDER = None
 
 
@@ -372,7 +378,7 @@ def trail_of(routes, registry, route: str | None, definition_title=None) -> list
     chain = chain_links(routes, route)
     if len(chain) < 2:
         return []
-    requested = "/" + _normalize(route.split("#")[0])
+    requested = "/" + _normalize(re.split(r"[?#]", route)[0])
     if requested != chain[-1][1]:
         return []
     from .page_breadcrumbs import inside_back_link_app
@@ -399,7 +405,25 @@ def trail_of(routes, registry, route: str | None, definition_title=None) -> list
             item["label"] = label
         item["kind"] = kind
         trail.append(item)
-    return trail if len(trail) >= 2 else []
+    if len(trail) < 2:
+        return []
+    siblings = trail_siblings.get()
+    if siblings is not None:
+        from urllib.parse import quote
+
+        parameter, options = siblings
+        path = trail[-1]["route"]
+        listed = [
+            {
+                "route": path + "?" + quote(parameter, safe="") + "=" + quote(str(value), safe=""),
+                "label": str(label) if label is not None else str(value),
+            }
+            for value, label in options
+            if value is not None
+        ]
+        if listed:
+            trail[-1]["siblings"] = listed
+    return trail
 
 
 def with_route_params(increment, routes, route: str | None, registry=None, definition_title=None):

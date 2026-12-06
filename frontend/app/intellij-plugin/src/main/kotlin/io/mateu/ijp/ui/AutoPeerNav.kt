@@ -62,7 +62,7 @@ object AutoPeerNav {
                         val from = entry.page
                         button.isEnabled = false
                         ctx.session.executor.submit {
-                            val fetched = runCatching { fetcher.fetch(step.page) }.getOrNull()
+                            val fetched = runCatching { fetcher.fetch(step.page, null) }.getOrNull()
                             val landing = Sideways.landingOf(from, current, step, fetched)
                             SwingUtilities.invokeLater {
                                 if (landing != null) {

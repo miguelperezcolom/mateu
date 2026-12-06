@@ -60,7 +60,7 @@ object Sideways {
     /** A route spelled one way: `/a/b`, no query, no trailing `/`. */
     fun normalizeRoute(route: String?): String = "/" + segmentsOf(route ?: "").joinToString("/")
 
-    private fun decoded(segment: String): String = try {
+    internal fun decoded(segment: String): String = try {
         // decodeURIComponent: `+` stays a plus
         URLDecoder.decode(segment.replace("+", "%2B"), Charsets.UTF_8)
     } catch (_: Exception) {
@@ -68,7 +68,7 @@ object Sideways {
     }
 
     /** encodeURIComponent: everything but `A-Za-z0-9 - _ . ! ~ * ' ( )` percent-encoded (UTF-8). */
-    private fun encodeComponent(value: String): String = buildString {
+    internal fun encodeComponent(value: String): String = buildString {
         for (b in value.toByteArray(Charsets.UTF_8)) {
             val c = (b.toInt() and 0xff).toChar()
             if (c.isLetterOrDigit() && c.code < 128 || c in "-_.!~*'()") append(c)

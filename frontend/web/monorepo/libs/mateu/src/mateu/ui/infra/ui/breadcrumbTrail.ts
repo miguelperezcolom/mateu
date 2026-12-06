@@ -1,6 +1,8 @@
 import MenuOption from "@mateu/shared/apiClients/dtos/componentmetadata/MenuOption";
 import { menuEntryFor, menuTrail, normRoute, plainText, TrailCrumb, type SelectionSource } from "./navTree";
 import { chromeLanguage, chromeText } from '@infra/ui/chromeTexts.ts'
+import { levelKeyOf } from './levelSwitcher.ts'
+import { noteRecent } from './levelRecents.ts'
 
 /**
  * The automatic breadcrumb trail: where a page sits, worked out from what the shell already has —
@@ -16,7 +18,10 @@ import { chromeLanguage, chromeText } from '@infra/ui/chromeTexts.ts'
  * <p>It is pure — the menu, the path and the page in, the crumbs out — so both renderers can share it
  * and it can be tested without a DOM.
  */
-export type Crumb = TrailCrumb
+export interface Crumb extends TrailCrumb {
+    /** The index of the server's trail level this crumb draws (a trail crumb only): the level switcher's. */
+    level?: number
+}
 
 export interface PageInfo {
     /** The page's title, possibly with markup. */
@@ -57,6 +62,8 @@ export interface TrailLevel {
     label?: string
     /** `collection` | `record`. */
     kind?: string
+    /** Records of this level the server named itself (a GeneralOverview's switcher, §7). */
+    siblings?: { route: string, label?: string | null }[]
 }
 
 /** The server's trail out of a fragment's data, or undefined when it has none. */
@@ -206,7 +213,12 @@ export function shellRouteTrail(trail: TrailLevel[], path: string, page: PageInf
     const current = trail[trail.length - 1]
     const pageTitle = plain(page.title)
     noteRouteTitle(current.route, plain(current.label) || pageTitle)
-    const crumbs = trailCrumbs(trail, pageTitle)
+    // a record level shown: one of the recent records of its level (the switcher lists them)
+    const last = trail.length - 1
+    if (last > 0 && (current.kind === 'record' || (current.siblings?.length ?? 0) > 0)) {
+        noteRecent(levelKeyOf(trail, last), current.route, plain(current.label) || pageTitle || null)
+    }
+    const crumbs: Crumb[] = trailCrumbs(trail, pageTitle).map((crumb, level) => ({ ...crumb, level }))
     if (crumbs.length === 0) return crumbs
     // The URL may carry the mount's path in front of the mount-relative trail: the menu speaks it.
     const here = norm(path)

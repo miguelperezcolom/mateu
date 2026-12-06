@@ -93,6 +93,15 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   every crumb but the last links to its level. Run by `trailCrumbs.conformance.test.ts` (libs/mateu,
   the reference), `poc/test-conformance.mjs` (Redwood), `src/core/trailCrumbs.conformance.test.ts`
   (React Native) and `TrailCrumbsConformanceTest.kt` (IntelliJ).
+- `level-switcher.json` — the switcher on a record crumb of the trail (navigation in depth §7,
+  GitHub's `owner / repo ▾`): which levels switch (a `record` right below a `collection`, or a
+  level the server gave `siblings`), where a pick goes (the chosen record + the deeper collection
+  levels, up to the first deeper record; the chosen query kept), a remembered page's rows as
+  records of the level, the list shown (server siblings, remembered rows, recents — once each,
+  filtered, the current one marked), the recents (newest first, at most 8) and the key a level's
+  recents live under. Run by `levelSwitcher.conformance.test.ts` (libs/mateu, the reference),
+  `poc/test-conformance.mjs` (Redwood), `src/core/levelSwitcher.conformance.test.ts` (React Native)
+  and `LevelSwitcherConformanceTest.kt` (IntelliJ).
 - `figma-import.json` — Import from Figma's host-side rules: a Figma URL (or bare key, branch URLs)
   → the file key, which routes file gets the imported pages, the page → route rule and the minimal
   routes.yaml append (before a `# __ROUTES__` marker, else at the end; `expected: null` = an already

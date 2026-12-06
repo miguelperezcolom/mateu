@@ -21,6 +21,7 @@ internal sealed partial class SyncHandler
     /// the query the route carries. Applied over whatever the state says.</summary>
     private void ApplySelectionFromUrl(object instance, RunActionRqDto rq)
     {
+        OfferRecordsToTheTrail(instance, rq);
         if (!IsRouteLoad(rq)) return;
         if (instance is ICollectionDetail collectionDetail
             && FromUrl(rq, ICollectionDetail.UrlParameter) is { } item)
@@ -28,6 +29,21 @@ internal sealed partial class SyncHandler
         if (instance is IGeneralOverview overview
             && FromUrl(rq, IGeneralOverview.UrlParameter) is { } record)
             overview.Record = record;
+    }
+
+    /// <summary>The records a GeneralOverview gives the current level of its trail (Java's
+    /// RouteTrail.SIBLINGS_ATTRIBUTE): set per request, read by <see cref="TrailOf"/>.</summary>
+    private static readonly AsyncLocal<(string Parameter, IReadOnlyList<Option> Options)?> TrailSiblings = new();
+
+    /// <summary>A GeneralOverview that is a level of a trail hands its records to the breadcrumb's
+    /// switcher and draws no switcher of its own (Java's GeneralOverview.isHidden("record")).</summary>
+    private void OfferRecordsToTheTrail(object instance, RunActionRqDto rq)
+    {
+        if (instance is not IGeneralOverview overview || TrailOf(rq.Route).Count == 0) return;
+        var options = overview.RecordOptions();
+        if (options.Count == 0) return;
+        overview.SwitcherInTrail = true;
+        TrailSiblings.Value = (IGeneralOverview.UrlParameter, options);
     }
 
     private string? FromUrl(RunActionRqDto rq, string name)

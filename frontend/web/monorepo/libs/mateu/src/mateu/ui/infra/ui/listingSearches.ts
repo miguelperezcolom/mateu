@@ -50,11 +50,14 @@ export function listingDataIn(increment: UIIncrement | undefined, crudId: string
 }
 
 /** Runs the remembered search again for another page; the rows it answers. */
-export async function searchPage(crudId: string, request: ListingSearchRequest, page: number): Promise<{ rows: Record<string, unknown>[], total: number | null }> {
-    const searchState = { ...((request.parameters._searchState as Record<string, unknown> | undefined) ?? {}), page }
+export async function searchPage(crudId: string, request: ListingSearchRequest, page: number,
+                                 searchText?: string): Promise<{ rows: Record<string, unknown>[], total: number | null }> {
+    // a text asked for (the level switcher's search) replaces the one the listing had
+    const text = searchText !== undefined ? { searchText } : {}
+    const searchState = { ...((request.parameters._searchState as Record<string, unknown> | undefined) ?? {}), page, ...text }
     const answer = await mateuApiClient.runAction(request.baseUrl, request.route, request.consumedRoute, 'search',
         request.initiatorComponentId, request.appState, request.serverSideType,
-        { ...(request.componentState ?? {}), page },
+        { ...(request.componentState ?? {}), page, ...text },
         { ...request.parameters, _searchState: searchState },
         // nobody on screen waits for it: its answer is read here and never painted
         document.createElement('span'), true)

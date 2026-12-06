@@ -152,8 +152,11 @@ export function rememberPage(key: string, page: RememberedPage, now = Date.now()
     write(m)
 }
 
-/** How to ask a collection's own search for another page. */
-export type PageLoader = (page: number) => Promise<FetchedPage>
+/**
+ * How to ask a collection's own search for another page — and, for the level switcher (§7), for the
+ * rows matching a text (`searchText`, as the listing's own search box would send it).
+ */
+export type PageLoader = (page: number, searchText?: string) => Promise<FetchedPage>
 
 const loaders = new Map<string, PageLoader>()
 

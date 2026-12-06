@@ -15,14 +15,19 @@ export function PageHeaderMarkup(p: HeaderParts) {
   return (
     <header className={'mateu-object-header' + (p.level > 0 ? ' mateu-object-header--nested' : '')} role={p.banner ? 'banner' : undefined} aria-label={p.label}>
       {p.crumbs.length > 0 && (
-        <Breadcrumbs design="Standard"
-          onItemClick={(e: CustomEvent<{ item: HTMLElement }>) => {
-            e.preventDefault()
-            const c = p.crumbs[Number(e.detail.item.getAttribute('data-index'))]
-            if (c?.route) p.onCrumb(c.route, c.routeLabel)
-          }}>
-          {p.crumbs.map((c, i) => <BreadcrumbsItem key={i} data-index={i} href={c.route ? '#' : undefined}>{c.label}</BreadcrumbsItem>)}
-        </Breadcrumbs>
+        // a ui5-breadcrumbs item holds text only: a record crumb's level switcher (navigation in
+        // depth §7) goes right after the breadcrumbs — named by its crumb when it is not the last one
+        <div className="mateu-object-header__crumbs">
+          <Breadcrumbs design="Standard"
+            onItemClick={(e: CustomEvent<{ item: HTMLElement }>) => {
+              e.preventDefault()
+              const c = p.crumbs[Number(e.detail.item.getAttribute('data-index'))]
+              if (c?.route) p.onCrumb(c.route, c.routeLabel)
+            }}>
+            {p.crumbs.map((c, i) => <BreadcrumbsItem key={i} data-index={i} href={c.route ? '#' : undefined}>{c.label}</BreadcrumbsItem>)}
+          </Breadcrumbs>
+          {p.crumbs.map((c, i) => (c.switcher ? <React.Fragment key={i}>{c.switcher(i !== p.crumbs.length - 1)}</React.Fragment> : null))}
+        </div>
       )}
       {p.overline && <span className="mateu-page-overline">{p.overline}</span>}
       {(p.hasTitleArea || p.actions) && (

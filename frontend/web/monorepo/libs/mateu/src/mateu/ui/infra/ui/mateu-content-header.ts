@@ -1,6 +1,8 @@
 import { SELECTION_CHANGED_EVENT, withSelectionGate } from "@infra/ui/selectionGate";
 import { URL_CHANGED_EVENT } from './urlChanges.ts'
 import { automaticPeersOf, AutomaticPeers, followSideways } from './sidewaysNavigation.ts'
+import { switchableLevels } from './levelSwitcher.ts'
+import './mateu-level-switcher.ts'
 import type { SidewaysStep } from './sideways.ts'
 import { customElement, property, state } from "lit/decorators.js";
 import { stampButton } from "@infra/ui/renderers/nodeIdStamp.ts";
@@ -491,17 +493,31 @@ export class MateuContentHeader extends LitElement {
         return shellTrail(pathOfPage(metadata), page())
     }
 
+    /**
+     * The level switcher after a record crumb of the server's trail (navigation in depth §7): only
+     * where levelSwitcher.switchableLevels says, and only when it has something to offer (the
+     * element draws nothing otherwise).
+     */
+    private renderLevelSwitcher(crumb: Crumb) {
+        if (crumb.level === undefined) return nothing
+        const trail = trailOf(this.data)
+        if (!trail || !switchableLevels(trail).includes(crumb.level)) return nothing
+        return html`<mateu-level-switcher .trail="${trail}" .level="${crumb.level}" .label="${crumb.text}"
+            .navigate="${(route: string) => this.goToCrumb(route)}"></mateu-level-switcher>`
+    }
+
     /** Inside the app for a path (the menu's own navigation), a full load for anything else. */
-    private goToCrumb(route: string) {
+    private goToCrumb(route: string): boolean {
         if (/^[a-z][a-z0-9+.-]*:/i.test(route)) {
             // an absolute URL (any scheme): followed only when it is http(s) — never javascript:
             safeNavigate(route)
-            return
+            return true
         }
-        if (!dirtyGuard.confirmLeave()) return
+        if (!dirtyGuard.confirmLeave()) return false
         // like a menu click: the shell reloads the content for that route
-        if (navigateLikeMenu(route)) return
+        if (navigateLikeMenu(route)) return true
         navigateToRoute(this, route)
+        return true
     }
 
     private goToPeer(route: string) {
@@ -616,6 +632,7 @@ export class MateuContentHeader extends LitElement {
                             ? html`<button class="breadcrumb-link" @click="${() => this.goToCrumb(crumb.route!)}">${crumb.text}</button>`
                             : html`<span class="${index === crumbs.length - 1 ? 'breadcrumb-current' : 'breadcrumb-group'}"
                                         aria-current="${index === crumbs.length - 1 ? 'page' : nothing}">${crumb.text}</span>`}
+                        ${this.renderLevelSwitcher(crumb)}
                     `)}
                 </nav>
             ` : nothing}

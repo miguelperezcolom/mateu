@@ -628,6 +628,9 @@ class SyncHandler(
         from . import selection_in_url
 
         selection_in_url.route_with_query.set(rq.route)
+        from .. import routed_tabs as _trail_tabs
+
+        _trail_tabs.trail_siblings.set(None)
         path, markers = islands.split_route(rq.route)
         state = rq.component_state or {}
         if state.get(islands.INLINE_MARKER) in (True, "true"):

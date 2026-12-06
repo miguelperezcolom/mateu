@@ -1147,8 +1147,8 @@ export class MateuTableCrud extends LitElement {
             const filters = metadata.filters
             const base = { ...(snapshot.state ?? {}) }
             const data = snapshot.data
-            return async (page: number) => {
-                const state = { ...base, page, size }
+            return async (page: number, searchText?: string) => {
+                const state = { ...base, page, size, ...(searchText !== undefined ? { searchText } : {}) }
                 if (serverPaged) {
                     const { rows, total } = await fetchExternalPage(src, columnIds, templateResolver(state, data), fetch, undefined)
                     return asPage(rows, total)
@@ -1162,8 +1162,8 @@ export class MateuTableCrud extends LitElement {
         const request = listingSearchOf(this.id) ?? listingSearchOf(pageSearchKey())
         if (!request) return undefined
         const crudId = this.id
-        return async (page: number) => {
-            const { rows, total } = await searchPage(crudId, request, page)
+        return async (page: number, searchText?: string) => {
+            const { rows, total } = await searchPage(crudId, request, page, searchText)
             return asPage(rows, total)
         }
     }

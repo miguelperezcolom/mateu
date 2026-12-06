@@ -1,4 +1,5 @@
 import { CollectionMemory, collectionKeyOf, sessionStorageOrMemory } from '@rn/core/collectionMemory'
+import { LevelRecents } from '@rn/core/levelSwitcher'
 import { pageScrollerOf } from '../page/PageToc'
 
 /**
@@ -50,3 +51,9 @@ export function focusReturnedRow(root: HTMLElement | null, id: string): HTMLElem
   control.focus({ preventScroll: true })
   return row
 }
+
+/**
+ * The recent records of each trail level (navigation in depth §7, the level switcher): this tab's
+ * sessionStorage, key `mateu-level-recents`, at most 30 level keys — like libs/mateu's.
+ */
+export const webLevelRecents = new LevelRecents(sessionStorageOrMemory())

@@ -234,4 +234,46 @@ public class TrailLevelItems
 public class TrailLevelItem
 {
     public string? Id { get; set; }
+
+    [Fact]
+    public void A_general_overview_that_is_a_level_gives_its_records_to_the_trail_and_draws_no_switcher()
+    {
+        // phase 5 (design/navigation-in-depth.md §8): the breadcrumb's switcher replaces the page's own
+        var dir = Path.Combine(Path.GetTempPath(), "mateu-nidgo-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "routes.yaml"), """
+            type: Routes
+            routes:
+              - route: nidgo/units
+                title: Units
+                kind: collection
+                children:
+                  - route: overview
+                    viewModel: Mateu.Tests.RequisitionOverview
+                    display: page
+                    kind: record
+            """);
+        try
+        {
+            var handler = new SyncHandler(new MateuRegistry(typeof(RequisitionOverview).Assembly), specsDir: dir);
+            var increment = handler.Handle(new RunActionRqDto
+            {
+                Route = "/nidgo/units/overview?record=r2", ConsumedRoute = "_empty", ActionId = "",
+            });
+            var wire = JsonNode.Parse(JsonSerializer.Serialize(increment, new JsonSerializerOptions(JsonSerializerDefaults.Web)))!;
+            var trail = wire["fragments"]!.AsArray().Select(f => f?["data"]?["_trail"]).First(t => t is not null)!.AsArray();
+            var level = trail[^1]!;
+            Assert.Equal("/nidgo/units/overview", level["route"]!.GetValue<string>());
+            var siblings = level["siblings"]!.AsArray()
+                .Select(s => s!["route"]!.GetValue<string>() + " | " + s["label"]!.GetValue<string>()).ToList();
+            Assert.Equal(["/nidgo/units/overview?record=r1 | Requisition 204", "/nidgo/units/overview?record=r2 | Requisition 205"], siblings);
+            var text = wire.ToJsonString();
+            Assert.DoesNotContain("\"fieldId\":\"record\"", text);
+            Assert.Contains("Vision Services", text);
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
 }

@@ -20,6 +20,9 @@ export interface TrailLevel {
   route: string;
   label?: string | null;
   kind?: string;
+  /** Records of this level the server named itself (a GeneralOverview's): the level switcher's
+   *  `declared` lines — kept as they came (core/levelSwitcher). */
+  siblings?: { route: string; label?: string | null }[] | null;
 }
 
 export interface TrailCrumb {

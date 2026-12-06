@@ -196,6 +196,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // the route as the browser sent it, query included (FoldRouteMarkers drops the query): the
         // selection of CollectionDetail / GeneralOverview lives there (SyncHandler.SelectionInUrl)
         RequestRouteWithQuery.Value = rq.Route;
+        TrailSiblings.Value = null;
         rq = FoldRouteMarkers(rq);
         rq = GuardYamlAccess(rq);
         // step-up authentication's confirmation: answers for the action that asked for it, no view

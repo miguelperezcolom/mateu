@@ -540,6 +540,16 @@ class DispatchMixin(MixinBase):
         from . import selection_in_url
         from mateu_ui.uidl import GeneralOverview as _GeneralOverview
 
+        if isinstance(instance, _GeneralOverview):
+            # a level of a trail: its records go to the breadcrumb's switcher (navigation in depth
+            # §7), which replaces its own (Java's GeneralOverview.isHidden("record"))
+            from .. import routed_tabs as _routed_tabs
+
+            if _routed_tabs.trail_of(self.routes, self.registry, selection_in_url.route_with_query.get() or rq.route):
+                options = [(o[0], o[1]) for o in instance.switcher_options()]
+                if options:
+                    instance._switcher_in_trail = True
+                    _routed_tabs.trail_siblings.set((selection_in_url.RECORD, options))
         if not rq.action_id:
             if isinstance(instance, _CollectionDetail):
                 item = selection_in_url.from_url(rq, selection_in_url.ITEM)

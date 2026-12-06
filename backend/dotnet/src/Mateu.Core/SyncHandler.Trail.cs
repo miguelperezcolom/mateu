@@ -42,7 +42,24 @@ internal sealed partial class SyncHandler
             item["kind"] = kind;
             trail.Add(item);
         }
-        return trail.Count < 2 ? [] : trail;
+        if (trail.Count < 2) return [];
+        if (TrailSiblings.Value is { } siblings)
+        {
+            var last = trail[^1];
+            var path = (string)last["route"]!;
+            var list = new List<Dictionary<string, object?>>();
+            foreach (var option in siblings.Options)
+            {
+                if (option?.Value is null) continue;
+                list.Add(new Dictionary<string, object?>
+                {
+                    ["route"] = path + "?" + Uri.EscapeDataString(siblings.Parameter) + "=" + Uri.EscapeDataString(option.Value),
+                    ["label"] = option.Label ?? option.Value,
+                });
+            }
+            if (list.Count > 0) last["siblings"] = list;
+        }
+        return trail;
     }
 
     /// <summary>The route's declared kind, else its view model's [Level], else inferred.</summary>

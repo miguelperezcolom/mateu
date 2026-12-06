@@ -1421,6 +1421,27 @@ class AppContext(val session: AppSession) {
         SwingUtilities.invokeLater { navigate(href, "", null, "") }
     }
 
+    /**
+     * Before a navigation the user asked for (the breadcrumb's level switcher): when it replaces this
+     * view and a tracked form holds unsaved changes, ask first — same dialog as a Cancel. True = go on.
+     */
+    fun confirmLeaveIfDirty(): Boolean {
+        if (!(trackDirty && dirty) || !opensRecordsInPlace) return true
+        val choice = JOptionPane.showOptionDialog(
+            contentPane,
+            "There are unsaved changes. Discard them?",
+            "Unsaved Changes",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.WARNING_MESSAGE,
+            null,
+            arrayOf("Discard changes", "Keep editing"),
+            "Keep editing",
+        )
+        if (choice != JOptionPane.YES_OPTION) return false
+        setDirtyState(false)
+        return true
+    }
+
     fun openRoute(href: String) {
         if (href.isBlank()) return
         val opener = detailOpener

@@ -10,6 +10,8 @@ import { PageBanner } from '../core/MateuViewController';
 import { useViewController } from './MateuViewHost';
 import { BreadcrumbsRenderer } from './WireComponents';
 import { pageTrailCrumbs, trailOf } from '../core/trailCrumbs';
+import { crumbIndexOfLevel, recentOfPage, sessionLevelRecents, switchableLevels } from '../core/levelSwitcher';
+import { LevelSwitcher } from './LevelSwitcher';
 import { ComponentRenderer } from './ComponentRenderer';
 import { theme, themed } from '../theme';
 import { Chip, FAB, IconButton, Text as PaperText } from 'react-native-paper';
@@ -160,13 +162,32 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
   // was never drawn; and the page's HEADER components (HeaderSupplier: a listing's drop zones…)
   const declaredCrumbs = (metadata['breadcrumbs'] as Record<string, unknown>[] | undefined) ?? [];
   // declared breadcrumbs win; else the server's trail of the levels navigated (navigation in depth)
-  const trailCrumbList = declaredCrumbs.length > 0 || Number(metadata['level'] ?? 0) > 0 ? [] : pageTrailCrumbs(trailOf(data).length ? trailOf(data) : trailOf(controller.rendered?.data), declaredTitle, controller.session.chatApp.menu);
+  const trail = declaredCrumbs.length > 0 || Number(metadata['level'] ?? 0) > 0 ? [] : (trailOf(data).length ? trailOf(data) : trailOf(controller.rendered?.data));
+  const trailCrumbList = trail.length === 0 ? [] : pageTrailCrumbs(trail, declaredTitle, controller.session.chatApp.menu);
   const crumbs = metadata['noBreadcrumbs'] === true || chrome
     ? []
     : declaredCrumbs.length > 0
       ? declaredCrumbs
       : trailCrumbList.slice(0, -1).map((c) => ({ text: c.text, link: c.route }));
   const currentCrumb = declaredCrumbs.length > 0 ? title : (trailCrumbList[trailCrumbList.length - 1]?.text ?? title);
+  // the switcher on a record crumb (navigation in depth §7): crumb ↔ trail level, the menu path in
+  // place of the first level counted; a record page shown is a recent of its level
+  const switchers = new Map<number, number>();
+  if (trailCrumbList.length > 0 && declaredCrumbs.length === 0 && !(metadata['noBreadcrumbs'] === true || chrome)) {
+    for (const level of switchableLevels(trail)) {
+      const at = crumbIndexOfLevel(trail.length, trailCrumbList.length, level);
+      if (at >= 0) switchers.set(at, level);
+    }
+  }
+  const pageRecent = recentOfPage(trail, declaredTitle);
+  useEffect(() => {
+    if (pageRecent) sessionLevelRecents.note(pageRecent.key, pageRecent.route, pageRecent.label);
+  }, [pageRecent?.key, pageRecent?.route, pageRecent?.label]);
+  const crumbSwitcher = (i: number) => {
+    const level = switchers.get(i);
+    if (level === undefined) return null;
+    return <LevelSwitcher trail={trail} index={level} label={trailCrumbList[i]?.text ?? ''} />;
+  };
   const headerComponents = (metadata['header'] as unknown[] | undefined) ?? [];
   // a page whose body draws nothing (only its buttons, say) gets no empty band between dividers
   const bodyEmpty = children.every(drawsNothing);
@@ -176,7 +197,7 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
     <View style={[styles.root, fits && FIT_CONTENT]}>
       {(!!title || !!subtitle || toolbar.length > 0 || !!switcher || !!extras.overline || !!extras.placeholder || !!peers || crumbs.length > 0) && (
         <View style={styles.header}>
-          {crumbs.length > 0 && <BreadcrumbsRenderer metadata={{ breadcrumbs: crumbs, currentItemText: currentCrumb }} />}
+          {crumbs.length > 0 && <BreadcrumbsRenderer metadata={{ breadcrumbs: crumbs, currentItemText: currentCrumb }} after={switchers.size > 0 ? crumbSwitcher : undefined} />}
           {!!extras.overline && <Text style={styles.overline}>{extras.overline}</Text>}
           {!declaredTitle && !!extras.placeholder && (
             <PaperText variant="headlineSmall" style={[styles.title, styles.placeholder]} {...headingA11y(1)}>{extras.placeholder}</PaperText>

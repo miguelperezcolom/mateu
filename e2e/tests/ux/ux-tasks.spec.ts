@@ -195,4 +195,41 @@ test.describe('ux tasks (any renderer)', () => {
     await fresh.close();
   });
 
+  test('drill down three levels, step sideways, switch the customer in the trail and keep the level', async ({ page }) => {
+    // navigation in depth §5–§7 (design/navigation-in-depth.md): customers → a customer → its order →
+    // Back; previous / next among the customers the listing showed; the ▾ on the customer's crumb
+    // swaps ACME for Globex and keeps the level below it (ACME's orders → Globex's orders)
+    test.setTimeout(120000);
+    await open(page, '/dd/customers');
+    await page.getByText('ACME Corp', { exact: true }).first().click();
+    await expect.poll(() => page.url(), { timeout: 15000 }).toMatch(/\/dd\/customers\/acme$/);
+    await expect(page.getByText('Springfield').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+    await page.getByText('1001', { exact: true }).first().click();
+    await expect(page.getByRole('heading', { name: 'Order 1001' }).first()).toBeVisible({ timeout: 15000 });
+    // Back finds the customer as it was
+    await page.goBack();
+    await expect.poll(() => page.url(), { timeout: 15000 }).toMatch(/\/dd\/customers\/acme$/);
+    await expect(page.getByText('Springfield').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+    // sideways: the next customer of the listing, and back
+    const next = page.getByRole('button', { name: /^Next(:|$)/ }).first();
+    await expect(next).toBeEnabled({ timeout: 15000 });
+    await next.click();
+    await expect(page.getByText('Cypress Creek').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+    await page.getByRole('button', { name: /^Previous(:|$)/ }).first().click();
+    await expect(page.getByText('Springfield').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+    // down to the order, then up to the customer's orders through the trail
+    await page.getByText('1001', { exact: true }).first().click();
+    await expect(page.getByRole('heading', { name: 'Order 1001' }).first()).toBeVisible({ timeout: 15000 });
+    const crumbs = page.getByRole('navigation', { name: /breadcrumb/i }).filter({ visible: true }).first();
+    await crumbs.getByText('Orders of acme', { exact: true }).click();
+    await expect.poll(() => page.url(), { timeout: 15000 }).toMatch(/\/dd\/customers\/acme\/orders$/);
+    // the switcher on the customer's crumb
+    await button(page, /^Switch ACME Corp$/).click();
+    await page.getByRole('combobox', { name: /^Find/ }).or(page.getByRole('textbox', { name: /^Find/ })).first().fill('glo');
+    await page.getByRole('option', { name: /Globex/ }).first().click();
+    await expect.poll(() => page.url(), { timeout: 15000 }).toMatch(/\/dd\/customers\/globex\/orders$/);
+    await expect(page.getByText('Orders of globex').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('2001', { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+  });
+
 });

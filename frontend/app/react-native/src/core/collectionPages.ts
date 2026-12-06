@@ -14,6 +14,7 @@ import { interpolate, interpolateUrl } from './expressions.ts';
 import type { MateuSession } from './MateuSession.ts';
 import type { RunActionParams } from '../api/MateuApiClient.ts';
 import { restListingPage } from './restListing.ts';
+import { siblingsOf, type SwitcherOption } from './levelSwitcher.ts';
 import { rowRouteOf } from './rowOpen.ts';
 
 type Dict = Record<string, unknown>;
@@ -43,24 +44,32 @@ export function listingPageOfIncrement(increment: unknown, listingId: string): {
   return null;
 }
 
-/** The rows of `page` of the collection, as its own search answers them (null: it could not be asked). */
-export async function fetchPageRows(replay: PageReplay, page: number, deps: PageFetchDeps): Promise<{ rows: Dict[]; total: number | null } | null> {
+/**
+ * The rows of `page` of the collection, as its own search answers them (null: it could not be asked).
+ * With `searchText` (the level switcher's box): the same search with that text instead of the one the
+ * listing had — the server `search` gets it in its component state and `_searchState`, a REST source
+ * in the state its url (and a page cut here) reads.
+ */
+export async function fetchPageRows(replay: PageReplay, page: number, deps: PageFetchDeps, searchText?: string | null): Promise<{ rows: Dict[]; total: number | null } | null> {
+  const text = searchText === undefined || searchText === null ? null : String(searchText);
   if (replay.kind === 'server') {
+    const searchState = text === null ? { ...replay.componentState, page } : { ...replay.componentState, page, searchText: text };
     const increment = await deps.runAction({
       route: replay.route,
       consumedRoute: replay.consumedRoute,
       actionId: 'search',
       serverSideType: replay.serverSideType || null,
       initiatorComponentId: replay.initiatorComponentId,
-      componentState: { ...replay.componentState, page, crud_selected_items: [] },
+      componentState: { ...searchState, crud_selected_items: [] },
       appState: deps.appState ?? {},
-      parameters: { _searchState: { ...replay.componentState, page } },
+      parameters: { _searchState: searchState },
       background: true,
     });
     return listingPageOfIncrement(increment, replay.listingId);
   }
   const serverPaged = !!replay.totalPath;
-  const state = { ...replay.state, page: serverPaged ? page : 0 };
+  const searched = text === null ? replay.state : { ...replay.state, searchText: text };
+  const state = { ...searched, page: serverPaged ? page : 0 };
   let json: unknown;
   if (replay.proxy) {
     const increment = (await deps.runAction({
@@ -86,7 +95,7 @@ export async function fetchPageRows(replay: PageReplay, page: number, deps: Page
     return { rows, total: Number.isFinite(total) ? total : null };
   }
   // fetched whole: the page is cut here, with the listing's search, filters and sort (its state)
-  const cut = restListingPage(rows, { columnIds: replay.columnIds, filters: (replay.filters ?? []) as never, state: { ...replay.state, page }, pageSize: replay.pageSize });
+  const cut = restListingPage(rows, { columnIds: replay.columnIds, filters: (replay.filters ?? []) as never, state: { ...searched, page }, pageSize: replay.pageSize });
   // asked for a page beyond the last: none (restListingPage would answer the last one again)
   if (cut.pageNumber !== page) return { rows: [], total: cut.totalElements };
   return { rows: cut.content, total: cut.totalElements };
@@ -118,6 +127,26 @@ export async function routeOfStep(
   if (!landing) return null;
   memory.landed(at.key, landing.page);
   return landing.route;
+}
+
+/**
+ * The level switcher's search (navigation in depth §7): page 0 of the collection a trail level's
+ * record was reached from, asked WITH the text typed, as records of that level
+ * (levelSwitcher.siblingsOf). Null: the collection cannot be asked (no replay) or the answer was none.
+ */
+export async function searchLevelSiblings(
+  at: Pick<RecordSideways, 'replay' | 'routing' | 'labelField'>, levelRoute: string, searchText: string, deps: PageFetchDeps,
+): Promise<SwitcherOption[] | null> {
+  if (!at.replay) return null;
+  const answer = await fetchPageRows(at.replay, 0, deps, searchText);
+  if (!answer) return null;
+  const routing = at.routing;
+  const fetched = fetchedOf(answer.rows, { total: answer.total, routing, labelField: at.labelField }, (row) => {
+    if (!routing) return null;
+    const r = rowRouteOf(routing.template, row, routing.scope, routing.current);
+    return r ? '/' + r.replace(/^\/+/, '') : null;
+  });
+  return siblingsOf(fetched, levelRoute);
 }
 
 /** One side of the automatic peer navigation: its row's label ('' when none) and its step (null: disabled). */

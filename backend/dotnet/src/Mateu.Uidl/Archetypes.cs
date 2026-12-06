@@ -659,6 +659,14 @@ public interface IGeneralOverview
 
     /// <summary>The switcher value (empty selects the first option).</summary>
     string? Record { get; set; }
+
+    /// <summary>The switcher's records (Java's GeneralOverview.switcherOptions).</summary>
+    IReadOnlyList<Option> RecordOptions();
+
+    /// <summary>Set by the sync handler when the page is a level of a trail (navigation in depth
+    /// §7): its records go to the trail's level — the breadcrumb's switcher — and the page does not
+    /// draw its own switcher field.</summary>
+    bool SwitcherInTrail { get; set; }
 }
 
 /// <summary>Record overview page (the Redwood "General Overview" template, the C# analogue of
@@ -670,6 +678,12 @@ public abstract class GeneralOverview<TRow> : IComponentTreeSupplier, IRefreshOn
 {
     /// <summary>The switcher value (bound from componentState); empty selects the first option.</summary>
     public string? Record { get; set; }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<Option> RecordOptions() => SwitcherOptions();
+
+    /// <inheritdoc/>
+    public bool SwitcherInTrail { get; set; }
 
     public string RefreshActionId => "switchRecord";
     public int RefreshDebounceMillis => 0;
@@ -714,11 +728,13 @@ public abstract class GeneralOverview<TRow> : IComponentTreeSupplier, IRefreshOn
         return new VerticalLayout
         {
             Id = Archetypes.IdOf(this), Spacing = true,
-            Content =
-            [
-                new FormField { FieldId = "record", Label = RecordLabel ?? "", Options = options },
-                row is null ? EmptyOverview() : WithInfo(row),
-            ],
+            Content = SwitcherInTrail
+                ? [row is null ? EmptyOverview() : WithInfo(row)]
+                :
+                [
+                    new FormField { FieldId = "record", Label = RecordLabel ?? "", Options = options },
+                    row is null ? EmptyOverview() : WithInfo(row),
+                ],
         };
     }
 
