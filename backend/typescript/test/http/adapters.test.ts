@@ -103,7 +103,7 @@ contract("fastify", async () => {
   await app.ready();
   return async (p, i) => {
     const res = await app.inject({ method: i.method as "POST", url: p, headers: i.headers as Record<string, string>, payload: i.body as string });
-    return new Response(res.rawPayload.length ? res.rawPayload : null, { status: res.statusCode, headers: res.headers as Record<string, string> });
+    return new Response(res.rawPayload.length ? new Uint8Array(res.rawPayload) : null, { status: res.statusCode, headers: res.headers as Record<string, string> });
   };
 });
 
