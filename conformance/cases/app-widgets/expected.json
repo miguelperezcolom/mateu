@@ -1,0 +1,48 @@
+{
+  "commands" : [ {
+    "data" : "Widgets app",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "metadata" : {
+          "container" : "div",
+          "text" : "Hello widget",
+          "type" : "Text"
+        },
+        "slot" : "widgets",
+        "type" : "ClientSide"
+      } ],
+      "cssClasses" : "branded",
+      "metadata" : {
+        "cssClasses" : "branded",
+        "drawerClosed" : true,
+        "favicon" : "/favicon.png",
+        "homeConsumedRoute" : "/conformance/app-widgets",
+        "homeRoute" : "/conformance/app-widgets/home",
+        "layout" : "SINGLE_SLOT",
+        "logo" : "/logo.png",
+        "menu" : [ {
+          "consumedRoute" : "/conformance/app-widgets",
+          "label" : "Home",
+          "path" : "/home",
+          "route" : "/conformance/app-widgets/home",
+          "uriPrefix" : "/conformance/app-widgets",
+          "visible" : true
+        } ],
+        "rootRoute" : "/conformance/app-widgets",
+        "route" : "/conformance/app-widgets",
+        "style" : "background: white",
+        "title" : "Widgets app",
+        "totalMenuOptions" : 1,
+        "type" : "App",
+        "variant" : "TABS"
+      },
+      "style" : "background: white",
+      "type" : "ClientSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

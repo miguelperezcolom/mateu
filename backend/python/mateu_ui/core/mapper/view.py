@@ -257,6 +257,7 @@ class ViewMapperMixin(MixinBase):
             toolbar=toolbar,
             buttons=buttons,
             toc=getattr(cls, "__mateu_toc__", None),
+            favicon=(getattr(cls, "__mateu_favicon__", None) or "").strip() or None,
             banners=self.banners(cls, instance),
             badges=[] if inline else self.badges(cls, instance),
             kpis=[] if inline else self.kpis(cls, instance),

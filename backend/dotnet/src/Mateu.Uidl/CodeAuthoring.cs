@@ -177,4 +177,63 @@ public sealed record AppShell(string? Title = null, IReadOnlyList<MenuItemDto>? 
     /// <summary>The way back up from this app — the twin of <c>[App(BackLink)]</c>; null = the
     /// attribute decides.</summary>
     public Mateu.Uidl.BackLink? BackLink { get; init; }
+
+    // ── everything else Java's fluent AppShell carries (the code twin of a YAML type: AppShell).
+    //    A null member is not authored: the [App] class (or the renderer) decides. ───────────────
+
+    /// <summary>Where the home's content is served from (another backend's base url).</summary>
+    public string? HomeBaseUrl { get; init; }
+    /// <summary>The server-side type the home's content load names.</summary>
+    public string? HomeServerSideType { get; init; }
+    /// <summary>The uri prefix of the home (a remote section's path).</summary>
+    public string? HomeUriPrefix { get; init; }
+    /// <summary>The consumed route of the home; null = the app's mount.</summary>
+    public string? HomeConsumedRoute { get; init; }
+    /// <summary>The installed app's name when the shell has no title (not on the shell's wire).</summary>
+    public string? PageTitle { get; init; }
+    /// <summary>"SINGLE_SLOT" | "SPLIT" — the twin of <c>[App(Layout)]</c>.</summary>
+    public string? Layout { get; init; }
+    /// <summary>The header's logo (a URL) — the twin of <c>[Logo]</c>.</summary>
+    public string? Logo { get; init; }
+    /// <summary>The browser tab's icon (a URL) — the twin of <c>[FavIcon]</c>.</summary>
+    public string? Favicon { get; init; }
+    /// <summary>The navigation drawer starts closed — the twin of <c>[DrawerClosed]</c>.</summary>
+    public bool? DrawerClosed { get; init; }
+    /// <summary>Inline CSS of the shell — the twin of <c>[App(Style)]</c>.</summary>
+    public string? Style { get; init; }
+    /// <summary>CSS classes of the shell — the twin of <c>[App(CssClasses)]</c>.</summary>
+    public string? CssClasses { get; init; }
+    /// <summary>The app's brand colour — the twin of <c>[App(AccentColor)]</c>.</summary>
+    public string? AccentColor { get; init; }
+    /// <summary>Components drawn in the header (slot <c>widgets</c>), before the class's.</summary>
+    public IReadOnlyList<Mateu.Uidl.IComponent>? Widgets { get; init; }
+    /// <summary>The shell's FLOWS: a menu RuleLink running one of them needs no round trip.</summary>
+    public IReadOnlyList<Mateu.Uidl.CatalogAction>? Actions { get; init; }
+    public bool? ThemeToggle { get; init; }
+    public bool? CommandCenter { get; init; }
+    /// <summary>No nav chrome (implies the command center).</summary>
+    public bool? Chromeless { get; init; }
+    public bool? AccessKeys { get; init; }
+    /// <summary>"Open on mobile" — the twin of <c>[App(MobileQr)]</c>.</summary>
+    public bool? MobileQr { get; init; }
+    /// <summary>App-wide shortcuts / quick-launch codes, before the class's <c>[AppShortcut]</c>s.</summary>
+    public IReadOnlyList<Mateu.Uidl.AppShortcut>? Shortcuts { get; init; }
+    /// <summary>Live header values, before the class's <c>IHeaderValuesSupplier</c> ones.</summary>
+    public IReadOnlyList<Mateu.Uidl.HeaderValue>? HeaderValues { get; init; }
+    public bool? LiveUpdates { get; init; }
+    public int? IdleTimeoutMinutes { get; init; }
+    public int? IdleWarningSeconds { get; init; }
+    public string? IdleSignOutUrl { get; init; }
+    /// <summary>Header context pickers, before the class's <c>[AppContext]</c> ones.</summary>
+    public IReadOnlyList<Mateu.Uidl.AppContextSelector>? ContextSelectors { get; init; }
+    /// <summary>Header actions, before the class's <c>IAppActionsSupplier</c> ones.</summary>
+    public IReadOnlyList<Mateu.Uidl.AppHeaderAction>? HeaderActions { get; init; }
+    /// <summary>The bell over a REST source (and where reads are marked).</summary>
+    public Mateu.Uidl.AppNotificationsSource? Notifications { get; init; }
+    /// <summary>The palette's entity search over a REST source.</summary>
+    public Mateu.Uidl.AppGlobalSearchSource? GlobalSearch { get; init; }
+    /// <summary>The AI chat panel — the twin of <c>[AI]</c>.</summary>
+    public Mateu.Uidl.AppAiChat? Ai { get; init; }
+    /// <summary>Record presence — the twin of <c>[App(Presence)]</c>.</summary>
+    public bool? Presence { get; init; }
 }

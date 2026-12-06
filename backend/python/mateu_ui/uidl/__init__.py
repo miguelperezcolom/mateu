@@ -98,6 +98,7 @@ from .markers import (  # noqa: F401
     TreeSelect,
     UseRadioButtons,
     Version,
+    Widget,
 )
 from .audit import ActionAuditEvent, ActionAuditListener, ActionOutcome  # noqa: F401
 from .remote import (  # noqa: F401
@@ -151,6 +152,11 @@ from .offline import (  # noqa: F401
 from .progress import LongTask, LongTaskRun, ProgressReporter  # noqa: F401
 from .suppliers import (  # noqa: F401
     AppShortcutEntry,
+    AppAiChat,
+    AppContextSelector,
+    AppGlobalSearchSource,
+    AppNotificationsSource,
+    WidgetSupplier,
     HeaderValue,
     HeaderValuesSupplier,
     KeepAliveHandler,
@@ -245,6 +251,9 @@ from .class_decorators import (  # noqa: F401
     wizard_labels,
     style,
     css_classes,
+    logo,
+    favicon,
+    drawer_closed,
     rule,
     zones,
 )
@@ -532,6 +541,9 @@ __all__ = [
     # E2 patterns (EXPERIMENTAL): app shortcuts, live header values, idle-session warning
     "app_shortcut", "AppShortcutEntry", "HeaderValue", "HeaderValuesSupplier", "KeepAliveHandler",
     "LiveHeaderValues",
+    # the app shell authored in code + its header widgets
+    "AppAiChat", "AppContextSelector", "AppGlobalSearchSource", "AppNotificationsSource",
+    "WidgetSupplier", "Widget", "logo", "favicon", "drawer_closed",
     # Progress and notifications patterns (EXPERIMENTAL)
     "LongTask", "LongTaskRun", "ProgressReporter", "MessageAction", "MessagePersistence",
     "LiveNotifications", "NotificationChange", "InboxStore", "InMemoryInboxStore",

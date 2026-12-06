@@ -191,12 +191,14 @@ internal sealed partial class ReflectionMapper
             Locale = translator?.Locale,
         };
         meta = WithAppPresentation(meta, appType, app);
+        meta = WithCodeShell(meta, shell, appRoute);
         // [App(BackLink = Parent)] (or the code shell's own): the "← Parent" link replaces the trail.
         // The link itself (the parent screen's route and title) is resolved against the registry
         // by the sync handler (SyncHandler.WithBackLink).
         if (shell?.BackLink is { } shellBackLink ? shellBackLink == BackLink.Parent : app.BackLink == BackLink.Parent)
             meta = meta with { NoBreadcrumbs = true };
-        return new ClientSideComponentDto(meta with { RequiredCapabilities = RequiredCapabilities(app, meta) }, "ux_main_app", [], meta.Style, meta.CssClasses, null);
+        return new ClientSideComponentDto(meta with { RequiredCapabilities = RequiredCapabilities(app, meta) }, "ux_main_app",
+            AppWidgets(appType, shell), meta.Style, meta.CssClasses, null);
     }
 
     /// <summary>Prefixes a menu tree with the mount base path, matching Java's

@@ -679,3 +679,10 @@ class GeneratedValue:
 class EditableOnlyWhenCreating:
     """Editable on a creation form only: read-only on an edit, and a save of an edit keeps the
     stored value whatever the client sends (Java's ``@EditableOnlyWhenCreating``)."""
+
+
+@dataclass(frozen=True)
+class Widget:
+    """On a field of the ``@app`` class whose value is a component: drawn in the app header (slot
+    ``widgets``). A ``WidgetSupplier`` app class wins over these. The Python analogue of Java's
+    ``@Widget``."""

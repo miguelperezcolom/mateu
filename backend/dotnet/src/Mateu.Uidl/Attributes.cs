@@ -517,11 +517,25 @@ public sealed class LogoAttribute(string value) : Attribute
     public string Value { get; } = value;
 }
 
-/// <summary>The browser tab's icon (a URL). (C# analogue of Java's @FavIcon.)</summary>
+/// <summary>The browser tab's icon (a URL): on the app class, the app's; on a view class, the
+/// page's while it is shown. (C# analogue of Java's @FavIcon.)</summary>
 [AttributeUsage(AttributeTargets.Class)]
 public sealed class FavIconAttribute(string value) : Attribute
 {
     public string Value { get; } = value;
+}
+
+/// <summary>A component shown in the app header (slot <c>widgets</c>): on a public property of the
+/// [App] class whose value is an <see cref="IComponent"/>. An <see cref="IWidgetSupplier"/> app
+/// class wins over these. (C# analogue of Java's @Widget.)</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class WidgetAttribute : Attribute;
+
+/// <summary>Implemented by the [App] class to compute the app header's widgets per request (slot
+/// <c>widgets</c>); wins over [Widget] properties. (C# analogue of Java's WidgetSupplier.)</summary>
+public interface IWidgetSupplier
+{
+    IReadOnlyList<IComponent> Widgets();
 }
 
 /// <summary>The app's navigation drawer starts closed. (C# analogue of Java's @DrawerClosed.)</summary>
