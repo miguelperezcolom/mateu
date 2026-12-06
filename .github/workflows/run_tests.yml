@@ -570,6 +570,39 @@ jobs:
           # a third party's warning, tolerated by its exact text — anything else still fails)
           /tmp/wheelcheck/bin/python -W error -W "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning" -c "import mateu_ui.uidl, mateu_ui.dtos, mateu_ui.core, mateu_ui.fastapi"
 
+  # The TypeScript/Node port (npm `@mateu/server`, preview): the wire types must match the schema
+  # they are generated from, then types, lint, the suite — its wire-conformance runner included (a
+  # case outside KNOWN_GAPS must match the corpus; a listed one that starts matching fails until it
+  # is removed) — and the package build, on the Node versions it supports. The starter runs too.
+  typescript:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['22', '24']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Install
+        run: cd backend/typescript && npm ci
+      - name: The wire types match wire-schema.json
+        run: cd backend/typescript && npm run wire:check
+      - name: Types
+        run: cd backend/typescript && npm run typecheck
+      - name: Lint
+        run: cd backend/typescript && npm run lint
+      - name: Tests (incl. the wire conformance corpus)
+        run: cd backend/typescript && npm test
+      - name: Build
+        run: cd backend/typescript && npm run build
+      - name: The starter builds and answers
+        run: cd starters/typescript && npm install --no-audit --no-fund && npm test
+
   # The oldest versions the package's lower bounds admit: a bound nobody installs is a bound
   # nobody tests, and `>=` is a promise.
   python-lowest-deps:
@@ -1143,6 +1176,7 @@ jobs:
       - e2e
       - python
       - python-lowest-deps
+      - typescript
       - renderer-vb
       - renderer-vaadin-aura
       - backend-tests

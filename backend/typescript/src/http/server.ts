@@ -9,6 +9,7 @@
 // Mateu never authenticates: the adapter hands over the identity the HOST authenticated
 // (`principal`), anonymous otherwise. CORS is OFF unless origins are listed.
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type { Json } from "../dtos/build.js";
 import { WIRE_VERSION } from "../dtos/wire.js";
 import { consoleLogger, devMode, errorIncrement, newCorrelationId, type Logger } from "../core/errors.js";
@@ -26,8 +27,15 @@ export const RENDERER_HEADER = "X-Mateu-Renderer";
 export const JSON_BODIES_ONLY_MESSAGE = "Mateu endpoints accept only application/json bodies";
 export const FORBIDDEN_BODY = { messages: [{ variant: "error", position: "middle", title: "", text: "Forbidden", duration: 0 }] };
 export const SSE_HEADERS: Record<string, string> = { "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" };
-/** The package version (kept in step with the release by the publish job). */
-export const PACKAGE_VERSION = "0.0.0-dev";
+/** The package version (the release job stamps package.json from the release tag). */
+export const PACKAGE_VERSION: string = (() => {
+  try {
+    const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version?: string };
+    return pkg.version ?? "0.0.0-dev";
+  } catch {
+    return "0.0.0-dev";
+  }
+})();
 
 export interface MateuHttpRequest {
   method: string;
