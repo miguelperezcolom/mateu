@@ -82,6 +82,7 @@ internal static class YamlAppShell
             UploadUrl = ai is null ? null : Blank(Str(ai, "upload")),
             FollowLabel = ai is null ? null : Blank(Str(ai, "followLabel")),
             FollowingLabel = ai is null ? null : Blank(Str(ai, "followingLabel")),
+            ConversationsUrl = ai is null ? null : Blank(Str(ai, "conversations")),
             ThemeToggle = Bool(root, "themeToggle"),
             CommandCenterEnabled = Bool(root, "commandCenter") || chromeless,
             Chromeless = chromeless,

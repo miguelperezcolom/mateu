@@ -16,7 +16,7 @@ placed on a page) and :func:`app_component` maps it to the "App" wire metadata:
 - ``widgets:`` (header components, slot ``widgets``), the switches ``themeToggle`` /
   ``commandCenter`` / ``chromeless`` / ``accessKeys`` / ``mobileQr`` / ``liveUpdates``,
   ``shortcuts:``, ``headerValues:``, the idle-session keys and ``ai: {sse, mcp, upload, followLabel,
-  followingLabel}``;
+  followingLabel, conversations}``;
 - the header extras an ``@app`` class gets from its suppliers, as data: ``contextSelectors:``
   (static options or an ``optionsSource``), ``headerActions:`` (navigate with ``route`` or run an
   ``actionId``), ``notifications: {source, markRead}`` and ``globalSearch: {source}``;
@@ -189,6 +189,7 @@ def app_component(
         upload_url=_text(ai.get("upload")),
         follow_label=_trimmed(ai.get("followLabel")),
         following_label=_trimmed(ai.get("followingLabel")),
+        conversations_url=_trimmed(ai.get("conversations")),
         theme_toggle=bool(n.get("themeToggle", False)),
         command_center_enabled=command_center,
         chromeless=chromeless,

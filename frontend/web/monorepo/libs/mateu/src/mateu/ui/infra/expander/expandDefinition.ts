@@ -435,6 +435,7 @@ export function shellHeaderExtras(shell: FluentNode): Record<string, unknown> {
         uploadUrl: aiText('upload'),
         followLabel: aiText('followLabel'),
         followingLabel: aiText('followingLabel'),
+        conversationsUrl: aiText('conversations'),
         contextSelectors,
         contextActions: objects(shell.headerActions).map(headerAction),
         notificationsEnabled: !!notifications?.source,

@@ -48,4 +48,16 @@ public @interface AI {
    */
   @Experimental("AI chat follow mode (since 3.0)")
   String followingLabel() default "";
+
+  /**
+   * Path (or absolute url) where the agent keeps the user's conversations, e.g. {@code
+   * "/ai/api/conversations"}. When set, the chat panel offers New conversation and a History of the
+   * user's conversations (opening one shows its messages, and the next message continues it), a
+   * reload goes on with the tab's conversation, and an agent's declared state is shown as a card.
+   * The endpoint lists ({@code GET ?archived=false} → {@code {items}}), reads ({@code GET /{id}} →
+   * {@code {conversation, messages, state}}) and deletes ({@code DELETE /{id}}) the caller's own
+   * conversations. Empty = none: the conversation lives in the panel.
+   */
+  @Experimental("AI chat saved conversations (since 3.1)")
+  String conversations() default "";
 }
