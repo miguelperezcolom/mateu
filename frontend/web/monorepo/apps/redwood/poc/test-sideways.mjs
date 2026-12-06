@@ -8,12 +8,12 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import {
-  COLLECTION_MEMORY_KEY, SIDEWAYS_NEXT, SIDEWAYS_PREV, automaticPeerNavOf, collectionKeyOf, collectionOfRecord, collectionRowIdOf,
+  COLLECTION_MEMORY_KEY, COLLECTION_MEMORY_MAX, SIDEWAYS_NEXT, SIDEWAYS_PREV, automaticPeerNavOf, collectionKeyOf, collectionOfRecord, collectionRowIdOf,
   consumeReturn, forgetCollections, navigationRouteOfEvent, pendingReturnOf, recordShown, rememberCollectionRow, rememberedPageOf,
   setCollectionStorage,
 } from './collectionMemory.mjs'
 import {
-  collectionSearchOf, fetchCollectionPage, returnedRowOf, rowIdAtRoute, sidewaysTargetOf, stepSideways,
+  collectionSearchOf, fetchCollectionPage, rememberRowOpen, returnedRowOf, rowIdAtRoute, sidewaysTargetOf, stepSideways,
 } from './collectionReturn.mjs'
 import { reduceContexts } from './core/reducer.mjs'
 import { listingOf } from './core/listing.mjs'
@@ -256,6 +256,51 @@ test('back on the collection: the scroll once, the opened row focused and highli
   setNavigationFocusOverride(null)
   resetNavigationState()
   announceNavigation('Orders')
+})
+
+
+test('the memory keeps the newest collections only, and links to a forgotten one go with it', () => {
+  fresh()
+  for (let i = 0; i < COLLECTION_MEMORY_MAX + 3; i++) {
+    rememberCollectionRow({ url: '/c' + i, rowId: '1', page: page(), recordRoute: '/c' + i + '/1' }, 1000 + i)
+  }
+  const stored = JSON.parse(storage.getItem(COLLECTION_MEMORY_KEY))
+  assert.equal(Object.keys(stored.collections).length, COLLECTION_MEMORY_MAX)
+  assert.ok(!Object.keys(stored.collections).some((k) => k.startsWith('/c0#') || k === '/c0'), 'the oldest went')
+  assert.ok(Object.values(stored.links).every((l) => stored.collections[l.key]), 'no link to a forgotten collection')
+})
+
+test('storage over its quota: the search snapshots go first, then memory alone keeps working', () => {
+  class Full extends MemoryStorage {
+    constructor(limit) { super(); this.limit = limit }
+    setItem(k, v) { if (String(v).length > this.limit) throw new Error('quota'); super.setItem(k, v) }
+  }
+  const big = { kind: 'server', request: { componentState: { pad: 'x'.repeat(5000) } } }
+  // room for the pages, not the search: the lean copy is stored
+  storage = new Full(3000); setCollectionStorage(storage)
+  rememberCollectionRow({ url: '/q', rowId: '2', page: page(), search: big, recordRoute: '/q/2' }, 5)
+  const lean = JSON.parse(storage.getItem(COLLECTION_MEMORY_KEY))
+  assert.equal(Object.values(lean.collections)[0].search, null)
+  // no room at all: remembered in memory only, still answered
+  storage = new Full(10); setCollectionStorage(storage)
+  rememberCollectionRow({ url: '/z', rowId: '2', page: page(), recordRoute: '/z/2' }, 6)
+  assert.equal(storage.getItem(COLLECTION_MEMORY_KEY), null)
+  assert.ok(collectionOfRecord('/z/2'), 'kept in memory')
+  fresh()
+})
+
+test('a row opened from the page listing is remembered with the window scroll; a whole URL is not', () => {
+  fresh()
+  const listing = { ...listingOf(productsHost().contexts[HOST_ID]), identifierField: 'name' }
+  const row = listing.rows ? listing.rows[0] : { id: '1' }
+  const win = { location: { pathname: '/products', search: '?page=0', hash: '' }, scrollY: 240 }
+  assert.equal(rememberRowOpen({}, {}, listing, row, 'https://elsewhere.example/1', win), null)
+  assert.equal(rememberRowOpen({}, {}, null, row, '', win), null)
+  rememberRowOpen({}, {}, listing, row, '', win)
+  const stored = JSON.parse(storage.getItem(COLLECTION_MEMORY_KEY))
+  const entry = Object.values(stored.collections)[0]
+  assert.equal(entry.scrollY, 240)
+  assert.ok(entry.page && entry.page.ids.length > 0)
 })
 
 for (const { name, fn } of queue) {
