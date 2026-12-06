@@ -649,3 +649,30 @@ red cell blocks the release of the wave — the item is not released "for Vaadin
 - **D-7/9** Matrix batch edits join the host's single Save (A2) — yes? And for §9, extend MatrixGrid
   (proposed) or make `@InlineEditing` listings batch-editable instead?
 - **D-8** Calendar painter `paintMode` (click applies immediately) in addition to select-then-apply?
+
+## Decisions (2026-12-06)
+
+The owner approved this design in advance ("por mi estará bien") and delegated the open decisions;
+taken on the conservative side (nothing existing changes behaviour unless it opts in):
+
+- **D-A1** Edit-in-place is **opt-in** per listing (`editInPlace`), never the default.
+- **D-A2** Islands may **opt in** to the host's Save (`participatesInHostSave`); the default stays
+  "an island owns its save".
+- **D-A4** Tab keys are a **suffix of the record level** in the URL, drawn after the trail.
+- **D-A5** Tabs stay **eager** by default; `ON_OPEN` is offered (and is the advice for tabs holding
+  listings/matrices).
+- **D-B1** **Keep the three wire models** (`Button` tree, `ColumnAction`, `AppHeaderAction`) and align
+  their abilities (sections, separators, nesting, `disabledReason`, confirmation, enablement) — no wire
+  removal or merge.
+- **D-B2** `enabledWhen` is **re-checked on the server** in every backend (same evaluator as the proxy
+  expressions), on top of strict action mode.
+- **D-1** `COMPACT` only (no third level for now); the user density toggle is **off by default**, an app
+  turns it on.
+- **D-2** Parent-span grouping as **blanked repeated cells** is accepted where the grid has no rowspan.
+- **D-5** Redwood workspace tabs ship **in the same release** (wave 3); React Native gets the "Open
+  screens" switcher.
+- **D-7/9** Matrix batch edits **join the host's single Save**; §9 **extends MatrixGrid**.
+- **D-8** The painter gets **`paintMode`** (click applies at once) besides select-then-apply.
+
+Tentative releases: wave 0 → 3.0.22, wave 1 → 3.0.23, wave 2 → 3.0.24, wave 3 → 3.0.25 (3.0.21 is the
+fixes release now in progress). A wave ships only when its parity rows are green.
