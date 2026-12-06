@@ -756,6 +756,105 @@ jobs:
           name_version="$(tar -xzOf npm/*.tgz package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const p=JSON.parse(s);console.log(p.name+"@"+p.version)})')"
           for _ in 1 2 3 4 5 6; do npm view "$name_version" version >/dev/null 2>&1 && exit 0; sleep 20; done
           echo "::error::$name_version is not on npm after publishing"; exit 1
+  # The TypeScript/Node server as the `@mateu/server` npm package (backend/typescript), in lockstep
+  # with Maven: the same release, the number spelled as SemVer by scripts/npm-version.sh (the
+  # mateu-vaadin mapping, dist-tag included). Two jobs like every other registry: `npm-server-build`
+  # installs, tests and builds (third-party code) with no secret and no OIDC permission and packs the
+  # tarball; `npm-server` only downloads it and publishes. With neither NPM_TOKEN nor
+  # NPM_TRUSTED_PUBLISHING (the `@mateu` scope must trust this workflow), it builds and stops.
+  npm-server-build:
+    needs: [e2e, line]
+    if: startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Package version from the release tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          NEWEST: ${{ needs.line.outputs.newest }}
+        run: bash scripts/npm-version.sh "$TAG" "$NEWEST" | tee -a "$GITHUB_ENV"
+      - name: Install, test, build and pack
+        run: |
+          set -euo pipefail
+          cd backend/typescript
+          npm ci
+          npm pkg set version="$NPM_VERSION"
+          npm run wire:check
+          npm test
+          npm run build
+          mkdir -p "$RUNNER_TEMP/npm-server"
+          npm pack --pack-destination "$RUNNER_TEMP/npm-server"
+          tar -tzf "$RUNNER_TEMP"/npm-server/*.tgz > "$RUNNER_TEMP/npm-server-contents.txt"
+          for f in dist/index.js dist/adapters/node.js LICENSE.txt NOTICE README.md; do
+            grep -qx "package/$f" "$RUNNER_TEMP/npm-server-contents.txt" || { echo "::error::the npm package has no $f"; exit 1; }
+          done
+          echo "$NPM_TAG" > "$RUNNER_TEMP/npm-server/dist-tag"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-server-package
+          path: ${{ runner.temp }}/npm-server/
+          if-no-files-found: error
+          retention-days: 1
+
+  # After Maven Central too, like pypi and npm.
+  npm-server:
+    needs: [npm-server-build, all]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write # npm provenance: the package names the workflow run that built it
+    steps:
+      - name: Choose the credential
+        id: auth
+        env:
+          HAS_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
+          TRUSTED: ${{ vars.NPM_TRUSTED_PUBLISHING }}
+        run: |
+          if [ "$TRUSTED" = "true" ]; then echo "mode=trusted" >> "$GITHUB_OUTPUT"
+          elif [ "$HAS_TOKEN" = "true" ]; then echo "mode=token" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=none" >> "$GITHUB_OUTPUT"
+            echo "::warning::npm publish skipped — no NPM_TOKEN secret and NPM_TRUSTED_PUBLISHING is not 'true': @mateu/server was built and packed but NOT published."
+          fi
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.auth.outputs.mode != 'none'
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.auth.outputs.mode != 'none'
+        with:
+          name: npm-server-package
+          path: npm-server
+      - name: Publish to npm (token)
+        if: steps.auth.outputs.mode == 'token'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish ./npm-server/*.tgz --tag "$(cat npm-server/dist-tag)" --access public --provenance
+      - name: Publish to npm (trusted publishing)
+        if: steps.auth.outputs.mode == 'trusted'
+        run: |
+          set -euo pipefail
+          v="$(npm --version)"
+          if [ "$(printf '%s\n' 11.5.1 "$v" | sort -V | head -1)" != 11.5.1 ]; then
+            echo "::error::npm $v cannot publish with OIDC (needs 11.5.1+)"; exit 1
+          fi
+          npm publish ./npm-server/*.tgz --tag "$(cat npm-server/dist-tag)" --access public
+      - name: The version is on npm
+        if: steps.auth.outputs.mode != 'none'
+        run: |
+          set -euo pipefail
+          name_version="$(tar -xzOf npm-server/*.tgz package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const p=JSON.parse(s);console.log(p.name+"@"+p.version)})')"
+          for _ in 1 2 3 4 5 6; do npm view "$name_version" version >/dev/null 2>&1 && exit 0; sleep 20; done
+          echo "::error::$name_version is not on npm after publishing"; exit 1
   # Build provenance (SLSA, Sigstore-signed, stored by GitHub) for what this release distributes:
   # every asset on the GitHub Release, the jars sent to Maven Central, the Python sdist + wheel, the
   # .nupkg files and the VS Code / IntelliJ plugin packages. `gh attestation verify <file> --repo
@@ -768,7 +867,7 @@ jobs:
   # no third-party code: only downloads, sha256sum and the attest action — the only job holding
   # id-token: write together with attestations: write. The write to the release is checksums-attach.
   provenance:
-    needs: [e2e, all, plugins, desktop, mobile, redwood-embedded-attach, sbom-attach, pypi-build, nuget-pack, npm-build]
+    needs: [e2e, all, plugins, desktop, mobile, redwood-embedded-attach, sbom-attach, pypi-build, nuget-pack, npm-build, npm-server-build]
     if: ${{ !cancelled() && needs.e2e.result == 'success' && startsWith(github.event.release.tag_name, 'v') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -801,6 +900,11 @@ jobs:
           name: npm-package
           path: ${{ runner.temp }}/subjects/npm
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: npm-server-package
+          path: ${{ runner.temp }}/subjects/npm-server
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true # the plugins are not published for a pre-release of a later minor
         with:
           pattern: ide-plugin-*
@@ -829,6 +933,7 @@ jobs:
             ${{ runner.temp }}/subjects/nuget/*.nupkg
             ${{ runner.temp }}/subjects/nuget/*.snupkg
             ${{ runner.temp }}/subjects/npm/*.tgz
+            ${{ runner.temp }}/subjects/npm-server/*.tgz
             ${{ runner.temp }}/subjects/plugins/*
             ${{ runner.temp }}/subjects/release/*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

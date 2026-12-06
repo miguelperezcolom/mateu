@@ -51,8 +51,10 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "lint": "eslint src test",
-    "wire": "node scripts/generate-wire.mjs"
+    "lint": "eslint src test samples",
+    "wire": "node scripts/generate-wire.mjs",
+    "wire:check": "node scripts/generate-wire.mjs --check",
+    "demo": "tsc -p tsconfig.samples.json && node dist-samples/samples/demo/main.js"
   },
   "dependencies": {
     "yaml": "^2.9.1"

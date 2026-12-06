@@ -414,6 +414,24 @@ last column says where the review (3.0-alpha.412) did converge, and why.
 | Class-level validation | `@Validation` | `[FormValidation]` | `@validation(...)` | Name only: `[Validation]` clashes with `System.ComponentModel.DataAnnotations`. |
 | Component route of the root (`""`) | `_empty` | `_empty` | `_empty` | Not a divergence: the three servers answer the mount root's component route as `_empty` (the conformance goldens carry it and the runners compare it as written — none equates the two spellings). A request may name the root either way, and every renderer accepts both. |
 
+### TypeScript (preview)
+
+A fourth server, [TypeScript / Node](/typescript-user-manual/) (`@mateu/server`, `backend/typescript`),
+emits the same wire and runs the same conformance corpus. It is a **preview**: it is not a column of
+the table above yet. What it supports today: forms (sections, tabs, zones, field types, stereotypes,
+validation on both legs, client rules, nested and inline forms, grid fields); actions with their
+messages, commands, drawers and dialogs, `@action` options and the error boundary; page decorations
+(subtitle, overline, banners, badges, KPIs, FABs, timestamp, peer navigation, toolbar, triggers,
+auto save, compact, TOC); `Crud` (list / view / edit / new / save / delete, in-memory search, filters,
+sort and paging, bulk and record-view buttons, hidden-in surfaces); capability listings; app shells
+and menus (declared or built in code, context selectors, header actions, app FABs, back link); the
+security defaults (CORS off, strict actions, `eyesOnly` / `readOnlyUnless` / `disabledUnless`
+against the identity the host authenticated); `X-Mateu-Build`; serving a renderer jar with gzipped
+assets; adapters for node:http, Express, Fastify, Hono and Web `fetch`. Not yet: routed tabs and
+sub-resources, wizards and most archetypes, YAML pages and the route registry, the bundle exporter,
+MCP, micro frontends, offline queue, uploads, presence, observability, PWA / mobile manifest and the
+test harness.
+
 ## Renderers
 
 Every renderer speaks the same wire; the depth of widget support varies. Each one is gated in CI

@@ -1,0 +1,20 @@
+{
+  "name": "mateu-starter-typescript",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A minimal Mateu app on Node: an app shell, a home page and a Product CRUD.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "npm run build && node dist/main.js",
+    "test": "npm run build && node --test dist/starter.test.js"
+  },
+  "dependencies": {
+    "@mateu/server": "file:../../backend/typescript"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "~5.9.3"
+  }
+}
