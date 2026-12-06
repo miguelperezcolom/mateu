@@ -183,7 +183,7 @@ public class WireConformanceTests
     /// position in its own state), .NET lists next/back/skip/the completion and keeps
     /// <c>__step</c> — so its actions and state stay out as well.</para>
     private static readonly HashSet<string> Mediated =
-        ["crud", "crud-grouped", "listing-navigable", "wizard", "wizard-step-2", "crud-new", "crud-edit", "crud-view",
+        ["crud", "crud-grouped", "listing-navigable", "wizard", "wizard-step-2", "wizard-accordion", "wizard-accumulative", "crud-new", "crud-edit", "crud-view",
          "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new",
          "crud-hidden-constraints-edit", "crud-hidden-constraints-new",
          "editable-view", "editable-view-edit", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
@@ -312,6 +312,8 @@ public class WireConformanceTests
         { "rejected-save", typeof(Wire.RejectedSaveForm) },
         { "error-boundary", typeof(Wire.FailingActionPage) },
         { "wizard-step-2", typeof(Wire.SignUpWizard) },
+        { "wizard-accordion", typeof(Wire.AccordionSignUpWizard) },
+        { "wizard-accumulative", typeof(Wire.AccumulativeSignUpWizard) },
         { "crud-new", typeof(ProductsCrud) },
         { "crud-edit", typeof(ProductsCrud) },
         { "crud-view", typeof(ProductsCrud) },

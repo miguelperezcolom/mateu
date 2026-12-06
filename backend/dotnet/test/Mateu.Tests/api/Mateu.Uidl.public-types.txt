@@ -569,6 +569,7 @@ Mateu.Uidl.WelcomePage
 Mateu.Uidl.Wizard
 Mateu.Uidl.WizardDisplay
 Mateu.Uidl.WizardLabelsAttribute
+Mateu.Uidl.WizardLayoutAttribute
 Mateu.Uidl.WizardProgressAttribute
 Mateu.Uidl.Workflow
 Mateu.Uidl.ZoneAttribute

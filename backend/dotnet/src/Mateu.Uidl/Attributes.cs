@@ -75,6 +75,26 @@ public sealed class WizardProgressAttribute(string style) : Attribute
     public string Style { get; } = style;
 }
 
+/// <summary>Chooses how a Wizard is laid out: "steps" (default — one step at a time),
+/// "accumulative" (the current step editable under a read-only "Previous answers" recap of every
+/// completed step) or "accordion" (one collapsible panel per step: the current one open and
+/// editable, completed ones collapsed and read-only, upcoming ones disabled). (C# analogue of
+/// Java's @WizardLayout.)</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class WizardLayoutAttribute : Attribute
+{
+    public WizardLayoutAttribute(string mode)
+    {
+        var normalized = (mode ?? "").Trim().ToLowerInvariant();
+        if (normalized is not ("steps" or "accumulative" or "accordion"))
+            throw new ArgumentException($"[WizardLayout]: '{mode}' is not steps, accumulative or accordion", nameof(mode));
+        Mode = normalized;
+    }
+
+    /// <summary>steps | accumulative | accordion.</summary>
+    public string Mode { get; }
+}
+
 /// <summary>Paints a horizontal divider line (&lt;hr&gt;) above the property, occupying the full
 /// form width — for separating groups of contents inside a section or form without starting a new
 /// section. The fluent counterpart is the Separator component.</summary>

@@ -2416,6 +2416,40 @@ class WireConformanceTest {
   }
 
   /**
+   * The sign-up wizard laid out as an ACCORDION: one panel per step, the current one open and
+   * editable, completed ones collapsed and read-only, upcoming ones disabled (no form).
+   */
+  @UI("/conformance/wizard-accordion")
+  @Title("Sign up")
+  @io.mateu.uidl.annotations.WizardLayout(io.mateu.uidl.annotations.WizardLayoutMode.ACCORDION)
+  public static class AccordionSignUpWizard
+      extends io.mateu.core.infra.declarative.orchestrators.wizard.Wizard {
+    public AccountStep account;
+    public PlanStep plan;
+    public DoneStep done;
+
+    @io.mateu.uidl.annotations.WizardCompletionAction
+    public void signUp() {}
+  }
+
+  /**
+   * The sign-up wizard laid out ACCUMULATIVE: a "Previous answers" recap of the completed steps
+   * above the current (editable) one.
+   */
+  @UI("/conformance/wizard-accumulative")
+  @Title("Sign up")
+  @io.mateu.uidl.annotations.WizardLayout(io.mateu.uidl.annotations.WizardLayoutMode.ACCUMULATIVE)
+  public static class AccumulativeSignUpWizard
+      extends io.mateu.core.infra.declarative.orchestrators.wizard.Wizard {
+    public AccountStep account;
+    public PlanStep plan;
+    public DoneStep done;
+
+    @io.mateu.uidl.annotations.WizardCompletionAction
+    public void signUp() {}
+  }
+
+  /**
    * A wizard whose completion answers an error {@code Message}: the completion did not happen, so
    * the wizard stays on its step and the answer is the message alone (no result step).
    */
@@ -2747,6 +2781,8 @@ class WireConformanceTest {
           java.util.Map.entry("rejected-save", RejectedSaveForm.class),
           java.util.Map.entry("error-boundary", FailingActionPage.class),
           java.util.Map.entry("wizard-step-2", SignUpWizard.class),
+          java.util.Map.entry("wizard-accordion", AccordionSignUpWizard.class),
+          java.util.Map.entry("wizard-accumulative", AccumulativeSignUpWizard.class),
           java.util.Map.entry("crud-new", ProductsCrud.class),
           java.util.Map.entry("crud-edit", ProductsCrud.class),
           java.util.Map.entry("crud-view", ProductsCrud.class),
@@ -2836,6 +2872,8 @@ class WireConformanceTest {
           "rejected-save",
           "error-boundary",
           "wizard-step-2",
+          "wizard-accordion",
+          "wizard-accumulative",
           "crud-new",
           "crud-edit",
           "crud-view",
@@ -3210,6 +3248,8 @@ class WireConformanceTest {
       Set.of(
           "wizard",
           "wizard-step-2",
+          "wizard-accordion",
+          "wizard-accumulative",
           "wizard-labels",
           "crud-generated-new",
           "crud-generated-edit",

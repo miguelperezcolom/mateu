@@ -2659,6 +2659,8 @@ Mateu.Uidl.WizardDisplay static property Mateu.Uidl.WizardDisplay Defaults { get
 Mateu.Uidl.WizardLabelsAttribute ctor()
 Mateu.Uidl.WizardLabelsAttribute property System.String Back { get;init; }
 Mateu.Uidl.WizardLabelsAttribute property System.String Next { get;init; }
+Mateu.Uidl.WizardLayoutAttribute ctor(System.String)
+Mateu.Uidl.WizardLayoutAttribute property System.String Mode { get; }
 Mateu.Uidl.WizardProgressAttribute ctor(System.String)
 Mateu.Uidl.WizardProgressAttribute property System.String Style { get; }
 Mateu.Uidl.Workflow ctor(System.String)

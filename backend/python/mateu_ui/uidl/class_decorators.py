@@ -79,6 +79,24 @@ def title(value: str) -> Callable[[type], type]:
     return deco
 
 
+def wizard_layout(mode: str) -> Callable[[type], type]:
+    """Chooses how a Wizard is laid out: "steps" (default — one step at a time), "accumulative" —
+    the current step editable under a read-only "Previous answers" recap of every completed step —
+    or "accordion" — one collapsible panel per step: the current one open and editable, completed
+    ones collapsed and read-only, upcoming ones disabled. (Python analogue of Java's
+    @WizardLayout.)"""
+
+    mode = check_choice(
+        str(mode).lower(), ("steps", "accumulative", "accordion"), "@wizard_layout(mode)"
+    )
+
+    def deco(cls: type) -> type:
+        setattr(cls, "__mateu_wizard_layout__", mode)
+        return cls
+
+    return deco
+
+
 def wizard_progress(style: str) -> Callable[[type], type]:
     """Chooses how a Wizard visualizes its progress: "bar" (default), "steps" — connected
     step bullets (the ProgressSteps component) — or "rail" — a sticky right-hand rail with a
