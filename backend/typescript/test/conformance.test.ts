@@ -34,7 +34,6 @@ export const KNOWN_GAPS = new Map<string, string>([
   ["subresource-only", "@subresource sub-listings not ported yet"],
   ["subresource-page", "@subresource sub-listings not ported yet"],
   ["subresource-search", "@subresource sub-listings not ported yet"],
-  ["yaml-template", "page templates (template: on a Form) not ported yet"],
 ]);
 
 describe("wire conformance corpus", () => {

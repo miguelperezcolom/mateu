@@ -12,7 +12,7 @@ import type { Logger } from "./errors.js";
 import type { Translator } from "./mapper/mapper.js";
 import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
 import { SyncHandler } from "./sync.js";
-import { definitionWindowTitle, mapYamlNode, restSourceOf, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
+import { definitionPageType, definitionWindowTitle, mapYamlNode, restSourceOf, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
 import { currentRequest } from "./request.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
@@ -174,7 +174,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
         route: rq.consumedRoute || "_empty",
         children: [component],
         initialData: { ...state },
-        pageType: spec.pageType || (spec.layout["type"] === "Listing" ? "collection" : "form"),
+        pageType: spec.pageType || definitionPageType(spec.layout),
         actions,
         triggers: spec.triggers,
         style: "max-width:900px;margin: auto;",

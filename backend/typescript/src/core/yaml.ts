@@ -9,6 +9,8 @@ import { client, meta, stripUndefined, type ComponentDto, type Json } from "../d
 import type { AccessGate } from "../uidl/decorators.js";
 import type { Mapper } from "./mapper/mapper.js";
 import { ListingComponent } from "../uidl/components.js";
+import { expandFormHeader } from "./pageHeader.js";
+import { contentOf as templateContentOf, ownsHeader as templateOwnsHeader, templateMetadataOf } from "./pageTemplates.js";
 import type { RestDataSource } from "./restSources.js";
 import { humanizeConstant } from "./naming.js";
 import { requiredCondition } from "./validation.js";
@@ -408,25 +410,92 @@ function stepCommand(step: Json): Json {
 
 const CONTAINER_KEYS = new Set(["content", "children"]);
 
+/** Types whose children the server lifts from a NAMED member into the wire children (the expander's CHILDREN_KEY). */
+const CHILDREN_KEY: Record<string, string> = {
+  HeroSection: "content",
+  DashboardLayout: "items",
+  DashboardPanel: "content",
+  Scoreboard: "metrics",
+  TabLayout: "tabs",
+  Tab: "content",
+  Notice: "content",
+};
+
+/** Types an authored YAML node takes the reference DTO's non-zero defaults for (the rest travel as authored). */
+const YAML_DEFAULTS = new Set(["FormField", "Crud", "FormLayout"]);
+
+/** The leave actions a toolbar draws as tertiary (FormMapper.resolveStyle). */
+function isLeaveAction(id: unknown): boolean {
+  if (typeof id !== "string") return false;
+  return id === "cancel" || id === "back" || id === "backToList" || /^cancel-/.test(id);
+}
+
+/** camelCase of a label — the server's Humanizer.toCamelCase, for an action id nobody declared. */
+function labelToCamelCase(label: string): string {
+  const words = label.replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(/\s+/).filter(Boolean);
+  return words.map((w, i) => (i === 0 ? w.charAt(0).toLowerCase() + w.slice(1) : w.charAt(0).toUpperCase() + w.slice(1))).join("");
+}
+
+/**
+ * An authored Button (ButtonMapper): a RouteLink `actionable` NAVIGATES — its route becomes the
+ * button's `route` and, with no `actionId`, the label's camelCase is its id; a button with neither
+ * is INERT (no action id).
+ */
+function authoredButton(n: Json): Json {
+  const { actionable, ...button } = n as Json & { actionable?: Json };
+  const out: Json = { ...button };
+  if (actionable && actionable["type"] === "RouteLink" && actionable["route"]) out["route"] = actionable["route"];
+  if (!out["actionId"] && actionable && typeof out["label"] === "string") out["actionId"] = labelToCamelCase(out["label"] as string);
+  if (!out["actionId"]) delete out["actionId"];
+  return out;
+}
+
+/** A toolbar entry as the wire carries it: button METADATA (not a ClientSide component). */
+function toolbarButton(mapper: Mapper, node: unknown): unknown {
+  if (!node || typeof node !== "object") return node;
+  const n = node as Json;
+  if (n["type"] === "ButtonGroup") {
+    const children = ((n["buttons"] as unknown[]) ?? []).map((b) => toolbarButton(mapper, b));
+    if (n["primary"]) return { ...(toolbarButton(mapper, n["primary"]) as Json), children, split: true, ...(n["separatorBefore"] ? { separatorBefore: true } : {}) };
+    return stripUndefined({ type: "Button", children, label: n["label"], iconOnLeft: n["iconOnLeft"], iconOnRight: n["iconOnRight"], separatorBefore: n["separatorBefore"] });
+  }
+  if (n["type"] !== "Button") return node;
+  const out = authoredButton(n);
+  if (typeof out["label"] === "string") out["label"] = mapper.T(out["label"] as string);
+  if (!out["buttonStyle"] && isLeaveAction(out["actionId"])) out["buttonStyle"] = "tertiary";
+  return out;
+}
+
 /** A YAML component node → the wire. */
 export function mapYamlNode(mapper: Mapper, node: unknown): ComponentDto {
-  const n = (node ?? {}) as Json;
+  const { note: _note, ...n } = (node ?? {}) as Json;
+  void _note;
   const type = String(n["type"] ?? "Div");
   if (type === "Listing") return mapYamlListing(mapper, n);
+  if (type === "Form" && n["template"]) return mapYamlNode(mapper, withTemplate(n));
+  if (type === "FoldoutLayout") return mapYamlFoldout(mapper, n);
+  if (type === "Button") return mapYamlNode(mapper, { ...authoredButton(n), type: "__Button" });
+  const envelope = { id: n["id"] as string, style: n["style"] as string, cssClasses: n["cssClasses"] as string, slot: n["slot"] as string, sizing: n["sizing"] as string };
   const props: Json = {};
   let children: ComponentDto[] = [];
+  const childrenKey = CHILDREN_KEY[type];
   for (const [k, v] of Object.entries(n)) {
-    if (["type", "id", "style", "cssClasses", "slot", "actions", "confirmOnNavigationIfDirty"].includes(k)) continue;
-    if (CONTAINER_KEYS.has(k) && Array.isArray(v)) {
-      children = v.map((c) => mapYamlNode(mapper, c));
+    if (["type", "id", "style", "cssClasses", "slot", "sizing", "actions", "confirmOnNavigationIfDirty", "templateValues"].includes(k)) continue;
+    if (k === childrenKey || (!childrenKey && CONTAINER_KEYS.has(k) && Array.isArray(v))) {
+      children = (Array.isArray(v) ? v : v === null || v === undefined ? [] : [v]).map((c) => mapYamlNode(mapper, c));
+      continue;
+    }
+    if (type === "Form" && (k === "toolbar" || k === "buttons") && Array.isArray(v)) {
+      props[k] = v.map((b) => toolbarButton(mapper, b));
       continue;
     }
     props[k] = isComponentNode(v) ? mapYamlNode(mapper, v) : Array.isArray(v) && v.every(isComponentNode) && v.length ? v.map((c) => mapYamlNode(mapper, c)) : v;
   }
+  const md = (t: string, p: Json) => (YAML_DEFAULTS.has(t) ? meta(t, p) : { type: t, ...stripUndefined(p) });
   switch (type) {
     case "FormField":
       return client(
-        meta("FormField", {
+        md("FormField", {
           ...props,
           fieldId: n["id"] ?? "",
           dataType: props["dataType"] ?? "string",
@@ -436,19 +505,107 @@ export function mapYamlNode(mapper: Mapper, node: unknown): ComponentDto {
           sliderMax: props["sliderMax"] ?? 0,
           label: typeof props["label"] === "string" ? mapper.T(props["label"] as string) : props["label"],
         }),
-        { id: n["id"] as string, style: n["style"] as string, cssClasses: n["cssClasses"] as string },
+        envelope,
       );
     case "Text":
-      return client(meta("Text", { ...props, container: props["container"] ?? "div" }), { id: n["id"] as string, style: n["style"] as string });
-    case "Button":
-      return client(meta("Button", { ...props, color: props["color"] ?? "normal" }), { id: n["id"] as string, style: n["style"] as string });
+      return client(md("Text", { ...props, container: props["container"] ?? "div" }), envelope);
+    case "__Button":
+      return client(md("Button", { ...props, color: props["color"] ?? "normal" }), envelope);
     case "FormLayout":
-      return client(meta("FormLayout", { maxColumns: 100, autoResponsive: false, expandColumns: false, ...props }), { id: n["id"] as string, style: n["style"] as string, children });
+      return client(md("FormLayout", { maxColumns: 100, autoResponsive: false, expandColumns: false, ...props }), { ...envelope, children });
     case "HorizontalLayout":
-      return client(meta("HorizontalLayout", { spacing: true, ...props }), { id: n["id"] as string, style: n["style"] as string, children });
+      return client(md("HorizontalLayout", { spacing: true, ...props }), { ...envelope, children });
+    case "HeroSection":
+      if (props["tone"] === "auto") delete props["tone"];
+      return client(md(type, props), { ...envelope, children });
+    case "Form": {
+      if (n["templateValues"]) props["template"] = n["templateValues"];
+      expandFormHeader(props);
+      // the wire records' discriminators (BadgeDto / KPIDto), as FormMapper writes them
+      if (Array.isArray(props["badges"])) props["badges"] = (props["badges"] as Json[]).map((b) => ({ ...b, type: "Badge" }));
+      if (Array.isArray(props["kpis"])) props["kpis"] = (props["kpis"] as Json[]).map((k) => ({ ...k, type: "KPIDto" }));
+      // FormMapper sizes the avatar, appended after a `;` to whatever style it had
+      const avatar = props["avatar"] as Json | undefined;
+      if (avatar && typeof avatar === "object") props["avatar"] = { ...avatar, style: (typeof avatar["style"] === "string" ? avatar["style"] : "") + ";width: 4rem;height: 4rem;" };
+      return client(md("Form", props), { ...envelope, children });
+    }
     default:
-      return client(meta(type, props), { id: n["id"] as string, style: n["style"] as string, cssClasses: n["cssClasses"] as string, children });
+      return client(md(type, props), { ...envelope, children });
   }
+}
+
+/**
+ * A FoldoutLayout (FoldoutLayoutMapper): the `overview` a child in slot `overview`, each panel a
+ * header in `metadata.panels` and its content a child in slot `panel-<index>` (its folded summary in
+ * `summary-<index>`); badges travel as their texts.
+ */
+function mapYamlFoldout(mapper: Mapper, n: Json): ComponentDto {
+  const { type: _t, content: _c, children: _ch, overview, panels, badges, ...fields } = n;
+  void _t;
+  void _c;
+  void _ch;
+  const envelope = { id: fields["id"] as string, style: fields["style"] as string, cssClasses: fields["cssClasses"] as string, slot: fields["slot"] as string };
+  const props: Json = {};
+  for (const [k, v] of Object.entries(fields)) if (!["id", "style", "cssClasses", "slot", "sizing"].includes(k)) props[k] = v;
+  const kids: ComponentDto[] = [];
+  if (isComponentNode(overview)) kids.push({ ...mapYamlNode(mapper, overview), slot: "overview" });
+  props["panels"] = ((Array.isArray(panels) ? panels : []) as Json[]).map((panel, i) => {
+    if (isComponentNode(panel["content"])) kids.push({ ...mapYamlNode(mapper, panel["content"]), slot: "panel-" + i });
+    if (isComponentNode(panel["summary"])) kids.push({ ...mapYamlNode(mapper, panel["summary"]), slot: "summary-" + i });
+    return stripUndefined({
+      title: panel["title"],
+      subtitle: panel["subtitle"],
+      icon: panel["icon"],
+      open: Boolean(panel["open"]),
+      width: panel["width"],
+      // no `open:` authored: open while it fits (the server's YAML default)
+      autoOpen: panel["autoOpen"] === true || (panel["autoOpen"] === undefined && panel["open"] === undefined) ? true : undefined,
+    });
+  });
+  if (Array.isArray(badges)) props["badges"] = (badges as Json[]).map((b) => b?.["text"]).filter((x) => typeof x === "string" && x.trim() !== "");
+  return client({ type: "FoldoutLayout", orientation: "vertical", ...stripUndefined(props) }, { ...envelope, children: kids });
+}
+
+/**
+ * A Form that fills a design-system page template: its slots laid out as ordinary components the
+ * way the server's PageTemplates (and the browser expander, whose code this is) lays them out, the
+ * template's own values on the Form metadata; a template that draws the header takes the form's.
+ */
+function withTemplate(n: Json): Json {
+  const out: Json = { ...n, content: templateContentOf(n["template"], n["content"], n) };
+  const template = templateMetadataOf(n["template"], n["title"]);
+  if (template) {
+    out["templateValues"] = template;
+    if (templateOwnsHeader(n["template"])) {
+      out["noHeader"] = true;
+      out["toolbar"] = [];
+    }
+  }
+  delete out["template"];
+  return out;
+}
+
+/** The kind of page a template is (Java's PageTypeResolver.ofTemplate). */
+const TEMPLATE_PAGE_TYPES: Record<string, string> = {
+  CollectionDetailPage: "collection",
+  DataManagementPage: "collection",
+  DashboardLandingPage: "dashboard",
+  WelcomePage: "landing",
+  HeroSearchPage: "landing",
+  MessagePage: "landing",
+  ItemOverviewPage: "detail",
+  GeneralOverviewPage: "detail",
+  FoldoutPage: "detail",
+  MultimediaContentPage: "detail",
+  GuidedProcessPage: "process",
+  AdvancedCreateEditPage: "form",
+};
+
+/** The page type a wrapped definition declares by shape: a filled template's kind, a listing, else a form. */
+export function definitionPageType(layout: Json): string {
+  const template = layout["type"] === "Form" ? (layout["template"] as Json | undefined) : undefined;
+  const ofTemplate = template ? TEMPLATE_PAGE_TYPES[String(template["type"] ?? "")] : undefined;
+  return ofTemplate ?? (layout["type"] === "Listing" ? "collection" : "form");
 }
 
 /** A `type: Listing` node (Java's fluent Listing as YamlUidlLoader reads it) → the wire's Crud. */
