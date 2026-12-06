@@ -7,7 +7,7 @@ import { methodsWith, viewFields, type FieldInfo, type MethodInfo } from "../ref
 import { Component } from "../../uidl/components.js";
 import { typeName } from "../registry.js";
 import { clientValidations } from "../validation.js";
-import { COMPACT_STYLE, triggeredActionIds, type Mapper } from "./mapper.js";
+import { COMPACT_STYLE, isNestedFormField, NESTED_ACTION_PREFIX, triggeredActionIds, type Mapper } from "./mapper.js";
 
 /** Whether the view has a method answering `actionId` (its name camelCased). */
 export function hasMethod(instance: object, actionId: string): boolean {
@@ -127,6 +127,8 @@ export function mapView(mapper: Mapper, cls: Function, instance: object, route: 
     .filter((m) => offered(mapper, m) && m.markers["button"] === undefined && m.markers["toolbar"] === undefined)
     .map((m) => actionOf(camelCase(m.name), cls, { validationRequired: false }));
   fieldActions = [...declared.filter((a) => fieldActions.every((b) => b["id"] !== a["id"])), ...fieldActions];
+  const nestedActions = nestedFormActions(mapper, cls, instance);
+  if (nestedActions.length) fieldActions = [...nestedActions, ...fieldActions.filter((a) => nestedActions.every((b) => b["id"] !== a["id"]))];
   actions = [...fieldActions, ...actions.filter((a) => fieldActions.every((b) => b["id"] !== a["id"]))];
   if (classMarker(cls, "autoSave")) {
     actions = [...fieldActions, { id: "*", validationRequired: false }, ...actions.slice(fieldActions.length)];
@@ -296,6 +298,33 @@ export function fieldActionsOf(mapper: Mapper, cls: Function, only?: FieldInfo[]
   for (const f of fields) if (f.has("lookup")) add({ id: `search-${f.name}`, validationRequired: false });
   for (const f of fields) if (f.has("searchable")) add({ id: `code-${f.name}`, validationRequired: false });
   for (const f of fields) if (f.has("searchable")) add({ id: `codesearch-${f.name}`, validationRequired: false });
+  return out;
+}
+
+/** The actions of the view's nested data objects (nested-form-action-<field>-<method>). */
+export function nestedFormActions(mapper: Mapper, cls: Function, instance: object | null): Json[] {
+  const out: Json[] = [];
+  for (const f of viewFields(cls)) {
+    if (!isNestedFormField(f)) continue;
+    const value = instance ? ((instance as Record<string, unknown>)[f.name] as object | null) : null;
+    const nestedCls = value ? (value.constructor as Function) : (f.type as { cls: Function }).cls;
+    const own: Json[] = [];
+    const add = (a: Json) => {
+      if (own.every((b) => b["id"] !== a["id"])) own.push(a);
+    };
+    for (const m of methodsWith(nestedCls, "action")) {
+      add(withActionOptions(stripUndefined({ id: camelCase(m.name), validationRequired: false, shortcut: (m.markers["shortcut"] as string) ?? ((m.markers["action"] as Json)?.["shortcut"] as string) }), m.markers));
+    }
+    for (const a of fieldActionsOf(mapper, nestedCls)) add(a);
+    for (const m of [...methodsWith(nestedCls, "toolbar"), ...methodsWith(nestedCls, "button")]) {
+      if (m.markers["action"] === undefined) add(withActionOptions(stripUndefined({ id: camelCase(m.name), validationRequired: true, shortcut: (m.markers["shortcut"] as string) || undefined }), m.markers));
+    }
+    for (const m of methodsWith(nestedCls, "fab")) {
+      if (!["action", "button", "toolbar"].some((k) => m.markers[k] !== undefined)) add({ id: camelCase(m.name), validationRequired: false });
+    }
+    const prefix = NESTED_ACTION_PREFIX + f.name + "-";
+    out.push(...own.map((a) => ({ ...a, id: prefix + a["id"] })));
+  }
   return out;
 }
 

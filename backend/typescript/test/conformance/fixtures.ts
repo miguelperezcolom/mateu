@@ -76,6 +76,14 @@ import {
   Drawer,
   Dialog,
   Text,
+  mainFilter,
+  hiddenInList,
+  hiddenInView,
+  hiddenInEditor,
+  hiddenInCreate,
+  integer,
+  inline,
+  shortcut,
 } from "../../src/index.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
@@ -836,6 +844,152 @@ class PeerNavPage {
   }
 }
 
+@ui("/conformance/section-options")
+@title("Section options")
+class SectionOptionsForm {
+  @section("Guests", { sticky: true }) @text() lead: string | null = null;
+  @text() second: string | null = null;
+  @text() third: string | null = null;
+  @text() fourth: string | null = null;
+  @section("Notes", { columns: 1, style: "gap: 0;" }) @text() first: string | null = null;
+  @text() other: string | null = null;
+  @text() more: string | null = null;
+  @text() last: string | null = null;
+}
+
+class Employee {
+  id = "";
+  @mainFilter() name = "";
+  @hiddenInList() notes = "";
+  @hiddenInView() salaryBand = "";
+  @hiddenInEditor() createdBy = "";
+  @hiddenInCreate() code = "";
+
+  static of(id: string, name: string, notes: string, salaryBand: string, createdBy: string, code: string): Employee {
+    return Object.assign(new Employee(), { id, name, notes, salaryBand, createdBy, code });
+  }
+
+  toString(): string {
+    return this.name && this.name.trim() ? this.name : "New employee";
+  }
+}
+
+const EMPLOYEES = [Employee.of("E-1", "Ada", "Likes tea", "B2", "admin", "ADA"), Employee.of("E-2", "Grace", "Navy", "B3", "admin", "GRC")];
+
+@ui("/conformance/crud-hidden-in")
+@title("Employees")
+class EmployeesCrud extends Crud(Employee) {
+  fetch(): Employee[] {
+    return [...EMPLOYEES];
+  }
+  get(id: string): Employee | undefined {
+    return EMPLOYEES.find((e) => e.id === id);
+  }
+  save(): void {}
+  delete(): void {}
+}
+
+class Seat {
+  id = "";
+  name = "";
+  @hiddenInCreate() @min(100) @max(999) @integer() code: number | null = null;
+  @hiddenInEditor() @min(1) @max(9) @integer() quota: number | null = null;
+
+  static of(id: string, name: string, code: number | null, quota: number | null): Seat {
+    return Object.assign(new Seat(), { id, name, code, quota });
+  }
+
+  toString(): string {
+    return this.name && this.name.trim() ? this.name : "New seat";
+  }
+}
+
+const SEATS = [Seat.of("S-1", "Front", 101, 2)];
+
+@ui("/conformance/crud-hidden-constraints")
+@title("Seats")
+class SeatsCrud extends Crud(Seat) {
+  fetch(): Seat[] {
+    return [...SEATS];
+  }
+  get(id: string): Seat | undefined {
+    return SEATS.find((e) => e.id === id);
+  }
+  save(): void {}
+  delete(): void {}
+}
+
+class SupplierInfo {
+  name = "Acme";
+  email = "sales@acme.test";
+
+  @toolbar()
+  @action()
+  @shortcut("ctrl+alt+v")
+  verify(): Message {
+    return Message.success(`Verified ${this.name}`);
+  }
+
+  @button()
+  contact(): Message {
+    return Message.success(`Contacting ${this.email}`);
+  }
+}
+
+class DeliveryInfo {
+  city = "Palma";
+  days = 3;
+}
+
+@ui("/conformance/inline-form")
+@title("Inline form")
+class InlineForm {
+  @section("Order") reference = "PO-1";
+  @section("Supplier") @inline() supplier = new SupplierInfo();
+  @section("Delivery") delivery = new DeliveryInfo();
+}
+
+class ContactInfo {
+  @hidden("state.reference == 'internal'") phone = "600 000 000";
+  @disabled() email = "buyer@acme.test";
+}
+
+@ui("/conformance/inline-form-rules")
+@title("Inline form rules")
+class InlineFormRules {
+  @disabled() reference = "PO-1";
+  @inline() contact = new ContactInfo();
+}
+
+class PurchaseOrder {
+  id = "";
+  reference = "";
+  supplier = new SupplierInfo();
+
+  static of(id: string, reference: string): PurchaseOrder {
+    return Object.assign(new PurchaseOrder(), { id, reference });
+  }
+
+  toString(): string {
+    return this.reference;
+  }
+}
+
+const PURCHASE_ORDERS = [PurchaseOrder.of("PO-1", "Q3 restock")];
+
+@ui("/conformance/crud-nested")
+@title("Purchase orders")
+class PurchaseOrdersCrud extends Crud(PurchaseOrder) {
+  fetch(): PurchaseOrder[] {
+    return [...PURCHASE_ORDERS];
+  }
+  get(id: string): PurchaseOrder | undefined {
+    return PURCHASE_ORDERS.find((p) => p.id === id);
+  }
+  save(): void {}
+  delete(): void {}
+}
+
 const cases: Record<string, Function> = {
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
@@ -899,6 +1053,17 @@ const cases: Record<string, Function> = {
   "rejected-save": RejectedSaveForm,
   "error-boundary": FailingActionPage,
   "peer-nav": PeerNavPage,
+  "section-options": SectionOptionsForm,
+  "crud-hidden-in": EmployeesCrud,
+  "crud-hidden-in-edit": EmployeesCrud,
+  "crud-hidden-in-new": EmployeesCrud,
+  "crud-hidden-constraints-edit": SeatsCrud,
+  "crud-hidden-constraints-new": SeatsCrud,
+  "inline-form": InlineForm,
+  "inline-form-action": InlineForm,
+  "inline-form-rules": InlineFormRules,
+  "crud-nested-form": PurchaseOrdersCrud,
+  "crud-nested-form-action": PurchaseOrder,
 };
 
 export const fixtures: Fixtures = {

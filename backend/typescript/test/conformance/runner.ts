@@ -115,9 +115,9 @@ export async function actual(fixtures: Fixtures, kase: string): Promise<unknown>
     }
     let out = withoutPageActions(normalise(JSON.parse(JSON.stringify(inc))) as Json, kase);
     if (MEDIATED_FORMS.has(kase)) out = withoutMediatedRoute(out);
-    return MEDIATED.has(kase) ? withoutMediatorProtocol(out, FORM_STATE_PINNED.has(kase)) : out;
+    return normalise(MEDIATED.has(kase) ? withoutMediatorProtocol(out, FORM_STATE_PINNED.has(kase)) : out);
   }
   const inc = await withRequest({}, () => handler.handle({ serverSideType: typeName(view) }));
   const out = withoutPageActions(normalise(JSON.parse(JSON.stringify(inc))) as Json, kase);
-  return MEDIATED.has(kase) ? withoutMediatorProtocol(out) : out;
+  return normalise(MEDIATED.has(kase) ? withoutMediatorProtocol(out) : out);
 }

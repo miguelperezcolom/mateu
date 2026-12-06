@@ -6,10 +6,10 @@ import type { AccessGate } from "../uidl/decorators.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, UserFacingException } from "../uidl/messages.js";
 import { capabilities, crudElementType, CrudBase, ListingBase, ListingData, listingTypes, type Pageable, type SearchRequest } from "../uidl/crud.js";
-import { isTechnicalId, type Mapper } from "./mapper/mapper.js";
+import { isTechnicalId, NESTED_ACTION_PREFIX, type Mapper } from "./mapper/mapper.js";
 import { pageTypeOf } from "./mapper/pageType.js";
 import { recordTitle, titledByData } from "./mapper/titles.js";
-import { actionOf, fieldActionsOf, withActionOptions } from "./mapper/view.js";
+import { fieldActionsOf, nestedFormActions, withActionOptions } from "./mapper/view.js";
 import { camelCase, humanize } from "./naming.js";
 import { enumMembers, methodsWith, viewFields, type FieldInfo, type FieldType } from "./reflection.js";
 import { normalizeRoute, typeName } from "./registry.js";
@@ -383,6 +383,7 @@ export class CrudMapper {
         style: FULL_WIDTH,
         initialData: m.formInitialData(element, entity),
         actions: [
+          ...nestedFormActions(m, element, entity),
           ...fieldActionsOf(m, element),
           ...viewActions,
           ...toolbar.filter((b) => viewActions.every((a) => a["id"] !== b["actionId"])).map((b) => ({ id: b["actionId"], validationRequired: b["actionId"] === saveActionId })),
@@ -694,6 +695,13 @@ export class CrudHandler {
       if (mode === "edit") return this.renderEntity(crudType, element, await this.getOrNew(crud, element, id), "edit", `${baseRoute}/${id}/edit`, rq);
       return this.handler.fragmentResponse(classMarker<string>(crudType, "title") ?? humanize(crudType.name), this.crudMapper.mapCrud(crudType, element, baseRoute, crud), rq);
     }
+    if (aid.startsWith(NESTED_ACTION_PREFIX)) {
+      const stored = id !== undefined ? await this.getOrNew(crud, element, id) : new (element as new () => object)();
+      const entity = structuredCloneObject(stored);
+      const mode = id === undefined ? "new" : "edit";
+      this.handler.bindState(entity, withoutHiddenInputs(element, rq.componentState ?? {}, mode));
+      return withOverride({ crudMode: mode }, () => this.handler.runNestedAction(element, entity, rq));
+    }
     if (aid.startsWith("action-on-row-")) return this.actionOnRows(crud, crudType, element, rq, aid.slice("action-on-row-".length));
     if (aid.startsWith("action-on-view-")) return this.actionOnView(crud, crudType, element, id, rq, aid.slice("action-on-view-".length));
     throw new MateuForbiddenException(`no such action '${aid}' on ${crudType.name}`);
@@ -827,6 +835,15 @@ export class CrudHandler {
     }
     return this.handler.runAction(cls, view, rq);
   }
+}
+
+/** A detached deep copy of a record (an in-memory store may hand out the stored instance). */
+function structuredCloneObject<T extends object>(o: T): T {
+  const copy = Object.create(Object.getPrototypeOf(o)) as T;
+  for (const [k, v] of Object.entries(o)) {
+    (copy as Record<string, unknown>)[k] = v && typeof v === "object" && !(v instanceof Date) && !Array.isArray(v) ? structuredCloneObject(v as object) : Array.isArray(v) ? [...v] : v;
+  }
+  return copy;
 }
 
 export function hiddenInMode(f: FieldInfo, mode: string): boolean {

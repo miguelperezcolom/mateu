@@ -8,7 +8,7 @@ import { classMarker, ownMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, Message, PageBanner, PageBanners, UICommand, UserFacingException } from "../uidl/messages.js";
 import { Component } from "../uidl/components.js";
 import { consoleLogger, type Logger } from "./errors.js";
-import { Mapper, triggeredActionIds, type Translator } from "./mapper/mapper.js";
+import { isNestedFormField, Mapper, NESTED_ACTION_PREFIX, triggeredActionIds, type Translator } from "./mapper/mapper.js";
 import { isTreeSupplier, mapView, type MapViewOptions } from "./mapper/view.js";
 import { recordTitle } from "./mapper/titles.js";
 import { camelCase } from "./naming.js";
@@ -250,6 +250,7 @@ export class SyncHandler {
 
   async runAction(type: Function, instance: object, rq: RunActionRq, options: MapViewOptions = {}): Promise<Increment> {
     const actionId = rq.actionId ?? "";
+    if (actionId.startsWith(NESTED_ACTION_PREFIX)) return this.runNestedAction(type, instance, rq, options);
     const ext = await this.ext.action(type, instance, rq, options);
     if (ext) return ext;
     const fn = this.resolveAction(type, actionId, () => this.advertisedIds(type, instance));
@@ -268,6 +269,36 @@ export class SyncHandler {
     }
     const result = await fn.call(instance, this.actionRequest(rq));
     return this.afterAction(type, instance, rq, result, options);
+  }
+
+  /** `nested-form-action-<field>-<method>`: a method of a nested data object the view holds. */
+  async runNestedAction(type: Function, instance: object, rq: RunActionRq, options: MapViewOptions = {}): Promise<Increment> {
+    const rest = (rq.actionId ?? "").slice(NESTED_ACTION_PREFIX.length);
+    const dash = rest.indexOf("-");
+    if (dash <= 0 || rest.endsWith("-")) throw new MateuForbiddenException("not a nested form action");
+    const [fieldId, methodId] = [rest.slice(0, dash), rest.slice(dash + 1)];
+    const field = viewFields(type).find((f) => f.name === fieldId);
+    if (!field || !isNestedFormField(field) || !this.mapper.visible(field)) throw new MateuForbiddenException("nested form field not allowed");
+    const nested = this.mapper.nestedValue(instance, field);
+    if (!nested) throw new MateuForbiddenException("nested form field not allowed");
+    const nestedType = nested.constructor as Function;
+    const fn = this.resolveAction(nestedType, methodId, () => this.advertisedIds(nestedType, nested));
+    if (!fn) throw new MateuForbiddenException(`no such action '${rq.actionId}' on ${typeName(type)}`);
+    const name = Object.getOwnPropertyNames(Object.getPrototypeOf(nested)).find((n) => camelCase(n) === methodId) ?? methodId;
+    const markers = methodMarkers(nestedType, name) ?? {};
+    if (!this.mapper.authorized(markers["eyesOnly"] as AccessGate) || !this.mapper.authorized(markers["disabledUnless"] as AccessGate)) throw new MateuForbiddenException("denied");
+    if (markers["button"] !== undefined || markers["toolbar"] !== undefined) {
+      const broken = formViolations(this.mapper, type, instance);
+      if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
+    }
+    const result = await fn.call(nested, this.actionRequest(rq));
+    if (result === nested || result === instance) return this.render(type, instance, rq, options);
+    if (Array.isArray(result) && (result.includes(nested) || result.includes(instance))) {
+      const restItems = result.filter((r) => r !== nested && r !== instance);
+      const rendered = await this.render(type, instance, rq, options);
+      return restItems.length ? merge(rendered, await this.mapResult(restItems, rq)) : rendered;
+    }
+    return this.mapResult(result, rq);
   }
 
   async afterAction(type: Function, instance: object, rq: RunActionRq, result: unknown, options: MapViewOptions = {}): Promise<Increment> {
@@ -345,15 +376,13 @@ export function aimedAtTheInitiator(inc: Increment, initiator: string): Incremen
 
 /** A nested data object's map repeated flattened under the prefixed ids its fields bind to. */
 export function flattenState(state: Json): Json {
-  const out: Json = { ...state };
-  const walk = (prefix: string, value: Json) => {
-    for (const [k, v] of Object.entries(value)) {
-      out[prefix + k] = v;
-      if (v && typeof v === "object" && !Array.isArray(v)) walk(prefix + k + "-", v as Json);
-    }
-  };
-  for (const [k, v] of Object.entries(state)) {
-    if (v && typeof v === "object" && !Array.isArray(v)) walk(k + "-", v as Json);
+  const out: Json = {};
+  for (const [key, value] of Object.entries(state)) {
+    if (value && typeof value === "object" && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype) {
+      const cleaned = Object.fromEntries(Object.entries(flattenState(value as Json)).filter(([, v]) => v !== null && v !== undefined));
+      out[key] = cleaned;
+      for (const [k, v] of Object.entries(cleaned)) out[`${key}-${k}`] = v;
+    } else out[key] = value;
   }
   return out;
 }

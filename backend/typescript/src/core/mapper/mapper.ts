@@ -51,8 +51,46 @@ interface FormSection {
   marker: SectionMarker | null;
 }
 
+export const NESTED_ACTION_PREFIX = "nested-form-action-";
+
+/** Whether a class is a plain data class rendered as a nested form. */
+export function isNestedFormType(cls: Function): boolean {
+  if (cls === Object || cls === Date || cls === Array || cls === Map) return false;
+  if (isComponentClass(cls)) return false;
+  if (classMarker(cls, "ui") !== undefined) return false;
+  const p = cls.prototype as Record<string, unknown>;
+  if (typeof p["component"] === "function" || typeof p["fetch"] === "function" || typeof p["search"] === "function") return false;
+  return viewFields(cls).length > 0;
+}
+
+export function isNestedFormField(f: FieldInfo): boolean {
+  return !f.name.startsWith("_") && f.type.kind === "class" && isNestedFormType(f.type.cls);
+}
+
+/** The `${…}` reading a state key: bracket access for a prefixed key. */
+export function stateExpression(key: string): string {
+  if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key)) return "${state." + key + "}";
+  return "${state['" + key.replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "']}";
+}
+
 export class Mapper {
   translator?: Translator;
+  /** The prefix the fields being mapped carry (`supplier-` inside an inline supplier). */
+  prefix = "";
+  level = 0;
+  owners: Function[] = [];
+
+  nested<T>(prefix: string, level: number | undefined, owner: Function | undefined, fn: () => T): T {
+    const saved = [this.prefix, this.level, this.owners] as const;
+    this.prefix = prefix;
+    if (level !== undefined) this.level = level;
+    if (owner) this.owners = [...this.owners, owner];
+    try {
+      return fn();
+    } finally {
+      [this.prefix, this.level, this.owners] = [saved[0], saved[1], [...saved[2]]];
+    }
+  }
 
   constructor(options: MapperOptions = {}) {
     this.translator = options.translator;
@@ -223,16 +261,17 @@ export class Mapper {
     );
   }
 
-  mapField(f: FieldInfo, instance: object, readOnly = false, prefix = ""): ComponentDto {
+  mapField(f: FieldInfo, instance: object, readOnly = false, prefix = this.prefix): ComponentDto {
     const fieldId = prefix + f.name;
     if (this.gridRowType(f)) return this.mapGridField(f, instance, readOnly, prefix);
+    if (isNestedFormField(f)) return this.mapNestedForm(f, instance, readOnly);
     const holder = this.mapHolderField(f, instance);
     if (holder) return holder;
     const text = f.marker<{ container: string; size: string; noMargins: boolean }>("text");
     if (text) {
       return client(
         meta("Text", {
-          text: `\${state.${fieldId}}`,
+          text: stateExpression(fieldId),
           container: text.container,
           size: text.size,
           noMargins: text.noMargins || undefined,
@@ -294,6 +333,86 @@ export class Mapper {
     if (declared && declared.trim()) return declared.trim();
     if (stereotype === "email" && !readOnly) return "email";
     return undefined;
+  }
+
+  nestedValue(instance: object, f: FieldInfo): object | null {
+    let value = (instance as Json)[f.name] as object | null | undefined;
+    if ((value === null || value === undefined) && f.type.kind === "class") {
+      try {
+        value = new (f.type.cls as new () => object)();
+        (instance as Json)[f.name] = value;
+      } catch {
+        return null;
+      }
+    }
+    return value ?? null;
+  }
+
+  /** A field holding a nested data object (Java's NestedFormFieldBuilder). */
+  mapNestedForm(f: FieldInfo, instance: object, readOnly: boolean): ComponentDto {
+    const type = (f.type as { cls: Function }).cls;
+    if (this.owners.includes(type) || instance instanceof type) return client(meta("Div"), { id: f.name });
+    const value = this.nestedValue(instance, f);
+    const cls = value ? (value.constructor as Function) : type;
+    const prefix = this.prefix + f.name + "-";
+    const label = this.T(f.marker<string>("label") ?? humanize(f.name));
+    if (f.has("inline")) {
+      const inlineReadOnly = readOnly || f.has("readOnly") || classMarker<boolean>(cls, "readOnly") === true;
+      const owner = instance.constructor as Function;
+      const maxColumns = sectionColumns(sectionOf(owner, f), this.formColumns(owner));
+      const fields = viewFields(cls).filter((x) => this.visible(x) && (inlineReadOnly || !x.has("version")));
+      const rows = this.nested(prefix, undefined, cls, () => this.formRows(this.mapFields(fields, value ?? {}, inlineReadOnly), maxColumns));
+      const formLayout = client(meta("FormLayout", { maxColumns }), { children: rows });
+      const body = client(meta("VerticalLayout"), { children: [formLayout], style: "width: 100%;" });
+      return client(meta("CustomField", { label: "", content: body, colspan: maxColumns }), { id: f.name, style: "width: 100%;" });
+    }
+    const level = this.level + 1;
+    const actionPrefix = NESTED_ACTION_PREFIX + prefix;
+    const [content, toolbar, buttons, badges] = this.nested(prefix, level, cls, () => [
+      value ? this.formCards(cls, value) : [],
+      methodsWith(cls, "toolbar").map((m) => ({ ...this.mapToolbarButton(m), actionId: actionPrefix + camelCase(m.name) })),
+      methodsWith(cls, "button")
+        .filter((m) => m.markers["toolbar"] === undefined)
+        .map((m) => ({ ...this.mapButton(m), actionId: actionPrefix + camelCase(m.name) })),
+      value ? this.badges(cls, value) : [],
+    ]);
+    const page = client(meta("Page", { title: label, level, badges, toolbar, buttons }), { children: content });
+    return client(meta("Card", { content: page, variants: ["outlined"] }), { id: f.name, style: "width: 100%;" });
+  }
+
+  /** The @toolbar / @button methods of the Inline() nested objects among a section's fields. */
+  inlineTriggers(fields: FieldInfo[], instance: object): [ComponentDto[], ComponentDto[]] {
+    const toolbar: ComponentDto[] = [];
+    const footer: ComponentDto[] = [];
+    for (const f of fields) {
+      if (!(f.has("inline") && isNestedFormField(f))) continue;
+      const type = (f.type as { cls: Function }).cls;
+      if (this.owners.includes(type) || instance instanceof type) continue;
+      const value = this.nestedValue(instance, f);
+      const cls = value ? (value.constructor as Function) : type;
+      const prefix = NESTED_ACTION_PREFIX + this.prefix + f.name + "-";
+      for (const m of methodsWith(cls, "toolbar")) toolbar.push(this.sectionButton(prefix, m, "toolbar"));
+      for (const m of methodsWith(cls, "button")) if (m.markers["toolbar"] === undefined) footer.push(this.sectionButton(prefix, m, "button"));
+    }
+    return [toolbar, footer];
+  }
+
+  private sectionButton(prefix: string, m: MethodInfo, kind: string): ComponentDto {
+    const marker = m.markers[kind];
+    const look = (m.markers["toolbar"] ?? {}) as Json;
+    const label = typeof marker === "string" ? marker : ((marker as Json | undefined)?.["label"] as string) ?? humanize(m.name);
+    const style = kind === "toolbar" ? (look["buttonStyle"] as string | undefined) : undefined;
+    return client(
+      meta("Button", {
+        label: this.T(label),
+        actionId: prefix + camelCase(m.name),
+        color: "normal",
+        size: "small",
+        shortcut: (m.markers["shortcut"] as string) ?? ((m.markers["action"] as Json | undefined)?.["shortcut"] as string),
+        buttonStyle: style && style !== "none" ? style : undefined,
+        disabled: !this.authorized(m.markers["disabledUnless"] as AccessGate) || undefined,
+      }),
+    );
   }
 
   /** A list of rows field: its row class, or null. */
@@ -418,7 +537,7 @@ export class Mapper {
     });
   }
 
-  mapFields(fields: FieldInfo[], instance: object, readOnly: boolean, prefix = ""): ComponentDto[] {
+  mapFields(fields: FieldInfo[], instance: object, readOnly: boolean, prefix = this.prefix): ComponentDto[] {
     const out: ComponentDto[] = [];
     for (const f of fields) {
       const hidden = (instance as { isHidden?: (n: string) => boolean }).isHidden;
@@ -514,14 +633,17 @@ export class Mapper {
     const plan = this.foldPlan(cls, sections, readOnly);
     if (plan) return [this.foldedCard(plan[0], plan[1], instance, readOnly, maxColumns)];
     const titled = sections.length > 1;
-    const cards = sections.map((s) =>
-      this.sectionCard(s.title, this.mapFields(s.fields, instance, readOnly), s.marker, {
+    const cards = sections.map((s) => {
+      const [toolbar, footer] = titled ? this.inlineTriggers(s.fields, instance) : [[], []];
+      return this.sectionCard(s.title, this.mapFields(s.fields, instance, readOnly), s.marker, {
         labelsAside: aside,
         maxColumns: sectionColumns(s.marker, maxColumns),
         titled,
         columnWidth,
-      }),
-    );
+        toolbar,
+        footer,
+      });
+    });
     if (titled) return [client(meta("VerticalLayout", { spacing: true }), { children: cards, style: "width: 100%;" })];
     return cards;
   }
@@ -617,11 +739,15 @@ export class Mapper {
   }
 
   buildZones(declared: [string, string][], sections: FormSection[], instance: object, readOnly: boolean): ComponentDto {
-    const cardOf = (s: FormSection) =>
-      this.sectionCard(s.title, this.mapFields(s.fields, instance, readOnly), s.marker, {
+    const cardOf = (s: FormSection) => {
+      const [toolbar, footer] = this.inlineTriggers(s.fields, instance);
+      return this.sectionCard(s.title, this.mapFields(s.fields, instance, readOnly), s.marker, {
         maxColumns: sectionColumns(s.marker, 2),
         titled: true,
+        toolbar,
+        footer,
       });
+    };
     const blocks: ComponentDto[] = [];
     let pending: FormSection[] = [];
     const flush = () => {
@@ -758,7 +884,7 @@ export class Mapper {
       }
       if (f.type.kind === "component") continue;
       if (f.type.kind === "class") {
-        if (value !== null && value !== undefined) out[f.name] = this.formInitialData(f.type.cls, value as object);
+        if (value !== null && value !== undefined) out[f.name] = this.formInitialData((value as object).constructor as Function, value as object);
         continue;
       }
       if (value === null || value === undefined) {
@@ -1054,6 +1180,17 @@ export function tabGroups(fields: FieldInfo[]): TabGroup[] {
     groups[groups.length - 1]!.fields.push(f);
   }
   return groups;
+}
+
+/** The section a field of `cls` falls in (the last one declared at or before it). */
+function sectionOf(cls: Function, target: FieldInfo): SectionMarker | null {
+  let current: SectionMarker | null = null;
+  for (const f of viewFields(cls)) {
+    const m = f.marker<SectionMarker>("section");
+    if (m) current = m;
+    if (f.name === target.name) return current;
+  }
+  return current;
 }
 
 function sameSection(a: SectionMarker, b: SectionMarker): boolean {
