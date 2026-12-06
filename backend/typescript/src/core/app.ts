@@ -11,6 +11,7 @@ import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
 import { currentRequest, type RunActionRq } from "./request.js";
 import { increment, type Increment, type SyncHandler } from "./sync.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
+import { chainLinks, defaultChildPath, tabLabel, visibleChildrenOf } from "./routedTabs.js";
 
 export function isApp(cls: Function | undefined): boolean {
   return !!cls && ownMarker(cls, "app") !== undefined;
@@ -241,7 +242,7 @@ export class AppMapper {
 }
 
 /** Renders an app shell for a request (Java's render of the app, the ports' render_app). */
-export function renderApp(handler: SyncHandler, appMapper: AppMapper, cls: Function, rq: RunActionRq, homeRouteOverride?: string): Increment {
+export function renderApp(handler: SyncHandler, appMapper: AppMapper, cls: Function, rq: RunActionRq, homeRouteOverride?: string, routedMount?: string): Increment {
   const supplied = typeof (cls.prototype as { getApp?: unknown }).getApp === "function";
   const t = handler.target(rq);
   const component = appMapper.mapApp(cls);
@@ -252,7 +253,14 @@ export function renderApp(handler: SyncHandler, appMapper: AppMapper, cls: Funct
     md["backRoute"] = route;
     md["backLabel"] = label;
   }
-  const home = md["homeRoute"] as string | undefined;
+  if (routedMount !== undefined) asRoutedMaster(handler, md, cls, routedMount, rq);
+  const home = routedMount !== undefined ? undefined : (md["homeRoute"] as string | undefined);
+  if (routedMount !== undefined) {
+    // the routed master's home is its TAB's screen (Java's RouteChains.screenFor)
+    const chain = chainLinks(handler.routes, md["homeRoute"] as string | undefined);
+    const leaf = chain[chain.length - 1]?.[0].viewModel;
+    if (leaf) md["homeServerSideType"] = leaf;
+  }
   if (home && !home.endsWith("_page") && !home.endsWith("_no_home_route")) {
     const homeType = handler.registry.resolve(undefined, home);
     if (homeType && homeType !== cls) md["homeServerSideType"] = typeName(homeType);
@@ -274,4 +282,38 @@ function parentLink(registry: MateuRegistry, appRoute: string | undefined): [str
     return [path, title && title.trim() ? title : humanizeConstant(segment.replace(/-/g, " "))];
   }
   return [undefined, undefined];
+}
+
+/** An app the authored route table binds at `mount` with CHILDREN (a record master): with no menu
+ * of its own it offers its visible children as its tabs (label = the child's title, else its
+ * segment), its route is the mount, and its home is the rest of the request path — or, reached on
+ * its own, its default tab (Java's AppMenuBuilder.childRouteTabs + HomeRouteResolver). */
+function asRoutedMaster(handler: SyncHandler, md: Json, cls: Function, mount: string, rq: RunActionRq): void {
+  const requested = "/" + normalizeRoute(rq.route);
+  const authorized = (g: AccessGate | undefined) => handler.mapper.authorized(g);
+  const children = visibleChildrenOf(handler.routes, mount, authorized);
+  if (!((md["menu"] as Json[]) ?? []).length && children.length) {
+    md["menu"] = children.map((child) =>
+      stripUndefined({
+        label: handler.mapper.T(tabLabel(handler.registry, child.entry, child.relative)),
+        route: child.path,
+        serverSideType: typeName(cls),
+        consumedRoute: mount,
+        path: child.relative,
+        uriPrefix: mount,
+        visible: true,
+        selected: child.path === requested || undefined,
+        submenus: [],
+      }),
+    );
+    md["totalMenuOptions"] = children.length;
+  }
+  md["route"] = mount;
+  md["rootRoute"] = mount;
+  if (requested.length > mount.length) md["homeRoute"] = requested;
+  else {
+    const defaultChild = defaultChildPath(handler.routes, mount, authorized);
+    if (defaultChild !== undefined) md["homeRoute"] = defaultChild;
+  }
+  md["homeConsumedRoute"] = mount;
 }

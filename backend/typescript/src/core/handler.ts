@@ -13,7 +13,7 @@ import type { Translator } from "./mapper/mapper.js";
 import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
 import { SyncHandler } from "./sync.js";
 import { FeatureFlags, RouteEntrySupplier } from "../uidl/routes.js";
-import { mountOf } from "./routedTabs.js";
+import { mountOf, pendingAppAncestor } from "./routedTabs.js";
 import { definitionWindowTitle, mapYamlNode, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
 import { currentRequest } from "./request.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
@@ -38,6 +38,19 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   const apps = new AppMapper(handler.mapper, registry);
   handler.ext.add({
     before(rq) {
+      // a load naming no type (a fresh deep link, a reload) of a TAB of a record master not on
+      // screen yet: the master renders it in its slot (Java's RouteChains.pendingAppAncestor)
+      if (!rq.actionId && !rq.serverSideType) {
+        const ancestor = pendingAppAncestor(routes, registry, rq.route, rq.consumedRoute);
+        if (ancestor) return renderApp(handler, apps, ancestor[0], rq, undefined, ancestor[1]);
+      }
+      // an APP the client names by type that the authored table binds under the request route (a
+      // record master, a deep link to one of its tabs) renders ITSELF (Java's mountOf)
+      const routedMount = !rq.actionId && rq.serverSideType ? mountOf(routes, rq.route, rq.serverSideType) : undefined;
+      if (routedMount !== undefined) {
+        const master = registry.byTypeName(rq.serverSideType);
+        if (master && isApp(master)) return renderApp(handler, apps, master, rq, undefined, routedMount);
+      }
       // a fresh deep link to a route of the root app: the shell, opening on that route
       if (!rq.actionId && !rq.serverSideType && rq.consumedRoute === "_empty") {
         const appType = registry.appType;
@@ -47,7 +60,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
         }
       }
       // a menu leaf carries the APP's type: a route the app does not render itself loads its view
-      if (!rq.actionId && rq.serverSideType) {
+      if (!rq.actionId && rq.serverSideType && routedMount === undefined) {
         const appType = registry.resolve(rq.serverSideType, undefined);
         if (appType && isApp(appType)) {
           const owner = registry.resolveByPrefix(rq.route);
