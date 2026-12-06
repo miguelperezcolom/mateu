@@ -232,3 +232,45 @@ export const ListingComponent = fluent<
     [flag: string]: unknown;
   }
 >("Crud");
+
+// ── The long tail: layouts, navigation pieces, grids, chat and editors ──────────────────────────
+
+export const Container = fluent<ComponentProps & { content?: Component }>("Container");
+export const FullWidth = fluent<ComponentProps & { content?: Component }>("FullWidth");
+export const Scroller = fluent<ComponentProps & { content?: Component }>("Scroller");
+export const FormItem = fluent<ComponentProps & { content?: Component[] }>("FormItem");
+export const FormSubSection = fluent<ComponentProps & { title?: string; content?: Component[] }>("FormSubSection");
+export const MasterDetailLayout = fluent<ComponentProps & { master?: Component; detail?: Component; orientation?: "horizontal" | "vertical"; variant?: string }>("MasterDetailLayout");
+export const CarouselLayout = fluent<ComponentProps & { content?: Component[]; auto?: boolean; duration?: number; dots?: boolean; loop?: boolean }>("CarouselLayout");
+export const BoardLayoutItem = fluent<ComponentProps & { content?: Component; boardCols?: number }>("BoardLayoutItem");
+export const BoardLayoutRow = fluent<ComponentProps & { content?: Component[] }>("BoardLayoutRow");
+export const BoardLayout = fluent<ComponentProps & { rows?: Component[] }>("BoardLayout");
+
+/** An entry of a ContextMenu, Directory or MenuBar: a route (`path`) or a group (`submenu`). */
+export interface MenuOption {
+  label: string;
+  path?: string;
+  submenu?: MenuOption[];
+}
+export const ContextMenu = fluent<ComponentProps & { menu?: MenuOption[]; wrapped?: Component; activateOnLeftClick?: boolean }>("ContextMenu");
+export const Directory = fluent<ComponentProps & { menu?: MenuOption[] }>("Directory");
+export const MenuBar = fluent<ComponentProps & { options?: MenuOption[] }>("MenuBar");
+
+/** A page of rows (or components) a Grid or VirtualList shows. */
+export interface PageOf<T> {
+  content: T[];
+  totalElements: number;
+}
+export const GridColumn = fluent<ComponentProps & { label?: string; dataType?: string; stereotype?: string; width?: string; align?: string; sortable?: boolean; frozen?: boolean }>("GridColumn");
+export const GridGroupColumn = fluent<ComponentProps & { label?: string; columns?: Component[] }>("GridGroupColumn");
+/** A fluent grid: its columns (`content`, GridColumn / GridGroupColumn) over a page of rows. */
+export const Grid = fluent<ComponentProps & { content?: Component[]; page?: PageOf<Record<string, unknown>>; rowStripes?: boolean; compact?: boolean; noBorder?: boolean; wrapCellContent?: boolean }>("Grid");
+export const VirtualList = fluent<ComponentProps & { page?: PageOf<Component> }>("VirtualList");
+
+export const Chat = fluent<ComponentProps & { sseUrl?: string }>("Chat");
+export const MessageList = fluent<ComponentProps & { items?: { text?: string; userName?: string; time?: string; userAbbr?: string; userImg?: string; userColorIndex?: number }[] }>("MessageList");
+export const MessageInput = fluent<ComponentProps & { actionId?: string }>("MessageInput");
+export const NotFound = fluent<ComponentProps & { title?: string; message?: string; backRoute?: string; backLabel?: string }>("NotFound");
+export const CookieConsent = fluent<ComponentProps & { message?: string; dismiss?: string; learnMore?: string; learnMoreLink?: string; position?: "Top" | "Bottom" | "TopLeft" | "TopRight" | "BottomLeft" | "BottomRight"; cookieName?: string }>("CookieConsent");
+export const FormEditor = fluent<ComponentProps & { value?: string }>("FormEditor");
+export const Workflow = fluent<ComponentProps & { value?: string }>("Workflow");

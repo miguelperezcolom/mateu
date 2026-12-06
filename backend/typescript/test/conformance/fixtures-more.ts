@@ -1,0 +1,56 @@
+// Corpus fixtures for the CollectionDetail archetype and the long tail of fluent components, kept
+// apart from fixtures.ts. Same semantics and class names as the Java, .NET and Python fixtures.
+import * as fl from "../../src/index.js";
+import { title, ui, type ComponentTreeSupplier } from "../../src/index.js";
+
+@ui("/conformance/more-components")
+@title("More components")
+class MoreComponentsPage implements ComponentTreeSupplier {
+  style(): string | null {
+    return null;
+  }
+
+  component() {
+    const t = (text: string) => new fl.Text({ text });
+    return new fl.VerticalLayout({
+      content: [
+        new fl.BoardLayout({ id: "board", rows: [new fl.BoardLayoutRow({ content: [new fl.BoardLayoutItem({ content: t("Sales"), boardCols: 2 }), new fl.BoardLayoutItem({ content: t("Stock"), boardCols: 1 })] })] }),
+        new fl.CarouselLayout({ id: "carousel", content: [t("Slide 1"), t("Slide 2")], auto: true, duration: 4000, dots: true, loop: true }),
+        new fl.Container({ content: t("Contained") }),
+        new fl.FullWidth({ content: t("Wide") }),
+        new fl.Scroller({ content: t("Scrolled"), style: "height: 10rem" }),
+        new fl.FormItem({ id: "item", content: [t("Field")] }),
+        new fl.FormSubSection({ title: "Address", content: [t("Street")] }),
+        new fl.MasterDetailLayout({ id: "md", master: t("Master"), detail: t("Detail"), orientation: "horizontal" }),
+        new fl.ContextMenu({ menu: [{ label: "Orders", path: "/orders" }], wrapped: t("Right click me"), activateOnLeftClick: true }),
+        new fl.Directory({ menu: [{ label: "Sales", path: "/sales", submenu: [{ label: "Orders", path: "/sales/orders" }] }] }),
+        new fl.MenuBar({ options: [{ label: "Home", path: "/home" }, { label: "Help", path: "/help" }] }),
+        new fl.Grid({
+          id: "grid",
+          content: [
+            new fl.GridColumn({ id: "name", label: "Name", dataType: "string" }),
+            new fl.GridGroupColumn({
+              id: "occupancy",
+              label: "Occupancy",
+              columns: [new fl.GridColumn({ id: "adults", label: "Adults", dataType: "integer" }), new fl.GridColumn({ id: "children", label: "Children", dataType: "integer" })],
+            }),
+          ],
+          page: { content: [{ name: "Ada", adults: 2, children: 1 }], totalElements: 1 },
+          rowStripes: true,
+        }),
+        new fl.Chat({ sseUrl: "/chat/sse" }),
+        new fl.MessageList({ id: "messages", items: [{ text: "Hello", userName: "Ada" }] }),
+        new fl.MessageInput({ id: "input", actionId: "send" }),
+        new fl.NotFound({ title: "Not here", message: "That page does not exist", backRoute: "/", backLabel: "Home" }),
+        new fl.VirtualList({ page: { content: [t("Row 1"), t("Row 2")], totalElements: 2 } }),
+        new fl.CookieConsent({ message: "We use cookies", dismiss: "OK", position: "Bottom" }),
+        new fl.FormEditor({ value: "{}" }),
+        new fl.Workflow({ value: "<bpmn/>" }),
+      ],
+    });
+  }
+}
+
+export const moreCases: Record<string, Function> = {
+  "more-components": MoreComponentsPage,
+};

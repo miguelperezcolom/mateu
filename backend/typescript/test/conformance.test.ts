@@ -15,7 +15,6 @@ export const KNOWN_GAPS = new Map<string, string>([
   ["collection-detail-tree-view", "CollectionDetail archetype not ported yet"],
   ["definition-proxied-bulk", "the __restfetch__ proxy and sources.yaml catalogue not ported yet"],
   ["definition-proxied-listing", "the __restfetch__ proxy and sources.yaml catalogue not ported yet"],
-  ["more-components", "the long tail of fluent components (boards, carousels, menus, grid, chat…) not ported yet"],
   ["page-back-link-chain", "back-link chains across a route chain (RouteEntrySupplier) not ported yet"],
   ["page-back-link-chain-nested", "back-link chains across a route chain (RouteEntrySupplier) not ported yet"],
   ["page-back-link-code-shell", "back-link chains across a route chain (RouteEntrySupplier) not ported yet"],

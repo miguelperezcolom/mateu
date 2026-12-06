@@ -142,6 +142,7 @@ import {
   EmbeddedView,
   ListingComponent,
 } from "../../src/index.js";
+import { moreCases } from "./fixtures-more.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
 
@@ -1561,6 +1562,7 @@ const cases: Record<string, Function> = {
   "multilingual-field": MultilingualFieldForm,
   "island-data": IslandDataPage,
   "fluent-crudl-options": FluentCrudlOptionsPage,
+  ...moreCases,
 };
 
 export const fixtures: Fixtures = {
