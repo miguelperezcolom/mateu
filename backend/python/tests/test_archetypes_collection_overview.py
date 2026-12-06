@@ -294,3 +294,44 @@ def test_switching_the_record_re_renders_the_overview_in_place():
     assert "VisionServices" in j
     assert "VisionOperations" not in j
     assert not any(c.type == "NavigateTo" for c in inc.commands)
+
+
+# ── the selection is in the URL (design/navigation-in-depth.md §5/§8) ──────────────────────────
+
+
+def pushed_urls(inc) -> list:
+    return [c.data for c in inc.commands if c.type == "PushStateToHistory"]
+
+
+def test_opening_a_row_writes_the_selection_into_the_url():
+    assert pushed_urls(run(action="view", parameters={"id": "h2"})) == ["/hotel-directory?item=h2"]
+    assert pushed_urls(run(action="selectCollectionItem", parameters={"_item": "h3"})) == [
+        "/hotel-directory?item=h3"
+    ]
+    # the other query parameters stay, the selection is replaced
+    assert pushed_urls(
+        run(route="/hotel-directory?item=h1&tab=rooms", action="view", parameters={"id": "h2 b"})
+    ) == ["/hotel-directory?tab=rooms&item=h2%20b"]
+
+
+def test_loading_the_url_with_a_selection_opens_it():
+    inc = run(route="/hotel-directory?item=h2")
+    j = render(inc).replace(" ", "")
+    assert '"subtitle":"Madrid"' in j
+    assert '"type":"EmptyState"' not in j
+    assert '"_selectedId":"h2"' in j
+    assert pushed_urls(inc) == []
+    # without the parameter: the empty detail, as before
+    assert '"type":"EmptyState"' in render(run()).replace(" ", "")
+
+
+def test_switching_the_record_writes_it_into_the_url_and_loading_it_shows_it():
+    switched = run(
+        route="/requisition-overview", type_="RequisitionOverview", action="switchRecord",
+        state={"record": "r2"},
+    )
+    assert pushed_urls(switched) == ["/requisition-overview?record=r2"]
+    loaded = render(run(route="/requisition-overview?record=r2", type_="RequisitionOverview"))
+    assert "Vision Services" in loaded and "Vision Operations" not in loaded
+    # without the parameter: the first option, as before
+    assert "Vision Operations" in render(run(route="/requisition-overview", type_="RequisitionOverview"))

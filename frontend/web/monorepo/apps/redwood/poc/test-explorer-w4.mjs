@@ -213,6 +213,51 @@ test('a page\'s declared breadcrumbs (BreadcrumbsSupplier) are its trail and the
   assert.deepEqual(crumbs.map((c) => [c.text, c.hasHref, c.last]), [['Behaviour', true, false], ['Now', false, true]])
 })
 
+test('the server\'s trail (_trail) is the breadcrumb of a drilled-down page: menu prefix, seen titles, ids', async () => {
+  const { summarizeHost } = await import('./core/pageHeader.mjs')
+  const { headerCrumbsOf } = await import('./pageProjection.mjs')
+  const pageAt = (title, data) => ({ id: '__root__', kind: 'host', state: {}, data,
+    tree: { type: 'ClientSide', metadata: { type: 'Form', title }, children: [] } })
+  const menu = [{ label: 'Sales', submenus: [{ label: 'All customers', route: '/customers' }] }]
+  const reg = (host) => ({ contexts: { __root__: host }, stack: [], shell: { menu } })
+  // the user saw ACME's page on the way down: its title names the level the server left unlabelled
+  summarizeHost(reg(pageAt('ACME Corp', {})), '/customers/acme')
+  const trail = [
+    { route: '/customers', label: 'Customers', kind: 'collection' },
+    { route: '/customers/acme', kind: 'record' },
+    { route: '/customers/acme/orders', label: 'Orders', kind: 'collection' },
+    { route: '/customers/acme/orders/1234', kind: 'record' },
+  ]
+  const summary = summarizeHost(reg(pageAt('Order 1234', { _trail: trail })), '/customers/acme/orders/1234')
+  // the first level is a menu entry: the menu path replaces it
+  assert.deepEqual(summary.trail.map((c) => c.text), ['Sales', 'All customers', 'ACME Corp', 'Orders', 'Order 1234'])
+  assert.equal(summary.trail[1].route, '/customers')
+  assert.equal(summary.trail[4].route, undefined)
+  const crumbs = headerCrumbsOf(summary.drawnTrail)
+  assert.deepEqual(crumbs.map((c) => [c.text, c.hasHref, c.last]),
+    [['Sales', false, false], ['All customers', true, false], ['ACME Corp', true, false], ['Orders', true, false], ['Order 1234', false, true]])
+  // never seen: the record level is named by its id
+  const cold = summarizeHost(reg(pageAt('Line 3', { _trail: [
+    { route: '/customers/globex', kind: 'record' }, { route: '/customers/globex/orders', label: 'Orders', kind: 'collection' }] })),
+  '/customers/globex/orders')
+  assert.deepEqual(cold.trail.map((c) => c.text), ['globex', 'Orders'])
+  // a page holding a LISTING (an order with its lines) shows the listing's band, not the header band:
+  // the trail goes there — and only once (a cold deep link to such a page drew no trail at all)
+  const { pageHeaderOf } = await import('./pageProjection.mjs')
+  const host = pageAt('Order 1234', { _trail: trail })
+  const listed = pageHeaderOf({ host, summary, hostToolbar: [], showHeader: false, pageWidth: 'fixed', listing: { title: 'Lines' } })
+  assert.equal(listed.header.showBand, false)
+  assert.equal(listed.header.showListBand, true)
+  assert.deepEqual(listed.header.listCrumbs.map((c) => c.text), ['Sales', 'All customers', 'ACME Corp', 'Orders', 'Order 1234'])
+  const both = pageHeaderOf({ host, summary, hostToolbar: [], showHeader: true, pageWidth: 'fixed', listing: { title: 'Lines' } })
+  assert.equal(both.header.crumbs.length, 5)
+  assert.deepEqual(both.header.listCrumbs, [])
+  // declared breadcrumbs and @NoBreadcrumbs still win
+  const off = summarizeHost({ ...reg(pageAt('x', { _trail: trail })), shell: { menu, noBreadcrumbs: true } }, '/customers/acme/orders/1234')
+  assert.deepEqual(off.trail, [])
+  assert.deepEqual(off.drawnTrail, [])
+})
+
 test('shell variants: seven shells, not two; chromeless draws none; the Ask FAB stays out of a framed app', async () => {
   const { shellNavOf, shellChromeOf } = await import('./core/shellNav.mjs')
   const menu = [{ label: 'Rooms', route: '/rooms' }, { label: 'Guests', route: '/guests' },

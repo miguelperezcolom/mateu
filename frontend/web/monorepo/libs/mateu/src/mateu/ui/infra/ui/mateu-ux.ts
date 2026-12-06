@@ -1,4 +1,5 @@
 import {customElement, property, state} from "lit/decorators.js";
+import { noteListingSearch, pageSearchKey } from './listingSearches.ts'
 import {css, html, nothing, PropertyValues, TemplateResult} from "lit";
 import './mateu-component'
 import './mateu-skeleton'
@@ -397,6 +398,15 @@ export class MateuUx extends ConnectedElement {
             return
         }
         if (e.type == 'server-side-action-requested') {
+                // a listing's search, kept to ask it for another page later (sideways navigation)
+                // (a component's own OnLoad search names no listing: kept for the page it ran on)
+                const crudId = (detail.parameters as { crudId?: unknown } | undefined)?.crudId
+                if (detail.actionId === 'search') {
+                    noteListingSearch(typeof crudId === 'string' ? crudId : pageSearchKey(), { baseUrl: this.baseUrl, route: detail.route ?? '',
+                        consumedRoute: detail.consumedRoute, initiatorComponentId: detail.initiatorComponentId,
+                        appState: this.getCustomisedAppState(), serverSideType: detail.serverSideType,
+                        componentState: detail.componentState, parameters: (detail.parameters ?? {}) as Record<string, unknown> })
+                }
                 const embedded = embeddingChromeOf(this)
                 // sent while a cache seed is on screen (this ux's or one it is nested in)? a 403/404
                 // then drops the cache and is settled with the server's answer, not told as a refusal
@@ -576,7 +586,9 @@ export class MateuUx extends ConnectedElement {
                                 targetComponentId: this.id,
                                 component: cached.component,
                                 state: {},
-                                data: {},
+                                // the route scope only (a function of the route): the seed's
+                                // sources read ${route.x} before the server answers
+                                data: cached.route ? { _routeParams: cached.route } : {},
                                 action: UIFragmentAction.Replace,
                                 containerId: undefined,
                             }
@@ -725,7 +737,9 @@ export class MateuUx extends ConnectedElement {
                 // screen, so the next load of this route echoes it and the server can reply
                 // state-only (phase b). Non-server components carry no hash → undefined.
                 const hash = (fragment.component as ServerSideComponent).structureHash
-                putCachedStructure(cacheKey, fragment.component, hash)
+                const routeScope = (fragment.data as { _routeParams?: unknown } | undefined)?._routeParams
+                putCachedStructure(cacheKey, fragment.component, hash,
+                    routeScope && typeof routeScope === 'object' ? routeScope as Record<string, unknown> : undefined)
                 this.lastAuthoritativeKey = cacheKey
                 this.currentStructureHash = hash
                 // A @StaticView: cache the WHOLE fragment (structure + state + data) for the session

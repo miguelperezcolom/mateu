@@ -429,7 +429,11 @@ class GeneralOverview(ComponentTreeSupplier):
         return fluent.VerticalLayout(
             spacing=True,
             content=(
-                fluent.FormField(field_id="record", label=self.record_label(), options=tuple(options)),
+                *(
+                    ()
+                    if getattr(self, "_switcher_in_trail", False)
+                    else (fluent.FormField(field_id="record", label=self.record_label(), options=tuple(options)),)
+                ),
                 self._overview_with_info(row) if row is not None else self.empty_overview(),
             ),
         )
