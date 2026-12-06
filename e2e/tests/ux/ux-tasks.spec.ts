@@ -225,7 +225,9 @@ test.describe('ux tasks (any renderer)', () => {
     await expect.poll(() => page.url(), { timeout: 15000 }).toMatch(/\/dd\/customers\/acme\/orders$/);
     // the switcher on the customer's crumb
     await button(page, /^Switch ACME Corp$/).click();
-    await page.getByRole('combobox', { name: /^Find/ }).or(page.getByRole('textbox', { name: /^Find/ })).first().fill('glo');
+    // a combobox (Vaadin, Primer…), a textbox or a search box (a ui5-input of type Search) — named "Find…"
+    await page.getByRole('combobox', { name: /^Find/ }).or(page.getByRole('textbox', { name: /^Find/ }))
+      .or(page.getByRole('searchbox', { name: /^Find/ })).first().fill('glo');
     await page.getByRole('option', { name: /Globex/ }).first().click();
     await expect.poll(() => page.url(), { timeout: 15000 }).toMatch(/\/dd\/customers\/globex\/orders$/);
     await expect(page.getByText('Orders of globex').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });

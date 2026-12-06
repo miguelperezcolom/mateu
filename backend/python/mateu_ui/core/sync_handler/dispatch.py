@@ -548,7 +548,7 @@ class DispatchMixin(MixinBase):
             if _routed_tabs.trail_of(self.routes, self.registry, selection_in_url.route_with_query.get() or rq.route):
                 options = [(o[0], o[1]) for o in instance.switcher_options()]
                 if options:
-                    instance._switcher_in_trail = True
+                    setattr(instance, "_switcher_in_trail", True)  # read by GeneralOverview.component()
                     _routed_tabs.trail_siblings.set((selection_in_url.RECORD, options))
         if not rq.action_id:
             if isinstance(instance, _CollectionDetail):
