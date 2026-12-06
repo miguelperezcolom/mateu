@@ -785,7 +785,7 @@ jobs:
         run: |
           set -euo pipefail
           cd backend/typescript
-          npm ci
+          npm ci --ignore-scripts
           npm pkg set version="$NPM_VERSION"
           npm run wire:check
           npm test

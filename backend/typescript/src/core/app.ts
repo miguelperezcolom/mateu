@@ -233,7 +233,7 @@ export class AppMapper {
       cssClasses: options.cssClasses,
       noBreadcrumbs: Boolean(options.noBreadcrumbs || classMarker(cls, "noBreadcrumbs") || backLinkParent) || undefined,
       locale: currentRequest().locale ?? undefined,
-      requiredCapabilities: [...caps].sort(),
+      requiredCapabilities: [...caps].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
     });
     return client(md, { id: "ux_main_app" });
   }

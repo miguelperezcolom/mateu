@@ -14,7 +14,7 @@ export const OPEN_LENGTH = 2147483647;
 export const VALIDATION_TITLE = "There are validation errors";
 
 function num(value: number): string {
-  return Number.isInteger(value) ? String(value) : String(value);
+  return String(value);
 }
 
 export function requiredCondition(ref: string): string {

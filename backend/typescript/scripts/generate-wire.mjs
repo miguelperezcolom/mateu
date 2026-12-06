@@ -52,7 +52,7 @@ const out = [
   `export const WIRE_VERSION = ${JSON.stringify(schema.version)};`,
   "",
 ];
-for (const name of Object.keys(defs).sort()) {
+for (const name of Object.keys(defs).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
   const s = defs[name];
   if (s.description) out.push(`/** ${s.description.replace(/\*\//g, "* /")} */`);
   if (s.type === "object" && s.properties) out.push(`export interface ${name} ${inline(s)}`);

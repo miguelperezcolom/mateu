@@ -95,7 +95,7 @@ export function sanitizeBuildId(value: string | undefined): string | undefined {
 export function computeBuildId(classes: Function[]): string {
   const sha = createHash("sha256");
   sha.update(`mateu-server=${PACKAGE_VERSION}\n`);
-  for (const name of classes.map((c) => typeName(c)).sort()) {
+  for (const name of classes.map((c) => typeName(c)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
     sha.update(`type=${name}\n`);
     const source = Function.prototype.toString.call(classes.find((c) => typeName(c) === name));
     sha.update(source);
@@ -147,7 +147,7 @@ export class MateuHttp {
   }
 
   async handle(rq: MateuHttpRequest): Promise<MateuHttpResponse> {
-    const url = new URL(rq.path, "http://mateu.local");
+    const url = new URL(rq.path, "https://mateu.local");
     const path = decodeURIComponent(url.pathname);
     const method = rq.method.toUpperCase();
     const mateuPath = path.includes("/mateu/");

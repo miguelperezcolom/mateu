@@ -589,7 +589,7 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
       - name: Install
-        run: cd backend/typescript && npm ci
+        run: cd backend/typescript && npm ci --ignore-scripts
       - name: The wire types match wire-schema.json
         run: cd backend/typescript && npm run wire:check
       - name: Types
@@ -601,7 +601,7 @@ jobs:
       - name: Build
         run: cd backend/typescript && npm run build
       - name: The starter builds and answers
-        run: cd starters/typescript && npm install --no-audit --no-fund && npm test
+        run: cd starters/typescript && npm ci --ignore-scripts --no-audit --no-fund && npm test
 
   # The oldest versions the package's lower bounds admit: a bound nobody installs is a bound
   # nobody tests, and `>=` is a promise.
