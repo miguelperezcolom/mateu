@@ -215,6 +215,7 @@ def app_component(
         header_values=mapper._header_values(_Shell, data_shell),
         live_updates=mapper._live_updates(_Shell, data_shell),
         presence=mapper._presence(_Shell, data_shell),
+        web_mcp=mapper._web_mcp(_Shell, data_shell),
         user=mapper.signed_in_user(),
         saved_views_on_server=mapper.saved_views_on_server(),
         idle_session=mapper._idle_session(_Shell, data_shell, mount),
@@ -356,6 +357,7 @@ class _ShellValues:
         ]
         self.live_updates = n.get("liveUpdates")
         self.presence = n.get("presence")
+        self.web_mcp = n.get("webMcp")
         self.idle_timeout_minutes = n.get("idleTimeoutMinutes")
         self.idle_warning_seconds = n.get("idleWarningSeconds")
         self.idle_sign_out_url = _text(n.get("idleSignOutUrl"))

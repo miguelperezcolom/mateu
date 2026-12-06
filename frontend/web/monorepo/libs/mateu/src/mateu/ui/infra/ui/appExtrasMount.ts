@@ -7,6 +7,7 @@ import { syncLiveUpdates } from '@infra/ui/liveUpdates.ts'
 import { syncPresence } from '@infra/presence/presence.ts'
 import { syncSavedViews } from '@infra/savedViewsServer.ts'
 import { syncAgentChannel } from '@infra/ui/agentChannel.ts'
+import { syncWebMcp } from '@infra/ui/webMcpHost.ts'
 import { dispatchAppHeaderAction } from '@infra/ui/renderers/appHeaderActions.ts'
 import { navigateToRoute } from '@infra/ui/rowRoute.ts'
 import { dirtyGuard } from '@infra/ui/dirtyGuard.ts'
@@ -29,6 +30,7 @@ import '@infra/ui/mateu-idle-warning.ts'
  *   stream runs when the app asks for it (liveUpdates.ts);
  * - the idle-session warning (mateu-idle-warning), mounted when the app configures one;
  * - the live UI push channel (`agentPush`): this tab's stream of what an agent sends it (agentChannel.ts).
+ * - WebMCP (`webMcp`): tools for the browser's own agent (webMcpHost.ts).
  *
  * Document-wide singletons: nested MEDIATOR shells are skipped, the top shell owns them.
  */
@@ -104,6 +106,8 @@ export function syncAppExtras(host: Host): void {
 
     // live UI push: what an agent connected through MCP sends to this tab
     syncAgentChannel(md, baseUrl, host)
+    // WebMCP (@App(webMcp)): the browser's own agent gets tools to read and operate this screen
+    syncWebMcp(md, host)
 
     // app shortcuts + "?"
     if ((md.shortcuts?.length ?? 0) > 0) {

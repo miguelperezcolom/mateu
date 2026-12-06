@@ -208,6 +208,9 @@
     }, {
       "name" : "presence",
       "type" : "boolean"
+    }, {
+      "name" : "webMcp",
+      "type" : "boolean"
     } ]
   }, {
     "type" : "AppState",

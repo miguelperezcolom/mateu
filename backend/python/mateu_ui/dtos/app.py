@@ -137,6 +137,9 @@ class AppMetadata(Wire):
     #: (the ``_presence`` app-level action + PresenceChanged commands on the app event stream;
     #: EXPERIMENTAL — mirrors AppDto.presence).
     presence: bool = False
+    #: @app(web_mcp=True): in a browser that implements WebMCP the page offers the browser's agent
+    #: tools to read and operate the screen on display (EXPERIMENTAL — mirrors AppDto.webMcp).
+    web_mcp: bool = False
     #: the caller's saved listing views are kept on the SERVER (the ``_saved-views-*`` app-level
     #: actions): the app keeps them there and the caller signed in; False = in the browser.
     #: EXPERIMENTAL — mirrors AppDto.savedViewsOnServer.

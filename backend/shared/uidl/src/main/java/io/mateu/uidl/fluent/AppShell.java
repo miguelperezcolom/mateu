@@ -102,7 +102,9 @@ public record AppShell(
      */
     @Experimental("AI chat panel and MCP wiring") io.mateu.uidl.data.AppAiChat ai,
     /** Record presence — the twin of {@code @App(presence)} (YAML {@code presence: true}). */
-    @Experimental("record presence (3.0)") Boolean presence)
+    @Experimental("record presence (3.0)") Boolean presence,
+    /** WebMCP tools — the twin of {@code @App(webMcp)} (YAML {@code webMcp: true}). */
+    @Experimental("WebMCP (3.0)") Boolean webMcp)
     implements Component, PageMainContent {
 
   public AppShell {
@@ -202,6 +204,92 @@ public record AppShell(
         notifications,
         globalSearch,
         ai,
+        null);
+  }
+
+  /** The shell before WebMCP (3.0) — kept for binary compatibility. */
+  public AppShell(
+      String clientSideComponentId,
+      String route,
+      String homeRoute,
+      String homeBaseUrl,
+      String homeServerSideType,
+      String homeUriPrefix,
+      String homeConsumedRoute,
+      String serverSideType,
+      String favicon,
+      String pageTitle,
+      String title,
+      String subtitle,
+      List<Actionable> menu,
+      AppVariant variant,
+      AppLayout layout,
+      List<Component> widgets,
+      boolean drawerClosed,
+      String style,
+      String cssClasses,
+      String logo,
+      String accentColor,
+      io.mateu.uidl.annotations.BackLink backLink,
+      List<Action> actions,
+      Boolean themeToggle,
+      Boolean commandCenter,
+      Boolean chromeless,
+      Boolean accessKeys,
+      List<io.mateu.uidl.data.AppShortcutEntry> shortcuts,
+      List<io.mateu.uidl.data.HeaderValue> headerValues,
+      Boolean liveUpdates,
+      Integer idleTimeoutMinutes,
+      Integer idleWarningSeconds,
+      String idleSignOutUrl,
+      Boolean mobileQr,
+      List<io.mateu.uidl.data.AppContextSelector> contextSelectors,
+      List<io.mateu.uidl.data.AppHeaderAction> headerActions,
+      io.mateu.uidl.data.AppNotificationsSource notifications,
+      io.mateu.uidl.data.AppGlobalSearchSource globalSearch,
+      io.mateu.uidl.data.AppAiChat ai,
+      Boolean presence) {
+    this(
+        clientSideComponentId,
+        route,
+        homeRoute,
+        homeBaseUrl,
+        homeServerSideType,
+        homeUriPrefix,
+        homeConsumedRoute,
+        serverSideType,
+        favicon,
+        pageTitle,
+        title,
+        subtitle,
+        menu,
+        variant,
+        layout,
+        widgets,
+        drawerClosed,
+        style,
+        cssClasses,
+        logo,
+        accentColor,
+        backLink,
+        actions,
+        themeToggle,
+        commandCenter,
+        chromeless,
+        accessKeys,
+        shortcuts,
+        headerValues,
+        liveUpdates,
+        idleTimeoutMinutes,
+        idleWarningSeconds,
+        idleSignOutUrl,
+        mobileQr,
+        contextSelectors,
+        headerActions,
+        notifications,
+        globalSearch,
+        ai,
+        presence,
         null);
   }
 

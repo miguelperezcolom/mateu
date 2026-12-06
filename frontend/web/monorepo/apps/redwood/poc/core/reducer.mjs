@@ -295,6 +295,8 @@ export function reduceContexts(reg, increment, opts = {}) {
         mobileQr: !!md.mobileQr,
         // AppDto.agentPush: the tab opens its live UI push channel and shows "Connect AI" (agentPush.mjs)
         agentPush: !!md.agentPush,
+        // @App(webMcp): the page offers the browser's own agent tools to read and operate it (webMcp.mjs)
+        webMcp: !!md.webMcp,
         // The App's NotificationsSupplier → the header bell (notify.mjs)
         notificationsEnabled: !!md.notificationsEnabled,
         // @App(osNotifications): a new inbox entry / a background task ending also through the OS (osNotify.mjs)

@@ -383,6 +383,7 @@ def app(
     ask_icon: str = "",
     back_link: str | BackLink = BackLink.BREADCRUMBS,
     presence: bool = False,
+    web_mcp: bool = False,
 ) -> Callable[[type], type]:
     """Application shell. ``variant`` = "" for auto (Java's @App(AUTO) decision table: grouped
     menu → MENU_ON_TOP, more than 7 top-level entries → HAMBURGER_MENU, flat leaf menu → TABS),
@@ -435,6 +436,10 @@ def app(
     changes ride the app event stream (one per browser); kept in memory per process unless
     ``add_mateu(presence_store=…)`` gives a ``PresenceStore``. Mirrors Java's ``@App(presence)``.
 
+    ``web_mcp=True`` (EXPERIMENTAL) makes the page offer WebMCP tools in a browser that implements
+    ``document.modelContext``: the browser's agent reads the screen, fills in its fields, presses its
+    actions and navigates the menu, as the user. Mirrors Java's ``@App(webMcp)``.
+
     ``back_link=BackLink.PARENT`` replaces the breadcrumb trail with ONE "← Parent" link to the
     nearest route above the app that resolves to a screen, labelled with its title (Java's
     ``@App(backLink = PARENT)``)."""
@@ -456,6 +461,7 @@ def app(
         setattr(cls, "__mateu_app_requires__", list(requires) if requires else [])
         setattr(cls, "__mateu_app_live_updates__", live_updates)
         setattr(cls, "__mateu_app_presence__", presence)
+        setattr(cls, "__mateu_app_web_mcp__", web_mcp)
         setattr(cls, "__mateu_app_os_notifications__", os_notifications)
         setattr(cls, "__mateu_app_inbox__", inbox)
         setattr(cls, "__mateu_app_idle__", (idle_timeout_minutes, idle_warning_seconds, idle_sign_out_url))

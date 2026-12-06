@@ -55,6 +55,13 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   (libs/mateu, the reference), `src/core/liveReload.test.ts` (React Native), `poc/test-live-reload.mjs`
   (Redwood, `poc/liveReload.mjs`) and `LiveReloadTest.kt` (IntelliJ).
 
+- `webmcp-tools.json` — the tools a page offers the browser's agent with `@App(webMcp)` (WebMCP): from a
+  screen summary, the four fixed tools and one per action in front (names, input schemas, annotations,
+  descriptions), plus the input check, the answer text and the refusal texts. Written by libs/mateu
+  (the reference: `WEBMCP_CORPUS_WRITE=true npx vitest run webMcp.conformance`), checked there and by
+  Redwood's port (`poc/test-webmcp.mjs`, `poc/webMcp.mjs`). The React renderers run libs/mateu's
+  builder itself; React Native and IntelliJ are not browsers.
+
 - `hub-links.json` — what a hub link or a scanned code means (`mateu://add|import`,
   `https://mateu.io/add`, a pasted address): the UI(s) it adds, the route, or why it is refused.
   Generated from the phone app's `src/hub/links.ts` (`HUB_LINKS_WRITE=true node --test
