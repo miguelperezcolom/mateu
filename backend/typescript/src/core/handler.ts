@@ -149,7 +149,13 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   const resolveBy = (rq: { serverSideType?: string | null; route?: string | null }, test: (c: Function) => boolean): [Function, string] | undefined => {
     if (rq.serverSideType) {
       const byName = registry.byTypeName(rq.serverSideType);
-      if (byName && test(byName)) return [byName, "/" + normalizeRoute(classMarker<string>(byName, "ui"))];
+      if (byName && test(byName)) {
+        // bound in the authored route table (a record master's tab): mounted at the shortest
+        // prefix of the route bound to it (Java's ActionInstanceCreator.mountOf)
+        const mount = mountOf(routes, rq.route, rq.serverSideType);
+        if (mount !== undefined) return [byName, mount];
+        return [byName, "/" + normalizeRoute(classMarker<string>(byName, "ui"))];
+      }
     }
     const pref = registry.resolveByPrefix(rq.route);
     if (pref && test(pref[0])) return [pref[0], "/" + pref[1]];
