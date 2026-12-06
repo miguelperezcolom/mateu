@@ -1,0 +1,123 @@
+// The TypeScript half of the shared wire conformance corpus (conformance/cases). The expectation
+// lives OUTSIDE this port, generated from the Java reference: TypeScript does not assert what it
+// does, it asserts that it meets the spec. Same rules as the Java, .NET and Python runners.
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { errorIncrement, newCorrelationId } from "../../src/core/errors.js";
+import { MateuRegistry, typeName } from "../../src/core/registry.js";
+import { withRequest } from "../../src/core/request.js";
+import { createSyncHandler } from "../../src/core/handler.js";
+import { normalise } from "./normalise.js";
+
+export const CORPUS = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../conformance/cases");
+
+type Json = Record<string, unknown>;
+
+export const MEDIATED = new Set([
+  "wizard-labels", "crud-generated-new", "crud-generated-edit", "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new",
+  "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "crud", "crud-grouped", "listing-navigable", "wizard", "wizard-step-2",
+  "crud-new", "crud-edit", "crud-view", "editable-view", "editable-view-edit", "view-toolbar-button", "bulk-actions", "crud-nested-form",
+  "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
+]);
+export const MEDIATED_FORMS = new Set([
+  "crud-generated-new", "crud-generated-edit", "crud-hidden-in-edit", "crud-hidden-in-new", "crud-hidden-constraints-edit",
+  "crud-hidden-constraints-new", "crud-new", "crud-edit", "crud-view", "editable-view", "editable-view-edit", "view-toolbar-button",
+  "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
+]);
+export const FORM_STATE_PINNED = new Set(["routed-tabs-crud-new", "crud-generated-new", "crud-generated-edit"]);
+export const ACTIONS_UNPINNED = new Set(["collection-detail", "collection-detail-tree", "collection-detail-tree-view"]);
+export const PROXY_ANSWERS = new Set(["definition-proxied-bulk", "app-source-proxied", "app-source-no-such-role"]);
+
+/** Stands for "no fixture type": the case is a specs/ui directory of its own. */
+export class YamlCase {}
+
+export function corpusCases(): string[] {
+  return readdirSync(CORPUS).filter((d) => statSync(join(CORPUS, d)).isDirectory()).sort();
+}
+
+function withoutPageActions(inc: Json, kase: string): Json {
+  if (ACTIONS_UNPINNED.has(kase)) for (const f of (inc["fragments"] as Json[]) ?? []) if (f["component"]) delete (f["component"] as Json)["actions"];
+  return inc;
+}
+
+function withoutMediatedRoute(inc: Json): Json {
+  for (const f of (inc["fragments"] as Json[]) ?? []) if (f["component"]) delete (f["component"] as Json)["route"];
+  return inc;
+}
+
+function withoutPrivateKeys(state: unknown): void {
+  if (state && typeof state === "object") for (const k of Object.keys(state)) if (k.startsWith("_")) delete (state as Json)[k];
+}
+
+function withoutMediatorProtocol(inc: Json, keepFormState = false): Json {
+  for (const f of (inc["fragments"] as Json[]) ?? []) {
+    if (keepFormState) {
+      withoutPrivateKeys(f["state"]);
+      if (f["component"]) withoutPrivateKeys((f["component"] as Json)["initialData"]);
+    } else delete f["state"];
+    const c = f["component"] as Json | undefined;
+    if (c) {
+      const nested = ((c["actions"] as Json[]) ?? []).filter((a) => String(a["id"] ?? "").startsWith("nested-form-action-"));
+      delete c["actions"];
+      if (nested.length) c["actions"] = nested;
+      if (!keepFormState) delete c["initialData"];
+      if (Array.isArray(c["triggers"])) c["triggers"] = (c["triggers"] as Json[]).filter((t) => !String(t["eventName"] ?? "").startsWith("mateu-crud:"));
+    }
+  }
+  return inc;
+}
+
+export function expected(kase: string): unknown {
+  return normalise(JSON.parse(readFileSync(join(CORPUS, kase, "expected.json"), "utf8")));
+}
+
+export interface Fixtures {
+  classes: Function[];
+  cases: Record<string, Function>;
+}
+
+export async function actual(fixtures: Fixtures, kase: string): Promise<unknown> {
+  const view = fixtures.cases[kase];
+  if (!view) throw new Error(`no fixture for ${kase}`);
+  const specs = join(CORPUS, kase, "specs", "ui");
+  const requestFile = join(CORPUS, kase, "request.json");
+  const req: Json = existsSync(requestFile) ? JSON.parse(readFileSync(requestFile, "utf8")) : {};
+  if (view === YamlCase) {
+    const handler = createSyncHandler(new MateuRegistry(fixtures.classes), { specsDirectory: specs, environment: (req["environment"] as string) ?? null });
+    const inc = await withRequest({}, () =>
+      handler.handle({
+        route: (req["route"] as string) ?? "",
+        consumedRoute: (req["consumedRoute"] as string) ?? null,
+        actionId: (req["actionId"] as string) ?? "",
+        componentState: (req["componentState"] as Json) ?? {},
+        parameters: (req["parameters"] as Json) ?? {},
+      }),
+    );
+    return normalise(JSON.parse(JSON.stringify(inc)));
+  }
+  const handler = createSyncHandler(new MateuRegistry(fixtures.classes), {});
+  if (existsSync(requestFile)) {
+    let inc: Json;
+    try {
+      inc = await withRequest({}, () =>
+        handler.handle({
+          route: (req["route"] as string) ?? "",
+          consumedRoute: (req["consumedRoute"] as string) ?? null,
+          actionId: (req["actionId"] as string) ?? "",
+          componentState: (req["componentState"] as Json) ?? {},
+          parameters: (req["parameters"] as Json) ?? {},
+          serverSideType: "serverSideType" in req ? (req["serverSideType"] as string | null) : typeName(view),
+        }),
+      );
+    } catch (error) {
+      inc = errorIncrement(error, newCorrelationId(), false, req["actionId"] as string, { error: () => {}, warn: () => {} });
+    }
+    let out = withoutPageActions(normalise(JSON.parse(JSON.stringify(inc))) as Json, kase);
+    if (MEDIATED_FORMS.has(kase)) out = withoutMediatedRoute(out);
+    return MEDIATED.has(kase) ? withoutMediatorProtocol(out, FORM_STATE_PINNED.has(kase)) : out;
+  }
+  const inc = await withRequest({}, () => handler.handle({ serverSideType: typeName(view) }));
+  const out = withoutPageActions(normalise(JSON.parse(JSON.stringify(inc))) as Json, kase);
+  return MEDIATED.has(kase) ? withoutMediatorProtocol(out) : out;
+}

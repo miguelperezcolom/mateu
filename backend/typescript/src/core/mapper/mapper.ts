@@ -1,0 +1,997 @@
+// Turns a view class + instance into the Mateu component tree — the TypeScript analogue of Java's
+// reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
+// so the normalised wire is identical (held by the conformance corpus).
+import { client, meta, newId, type ComponentDto, type Json } from "../../dtos/build.js";
+import type { AccessGate, SectionMarker } from "../../uidl/decorators.js";
+import { Component } from "../../uidl/components.js";
+import { classMarker, metaOf } from "../../uidl/meta.js";
+import { camelCase, humanize, humanizeConstant } from "../naming.js";
+import {
+  enumMembers,
+  FieldInfo,
+  isComponent,
+  methodsWith,
+  viewFields,
+  type FieldType,
+  type MethodInfo,
+} from "../reflection.js";
+import { currentRequest } from "../request.js";
+import { rowCell, toWire } from "../values.js";
+
+export type Translator = (text: string) => string;
+
+const COMPACT_STYLE =
+  "--lumo-size-xl: 2.75rem;--lumo-size-l: 2.25rem;--lumo-size-m: 1.875rem;--lumo-size-s: 1.625rem;" +
+  "--lumo-size-xs: 1.375rem;--lumo-space-xl: 1.75rem;--lumo-space-l: 1.125rem;--lumo-space-m: 0.5rem;" +
+  "--lumo-space-s: 0.25rem;--lumo-space-xs: 0.125rem;--vaadin-input-field-label-font-size: var(--lumo-font-size-xs);" +
+  "--mateu-compact:1;";
+
+export const MORE_OPTIONS_LABEL = "More options";
+const FOLD_WEIGHT_THRESHOLD = 16;
+const FOLD_MIN_OPTIONAL = 4;
+const TABS_MIN_SECTIONS = 5;
+const TABS_WEIGHT_THRESHOLD = 30;
+const RADIO_MAX_OPTIONS = 4;
+const MAX_SINGLE_COLUMN_FIELDS = 6;
+const WIDE_STEREOTYPES = new Set(["grid", "textarea", "richText", "html", "markdown"]);
+const STICKY_SECTION_STYLE = "position: sticky; top: var(--mateu-sticky-top, 0.5rem); z-index: 2;";
+
+export interface MapperOptions {
+  translator?: Translator;
+}
+
+/** A section of a form: its title, its fields, its zone and its declaration. */
+interface FormSection {
+  title: string | null;
+  fields: FieldInfo[];
+  zone: string;
+  marker: SectionMarker | null;
+}
+
+export class Mapper {
+  translator?: Translator;
+
+  constructor(options: MapperOptions = {}) {
+    this.translator = options.translator;
+  }
+
+  T(text: string): string {
+    return this.translator ? this.translator(text) : text;
+  }
+
+  optT(text: string | null | undefined): string | undefined {
+    return text === null || text === undefined ? undefined : this.T(text);
+  }
+
+  // ── Access ────────────────────────────────────────────────────────────────────────────────
+
+  /** Whether the caller passes `gate` (Java's Authorizer): AND across dimensions, OR within each. */
+  authorized(gate: AccessGate | undefined | null): boolean {
+    if (!gate) return true;
+    const declared = [gate.roles, gate.groups, gate.scopes, gate.permissions];
+    if (!declared.some((d) => d && d.length)) return true;
+    const identity = currentRequest().identity;
+    if (!identity) return false;
+    const held = [identity.roles, identity.groups, identity.scopes, identity.permissions];
+    return declared.every((wanted, i) => !wanted?.length || wanted.some((w) => (held[i] ?? []).includes(w)));
+  }
+
+  /** The security gate alone: a field failing it never reaches the wire, not even in state. */
+  permitted(f: FieldInfo): boolean {
+    return this.authorized(f.marker<AccessGate>("eyesOnly"));
+  }
+
+  /** Whether a field renders as a form field (header-hoisted and page pieces do not). */
+  visible(f: FieldInfo): boolean {
+    if (f.has("timestamp") || f.has("kpi") || f.has("aside") || f.has("headerBadge")) return false;
+    if (f.has("pageAvatar") || f.has("pageHeader") || f.has("pageFooter") || f.has("stateOnly")) return false;
+    const mode = currentRequest().crudMode;
+    if (mode === "view" && f.has("hiddenInView")) return false;
+    if (mode === "edit" && f.has("hiddenInEditor")) return false;
+    if (mode === "new" && f.has("hiddenInCreate")) return false;
+    return this.permitted(f);
+  }
+
+  // ── Fields ────────────────────────────────────────────────────────────────────────────────
+
+  formColumns(cls: Function, fields?: FieldInfo[]): number {
+    const declared = classMarker<{ columns?: number }>(cls, "formLayout")?.columns ?? 0;
+    if (declared >= 1) return declared;
+    if (classMarker(cls, "zones")) return 2;
+    const counted = fields ?? viewFields(cls);
+    return this.visibleFieldCount(counted) <= MAX_SINGLE_COLUMN_FIELDS ? 1 : 2;
+  }
+
+  private visibleFieldCount(fields: FieldInfo[], visiting: Set<Function> = new Set()): number {
+    let count = 0;
+    for (const f of fields) {
+      if (!rendersInAnyForm(f)) continue;
+      if (f.has("inline") && f.type.kind === "class" && !visiting.has(f.type.cls)) {
+        count += this.visibleFieldCount(viewFields(f.type.cls), new Set([...visiting, f.type.cls]));
+      } else count += 1;
+    }
+    return count;
+  }
+
+  labelsAside(cls: Function, fields: FieldInfo[], maxColumns: number): boolean {
+    const mode = classMarker<{ labelsAside?: string }>(cls, "formLayout")?.labelsAside ?? "AUTO";
+    if (mode !== "AUTO") return mode === "ASIDE";
+    const declared = classMarker<{ columns?: number }>(cls, "formLayout")?.columns ?? 0;
+    if (declared < 1 && !classMarker(cls, "zones")) return false;
+    if (maxColumns !== 1 || fields.length < 6) return false;
+    for (const f of fields) {
+      const label = f.marker<string>("label") ?? humanize(f.name);
+      if (label.length > 20) return false;
+      const st = f.marker<string>("stereotype");
+      if (st === "textarea" || st === "richText" || f.has("multiline")) return false;
+      if (!["string", "bool", "integer", "number", "date", "dateTime", "enum"].includes(f.type.kind)) return false;
+    }
+    return true;
+  }
+
+  stereotypeOf(f: FieldInfo, plain: boolean, multiline: boolean, owner?: Function): string {
+    const s = f.marker<string>("stereotype");
+    if (s) return s;
+    if (f.has("bulletedList")) return "bulletedList";
+    if (f.has("multilingual")) return "multilingual";
+    if (f.has("signature")) return "signature";
+    if (f.has("photoCapture")) return "camera";
+    if (f.has("fileUpload")) return "fileUpload";
+    if (f.has("treeSelect")) return "treeSelect";
+    if (f.has("password")) return "password";
+    if (f.has("money")) return plain ? "plainText" : "money";
+    if (f.has("restOptions")) return "select";
+    if (f.has("lookup")) return "combobox";
+    if (f.has("searchable")) return "searchable";
+    if (f.type.kind === "list" && f.type.of.kind === "enum") return "multiSelect";
+    if (f.has("sliderMin") || f.has("sliderMax")) return "slider";
+    if (plain) return "plainText";
+    if (f.type.kind === "enum") {
+      if (f.has("useRadioButtons") || (owner && this.layoutInference(owner) && enumMembers(f.type.enum).length <= RADIO_MAX_OPTIONS)) {
+        return "radio";
+      }
+      return "select";
+    }
+    if (multiline) return "textarea";
+    return "regular";
+  }
+
+  inferDataType(t: FieldType, f?: FieldInfo, plain = false): string {
+    switch (t.kind) {
+      case "list":
+        return "array";
+      case "enum":
+        return "string";
+      case "bool":
+        return "bool";
+      case "integer":
+        return "integer";
+      case "number":
+        return f?.has("money") && plain ? "money" : "number";
+      case "date":
+        return "date";
+      case "dateTime":
+        return "dateTime";
+      case "time":
+        return "time";
+      default:
+        return "string";
+    }
+  }
+
+  layoutInference(cls: Function): boolean {
+    return classMarker<boolean>(cls, "autoLayout") === true;
+  }
+
+  fieldOptions(f: FieldInfo, instance: object | null): Json[] {
+    const supplier = instance as { options?: (field: string) => unknown[] } | null;
+    if (supplier && typeof supplier.options === "function") {
+      const supplied = supplier.options(f.name);
+      if (supplied && supplied.length) return supplied.map((o) => this.asOption(o));
+    }
+    const e = f.type.kind === "enum" ? f.type.enum : f.type.kind === "list" && f.type.of.kind === "enum" ? f.type.of.enum : undefined;
+    if (!e) return [];
+    const labels = (f.marker<Record<string, string>>("enumLabels") ?? {}) as Record<string, string>;
+    return enumMembers(e).map((m) => ({ value: m.name, label: this.T(labels[m.name] ?? humanizeConstant(m.name)) }));
+  }
+
+  asOption(o: unknown): Json {
+    if (Array.isArray(o)) return { value: String(o[0]), label: String(o[1] ?? o[0]) };
+    if (o && typeof o === "object") {
+      const r = o as Json;
+      const out: Json = { value: r["value"], label: r["label"] ?? r["value"] };
+      if (r["description"]) out["description"] = r["description"];
+      if (Array.isArray(r["children"]) && r["children"].length) out["children"] = r["children"].map((c) => this.asOption(c));
+      return out;
+    }
+    return { value: String(o), label: String(o) };
+  }
+
+  isReadOnlyField(f: FieldInfo, instance: object, readOnly: boolean): boolean {
+    const mode = currentRequest().crudMode;
+    return (
+      readOnly ||
+      f.has("readOnly") ||
+      f.has("generatedValue") ||
+      (f.has("editableOnlyWhenCreating") && mode !== "new") ||
+      (mode === "edit" && isTechnicalId(f)) ||
+      !this.authorized(f.marker<AccessGate>("readOnlyUnless")) ||
+      !this.authorized(classMarker<AccessGate>(instance.constructor, "readOnlyUnless"))
+    );
+  }
+
+  mapField(f: FieldInfo, instance: object, readOnly = false, prefix = ""): ComponentDto {
+    const fieldId = prefix + f.name;
+    if (this.gridRowType(f)) return this.mapGridField(f, instance, readOnly, prefix);
+    const holder = this.mapHolderField(f, instance);
+    if (holder) return holder;
+    const text = f.marker<{ container: string; size: string; noMargins: boolean }>("text");
+    if (text) {
+      return client(
+        meta("Text", {
+          text: `\${state.${fieldId}}`,
+          container: text.container,
+          size: text.size,
+          noMargins: text.noMargins || undefined,
+        }),
+        { id: fieldId },
+      );
+    }
+    const notice = f.marker<Json>("notice");
+    if (notice) {
+      return this.mapComponent({
+        wireType: "Notice",
+        text: `\${state.${fieldId}}`,
+        theme: notice["theme"] ?? "info",
+        icon: notice["icon"],
+        slim: notice["slim"],
+        fullWidth: notice["fullWidth"],
+        actionLabel: notice["actionLabel"] ? this.T(String(notice["actionLabel"])) : undefined,
+        actionId: notice["actionId"],
+      } as unknown as Component);
+    }
+    const label = this.T(f.marker<string>("label") ?? humanize(f.name));
+    const required = f.has("required");
+    const ro = this.isReadOnlyField(f, instance, readOnly);
+    const plain = f.has("plainText") || classMarker<boolean>(instance.constructor, "plainText") === true;
+    const multiline = f.has("multiline");
+    const stereotype = this.stereotypeOf(f, plain, multiline, instance.constructor);
+    const attributes: Json[] = [];
+    const divStyle = f.marker<string>("divStyle");
+    if (divStyle) attributes.push({ key: "divStyle", value: divStyle });
+    const fileUpload = f.marker<{ accept?: string }>("fileUpload");
+    if (fileUpload?.accept) attributes.push({ key: "accept", value: fileUpload.accept });
+    const style = f.marker<string>("fieldStyle");
+    const md = meta("FormField", {
+      fieldId,
+      dataType: this.inferDataType(f.type, f, plain),
+      label,
+      stereotype,
+      required: required || undefined,
+      readOnly: ro || undefined,
+      multiline: multiline || undefined,
+      options: this.fieldOptions(f, instance),
+      treeLeavesOnly: f.marker<{ leavesOnly: boolean }>("treeSelect")?.leavesOnly || undefined,
+      stepButtonsVisible: f.type.kind === "integer" || undefined,
+      colspan: f.marker<number>("colspan") ?? 1,
+      description: f.has("help") ? this.T(f.marker<string>("help")!) : undefined,
+      placeholder: f.has("placeholder") ? this.T(f.marker<string>("placeholder")!) : undefined,
+      sliderMin: f.marker<number>("sliderMin"),
+      sliderMax: f.marker<number>("sliderMax") ?? 100,
+      remoteCoordinates: f.has("lookup") ? { action: `search-${fieldId}` } : undefined,
+      attributes,
+      optionsColumns: f.marker<number>("optionsLayout") ?? 1,
+      style,
+      autocomplete: this.inputPurpose(f.marker<string>("autocomplete"), stereotype, ro),
+    });
+    return client(md, { id: fieldId, style });
+  }
+
+  inputPurpose(declared: string | undefined, stereotype: string, readOnly: boolean): string | undefined {
+    if (declared && declared.trim()) return declared.trim();
+    if (stereotype === "email" && !readOnly) return "email";
+    return undefined;
+  }
+
+  /** A list of rows field: its row class, or null. */
+  gridRowType(f: FieldInfo): Function | null {
+    if (f.type.kind === "list" && f.type.of.kind === "class" && !isComponentClass(f.type.of.cls)) return f.type.of.cls;
+    return null;
+  }
+
+  mapGridField(f: FieldInfo, _instance: object, readOnly: boolean, prefix = ""): ComponentDto {
+    const fieldId = prefix + f.name;
+    const rowType = this.gridRowType(f)!;
+    const columns = viewFields(rowType)
+      .filter((c) => this.permitted(c) && !c.has("details"))
+      .map((c) =>
+        meta("GridColumn", {
+          id: c.name,
+          label: this.T(c.marker<string>("label") ?? humanize(c.name)),
+          dataType: this.inferDataType(c.type, c),
+          stereotype: this.stereotypeOf(c, false, c.has("multiline")),
+        }),
+      );
+    const selection = f.marker<{ method: string; shortcut: string }>("onRowSelected");
+    const md = meta("FormField", {
+      fieldId,
+      dataType: "array",
+      label: this.T(f.marker<string>("label") ?? humanize(f.name)),
+      stereotype: "grid",
+      readOnly: readOnly || f.has("readOnly") || undefined,
+      columns,
+      itemIdPath: "_rowNumber",
+      onItemSelectionActionId: selection ? camelCase(selection.method) : undefined,
+      rowSelectionShortcut: selection?.shortcut || undefined,
+      style: "min-width: 10rem; width: 100%;",
+      colspan: f.marker<number>("colspan") ?? 1,
+    });
+    return client(md, { id: fieldId, style: "min-width: 10rem; width: 100%;" });
+  }
+
+  /** A field holding a component (or a function returning one): its content, as a CustomField. */
+  mapHolderField(f: FieldInfo, instance: object): ComponentDto | null {
+    if (f.type.kind !== "component") return null;
+    let value = (instance as Json)[f.name];
+    if (typeof value === "function") value = (value as () => unknown).call(instance);
+    if (value === null || value === undefined) return null;
+    return client(meta("CustomField", { content: this.mapComponent(value as Component), colspan: f.marker<number>("colspan") ?? 1 }), {
+      id: f.name,
+    });
+  }
+
+  mapFields(fields: FieldInfo[], instance: object, readOnly: boolean, prefix = ""): ComponentDto[] {
+    const out: ComponentDto[] = [];
+    for (const f of fields) {
+      const hidden = (instance as { isHidden?: (n: string) => boolean }).isHidden;
+      if (typeof hidden === "function" && hidden.call(instance, f.name)) continue;
+      if (f.has("separatorBefore")) out.push(client(meta("Separator", { attributes: { "data-colspan": "2" } })));
+      out.push(this.mapField(f, instance, readOnly, prefix));
+    }
+    return out;
+  }
+
+  formRows(fields: ComponentDto[], maxColumns = 2): ComponentDto[] {
+    const rows: ComponentDto[] = [];
+    let pending: ComponentDto[] = [];
+    let used = 0;
+    const flush = () => {
+      if (pending.length) rows.push(client(meta("FormRow"), { children: pending }));
+      pending = [];
+      used = 0;
+    };
+    for (let field of fields) {
+      field = this.widened(field, maxColumns);
+      const m = (field as Json)["metadata"] as Json;
+      if (m["type"] === "Separator") {
+        m["attributes"] = { "data-colspan": String(maxColumns) };
+        flush();
+        rows.push(client(meta("FormRow"), { children: [field] }));
+        continue;
+      }
+      const span = (m["colspan"] as number) || 1;
+      if (pending.length && used + span > maxColumns) flush();
+      pending.push(field);
+      used += span;
+      if (used >= maxColumns) flush();
+    }
+    flush();
+    return rows;
+  }
+
+  private widened(field: ComponentDto, maxColumns: number): ComponentDto {
+    const m = (field as Json)["metadata"] as Json;
+    if (maxColumns > 1 && m["type"] === "FormField" && ((m["colspan"] as number) || 1) <= 1 && WIDE_STEREOTYPES.has(m["stereotype"] as string)) {
+      m["colspan"] = maxColumns;
+    }
+    return field;
+  }
+
+  // ── Layout ────────────────────────────────────────────────────────────────────────────────
+
+  formCards(cls: Function, instance: object, readOnly = false, columnWidth?: string): ComponentDto[] {
+    readOnly = readOnly || classMarker<boolean>(cls, "readOnly") === true;
+    const fields = viewFields(cls).filter((f) => this.visible(f) && (readOnly || !f.has("version")));
+    if (fields.some((f) => f.has("tab"))) {
+      return [this.sectionCardWrapper(this.tabbedBody(cls, fields, instance, readOnly))];
+    }
+    const sections: FormSection[] = [];
+    let current: string | null = null;
+    let currentZone = "";
+    let currentMarker: SectionMarker | null = null;
+    for (const f of fields) {
+      const sec = f.marker<SectionMarker>("section") ?? null;
+      const startsNew = !sections.length || (sec !== null && (currentMarker === null || !sameSection(sec, currentMarker)));
+      if (sec) {
+        current = sec.caption;
+        currentZone = sec.zone;
+        currentMarker = sec;
+      }
+      if (startsNew) sections.push({ title: current, fields: [], zone: currentZone, marker: currentMarker });
+      sections[sections.length - 1]!.fields.push(f);
+    }
+    const maxColumns = this.formColumns(cls);
+    const aside = this.labelsAside(cls, fields, maxColumns);
+    const declaredZones = classMarker<[string, string][]>(cls, "zones");
+    if (declaredZones && sections.length > 1) return [this.buildZones(declaredZones, sections, instance, readOnly)];
+    if (classMarker<boolean>(cls, "foldedLayout") && sections.length > 1) {
+      return [
+        client(meta("HorizontalLayout", { spacing: true, wrap: true }), {
+          children: sections.map((s) =>
+            client(meta("Div"), {
+              children: [
+                this.sectionCard(s.title, this.mapFields(s.fields, instance, readOnly), s.marker, {
+                  labelsAside: aside,
+                  maxColumns,
+                  titled: true,
+                }),
+              ],
+              style: "flex: 1 1 20rem; min-width: min(20rem, 100%);",
+            }),
+          ),
+        }),
+      ];
+    }
+    if (this.preferTabs(cls, sections, readOnly)) return [this.tabsFromSections(sections, instance, readOnly, maxColumns)];
+    const plan = this.foldPlan(cls, sections, readOnly);
+    if (plan) return [this.foldedCard(plan[0], plan[1], instance, readOnly, maxColumns)];
+    const titled = sections.length > 1;
+    const cards = sections.map((s) =>
+      this.sectionCard(s.title, this.mapFields(s.fields, instance, readOnly), s.marker, {
+        labelsAside: aside,
+        maxColumns: sectionColumns(s.marker, maxColumns),
+        titled,
+        columnWidth,
+      }),
+    );
+    if (titled) return [client(meta("VerticalLayout", { spacing: true }), { children: cards, style: "width: 100%;" })];
+    return cards;
+  }
+
+  tabbedBody(cls: Function, fields: FieldInfo[], instance: object, readOnly: boolean): ComponentDto[] {
+    const first = fields.findIndex((f) => f.has("tab"));
+    const untabbed = fields.slice(0, first < 0 ? fields.length : first);
+    const tabbed = fields.slice(first < 0 ? fields.length : first);
+    const out: ComponentDto[] = [];
+    const maxColumns = this.formColumns(cls);
+    if (untabbed.length) {
+      out.push(client(meta("FormLayout", { maxColumns }), { children: this.formRows(this.mapFields(untabbed, instance, readOnly), maxColumns) }));
+    }
+    const groups = tabGroups(tabbed);
+    if (groups.length) out.push(this.tabLayout(cls, groups, instance, readOnly));
+    return out;
+  }
+
+  tabLayout(cls: Function, groups: TabGroup[], instance: object, readOnly: boolean): ComponentDto {
+    const maxColumns = this.formColumns(cls);
+    const tabs = groups.map((g) =>
+      client(
+        meta("Tab", {
+          label: this.T(g.name),
+          active: g.open || undefined,
+          routeKey: g.key || undefined,
+          shortcut: g.shortcut || undefined,
+        }),
+        {
+          children: [
+            client(meta("FormLayout", { maxColumns }), {
+              children: this.formRows(this.mapFields(g.fields, instance, readOnly), maxColumns),
+            }),
+          ],
+        },
+      ),
+    );
+    return client(meta("TabLayout", { groupRelationship: "alternative", adaptable: this.layoutInference(cls) || undefined }), {
+      children: tabs,
+      style: "width: 100%;",
+    });
+  }
+
+  fieldWeight(cls: Function, f: FieldInfo): number {
+    const plain = f.has("plainText") || classMarker<boolean>(cls, "plainText") === true;
+    const st = this.stereotypeOf(f, plain, f.has("multiline"), cls);
+    if (["textarea", "richText", "html", "markdown", "image", "uploadableImage"].includes(st)) return 4;
+    if (st === "grid") return 6;
+    if (st === "radio" || st === "checkbox") return 2;
+    if (f.type.kind === "list" || f.type.kind === "component") return 6;
+    return 1;
+  }
+
+  foldPlan(cls: Function, sections: FormSection[], readOnly: boolean): [FieldInfo[], FieldInfo[]] | null {
+    if (!this.layoutInference(cls) || readOnly) return null;
+    if (sections.length !== 1 || sections[0]!.title) return null;
+    const fields = sections[0]!.fields;
+    const total = fields.reduce((a, f) => a + this.fieldWeight(cls, f), 0);
+    if (total <= FOLD_WEIGHT_THRESHOLD) return null;
+    const main = fields.filter((f) => f.has("required"));
+    const folded = fields.filter((f) => !f.has("required"));
+    if (!main.length || folded.length < FOLD_MIN_OPTIONAL) return null;
+    return [main, folded];
+  }
+
+  preferTabs(cls: Function, sections: FormSection[], readOnly: boolean): boolean {
+    if (!this.layoutInference(cls) || !readOnly) return false;
+    if (sections.length < TABS_MIN_SECTIONS) return false;
+    if (sections.some((s) => s.fields.some((f) => f.marker<SectionMarker>("section")?.sticky))) return false;
+    const total = sections.reduce((a, s) => a + s.fields.reduce((b, f) => b + this.fieldWeight(cls, f), 0), 0);
+    return total >= TABS_WEIGHT_THRESHOLD;
+  }
+
+  foldedCard(main: FieldInfo[], folded: FieldInfo[], instance: object, readOnly: boolean, maxColumns: number): ComponentDto {
+    const mainLayout = client(meta("FormLayout", { maxColumns }), { children: this.formRows(this.mapFields(main, instance, readOnly), maxColumns) });
+    const foldedLayout = client(meta("FormLayout", { maxColumns }), {
+      children: this.formRows(this.mapFields(folded, instance, readOnly), maxColumns),
+    });
+    const panel = client(meta("AccordionPanel", { label: MORE_OPTIONS_LABEL }), { children: [foldedLayout] });
+    const accordion = client(meta("AccordionLayout"), { children: [panel] });
+    const vlayout = client(meta("VerticalLayout"), { children: [mainLayout, accordion] });
+    const div = client(meta("Div"), { id: "fieldId", children: [vlayout] });
+    return client(meta("Card", { content: div }), { id: "fieldId" });
+  }
+
+  tabsFromSections(sections: FormSection[], instance: object, readOnly: boolean, maxColumns: number): ComponentDto {
+    const tabs = sections.map((s, i) =>
+      client(meta("Tab", { label: s.title ? this.T(s.title) : "", active: i === 0 || undefined }), {
+        children: [client(meta("FormLayout", { maxColumns }), { children: this.formRows(this.mapFields(s.fields, instance, readOnly), maxColumns) })],
+      }),
+    );
+    return client(meta("TabLayout", { groupRelationship: "alternative", adaptable: true }), { id: "_tabs", children: tabs });
+  }
+
+  buildZones(declared: [string, string][], sections: FormSection[], instance: object, readOnly: boolean): ComponentDto {
+    const cardOf = (s: FormSection) =>
+      this.sectionCard(s.title, this.mapFields(s.fields, instance, readOnly), s.marker, {
+        maxColumns: sectionColumns(s.marker, 2),
+        titled: true,
+      });
+    const blocks: ComponentDto[] = [];
+    let pending: FormSection[] = [];
+    const flush = () => {
+      if (pending.length) blocks.push(this.zonedRow(declared, pending, cardOf));
+      pending = [];
+    };
+    for (const s of sections) {
+      if (!s.zone.trim()) {
+        flush();
+        blocks.push(cardOf(s));
+      } else pending.push(s);
+    }
+    flush();
+    if (blocks.length === 1) return blocks[0]!;
+    return client(meta("VerticalLayout", { spacing: true }), { children: blocks, style: "width: 100%;" });
+  }
+
+  private zonedRow(declared: [string, string][], sections: FormSection[], cardOf: (s: FormSection) => ComponentDto): ComponentDto {
+    const column = (cards: ComponentDto[]) => client(meta("VerticalLayout", { spacing: true }), { children: cards, style: "min-width: 0;" });
+    const columns: ComponentDto[] = [];
+    const tracks: string[] = [];
+    let remaining = sections;
+    for (const [name, width] of declared) {
+      const mine = remaining.filter((s) => s.zone === name);
+      if (!mine.length) continue;
+      remaining = remaining.filter((s) => s.zone !== name);
+      columns.push(column(mine.map(cardOf)));
+      tracks.push(width || "1fr");
+    }
+    if (remaining.length) {
+      columns.push(column(remaining.map(cardOf)));
+      tracks.push("1fr");
+    }
+    return client(meta("ResponsiveGrid", { gridTemplateColumns: proportionalZoneTracks(tracks).join(" "), stackBelow: "40rem" }), {
+      children: columns,
+      style: "width: 100%; align-items: start;",
+    });
+  }
+
+  sectionCard(
+    title: string | null,
+    fields: ComponentDto[],
+    section: SectionMarker | null,
+    options: { labelsAside?: boolean; maxColumns?: number; titled?: boolean; columnWidth?: string; toolbar?: ComponentDto[]; footer?: ComponentDto[] } = {},
+  ): ComponentDto {
+    let toolbar = options.toolbar ?? [];
+    let footer = options.footer ?? [];
+    let titled = options.titled ?? false;
+    const maxColumns = options.maxColumns ?? 2;
+    let body: ComponentDto;
+    if (section?.propertyList) {
+      body = client(meta("VerticalLayout", { horizontalAlignment: "STRETCH" }), {
+        children: fields.map((f) => asPropertyRow(f)),
+        style: "width: 100%;",
+      });
+    } else {
+      body = client(meta("FormLayout", { maxColumns, labelsAside: options.labelsAside || undefined, columnWidth: options.columnWidth }), {
+        children: this.formRows(fields, maxColumns),
+      });
+    }
+    if (section && (section.addAction || section.editAction || section.viewMoreAction)) {
+      body = this.withAffordances(section, title, body, toolbar, footer);
+      toolbar = [];
+      footer = [];
+      titled = false;
+    }
+    if (section?.frameless) {
+      return client(meta("Div"), {
+        children: [...(toolbar.length && title ? [this.titleRow(title, toolbar)] : []), body, ...(footer.length ? [footerRow(footer)] : [])],
+        style: "flex: 1; min-width: 0; width:100%;" + (section.style || ""),
+      });
+    }
+    const card = titled && title ? this.titledSectionCard(title, body, section, toolbar, footer) : this.sectionCardWrapper([body], section);
+    return withSectionExtras(card, section);
+  }
+
+  private affordanceButton(kind: string, method: string, label: string): ComponentDto {
+    const actionId = camelCase(method);
+    return client(meta("Button", { label: this.T(label), actionId, buttonStyle: "tertiary", size: "small" }), { id: `${kind}-${actionId}` });
+  }
+
+  private withAffordances(section: SectionMarker, title: string | null, body: ComponentDto, toolbar: ComponentDto[], footer: ComponentDto[]): ComponentDto {
+    const top = [...toolbar];
+    if (section.addAction) top.push(this.affordanceButton("section-add", section.addAction, "Add"));
+    if (section.editAction) top.push(this.affordanceButton("section-edit", section.editAction, "Edit"));
+    const children: ComponentDto[] = [];
+    if (top.length) {
+      const heading = client(meta("Text", { text: title ? this.T(title) : "", container: "h3" }), { style: " flex: 1; margin: 0;" });
+      children.push(client(meta("HorizontalLayout"), { children: [heading, ...top], style: "align-items: center; width: 100%;" }));
+    } else if (title) {
+      children.push(client(meta("Text", { text: this.T(title), container: "h3" }), { style: " flex: 1; margin: 0;" }));
+    }
+    children.push(body);
+    const bottom = [...footer];
+    if (section.viewMoreAction) bottom.push(this.affordanceButton("section-view-more", section.viewMoreAction, "View more"));
+    if (bottom.length) children.push(client(meta("HorizontalLayout"), { children: bottom, style: "justify-content: flex-end; width: 100%;" }));
+    return client(meta("VerticalLayout"), { children, style: "width: 100%;" });
+  }
+
+  titleRow(title: string, toolbar: ComponentDto[]): ComponentDto {
+    const heading = client(meta("Text", { text: this.T(title), container: "h3" }), { style: " flex: 1; margin: 0;" });
+    if (!toolbar.length) return heading;
+    return client(meta("HorizontalLayout", { spacing: true }), { children: [heading, ...toolbar], style: "align-items: center; width: 100%;" });
+  }
+
+  private titledSectionCard(title: string, body: ComponentDto, section: SectionMarker | null, toolbar: ComponentDto[], footer: ComponentDto[]): ComponentDto {
+    const heading = this.titleRow(title, toolbar);
+    const inner = client(meta("VerticalLayout"), { children: [body], style: "width: 100%;" });
+    const content = client(meta("VerticalLayout"), {
+      children: [heading, inner, ...(footer.length ? [footerRow(footer)] : [])],
+      style: section?.style || undefined,
+    });
+    return client(meta("Card", { content }), { cssClasses: "mateu-section", style: "flex: 1; min-width: 0; width:100%;" });
+  }
+
+  sectionCardWrapper(body: ComponentDto[], section: SectionMarker | null = null): ComponentDto {
+    const vlayout = client(meta("VerticalLayout"), { children: body, style: "width: 100%;" + (section?.style ?? "") });
+    const div = client(meta("Div"), { children: [vlayout], style: "flex: 1; min-width: 0; width:100%;" });
+    return client(meta("Card", { content: div }), { cssClasses: "mateu-section" });
+  }
+
+  // ── State ─────────────────────────────────────────────────────────────────────────────────
+
+  /** A form's field values as one map (they ride in initialData AND in the fragment state). */
+  formInitialData(cls: Function, instance: object): Json {
+    const out: Json = {};
+    for (const f of viewFields(cls)) {
+      if (!this.permitted(f)) continue;
+      const value = (instance as Json)[f.name];
+      const rowType = this.gridRowType(f);
+      if (rowType) {
+        out[f.name] = ((value as unknown[]) ?? []).map((item) => this.rowMap(rowType, item));
+        continue;
+      }
+      if (f.type.kind === "component") continue;
+      if (f.type.kind === "class") {
+        if (value !== null && value !== undefined) out[f.name] = this.formInitialData(f.type.cls, value as object);
+        continue;
+      }
+      if (value === null || value === undefined) {
+        out[f.name] = null;
+        continue;
+      }
+      if (typeof value === "function") continue;
+      if (f.type.kind === "map") {
+        out[f.name] = value;
+        continue;
+      }
+      out[f.name] = toWire(f.type, value);
+    }
+    return out;
+  }
+
+  rowMap(rowType: Function, item: unknown): Json {
+    const out: Json = {};
+    for (const c of viewFields(rowType)) {
+      if (!this.permitted(c)) continue;
+      const v = (item as Json | null)?.[c.name];
+      out[c.name] = c.type.kind === "class" && v ? this.formInitialData(c.type.cls, v as object) : rowCell(c.type, v);
+    }
+    return out;
+  }
+
+  // ── Page decorations ──────────────────────────────────────────────────────────────────────
+
+  banners(cls: Function, instance: object): Json[] {
+    return methodsWith(cls, "banner").map((m) => {
+      const a = m.markers["banner"] as Json;
+      const ret = m.fn.call(instance);
+      return {
+        theme: a["theme"],
+        title: a["title"],
+        description: typeof ret === "string" ? ret : undefined,
+        hasIcon: false,
+        hasCloseButton: a["closeable"] ? true : undefined,
+        timeoutSeconds: a["timeoutSeconds"] || undefined,
+      };
+    });
+  }
+
+  kpis(cls: Function, instance: object): Json[] {
+    const out: Json[] = [];
+    for (const m of methodsWith(cls, "kpi")) {
+      const value = m.fn.call(instance);
+      out.push({ type: "KPIDto", title: (m.markers["kpi"] as Json)["title"], text: value === null || value === undefined ? "" : String(value) });
+    }
+    for (const f of viewFields(cls)) {
+      const k = f.marker<Json>("kpi");
+      if (!k) continue;
+      const value = (instance as Json)[f.name];
+      out.push({ type: "KPIDto", title: k["title"], text: value === null || value === undefined ? "" : String(toWire(f.type, value)) });
+    }
+    return out;
+  }
+
+  badges(cls: Function, instance: object): Json[] {
+    const out: Json[] = [];
+    for (const f of viewFields(cls)) {
+      const hb = f.marker<{ label?: string; color?: string }>("headerBadge");
+      if (!hb) continue;
+      const value = (instance as Json)[f.name];
+      let text: string | undefined;
+      if (f.type.kind === "bool") text = value === true ? hb.label || f.marker<string>("label") || humanize(f.name) : undefined;
+      else text = value === null || value === undefined ? undefined : String(toWire(f.type, value));
+      if (!text || !text.trim()) continue;
+      out.push({ type: "Badge", text, color: hb.color, pill: true });
+    }
+    return out;
+  }
+
+  fabs(cls: Function): Json[] {
+    const out: Json[] = [];
+    for (const m of methodsWith(cls, "fab")) {
+      if (!this.authorized(m.markers["eyesOnly"] as AccessGate)) continue;
+      const a = m.markers["fab"] as Json;
+      out.push({
+        icon: a["icon"],
+        actionId: camelCase(m.name),
+        label: (a["label"] as string) || humanize(m.name),
+        order: (a["order"] as number) ?? 0,
+        buttonStyle: (a["buttonStyle"] as string) || "primary",
+      });
+    }
+    out.sort((a, b) => (a["order"] as number) - (b["order"] as number));
+    return out;
+  }
+
+  timestampOf(cls: Function, instance: object): string | undefined {
+    for (const f of viewFields(cls)) {
+      const prefix = f.marker<string>("timestamp");
+      if (prefix === undefined) continue;
+      const value = (instance as Json)[f.name];
+      if (value === null || value === undefined) return undefined;
+      const text = String(toWire(f.type, value));
+      return prefix ? `${prefix} ${text}` : text;
+    }
+    return undefined;
+  }
+
+  mapRules(cls: Function, instance: object): Json[] {
+    const rules: Json[] = [...(classMarker<Json[]>(cls, "rules") ?? [])];
+    for (const f of viewFields(cls)) {
+      const disabled = f.marker("disabled");
+      if (disabled !== undefined || !this.authorized(f.marker<AccessGate>("disabledUnless"))) {
+        rules.push({ filter: "true", action: "SetDataValue", fieldName: f.name, fieldAttribute: "disabled", expression: "true", result: "Continue" });
+      }
+      const hidden = f.marker("hidden");
+      if (typeof hidden === "string" && hidden) {
+        rules.push({ filter: "true", action: "SetDataValue", fieldName: f.name, fieldAttribute: "hidden", expression: hidden, result: "Continue" });
+      }
+    }
+    const supplier = instance as { rules?: () => Json[] };
+    if (typeof supplier.rules === "function") rules.push(...supplier.rules().map((r) => ({ result: "Continue", ...r })));
+    return rules;
+  }
+
+  /** The view's triggers (subscriptions, auto save) and the name it emits under. */
+  eventsOf(cls: Function): { triggers: Json[]; emits?: string } {
+    const triggers: Json[] = [];
+    for (const t of classMarker<Json[]>(cls, "triggers") ?? []) triggers.push(t);
+    for (const s of classMarker<Json[]>(cls, "subscribeTo") ?? []) {
+      triggers.push({
+        type: "OnCustomEvent",
+        eventName: s["event"],
+        actionId: camelCase(String(s["action"])),
+        source: s["source"] ?? "DOCUMENT",
+        from: s["from"] || undefined,
+        condition: s["condition"] || undefined,
+      });
+    }
+    const autoSave = classMarker<{ debounceMillis: number; action: string }>(cls, "autoSave");
+    if (autoSave) triggers.push({ type: "AutoSave", actionId: camelCase(autoSave.action), debounceMillis: autoSave.debounceMillis });
+    return { triggers, emits: classMarker<string>(cls, "emits") };
+  }
+
+  // ── Buttons ───────────────────────────────────────────────────────────────────────────────
+
+  mapButton(m: MethodInfo): Json {
+    const marker = m.markers["button"];
+    const label = typeof marker === "string" ? marker : (m.markers["label"] as string) ?? humanize(m.name);
+    return {
+      type: "Button",
+      label: this.T(label),
+      actionId: camelCase(m.name),
+      shortcut: (m.markers["shortcut"] as string) ?? (m.markers["action"] as Json | undefined)?.["shortcut"],
+      disabled: !this.authorized(m.markers["disabledUnless"] as AccessGate) || undefined,
+    };
+  }
+
+  mapToolbarButton(m: MethodInfo): Json {
+    const look = (m.markers["toolbar"] ?? {}) as Json;
+    const label = (look["label"] as string) ?? (m.markers["label"] as string) ?? humanize(m.name);
+    const style = look["buttonStyle"] as string | undefined;
+    return {
+      type: "Button",
+      label: this.T(label),
+      actionId: camelCase(m.name),
+      buttonStyle: style && style !== "none" ? style : undefined,
+      color: look["color"] && look["color"] !== "none" ? look["color"] : undefined,
+      size: look["size"] && look["size"] !== "none" ? look["size"] : undefined,
+      separatorBefore: look["separatorBefore"] || undefined,
+      shortcut: (m.markers["shortcut"] as string) ?? (m.markers["action"] as Json | undefined)?.["shortcut"],
+      disabled: !this.authorized(m.markers["disabledUnless"] as AccessGate) || undefined,
+    };
+  }
+
+  // ── Fluent components ─────────────────────────────────────────────────────────────────────
+
+  mapComponent(c: Component | ComponentDto): ComponentDto {
+    const anyC = c as unknown as Json;
+    if (anyC["type"] === "ClientSide" || anyC["type"] === "ServerSide") return c as ComponentDto;
+    const wireType = (c as Component).wireType;
+    const props: Json = {};
+    let children: ComponentDto[] = [];
+    for (const [k, v] of Object.entries(anyC)) {
+      if (["id", "style", "cssClasses", "slot", "wireType", "sizing"].includes(k)) continue;
+      if (k === "children") {
+        children = ((v as Component[]) ?? []).map((x) => this.mapComponent(x));
+        continue;
+      }
+      props[k] = this.mapProp(v);
+    }
+    const special = this.specialMetadata(wireType, c as Component, props, children);
+    return client(special.metadata, {
+      id: (anyC["id"] as string) ?? undefined,
+      children: special.children,
+      style: anyC["style"] as string,
+      cssClasses: anyC["cssClasses"] as string,
+      slot: anyC["slot"] as string,
+      sizing: anyC["sizing"] as string,
+    });
+  }
+
+  private mapProp(v: unknown): unknown {
+    if (v instanceof Component || isComponent(v)) return this.mapComponent(v as Component);
+    if (Array.isArray(v)) return v.map((x) => this.mapProp(x));
+    if (v instanceof Date) return toWire(undefined, v);
+    if (v && typeof v === "object" && Object.getPrototypeOf(v) !== Object.prototype && !Array.isArray(v)) {
+      const out: Json = {};
+      for (const [k, x] of Object.entries(v)) out[k] = this.mapProp(x);
+      return out;
+    }
+    if (v && typeof v === "object") {
+      const out: Json = {};
+      for (const [k, x] of Object.entries(v)) out[k] = this.mapProp(x);
+      return out;
+    }
+    return v;
+  }
+
+  /** The few components whose wire shape is not their members one to one. */
+  private specialMetadata(wireType: string, _c: Component, props: Json, children: ComponentDto[]): { metadata: ReturnType<typeof meta>; children: ComponentDto[] } {
+    switch (wireType) {
+      case "Scoreboard": {
+        const cards = (props["cards"] ?? props["metrics"] ?? []) as ComponentDto[];
+        delete props["cards"];
+        delete props["metrics"];
+        return { metadata: meta("Scoreboard", props), children: [...cards, ...children] };
+      }
+      case "Notice": {
+        const content = (props["content"] ?? []) as ComponentDto[];
+        delete props["content"];
+        return { metadata: meta("Notice", props), children: [...content, ...children] };
+      }
+      default:
+        return { metadata: meta(wireType, props), children };
+    }
+  }
+
+  newId(): string {
+    return newId();
+  }
+
+  meta = metaOf;
+}
+
+// ── helpers ─────────────────────────────────────────────────────────────────────────────────
+
+export interface TabGroup {
+  name: string;
+  open: boolean;
+  key?: string;
+  show?: string;
+  shortcut?: string;
+  fields: FieldInfo[];
+}
+
+export function tabGroups(fields: FieldInfo[]): TabGroup[] {
+  const groups: TabGroup[] = [];
+  let current = "Tab";
+  for (const f of fields) {
+    const tb = f.marker<{ name: string; open?: boolean; key?: string; show?: string; shortcut?: string }>("tab");
+    if (tb) current = tb.name;
+    if (!groups.length || groups[groups.length - 1]!.name !== current) {
+      groups.push({ name: current, open: tb?.open ?? false, key: tb?.key, show: tb?.show, shortcut: tb?.shortcut ?? "", fields: [] });
+    }
+    groups[groups.length - 1]!.fields.push(f);
+  }
+  return groups;
+}
+
+function sameSection(a: SectionMarker, b: SectionMarker): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function sectionColumns(section: SectionMarker | null, formColumns: number): number {
+  return section && section.columns >= 1 ? section.columns : formColumns;
+}
+
+function withSectionExtras(card: ComponentDto, section: SectionMarker | null): ComponentDto {
+  if (!section?.sticky) return card;
+  const c = card as Json;
+  c["cssClasses"] = (((c["cssClasses"] as string) ?? "mateu-section") + " mateu-section--sticky").trim();
+  c["style"] = ((c["style"] as string) ?? "") + STICKY_SECTION_STYLE;
+  return card;
+}
+
+function footerRow(buttons: ComponentDto[]): ComponentDto {
+  return client(meta("HorizontalLayout", { spacing: false }), { children: buttons, style: "justify-content: flex-end; width: 100%;" });
+}
+
+function asPropertyRow(field: ComponentDto): ComponentDto {
+  const m = (field as Json)["metadata"] as Json;
+  if (m["type"] !== "FormField" || m["stereotype"] === "grid") return field;
+  m["propertyRow"] = true;
+  m["readOnly"] = true;
+  m["colspan"] = 1;
+  return field;
+}
+
+export function proportionalZoneTracks(tracks: string[]): string[] {
+  if (tracks.length && tracks.every((t) => /^\d*\.?\d+%$/.test(t))) return tracks.map((t) => t.slice(0, -1) + "fr");
+  return tracks;
+}
+
+function rendersInAnyForm(f: FieldInfo): boolean {
+  const hidden = f.marker("hidden");
+  if (hidden === true) return false;
+  if (f.type.kind === "component") return false;
+  return !(f.has("kpi") || f.has("headerBadge") || f.has("timestamp") || f.has("aside") || f.has("version") || f.has("pageAvatar") || f.has("pageHeader") || f.has("pageFooter"));
+}
+
+export function isTechnicalId(f: FieldInfo): boolean {
+  return f.name === "id" && !f.has("editableOnlyWhenCreating") && !f.has("generatedValue");
+}
+
+function isComponentClass(cls: Function): boolean {
+  return cls === Component || cls.prototype instanceof Component;
+}
+
+export { COMPACT_STYLE };

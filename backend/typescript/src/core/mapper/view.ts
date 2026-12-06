@@ -1,0 +1,262 @@
+// A plain view → its ServerSideComponent (Java's ReflectionPageMapper / Python's map_view).
+import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../../dtos/build.js";
+import type { AccessGate } from "../../uidl/decorators.js";
+import { classMarker } from "../../uidl/meta.js";
+import { camelCase, humanize } from "../naming.js";
+import { methodsWith, viewFields, type MethodInfo } from "../reflection.js";
+import { typeName } from "../registry.js";
+import { clientValidations } from "../validation.js";
+import { COMPACT_STYLE, type Mapper } from "./mapper.js";
+import { pageTypeOf } from "./pageType.js";
+import { recordTitle, titledByData } from "./titles.js";
+
+/** A view supplying its own component tree (no form reflection). */
+export interface ComponentTreeSupplier {
+  component(): unknown;
+  style?(): string;
+}
+
+export function isTreeSupplier(instance: object): instance is ComponentTreeSupplier {
+  return typeof (instance as ComponentTreeSupplier).component === "function";
+}
+
+const ACTION_MARKERS = ["action", "button", "toolbar", "fab"];
+
+export function actionOf(id: string, cls: Function, overrides: Json = {}): Json {
+  const m = methodMarkersByActionId(cls, id);
+  const options = (m?.["action"] ?? {}) as Json;
+  return stripUndefined({
+    id,
+    validationRequired: true,
+    confirmationRequired: options["confirmationRequired"] || undefined,
+    background: options["background"] || undefined,
+    sse: options["sse"] || undefined,
+    timeoutMillis: options["timeoutMillis"] || undefined,
+    idempotent: options["idempotent"] || undefined,
+    offline: options["offline"],
+    ...overrides,
+  });
+}
+
+function methodMarkersByActionId(cls: Function, id: string): Json | undefined {
+  for (const m of methodsWith(cls, "action")) if (camelCase(m.name) === id) return m.markers;
+  for (const name of ACTION_MARKERS) for (const m of methodsWith(cls, name)) if (camelCase(m.name) === id) return m.markers;
+  return undefined;
+}
+
+function offered(mapper: Mapper, m: MethodInfo): boolean {
+  return mapper.authorized(m.markers["eyesOnly"] as AccessGate);
+}
+
+/** The toolbar buttons grouped like Java's PageButtonsBuilder (a shared `group` collapses). */
+function groupedToolbar(methods: MethodInfo[], buttons: Json[]): Json[] {
+  const order: string[] = [];
+  const groups = new Map<string, [Json, Json][]>();
+  methods.forEach((m, i) => {
+    const look = (m.markers["toolbar"] ?? {}) as Json;
+    const group = look["group"] as string | undefined;
+    const key = group && group.trim() ? group : "__solo__" + m.name;
+    if (!groups.has(key)) {
+      groups.set(key, []);
+      order.push(key);
+    }
+    groups.get(key)!.push([look, buttons[i]!]);
+  });
+  const out: Json[] = [];
+  for (const key of order) {
+    const members = groups.get(key)!;
+    const [firstLook, first] = members[0]!;
+    const group = firstLook["group"] as string | undefined;
+    if (!(group && group.trim())) {
+      out.push(first);
+      continue;
+    }
+    const primary = members.find(([look]) => look["groupPrimary"])?.[1];
+    const rest = members.filter(([, b]) => b !== primary).map(([, b]) => ({ ...b, separatorBefore: undefined }));
+    const separator = firstLook["separatorBefore"] ? true : undefined;
+    if (primary) out.push({ ...primary, children: rest, split: true, separatorBefore: separator });
+    else out.push({ type: "Button", label: humanizeConstantGroup(group), actionId: "", children: rest, separatorBefore: separator });
+  }
+  return out;
+}
+
+function humanizeConstantGroup(s: string): string {
+  return s.length > 1 ? s[0]!.toUpperCase() + s.slice(1).replace(/_/g, " ").toLowerCase() : s;
+}
+
+export interface MapViewOptions {
+  layoutOverride?: ComponentDto;
+}
+
+export function mapView(mapper: Mapper, cls: Function, instance: object, route: string, options: MapViewOptions = {}): Json {
+  const title = mapper.T(recordTitle(cls, instance));
+  const toolbarMethods = methodsWith(cls, "toolbar")
+    .filter((m) => offered(mapper, m))
+    .sort((a, b) => (((a.markers["toolbar"] as Json)?.["order"] as number) ?? 0) - (((b.markers["toolbar"] as Json)?.["order"] as number) ?? 0));
+  const toolbarButtons = toolbarMethods.map((m) => mapper.mapToolbarButton(m));
+  const toolbar = groupedToolbar(toolbarMethods, toolbarButtons);
+  const pageButtonMethods = methodsWith(cls, "button").filter((m) => offered(mapper, m) && m.markers["toolbar"] === undefined);
+  const buttons = pageButtonMethods.map((m) => mapper.mapButton(m));
+  const fabs = mapper.fabs(cls);
+  let actions: Json[] = [...toolbarMethods, ...pageButtonMethods].map((m, i) =>
+    actionOf(String([...toolbarButtons, ...buttons][i]!["actionId"]), cls, { shortcut: ([...toolbarButtons, ...buttons][i]!["shortcut"] as string) || undefined }),
+  );
+  for (const fab of fabs) {
+    if (actions.every((a) => a["id"] !== fab["actionId"])) actions.push(actionOf(String(fab["actionId"]), cls, { validationRequired: false }));
+  }
+  let fieldActions = fieldActionsOf(mapper, cls);
+  const declared = methodsWith(cls, "action")
+    .filter((m) => offered(mapper, m) && m.markers["button"] === undefined && m.markers["toolbar"] === undefined)
+    .map((m) => actionOf(camelCase(m.name), cls, { validationRequired: false }));
+  fieldActions = [...declared.filter((a) => fieldActions.every((b) => b["id"] !== a["id"])), ...fieldActions];
+  actions = [...fieldActions, ...actions.filter((a) => fieldActions.every((b) => b["id"] !== a["id"]))];
+  if (classMarker(cls, "autoSave")) {
+    actions = [...fieldActions, { id: "*", validationRequired: false }, ...actions.slice(fieldActions.length)];
+  }
+
+  const treeSupplier = !options.layoutOverride && isTreeSupplier(instance);
+  let children: ComponentDto[];
+  let tree: unknown = undefined;
+  if (options.layoutOverride) {
+    children = [options.layoutOverride];
+  } else if (treeSupplier) {
+    tree = (instance as ComponentTreeSupplier).component();
+    children = tree ? [mapper.mapComponent(tree as never)] : [];
+    const known = new Set(actions.map((a) => a["id"]));
+    for (const id of collectActionIds(tree)) {
+      if (known.has(id)) continue;
+      const fn = (instance as unknown as Record<string, unknown>)[id];
+      if (typeof fn === "function") {
+        known.add(id);
+        actions.push({ id, validationRequired: true });
+      }
+    }
+  } else {
+    const compact = classMarker<boolean>(cls, "compact") === true ? "7em" : undefined;
+    children = mapper.formCards(cls, instance, false, compact);
+  }
+
+  const banner = classMarker<Json>(cls, "welcomeBanner");
+  if (banner) {
+    children = [
+      mapper.mapComponent({
+        wireType: "HeroSection",
+        id: "welcome-banner",
+        title: banner["title"] ? mapper.T(String(banner["title"])) : title,
+        subtitle: mapper.optT(banner["subtitle"] as string),
+        image: banner["image"] || undefined,
+        centered: true,
+        tone: banner["tone"],
+        overline: mapper.optT((banner["overline"] as string) || undefined),
+      } as never),
+      ...children,
+    ];
+  }
+
+  const compact = classMarker<boolean>(cls, "compact") === true;
+  const pageType = pageTypeOf(cls);
+  const supplier = instance as { overline?: () => string; titlePlaceholder?: () => string };
+  const pageMeta = meta("Page", {
+    title,
+    pageTitle: humanize(cls.name),
+    subtitle: mapper.optT(classMarker<string>(cls, "subtitle")),
+    toolbar,
+    buttons,
+    toc: classMarker<boolean>(cls, "toc"),
+    banners: mapper.banners(cls, instance),
+    badges: mapper.badges(cls, instance),
+    kpis: mapper.kpis(cls, instance),
+    fabs,
+    pageType,
+    timestamp: mapper.timestampOf(cls, instance),
+    overline: mapper.optT(typeof supplier.overline === "function" ? supplier.overline() : classMarker<string>(cls, "overline")),
+    titlePlaceholder: mapper.optT(typeof supplier.titlePlaceholder === "function" ? supplier.titlePlaceholder() : classMarker<string>(cls, "titlePlaceholder")),
+    titleIsText: titledByData(cls, instance) || undefined,
+    noBreadcrumbs: classMarker<boolean>(cls, "noBreadcrumbs") || undefined,
+  });
+  let serverChildren: ComponentDto[];
+  let serverStyle: string | undefined;
+  if (treeSupplier) {
+    serverChildren = children;
+    serverStyle = typeof (instance as ComponentTreeSupplier).style === "function" ? (instance as ComponentTreeSupplier).style!() : "max-width:900px;margin: auto;";
+  } else {
+    const declaredStyle = classMarker<string>(cls, "style");
+    const pageStyle = compact ? COMPACT_STYLE + (declaredStyle ?? "") : declaredStyle;
+    serverChildren = [client(pageMeta, { children, style: pageStyle || undefined, cssClasses: classMarker<string>(cls, "cssClasses") || undefined })];
+  }
+  const { triggers, emits } = mapper.eventsOf(cls);
+  const known = new Set(actions.map((a) => a["id"]));
+  for (const t of triggers) {
+    const id = t["actionId"] as string | undefined;
+    if (id && !known.has(id) && typeof (instance as unknown as Record<string, unknown>)[id] === "function") {
+      known.add(id);
+      actions.push({ id, validationRequired: false });
+    }
+  }
+  let initialData: Json = {};
+  if (tree !== undefined) {
+    for (const [k, v] of Object.entries(instance)) {
+      if (k.startsWith("_")) continue;
+      if (v === null || ["string", "number", "boolean"].includes(typeof v)) initialData[k] = v;
+    }
+  } else {
+    initialData = mapper.formInitialData(cls, instance);
+  }
+  return stripUndefined({
+    type: "ServerSide",
+    id: newId(),
+    serverSideType: typeName(cls),
+    route,
+    children: serverChildren,
+    style: serverStyle,
+    initialData,
+    actions,
+    triggers,
+    emitsName: emits,
+    confirmOnNavigationIfDirty: classMarker<boolean>(cls, "confirmDirty") || undefined,
+    rules: mapper.mapRules(cls, instance),
+    pageWidth: classMarker<string>(cls, "pageWidth"),
+    pageType,
+    staticView: classMarker<boolean>(cls, "staticView") || undefined,
+    validations: treeSupplier ? [] : clientValidations(mapper, cls, instance),
+  });
+}
+
+/** The actions a view's fields declare (grid row editing, row selection, lookups). */
+export function fieldActionsOf(mapper: Mapper, cls: Function): Json[] {
+  const out: Json[] = [];
+  const add = (a: Json) => {
+    if (out.every((b) => b["id"] !== a["id"])) out.push(a);
+  };
+  for (const f of viewFields(cls)) {
+    if (!mapper.visible(f)) continue;
+    const sel = f.marker<{ method: string }>("onRowSelected");
+    if (sel) add({ id: camelCase(sel.method), validationRequired: false });
+    if (f.has("lookup")) add({ id: `search-${f.name}`, validationRequired: false, background: true });
+  }
+  return out;
+}
+
+/** Every actionId / *ActionId a fluent tree references. */
+export function collectActionIds(tree: unknown): string[] {
+  const out: string[] = [];
+  const seen = new Set<unknown>();
+  const walk = (n: unknown, depth: number) => {
+    if (n === null || typeof n !== "object" || seen.has(n) || depth > 64) return;
+    seen.add(n);
+    if (Array.isArray(n)) {
+      for (const x of n) walk(x, depth + 1);
+      return;
+    }
+    for (const [k, v] of Object.entries(n)) {
+      if (typeof v === "string" && v && (k === "actionId" || k.endsWith("ActionId")) && !out.includes(v)) out.push(v);
+      else walk(v, depth + 1);
+    }
+  };
+  walk(tree, 0);
+  return out;
+}
+
+export function pageTitleOf(cls: Function): string {
+  return humanize(cls.name);
+}

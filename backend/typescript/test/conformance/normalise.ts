@@ -1,0 +1,41 @@
+// The corpus normaliser — identical rules in the four runners (see conformance/README.md).
+type J = unknown;
+
+const VOLATILE = new Set(["id", "structureHash", "generatedAt", "serverSideType", "homeServerSideType"]);
+export const MEANINGFUL_ZERO = new Set(["duration", "visible", "opened", "open", "searchable", "centered", "asideSticky", "debounceMillis"]);
+const REFERENCE = /Reference: [A-Za-z0-9-]+/g;
+
+function isZero(v: J): boolean {
+  return v === false || v === 0;
+}
+
+function isDefault(v: J): boolean {
+  return (
+    v === null ||
+    v === undefined ||
+    v === false ||
+    v === 0 ||
+    v === "" ||
+    (Array.isArray(v) && v.length === 0) ||
+    (typeof v === "object" && v !== null && !Array.isArray(v) && Object.keys(v).length === 0)
+  );
+}
+
+export function normalise(node: J, inActions = false): J {
+  if (Array.isArray(node)) return node.map((v) => normalise(v, inActions));
+  if (node && typeof node === "object") {
+    const out: Record<string, J> = {};
+    for (const key of Object.keys(node).sort()) {
+      if (VOLATILE.has(key) && !(key === "id" && inActions)) continue;
+      const value = normalise((node as Record<string, J>)[key], key === "actions");
+      if (isDefault(value) && !(MEANINGFUL_ZERO.has(key) && isZero(value))) continue;
+      out[key] = value;
+    }
+    return out;
+  }
+  if (typeof node === "string" && REFERENCE.test(node)) {
+    REFERENCE.lastIndex = 0;
+    return node.replace(REFERENCE, "Reference: <ref>");
+  }
+  return node;
+}

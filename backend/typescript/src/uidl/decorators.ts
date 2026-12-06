@@ -1,0 +1,289 @@
+// The authoring surface: TC39 (stage 3) decorators. Every decorator is a factory — `@required()`,
+// `@section("Identity")`, `@button()` — so the rule is the same for all of them. The names and the
+// options are the other servers' (Java's annotations, .NET's attributes, Python's markers) in
+// camelCase.
+import { mark, marker, type Ctor } from "./meta.js";
+import type { EnumLike } from "../core/reflection.js";
+
+type AnyDecorator = (value: unknown, context: DecoratorContext) => void;
+
+// ── Class: routing and page identity ──────────────────────────────────────────────────────────
+
+/** A routed view: the class answers `route` (`""` = the mount's root). */
+export function ui(route: string): AnyDecorator {
+  return marker({ ui: route });
+}
+
+export interface AppOptions {
+  variant?: string;
+  layout?: string;
+  title?: string;
+  subtitle?: string;
+  homeRoute?: string;
+  accentColor?: string;
+  askLabel?: string;
+  askIcon?: string;
+  backLink?: "parent" | "none";
+  themeToggle?: boolean;
+  commandCenter?: boolean;
+  chromeless?: boolean;
+  accessKeys?: boolean;
+  logo?: string;
+  favicon?: string;
+  drawerClosed?: boolean;
+  noBreadcrumbs?: boolean;
+  style?: string;
+  cssClasses?: string;
+  liveUpdates?: boolean;
+  presence?: boolean;
+  idleTimeoutMinutes?: number;
+  idleWarningSeconds?: number;
+  idleSignOutUrl?: string;
+}
+
+/** The class is an app shell (header + menu). */
+export function app(options: AppOptions = {}): AnyDecorator {
+  return marker({ app: options });
+}
+
+export const title = (value: string): AnyDecorator => marker({ title: value });
+export const subtitle = (value: string): AnyDecorator => marker({ subtitle: value });
+export const overline = (value: string): AnyDecorator => marker({ overline: value });
+export const titlePlaceholder = (value: string): AnyDecorator => marker({ titlePlaceholder: value });
+export const compact = (): AnyDecorator => marker({ compact: true });
+export const toc = (value = true): AnyDecorator => marker({ toc: value });
+export const staticView = (): AnyDecorator => marker({ staticView: true });
+export const autoLayout = (value = true): AnyDecorator => marker({ autoLayout: value });
+export const autoPage = (value = true): AnyDecorator => marker({ autoPage: value });
+export const confirmOnNavigationIfDirty = (): AnyDecorator => marker({ confirmDirty: true });
+export const noBreadcrumbs = (): AnyDecorator => marker({ noBreadcrumbs: true });
+export const pageWidth = (value: "fixed" | "fullWidth" | "edgeToEdge"): AnyDecorator => marker({ pageWidth: value });
+export const pageTemplate = (value: string): AnyDecorator => marker({ pageTemplate: value });
+export const style = (value: string): AnyDecorator => marker({ style: value });
+export const cssClasses = (value: string): AnyDecorator => marker({ cssClasses: value });
+export const emits = (name: string): AnyDecorator => marker({ emits: name });
+export const autoSave = (options: { debounceMillis?: number; action?: string } = {}): AnyDecorator =>
+  marker({ autoSave: { debounceMillis: options.debounceMillis ?? 800, action: options.action ?? "save" } });
+
+/** `@zones(["left", "64%"], ["right", "36%"])`: sections lay out side by side. */
+export function zones(...declared: [name: string, width: string][]): AnyDecorator {
+  return marker({ zones: declared });
+}
+
+export interface FormLayoutOptions {
+  columns?: number;
+  labelsAside?: "AUTO" | "ASIDE" | "TOP";
+}
+export const formLayout = (options: FormLayoutOptions): AnyDecorator => marker({ formLayout: options });
+
+export interface SubscribeToOptions {
+  event: string;
+  action: string;
+  source?: "DOCUMENT" | "COMPONENT" | "SELF";
+  from?: string;
+  condition?: string;
+}
+export function subscribeTo(options: SubscribeToOptions): AnyDecorator {
+  return (_v, context) => {
+    const record = context as DecoratorContext;
+    // repeatable: accumulate
+    const md = (record.metadata ?? {}) as Record<symbol, unknown>;
+    const key = Symbol.for("mateu.subscriptions");
+    if (!Object.prototype.hasOwnProperty.call(md, key)) md[key] = [];
+    (md[key] as SubscribeToOptions[]).unshift(options);
+    mark(context, { subscribeTo: md[key] });
+  };
+}
+
+export interface WelcomeBannerOptions {
+  title?: string;
+  subtitle?: string;
+  image?: string;
+  tone?: string;
+  overline?: string;
+}
+export const welcomeBanner = (options: WelcomeBannerOptions = {}): AnyDecorator => marker({ welcomeBanner: options });
+
+// ── Fields: type, layout, validation ──────────────────────────────────────────────────────────
+
+/** Declares the field's type when its initial value cannot say it. */
+export const type = (declared: unknown): AnyDecorator => marker({ type: declared });
+export const integer = (): AnyDecorator => marker({ type: "integer" });
+export const decimal = (): AnyDecorator => marker({ type: "number" });
+export const date = (): AnyDecorator => marker({ type: "date" });
+export const dateTime = (): AnyDecorator => marker({ type: "dateTime" });
+export const time = (): AnyDecorator => marker({ type: "time" });
+export const bool = (): AnyDecorator => marker({ type: "bool" });
+export const text = (): AnyDecorator => marker({ type: "string" });
+/** An enum field: `@enumOf(Colour) colour = Colour.green`. */
+export const enumOf = (e: EnumLike): AnyDecorator => marker({ type: { kind: "enum", enum: e } });
+/** A list field: `@listOf(Row)` (a grid), `@listOf(Colour)` (a multi-select), `@listOf("string")`. */
+export function listOf(element: Ctor | EnumLike | "string" | "integer" | "number" | "bool"): AnyDecorator {
+  const of =
+    typeof element === "string"
+      ? { kind: element }
+      : typeof element === "function"
+        ? { kind: "class", cls: element }
+        : { kind: "enum", enum: element };
+  return marker({ type: { kind: "list", of } });
+}
+/** A nested data object field (a sub-form) whose initial value is null. */
+export const objectOf = (cls: Ctor): AnyDecorator => marker({ type: { kind: "class", cls } });
+export const ignored = (): AnyDecorator => marker({ ignored: true });
+
+export const label = (value: string): AnyDecorator => marker({ label: value });
+export const required = (): AnyDecorator => marker({ required: true });
+export const help = (value: string): AnyDecorator => marker({ help: value });
+export const placeholder = (value: string): AnyDecorator => marker({ placeholder: value });
+export const autocomplete = (value: string): AnyDecorator => marker({ autocomplete: value });
+export const colspan = (value: number): AnyDecorator => marker({ colspan: value });
+export const sliderMin = (value: number): AnyDecorator => marker({ sliderMin: value });
+export const sliderMax = (value: number): AnyDecorator => marker({ sliderMax: value });
+export const min = (value: number, message?: string): AnyDecorator => marker({ min: { value, message } });
+export const max = (value: number, message?: string): AnyDecorator => marker({ max: { value, message } });
+export const length = (options: { min?: number; max?: number; message?: string }): AnyDecorator =>
+  marker({ length: options });
+export const pattern = (regexp: string, message?: string): AnyDecorator => marker({ pattern: { regexp, message } });
+
+export interface SectionOptions {
+  zone?: string;
+  propertyList?: boolean;
+  frameless?: boolean;
+  editAction?: string;
+  addAction?: string;
+  viewMoreAction?: string;
+  sticky?: boolean;
+  columns?: number;
+  style?: string;
+}
+export interface SectionMarker extends Required<SectionOptions> {
+  caption: string;
+}
+export function section(caption: string, options: SectionOptions = {}): AnyDecorator {
+  const s: SectionMarker = {
+    caption,
+    zone: options.zone ?? "",
+    propertyList: options.propertyList ?? false,
+    frameless: options.frameless ?? false,
+    editAction: options.editAction ?? "",
+    addAction: options.addAction ?? "",
+    viewMoreAction: options.viewMoreAction ?? "",
+    sticky: options.sticky ?? false,
+    columns: options.columns ?? 0,
+    style: options.style ?? "",
+  };
+  return marker({ section: s });
+}
+
+export interface TabOptions {
+  open?: boolean;
+  key?: string;
+  show?: string;
+  shortcut?: string;
+}
+export const tab = (name: string, options: TabOptions = {}): AnyDecorator => marker({ tab: { name, ...options } });
+
+export const stereotype = (value: string): AnyDecorator => marker({ stereotype: value });
+export const multiline = (): AnyDecorator => marker({ multiline: true });
+export const password = (): AnyDecorator => marker({ password: true });
+export const money = (): AnyDecorator => marker({ money: true, type: "number" });
+export const plainText = (): AnyDecorator => marker({ plainText: true });
+export const readOnly = (): AnyDecorator => marker({ readOnly: true });
+export const useRadioButtons = (): AnyDecorator => marker({ useRadioButtons: true });
+export const bulletedList = (): AnyDecorator => marker({ bulletedList: true, type: { kind: "list", of: { kind: "string" } } });
+export const separatorBefore = (): AnyDecorator => marker({ separatorBefore: true });
+export const hidden = (expression = ""): AnyDecorator => marker({ hidden: expression || true });
+export const disabled = (expression = ""): AnyDecorator => marker({ disabled: expression || true });
+export const signature = (): AnyDecorator => marker({ signature: true });
+export const photoCapture = (): AnyDecorator => marker({ photoCapture: true });
+export const treeSelect = (options: { leavesOnly?: boolean } = {}): AnyDecorator =>
+  marker({ treeSelect: { leavesOnly: options.leavesOnly ?? false } });
+export const lookup = (): AnyDecorator => marker({ lookup: true });
+export const inline = (): AnyDecorator => marker({ inline: true });
+export const kpi = (title?: string): AnyDecorator => marker({ kpi: { title } });
+export const timestamp = (prefix = ""): AnyDecorator => marker({ timestamp: prefix });
+export const textField = (options: { container?: string; size?: string; noMargins?: boolean } = {}): AnyDecorator =>
+  marker({ text: { container: options.container ?? "p", size: options.size ?? "m", noMargins: options.noMargins ?? false } });
+export const headerBadge = (options: { label?: string; color?: string } = {}): AnyDecorator =>
+  marker({ headerBadge: options });
+export const optionsLayout = (columns: number): AnyDecorator => marker({ optionsLayout: columns });
+export const fieldStyle = (value: string): AnyDecorator => marker({ fieldStyle: value });
+export const onRowSelected = (method: string, shortcut = ""): AnyDecorator => marker({ onRowSelected: { method, shortcut } });
+export const version = (): AnyDecorator => marker({ version: true });
+
+// ── Security ──────────────────────────────────────────────────────────────────────────────────
+
+export interface AccessGate {
+  roles?: string[];
+  groups?: string[];
+  scopes?: string[];
+  permissions?: string[];
+}
+export const eyesOnly = (gate: AccessGate): AnyDecorator => marker({ eyesOnly: gate });
+export const readOnlyUnless = (gate: AccessGate): AnyDecorator => marker({ readOnlyUnless: gate });
+export const disabledUnless = (gate: AccessGate): AnyDecorator => marker({ disabledUnless: gate });
+
+// ── Methods: actions ──────────────────────────────────────────────────────────────────────────
+
+export interface ActionOptions {
+  timeoutMillis?: number;
+  idempotent?: boolean;
+  confirmationRequired?: boolean;
+  background?: boolean;
+  sse?: boolean;
+  validationRequired?: boolean;
+  shortcut?: string;
+  offline?: "queue";
+}
+
+/** An action method the client may run by its name (advertised, not validated). */
+export const action = (options: ActionOptions = {}): AnyDecorator => marker({ action: options });
+
+/** A button under the form (its label = the method's name humanized, unless given). */
+export const button = (label?: string): AnyDecorator => marker({ button: label ?? true });
+
+export interface ToolbarOptions {
+  label?: string;
+  buttonStyle?: string;
+  color?: string;
+  size?: string;
+  group?: string;
+  groupPrimary?: boolean;
+  separatorBefore?: boolean;
+  order?: number;
+}
+/** A button on the page header's toolbar. */
+export const toolbar = (options: ToolbarOptions | string = {}): AnyDecorator =>
+  marker({ toolbar: typeof options === "string" ? { label: options } : options });
+
+export const shortcut = (keys: string): AnyDecorator => marker({ shortcut: keys });
+
+export interface FabOptions {
+  icon: string;
+  label?: string;
+  order?: number;
+  buttonStyle?: string;
+}
+export const fab = (icon: string, label?: string, options: Omit<FabOptions, "icon" | "label"> = {}): AnyDecorator =>
+  marker({ fab: { icon, label, ...options } });
+
+export interface BannerOptions {
+  theme?: "INFO" | "SUCCESS" | "WARNING" | "DANGER";
+  title?: string;
+  closeable?: boolean;
+  timeoutSeconds?: number;
+}
+export const banner = (theme: BannerOptions["theme"] = "INFO", titleText = "", options: Omit<BannerOptions, "theme" | "title"> = {}): AnyDecorator =>
+  marker({ banner: { theme, title: titleText, ...options } });
+
+export interface MenuItemOptions {
+  label?: string;
+  group?: string;
+  description?: string;
+  icon?: string;
+  image?: string;
+  order?: number;
+}
+/** A menu entry of an app shell: the method returns the route it opens (or a view class). */
+export const menuItem = (options: MenuItemOptions | string = {}): AnyDecorator =>
+  marker({ menuItem: typeof options === "string" ? { label: options } : options });

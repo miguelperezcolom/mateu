@@ -1,0 +1,96 @@
+// Fluent components: a tree a view composes in code (ComponentTreeSupplier, archetype panels,
+// action results). Each component carries its WIRE type and its members under the wire's names,
+// so most of them map one to one; the mapper special-cases the few whose wire shape differs.
+import { COMPONENT } from "../core/reflection.js";
+
+export interface ComponentProps {
+  id?: string;
+  style?: string;
+  cssClasses?: string;
+  slot?: string;
+  children?: Component[];
+  [member: string]: unknown;
+}
+
+export abstract class Component {
+  declare readonly [COMPONENT]: true;
+  abstract readonly wireType: string;
+  declare id?: string;
+  declare style?: string;
+  declare cssClasses?: string;
+  declare slot?: string;
+  declare children?: Component[];
+
+  constructor(props: ComponentProps = {}) {
+    Object.defineProperty(this, COMPONENT, { value: true, enumerable: false });
+    Object.assign(this, props);
+  }
+}
+
+type Ctor<P> = new (props?: P) => Component & P;
+
+/** Declares a fluent component class for a wire type. */
+export function fluent<P extends ComponentProps>(wireType: string): Ctor<P> {
+  const cls = class extends Component {
+    declare readonly wireType: string;
+    constructor(props?: P) {
+      super(props);
+      Object.defineProperty(this, "wireType", { value: wireType, enumerable: false });
+    }
+  };
+  Object.defineProperty(cls, "name", { value: wireType });
+  return cls as unknown as Ctor<P>;
+}
+
+export interface TextProps extends ComponentProps {
+  text?: string;
+  container?: string;
+  size?: string;
+  noMargins?: boolean;
+}
+export const Text = fluent<TextProps>("Text");
+
+export interface ButtonProps extends ComponentProps {
+  label?: string;
+  actionId?: string;
+  icon?: string;
+  color?: string;
+  buttonStyle?: string;
+  size?: string;
+  disabled?: boolean;
+  parameters?: Record<string, unknown>;
+  shortcut?: string;
+  route?: string;
+  split?: boolean;
+}
+export const Button = fluent<ButtonProps>("Button");
+
+export const VerticalLayout = fluent<ComponentProps & { spacing?: boolean; padding?: boolean; horizontalAlignment?: string; justification?: string }>("VerticalLayout");
+export const HorizontalLayout = fluent<ComponentProps & { spacing?: boolean; padding?: boolean; verticalAlignment?: string; justification?: string; wrap?: boolean }>("HorizontalLayout");
+export const Div = fluent<ComponentProps>("Div");
+export const Card = fluent<ComponentProps & { title?: string; subtitle?: string; content?: Component; header?: Component; footer?: Component; media?: Component; variants?: string[] }>("Card");
+export const Badge = fluent<ComponentProps & { text?: string; color?: string; pill?: boolean }>("Badge");
+export const Anchor = fluent<ComponentProps & { text?: string; url?: string; target?: string }>("Anchor");
+export const Image = fluent<ComponentProps & { src?: string; alt?: string }>("Image");
+export const Icon = fluent<ComponentProps & { icon?: string }>("Icon");
+export const Separator = fluent<ComponentProps>("Separator");
+
+export const MetricTrend = { up: "up", down: "down", flat: "flat" } as const;
+export interface MetricCardProps extends ComponentProps {
+  title?: string;
+  value?: string;
+  unit?: string;
+  trend?: string;
+  trendLabel?: string;
+  description?: string;
+  icon?: string;
+  actionId?: string;
+  timeframe?: string;
+}
+export const MetricCard = fluent<MetricCardProps>("MetricCard");
+export const Scoreboard = fluent<ComponentProps & { cards?: Component[] }>("Scoreboard");
+export const HeroSection = fluent<ComponentProps & { title?: string; subtitle?: string; image?: string; centered?: boolean; tone?: string; overline?: string }>("HeroSection");
+export const EmptyState = fluent<ComponentProps & { icon?: string; title?: string; description?: string; actionId?: string; actionLabel?: string }>("EmptyState");
+export const Notice = fluent<ComponentProps & { text?: string; theme?: string; icon?: string; slim?: boolean; fullWidth?: boolean; actionLabel?: string; actionId?: string; content?: Component[] }>("Notice");
+export const BulletedList = fluent<ComponentProps & { items?: string[] }>("BulletedList");
+export const StatusList = fluent<ComponentProps & { items?: { label?: string; status?: string; detail?: string }[] }>("StatusList");

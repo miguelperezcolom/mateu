@@ -1,0 +1,53 @@
+// The request in flight: the caller identity the host framework authenticated, the inbound
+// request, per-request switches. Kept in an AsyncLocalStorage so a user action that awaits
+// still sees its own request (the analogue of the ports' ContextVars / AsyncLocal).
+import { AsyncLocalStorage } from "node:async_hooks";
+
+/** Who is calling, as the HOST authenticated them. Mateu never authenticates. */
+export interface CallerIdentity {
+  name?: string;
+  roles?: string[];
+  groups?: string[];
+  scopes?: string[];
+  permissions?: string[];
+}
+
+/** The inbound sync request (the wire's RunActionRqDto). */
+export interface RunActionRq {
+  route?: string | null;
+  consumedRoute?: string | null;
+  actionId?: string | null;
+  serverSideType?: string | null;
+  initiatorComponentId?: string | null;
+  componentState?: Record<string, unknown>;
+  appState?: Record<string, unknown>;
+  parameters?: Record<string, unknown>;
+  serverSideComponentRoute?: string | null;
+  knownStructureHash?: string | null;
+  embeddedChrome?: string | null;
+}
+
+export interface RequestContext {
+  identity?: CallerIdentity | null;
+  locale?: string | null;
+  headers?: Record<string, string>;
+  query?: Record<string, string>;
+  /** The crud record form being built: "new" | "edit" | "view". */
+  crudMode?: string | null;
+  environment?: string | null;
+}
+
+const storage = new AsyncLocalStorage<RequestContext>();
+
+export function currentRequest(): RequestContext {
+  return storage.getStore() ?? {};
+}
+
+export function withRequest<T>(ctx: RequestContext, fn: () => T): T {
+  return storage.run(ctx, fn);
+}
+
+/** Runs `fn` with a field of the context overridden for its duration. */
+export function withOverride<T>(patch: Partial<RequestContext>, fn: () => T): T {
+  return storage.run({ ...currentRequest(), ...patch }, fn);
+}

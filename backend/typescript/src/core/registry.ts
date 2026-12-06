@@ -1,0 +1,88 @@
+// The registered views: every `@ui` / `@app` class, resolved by the request's serverSideType or
+// route (the analogue of Java's routed class providers, .NET's and Python's MateuRegistry).
+import { classMarker, ownMarker } from "../uidl/meta.js";
+
+export function normalizeRoute(route: string | null | undefined): string {
+  const r = (route ?? "").replace(/^\/+|\/+$/g, "");
+  return ["", "_empty", "_no_route", "_no_home_route"].includes(r) ? "" : r;
+}
+
+/** The wire name of a class: its name (unique within a registry). */
+export function typeName(cls: Function): string {
+  return cls.name;
+}
+
+export class MateuRegistry {
+  private readonly byName = new Map<string, Function>();
+  private readonly byRoute = new Map<string, Function>();
+  private readonly mounts: string[] = [];
+  appType?: Function;
+
+  constructor(classes: Function[] = []) {
+    for (const c of classes) this.register(c);
+  }
+
+  register(cls: Function): void {
+    const name = typeName(cls);
+    const existing = this.byName.get(name);
+    if (existing && existing !== cls) {
+      throw new Error(`Two registered classes are called ${name}: the wire names a view by its class name, rename one`);
+    }
+    this.byName.set(name, cls);
+    const route = ownMarker<string>(cls, "ui");
+    if (route !== undefined) {
+      const norm = normalizeRoute(route);
+      this.byRoute.set(norm, cls);
+      if (classMarker(cls, "app") !== undefined) {
+        if (norm === "" || !this.appType) this.appType = cls;
+        if (norm) this.mounts.push(norm);
+      }
+    }
+  }
+
+  /** Every registered class. */
+  classes(): Function[] {
+    return [...this.byName.values()];
+  }
+
+  byTypeName(name: string | null | undefined): Function | undefined {
+    return name ? this.byName.get(name) : undefined;
+  }
+
+  routeOf(cls: Function): string | undefined {
+    for (const [r, c] of this.byRoute) if (c === cls) return r;
+    return undefined;
+  }
+
+  resolve(serverSideType: string | null | undefined, route: string | null | undefined): Function | undefined {
+    if (serverSideType && this.byName.has(serverSideType)) return this.byName.get(serverSideType);
+    const norm = normalizeRoute(route);
+    if (this.byRoute.has(norm)) return this.byRoute.get(norm);
+    const relative = this.underMount(norm);
+    if (relative !== undefined && this.byRoute.has(relative)) return this.byRoute.get(relative);
+    return norm === "" ? this.appType : undefined;
+  }
+
+  underMount(norm: string): string | undefined {
+    if (this.byRoute.has(norm)) return undefined;
+    for (const mount of this.mounts) if (norm.startsWith(mount + "/")) return norm.slice(mount.length + 1);
+    return undefined;
+  }
+
+  /** The registered view whose route is the longest prefix of `route` (CRUD sub-routes). */
+  resolveByPrefix(route: string | null | undefined): [Function, string] | undefined {
+    const norm = normalizeRoute(route);
+    const relative = this.underMount(norm);
+    if (relative !== undefined) {
+      const r = this.resolveByPrefix(relative);
+      if (r) return r;
+    }
+    const parts = norm === "" ? [] : norm.split("/");
+    for (let n = parts.length; n > 0; n--) {
+      const prefix = parts.slice(0, n).join("/");
+      const cls = this.byRoute.get(prefix);
+      if (cls) return [cls, prefix];
+    }
+    return undefined;
+  }
+}

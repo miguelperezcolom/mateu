@@ -1,0 +1,12 @@
+// @mateu/server — the Mateu server side for TypeScript/Node.
+export * from "./uidl/meta.js";
+export * from "./uidl/decorators.js";
+export * from "./uidl/components.js";
+export * from "./uidl/messages.js";
+export { SyncHandler, type ActionRequest, type Increment } from "./core/sync.js";
+export { MateuRegistry, typeName } from "./core/registry.js";
+export type { RunActionRq, CallerIdentity } from "./core/request.js";
+export { withRequest, currentRequest } from "./core/request.js";
+export { errorIncrement, newCorrelationId } from "./core/errors.js";
+export { WIRE_VERSION } from "./dtos/wire.js";
+export type * as wire from "./dtos/wire.js";
