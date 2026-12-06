@@ -61,6 +61,7 @@ export class SyncHandler {
   readonly mapper: Mapper;
   readonly logger: Logger;
   readonly ext: SyncExtensions;
+  appMapper?: import("./app.js").AppMapper;
 
   constructor(registry: MateuRegistry, options: SyncHandlerOptions = {}) {
     this.registry = registry;
@@ -226,6 +227,16 @@ export class SyncHandler {
     }
     const { triggers } = this.mapper.eventsOf(type);
     for (const t of triggers) if (typeof t["actionId"] === "string") ids.add(t["actionId"] as string);
+    const appActions = (instance as { appActions?: () => { actionId: string | null; children?: unknown[] }[] }).appActions;
+    if (typeof appActions === "function") {
+      const walk = (list: { actionId: string | null; children?: unknown[] }[]) => {
+        for (const a of list ?? []) {
+          if (a.actionId) ids.add(a.actionId);
+          if (a.children) walk(a.children as { actionId: string | null; children?: unknown[] }[]);
+        }
+      };
+      walk(appActions.call(instance));
+    }
     if (isTreeSupplier(instance)) {
       try {
         walkIds(instance.component(), ids);

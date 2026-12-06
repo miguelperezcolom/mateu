@@ -1,0 +1,276 @@
+// App shells: an `@app` class (menu from `@menuItem` methods) or an AppSupplier (the shell built in
+// code) → the App component (Java's AppMapper, the ports' map_app / render_app).
+import { client, meta, stripUndefined, type Json } from "../dtos/build.js";
+import type { AccessGate, AppOptions, MenuItemOptions } from "../uidl/decorators.js";
+import { classMarker, ownMarker } from "../uidl/meta.js";
+import type { AppHeaderAction, AppShell, MenuEntry } from "../uidl/app.js";
+import type { Mapper } from "./mapper/mapper.js";
+import { humanize, humanizeConstant } from "./naming.js";
+import { enumMembers, methodsWith, type EnumLike } from "./reflection.js";
+import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
+import { currentRequest, type RunActionRq } from "./request.js";
+import { increment, type Increment, type SyncHandler } from "./sync.js";
+
+export function isApp(cls: Function | undefined): boolean {
+  return !!cls && ownMarker(cls, "app") !== undefined;
+}
+
+function appOptions(cls: Function): AppOptions {
+  return classMarker<AppOptions>(cls, "app") ?? {};
+}
+
+function prepend(prefix: string, path: string): string {
+  const p = prefix.endsWith("/") ? prefix.slice(0, -1) : prefix;
+  const s = path.startsWith("/") ? path.slice(1) : path;
+  return p + "/" + s;
+}
+
+function relative(mount: string, prefix: string, path: string): string {
+  let own = path;
+  if (mount && mount !== "/" && own.startsWith(mount)) {
+    if (own.length === mount.length) own = "/";
+    else if (own[mount.length] === "/") own = own.slice(mount.length);
+  }
+  if (!prefix || prefix === "/") return prepend("", own);
+  if (own.startsWith(prefix + "/")) return own;
+  return prepend(prefix, own);
+}
+
+function totalMenuOptions(items: Json[]): number {
+  return items.reduce((a, i) => a + 1 + totalMenuOptions((i["submenus"] as Json[]) ?? []), 0);
+}
+
+function firstNavigableRoute(items: Json[]): string | undefined {
+  for (const item of items) {
+    if (item["separator"] || item["visible"] === false) continue;
+    const subs = (item["submenus"] as Json[]) ?? [];
+    if (subs.length) {
+      const nested = firstNavigableRoute(subs);
+      if (nested) return nested;
+      continue;
+    }
+    if (item["remote"] || (item["rules"] as unknown[])?.length || !item["route"]) continue;
+    return item["route"] as string;
+  }
+  return undefined;
+}
+
+export class AppMapper {
+  constructor(
+    readonly mapper: Mapper,
+    readonly registry: MateuRegistry,
+  ) {}
+
+  private applyMountRouting(items: Json[], mount: string, appSsn: string, prefix = ""): Json[] {
+    return items.map((item) => {
+      if (item["remote"]) return { ...item, uriPrefix: mount };
+      if ((item["rules"] as unknown[])?.length) return item;
+      if (!item["route"]) return { ...item, submenus: this.applyMountRouting((item["submenus"] as Json[]) ?? [], mount, appSsn, prefix) };
+      const path = relative(mount, prefix, item["route"] as string);
+      return {
+        ...item,
+        path,
+        route: mount + path,
+        consumedRoute: mount,
+        uriPrefix: mount,
+        serverSideType: appSsn,
+        submenus: this.applyMountRouting((item["submenus"] as Json[]) ?? [], mount, appSsn, path),
+      };
+    });
+  }
+
+  private menuEntry(e: MenuEntry): Json {
+    return stripUndefined({
+      label: this.mapper.T(e.label),
+      route: e.route ?? "",
+      serverSideType: "",
+      visible: true,
+      display: e.display === "cards" ? "cards" : undefined,
+      description: e.description ? this.mapper.T(e.description) : undefined,
+      icon: e.icon || undefined,
+      image: e.image || undefined,
+      rules: e.rules,
+      submenus: (e.submenus ?? []).map((s) => this.menuEntry(s)),
+    });
+  }
+
+  private declaredMenu(cls: Function): Json[] {
+    const items: Json[] = [];
+    const folders = new Map<string, Json>();
+    const folderOf = (path: string): Json => {
+      const existing = folders.get(path);
+      if (existing) return existing;
+      const i = path.lastIndexOf("/");
+      const parent = i >= 0 ? path.slice(0, i) : "";
+      const name = i >= 0 ? path.slice(i + 1) : path;
+      const look = (classMarker<Record<string, Json>>(cls, "menuGroups") ?? {})[path];
+      const folder: Json = { label: this.mapper.T(name), route: "", serverSideType: "", visible: true, submenus: [] };
+      if (look && String(look["display"] ?? "").toLowerCase() === "cards") folder["display"] = "cards";
+      folders.set(path, folder);
+      ((parent ? folderOf(parent)["submenus"] : items) as Json[]).push(folder);
+      return folder;
+    };
+    for (const m of methodsWith(cls, "menuItem")) {
+      if (!this.mapper.authorized(m.markers["eyesOnly"] as AccessGate)) continue;
+      const o = (m.markers["menuItem"] ?? {}) as MenuItemOptions;
+      if (o.view && !this.mapper.authorized(classMarker<AccessGate>(o.view, "eyesOnly"))) continue;
+      const route = o.view ? "/" + normalizeRoute(classMarker<string>(o.view, "ui")) : (o.route ?? "/" + m.name);
+      const label = o.label ?? (o.view ? (classMarker<string>(o.view, "title") ?? humanize(m.name)) : humanize(m.name));
+      const entry: Json = stripUndefined({
+        label: this.mapper.T(label),
+        route,
+        serverSideType: o.view ? typeName(o.view) : "",
+        consumedRoute: route,
+        visible: true,
+        description: o.description ? this.mapper.T(o.description) : undefined,
+        icon: o.icon || undefined,
+        image: o.image || undefined,
+        submenus: [],
+      });
+      const group = (o.group ?? "").replace(/^\/+|\/+$/g, "");
+      if (!group) items.push(entry);
+      else (folderOf(group)["submenus"] as Json[]).push(entry);
+    }
+    return items;
+  }
+
+  variantOf(cls: Function, items: Json[]): string {
+    const explicit = appOptions(cls).variant;
+    if (explicit && explicit !== "AUTO") return explicit;
+    const subs = (i: Json) => ((i["submenus"] as Json[]) ?? []).length > 0;
+    if (items.some(subs)) {
+      if (items.some((i) => ((i["submenus"] as Json[]) ?? []).some(subs))) return "TILES";
+      return items.length > 7 ? "HAMBURGER_MENU" : "MENU_ON_TOP";
+    }
+    return "TABS";
+  }
+
+  contextSelectors(cls: Function): Json[] {
+    const out: Json[] = [];
+    for (const m of methodsWith(cls, "appContext")) {
+      const marker = m.markers["appContext"] as { label?: string; enum?: EnumLike };
+      const label = marker.label ? this.mapper.T(marker.label) : humanize(m.name);
+      let options: Json[] = [];
+      if (marker.enum) options = enumMembers(marker.enum).map((e) => ({ value: e.name, label: humanizeConstant(e.name) }));
+      else {
+        try {
+          const items = (m.fn.call(new (cls as new () => object)()) as unknown[]) ?? [];
+          options = items.map((o) => this.mapper.asOption(o));
+        } catch {
+          options = [];
+        }
+      }
+      out.push({ fieldName: m.name, label, options });
+    }
+    return out;
+  }
+
+  contextActions(instance: object): Json[] {
+    const supplier = instance as { appActions?: () => AppHeaderAction[] };
+    if (typeof supplier.appActions !== "function") return [];
+    const map = (a: AppHeaderAction): Json =>
+      stripUndefined({ actionId: a.actionId ?? undefined, label: a.label, icon: a.icon, children: a.children ? a.children.map(map) : undefined });
+    return (supplier.appActions() ?? []).map(map);
+  }
+
+  mapApp(cls: Function): Json {
+    const options = appOptions(cls);
+    const instance = new (cls as new () => object)();
+    const supplier = instance as { getApp?: () => AppShell; menu?: () => MenuEntry[] };
+    const shell = typeof supplier.getApp === "function" ? supplier.getApp() : undefined;
+    let items: Json[];
+    if (shell) items = (shell.menu ?? []).map((e) => this.menuEntry(e));
+    else if (typeof supplier.menu === "function" && !methodsWith(cls, "menuItem").some((m) => m.name === "menu")) items = supplier.menu().map((e) => this.menuEntry(e));
+    else items = this.declaredMenu(cls);
+    const variant = shell?.variant ? shell.variant : this.variantOf(cls, items);
+    const mountRaw = normalizeRoute(classMarker<string>(cls, "ui"));
+    const mount = mountRaw ? "/" + mountRaw : "";
+    const appSsn = typeName(cls);
+    items = this.applyMountRouting(items, mount, appSsn);
+    const contextSelectors = this.contextSelectors(cls);
+    const contextActions = this.contextActions(instance);
+    const notificationsEnabled = typeof (instance as { notifications?: unknown }).notifications === "function";
+    const globalSearchEnabled = typeof (instance as { globalSearch?: unknown }).globalSearch === "function";
+    const commandCenterEnabled = Boolean(options.commandCenter || options.chromeless);
+    const homeRoute = shell?.homeRoute ? shell.homeRoute : firstNavigableRoute(items) ?? "_no_home_route";
+    const caps = new Set<string>();
+    if (commandCenterEnabled) caps.add("command-center");
+    if (globalSearchEnabled) caps.add("global-search");
+    if (notificationsEnabled) caps.add("notifications");
+    if (contextSelectors.length) caps.add("context-selectors");
+    if (contextActions.length) caps.add("header-actions");
+    const backLinkParent = (options.backLink ?? "").toUpperCase() === "PARENT";
+    const md = meta("App", {
+      title: this.mapper.T(shell?.title ? shell.title : (options.title ?? humanize(cls.name))),
+      subtitle: shell?.subtitle,
+      variant,
+      menu: items,
+      route: shell ? undefined : mount,
+      rootRoute: mount,
+      fabs: this.mapper.fabs(cls),
+      totalMenuOptions: totalMenuOptions(items),
+      homeRoute,
+      homeConsumedRoute: mount,
+      homeBaseUrl: "",
+      homeServerSideType: appSsn,
+      serverSideType: appSsn,
+      contextSelectors,
+      contextActions,
+      notificationsEnabled: notificationsEnabled || undefined,
+      globalSearchEnabled: globalSearchEnabled || undefined,
+      commandCenterEnabled: commandCenterEnabled || undefined,
+      chromeless: options.chromeless || undefined,
+      accessKeys: options.accessKeys || undefined,
+      themeToggle: options.themeToggle || undefined,
+      layout: options.layout ?? "SINGLE_SLOT",
+      accentColor: options.accentColor,
+      askLabel: options.askLabel,
+      askIcon: options.askIcon,
+      logo: options.logo,
+      favicon: options.favicon,
+      drawerClosed: options.drawerClosed || undefined,
+      style: options.style,
+      cssClasses: options.cssClasses,
+      noBreadcrumbs: Boolean(options.noBreadcrumbs || classMarker(cls, "noBreadcrumbs") || backLinkParent) || undefined,
+      locale: currentRequest().locale ?? undefined,
+      requiredCapabilities: [...caps].sort(),
+    });
+    return client(md, { id: "ux_main_app" });
+  }
+}
+
+/** Renders an app shell for a request (Java's render of the app, the ports' render_app). */
+export function renderApp(handler: SyncHandler, appMapper: AppMapper, cls: Function, rq: RunActionRq, homeRouteOverride?: string): Increment {
+  const supplied = typeof (cls.prototype as { getApp?: unknown }).getApp === "function";
+  const t = handler.target(rq);
+  const component = appMapper.mapApp(cls);
+  const md = component["metadata"] as Json;
+  if (homeRouteOverride) md["homeRoute"] = homeRouteOverride;
+  if (md["noBreadcrumbs"] && (appOptions(cls).backLink ?? "").toUpperCase() === "PARENT") {
+    const [route, label] = parentLink(handler.registry, md["rootRoute"] as string);
+    md["backRoute"] = route;
+    md["backLabel"] = label;
+  }
+  const home = md["homeRoute"] as string | undefined;
+  if (home && !home.endsWith("_page") && !home.endsWith("_no_home_route")) {
+    const homeType = handler.registry.resolve(undefined, home);
+    if (homeType && homeType !== cls) md["homeServerSideType"] = typeName(homeType);
+  }
+  return increment({
+    commands: supplied ? [] : [{ targetComponentId: t, type: "SetWindowTitle", data: handler.mapper.T(md["title"] as string) }],
+    fragments: [{ targetComponentId: t, component, action: "Replace" }],
+  });
+}
+
+function parentLink(registry: MateuRegistry, appRoute: string | undefined): [string | undefined, string | undefined] {
+  let path = (appRoute ?? "").replace(/\/+$/, "");
+  while (path.lastIndexOf("/") > 0) {
+    path = path.slice(0, path.lastIndexOf("/"));
+    const screen = registry.resolve(undefined, path);
+    if (!screen) continue;
+    const title = classMarker<string>(screen, "title");
+    const segment = path.slice(path.lastIndexOf("/") + 1);
+    return [path, title && title.trim() ? title : humanizeConstant(segment.replace(/-/g, " "))];
+  }
+  return [undefined, undefined];
+}

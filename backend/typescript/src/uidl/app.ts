@@ -1,0 +1,59 @@
+// App shells authored in code (Java's AppSupplier / MenuSupplier + fluent AppShell).
+
+/** A menu entry of a code-authored shell. */
+export interface MenuEntry {
+  label: string;
+  route?: string;
+  /** "cards": a group that opens as a card panel. */
+  display?: "cards";
+  description?: string;
+  icon?: string;
+  image?: string;
+  submenus?: MenuEntry[];
+  rules?: Record<string, unknown>[];
+}
+
+export interface AppShell {
+  title?: string;
+  subtitle?: string;
+  variant?: string;
+  homeRoute?: string;
+  menu?: MenuEntry[];
+}
+
+/** An app whose whole shell is computed at request time. */
+export interface AppSupplier {
+  getApp(): AppShell;
+}
+
+/** An app whose menu is computed at request time. */
+export interface MenuSupplier {
+  menu(): MenuEntry[];
+}
+
+/** A button (or a dropdown, with children) on the app header. */
+export class AppHeaderAction {
+  constructor(
+    readonly actionId: string | null,
+    readonly label: string,
+    readonly icon?: string,
+    readonly children?: AppHeaderAction[],
+  ) {}
+
+  static menu(label: string, icon: string | undefined, children: AppHeaderAction[]): AppHeaderAction {
+    return new AppHeaderAction(null, label, icon, children);
+  }
+}
+
+export interface AppActionsSupplier {
+  appActions(): AppHeaderAction[];
+}
+
+export const AppVariant = {
+  AUTO: "AUTO",
+  TABS: "TABS",
+  MENU_ON_TOP: "MENU_ON_TOP",
+  MENU_ON_LEFT: "MENU_ON_LEFT",
+  HAMBURGER_MENU: "HAMBURGER_MENU",
+  TILES: "TILES",
+} as const;

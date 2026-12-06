@@ -41,10 +41,14 @@ export interface AppOptions {
   idleSignOutUrl?: string;
 }
 
-/** The class is an app shell (header + menu). */
-export function app(options: AppOptions = {}): AnyDecorator {
-  return marker({ app: options });
+/** The class is an app shell (header + menu): `@app("My app", { variant: "TABS" })`. */
+export function app(titleOrOptions: string | AppOptions = {}, options: AppOptions = {}): AnyDecorator {
+  const o = typeof titleOrOptions === "string" ? { ...options, title: titleOrOptions } : titleOrOptions;
+  return marker({ app: o });
 }
+
+/** A header context selector of an app (`@AppContext`): options = an enum or what the method returns. */
+export const appContext = (label?: string, options?: EnumLike): AnyDecorator => marker({ appContext: { label, enum: options } });
 
 export const title = (value: string): AnyDecorator => marker({ title: value });
 export const subtitle = (value: string): AnyDecorator => marker({ subtitle: value });
@@ -278,6 +282,9 @@ export const banner = (theme: BannerOptions["theme"] = "INFO", titleText = "", o
 
 export interface MenuItemOptions {
   label?: string;
+  /** The view the entry opens (its route), else `route`, else "/" + the method's name. */
+  view?: Function;
+  route?: string;
   group?: string;
   description?: string;
   icon?: string;

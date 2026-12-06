@@ -768,6 +768,7 @@ export class Mapper {
       });
     }
     out.sort((a, b) => (a["order"] as number) - (b["order"] as number));
+    for (const f of out) delete f["order"];
     return out;
   }
 

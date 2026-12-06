@@ -3,6 +3,7 @@ export * from "./uidl/meta.js";
 export * from "./uidl/decorators.js";
 export * from "./uidl/components.js";
 export * from "./uidl/messages.js";
+export * from "./uidl/app.js";
 export { SyncHandler, type ActionRequest, type Increment } from "./core/sync.js";
 export { MateuRegistry, typeName } from "./core/registry.js";
 export type { RunActionRq, CallerIdentity } from "./core/request.js";
