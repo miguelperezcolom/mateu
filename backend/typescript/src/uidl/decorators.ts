@@ -412,3 +412,8 @@ function accumulate(name: string, item: unknown): AnyDecorator {
     mark(context, { [name]: md[key] });
   };
 }
+
+/** A component field shown as a titled panel / tile / tab of an archetype (Dashboard, Welcome…). */
+export const panel = (title?: string, options: { subtitle?: string; colSpan?: number; rowSpan?: number; icon?: string; open?: boolean } = {}): AnyDecorator =>
+  marker({ panel: { title, ...options } });
+/** A Lookup()-style field: a combobox whose options come from the view's `options(field, search)`. */

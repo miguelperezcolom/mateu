@@ -112,6 +112,12 @@ import {
   notice,
   rule,
   validation,
+  welcomeBanner,
+  Dashboard,
+  MetricCard,
+  MetricTrend,
+  panel,
+  lookup,
 } from "../../src/index.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
@@ -1210,6 +1216,31 @@ class BannerOptionsPage {
   }
 }
 
+@ui("/conformance/welcome-banner")
+@title("Onboarding")
+@welcomeBanner({ subtitle: "Three steps and you are done" })
+class WelcomeBannerPage {
+  name = "";
+}
+
+@ui("/conformance/dashboard")
+@title("Ops dashboard")
+class DashboardPage extends Dashboard {
+  revenue = new MetricCard({ title: "Revenue", value: "1.2", unit: "M€", trend: MetricTrend.up, trendLabel: "+8%" });
+  occupancy = new MetricCard({ title: "Occupancy", value: "87%" });
+  @panel("Notes", { subtitle: "Today" }) notes = new Text({ text: "All systems nominal" });
+}
+
+@ui("/conformance/lookup")
+@title("Lookup")
+class LookupForm {
+  @lookup() supplier = "a2";
+
+  label(_field: string, id: unknown): string | null {
+    return id === "a2" ? "Acme" : null;
+  }
+}
+
 const cases: Record<string, Function> = {
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
@@ -1300,6 +1331,9 @@ const cases: Record<string, Function> = {
   "field-decorations": FieldDecorations,
   "class-rules": ClassRulesForm,
   "banner-options": BannerOptionsPage,
+  "welcome-banner": WelcomeBannerPage,
+  dashboard: DashboardPage,
+  lookup: LookupForm,
 };
 
 export const fixtures: Fixtures = {

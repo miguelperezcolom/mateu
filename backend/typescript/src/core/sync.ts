@@ -171,7 +171,7 @@ export class SyncHandler {
     const route = rq.consumedRoute !== undefined && rq.consumedRoute !== null ? rq.consumedRoute : "_empty";
     const composed = !options.layoutOverride && isTreeSupplier(instance);
     const view = mapView(this.mapper, type, instance, route, options);
-    return this.fragmentResponse(this.mapper.T(recordTitle(type, instance)), view, rq, undefined, !composed || ownMarker(type, "title") !== undefined);
+    return this.fragmentResponse(this.mapper.T(recordTitle(type, instance)), view, rq, this.lookupLabels(type, instance), !composed || ownMarker(type, "title") !== undefined);
   }
 
   fragmentResponse(title: string, component: Json, rq: RunActionRq | undefined, data?: Json, withTitleCommand = true): Increment {
@@ -182,6 +182,33 @@ export class SyncHandler {
       commands: withTitleCommand ? [{ targetComponentId: t, type: "SetWindowTitle", data: title }] : [],
       fragments: [stripUndefined({ targetComponentId: t, component, state, data, action: "Replace" })],
     });
+  }
+
+  /** The display labels of reference fields whose value is set (LookupLabelSupplier). */
+  lookupLabels(cls: Function, instance: object): Json | undefined {
+    let data: Json | undefined;
+    const host = instance as { label?: (field: string, id: unknown) => string | null | undefined };
+    for (const f of viewFields(cls)) {
+      const value = (instance as Json)[f.name];
+      if (value === null || value === undefined || value === "" || !f.has("lookup")) continue;
+      const many = Array.isArray(value);
+      const options: Json[] = [];
+      for (const one of many ? (value as unknown[]) : [value]) {
+        let label: string | null | undefined = typeof host.label === "function" ? host.label(f.name, one) : undefined;
+        if (label === null || label === undefined) {
+          const o = this.mapper.fieldOptions(f, instance).find((x) => x["value"] === String(one));
+          label = (o?.["label"] as string) ?? undefined;
+        }
+        if ((label === null || label === undefined) && typeof host.label !== "function") label = String(one);
+        if (label !== null && label !== undefined) options.push({ value: String(one), label });
+      }
+      if (!options.length) continue;
+      data = data ?? {};
+      const label = options.map((o) => o["label"]).join(", ");
+      data[f.name] = { searchSignature: many ? "xxxx" : label, pageSize: 1, pageNumber: 0, totalElements: 1, content: options };
+      data[f.name + "-label"] = label;
+    }
+    return data;
   }
 
   error(text: string): Increment {

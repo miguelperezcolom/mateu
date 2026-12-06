@@ -1110,6 +1110,18 @@ export class Mapper {
         delete props["metrics"];
         return { metadata: meta("Scoreboard", props), children: [...cards, ...children] };
       }
+      case "DashboardPanel": {
+        const content = props["content"] as ComponentDto | undefined;
+        delete props["content"];
+        return { metadata: meta("DashboardPanel", props), children: content ? [content, ...children] : children };
+      }
+      case "ResponsiveGrid": {
+        const content = (props["content"] ?? []) as ComponentDto[];
+        const columns = props["columns"] as string[] | undefined;
+        delete props["content"];
+        delete props["columns"];
+        return { metadata: meta("ResponsiveGrid", { ...props, gridTemplateColumns: columns?.length ? columns.join(" ") : undefined }), children: [...content, ...children] };
+      }
       case "Notice": {
         const content = (props["content"] ?? []) as ComponentDto[];
         delete props["content"];
