@@ -2754,3 +2754,6 @@ textarea.mateu-multilingual-input { resize: vertical; }
 .mateu-level-switcher-heading { padding: var(--oj-core-spacing-2x, 8px) var(--oj-core-spacing-2x, 8px) var(--oj-core-spacing-1x, 4px); }
 .mateu-level-switcher-empty { padding: var(--oj-core-spacing-2x, 8px); }
 .mateu-level-switcher-empty[hidden] { display: none; }
+
+/* the automatic previous / next of a record page drawn with its listing's band */
+.mateu-list-peer-nav { display: flex; justify-content: flex-end; gap: 0.25rem; }

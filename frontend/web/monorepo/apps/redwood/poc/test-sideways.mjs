@@ -117,12 +117,14 @@ test('automatic previous / next: markers with the neighbours\' labels; a cold de
   assert.equal(automaticPeerNavOf('/orders/3'), null, '/orders/3 was not opened from it')
 })
 
-test('the page header: a declared peerNav wins, a listing page gets none, a linked record the automatic one', () => {
+test('the page header: a declared peerNav wins, a listing page gets none (a record holding one keeps them), a linked record the automatic one', () => {
   fresh()
   rememberCollectionRow({ url: '/orders', rowId: '2', page: page() })
   const declared = { prevRoute: 'orders/9', nextRoute: '', prevLabel: 'Nine', nextLabel: '' }
   assert.equal(pagePeerNavOf(null, { peerNav: declared }, { route: '/orders/2' }), declared)
-  assert.equal(pagePeerNavOf(null, { peerNav: null }, { listing: { rows: [] }, route: '/orders/2' }), null, 'drawn as a listing: no arrows')
+  // a record that holds a listing of its own (a customer and its orders) keeps its arrows
+  assert.equal(pagePeerNavOf(null, { peerNav: null }, { listing: { rows: [] }, route: '/orders/2' }).prevRoute, SIDEWAYS_PREV, 'a record with a listing')
+  assert.equal(pagePeerNavOf(null, { peerNav: null }, { listing: { rows: [] }, route: '/orders' }), null, 'a listing page: no arrows')
   // a rowRoute collection: a page BELOW a linked record is not that record
   rememberCollectionRow({ url: '/c', rowId: 'a', page: page({ ids: ['a', 'b'], routes: ['/c/a', '/c/b'] }), recordRoute: '/c/a' })
   assert.equal(collectionOfRecord('/c/a/lines/1'), null)

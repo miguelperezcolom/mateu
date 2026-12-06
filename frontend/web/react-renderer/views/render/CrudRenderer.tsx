@@ -156,7 +156,7 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
   return (
     <>
       {m.header.map((h, i) => <ComponentRenderer key={`h${i}`} component={h} state={state} data={data} />)}
-      <ListingFrame m={m} titleId={titleId} asPage={isTheView(controller, component)}
+      <ListingFrame m={m} titleId={titleId} asPage={isTheView(controller, component)} data={data}
         actions={<ListingButtons m={m} state={state} selected={selection.rows} />}
         toolbar={<ListingActions m={m} listing={listing} scope={scope} columnPrefs={columnPrefs} state={state} selected={selection.rows} titleId={titleId} total={paging.totalElements} />}>
         <AppliedFilters m={m} listing={listing} />

@@ -39745,7 +39745,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * The page's peer navigation: the one it DECLARES (PeerNavigationSupplier / `peerNav:`), else — a
    * record reached from a remembered collection (collectionMemory.mjs) — the automatic previous / next
    * through that collection's rows, whose routes are markers resolved when pressed (collectionReturn
-   * stepSideways). A page drawn as a listing (its header is the listing's, with no arrows) gets none.
+   * stepSideways). Only a record of a remembered collection has them — a listing page never is one.
    * `route` = the route being shown (mount-relative; the browser's when not given).
    */
   function pagePeerNavOf(host, extras, { listing, route } = {}) {
@@ -39754,8 +39754,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // a page on screen: a collection it was opened from gets its return armed, a `view` its link —
     // a record that holds a listing of its own too (an order and its lines)
     if (here) recordShown(here)
-    if (extras.peerNav || listing || !here) return extras.peerNav || null
-    return automaticPeerNavOf(here)
+    if (extras.peerNav || !here) return extras.peerNav || null
+    // a record page that holds a listing of its own (a customer and its orders) is still a record of
+    // the collection it was opened from; a page that IS a listing is never one (no arrows: null)
+    const auto = automaticPeerNavOf(here)
+    return auto || null
   }
 
   function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeader, pageWidth, gopOn, iopOn = false, listing, route }) {
@@ -39823,6 +39826,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         : { label: '', display: 'disabled' },
       prevRoute: peer ? peer.prevRoute : '',
       nextRoute: peer ? peer.nextRoute : '',
+      // the arrows of a record page whose header is its listing's band (a customer and its orders):
+      // the smart-filter-search header has none, so the band draws two buttons, named like Vaadin's
+      listPeer: !!peer && !!listing && !!(peer.prevRoute || peer.nextRoute),
+      prevName: peer && peer.prevLabel ? chromeText('previousItem') + ': ' + peer.prevLabel : chromeText('previousItem'),
+      nextName: peer && peer.nextLabel ? chromeText('nextItem') + ': ' + peer.nextLabel : chromeText('nextItem'),
       // without an EntityHeader, the Page's @KPIs are its facts; oj-sp's contextualInfo takes only
       // {label, value} — a fact's action button rides beside it (factActions, put in by the DOM side)
       facts: contextualInfoOf(headerFacts),

@@ -70,6 +70,15 @@
           </ol>
         </nav>
       </oj-bind-if>
+      <!-- the automatic previous / next of a record page drawn with its listing's band (navigation in depth §6) -->
+      <oj-bind-if test="[[ $application.variables.mateuPageHeader.listPeer ]]">
+        <div class="mateu-list-peer-nav">
+          <oj-button display="icons" chroming="borderless" :label="[[ $application.variables.mateuPageHeader.prevName ]]"
+            disabled="[[ !$application.variables.mateuPageHeader.prevRoute ]]" on-oj-action="[[ $listeners.headerPreviousItem ]]"><span slot="startIcon" class="oj-ux-ico-chevron-left"></span></oj-button>
+          <oj-button display="icons" chroming="borderless" :label="[[ $application.variables.mateuPageHeader.nextName ]]"
+            disabled="[[ !$application.variables.mateuPageHeader.nextRoute ]]" on-oj-action="[[ $listeners.headerNextItem ]]"><span slot="startIcon" class="oj-ux-ico-chevron-right"></span></oj-button>
+        </div>
+      </oj-bind-if>
       <oj-sp-smart-filter-search id="mateuListHeader"
     page-title="[[ $application.variables.mateuHostTitle ]]"
     page-subtitle="[[ $application.variables.mateuPageHeader.subtitle ]]"

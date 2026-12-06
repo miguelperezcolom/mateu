@@ -21,6 +21,11 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   Python). Outside a trail nothing changes.
 - A cross-renderer UX task drills customers → ACME → order, goes Back, steps sideways and switches
   the customer in the trail (`e2e/tests/ux/ux-tasks.spec.ts`).
+- Fixed while writing that task: a listing page (the listing IS the view) draws the trail on
+  Primer, UI5 and SLDS too; Redwood shows the automatic previous / next on a record page that holds
+  a listing of its own (a customer and its orders); a listing that reads `${route.x}` fetches its
+  rows again when the same element is reached under another route (Vaadin/Aura); the automatic
+  arrows read "Next: Globex" on the React renderers, like Vaadin.
 
 ### Added — navigating datasets in depth, phase 3: Back and sideways (experimental)
 

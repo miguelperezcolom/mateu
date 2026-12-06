@@ -102,7 +102,9 @@ export function LevelSwitcher({ trail, index, label, withLabel = false }: { trai
                 <li id={`${id}-${i}`} role="option" aria-selected={entry.current}
                   className={'mateu-level-switcher__option' + (i === active ? ' is-active' : '') + (entry.current ? ' is-current' : '')}
                   onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => pick(entry)}>
+                  onClick={() => pick(entry)}
+                  // the combobox keeps the focus and drives the list (onKey); a line reached otherwise picks on Enter too
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); pick(entry) } }}>
                   <span className="mateu-level-switcher__check" aria-hidden="true">{entry.current ? '✓' : ''}</span>
                   {entry.text}
                 </li>

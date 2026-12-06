@@ -19,6 +19,8 @@ import { interceptRestSource } from '@infra/http/restInterceptor.ts'
 import { filterExternalRows, sortExternalRows } from '@infra/http/restRowFilters.ts'
 import { rowRouteFields, leaveToRoute, navigateToRoute } from '@infra/ui/rowRoute.ts'
 import { shellRouteTrail, trailOf, pathOfPage, navigateLikeMenu, type Crumb } from '@infra/ui/breadcrumbTrail.ts'
+import { switchableLevels } from '@infra/ui/levelSwitcher.ts'
+import '@infra/ui/mateu-level-switcher.ts'
 import { dirtyGuard } from '@infra/ui/dirtyGuard.ts'
 import { isInsideMicroFrontend } from '@infra/ui/embeddedChrome.ts'
 import { rowOpenTargetOf, rowOpens } from '@infra/ui/rowOpen.ts'
@@ -1175,13 +1177,18 @@ export class MateuTableCrud extends LitElement {
      * A listing reading `${route.x}` drawn from a cached structure (Back to a page visited before)
      * fetched its rows before the page's data — and the route scope in it — had arrived: the url
      * came out without the parameter (`/api/customers//orders`) and the listing stayed empty. Once
-     * the route scope arrives, the rows are fetched again, once.
+     * the route scope arrives, the rows are fetched again, once. The same when the route scope a
+     * source reads CHANGES under the same element (another record of a level, same layout).
      */
     private _refetchOnceTheRouteIsKnown() {
         const metadata = this.component?.metadata as Crud | undefined
-        if (!metadata?.rowsSource || this._fetchedRouteParams !== 'null') return
+        if (!metadata?.rowsSource || this._fetchedRouteParams === undefined) return
         const now = (this.data as Record<string, unknown> | undefined)?.['_routeParams']
         if (!now || typeof now !== 'object' || Object.keys(now).length === 0) return
+        // the same listing, another route: the level switcher swapped ACME's orders for Globex's on
+        // the very same element (same layout, same component) — its rows are another customer's
+        if (this._fetchedRouteParams !== 'null'
+            && (!readsRouteScope(metadata.rowsSource) || this._fetchedRouteParams === JSON.stringify(now))) return
         const write = this._urlWrite
         this._urlWrite = 'replace'
         try {
@@ -2097,17 +2104,25 @@ export class MateuTableCrud extends LitElement {
 
     private renderTrail(crumbs: Crumb[]) {
         if (crumbs.length === 0) return nothing
-        const go = (route: string) => {
-            if (!dirtyGuard.confirmLeave()) return
-            if (navigateLikeMenu(route)) return
+        const go = (route: string): boolean => {
+            if (!dirtyGuard.confirmLeave()) return false
+            if (navigateLikeMenu(route)) return true
             navigateToRoute(this, route)
+            return true
         }
+        const trail = trailOf(this.data)
+        const switchable = trail ? switchableLevels(trail) : []
+        // the level switcher after a record crumb (navigation in depth §7), like mateu-content-header's
+        const switcher = (crumb: Crumb) => crumb.level === undefined || !trail || !switchable.includes(crumb.level)
+            ? nothing
+            : html`<mateu-level-switcher .trail="${trail}" .level="${crumb.level}" .label="${crumb.text}"
+                .navigate="${(route: string) => go(route)}"></mateu-level-switcher>`
         return html`<nav class="breadcrumbs-bar" aria-label="${chromeText('breadcrumb')}">
             ${crumbs.map((crumb, index) => html`
                 ${index > 0 ? html`<span class="breadcrumb-sep" aria-hidden="true">›</span>` : nothing}
                 ${crumb.route
                     ? html`<button class="breadcrumb-link" @click="${() => go(crumb.route!)}">${crumb.text}</button>`
-                    : html`<span class="breadcrumb-current" aria-current="${index === crumbs.length - 1 ? 'page' : nothing}">${crumb.text}</span>`}
+                    : html`<span class="breadcrumb-current" aria-current="${index === crumbs.length - 1 ? 'page' : nothing}">${crumb.text}</span>`}${switcher(crumb)}
             `)}
         </nav>`
     }

@@ -57,8 +57,9 @@ export function useAutoPeerNav(declared: unknown, off: boolean): { peerNav: Dict
   }
   return {
     peerNav: {
-      prevRoute: peers.prev.step && !busy ? 'auto' : '', prevLabel: peers.prev.label,
-      nextRoute: peers.next.step && !busy ? 'auto' : '', nextLabel: peers.next.label,
+      // named like the reference (libs/mateu): "Next: Globex", the bare chrome text without a label
+      prevRoute: peers.prev.step && !busy ? 'auto' : '', prevLabel: peers.prev.label ? `${tx('previous')}: ${peers.prev.label}` : '',
+      nextRoute: peers.next.step && !busy ? 'auto' : '', nextLabel: peers.next.label ? `${tx('next')}: ${peers.next.label}` : '',
     },
     onSide,
   }

@@ -171,9 +171,10 @@ describe('the server trail (navigation in depth)', () => {
         expect(fresh.shellRouteTrail(trail, '/customers/acme/orders/1234', {})).toEqual([
             { text: 'Sales' },
             { text: 'Customers', route: '/customers' },
-            { text: 'acme', route: '/customers/acme' },
-            { text: 'Orders', route: '/customers/acme/orders' },
-            { text: 'Order 1234' },
+            // each crumb of the server's trail knows its level (the level switcher reads it)
+            { text: 'acme', route: '/customers/acme', level: 1 },
+            { text: 'Orders', route: '/customers/acme/orders', level: 2 },
+            { text: 'Order 1234', level: 3 },
         ])
         // under a mount the URL carries its path; the trail stays mount-relative
         const mounted = [group('Sales', [leaf('Customers', '/crm/customers')])]
