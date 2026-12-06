@@ -449,3 +449,25 @@ export const restOptions = (spec: RestOptionsSpec): AnyDecorator => marker({ res
 /** A text in several languages (value: language → text); the first language is the main one. */
 export const multilingual = (options: { languages?: string[]; multiline?: boolean; autoTranslate?: boolean; translatable?: boolean } = {}): AnyDecorator =>
   marker({ multilingual: { translatable: true, ...options }, type: { kind: "map" } });
+
+export interface SubresourceOptions {
+  /** The tab it goes to: a declared tab's key or label, else a new tab (kebab-cased key). */
+  tab?: string;
+  /** Its place among the sub-resources of the same tab. */
+  order?: number;
+  /** A line under its title. */
+  help?: string;
+  /** "ON_OPEN" (fetched when its tab opens, the default) or "EAGER" (row count on the tab). */
+  load?: "ON_OPEN" | "EAGER";
+  /** A feature flag (optionally negated with `!`). */
+  show?: string;
+  /** Whether it draws its title (dropped anyway when it repeats the tab or the page). */
+  showTitle?: boolean;
+  /** Explicit bindings `"listingField=hostField"`. */
+  context?: string[];
+}
+
+/** A field holding a listing or crud of `type` rendered as one of the record's SUB-RESOURCES:
+ * an embedded listing in one of the page's tabs, given the parent as context (Java's @Subresource). */
+export const subresource = (type: Ctor, options: SubresourceOptions = {}): AnyDecorator =>
+  marker({ subresource: { tab: "", order: 0, help: "", load: "ON_OPEN", showTitle: true, context: [], ...options }, type: { kind: "class", cls: type } });

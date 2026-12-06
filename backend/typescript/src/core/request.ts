@@ -37,6 +37,8 @@ export interface RequestContext {
   /** The crud record form being built: "new" | "edit" | "view". */
   crudMode?: string | null;
   environment?: string | null;
+  /** The request route, flags and route table the routed tabs read (core/routedTabs.ts). */
+  routing?: import("./routedTabs.js").RoutingContext;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();

@@ -12,19 +12,8 @@ import { humanizeConstant } from "./naming.js";
 import { requiredCondition } from "./validation.js";
 import { trimSlashes } from "./paths.js";
 
-export interface RouteEntry {
-  route: string;
-  layout?: string;
-  viewModel?: string;
-  state?: Json;
-  appState?: Json;
-  fixedParams?: Json;
-  defaultParams?: Json;
-  data?: unknown;
-  appData?: unknown;
-  access?: AccessGate;
-  parent?: string;
-}
+import type { RouteEntry } from "../uidl/routes.js";
+export type { RouteEntry };
 
 export interface RouteMatch {
   entry: RouteEntry;
@@ -58,8 +47,24 @@ function yamlFiles(dir: string): string[] {
 export class RouteRegistry {
   readonly entries: RouteEntry[] = [];
 
-  constructor(readonly directory: string | null) {
-    if (!directory) return;
+  /** `supplied`: the routes authored in CODE (RouteEntrySupplier), which routes.yaml overrides. */
+  constructor(
+    readonly directory: string | null,
+    supplied: RouteEntry[] = [],
+  ) {
+    if (directory) this.load(directory);
+    const authored = new Set(this.entries.map((e) => e.route));
+    const flatten = (raw: RouteEntry, parent?: string) => {
+      const route = [parent ?? "", norm(raw.route)].filter(Boolean).join("/");
+      const { children, ...rest } = raw;
+      const entry = stripUndefined({ ...rest, route, parent: parent ?? (raw.parent ? norm(raw.parent) : undefined) }) as RouteEntry;
+      if (!authored.has(route)) this.entries.push(entry);
+      for (const child of children ?? []) flatten(child, route);
+    };
+    for (const raw of supplied) flatten(raw);
+  }
+
+  private load(directory: string): void {
     for (const file of yamlFiles(directory)) {
       const data = readYaml(file) as Json | undefined;
       if (!data || typeof data !== "object") continue;
@@ -80,6 +85,9 @@ export class RouteRegistry {
           appData: raw["appData"],
           access: raw["access"] as AccessGate | undefined,
           parent,
+          defaultChild: (raw["defaultChild"] ?? raw["default_child"]) as string | undefined,
+          show: raw["show"] as string | undefined,
+          display: raw["display"] as RouteEntry["display"],
         }) as RouteEntry;
         this.entries.push(entry);
         for (const child of (raw["children"] as Json[]) ?? []) add(child, route);
@@ -111,6 +119,24 @@ export class RouteRegistry {
       }
     }
     return best;
+  }
+
+  /** The entry answering `path` preceded by its `parent` ancestors, outermost first. */
+  chain(path: string | null | undefined): RouteEntry[] {
+    const m = this.match(path);
+    if (!m) return [];
+    const byRoute = new Map(this.entries.map((e) => [e.route, e] as const));
+    const out = [m.entry];
+    const seen = new Set([m.entry.route]);
+    let entry = m.entry;
+    while (entry.parent && entry.parent.trim()) {
+      const parent = byRoute.get(norm(entry.parent));
+      if (!parent || seen.has(parent.route)) break;
+      seen.add(parent.route);
+      out.unshift(parent);
+      entry = parent;
+    }
+    return out;
   }
 
   /** The state a route seeds: fixed > client state > path > query > defaults. */

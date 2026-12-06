@@ -19,6 +19,8 @@ export interface AppShell {
   variant?: string;
   homeRoute?: string;
   menu?: MenuEntry[];
+  /** "parent": one "← Parent" link replaces the breadcrumb trail. */
+  backLink?: "parent" | "none";
 }
 
 /** An app whose whole shell is computed at request time. */

@@ -14,7 +14,9 @@ import { recordTitle } from "./mapper/titles.js";
 import { camelCase } from "./naming.js";
 import { methodMarkers, viewFields, type FieldInfo } from "./reflection.js";
 import { MateuRegistry, normalizeRoute, typeName } from "./registry.js";
-import type { RunActionRq } from "./request.js";
+import { withOverride, type RunActionRq } from "./request.js";
+import type { FeatureFlags } from "../uidl/routes.js";
+import { withBackLinkBreadcrumbs, withRouteParams } from "./routedTabs.js";
 import { describeViolations, formViolations, VALIDATION_TITLE } from "./validation.js";
 import { fromWire } from "./values.js";
 import { SyncExtensions } from "./extensions.js";
@@ -74,6 +76,8 @@ export class SyncHandler {
   readonly ext: SyncExtensions;
   appMapper?: import("./app.js").AppMapper;
   routes?: import("./yaml.js").RouteRegistry;
+  /** The deployment's feature flags (FeatureFlags classes in the registry). */
+  featureFlags: FeatureFlags[] = [];
 
   constructor(registry: MateuRegistry, options: SyncHandlerOptions = {}) {
     this.registry = registry;
@@ -97,7 +101,12 @@ export class SyncHandler {
   }
 
   async handle(rq: RunActionRq): Promise<Increment> {
-    const answer = await this.handleInner(rq);
+    const route = rq.route;
+    const routing = { route, flags: this.featureFlags, routes: this.routes, registry: this.registry };
+    const answer = await withOverride({ routing }, async () => {
+      const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
+      return withRouteParams(inc, this.routes, route);
+    });
     const messages = answer["messages"] as Json[] | undefined;
     if (messages) answer["messages"] = messages.map(wireMessage);
     return aimedAtTheInitiator(answer, rq.initiatorComponentId ?? "");
