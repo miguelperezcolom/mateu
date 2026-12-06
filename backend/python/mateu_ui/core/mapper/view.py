@@ -4,7 +4,20 @@ from __future__ import annotations
 
 from contextvars import ContextVar
 
-from mateu_ui.uidl.suppliers import OverlineSupplier, TitlePlaceholderSupplier
+from mateu_ui.uidl.suppliers import (
+    BannerSupplier,
+    ButtonsSupplier,
+    DisabledSupplier,
+    HeaderBadgesSupplier,
+    OverlineSupplier,
+    PageTitleSupplier,
+    PageWidthSupplier,
+    SubtitleSupplier,
+    TitlePlaceholderSupplier,
+    TitleSupplier,
+    ToolbarSupplier,
+    VisibilitySupplier,
+)
 
 from mateu_ui.dtos import (
     Action,
@@ -75,26 +88,39 @@ class ViewMapperMixin(MixinBase):
             return self.map_listing(cls, route)
 
         # the declared @title, else the record's own name, else the class name (record_title)
+        # a TitleSupplier wins over @title (Java's PageMetadataExtractor.getTitle)
         title = self.T(record_title(cls, instance))
         def offered(f) -> bool:
             # an @eyes_only action the caller may not run is refused on invocation and not
             # advertised either
-            return for_current_audience(getattr(f, "__mateu_audience__", None)) and self.authorized(
-                getattr(f, "__mateu_eyes_only__", None)
+            return (
+                for_current_audience(getattr(f, "__mateu_audience__", None))
+                and self.authorized(getattr(f, "__mateu_eyes_only__", None))
+                # hidden by the view for this request (Java's PageButtonsBuilder.isVisible)
+                and not (
+                    isinstance(instance, VisibilitySupplier)
+                    and instance.is_hidden(getattr(f, "__name__", ""))
+                )
             )
+
+        def disabled_by_supplier(b: Button, n: str) -> Button:
+            # disabled by the view for this request (Java's PageButtonsBuilder.isDisabled)
+            if isinstance(instance, DisabledSupplier) and instance.is_disabled(n):
+                return b.model_copy(update={"disabled": True})
+            return b
 
         # @toolbar methods: the header toolbar (Java's @Toolbar); advertised before the buttons
         toolbar_methods = [(n, f) for n, f in methods_with(cls, "__mateu_toolbar__") if offered(f)]
         # @toolbar(order=N) fixes the sequence (stable: equal orders keep declaration order)
         toolbar_methods.sort(key=lambda m: getattr(getattr(m[1], "__mateu_toolbar_look__", None), "order", 0))
-        toolbar_buttons = [self.map_toolbar_button(n, f) for n, f in toolbar_methods]
+        toolbar_buttons = [disabled_by_supplier(self.map_toolbar_button(n, f), n) for n, f in toolbar_methods]
         toolbar = grouped_toolbar(toolbar_methods, toolbar_buttons)
         page_button_methods = [
             (n, f)
             for n, f in methods_with(cls, "__mateu_button__")
             if offered(f) and not hasattr(f, "__mateu_toolbar__")
         ]
-        buttons = [self.map_button(n, f) for n, f in page_button_methods]
+        buttons = [disabled_by_supplier(self.map_button(n, f), n) for n, f in page_button_methods]
         button_methods = toolbar_methods + page_button_methods
         fabs = self.fabs(cls)
         # A @rest_action button carries the client-side REST descriptor on its action.
@@ -106,6 +132,33 @@ class ViewMapperMixin(MixinBase):
             )
             for (n, f), b in zip(button_methods, toolbar_buttons + buttons)
         ]
+        # a ToolbarSupplier / ButtonsSupplier wins over the @toolbar / @button methods; the ids its
+        # buttons name are advertised when the view has a method for them (Java's
+        # TreeActionHarvester over the page's toolbar and buttons)
+        supplied_toolbar = (
+            [self._form_button(b) for b in (instance.toolbar() or [])]
+            if isinstance(instance, ToolbarSupplier) else None
+        )
+        supplied_buttons = (
+            [self._form_button(b) for b in (instance.buttons() or [])]
+            if isinstance(instance, ButtonsSupplier) else None
+        )
+        if supplied_toolbar is not None or supplied_buttons is not None:
+            if supplied_toolbar is not None:
+                toolbar_buttons = toolbar = supplied_toolbar
+            if supplied_buttons is not None:
+                buttons = supplied_buttons
+            actions = []
+            for b in toolbar_buttons + buttons:
+                aid = b.action_id
+                if (
+                    aid
+                    and all(a.id != aid for a in actions)
+                    and resolve_action(cls, aid, lambda: {aid}) is not None
+                ):
+                    actions.append(
+                        with_action_options(Action(id=aid, validation_required=False), cls, aid)
+                    )
         # A page FAB dispatches its actionId through the page's component like any button: the
         # client only SENDS an advertised action, so an unadvertised FAB was a dead click (Java's
         # FieldActionCollector advertises @Fab methods the same way, not validated).
@@ -252,8 +305,13 @@ class ViewMapperMixin(MixinBase):
             title=routed_tabs.dedupe_title(title),
             # pageTitle is the humanized class name (the derived page identity); title is the
             # declared @title. They coincide when the class name humanizes to the @title (Java parity).
-            page_title=humanize(cls.__name__),
-            subtitle=self._opt_t(class_flag(cls, "__mateu_subtitle__", None)),
+            # a PageTitleSupplier wins over @page_title (Java's PageMetadataExtractor.getPageTitle)
+            page_title=self.page_title_of(cls, instance),
+            subtitle=self._opt_t(
+                instance.subtitle() if isinstance(instance, SubtitleSupplier)
+                else class_flag(cls, "__mateu_subtitle__", None)
+            ),
+            # a ToolbarSupplier / ButtonsSupplier wins over the @toolbar / @button methods
             toolbar=toolbar,
             buttons=buttons,
             toc=getattr(cls, "__mateu_toc__", None),
@@ -262,6 +320,7 @@ class ViewMapperMixin(MixinBase):
             kpis=[] if inline else self.kpis(cls, instance),
             fabs=fabs,
             page_type=page_type,
+            page_width=self.page_width_of(cls, instance),
             peer_nav=self.peer_nav(instance),
             switcher=self.record_switcher(instance),
             timestamp=self.timestamp_of(cls, instance),
@@ -398,7 +457,7 @@ class ViewMapperMixin(MixinBase):
             emits_name=emits,
             confirm_on_navigation_if_dirty=bool(class_flag(cls, "__mateu_confirm_dirty__", False)),
             rules=self.map_rules(cls, instance),
-            page_width=getattr(cls, "__mateu_page_width__", None),
+            page_width=self.page_width_of(cls, instance),
             page_type=page_type,
             static_view=bool(class_flag(cls, "__mateu_static_view__", False)),
             # declared constraints → client-side validations; a tree supplier composes its own

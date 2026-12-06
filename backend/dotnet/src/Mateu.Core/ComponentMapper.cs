@@ -483,7 +483,7 @@ internal static class ComponentMapper
 
     /// <summary>A header/listing toolbar button (Java's FormMapper.mapToButtonDto), a group with
     /// its buttons as children (a dropdown, or a SPLIT button when it has an action of its own).</summary>
-    private static ButtonDto FormButton(Button b)
+    internal static ButtonDto FormButton(Button b)
     {
         var children = b.Buttons.Count > 0 ? b.Buttons.Select(FormButton).ToList() : null;
         if (children is not null && string.IsNullOrEmpty(b.ActionId))

@@ -61,6 +61,15 @@ internal sealed partial class SyncHandler
 
     private static void BindState(object instance, IDictionary<string, object?> state)
     {
+        BindStateValues(instance, state);
+        // the view's own hooks, once its state is bound: Hydrate() first (derive/load more data),
+        // then OnHydrated() (Java's Hydratable.hydrate, then PostHydrationHandler.onHydrated)
+        if (instance is IHydratable hydratable) hydratable.Hydrate();
+        if (instance is IPostHydrationHandler postHydration) postHydration.OnHydrated();
+    }
+
+    private static void BindStateValues(object instance, IDictionary<string, object?> state)
+    {
         // A view drawing its own tree may reference business components (components.yaml): the
         // fields they hide or lock for the caller are not writable either. STRICT: every restricted
         // composition of the app counts, whatever the view drew before (it may draw one only in some

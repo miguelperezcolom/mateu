@@ -1019,8 +1019,16 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // (Java's CollectionDetail.data: data["collection"], next to the form's own data)
         if (instance is ICollectionDetail collectionDetail)
             (data ??= new Dictionary<string, object?>())[ICollectionDetail.CollectionId] = collectionDetail.CollectionPage();
-        return FragmentResponse(_mapper.TitleOf(type, instance), view, rq,
+        var response = FragmentResponse(_mapper.TitleOf(type, instance), view, rq,
             data, emitWindowTitle: namesWindow && !embedded);
+        // the commands the page answers with every render, after its window title (Java's
+        // CommandMapper: CommandSupplier.commands)
+        if (instance is ICommandSupplier commandSupplier)
+            response = response with
+            {
+                Commands = [.. response.Commands, .. (commandSupplier.Commands() ?? []).Select(c => c with { TargetComponentId = Target(rq) })],
+            };
+        return response;
     }
 
     /// <summary>The row a listing's row-open action carries: <c>id</c>, else <c>_clickedRow.id</c>,

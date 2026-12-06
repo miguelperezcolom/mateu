@@ -79,6 +79,18 @@ def title(value: str) -> Callable[[type], type]:
     return deco
 
 
+def page_title(value: str) -> Callable[[type], type]:
+    """Class-level: the BROWSER TAB title of the page (not its heading — that is ``@title``); a
+    :class:`~mateu_ui.uidl.PageTitleSupplier` wins over it. Without either the tab shows the
+    humanized class name. The Python analogue of Java's ``@PageTitle``."""
+
+    def deco(cls: type) -> type:
+        setattr(cls, "__mateu_page_title__", value)
+        return cls
+
+    return deco
+
+
 def wizard_progress(style: str) -> Callable[[type], type]:
     """Chooses how a Wizard visualizes its progress: "bar" (default), "steps" — connected
     step bullets (the ProgressSteps component) — or "rail" — a sticky right-hand rail with a

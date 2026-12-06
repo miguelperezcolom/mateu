@@ -2092,6 +2092,170 @@ class WireConformanceTest {
   }
 
   /**
+   * The PAGE suppliers — each the code twin of an annotation, and each winning over it: the tab
+   * title ({@code PageTitleSupplier} over {@code @PageTitle}), the heading ({@code TitleSupplier}
+   * over {@code @Title}), the subtitle, the banners, the header badges (a blank one skipped), the
+   * toolbar and the buttons (over {@code @Toolbar}/{@code @Button} methods), the page width and the
+   * commands answered with the page.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/page-suppliers")
+  @Title("Declared title")
+  @io.mateu.uidl.annotations.PageTitle("Declared tab title")
+  @Subtitle("Declared subtitle")
+  public static class PageSuppliersPage
+      implements io.mateu.uidl.interfaces.PageTitleSupplier,
+          io.mateu.uidl.interfaces.TitleSupplier,
+          io.mateu.uidl.interfaces.SubtitleSupplier,
+          io.mateu.uidl.interfaces.BannerSupplier,
+          io.mateu.uidl.interfaces.HeaderBadgesSupplier,
+          io.mateu.uidl.interfaces.ToolbarSupplier,
+          io.mateu.uidl.interfaces.ButtonsSupplier,
+          io.mateu.uidl.interfaces.PageWidthSupplier,
+          io.mateu.uidl.interfaces.CommandSupplier {
+    public String name = "Ada";
+
+    public void refresh() {}
+
+    public void save() {}
+
+    @Override
+    public String pageTitle() {
+      return "Booking 42 — Hotel";
+    }
+
+    @Override
+    public String title() {
+      return "Booking 42";
+    }
+
+    @Override
+    public String subtitle() {
+      return "Arrives today";
+    }
+
+    @Override
+    public java.util.List<io.mateu.uidl.data.PageBanner> banners() {
+      return java.util.List.of(
+          new io.mateu.uidl.data.PageBanner(
+              BannerTheme.WARNING, "Overbooked", "Two rooms short", true, 30));
+    }
+
+    @Override
+    public java.util.List<io.mateu.uidl.data.Badge> headerBadges() {
+      return java.util.List.of(
+          new io.mateu.uidl.data.Badge("VIP"), new io.mateu.uidl.data.Badge(" "));
+    }
+
+    @Override
+    public java.util.Collection<io.mateu.uidl.fluent.UserTrigger> toolbar() {
+      return java.util.List.of(
+          io.mateu.uidl.data.Button.builder()
+              .label("Refresh")
+              .actionId("refresh")
+              .buttonStyle(io.mateu.uidl.data.ButtonStyle.primary)
+              .build());
+    }
+
+    @Override
+    public java.util.Collection<io.mateu.uidl.fluent.UserTrigger> buttons() {
+      return java.util.List.of(
+          io.mateu.uidl.data.Button.builder().label("Save").actionId("save").build());
+    }
+
+    @Override
+    public io.mateu.uidl.annotations.PageWidthStyle pageWidth() {
+      return io.mateu.uidl.annotations.PageWidthStyle.FULL_WIDTH;
+    }
+
+    @Override
+    public java.util.List<io.mateu.uidl.data.UICommand> commands(HttpRequest httpRequest) {
+      return java.util.List.of(io.mateu.uidl.data.UICommand.announce("Booking loaded"));
+    }
+  }
+
+  /** {@code @PageTitle} and {@code @PageWidth}, the annotations the page suppliers override. */
+  @SuppressWarnings("unused")
+  @UI("/conformance/page-title")
+  @io.mateu.uidl.annotations.PageTitle("Reports — Hotel")
+  @io.mateu.uidl.annotations.PageWidth(io.mateu.uidl.annotations.PageWidthStyle.EDGE_TO_EDGE)
+  public static class PageTitlePage {
+    public String name = "Ada";
+  }
+
+  /**
+   * The FIELD suppliers: label, description (help), style, stereotype and colspan computed per
+   * field, a field disabled (a client rule), required, read-only or hidden by its form at runtime —
+   * each winning over (or adding to) the field's annotations.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/field-suppliers")
+  @Title("Field suppliers")
+  public static class FieldSuppliersForm
+      implements io.mateu.uidl.interfaces.LabelSupplier,
+          io.mateu.uidl.interfaces.DescriptionSupplier,
+          io.mateu.uidl.interfaces.StyleSupplier,
+          io.mateu.uidl.interfaces.StereotypeSupplier,
+          io.mateu.uidl.interfaces.ColspanSupplier,
+          io.mateu.uidl.interfaces.DisabledSupplier,
+          io.mateu.uidl.interfaces.RequiredSupplier,
+          io.mateu.uidl.interfaces.ReadOnlySupplier,
+          io.mateu.uidl.interfaces.VisibilitySupplier {
+    public String name = "Ada";
+    public String notes = "Quiet room";
+    public String code = "X1";
+    public String secret = "s";
+    public String email = "ada@example.com";
+    public String phone = "555";
+    public String city = "Palma";
+
+    @Override
+    public String label(String memberName, HttpRequest httpRequest) {
+      return "name".equals(memberName) ? "Guest name" : null;
+    }
+
+    @Override
+    public String description(String memberName, HttpRequest httpRequest) {
+      return "notes".equals(memberName) ? "Shown to housekeeping" : null;
+    }
+
+    @Override
+    public String style(String memberName, HttpRequest httpRequest) {
+      return "code".equals(memberName) ? "color: red;" : null;
+    }
+
+    @Override
+    public FieldStereotype stereotype(String memberName, HttpRequest httpRequest) {
+      return "notes".equals(memberName) ? FieldStereotype.textarea : null;
+    }
+
+    @Override
+    public int colspan(String memberName, HttpRequest httpRequest) {
+      return "city".equals(memberName) ? 2 : 0;
+    }
+
+    @Override
+    public boolean isDisabled(String memberName, HttpRequest httpRequest) {
+      return "phone".equals(memberName);
+    }
+
+    @Override
+    public boolean isRequired(String memberName, HttpRequest httpRequest) {
+      return "email".equals(memberName);
+    }
+
+    @Override
+    public boolean isReadOnly(String memberName, HttpRequest httpRequest) {
+      return "code".equals(memberName);
+    }
+
+    @Override
+    public boolean isHidden(String memberName, HttpRequest httpRequest) {
+      return "secret".equals(memberName);
+    }
+  }
+
+  /**
    * The access annotations as an ANONYMOUS caller sees them: the {@code @EyesOnly} field is not on
    * the wire at all, the {@code @ReadOnlyUnless} one is read-only and the {@code @DisabledUnless}
    * button disabled. The security half of the wire, pinned across the three servers.
@@ -2817,6 +2981,9 @@ class WireConformanceTest {
           "grid-field",
           "status-list",
           "compact",
+          "page-suppliers",
+          "page-title",
+          "field-suppliers",
           "access-annotations",
           "crud",
           "listing-filters",
@@ -2979,6 +3146,9 @@ class WireConformanceTest {
             GridField.class,
             StatusListPage.class,
             CompactPage.class,
+            PageSuppliersPage.class,
+            PageTitlePage.class,
+            FieldSuppliersForm.class,
             AccessAnnotations.class,
             ProductsCrud.class,
             FilteredBooks.class,
