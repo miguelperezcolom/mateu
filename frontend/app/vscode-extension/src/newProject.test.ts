@@ -14,6 +14,7 @@ import {
     latestMateuVersion,
     loadManifest,
     namespaceOf,
+    npmVersion,
     nugetVersion,
     pinnedVersion,
     pypiVersion,
@@ -149,6 +150,8 @@ describe('New Mateu project — helpers', () => {
         expect(nugetVersion('3.0-alpha.408')).toBe('3.0.0-alpha.408')
         expect(nugetVersion('3.1.2')).toBe('3.1.2')
         expect(pypiVersion('3.0-alpha.408')).toBe('3.0.0a408')
+        expect(npmVersion('3.0-beta.58')).toBe('3.0.0-beta.58')
+        expect(npmVersion('3.0.13')).toBe('3.0.13')
         expect(pypiVersion('3.1')).toBe('3.1.0')
     })
 

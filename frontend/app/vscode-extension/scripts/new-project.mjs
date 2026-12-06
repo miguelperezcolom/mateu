@@ -18,7 +18,7 @@ const np = require(resolve(here, 'out/newProject.js'))
 const USAGE = `Usage: node scripts/new-project.mjs --out <dir> [options]
 
   --authoring  code | yaml | static | both          (default: code)
-  --runtime    spring-mvc | spring-webflux | quarkus | micronaut | helidon-mp | dotnet | python
+  --runtime    spring-mvc | spring-webflux | quarkus | micronaut | helidon-mp | dotnet | python | typescript
                                                    (default: spring-mvc; ignored by static)
   --renderer   vaadin | aura | redwood | primer | ui5 | slds  (default: vaadin)
   --template   the gallery: crud | dashboard | intake | operations | empty (code),

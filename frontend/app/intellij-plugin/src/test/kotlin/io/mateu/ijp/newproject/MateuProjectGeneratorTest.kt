@@ -118,6 +118,8 @@ class MateuProjectGeneratorTest : TestCase() {
         assertEquals("com.acme.myshop", MateuProjectGenerator.defaultPackage("com.acme", "my-shop"))
         assertEquals("3.0.0-alpha.408", MateuProjectGenerator.nugetVersion("3.0-alpha.408"))
         assertEquals("3.0.0a408", MateuProjectGenerator.pypiVersion("3.0-alpha.408"))
+        assertEquals("3.0.0-beta.58", MateuProjectGenerator.npmVersion("3.0-beta.58"))
+        assertEquals("3.0.13", MateuProjectGenerator.npmVersion("3.0.13"))
         assertEquals("3.1.0", MateuProjectGenerator.pypiVersion("3.1"))
         assertEquals("fallback", MateuProjectGenerator.latestMateuVersion(manifest, "fallback") { error("offline") })
         assertTrue(MateuProjectGenerator.pinnedVersion(sources, "static").matches(Regex("^\\d+\\.\\d+.*")))

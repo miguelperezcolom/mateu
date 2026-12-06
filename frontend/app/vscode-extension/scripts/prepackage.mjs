@@ -58,7 +58,7 @@ copy(join(ijResources, 'fileTemplates/internal'), join(here, 'templates/internal
 // New Project: the starters (the templates — compiled and booted by CI) and the generator's data
 // (starters/generator), without build output.
 rmSync(join(here, 'starters'), { recursive: true, force: true })
-const skip = new Set(['target', 'node_modules', 'bin', 'obj', '__pycache__', '.pytest_cache', '.venv', '.idea', '.DS_Store'])
+const skip = new Set(['target', 'node_modules', 'dist', 'bin', 'obj', '__pycache__', '.pytest_cache', '.venv', '.idea', '.DS_Store'])
 cpSync(join(repo, 'starters'), join(here, 'starters'), {
     recursive: true,
     filter: (src) => !skip.has(src.split(/[\\/]/).pop()),
