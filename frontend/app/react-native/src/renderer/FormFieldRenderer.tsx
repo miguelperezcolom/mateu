@@ -38,7 +38,7 @@ import { isMultiValued, pickedStrings, pickedValue, pickedValues, widgetOptionsO
 import { useViewController } from './MateuViewHost';
 import { theme, themed } from '../theme';
 import { fieldA11y, buttonA11y, modalA11y, headingA11y, announce } from '../a11y/a11y';
-import { fieldPlaceholder } from '../core/uxRules';
+import { fieldPlaceholder, fieldStereotype } from '../core/uxRules';
 import { moneyInputCommit, moneyInputText, stepperValue } from '../core/uxRules';
 import { flattenColumnGroups } from './columnGroups';
 import { uploadConfigOf } from '../core/fileUploads.ts';
@@ -70,6 +70,8 @@ interface FieldMeta {
   description?: string;
   dataType?: string;
   stereotype?: string;
+  /** @Multiline: several lines — a textarea unless another widget is named (fieldStereotype). */
+  multiline?: boolean;
   required?: boolean;
   readOnly?: boolean;
   disabled?: boolean;
@@ -127,7 +129,9 @@ export function FormFieldRenderer(props: Props) {
 }
 
 function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
-  const { fieldId, dataType = 'string', stereotype = '', readOnly = false, disabled = false, options: declaredOptions = [] } = metadata;
+  const { fieldId, dataType = 'string', readOnly = false, disabled = false, options: declaredOptions = [] } = metadata;
+  // @Multiline: a multiline field naming no other widget is a textarea (uxRules.fieldStereotype)
+  const stereotype = fieldStereotype(metadata);
   const controller = useViewController();
   // @RestOptions: the options a REST source gives, fetched on the device — for EVERY options widget
   // (a select, a radio group, a list box, a multi-select…), the multi-value ones included
