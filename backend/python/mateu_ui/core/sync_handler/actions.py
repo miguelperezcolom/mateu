@@ -54,7 +54,7 @@ class ActionHandlerMixin(MixinBase):
         )
         if fn is None:
             action_guard.no_such_action(type_, rq.action_id)
-        action_guard.ensure_may_invoke(self.mapper, type_, fn, rq.action_id)
+        action_guard.ensure_may_invoke(self.mapper, type_, fn, rq.action_id, instance, layout_override)
         if getattr(fn, "__mateu_button__", None) or getattr(fn, "__mateu_toolbar__", None):
             # a @button / @toolbar is advertised validation_required: the client checks the
             # form's constraints first, and the server does not take its word for it

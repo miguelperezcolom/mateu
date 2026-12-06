@@ -433,32 +433,50 @@ def grouped_toolbar(methods, buttons):
     """The @toolbar buttons (already in order) grouped as Java's PageButtonsBuilder does: methods
     sharing a non-blank ``group`` collapse into ONE entry at the first one's place — a dropdown
     labelled with the group name, or, when a member is ``group_primary``, a SPLIT button (that
-    member with the others as children)."""
+    member with the others as children). A ``/`` in the group nests: ``"Documents/Print"`` is the
+    submenu Print inside the Documents menu (the same rule applied per level)."""
+    entries = []
+    for (name, fn), button in zip(methods, buttons):
+        look = getattr(fn, "__mateu_toolbar_look__", None)
+        group = getattr(look, "group", None) or ""
+        path = [part.strip() for part in group.split("/") if part.strip()]
+        entries.append((name, look, button, path))
+    return _grouped(entries, 0)
+
+
+def _grouped(entries, depth: int):
     from ..naming import humanize_constant
 
     order: list[str] = []
     groups: dict[str, list] = {}
-    for (name, fn), button in zip(methods, buttons):
-        look = getattr(fn, "__mateu_toolbar_look__", None)
-        group = getattr(look, "group", None)
-        key = group if group and group.strip() else "__solo__" + name
+    for entry in entries:
+        name, _look, _button, path = entry
+        key = path[depth] if len(path) > depth else "\u0000" + name
         if key not in groups:
             groups[key] = []
             order.append(key)
-        groups[key].append((look, button))
+        groups[key].append(entry)
     out = []
     for key in order:
         members = groups[key]
-        first_look, first = members[0]
-        group = getattr(first_look, "group", None)
-        if not (group and group.strip()):
-            out.append(first)
+        if key.startswith("\u0000"):
+            out.append(members[0][2])
             continue
-        primary = next((b for look, b in members if getattr(look, "group_primary", False)), None)
-        rest = [b.model_copy(update={"separator_before": False}) for _, b in members if b is not primary]
+        _, first_look, first, _ = members[0]
         separator = bool(getattr(first_look, "separator_before", False))
+        primary = next(
+            (e for e in members if len(e[3]) == depth + 1 and getattr(e[1], "group_primary", False)), None
+        )
+        rest = [e for e in members if e is not primary]
+        children = [
+            b.model_copy(update={"separator_before": False}) if i == 0 and primary is None else b
+            for i, b in enumerate(_grouped(rest, depth + 1))
+        ] if rest else []
         if primary is not None:
-            out.append(primary.model_copy(update={"children": rest, "split": True, "separator_before": separator}))
+            # the members other than the first keep their own separators: inside a menu they draw
+            children = [b.model_copy(update={"separator_before": False}) if i == 0 else b
+                        for i, b in enumerate(children)]
+            out.append(primary[2].model_copy(update={"children": children, "split": True, "separator_before": separator}))
         else:
-            out.append(type(first)(label=humanize_constant(group), action_id="", children=rest, separator_before=separator))
+            out.append(type(first)(label=humanize_constant(key), action_id="", children=children, separator_before=separator))
     return out

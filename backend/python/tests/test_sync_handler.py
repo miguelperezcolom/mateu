@@ -1250,18 +1250,23 @@ def test_app_header_actions_on_the_wire():
     inc = handler().handle(RunActionRq(server_side_type=_name(TestApp)))
     j = json.loads(render(inc))
     app_meta = j["fragments"][0]["component"]["metadata"]
+    # the hierarchical-actions members of AppHeaderActionDto, all at their defaults here
+    unset = {"section": None, "separatorBefore": False, "disabled": False, "disabledReason": None,
+             "confirm": None, "enabledWhen": None, "visibleWhen": None}
     assert app_meta["contextActions"] == [
-        {"actionId": "sync", "label": "Sync now", "icon": "refresh", "children": None, "route": None},
+        {"actionId": "sync", "label": "Sync now", "icon": "refresh", "children": None, "route": None, **unset},
         {
             "actionId": None,
             "label": "Export",
             "icon": "download",
             "children": [
-                {"actionId": "exportPdf", "label": "As PDF", "icon": None, "children": None, "route": None},
-                {"actionId": "exportExcel", "label": "As Excel", "icon": None, "children": None, "route": None},
+                {"actionId": "exportPdf", "label": "As PDF", "icon": None, "children": None, "route": None, **unset},
+                {"actionId": "exportExcel", "label": "As Excel", "icon": None, "children": None, "route": None,
+                 **unset},
             ],
             # AppHeaderActionDto.route: set only by a data-authored shell's navigating buttons
             "route": None,
+            **unset,
         },
     ]
 

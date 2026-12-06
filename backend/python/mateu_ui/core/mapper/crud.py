@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .. import action_enablement
+
 from typing import Any
 
 from datetime import (
@@ -474,7 +476,8 @@ class CrudMapperMixin(MixinBase):
                 color=appearance.button_color if appearance.button_color != "none" else None,
                 size=appearance.button_size if appearance.button_size != "none" else None,
                 separator_before=appearance.separator_before,
-                rows_selected_required=marker.rows_selected_required,
+                **{"rows_selected_required": marker.rows_selected_required,
+                   **action_enablement.wire_members(fn)},
             ))
             action = with_action_options(Action(
                 id=action_id,

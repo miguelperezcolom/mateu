@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .. import action_enablement
+
 from mateu_ui.dtos import FieldActionRecord
 from .. import field_actions
 from .. import multilingual
@@ -1171,6 +1173,7 @@ class FieldMapperMixin(MixinBase):
             action_id=camel_case(name),
             shortcut=getattr(fn, "__mateu_shortcut__", None),
             disabled=not self.authorized(getattr(fn, "__mateu_disabled_unless__", None)),
+            **action_enablement.wire_members(fn),
         )
 
     def map_toolbar_button(self, name: str, fn) -> Button:
@@ -1190,6 +1193,7 @@ class FieldMapperMixin(MixinBase):
             separator_before=bool(getattr(look, "separator_before", False)),
             shortcut=getattr(fn, "__mateu_shortcut__", None),
             disabled=not self.authorized(getattr(fn, "__mateu_disabled_unless__", None)),
+            **action_enablement.wire_members(fn),
         )
 
     @staticmethod
