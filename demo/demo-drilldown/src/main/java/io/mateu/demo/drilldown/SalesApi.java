@@ -1,12 +1,15 @@
 package io.mateu.demo.drilldown;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -25,20 +28,55 @@ public class SalesApi {
   public record Line(
       String id, String orderId, String product, int quantity, BigDecimal price, BigDecimal amount) {}
 
-  static final List<Customer> CUSTOMERS =
-      List.of(
-          new Customer("acme", "ACME Corp", "Springfield", "Enterprise"),
-          new Customer("globex", "Globex", "Cypress Creek", "Enterprise"),
-          new Customer("initech", "Initech", "Austin", "Mid-market"));
+  /**
+   * Three named customers, then enough others for the customers page to scroll: Back from a customer
+   * finds the list where it was left, with the opened row focused (navigation in depth §5).
+   */
+  static final List<Customer> CUSTOMERS = seedCustomers();
 
-  static final List<Order> ORDERS =
-      List.of(
-          new Order("1001", "acme", "2026-11-02", "Shipped", new BigDecimal("1240.00")),
-          new Order("1002", "acme", "2026-11-19", "Open", new BigDecimal("310.50")),
-          new Order("1003", "acme", "2026-12-01", "Open", new BigDecimal("89.90")),
-          new Order("2001", "globex", "2026-10-28", "Shipped", new BigDecimal("5600.00")),
-          new Order("2002", "globex", "2026-11-30", "Open", new BigDecimal("720.00")),
-          new Order("3001", "initech", "2026-11-11", "Cancelled", new BigDecimal("45.00")));
+  /**
+   * ACME has a dozen orders and its listing shows five per page, so the automatic previous / next of
+   * an order (navigation in depth §6) has a page edge to cross: next on the fifth order asks the
+   * listing's own search for the second page.
+   */
+  static final List<Order> ORDERS = seedOrders();
+
+  private static List<Customer> seedCustomers() {
+    var all = new ArrayList<Customer>();
+    all.add(new Customer("acme", "ACME Corp", "Springfield", "Enterprise"));
+    all.add(new Customer("globex", "Globex", "Cypress Creek", "Enterprise"));
+    all.add(new Customer("initech", "Initech", "Austin", "Mid-market"));
+    String[] cities = {"Lisbon", "Valencia", "Lyon", "Porto", "Turin", "Ghent", "Bilbao", "Graz"};
+    IntStream.rangeClosed(1, 37)
+        .forEach(
+            i ->
+                all.add(
+                    new Customer(
+                        "customer-" + i,
+                        "Customer " + i,
+                        cities[i % cities.length],
+                        i % 3 == 0 ? "Enterprise" : "Small business")));
+    return List.copyOf(all);
+  }
+
+  private static List<Order> seedOrders() {
+    var all = new ArrayList<Order>();
+    String[] statuses = {"Shipped", "Open", "Open", "Cancelled"};
+    IntStream.rangeClosed(1, 12)
+        .forEach(
+            i ->
+                all.add(
+                    new Order(
+                        String.valueOf(1000 + i),
+                        "acme",
+                        "2026-11-%02d".formatted(i * 2),
+                        statuses[i % statuses.length],
+                        new BigDecimal(100 * i + ".50"))));
+    all.add(new Order("2001", "globex", "2026-10-28", "Shipped", new BigDecimal("5600.00")));
+    all.add(new Order("2002", "globex", "2026-11-30", "Open", new BigDecimal("720.00")));
+    all.add(new Order("3001", "initech", "2026-11-11", "Cancelled", new BigDecimal("45.00")));
+    return List.copyOf(all);
+  }
 
   static final List<Line> LINES =
       List.of(
@@ -60,6 +98,13 @@ public class SalesApi {
     return Map.of("content", content, "totalElements", content.size());
   }
 
+  /** One page of {@code all}: the endpoint pages, the listing says which page through its url. */
+  private static <T> Map<String, Object> page(List<T> all, int page, int size) {
+    int from = Math.min(Math.max(page, 0) * Math.max(size, 1), all.size());
+    int to = Math.min(from + Math.max(size, 1), all.size());
+    return Map.of("content", all.subList(from, to), "totalElements", all.size());
+  }
+
   @GetMapping("/customers")
   public Map<String, Object> customers() {
     return page(CUSTOMERS);
@@ -71,8 +116,12 @@ public class SalesApi {
   }
 
   @GetMapping("/customers/{customerId}/orders")
-  public Map<String, Object> orders(@PathVariable String customerId) {
-    return page(ORDERS.stream().filter(o -> o.customerId().equals(customerId)).toList());
+  public Map<String, Object> orders(
+      @PathVariable String customerId,
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "5") int size) {
+    return page(
+        ORDERS.stream().filter(o -> o.customerId().equals(customerId)).toList(), page, size);
   }
 
   @GetMapping("/customers/{customerId}/orders/{orderId}")

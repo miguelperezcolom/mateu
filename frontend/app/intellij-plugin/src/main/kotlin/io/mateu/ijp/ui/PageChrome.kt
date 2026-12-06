@@ -162,6 +162,13 @@ object PageChrome {
                 row.add(button)
             }
             if (row.componentCount > 0) header.addStacked(row, 8)
+        } else if (parts.texts && AutoPeerNav.applies(
+                declaresPeerNav = false, level = metadata.path("level").asInt(0), enclosingPages = r.enclosingPages,
+                island = r.ctx.silentErrors, embedded = r.ctx.embeddedChrome != null,
+            )
+        ) {
+            // none declared: the automatic previous / next of a record reached from a collection
+            AutoPeerNav.row(r.ctx)?.let { header.addStacked(it, 8) }
         }
         // @BadgeInHeader chips + KPI band under the title.
         val badges = if (parts.texts) metadata.arr("badges") else emptyList()

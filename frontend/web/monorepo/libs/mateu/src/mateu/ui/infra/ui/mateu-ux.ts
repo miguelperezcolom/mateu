@@ -1,4 +1,5 @@
 import {customElement, property, state} from "lit/decorators.js";
+import { noteListingSearch, pageSearchKey } from './listingSearches.ts'
 import {css, html, nothing, PropertyValues, TemplateResult} from "lit";
 import './mateu-component'
 import './mateu-skeleton'
@@ -397,6 +398,15 @@ export class MateuUx extends ConnectedElement {
             return
         }
         if (e.type == 'server-side-action-requested') {
+                // a listing's search, kept to ask it for another page later (sideways navigation)
+                // (a component's own OnLoad search names no listing: kept for the page it ran on)
+                const crudId = (detail.parameters as { crudId?: unknown } | undefined)?.crudId
+                if (detail.actionId === 'search') {
+                    noteListingSearch(typeof crudId === 'string' ? crudId : pageSearchKey(), { baseUrl: this.baseUrl, route: detail.route ?? '',
+                        consumedRoute: detail.consumedRoute, initiatorComponentId: detail.initiatorComponentId,
+                        appState: this.getCustomisedAppState(), serverSideType: detail.serverSideType,
+                        componentState: detail.componentState, parameters: (detail.parameters ?? {}) as Record<string, unknown> })
+                }
                 const embedded = embeddingChromeOf(this)
                 // sent while a cache seed is on screen (this ux's or one it is nested in)? a 403/404
                 // then drops the cache and is settled with the server's answer, not told as a refusal

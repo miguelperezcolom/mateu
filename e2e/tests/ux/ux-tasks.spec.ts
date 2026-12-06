@@ -16,6 +16,22 @@ const open = async (page: Page, route: string) => {
   const renderer = rendererOf(test.info());
   await renderer.open(page, new URL(route, test.info().project.use.baseURL!).toString());
 };
+/** The text of the focused element (through shadow roots) and the row it is in — a grid cell's
+ *  text is slotted, so the row around it is read too. */
+const focusedText = (page: Page) => page.evaluate(() => {
+  let el: Element | null = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  if (!el) return '';
+  const textOf = (e: Element): string => {
+    const slots = e.querySelectorAll('slot');
+    const slotted = Array.from(slots).flatMap(s => (s as HTMLSlotElement).assignedNodes({ flatten: true }))
+      .map(n => n.textContent ?? '').join(' ');
+    return `${(e as HTMLElement).innerText ?? e.textContent ?? ''} ${slotted}`;
+  };
+  const row = el.closest('tr, [role="row"], li') ?? el;
+  return `${textOf(el)} ${textOf(row)}`;
+});
+
 const stamp = () => Date.now().toString(36).slice(-5);
 
 test.describe('ux tasks (any renderer)', () => {
@@ -123,4 +139,49 @@ test.describe('ux tasks (any renderer)', () => {
     await item.click();
     await expect(page.getByText('Select an item').filter({ visible: true })).toHaveCount(0, { timeout: 15000 });
   });
+
+  test('open a row, go to the next and previous record, and Back finds the list as it was', async ({ page }) => {
+    // navigation in depth §5–§6 (design/navigation-in-depth.md): the record page declares no peer
+    // navigation; its previous / next come from the listing the user opened it from — across the
+    // listing's pages — and Back finds the listing with the opened row focused
+    test.setTimeout(90000);
+    await open(page, '/sideways');
+    const listUrl = page.url();
+    await page.getByText('Sideways item 03', { exact: true }).first().click();
+    await expect.poll(() => page.url(), { timeout: 15000 }).not.toBe(listUrl);
+    const next = page.getByRole('button', { name: /^Next(:|$)/ }).first();
+    const previous = page.getByRole('button', { name: /^Previous(:|$)/ }).first();
+    await expect(next).toBeEnabled({ timeout: 15000 });
+    await next.click();
+    await expect(page.getByText('Sideways item 04').first()).toBeVisible({ timeout: 15000 });
+    await previous.click();
+    await expect(page.getByText('Sideways item 03').first()).toBeVisible({ timeout: 15000 });
+    // the last row of the first page (10 a page): next asks the listing's search for page 2
+    await open(page, '/sideways');
+    await page.getByText('Sideways item 10', { exact: true }).first().click();
+    await expect(next).toBeEnabled({ timeout: 15000 });
+    await next.click();
+    await expect(page.getByText('Sideways item 11').first()).toBeVisible({ timeout: 15000 });
+    // Back through the records to the listing: the row opened from it has the focus
+    for (let i = 0; i < 6 && page.url() !== listUrl; i++) await page.goBack();
+    await expect.poll(() => page.url(), { timeout: 15000 }).toBe(listUrl);
+    await expect.poll(() => focusedText(page), { timeout: 15000 }).toContain('Sideways item 10');
+  });
+
+  test('a record reached by a link, not from its listing, has no automatic previous / next', async ({ page }) => {
+    await open(page, '/sideways');
+    const listUrl = page.url();
+    await page.getByText('Sideways item 05', { exact: true }).first().click();
+    await expect.poll(() => page.url(), { timeout: 15000 }).not.toBe(listUrl);
+    await expect(page.getByRole('button', { name: /^Next(:|$)/ }).first()).toBeEnabled({ timeout: 15000 });
+    const record = page.url();
+    // a cold deep link in a fresh tab: no collection was opened in it
+    const fresh = await page.context().newPage();
+    const renderer = rendererOf(test.info());
+    await renderer.open(fresh, record);
+    await expect(fresh.getByText('Sideways item 05').first()).toBeVisible({ timeout: 15000 });
+    await expect(fresh.getByRole('button', { name: /^(Next|Previous)(:|$)/ })).toHaveCount(0);
+    await fresh.close();
+  });
+
 });

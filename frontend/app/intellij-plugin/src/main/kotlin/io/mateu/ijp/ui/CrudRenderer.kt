@@ -250,8 +250,63 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     val multiSelection = metadata.bool("rowsSelectionEnabled")
     // a row route reads the listing's scopes and resolves `./x` under the route on screen
     val rowRouteScope = RowOpen.Scope(state = state, data = data, route = ctx.routeScope)
+    // Back + automatic previous / next (navigation in depth §5/§6, see CollectionMemory): the
+    // collection is remembered as it is on screen when a row opens — its page, scroll and the row.
+    val listingId = component.text("id", "crud")
+    val filterIds = metadata.arr("filters").map { it.path("metadata").text("fieldId", it.text("fieldId")) }.filter { it.isNotBlank() }
+    // the column that identifies (and opens) a row: the `view` link column, else the first link
+    val idColumn = (allSpecs.firstOrNull { it.actionId == RowOpen.ROW_OPEN_ACTION_ID } ?: allSpecs.firstOrNull { it.kind == ColKind.LINK })?.id
+    var pageNumberShown = 0
+    var pageSizeShown = 0
+    var totalShown: Long? = null
+    // set by the REST block below: another page of a REST listing, read with this state
+    var restPageOf: ((Int, Map<String, Any?>) -> Sideways.FetchedPage?)? = null
+    val collectionKey = {
+        val listingState = if (inCollectionList) collectionListState(ctx.currentComponentState, metadata.arr("filters")) else ctx.currentComponentState
+        CollectionMemory.keyOf(ctx.currentRoute, listingId, listingState, filterIds)
+    }
+    val rememberOpen: (JsonNode, RowOpen.Target) -> Unit = remember@{ row, target ->
+        val viewRows = (0 until table.rowCount).mapNotNull { model.rowAt(table.convertRowIndexToModel(it)) }
+        if (viewRows.isEmpty()) return@remember
+        val current = ctx.currentRoute
+        val routeOf: ((JsonNode) -> String?)? = (rowOpen as? RowOpen.Open.Route)?.let { open ->
+            { r: JsonNode -> RowOpen.routeOf(open.template, r, rowRouteScope, current)?.takeUnless { RowOpen.isExternal(it) } }
+        }
+        val shown = CollectionMemory.fetchedOf(viewRows, idColumn, idColumn, routeOf, totalShown)
+        val page = Sideways.RememberedPage(
+            shown.ids, shown.routes, shown.labels, pageNumberShown,
+            pageSizeShown.takeIf { it > 0 } ?: viewRows.size, totalShown,
+        )
+        val stateNow = HashMap(ctx.currentComponentState)
+        val restPage = restPageOf
+        val fetcher: CollectionMemory.PageFetcher = if (restPage != null) {
+            CollectionMemory.PageFetcher { n -> restPage(n, stateNow) }
+        } else {
+            val call = ctx.requestSnapshot("search")
+            val api = ctx.apiClient
+            CollectionMemory.PageFetcher { n ->
+                runCatching {
+                    val answer = api.runAction(
+                        call.route, call.consumedRoute, "search", call.serverSideType, call.componentId,
+                        call.state + ("page" to n), call.appState, emptyMap(), call.embeddedChrome,
+                    )
+                    CollectionMemory.searchAnswerOf(answer, listingId)?.let { (rows, total) ->
+                        CollectionMemory.fetchedOf(rows, idColumn, idColumn, routeOf, total)
+                    }
+                }.getOrNull()
+            }
+        }
+        val viewport = javax.swing.SwingUtilities.getAncestorOfClass(javax.swing.JViewport::class.java, table) as? javax.swing.JViewport
+        ctx.session.collections.remember(
+            collectionKey(), page, CollectionMemory.rowIdOf(row, idColumn).ifBlank { null },
+            (target as? RowOpen.Target.Route)?.route, viewport?.viewPosition?.y ?: 0,
+            inPlace = inCollectionList || ctx.opensRecordsInPlace, fetcher = fetcher,
+        )
+    }
     val openRow: (JsonNode) -> Unit = { row ->
-        when (val target = RowOpen.targetOf(rowOpen, row, rowRouteScope, ctx.currentRoute)) {
+        val target = RowOpen.targetOf(rowOpen, row, rowRouteScope, ctx.currentRoute)
+        if (target is RowOpen.Target.Route || target is RowOpen.Target.Action) rememberOpen(row, target)
+        when (target) {
             // like a server NavigateTo: a listing in the results panel opens the record in a central
             // tab and stays where it is (navigated in place, the record replaced the listing)
             // in a Collection Detail list the record opens HERE, beside the list (the page is both)
@@ -617,6 +672,14 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
 
     // ── data handler: initial data + async search results land here ──
     val groupBy = metadata.text("groupBy")
+    // Back: the first rows this drawing gets restore the return the collection awaits (once)
+    var returnChecked = false
+    val restoreReturn = { back: CollectionMemory.Return ->
+        javax.swing.SwingUtilities.invokeLater {
+            table.revalidate()
+            javax.swing.SwingUtilities.invokeLater { CollectionReturn.restore(table, back) { model.rowAt(it)?.let { r -> CollectionMemory.rowIdOf(r, idColumn) } } }
+        }
+    }
     val applyData = { d: JsonNode ->
         if (PageSlots.isListingAnswer(d)) leavePreSearch()
         // The listing envelope (the object carrying `page` — plus `aggregates`/`groups` when the
@@ -640,6 +703,13 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         val pageNumber = eff.path("pageNumber").asInt(0)
         val pageSize = eff.path("pageSize").asInt(10).coerceAtLeast(1)
         val totalPages = if (total == 0L) 1 else ((total + pageSize - 1) / pageSize).toInt()
+        pageNumberShown = pageNumber
+        pageSizeShown = pageSize
+        totalShown = total
+        if (rows.isNotEmpty() && !returnChecked) {
+            returnChecked = true
+            ctx.session.collections.takeReturn(collectionKey())?.let { restoreReturn(it) }
+        }
         pageInfo.text = pagerText(pageNumber, totalPages, total)
         prev.isEnabled = pageNumber > 0
         next.isEnabled = pageNumber + 1 < totalPages
@@ -684,6 +754,54 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         }
         // the pager numbers its pages with the size the listing is served at: every request names it
         if (totalPath != null && pageSize > 0) ctx.currentComponentState.putIfAbsent("size", pageSize)
+        // a REST answer → the listing's rows (its own fields) and the server's total, when it pages
+        val rowsOfAnswer = { json: JsonNode ->
+            val arr = RestFetch.valueAtPath(json, rowsResolved.text("itemsPath"))
+            val rows = ArrayList<JsonNode>()
+            if (arr != null && arr.isArray) for (item in arr) {
+                val rowNode = mapper.createObjectNode()
+                for (f in rowFields) RestFetch.valueAtPath(item, f)?.let { rowNode.replace(f, it) }
+                rows.add(rowNode)
+            }
+            val total = totalPath?.let { RestFetch.valueAtPath(json, it) }
+                ?.takeIf { it.isNumber || it.isTextual }?.asText()?.toLongOrNull()
+            rows to total
+        }
+        // another page, for the automatic previous / next of a record opened from here: the source
+        // asked for it when it pages on the server, else sliced from the rows held
+        val routeAt = { current: String ->
+            (rowOpen as? RowOpen.Open.Route)?.let { open ->
+                { r: JsonNode -> RowOpen.routeOf(open.template, r, rowRouteScope, current)?.takeUnless { RowOpen.isExternal(it) } }
+            }
+        }
+        restPageOf = if (totalPath != null) {
+            val call = ctx.requestSnapshot("__restfetch__")
+            val current = ctx.currentRoute
+            val routeScopeNow = ctx.routeScope
+            val proxied = ctx.session.sources.viaProxy(rowsSource)
+            val api = ctx.apiClient
+            val sources = ctx.session.sources
+            ({ n: Int, stateAt: Map<String, Any?> ->
+                runCatching {
+                    val st = stateAt + ("page" to n)
+                    val json = if (proxied) {
+                        api.runAction(call.route, call.consumedRoute, "__restfetch__", call.serverSideType, call.componentId,
+                            st, call.appState, mapOf("_sourceKind" to "rows", "_sourceId" to crudId), call.embeddedChrome)
+                            .path("appData").path("_restfetch")
+                    } else RestFetch.fetch(api, rowsSource, mapOf("state" to st, "appState" to call.appState, "route" to routeScopeNow), sources)
+                    val (rows, total) = rowsOfAnswer(json)
+                    CollectionMemory.fetchedOf(rows, idColumn, idColumn, routeAt(current), total)
+                }.getOrNull()
+            })
+        } else {
+            val current = ctx.currentRoute
+            ({ n: Int, stateAt: Map<String, Any?> ->
+            val held = restRowsAll
+            val p = RestListing.page(held, columnIds, filtersMeta, stateAt + ("page" to n), pageSize)
+            if (p.pageNumber != n) null
+            else CollectionMemory.fetchedOf(p.content, idColumn, idColumn, routeAt(current), p.totalElements.toLong())
+            })
+        }
         // an answer to an older request (a fast second Next) is dropped
         var requestSeq = 0
         val fetchRows: () -> Unit = {
@@ -701,15 +819,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
                             ctx.fetchViaProxy("rows", crudId)
                         }
                     } else RestFetch.fetch(ctx.apiClient, rowsSource, exprCtx, ctx.session.sources)
-                    val arr = RestFetch.valueAtPath(json, rowsResolved.text("itemsPath"))
-                    val rows = ArrayList<JsonNode>()
-                    if (arr != null && arr.isArray) for (item in arr) {
-                        val rowNode = mapper.createObjectNode()
-                        for (f in rowFields) RestFetch.valueAtPath(item, f)?.let { rowNode.replace(f, it) }
-                        rows.add(rowNode)
-                    }
-                    val total = totalPath?.let { RestFetch.valueAtPath(json, it) }
-                        ?.takeIf { it.isNumber || it.isTextual }?.asText()?.toLongOrNull()
+                    val (rows, total) = rowsOfAnswer(json)
                     javax.swing.SwingUtilities.invokeLater {
                         if (seq != requestSeq) return@invokeLater
                         restRowsAll = rows

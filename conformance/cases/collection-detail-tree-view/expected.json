@@ -1,5 +1,8 @@
 {
   "commands" : [ {
+    "data" : "/conformance/collection-detail-tree?item=royal",
+    "type" : "PushStateToHistory"
+  }, {
     "data" : "Catalogue",
     "type" : "SetWindowTitle"
   } ],

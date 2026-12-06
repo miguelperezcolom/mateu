@@ -8,7 +8,8 @@ import {
   templatedMessageOf,
 } from './reduceContexts.mjs'
 import { parentCrumb } from './breadcrumbs.mjs'
-import { urlOfRoute } from './mount.mjs'
+import { currentRoutePathOf, urlOfRoute } from './mount.mjs'
+import { automaticPeerNavOf, recordShown } from './collectionMemory.mjs'
 import { chromeText } from './i18n.mjs'
 import { withoutOverlays } from './shellFlows.mjs'
 
@@ -377,7 +378,24 @@ export function headerCrumbsOf(breadcrumbs) {
   })
 }
 
-export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeader, pageWidth, gopOn, iopOn = false, listing }) {
+/**
+ * The page's peer navigation: the one it DECLARES (PeerNavigationSupplier / `peerNav:`), else — a
+ * record reached from a remembered collection (collectionMemory.mjs) — the automatic previous / next
+ * through that collection's rows, whose routes are markers resolved when pressed (collectionReturn
+ * stepSideways). A page drawn as a listing (its header is the listing's, with no arrows) gets none.
+ * `route` = the route being shown (mount-relative; the browser's when not given).
+ */
+export function pagePeerNavOf(host, extras, { listing, route } = {}) {
+  const here = route != null && route !== '' ? route
+    : (typeof location !== 'undefined' ? currentRoutePathOf(location) : '')
+  // a page on screen: a collection it was opened from gets its return armed, a `view` its link —
+  // a record that holds a listing of its own too (an order and its lines)
+  if (here) recordShown(here)
+  if (extras.peerNav || listing || !here) return extras.peerNav || null
+  return automaticPeerNavOf(here)
+}
+
+export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeader, pageWidth, gopOn, iopOn = false, listing, route }) {
   const showBand = showHeader && pageWidth !== 'edgeToEdge'
   const showListBand = !!listing && pageWidth !== 'edgeToEdge'
   const primaryBtn = primaryToolbarButton(hostToolbar)
@@ -396,7 +414,7 @@ export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeade
   const [firstBadge, ...moreBadges] = extras.badges
   // inside a nested app level the tab's own title follows the master's (withinAppLevels)
   const baseSubtitle = hostEntity ? hostEntity.subtitle : (pageSubtitleOf(host) || summary.levelSubtitle || '')
-  const peer = extras.peerNav
+  const peer = pagePeerNavOf(host, extras, { listing, route })
   // oj-sp's timestamp element only takes a DATE (headerTimestampOf); a timestamp that is TEXT ends
   // the subtitle line instead — on the header's own row, scrolling and sticking with it
   const stamp = headerTimestampOf(extras.timestamp)

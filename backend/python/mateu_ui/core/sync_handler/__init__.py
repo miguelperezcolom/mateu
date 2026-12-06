@@ -617,6 +617,11 @@ class SyncHandler(
         # increment is built (mirrors Java's HttpRequest.setAttribute("_routeAppState"/…)).
         # An embedded island's route carries its markers in a query string: strip them before
         # resolving, and remember them for the request (islands.island_flags).
+        # the route as the browser sent it, query included: the selection of CollectionDetail /
+        # GeneralOverview lives there (selection_in_url)
+        from . import selection_in_url
+
+        selection_in_url.route_with_query.set(rq.route)
         path, markers = islands.split_route(rq.route)
         state = rq.component_state or {}
         if state.get(islands.INLINE_MARKER) in (True, "true"):

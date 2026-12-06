@@ -1923,6 +1923,18 @@ oj-sp-guided-process.mateu-wizard-completed .oj-sp-guided-process-step-count {
    (!important: oj-table writes the sticky header's display inline) */
 #mateuTable.mateu-table-no-header thead { display: none !important; }
 #mateuTable tr.mateu-row-current > td { background-color: var(--oj-collection-bg-color-selected, var(--oj-core-bg-color-selected, rgb(var(--oj-palette-neutral-rgb-20)))); }
+/* Navigation in depth: back on a collection, the row that was opened is highlighted (and focused —
+   collectionReturn.mjs); a soft fade from the selected tone, ending on a lasting marker at its edge */
+@keyframes mateu-row-returned-fade {
+  from { background-color: var(--oj-collection-bg-color-selected, var(--oj-core-bg-color-selected, rgb(var(--oj-palette-neutral-rgb-30)))); }
+  to { background-color: transparent; }
+}
+#mateuTable tr.mateu-row-returned > td { animation: mateu-row-returned-fade 2.4s ease-out; }
+#mateuTable tr.mateu-row-returned > td:first-child { box-shadow: inset 3px 0 0 var(--oj-core-brand-color, #227e9e); }
+.mateu-listing-card.mateu-row-returned { outline: 2px solid var(--oj-core-brand-color, currentColor); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  #mateuTable tr.mateu-row-returned > td { animation: none; background-color: var(--oj-collection-bg-color-selected, var(--oj-core-bg-color-selected, rgb(var(--oj-palette-neutral-rgb-20)))); }
+}
 
 .mateu-rich-text-field { display: block; border: 1px solid var(--oj-core-border-color, #ccc); border-radius: var(--oj-core-border-radius-md, 6px);
   background: var(--oj-core-bg-color-content, #fff); }

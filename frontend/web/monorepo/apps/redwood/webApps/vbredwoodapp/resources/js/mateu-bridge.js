@@ -12249,6 +12249,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // what the template reads besides the row: the listing's state and data (whose _routeParams
       // is the `route` scope) — the chain resolves it against the route on screen (rowRouteTargetOf)
       rowRouteScope: md.rowRoute ? rowRouteScopeOf(ctx) : null,
+      // what a remembered collection keeps of its rows (collectionMemory.mjs): the listing's id and its
+      // identifier column (the label of each row in the automatic previous / next)
+      listingId: crudNode.id || '',
+      identifierField: ((md.columns || []).map((col) => col.metadata || col).find((col) => col && col.identifier) || {}).id || '',
       searchable: !!md.searchable,
       pageSize: md.pageSize || 20,
       emptyStateMessage: listingEmptyMessageOf(loaded, md),
@@ -18165,6 +18169,440 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // Sideways navigation from a remembered collection: the automatic previous / next record.
+  //
+  // A 1:1 port of libs/mateu `infra/ui/sideways.ts` (the reference), held to the same corpus,
+  // conformance/client/sideways.json (run by test-conformance.mjs). Pure: no DOM, no storage.
+  //
+  // When a row is opened from a collection, the client remembers that collection's page as it was on
+  // screen — the ordered ids of its rows (and each row's route, when the listing opens rows by a
+  // `rowRoute`), the page number, the page size and the total when the listing knows it. A record page
+  // that declares no peer navigation of its own (`PeerNavigationSupplier`, `peerNav:`) then gets
+  // previous / next from it: the rows on either side of the one on screen, or — at the edge of the
+  // page — a step to the adjacent page, which the renderer asks the collection's own search for and
+  // then lands on its first (next) or last (previous) row (landingOf).
+  //
+  // How the record on screen is found among the remembered rows:
+  // - by its route, when the rows carry routes (a `rowRoute` listing): the row whose route is the
+  //   route on screen (query and trailing `/` ignored, a leading `/` implied);
+  // - else by its id: the LAST path segment of the route on screen that equals one of the ids (a CRUD
+  //   record `/orders/1002`, `/orders/1002/edit`). A peer's route is then the route on screen with that
+  //   segment replaced by the peer's id, percent-encoded.
+  // Not found → no sideways navigation at all (the page on screen is not one of those rows).
+  //
+  // The private helpers carry a `sideways` prefix: every bridge module falls into ONE scope.
+
+  const sidewaysSegmentsOf = (route) => String(route).split(/[?#]/)[0].split('/').filter((s) => s !== '')
+
+  /** A route spelled one way: `/a/b`, no query, no trailing `/`. */
+  function normalizeRoute(route) {
+    return '/' + sidewaysSegmentsOf(String(route == null ? '' : route)).join('/')
+  }
+
+  const sidewaysDecoded = (segment) => {
+    try {
+      return decodeURIComponent(segment)
+    } catch (e) {
+      return segment
+    }
+  }
+
+  function sidewaysMatchOf(page, current) {
+    const here = normalizeRoute(current)
+    const routes = page.routes || []
+    for (let i = 0; i < page.ids.length; i++) {
+      const route = routes[i]
+      if (route && normalizeRoute(route) === here) return { index: i, segment: -1 }
+    }
+    const segments = sidewaysSegmentsOf(current)
+    for (let s = segments.length - 1; s >= 0; s--) {
+      const index = page.ids.indexOf(sidewaysDecoded(segments[s]))
+      if (index >= 0) return { index, segment: s }
+    }
+    return undefined
+  }
+
+  /** The route of the row at `index`: its own, else the route on screen with the id segment replaced. */
+  function sidewaysRouteAt(page, index, current, segment) {
+    const own = page.routes ? page.routes[index] : undefined
+    if (own) return normalizeRoute(own)
+    if (segment < 0) return null
+    const segments = sidewaysSegmentsOf(current)
+    segments[segment] = encodeURIComponent(page.ids[index])
+    return '/' + segments.join('/')
+  }
+
+  const sidewaysLabelAt = (page, index) => {
+    const label = page.labels ? page.labels[index] : undefined
+    return label === undefined || label === null || label === '' ? null : String(label)
+  }
+
+  /** Whether pages follow this one. */
+  function hasNextPage(page) {
+    if (page.size <= 0) return false
+    if (page.total !== undefined && page.total !== null) return (page.page + 1) * page.size < page.total
+    return page.ids.length >= page.size
+  }
+
+  /** Previous / next of the record on screen (`current`, mount-relative), from the remembered page. */
+  function sidewaysOf(page, current) {
+    const none = { prev: null, next: null }
+    if (!page || !Array.isArray(page.ids) || page.ids.length === 0) return none
+    const match = sidewaysMatchOf(page, current)
+    if (!match) return none
+    const step = (index) => {
+      const route = sidewaysRouteAt(page, index, current, match.segment)
+      return route ? { route, label: sidewaysLabelAt(page, index) } : null
+    }
+    const prev = match.index > 0
+      ? step(match.index - 1)
+      : page.page > 0 ? { page: page.page - 1, pick: 'last' } : null
+    const next = match.index < page.ids.length - 1
+      ? step(match.index + 1)
+      : hasNextPage(page) ? { page: page.page + 1, pick: 'first' } : null
+    return { prev, next }
+  }
+
+  /**
+   * After a page step: the page now remembered and the route of the record to land on (its first row
+   * going forward, its last going back) — or null when the page came back empty, or the record on
+   * screen is no longer among the remembered rows.
+   */
+  function landingOf(page, current, step, fetched) {
+    const match = sidewaysMatchOf(page, current)
+    if (!match || !fetched || !Array.isArray(fetched.ids) || fetched.ids.length === 0) return null
+    const next = {
+      ids: fetched.ids.map(String),
+      routes: fetched.routes == null ? null : fetched.routes,
+      labels: fetched.labels == null ? null : fetched.labels,
+      page: step.page,
+      size: page.size,
+      total: fetched.total != null ? fetched.total : page.total != null ? page.total : null,
+    }
+    const index = step.pick === 'first' ? 0 : next.ids.length - 1
+    const route = sidewaysRouteAt(next, index, current, match.segment)
+    return route ? { route, page: next } : null
+  }
+
+  /** Redwood only (not in the reference): whether the record on screen is one of the remembered rows —
+   *  what links a record opened by the crud's `view` action (its route known only once it shows). */
+  function isAmongRemembered(page, current) {
+    return !!page && Array.isArray(page.ids) && page.ids.length > 0 && !!sidewaysMatchOf(page, current)
+  }
+
+
+  // Navigation in depth (design/navigation-in-depth.md §5–6): what a COLLECTION the user opened a row
+  // from is remembered as — the same behaviour as libs/mateu, the reference.
+  //
+  //  - Back finds the collection as the user left it: when a row is opened (rowRoute or the crud's
+  //    `view`), the collection's URL WITH its own query (filters, search, page, sort — listingUrlOf)
+  //    keys an entry holding the window's scroll and the id of the row opened. Shown again with its
+  //    rows loaded, the collection gets that scroll back ONCE and the row focused and highlighted
+  //    (collectionReturn.mjs does the DOM part); the return is consumed.
+  //  - The automatic previous / next: the entry also keeps the loaded page (ids in order, each row's
+  //    route when rows open by rowRoute, a label per row, page / size / total — a RememberedPage of
+  //    core/sideways.mjs) and what re-runs that listing's search for another page. A record page
+  //    LINKED to the entry (opened from it, or reached by these arrows) and declaring no peerNav of
+  //    its own gets previous / next from it (sidewaysOf). A record reached any other way — a cold deep
+  //    link — is linked to nothing and shows nothing automatic (decision 4).
+  //
+  // Kept in sessionStorage (this tab, like the web renderer), bounded; pure but for that storage,
+  // which a test injects (setCollectionStorage). Every name is prefixed: the bridge is ONE scope.
+
+
+  const COLLECTION_MEMORY_KEY = 'mateu-collection-memory'
+  /** How many collections (and how many record links) are kept: the oldest go first. */
+  const COLLECTION_MEMORY_MAX = 20
+  const COLLECTION_LINKS_MAX = 200
+  /** A search snapshot bigger than this (its view's tree, mostly) is not kept: the arrows then stop at
+   *  the edge of the remembered page instead of filling the tab's storage. */
+  const COLLECTION_SEARCH_MAX_CHARS = 300000
+
+  /** The markers an automatic arrow carries as its route: resolved when pressed (collectionReturn). */
+  const COLLECTION_GENERATED_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+  const SIDEWAYS_PREV = 'mateu-sideways:prev'
+  const SIDEWAYS_NEXT = 'mateu-sideways:next'
+  const isSidewaysMarker = (route) => route === SIDEWAYS_PREV || route === SIDEWAYS_NEXT
+
+  let collectionStoreOverride
+  let collectionMemoryFallback = null
+
+  /** Test seam: the storage to use (null = none, kept in memory); undefined = sessionStorage again. */
+  function setCollectionStorage(store) {
+    collectionStoreOverride = store
+    collectionMemoryFallback = null
+  }
+
+  function collectionStore() {
+    if (collectionStoreOverride !== undefined) return collectionStoreOverride
+    try { return globalThis.sessionStorage || null } catch (e) { return null }
+  }
+
+  const emptyCollectionMemory = () => ({ collections: {}, links: {}, awaiting: null })
+
+  function readCollectionMemory() {
+    const store = collectionStore()
+    if (store) {
+      try {
+        const raw = store.getItem(COLLECTION_MEMORY_KEY)
+        if (raw) {
+          const parsed = JSON.parse(raw)
+          if (parsed && typeof parsed === 'object') {
+            return { collections: parsed.collections || {}, links: parsed.links || {}, awaiting: parsed.awaiting || null }
+          }
+        }
+      } catch (e) { /* unreadable: start again */ }
+    }
+    return collectionMemoryFallback ? JSON.parse(JSON.stringify(collectionMemoryFallback)) : emptyCollectionMemory()
+  }
+
+  /** Keeps the newest `max` keys of a map whose values carry `at`. */
+  function collectionNewest(map, max, at) {
+    const keys = Object.keys(map)
+    if (keys.length <= max) return map
+    const kept = keys.sort((a, b) => at(map[b]) - at(map[a])).slice(0, max)
+    return Object.fromEntries(kept.map((k) => [k, map[k]]))
+  }
+
+  function writeCollectionMemory(memory) {
+    memory.collections = collectionNewest(memory.collections, COLLECTION_MEMORY_MAX, (e) => (e && e.at) || 0)
+    memory.links = collectionNewest(memory.links, COLLECTION_LINKS_MAX, (l) => (l && l.at) || 0)
+    for (const [route, link] of Object.entries(memory.links)) if (!memory.collections[link.key]) delete memory.links[route]
+    const store = collectionStore()
+    if (store) {
+      try {
+        store.setItem(COLLECTION_MEMORY_KEY, JSON.stringify(memory))
+        collectionMemoryFallback = null
+        return
+      } catch (e) {
+        // over the quota: the search snapshots go (the arrows stop at the page edge), the rest stays
+        try {
+          const lean = { ...memory, collections: Object.fromEntries(Object.entries(memory.collections)
+            .map(([k, v]) => [k, { ...v, search: null }])) }
+          store.setItem(COLLECTION_MEMORY_KEY, JSON.stringify(lean))
+          collectionMemoryFallback = null
+          return
+        } catch (again) { /* no storage at all: memory only */ }
+      }
+    }
+    collectionMemoryFallback = JSON.parse(JSON.stringify(memory))
+  }
+
+  /** Test seam: forgets everything. */
+  function forgetCollections() {
+    collectionMemoryFallback = null
+    const store = collectionStore()
+    if (store) { try { store.removeItem(COLLECTION_MEMORY_KEY) } catch (e) { /* none */ } }
+  }
+
+  /** The key of a collection: its route spelled one way (`/a/b`) plus its own query, as written. */
+  function collectionKeyOf(url) {
+    const text = String(url == null ? '' : url)
+    const at = text.indexOf('?')
+    const query = at >= 0 ? text.slice(at + 1).split('#')[0] : ''
+    return normalizeRoute(at >= 0 ? text.slice(0, at) : text) + (query ? '?' + query : '')
+  }
+
+  const collectionText = (value) => {
+    if (value == null) return ''
+    if (typeof value === 'object') return String(value.raw ?? value.message ?? value.value ?? '')
+    return String(value)
+  }
+
+  /** A row's id among the remembered ones: its `id`, else its key on the table. */
+  function collectionRowIdOf(row) {
+    if (!row || typeof row !== 'object') return ''
+    const id = collectionText(row.id)
+    return id !== '' ? id : collectionText(row._rowNumber)
+  }
+
+  /**
+   * The page a projected listing (listingOf) has on screen, as core/sideways remembers it: the rows
+   * that open (not a group row, not a tree's group node), their ids, routes (`routeOf(row)`, when the
+   * listing opens rows by rowRoute) and labels (the identifier column), page, size and total.
+   */
+  function rememberedPageOf(listing, routeOf) {
+    if (!listing) return null
+    const rows = (listing.rows || []).filter((r) => r && !r._group && r.viewable !== false)
+    const paging = listing.paging || {}
+    const byRoute = !!listing.rowRoute && typeof routeOf === 'function'
+    const label = (row) => {
+      const field = listing.identifierField
+      const text = field ? collectionText(row[field]) : ''
+      return text === '' ? null : text
+    }
+    return {
+      ids: rows.map(collectionRowIdOf),
+      routes: byRoute ? rows.map((r) => routeOf(r) || null) : null,
+      labels: rows.map(label),
+      page: paging.pageNumber > 0 ? paging.pageNumber : 0,
+      size: paging.pageSize > 0 ? paging.pageSize : (listing.pageSize > 0 ? listing.pageSize : 20),
+      total: paging.total == null ? null : paging.total,
+    }
+  }
+
+  /** The rows a page search answered (listingOf of the reduced answer), as landingOf takes them. */
+  function fetchedPageOf(listing, routeOf) {
+    const page = rememberedPageOf(listing, routeOf)
+    return page ? { ids: page.ids, routes: page.routes, labels: page.labels, total: page.total } : { ids: [] }
+  }
+
+  /** A search snapshot worth keeping (null when too big to keep). */
+  function keptSearchOf(search) {
+    if (!search) return null
+    try {
+      return JSON.stringify(search).length <= COLLECTION_SEARCH_MAX_CHARS ? search : null
+    } catch (e) {
+      return null
+    }
+  }
+
+  /**
+   * A row was opened from a collection: remembers it. `url` = the collection's route with its query,
+   * `recordRoute` = where the row goes when known (rowRoute); a row opened by the crud's `view` gets
+   * its record linked when it shows (recordShown).
+   */
+  function rememberCollectionRow({ url, listingId = '', scrollY = 0, rowId = '', page = null, search = null, recordRoute = '' } = {}, now = Date.now()) {
+    const key = collectionKeyOf(url)
+    const memory = readCollectionMemory()
+    memory.collections[key] = {
+      listingId: String(listingId || ''), scrollY: Number(scrollY) || 0, rowId: String(rowId == null ? '' : rowId),
+      page, search: keptSearchOf(search),
+      // the return is armed once the collection has been LEFT (a record shown): until then a repaint
+      // of the collection itself must not restore anything
+      pending: true, armed: false, at: now,
+    }
+    memory.awaiting = recordRoute ? null : key
+    if (recordRoute) memory.links[normalizeRoute(recordRoute)] = { key, at: now }
+    writeCollectionMemory(memory)
+    return key
+  }
+
+  /** Links a record route to a remembered collection (an arrow is taking the user there). */
+  function linkRecordToCollection(route, key, rowId, now = Date.now()) {
+    const memory = readCollectionMemory()
+    const entry = memory.collections[key]
+    if (!entry) return false
+    memory.links[normalizeRoute(route)] = { key, at: now }
+    if (rowId != null && rowId !== '') entry.rowId = String(rowId)
+    entry.at = now
+    writeCollectionMemory(memory)
+    return true
+  }
+
+  /** After a page step: the collection now remembers the page landed on. */
+  function rememberLandedPage(key, page, now = Date.now()) {
+    const memory = readCollectionMemory()
+    const entry = memory.collections[key]
+    if (!entry || !page) return false
+    entry.page = page
+    entry.at = now
+    writeCollectionMemory(memory)
+    return true
+  }
+
+  /**
+   * A page that is NOT a collection is on screen (`route`, mount-relative): a record linked to a
+   * collection arms that collection's return; a record opened by the crud's `view` (its route known
+   * only now) is linked when it is one of the rows remembered. Whatever shows, the wait for the
+   * `view`'s record ends here. The collection entry, or null.
+   */
+  function recordShown(route, now = Date.now()) {
+    const memory = readCollectionMemory()
+    const here = normalizeRoute(route)
+    let link = collectionLinkOf(memory, here)
+    if (!link && memory.awaiting) {
+      const waiting = memory.collections[memory.awaiting]
+      if (waiting && isAmongRemembered(waiting.page, here)) {
+        link = { key: memory.awaiting, at: now }
+        memory.links[here] = link
+      }
+    }
+    const hadAwaiting = memory.awaiting != null
+    memory.awaiting = null
+    const entry = link ? memory.collections[link.key] : null
+    if (entry) entry.armed = true
+    if (entry || hadAwaiting) writeCollectionMemory(memory)
+    return entry ? { key: link.key, entry } : null
+  }
+
+  /** The link of a record route: its own, else — rows opened by the crud's `view`, found by an id
+   *  segment — the nearest linked route above it (the record's edit page `/orders/2/edit` is still
+   *  record `/orders/2`). Rows that open their own route are matched by that route only: a page below
+   *  one (`/orders/2/lines/1`) is another collection's record. */
+  function collectionLinkOf(memory, route) {
+    const segments = normalizeRoute(route).split('/').filter((s) => s !== '')
+    for (let n = segments.length; n > 0; n--) {
+      const link = memory.links['/' + segments.slice(0, n).join('/')]
+      if (!link) continue
+      const entry = memory.collections[link.key]
+      if (n === segments.length || (entry && entry.page && !entry.page.routes)) return link
+    }
+    return null
+  }
+
+  /** The collection a record route is linked to: { key, entry } or null. */
+  function collectionOfRecord(route) {
+    const memory = readCollectionMemory()
+    const link = collectionLinkOf(memory, route)
+    const entry = link ? memory.collections[link.key] : null
+    return entry ? { key: link.key, entry } : null
+  }
+
+  /**
+   * The automatic peer navigation of a record (`route`) linked to a remembered collection, in the
+   * shape of a declared peerNav — routes are the SIDEWAYS_* markers, resolved when pressed — or null
+   * (not linked, or no neighbour either way).
+   */
+  function automaticPeerNavOf(route) {
+    const found = route ? collectionOfRecord(route) : null
+    if (!found) return null
+    const { prev, next } = sidewaysOf(found.entry.page, route)
+    // a page step can only be taken when the collection's search was kept
+    const usable = (step) => !!step && (step.route != null || !!found.entry.search)
+    if (!usable(prev) && !usable(next)) return null
+    return {
+      prevRoute: usable(prev) ? SIDEWAYS_PREV : '',
+      nextRoute: usable(next) ? SIDEWAYS_NEXT : '',
+      prevLabel: usable(prev) && prev.label ? prev.label : '',
+      nextLabel: usable(next) && next.label ? next.label : '',
+      automatic: true,
+    }
+  }
+
+  /** The return awaiting this collection (`url`, with its query): the entry when one is armed, else null. */
+  function pendingReturnOf(url, listingId) {
+    if (url == null) return null
+    const entry = readCollectionMemory().collections[collectionKeyOf(url)]
+    if (!entry || !entry.pending || !entry.armed) return null
+    // another listing at the same URL is not the one remembered — unless its id is one generated per
+    // answer (a UUID), which names no listing across two loads
+    if (listingId != null && entry.listingId && String(listingId) !== entry.listingId
+        && !COLLECTION_GENERATED_ID.test(entry.listingId)) return null
+    return entry
+  }
+
+  /** The return has been made (scroll and row restored): not again until another row is opened. */
+  function consumeReturn(url) {
+    const memory = readCollectionMemory()
+    const entry = memory.collections[collectionKeyOf(url)]
+    if (!entry || !entry.pending) return false
+    entry.pending = false
+    writeCollectionMemory(memory)
+    return true
+  }
+
+  /** The route a navigation event names (spSelectionChanged / mateuNavigate / a requested route). */
+  function navigationRouteOfEvent(event) {
+    const detail = (event && (event.detail || event)) || {}
+    const route = detail.currentId != null ? detail.currentId
+      : detail.selectedValue != null ? detail.selectedValue
+        : detail.value != null ? detail.value : detail.route
+    return route == null ? '' : String(route)
+  }
+
+
 
 
   // The automatic trail of a screen — the SAME rule as the web renderer
@@ -20780,6 +21218,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   let hasNavigated = false
 
+  // Who else may take the focus of a navigation: a collection coming back gives it to the row that
+  // was opened (collectionReturn.mjs collectionReturnTakesFocus, wired by make-amd), not the heading.
+  let navigationFocusOverride = null
+
+  /** Sets (or clears, null) what may keep announceNavigation from moving the focus to the heading. */
+  function setNavigationFocusOverride(fn) { navigationFocusOverride = typeof fn === 'function' ? fn : null }
+
   /**
    * Announces arrival on a screen and leaves focus on it.
    *
@@ -20795,7 +21240,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function announceNavigation(title) {
     announce(title)
     const active = typeof document === 'undefined' ? null : document.activeElement
-    if (hasNavigated && !focusIsInChat(active) && !overlayIsOpen(typeof document === 'undefined' ? null : document)) focusContentSoon()
+    if (hasNavigated && !focusIsInChat(active) && !overlayIsOpen(typeof document === 'undefined' ? null : document)
+        && !(navigationFocusOverride && navigationFocusOverride())) focusContentSoon()
     hasNavigated = true
   }
 
@@ -33104,6 +33550,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
   // trailing '/'s off, in linear time (a /\/+$/ regex backtracks on a long run of slashes)
   const trimSlashesAtEnd = (s) => {
     let end = s.length
@@ -33392,6 +33840,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** A header arrow (`peerNav`): another mount's path loads in the browser, anything else navigates
    *  inside the app like a breadcrumb. */
   function requestPeerNavigation(route, reg, doc = typeof document !== 'undefined' ? document : null) {
+    // an AUTOMATIC arrow (a record opened from a collection, collectionMemory.mjs) is resolved there
+    if (stepSideways(route, doc)) return
     if (leftMountFor({ route }, reg)) return
     if (doc) doc.dispatchEvent(new CustomEvent('navigation-requested', { detail: { route }, bubbles: true, composed: true }))
   }
@@ -33406,13 +33856,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * Another screen starts at its top. The window kept the scroll of the one before: leaving a long
    * wizard from its last step (its buttons are at the bottom), the reservation's page opened scrolled
    * down, its top under the pinned header. Not on back/forward or a deep link (fromUrl: the browser
-   * restores its own position), nor a live reload (the same screen, where it was), nor embedded in a
+   * restores its own position), nor going back to a collection a row was opened from (it gets its
+   * remembered scroll — collectionReturn.mjs), nor a live reload (the same screen, where it was), nor embedded in a
    * host page (the scroll is the host's). True when it scrolled.
    */
-  function scrollToTopOnNavigate({ fromUrl, liveState } = {}, win = typeof window !== 'undefined' ? window : null) {
+  function scrollToTopOnNavigate({ fromUrl, liveState, event } = {}, win = typeof window !== 'undefined' ? window : null) {
     if (fromUrl || liveState || isEmbedded() || !win || typeof win.scrollTo !== 'function') return false
+    // back to a collection a row was opened from: it gets its own scroll back (collectionReturn.mjs)
+    if (returnsToRememberedCollection(event)) return false
     win.scrollTo(0, 0)
     return true
+  }
+
+  /** Whether a navigation (its event) goes back to a collection remembered with a return pending. */
+  function returnsToRememberedCollection(event) {
+    const route = navigationRouteOfEvent(event)
+    return !!route && !!pendingReturnOf(route)
   }
 
   /**
@@ -35257,6 +35716,286 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       console.warn(routeCollisionMessage(collision))
     }
     return spliceRemote(menu, answers, sections)
+  }
+
+
+  // Navigation in depth, the DOM and transport half of collectionMemory.mjs (which decides; this acts):
+  //
+  //  - rememberRowOpen: the row-click chain (mateuRowClicked) tells what was opened — the collection's
+  //    URL, the window's scroll, the row, the page on screen and a snapshot of what re-runs that
+  //    listing's search for another page (the host context it searches with, its search state).
+  //  - the return: once a remembered collection is on screen again with its rows painted
+  //    (noteListingOnScreen, from the bridge's afterReduce hook), its scroll is restored ONCE and the
+  //    row that was opened is focused and highlighted (mateu-row-returned). The focus is the row's:
+  //    a11y's announceNavigation leaves it there (navigationFocusOverride) instead of the heading.
+  //  - stepSideways: an automatic arrow of the page header (SIDEWAYS_PREV / SIDEWAYS_NEXT, see
+  //    pageHeaderOf) — the neighbour's route, or at a page edge the collection's own search for the
+  //    adjacent page (the same `search` the listing makes: its REST rowsSource or the server's) and
+  //    the landing on its first / last row (core/sideways landingOf).
+
+
+
+
+
+
+
+
+
+  /** The class that marks the row a return focused (app.css). */
+  const RETURNED_ROW_CLASS = 'mateu-row-returned'
+
+  const returnWindow = () => (typeof window !== 'undefined' ? window : null)
+
+  /** Where a projected listing's row goes, read as on the collection's own screen (`screenRoute`). */
+  function collectionRowRouteOf(listing, screenRoute) {
+    return (row) => (listing && listing.rowRoute ? rowRouteOf(listing.rowRoute, row, listing.rowRouteScope || {}, screenRoute) : '')
+  }
+
+  /** A copy that survives JSON (what sessionStorage keeps), or null. */
+  function collectionClone(value) {
+    try { return JSON.parse(JSON.stringify(value)) } catch (e) { return null }
+  }
+
+  /**
+   * What re-runs this listing's search for another page: the backend, the route and the host context
+   * it searches with, and its search state (text, filters, sort, size — the page is set per call), as
+   * runMateuSearch builds it.
+   */
+  function collectionSearchOf(vars, constants, listing, screenRoute) {
+    const reg = vars && vars.mateuRegistry
+    const host = reg && reg.contexts ? reg.contexts[HOST_ID] : null
+    if (!host || !listing) return null
+    const ctx = collectionClone({ id: host.id, tree: host.tree, state: host.state, data: host.data, outbound: host.outbound })
+    if (!ctx) return null
+    return {
+      base: baseOf(reg) || mateuBase(constants && constants.mateuBaseUrl),
+      route: vars.mateuSelectedRoute || '',
+      screenRoute,
+      appState: collectionClone(vars.mateuAppState || {}) || {},
+      componentState: collectionClone(listingSearchStateOf(host.state, {
+        searchText: vars.mateuLastSearchText || '',
+        page: 0,
+        size: listing.pageSize,
+        filters: vars.mateuFilterValues || {},
+        sort: vars.mateuListingSort || [],
+      })) || {},
+      ctx,
+    }
+  }
+
+  /**
+   * A row of the page's listing is being opened (mateuRowClicked): `recordRoute` = its rowRoute target
+   * ('' when it opens by the crud's `view`). A whole URL leaves the app: nothing to come back to.
+   */
+  function rememberRowOpen(vars, constants, listing, row, recordRoute = '', win = returnWindow()) {
+    if (!listing || !row || (recordRoute && isExternalRoute(recordRoute))) return null
+    const loc = win && win.location
+    const url = loc ? currentRouteOf(loc) : (vars && vars.mateuSelectedRoute) || ''
+    const screenRoute = loc ? currentRoutePathOf(loc) : url.split('?')[0]
+    return rememberCollectionRow({
+      url,
+      listingId: listing.listingId || '',
+      scrollY: win ? (win.scrollY || win.pageYOffset || 0) : 0,
+      rowId: collectionRowIdOf(row),
+      page: rememberedPageOf(listing, collectionRowRouteOf(listing, screenRoute)),
+      search: collectionSearchOf(vars, constants, listing, screenRoute),
+      recordRoute,
+    })
+  }
+
+  // ── the return ─────────────────────────────────────────────────────────────────────────────────
+
+  let listingOnScreen = null
+  let returnPoll = null
+  // the collection just given back (its key and when): the focus is the row's for a moment longer
+  let recentReturn = null
+
+  /** The URLs the collection on screen may be known by: the one loaded (with its query) and the browser's. */
+  function urlsOnScreen(win) {
+    const out = []
+    if (win && win.__mateuLoadedFull != null) out.push(String(win.__mateuLoadedFull))
+    if (win && win.location) out.push(currentRouteOf(win.location))
+    return out
+  }
+
+  function pendingOnScreen(win) {
+    const listingId = listingOnScreen ? listingOnScreen.listingId : null
+    for (const url of urlsOnScreen(win)) {
+      const entry = pendingReturnOf(url, listingId)
+      if (entry) return { url, entry }
+    }
+    return null
+  }
+
+  /** The bridge's afterReduce hook: the page's listing as projected (null = none). Starts a return when
+   *  a remembered collection is the one on screen. */
+  function noteListingOnScreen(listing, win = returnWindow()) {
+    listingOnScreen = listing || null
+    if (listingOnScreen && (listingOnScreen.rows || []).length && pendingOnScreen(win)) restoreCollectionSoon(win)
+  }
+
+  /** Where the remembered row is among the rows on screen: { index, key } or null. */
+  function returnedRowOf(rows, rowId) {
+    const list = rows || []
+    const index = list.findIndex((r) => r && !r._group && collectionRowIdOf(r) === String(rowId))
+    return index < 0 ? null : { index, key: list[index]._rowNumber }
+  }
+
+  /** Focuses + highlights the returned row in the DOM (table or card). True when it was found. */
+  function focusReturnedRow(doc, rows, rowId) {
+    const at = returnedRowOf(rows, rowId)
+    if (!at) return false
+    const table = doc.querySelector('#mateuTable')
+    if (table) {
+      const trs = [...table.querySelectorAll('tbody tr')]
+      // the page is painted whole (no virtualisation): the row is at its index once all are painted
+      if (trs.length !== rows.length) return false
+      const tr = trs[at.index]
+      tr.classList.add(RETURNED_ROW_CLASS)
+      try { table.currentRow = { rowKey: at.key, rowIndex: at.index } } catch (e) { /* not ready */ }
+      const cell = tr.querySelector('td')
+      if (cell) {
+        if (!cell.hasAttribute('tabindex')) cell.setAttribute('tabindex', '-1')
+        try { cell.focus({ preventScroll: true }) } catch (e) { cell.focus() }
+      }
+      return true
+    }
+    const card = doc.querySelector('.mateu-listing-card[data-row-key="' + String(at.key).replace(/["\\]/g, '\\$&') + '"]')
+    if (!card) return false
+    card.classList.add(RETURNED_ROW_CLASS)
+    try { card.focus({ preventScroll: true }) } catch (e) { card.focus() }
+    return true
+  }
+
+  /**
+   * Restores the remembered collection on screen once its rows are painted: the scroll, then the row
+   * (focused, highlighted, kept in view). Retries over a few seconds (VB paints asynchronously) and
+   * gives up as soon as the user scrolls, types or clicks — never fighting them.
+   */
+  function restoreCollectionSoon(win = returnWindow(), { every = 60, settle = 3000 } = {}) {
+    const doc = win && win.document
+    if (!doc || returnPoll) return false
+    const started = Date.now()
+    let stopped = false
+    const events = ['wheel', 'touchstart', 'keydown', 'mousedown']
+    const stop = () => { stopped = true }
+    events.forEach((e) => doc.addEventListener(e, stop, { capture: true, passive: true, once: true }))
+    const done = () => {
+      returnPoll = null
+      events.forEach((e) => doc.removeEventListener(e, stop, { capture: true }))
+    }
+    const tick = () => {
+      const pending = stopped ? null : pendingOnScreen(win)
+      if (!pending || Date.now() - started > settle) return done()
+      const rows = listingOnScreen ? listingOnScreen.rows || [] : []
+      const root = doc.scrollingElement || doc.documentElement
+      const tallEnough = !root || typeof root.scrollHeight !== 'number' || root.scrollHeight >= pending.entry.scrollY + (win.innerHeight || 0) - 1
+      const painted = rows.length > 0 && (doc.querySelector('#mateuTable tbody tr') || doc.querySelector('.mateu-listing-card'))
+      if (painted && (tallEnough || Date.now() - started > settle / 2)) {
+        if (typeof win.scrollTo === 'function') win.scrollTo(0, pending.entry.scrollY)
+        if (focusReturnedRow(doc, rows, pending.entry.rowId) || Date.now() - started > settle / 2) {
+          const focused = doc.querySelector('.' + RETURNED_ROW_CLASS)
+          // the row stays in view (a scroll the page can no longer reach, a shorter page)
+          if (focused && typeof focused.getBoundingClientRect === 'function') {
+            const box = focused.getBoundingClientRect()
+            if ((box.top < 0 || box.bottom > (win.innerHeight || 0)) && typeof focused.scrollIntoView === 'function') {
+              focused.scrollIntoView({ block: 'nearest' })
+            }
+          }
+          consumeReturn(pending.url)
+          recentReturn = { key: collectionKeyOf(pending.url), at: Date.now() }
+          return done()
+        }
+      }
+      returnPoll = win.setTimeout(tick, every)
+    }
+    returnPoll = win.setTimeout(tick, 0)
+    return true
+  }
+
+  /**
+   * a11y's announceNavigation asks before moving the focus to the new screen's heading: not when the
+   * screen is a remembered collection coming back — the focus goes to the row that was opened.
+   */
+  function collectionReturnTakesFocus(win = returnWindow()) {
+    if (pendingOnScreen(win)) return true
+    if (!recentReturn || Date.now() - recentReturn.at > 2000) return false
+    return urlsOnScreen(win).some((url) => collectionKeyOf(url) === recentReturn.key)
+  }
+
+  /** Test seam. */
+  function resetCollectionReturn() {
+    listingOnScreen = null
+    recentReturn = null
+    returnPoll = null
+  }
+
+  // ── the automatic arrows ───────────────────────────────────────────────────────────────────────
+
+  /** The id of the remembered row a route is (by its own route, else by an id segment), or ''. */
+  function rowIdAtRoute(page, route) {
+    if (!page || !Array.isArray(page.ids)) return ''
+    const here = normalizeRoute(route)
+    const routes = page.routes || []
+    for (let i = 0; i < page.ids.length; i++) if (routes[i] && normalizeRoute(routes[i]) === here) return page.ids[i]
+    const segments = here.split('/').filter((s) => s !== '')
+    for (let s = segments.length - 1; s >= 0; s--) {
+      let segment = segments[s]
+      try { segment = decodeURIComponent(segment) } catch (e) { /* as written */ }
+      if (page.ids.includes(segment)) return segment
+    }
+    return ''
+  }
+
+  /** The collection's own search for page `page` (a snapshot from collectionSearchOf), as landingOf takes it. */
+  async function fetchCollectionPage(search, page, run = runMateuAction) {
+    const ctx = collectionClone(search.ctx)
+    const componentState = { ...(search.componentState || {}), page }
+    const increment = await run(search.base, ctx, search.route, 'search', componentState, { appState: search.appState || {} })
+    const reg = reduceContexts({ contexts: { [HOST_ID]: ctx }, stack: [], shell: null }, increment || { fragments: [] })
+    const listing = listingOf(reg.contexts[HOST_ID])
+    return fetchedPageOf(listing, collectionRowRouteOf(listing, search.screenRoute || ''))
+  }
+
+  /**
+   * Where an automatic arrow goes from `current` (mount-relative): the neighbour's route, or the
+   * landing of a page step (after fetching that page). Remembers the page landed on and links the
+   * record it goes to; '' when there is nowhere to go.
+   */
+  async function sidewaysTargetOf(marker, current, fetchPage = fetchCollectionPage) {
+    const found = collectionOfRecord(current)
+    if (!found) return ''
+    const ways = sidewaysOf(found.entry.page, current)
+    const step = marker === SIDEWAYS_PREV ? ways.prev : marker === SIDEWAYS_NEXT ? ways.next : null
+    if (!step) return ''
+    let route = step.route || ''
+    let page = found.entry.page
+    if (!route) {
+      if (!found.entry.search) return ''
+      const fetched = await fetchPage(found.entry.search, step.page)
+      const landing = landingOf(found.entry.page, current, step, fetched)
+      if (!landing) return ''
+      rememberLandedPage(found.key, landing.page)
+      route = landing.route
+      page = landing.page
+    }
+    linkRecordToCollection(route, found.key, rowIdAtRoute(page, route))
+    return route
+  }
+
+  /**
+   * requestPeerNavigation's hook: an automatic arrow (a SIDEWAYS_* marker) is resolved and navigated
+   * here — true when it was one (handled, even if it goes nowhere), false for a declared peer route.
+   */
+  function stepSideways(marker, doc = typeof document !== 'undefined' ? document : null, win = returnWindow()) {
+    if (!isSidewaysMarker(marker)) return false
+    const current = win && win.location ? currentRoutePathOf(win.location) : ''
+    sidewaysTargetOf(marker, current).then((route) => {
+      if (route && doc) doc.dispatchEvent(new CustomEvent('navigation-requested', { detail: { route }, bubbles: true, composed: true }))
+    }, (e) => {
+      try { console.warn('mateu: the adjacent page of the collection could not be loaded', e) } catch (ignored) { /* no console */ }
+    })
+    return true
   }
 
 
@@ -37990,6 +38729,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // THE PAGE PROJECTION — what the two big page chains (shell onMateuNavigate: a navigation;
   // content runMateuAction: an action's answer) assign to the VB variables once the registry is
   // reduced. Both chains used to carry their own inline copy of it (~300 lines each, already
@@ -38355,7 +39095,24 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     })
   }
 
-  function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeader, pageWidth, gopOn, iopOn = false, listing }) {
+  /**
+   * The page's peer navigation: the one it DECLARES (PeerNavigationSupplier / `peerNav:`), else — a
+   * record reached from a remembered collection (collectionMemory.mjs) — the automatic previous / next
+   * through that collection's rows, whose routes are markers resolved when pressed (collectionReturn
+   * stepSideways). A page drawn as a listing (its header is the listing's, with no arrows) gets none.
+   * `route` = the route being shown (mount-relative; the browser's when not given).
+   */
+  function pagePeerNavOf(host, extras, { listing, route } = {}) {
+    const here = route != null && route !== '' ? route
+      : (typeof location !== 'undefined' ? currentRoutePathOf(location) : '')
+    // a page on screen: a collection it was opened from gets its return armed, a `view` its link —
+    // a record that holds a listing of its own too (an order and its lines)
+    if (here) recordShown(here)
+    if (extras.peerNav || listing || !here) return extras.peerNav || null
+    return automaticPeerNavOf(here)
+  }
+
+  function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeader, pageWidth, gopOn, iopOn = false, listing, route }) {
     const showBand = showHeader && pageWidth !== 'edgeToEdge'
     const showListBand = !!listing && pageWidth !== 'edgeToEdge'
     const primaryBtn = primaryToolbarButton(hostToolbar)
@@ -38374,7 +39131,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const [firstBadge, ...moreBadges] = extras.badges
     // inside a nested app level the tab's own title follows the master's (withinAppLevels)
     const baseSubtitle = hostEntity ? hostEntity.subtitle : (pageSubtitleOf(host) || summary.levelSubtitle || '')
-    const peer = extras.peerNav
+    const peer = pagePeerNavOf(host, extras, { listing, route })
     // oj-sp's timestamp element only takes a DATE (headerTimestampOf); a timestamp that is TEXT ends
     // the subtitle line instead — on the header's own row, scrolling and sticking with it
     const stamp = headerTimestampOf(extras.timestamp)
@@ -42494,6 +43251,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // reglas del cliente: cada reducción fija su contexto (las del host, con su estado)
   // el selector de columnas: listingOf aplica las preferencias de la ruta en pantalla
   setColumnPrefsReader(() => readColumnPrefs(listingScope()));
+  // a collection coming back keeps the focus on the row that was opened, not the heading (a11y.mjs)
+  setNavigationFocusOverride(() => collectionReturnTakesFocus());
   setAfterReduceHook((reg) => {
     setRulesContexts(reg);
     // the periodic refresh reads its triggers' conditions against the latest state (polling.mjs)
@@ -42508,6 +43267,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // los tonos de fila (@RowStatus) y las filas de grupo del listado del host
     const listing = listingOf(reg.contexts[HOST_ID]);
     setListingTones(listing ? listing.rows : []);
+    // a remembered collection on screen again gets its scroll and opened row back (collectionReturn.mjs)
+    noteListingOnScreen(listing);
     // @App(presence): the record on screen is watched (presence.mjs)
     notePresencePage(presencePageOf(reg.contexts[HOST_ID]), presenceCurrentRoute());
     // the drop zones' «move the selected rows here» follows a repaint (dnd.mjs)
@@ -42794,6 +43555,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     appLevelOf,
     rowRouteOf,
     rowRouteTargetOf,
+    // navigation in depth: a row opened from a collection is remembered (collectionReturn.mjs)
+    rememberRowOpen,
     listingOf,
     rowClickOpensRecord,
     // a docked panel with no toggle action closes on the client (spPages.mjs)

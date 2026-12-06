@@ -250,6 +250,7 @@ Mateu.Uidl.IFormTemplate
 Mateu.Uidl.IFragmentCachePolicySupplier
 Mateu.Uidl.IFragmentCacheStore
 Mateu.Uidl.IGanttPage
+Mateu.Uidl.IGeneralOverview
 Mateu.Uidl.IGlobalSearchSupplier
 Mateu.Uidl.IGridContent
 Mateu.Uidl.IGroupActionVisibility

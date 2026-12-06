@@ -281,6 +281,37 @@ link and Back/Forward land on the same level, because each level is just a route
 is this path, five levels deep. In a `specsOnly` static bundle (no server to mark a bare template),
 write the relative form `./…` explicitly.
 
+### Back finds the level as you left it, and sideways is automatic
+
+Nothing to declare for either; both are on by default in every renderer.
+
+- **Back.** A listing keeps its filters, search, page and sort in the URL. On top of that, when a
+  row is opened the client remembers — for that listing, keyed by its URL with its own query, for
+  the tab's session — where the page was scrolled and which row was opened. Back (the browser's,
+  a breadcrumb, the app's) brings the listing back scrolled where it was, with the opened row
+  focused and marked, once. Native renderers do the same without a URL: React Native restores the
+  list position, IntelliJ the table's.
+- **Previous / next.** A record opened from a listing gets ‹ › arrows in its header with no peer
+  navigation of its own: the records on either side of it in that listing as the user left it (its
+  filters, sort and page). At the edge of the page the arrow asks the listing's own search for the
+  next or previous page and lands on its first or last record, so the arrows walk the whole
+  collection. A page that declares its own peer navigation (`PeerNavigationSupplier`, YAML
+  `peerNav:`) keeps it — the declared one always wins. A record reached any other way — a pasted
+  link, a reload in a new tab, a menu — shows no automatic arrows: there is no collection it came
+  from. After a reload the arrows stay within the page remembered (asking for another page needs
+  the listing's search, which the reload forgot).
+
+The rule that picks the neighbours is one rule in every renderer, pinned by
+`conformance/client/sideways.json`: the record on screen is found among the remembered rows by its
+route (a `rowRoute` listing) or by the id in its URL (a CRUD's `/orders/1002`, `/orders/1002/edit`),
+and a neighbour's route is its own row route, or the URL with that id replaced. In
+`demo/demo-drilldown`, ACME's orders are five a page: open order 1005 and press › to land on 1006,
+on the listing's second page; Back to the orders finds 1005 focused.
+
+Known gap: on the Redwood renderer a record page that holds a listing of its own (an order with its
+lines) is drawn with that listing's header, which has no place for the arrows — Back restoration and
+the arrows of deeper levels still work there.
+
 ## Recipe: a record master whose tabs are pages
 
 The pattern of a cloud console's resource page: `/customers/7` is the customer, and its tabs —

@@ -97,6 +97,9 @@ Three notes on how to read the table:
   `PeerNav(prevLabel, prevRoute, nextLabel, nextRoute)` for the current record — a `null` route
   disables that side. Ported to .NET (`IPeerNavigationSupplier`) and Python
   (`PeerNavigationSupplier`). Demo: `/peer-nav-demo`.
+  A record **opened from a listing** that declares none gets these arrows automatically: its
+  neighbours in that listing as the user left it, across its pages (see
+  [Back and sideways](/concepts/routes-and-mounts/#back-finds-the-level-as-you-left-it-and-sideways-is-automatic)).
 
   ![Peer navigation: the ‹ › arrows in the page header step to the previous/next record](/images/docs/page-templates/peer-navigation.png)
 

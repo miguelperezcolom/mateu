@@ -1,4 +1,5 @@
 import {customElement, property} from "lit/decorators.js";
+import { readsRouteScope } from '@infra/http/routeScope.ts'
 import { standInForOnLoad } from "@infra/ui/onLoadTimes.ts";
 import { jsonSafe } from '@infra/http/jsonTemplate.ts'
 import { UnknownRestSourceError, viaProxy } from '@infra/http/restSourceCatalogue.ts'
@@ -369,8 +370,16 @@ export class MateuComponent extends ComponentElement {
         }
     }
 
+    /** The route's data load, waiting for the route scope (see the `__restdata__` branch). */
+    private _restDataWaitingForRoute: (() => void) | undefined = undefined
+
     protected updated(_changedProperties: PropertyValues) {
         super.updated(_changedProperties);
+        if (this._restDataWaitingForRoute && _changedProperties.has('data') && hasRouteScope(this.data)) {
+            const load = this._restDataWaitingForRoute
+            this._restDataWaitingForRoute = undefined
+            load()
+        }
         // ...and the effects after it, when the elements they touch are in the DOM.
         const effects = this._pendingRuleEffects
         this._pendingRuleEffects = undefined
@@ -1100,6 +1109,14 @@ export class MateuComponent extends ComponentElement {
         // @RestAction: call an arbitrary REST endpoint CLIENT-SIDE instead of dispatching to the
         // Mateu server — fetch + toast + optional merge of the response into the form state.
         if (action && action.restAction) {
+            // the route's data (`data:` on a route) read through `${route.x}`, asked before the
+            // page's data — the route scope in it — is here (a screen drawn from the cached structure
+            // on Back): it waits for the route scope rather than call a url with a hole in it
+            if (action.id === '__restdata__' && !hasRouteScope(this.data) && readsRouteScope(action.restAction.source)) {
+                const parameters = detail.parameters as Record<string, unknown> | undefined
+                this._restDataWaitingForRoute = () => this.handleRestAction(action.restAction!, action.id, { parameters })
+                return
+            }
             const outerSettled = (detail as { settled?: (ok: boolean) => void }).settled
             // A REST action is how a definition-only page or a static bundle WRITES: it gets the
             // double-submit guard and the pressed control's busy state of a server action (W-1) —
@@ -1568,4 +1585,8 @@ declare global {
     }
 }
 
-
+/** Whether a view's data carries the route scope (`_routeParams`, RouteParamsData). */
+const hasRouteScope = (data: unknown): boolean => {
+    const params = (data as Record<string, unknown> | undefined)?.['_routeParams']
+    return !!params && typeof params === 'object' && Object.keys(params).length > 0
+}

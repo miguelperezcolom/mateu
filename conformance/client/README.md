@@ -80,6 +80,13 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   or a dot segment. Run by `rowRoute.conformance.test.ts` (libs/mateu, the reference),
   `poc/test-conformance.mjs` (Redwood), `src/core/rowRoutes.conformance.test.ts` (React Native)
   and `RowRoutesConformanceTest.kt` (IntelliJ).
+- `sideways.json` — the automatic previous / next of a record opened from a listing (navigation in
+  depth §6): the listing's page as remembered when the row was opened (ids in order, optional row
+  routes and labels, page, size, total) and the route on screen → the previous / next record's route,
+  or a step to the adjacent page (`{page, pick: first|last}`), or nothing; `landings` pin where a page
+  step lands once the listing's search answered that page. Run by `sideways.conformance.test.ts`
+  (libs/mateu, the reference), `poc/test-conformance.mjs` (Redwood),
+  `src/core/sideways.conformance.test.ts` (React Native) and `SidewaysConformanceTest.kt` (IntelliJ).
 - `figma-import.json` — Import from Figma's host-side rules: a Figma URL (or bare key, branch URLs)
   → the file key, which routes file gets the imported pages, the page → route rule and the minimal
   routes.yaml append (before a `# __ROUTES__` marker, else at the end; `expected: null` = an already

@@ -136,4 +136,33 @@ class GeneralOverviewSyncTest {
     assertThat(headers).hasSize(1);
     assertThat(headers.get(0).title()).isEqualTo("Requisition 205");
   }
+
+  @Test
+  void switchingTheRecordWritesItIntoTheUrl() {
+    var increment =
+        mateu.run(
+            RunActionRqDto.builder()
+                .route("/requisition-overview")
+                .consumedRoute("/requisition-overview")
+                .serverSideType(RequisitionOverview.class.getName())
+                .actionId("switchRecord")
+                .initiatorComponentId("c1_app")
+                .componentState(Map.of("record", "r2"))
+                .build());
+    assertThat(
+            increment.commands().stream()
+                .filter(
+                    command -> command.type() == io.mateu.dtos.UICommandTypeDto.PushStateToHistory)
+                .map(io.mateu.dtos.UICommandDto::data)
+                .toList())
+        .containsExactly("/requisition-overview?record=r2");
+  }
+
+  @Test
+  void loadingTheUrlWithARecordShowsIt() {
+    var root = mateu.sync("/requisition-overview?record=r2").fragments().get(0).component();
+    var headers = FieldKindsSyncTest.collect(root, EntityHeaderDto.class);
+    assertThat(headers).hasSize(1);
+    assertThat(headers.get(0).title()).isEqualTo("Requisition 205");
+  }
 }

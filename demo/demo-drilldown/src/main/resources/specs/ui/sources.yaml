@@ -14,9 +14,9 @@ sources:
     source:
       url: /api/customers/${route.customerId}
   - name: customer-orders
-    description: The orders of the customer on screen
+    description: The orders of the customer on screen, one page at a time (the endpoint pages)
     source:
-      url: /api/customers/${route.customerId}/orders
+      url: /api/customers/${route.customerId}/orders?page=${state.page ?? 0}&size=${state.size ?? 5}
       itemsPath: content
     totalPath: totalElements
   - name: order

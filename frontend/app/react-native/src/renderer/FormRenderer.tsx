@@ -13,6 +13,8 @@ import { badgeLook } from '../ui/looks';
 import { buttonA11y } from '../a11y/a11y';
 import { useButtonPress } from './useButtonPress';
 import { ToolbarButton } from './ToolbarButton';
+import { PeerArrows } from './PeerArrows';
+import { useAutoPeers } from './useAutoPeers';
 import { FIT_CONTENT, InsideVerticalScroll, useBarTitle, useEmbeddedChrome, useFitsContent } from './ScrollContext';
 
 interface ButtonDto {
@@ -69,14 +71,18 @@ export function FormRenderer({ component, metadata, state }: Props) {
   const timestamp = noHeader ? '' : interpolate(String(metadata['timestamp'] ?? ''), { state });
   const badges = noHeader ? [] : ((metadata['badges'] as Record<string, unknown>[] | undefined) ?? []);
   const kpis = noHeader ? [] : ((metadata['kpis'] as { title?: string; text?: string }[] | undefined) ?? []);
+  // previous / next record: declared (peerNav), else the automatic one of a record reached from a collection
+  const autoPeers = useAutoPeers(controller, metadata['peerNav'], noHeader);
+  const hasPeers = !noHeader && (!!metadata['peerNav'] || !!autoPeers);
   return (
     <View style={[styles.root, fits && FIT_CONTENT]}>
-      {(title || subtitle || overline || timestamp || badges.length > 0 || kpis.length > 0 || toolbar.length > 0 || (declared.length > 0 && !readOnly)) && (
+      {(hasPeers || title || subtitle || overline || timestamp || badges.length > 0 || kpis.length > 0 || toolbar.length > 0 || (declared.length > 0 && !readOnly)) && (
         <View style={styles.header}>
           {!!overline && <Text style={styles.overline}>{overline}</Text>}
           {!!title && <PaperText variant="headlineSmall" style={styles.title} accessibilityRole="header">{title}</PaperText>}
           {!!subtitle && <PaperText variant="bodyMedium" style={styles.subtitle}>{subtitle}</PaperText>}
           {!!timestamp && <Text style={styles.timestamp}>{timestamp}</Text>}
+          {hasPeers && <PeerArrows controller={controller} metadata={metadata} off={noHeader} />}
           {badges.length > 0 && (
             <View style={styles.badges}>
               {badges.map((b, i) => <StatusChip key={i} label={interpolate(String(b['text'] ?? ''), { state })} look={badgeLook(b)} />)}

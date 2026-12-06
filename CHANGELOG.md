@@ -8,6 +8,24 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added — navigating datasets in depth, phase 3: Back and sideways (experimental)
+
+- **Back finds a listing as the user left it**: when a row is opened, the client remembers for that
+  listing (keyed by its URL with its own query; sessionStorage on the web, per session on React Native
+  and IntelliJ) the scroll position and the row opened. Back restores the scroll and focuses and
+  marks that row, once — Vaadin, Aura, Redwood, Primer, UI5, SLDS, React Native, IntelliJ.
+- **Automatic previous / next**: a record page that declares no peer navigation and was opened from a
+  listing gets ‹ › arrows from that listing's page as remembered (its filters, sort and page); at a
+  page edge the arrow asks the listing's own search for the adjacent page (a REST source again, or
+  the server `search`) and lands on its first or last record. Declared `PeerNavigationSupplier` /
+  `peerNav:` still win; a cold deep link shows nothing. The rule is pinned by the new client corpus
+  `conformance/client/sideways.json`, run by libs/mateu, Redwood, React Native and IntelliJ.
+- Fixed: a listing reading `${route.x}` that was drawn again from the cached structure (Back to a
+  page seen before) fetched its rows before the route scope arrived and stayed empty
+  (`/api/customers//orders` → 404); it now fetches again once the route scope is known.
+- `demo/demo-drilldown`: 40 customers (Back keeps the scroll) and a dozen ACME orders five to a page
+  (the arrows cross pages).
+
 ### Added — navigating datasets in depth, phase 1 (experimental)
 
 - **`display: page | slot`** on a child route (`routes.yaml`, `RouteEntry.display`, .NET

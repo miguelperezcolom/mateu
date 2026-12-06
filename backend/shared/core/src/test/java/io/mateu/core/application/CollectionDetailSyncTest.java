@@ -239,4 +239,57 @@ class CollectionDetailSyncTest {
     // one result is "1 item", not "1 items"
     assertThat(collection(increment).subtitle()).isEqualTo("1 item");
   }
+
+  /** The urls the answer writes into the browser's history. */
+  static List<Object> pushedUrls(UIIncrementDto increment) {
+    return increment.commands().stream()
+        .filter(command -> command.type() == io.mateu.dtos.UICommandTypeDto.PushStateToHistory)
+        .map(io.mateu.dtos.UICommandDto::data)
+        .toList();
+  }
+
+  @Test
+  void openingARowWritesTheSelectionIntoTheUrl() {
+    var increment = run("view", Map.of(), Map.of("id", "h2", "title", "Riu Plaza"));
+    assertThat(pushedUrls(increment)).containsExactly("/hotel-directory?item=h2");
+    // the old selection action too
+    assertThat(pushedUrls(run("selectCollectionItem", Map.of(), Map.of("_item", "h3"))))
+        .containsExactly("/hotel-directory?item=h3");
+  }
+
+  @Test
+  void theUrlKeepsItsOtherParametersAndReplacesTheSelection() {
+    var increment =
+        mateu.run(
+            RunActionRqDto.builder()
+                .route("/hotel-directory?item=h1&tab=rooms")
+                .consumedRoute("/hotel-directory")
+                .serverSideType(HotelDirectory.class.getName())
+                .actionId("view")
+                .initiatorComponentId("c1_app")
+                .componentState(Map.of("_selectedId", "h1"))
+                .parameters(Map.of("id", "h2 b"))
+                .build());
+    assertThat(pushedUrls(increment)).containsExactly("/hotel-directory?tab=rooms&item=h2%20b");
+  }
+
+  @Test
+  void loadingTheUrlWithASelectionOpensIt() {
+    // a reload, a shared link, Back/forward: the browser loads the route with its query
+    var increment = mateu.sync("/hotel-directory?item=h2");
+    var root = increment.fragments().get(0).component();
+    assertThat(FieldKindsSyncTest.collect(root, EmptyStateDto.class)).isEmpty();
+    var texts = FieldKindsSyncTest.collect(root, io.mateu.dtos.TextDto.class);
+    assertThat(texts).anySatisfy(text -> assertThat(text.text()).isEqualTo("Madrid · 500"));
+    // loading pushes nothing: the browser is already on that url
+    assertThat(pushedUrls(increment)).isEmpty();
+  }
+
+  @Test
+  void loadingTheUrlWithoutASelectionShowsTheEmptyDetail() {
+    var increment = mateu.sync("/hotel-directory");
+    var root = increment.fragments().get(0).component();
+    assertThat(FieldKindsSyncTest.collect(root, EmptyStateDto.class)).isNotEmpty();
+    assertThat(pushedUrls(increment)).isEmpty();
+  }
 }

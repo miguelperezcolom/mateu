@@ -25,6 +25,8 @@ import { isEmbedded } from './embedded.mjs'
 import { isExternalRoute } from './core/content.mjs'
 import { safeHref } from './core/display.mjs'
 import { HOST_ID } from './core/tree.mjs'
+import { navigationRouteOfEvent, pendingReturnOf } from './collectionMemory.mjs'
+import { stepSideways } from './collectionReturn.mjs'
 // trailing '/'s off, in linear time (a /\/+$/ regex backtracks on a long run of slashes)
 const trimSlashesAtEnd = (s) => {
   let end = s.length
@@ -313,6 +315,8 @@ export function leftMountFor(navigate, reg, win = typeof window !== 'undefined' 
 /** A header arrow (`peerNav`): another mount's path loads in the browser, anything else navigates
  *  inside the app like a breadcrumb. */
 export function requestPeerNavigation(route, reg, doc = typeof document !== 'undefined' ? document : null) {
+  // an AUTOMATIC arrow (a record opened from a collection, collectionMemory.mjs) is resolved there
+  if (stepSideways(route, doc)) return
   if (leftMountFor({ route }, reg)) return
   if (doc) doc.dispatchEvent(new CustomEvent('navigation-requested', { detail: { route }, bubbles: true, composed: true }))
 }
@@ -327,13 +331,22 @@ export function currentRoutePathOf(location) {
  * Another screen starts at its top. The window kept the scroll of the one before: leaving a long
  * wizard from its last step (its buttons are at the bottom), the reservation's page opened scrolled
  * down, its top under the pinned header. Not on back/forward or a deep link (fromUrl: the browser
- * restores its own position), nor a live reload (the same screen, where it was), nor embedded in a
+ * restores its own position), nor going back to a collection a row was opened from (it gets its
+ * remembered scroll — collectionReturn.mjs), nor a live reload (the same screen, where it was), nor embedded in a
  * host page (the scroll is the host's). True when it scrolled.
  */
-export function scrollToTopOnNavigate({ fromUrl, liveState } = {}, win = typeof window !== 'undefined' ? window : null) {
+export function scrollToTopOnNavigate({ fromUrl, liveState, event } = {}, win = typeof window !== 'undefined' ? window : null) {
   if (fromUrl || liveState || isEmbedded() || !win || typeof win.scrollTo !== 'function') return false
+  // back to a collection a row was opened from: it gets its own scroll back (collectionReturn.mjs)
+  if (returnsToRememberedCollection(event)) return false
   win.scrollTo(0, 0)
   return true
+}
+
+/** Whether a navigation (its event) goes back to a collection remembered with a return pending. */
+export function returnsToRememberedCollection(event) {
+  const route = navigationRouteOfEvent(event)
+  return !!route && !!pendingReturnOf(route)
 }
 
 /**

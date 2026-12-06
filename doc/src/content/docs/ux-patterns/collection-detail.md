@@ -163,6 +163,11 @@ trigger itself, no annotation needed). The detail pane can be any component tree
 needs its own actions or lifecycle (the *inline editing* variation), return an embedded routed view
 — an island with its own server-side component — instead of a plain card.
 
+**The selection is in the URL.** Picking an item writes it to the address bar as `?item=<id>`
+(`CollectionDetail.URL_PARAMETER`), one history entry per pick: a reload or a shared link opens that
+item, and Back / Forward move between the items picked. Other query parameters are kept. Without the
+parameter the page opens with nothing selected, as before. Same in .NET and Python.
+
 
 ### In YAML
 
@@ -237,7 +242,6 @@ filter bar).
 On the Redwood renderer (details and code references in [collection-detail review](https://github.com/miguelperezcolom/mateu/blob/master/design/redwood-templates/collection-detail.md)
 in the repository):
 
-- the selection is page state, not part of the URL — a reload or a shared link loses it;
 - inside the template, the search is a plain text box, not the smart filter bar;
 - no list toolbar, no multi-selection, no avatar per item;
 - the *inline editing* and *create with a drawer* variations are composition, with no demo yet.

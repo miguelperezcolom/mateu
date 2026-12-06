@@ -8,7 +8,7 @@ import { ComponentRenderer } from './ComponentRenderer'
 import { labelVariantOf } from './looks'
 import { WireIcon } from './catalogue/display/shared'
 import { HeaderButton, HeaderButtons, isCommitButton, splitToolbar, useHeaderPress } from './page/HeaderButtons'
-import { PageStatus, PeerNav, RecordSwitcherControl, useHeaderNavigate } from './page/HeaderExtras'
+import { PageStatus, PeerNav, RecordSwitcherControl, useAutoPeerNav, useHeaderNavigate } from './page/HeaderExtras'
 import { usePageLayout } from './page/PageToc'
 import { PageHeaderMarkup, type HeaderParts } from './page/PageHeaderMarkup'
 import { PageFrame } from './page/PageFrame'
@@ -98,8 +98,12 @@ function usePageHeader({ metadata, ctx, level, compact, noCrumbs, noHeader, read
   const icon = full ? metadata['icon'] : null
   const status = full ? (metadata['status'] as Dict | null | undefined) : null
   const switcher = noHeader ? null : (metadata['switcher'] as Dict | null | undefined)
-  const peerNav = metadata['peerNav'] as Dict | null | undefined
-  const hasPeers = !!peerNav && !!(peerNav['prevRoute'] || peerNav['nextRoute'])
+  const declaredPeerNav = metadata['peerNav'] as Dict | null | undefined
+  // none declared: the automatic previous / next of a record reached from a collection
+  const auto = useAutoPeerNav(declaredPeerNav, noHeader)
+  const peerNav = declaredPeerNav ?? auto?.peerNav
+  const onPeerSide = declaredPeerNav ? undefined : auto?.onSide
+  const hasPeers = !!onPeerSide || (!!peerNav && !!(peerNav['prevRoute'] || peerNav['nextRoute']))
   const widgets = (metadata['header'] as unknown[] | undefined) ?? []
   const toolbarAll = ((metadata['toolbar'] as Dict[] | undefined) ?? []).filter((b) => b && (b['label'] || (b['children'] as unknown[] | undefined)?.length))
   // the declared @Action buttons a read-only page does not offer
@@ -126,13 +130,13 @@ function usePageHeader({ metadata, ctx, level, compact, noCrumbs, noHeader, read
   const rest = actions.filter((a) => !commit.includes(a))
   const otherActions = commit.length > 0 && (hasPeers || rest.length > 0) ? (
     <Stack direction="horizontal" gap="condensed" wrap="wrap" align="center">
-      {hasPeers && <PeerNav peerNav={peerNav!} ctx={ctx} />}
+      {hasPeers && <PeerNav peerNav={peerNav!} ctx={ctx} onSide={onPeerSide} />}
       <HeaderButtons nav={[]} actions={rest} ctx={ctx} />
     </Stack>
   ) : null
   const actionsNode = hasActions && (
     <Stack direction="horizontal" gap="condensed" wrap="wrap" align="center">
-      {hasPeers && <PeerNav peerNav={peerNav!} ctx={ctx} />}
+      {hasPeers && <PeerNav peerNav={peerNav!} ctx={ctx} onSide={onPeerSide} />}
       <HeaderButtons nav={nav} actions={actions} ctx={ctx} />
     </Stack>
   )

@@ -166,7 +166,22 @@ public abstract class CollectionDetail<Row>
   @Override
   public void bindRequest(HttpRequest httpRequest) {
     currentRequest = httpRequest;
+    // the URL is the selection: a reload, a shared link or Back/forward load ?item=<id>
+    if (io.mateu.core.infra.declarative.orchestrators.SelectionInUrl.isLoad(httpRequest)) {
+      var fromUrl =
+          io.mateu.core.infra.declarative.orchestrators.SelectionInUrl.fromUrl(
+              httpRequest, URL_PARAMETER);
+      if (fromUrl != null) {
+        _selectedId = fromUrl;
+      }
+    }
   }
+
+  /**
+   * The query parameter of the page's URL that carries the selection ({@code /hotels?item=h2}):
+   * selecting a row writes it (a history entry per selection), loading the page reads it.
+   */
+  public static final String URL_PARAMETER = "item";
 
   /** The id the collection listing travels under ({@code data[COLLECTION_ID]}). */
   public static final String COLLECTION_ID = "collection";
@@ -404,10 +419,18 @@ public abstract class CollectionDetail<Row>
     if (id == null && parameters != null) {
       id = parameters.get("_item");
     }
+    rendered = false;
     if (id != null) {
       _selectedId = String.valueOf(id);
+      return selectedInPlace(httpRequest);
     }
-    rendered = false;
+    return this;
+  }
+
+  /** This page re-rendered with the new selection, and the selection written into the URL. */
+  private Object selectedInPlace(HttpRequest httpRequest) {
+    io.mateu.core.infra.declarative.orchestrators.SelectionInUrl.pushWith(
+        httpRequest, URL_PARAMETER, _selectedId);
     return this;
   }
 
@@ -416,7 +439,7 @@ public abstract class CollectionDetail<Row>
     currentRequest = httpRequest;
     _selectedId = String.valueOf(httpRequest.runActionRq().parameters().get("_item"));
     rendered = false;
-    return this;
+    return selectedInPlace(httpRequest);
   }
 
   @io.mateu.uidl.annotations.Action

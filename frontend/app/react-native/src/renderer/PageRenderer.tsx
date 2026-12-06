@@ -17,6 +17,7 @@ import { DenseFields, MateuButton, StatusChip } from '../ui/controls';
 import { buttonA11y, headingA11y } from '../a11y/a11y';
 import { RecordSwitcherRenderer } from './RecordSwitcherRenderer';
 import { drawsNothing, pageHeaderExtrasOf, switcherOf } from './patternGaps';
+import { useAutoPeers } from './useAutoPeers';
 import { fabBottom, withoutRedundantBack } from '../core/uxRules';
 import { useButtonPress } from './useButtonPress';
 import { ToolbarButton } from './ToolbarButton';
@@ -118,6 +119,14 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
   const extras = noHeader ? pageHeaderExtrasOf({}, '') : pageHeaderExtrasOf(metadata, declaredTitle);
   const openPeer = (label: string, route: string) =>
     controller.session.openView({ label, route, consumedRoute: '', serverSideType: '' });
+  // no declared peerNav: the automatic previous / next of a record reached from a collection
+  const auto = useAutoPeers(controller, metadata['peerNav'], noHeader);
+  const peers = extras.peers ?? (auto ? {
+    prev: { label: auto.prev.label, route: auto.prev.step && !auto.busy ? 'auto' : null },
+    next: { label: auto.next.label, route: auto.next.step && !auto.busy ? 'auto' : null },
+  } : null);
+  const pressPeer = (side: 'prev' | 'next', label: string, route: string) =>
+    (!extras.peers && auto ? auto.go(side) : openPeer(label, route));
 
   const handleAction = (actionId: string) => runAction(actionId);
   const onlyListing =
@@ -156,7 +165,7 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
     // @Compact (the page style's --mateu-compact marker): dense fields, tighter rows
     <DenseFields.Provider value={/--mateu-compact:\s*1/.test(String(component['style'] ?? ''))}>
     <View style={[styles.root, fits && FIT_CONTENT]}>
-      {(!!title || !!subtitle || toolbar.length > 0 || !!switcher || !!extras.overline || !!extras.placeholder || !!extras.peers || crumbs.length > 0) && (
+      {(!!title || !!subtitle || toolbar.length > 0 || !!switcher || !!extras.overline || !!extras.placeholder || !!peers || crumbs.length > 0) && (
         <View style={styles.header}>
           {crumbs.length > 0 && <BreadcrumbsRenderer metadata={{ breadcrumbs: crumbs, currentItemText: title }} />}
           {!!extras.overline && <Text style={styles.overline}>{extras.overline}</Text>}
@@ -171,10 +180,10 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
           {!!switcher && <RecordSwitcherRenderer switcher={switcher} />}
           {!!subtitle && <PaperText variant="bodyMedium" style={styles.subtitle}>{subtitle}</PaperText>}
           {!!extras.timestamp && <Text style={styles.timestamp}>{extras.timestamp}</Text>}
-          {!!extras.peers && (
+          {!!peers && (
             <View style={styles.peers}>
               {(['prev', 'next'] as const).map((side) => {
-                const peer = extras.peers![side];
+                const peer = peers[side];
                 if (!peer) return null;
                 const disabled = !peer.route;
                 return (
@@ -185,7 +194,7 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
                     accessibilityLabel={peer.label ? `${side === 'prev' ? 'Previous' : 'Next'}: ${peer.label}` : side === 'prev' ? 'Previous' : 'Next'}
                     disabled={disabled}
                     compact
-                    onPress={() => peer.route && openPeer(peer.label, peer.route)}
+                    onPress={() => peer.route && pressPeer(side, peer.label, peer.route)}
                   />
                 );
               })}

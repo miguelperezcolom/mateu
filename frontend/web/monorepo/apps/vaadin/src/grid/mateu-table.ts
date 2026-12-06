@@ -175,12 +175,14 @@ export class MateuTable extends LitElement {
         const grouped = !!(this.metadata as Crud | undefined)?.groupBy
         // @RowStatus: the row field whose value tones the whole row
         const toneField = (this.metadata as Crud | undefined)?.rowStatusField ?? undefined
-        if ((idField && selectedId !== undefined) || grouped || toneField) {
+        const lastOpened = this.lastOpenedId
+        if ((idField && selectedId !== undefined) || grouped || toneField || (idField && lastOpened !== undefined)) {
             this.grid.cellPartNameGenerator = (_col, model) => {
                 const item = model.item as any
                 if (isGroupRow(item)) return 'mateu-group-row'
                 const parts = []
                 if (idField && selectedId !== undefined && String(item[idField]) === String(selectedId)) parts.push('selected-row')
+                if (idField && lastOpened !== undefined && String(item[idField]) === lastOpened) parts.push('mateu-last-opened')
                 const tone = rowToneOf(item, toneField)
                 if (tone) parts.push('mateu-row-' + tone)
                 return parts.join(' ')
@@ -193,6 +195,34 @@ export class MateuTable extends LitElement {
     connectedCallback() {
         super.connectedCallback()
         this.addEventListener('action-requested', this._onActionRequested)
+        // Back on the listing finds its opened row through focusRow (collectionOpening.focusOpenedRow)
+        this.setAttribute('data-mateu-focus-row', '')
+    }
+
+    /** The row the user opened before coming Back: marked, scrolled to and focused. */
+    private lastOpenedId: string | undefined = undefined
+
+    /**
+     * Back on this table (navigation in depth §5): marks the row the user had opened, brings it into
+     * view and puts the keyboard on it. False when the row is not (yet) among the rows drawn.
+     */
+    focusRow(id: string): boolean {
+        const grid = this.grid
+        const idField = this.identifierFieldName ?? 'id'
+        const items = (grid?.items ?? []) as Record<string, unknown>[]
+        const index = items.findIndex(item => !isGroupRow(item) && String(item?.[idField]) === id)
+        if (!grid || index < 0) return false
+        this.lastOpenedId = id
+        this._applyCellPartNameGenerator()
+        grid.requestContentUpdate?.()
+        grid.scrollToIndex(index)
+        requestAnimationFrame(() => {
+            const rows = [...(grid.shadowRoot?.querySelectorAll('tr[part~="row"]') ?? [])] as (HTMLElement & { _item?: unknown })[]
+            const row = rows.find(r => r._item === items[index])
+            const cell = row?.querySelector('td[part~="body-cell"]') as HTMLElement | null
+            cell?.focus({ preventScroll: true })
+        })
+        return true
     }
 
     disconnectedCallback() {
@@ -606,6 +636,12 @@ export class MateuTable extends LitElement {
         }
         vaadin-grid[data-clickable-rows]::part(row):hover {
             background-color: var(--lumo-primary-color-10pct);
+        }
+        vaadin-grid::part(mateu-last-opened) {
+            background-color: var(--lumo-primary-color-5pct, rgba(26,115,232,.06));
+        }
+        vaadin-grid::part(first-column-cell mateu-last-opened) {
+            box-shadow: inset 3px 0 0 var(--lumo-primary-color, #1676f3);
         }
         vaadin-grid::part(selected-row) {
             background-color: var(--lumo-primary-color-10pct);

@@ -1368,6 +1368,45 @@ class AppContext(val session: AppSession) {
 
     /** Opens a route the way a server NavigateTo does (also the page header's previous/next
      *  record links). */
+    /**
+     * What this view's `[actionId]` request would carry, read NOW (route, consumed route, the
+     * server-side type it is aimed at, the initiator, the state, the app state): a remembered
+     * collection asks its own search for another page with it after the view moved on.
+     */
+    data class RequestSnapshot(
+        val route: String, val consumedRoute: String, val serverSideType: String, val componentId: String,
+        val state: Map<String, Any?>, val appState: Map<String, Any?>, val embeddedChrome: String?,
+    )
+
+    fun requestSnapshot(actionId: String): RequestSnapshot = RequestSnapshot(
+        currentRoute, currentConsumedRoute,
+        ActionTargets.of(
+            screen.bubbles(actionId), currentServerSideType, currentRoute,
+            orchestratorServerSideType, orchestratorComponentRoute, navigationServerSideType,
+        ),
+        currentComponentId, HashMap(currentComponentState), HashMap(appState), embeddedChrome,
+    )
+
+    /** Whether a record this view opens REPLACES it (no host opens it in a tab of its own). */
+    val opensRecordsInPlace: Boolean
+        get() = detailOpener == null && !(nativeToolbarHost && session.openViewHandler != null)
+
+    /**
+     * A sideways step (the automatic previous / next record): [route] replaces the record on screen
+     * in THIS view, keeping the consumed route and the target it was navigated with when the route
+     * stays under it (a crud record `/products/2` next to `/products/1`).
+     */
+    fun navigateSideways(route: String) {
+        if (route.isBlank()) return
+        val base = io.mateu.ijp.ui.Sideways.normalizeRoute(currentConsumedRoute)
+        val under = currentConsumedRoute.isNotBlank() && base != "/" &&
+            io.mateu.ijp.ui.Sideways.normalizeRoute(route).startsWith("$base/")
+        SwingUtilities.invokeLater {
+            if (under) navigate(route, currentConsumedRoute, navigationServerSideType.ifBlank { null }, "")
+            else navigate(route, "", null, "")
+        }
+    }
+
     /** Opens [href] in THIS view, whatever hosts it (a Collection Detail list opening its record beside it). */
     fun navigateInPlace(href: String) {
         if (href.isBlank()) return

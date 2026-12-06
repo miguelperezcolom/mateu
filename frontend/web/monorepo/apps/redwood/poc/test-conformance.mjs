@@ -11,6 +11,7 @@ import { evaluateExpression } from './rules.mjs'
 import { __setBundleForTests, applyQueryParams, applyRouteParams, matchBundledTemplate, toSyncPath } from './bundle.mjs'
 import { interpolateRestUrl, serviceFieldErrorsOf, serviceMessageOf } from './restSources.mjs'
 import { rowRouteOf, isExternalRoute } from './core/content.mjs'
+import { landingOf, sidewaysOf } from './core/sideways.mjs'
 import { kanbanCardsFromRows, kanbanMovedColumns, kanbanMoveParametersOf } from './core/kanban.mjs'
 import { foldoutOpenStates } from './foldouts.mjs'
 import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs'
@@ -98,6 +99,26 @@ for (const c of rowRoutes.cases) {
   }
 }
 
+// ── the automatic previous / next of a record opened from a collection (conformance/client/sideways.json)
+const sideways = JSON.parse(readFileSync(corpusFile('sideways.json'), 'utf8'))
+for (const c of sideways.sideways) {
+  try {
+    assert.deepEqual(sidewaysOf(c.collection, c.current), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`sideways: ${c.name}: ${e.message}`)
+  }
+}
+for (const c of sideways.landings) {
+  try {
+    const landing = landingOf(c.collection, c.current, c.step, c.fetched)
+    assert.equal(landing ? landing.route : null, c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`sideways landing: ${c.name}: ${e.message}`)
+  }
+}
+
 // ── a live Kanban board's orderField (conformance/client/kanban-order.json) ────────────────────
 const kanbanOrder = JSON.parse(readFileSync(corpusFile('kanban-order.json'), 'utf8'))
 const kanbanBoardOf = (orderField) => ({ columns: kanbanOrder.columns.map((id) => ({ id, title: id })), orderField })
@@ -163,10 +184,10 @@ for (const c of serviceErrors.cases) {
 }
 
 const total = expressions.cases.length + routeParams.cases.length + routeParams.syncPaths.length
-  + sourceTemplates.cases.length + kanbanOrder.sort.length + kanbanOrder.move.length + foldoutAuto.cases.length + signInFlow.cases.length + serviceErrors.cases.length
+  + sourceTemplates.cases.length + rowRoutes.cases.length + sideways.sideways.length + sideways.landings.length + kanbanOrder.sort.length + kanbanOrder.move.length + foldoutAuto.cases.length + signInFlow.cases.length + serviceErrors.cases.length
 if (failures.length) {
   console.error(failures.map((f) => '  ✗ ' + f).join('\n'))
   console.error(`${failures.length} of ${total} client conformance cases FAILED`)
   process.exit(1)
 }
-console.log(`${passed} client conformance cases OK (expressions, route params, source templates, kanban order, foldout auto-open, sign-in flow, service errors)`)
+console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, foldout auto-open, sign-in flow, service errors)`)

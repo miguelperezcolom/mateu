@@ -1164,6 +1164,7 @@ Mateu.Uidl.ICollectionDetail abstract method System.Object CollectionPage()
 Mateu.Uidl.ICollectionDetail abstract method System.Void Select(System.String)
 Mateu.Uidl.ICollectionDetail const field System.String CollectionId
 Mateu.Uidl.ICollectionDetail const field System.String SelectedIdKey
+Mateu.Uidl.ICollectionDetail const field System.String UrlParameter
 Mateu.Uidl.ICollectionDetail static readonly field System.Collections.Generic.IReadOnlyList<System.String> ActionIds
 Mateu.Uidl.IComponent property System.String CssClasses { get; }
 Mateu.Uidl.IComponent property System.String Id { get; }
@@ -1207,6 +1208,8 @@ Mateu.Uidl.IFragmentCacheStore abstract method System.String Get(System.String)
 Mateu.Uidl.IFragmentCacheStore abstract method System.Void Put(System.String, System.String, System.TimeSpan)
 Mateu.Uidl.IGanttPage abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.GanttTask> GanttTasks()
 Mateu.Uidl.IGanttPage abstract method System.Object SelectGanttTask(System.String)
+Mateu.Uidl.IGeneralOverview const field System.String UrlParameter
+Mateu.Uidl.IGeneralOverview property System.String Record { get;set; }
 Mateu.Uidl.IGlobalSearchSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.GlobalSearchResult> GlobalSearch(System.String)
 Mateu.Uidl.IGroupActionVisibility abstract method System.Boolean GroupActionVisible(System.String, System.String)
 Mateu.Uidl.IHeaderSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.IComponent> Header()
