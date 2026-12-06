@@ -70,8 +70,6 @@ interface FieldMeta {
   description?: string;
   dataType?: string;
   stereotype?: string;
-  /** @Multiline: several lines — a textarea unless another widget is named (fieldStereotype). */
-  multiline?: boolean;
   required?: boolean;
   readOnly?: boolean;
   disabled?: boolean;
