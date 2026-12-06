@@ -17,6 +17,8 @@ from enum import Enum
 
 from mateu_ui.dtos import CustomFieldMetadata, ServerSideComponent
 from mateu_ui.dtos import (
+    FoldoutLayoutMetadata,
+    FoldoutPanelInfo,
     AccordionLayoutMetadata,
     AccordionPanelMetadata,
     ButtonMetadata,
@@ -36,6 +38,7 @@ from mateu_ui.dtos import (
     VerticalLayoutMetadata,
 )
 from mateu_ui.uidl import (
+    PanelWidth,
     Version,
     Aside,
     Inline,
@@ -181,6 +184,10 @@ class LayoutMapperMixin(MixinBase):
         return initial_data
 
     def form_cards(self, cls, instance, read_only: bool = False, column_width: str | None = None) -> list:
+        # the record shown read-only by a page that asked for it (a crud's view page, an editable
+        # view in view mode) — not a class merely declaring read_only: Java's @FoldoutDetail only
+        # draws the record views
+        record_view = read_only
         read_only = read_only or bool(class_flag(cls, "__mateu_read_only__", False))
         # The optimistic-lock Version() is plumbing, not an input: it rides in the state (the save
         # compares it) but an editable form never shows it — it was an editable number, so a user
@@ -233,6 +240,15 @@ class LayoutMapperMixin(MixinBase):
         if declared_zones and len(sections) > 1:
             return [self.build_zones(
                 declared_zones, sections, section_zones, section_markers, instance, read_only)]
+
+        # @foldout_detail: the read-only view of the record as an overview plus one foldout panel
+        # per remaining section (zones win; editing and creating keep the regular form) — Java's
+        # SectionFormRenderer → FoldoutDetailRenderer
+        foldout = getattr(cls, "__mateu_foldout_detail__", None)
+        if foldout is not None and record_view and len(sections) > 1:
+            drawn = self.foldout_detail(foldout, sections, section_markers, instance, max_columns)
+            if drawn is not None:
+                return [drawn]
 
         # @folded_layout: the section cards side by side in one horizontal row (zones win). The
         # row wraps and each column has a basis and a floor, so at phone width the sections stack
@@ -287,6 +303,74 @@ class LayoutMapperMixin(MixinBase):
                 style="width: 100%;",
             )]
         return cards
+
+    def foldout_detail(self, foldout, sections, section_markers, instance, max_columns: int):
+        """``@foldout_detail``: the record as a FoldoutLayout — the overview (the sections it names,
+        else the first one with something to show, each a property list headed by its title when
+        there are several) plus one panel per remaining section with content. Empty fields and the
+        sections they leave empty are left out. None when no section has content (the caller draws
+        the regular form). Mirrors Java's FoldoutDetailRenderer."""
+        overview_titles, folded, orientation = foldout
+        shown: list[tuple[int, str | None, list]] = []
+        for i, (title, fields) in enumerate(sections):
+            kept = [f for f in fields if not _foldout_empty(f, instance)]
+            if kept:
+                shown.append((i, title, kept))
+        if not shown:
+            return None
+        if overview_titles:
+            overview = [s for t in overview_titles for s in shown if s[1] == t]
+        else:
+            overview = [shown[0]]
+        overview_children: list = []
+        for _, title, fields in overview:
+            if len(overview) > 1 and title and title.strip():
+                overview_children.append(ClientSideComponent(
+                    metadata=TextMetadata(text=self.T(title), container="h5"),
+                    style="margin: 0.5rem 0 0 0;",
+                ))
+            overview_children.append(ClientSideComponent(
+                metadata=VerticalLayoutMetadata(),
+                children=[ClientSideComponent(
+                    metadata=VerticalLayoutMetadata(horizontal_alignment="STRETCH"),
+                    children=[self._as_property_row(f)
+                              for f in self.map_fields(fields, instance, True)],
+                    style="width: 100%;",
+                )],
+                style="width: 100%;",
+            ))
+        overview_ids = {s[0] for s in overview}
+        children = [_slotted(_single_or_stack(overview_children), "overview")]
+        infos = []
+        for i, title, fields in shown:
+            if i in overview_ids:
+                continue
+            toolbar, footer = self.inline_triggers(fields, instance)
+            body = ClientSideComponent(
+                metadata=VerticalLayoutMetadata(),
+                children=[self.client(
+                    FormLayoutMetadata(max_columns=max_columns),
+                    None,
+                    self.form_rows(self.map_fields(fields, instance, True), max_columns),
+                )],
+                style="width: 100%;",
+            )
+            content = [
+                *([_right_row(toolbar)] if toolbar else []),
+                body,
+                *([_right_row(footer)] if footer else []),
+            ]
+            children.append(_slotted(_single_or_stack(content), f"panel-{len(infos)}"))
+            infos.append(FoldoutPanelInfo(
+                title=self.T(title) if title else title,
+                open=title not in folded,
+                width=_panel_width(section_markers[i], fields),
+            ))
+        return ClientSideComponent(
+            metadata=FoldoutLayoutMetadata(panels=infos, orientation=orientation),
+            id="_foldout",
+            children=children,
+        )
 
     def tabbed_body(self, cls, fields, instance, read_only: bool) -> list[ClientSideComponent]:
         """A tabbed form's body: the fields declared BEFORE the first Tab in a form layout of
@@ -912,5 +996,69 @@ def _footer_row(buttons: list) -> ClientSideComponent:
     return ClientSideComponent(
         metadata=HorizontalLayoutMetadata(spacing=False),
         children=list(buttons),
+        style="justify-content: flex-end; width: 100%;",
+    )
+
+
+# A @foldout_detail panel's widths (Java's FoldoutDetailRenderer NARROW / MEDIUM / WIDE).
+_PANEL_WIDTHS = {PanelWidth.NARROW: "20rem", PanelWidth.MEDIUM: "28rem", PanelWidth.WIDE: "44rem"}
+
+
+def _panel_width(section, fields) -> str:
+    """A foldout panel's width: the section's ``panel_width`` when it fixes one; otherwise wide
+    for a list, a mapping or a component, narrow for up to four fields, medium for more."""
+    declared = PanelWidth(section.panel_width) if section is not None else PanelWidth.AUTO
+    if declared in _PANEL_WIDTHS:
+        return _PANEL_WIDTHS[declared]
+    from typing import get_origin
+
+    from mateu_ui.uidl import components as fluent
+
+    for f in fields:
+        t = get_origin(f.type) or f.type
+        if isinstance(t, type) and (
+            issubclass(t, (list, tuple, set, frozenset, dict)) or issubclass(t, fluent.Component)
+        ):
+            return _PANEL_WIDTHS[PanelWidth.WIDE]
+        if callable(t) and not isinstance(t, type):
+            return _PANEL_WIDTHS[PanelWidth.WIDE]
+    return _PANEL_WIDTHS[PanelWidth.NARROW] if len(fields) <= 4 else _PANEL_WIDTHS[PanelWidth.MEDIUM]
+
+
+def _foldout_empty(f, instance) -> bool:
+    """Whether a field has nothing to show in a foldout: None, a blank string or an empty
+    collection / mapping. A value that cannot be read counts as something to show."""
+    if instance is None or isinstance(instance, type):
+        return False
+    try:
+        value = getattr(instance, f.name)
+    except Exception:  # noqa: BLE001 — hiding it would hide a bug
+        return False
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return not value.strip()
+    if isinstance(value, (list, tuple, set, frozenset, dict)):
+        return len(value) == 0
+    return False
+
+
+def _slotted(component: ClientSideComponent, slot: str) -> ClientSideComponent:
+    component.slot = slot
+    return component
+
+
+def _single_or_stack(children: list) -> ClientSideComponent:
+    if len(children) == 1:
+        return children[0]
+    return ClientSideComponent(
+        metadata=VerticalLayoutMetadata(), children=children, style="width: 100%;"
+    )
+
+
+def _right_row(triggers: list) -> ClientSideComponent:
+    return ClientSideComponent(
+        metadata=HorizontalLayoutMetadata(spacing=True),
+        children=list(triggers),
         style="justify-content: flex-end; width: 100%;",
     )

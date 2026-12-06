@@ -18,6 +18,17 @@ class Label:
     value: str
 
 
+class PanelWidth(str, Enum):
+    """How wide a section is when it is drawn as a panel beside others — the foldout panels of a
+    ``@foldout_detail`` class. ``AUTO`` sizes it by its content: narrow for a few short fields,
+    medium for a longer form, wide for a list, a table or a component (Java's ``PanelWidth``)."""
+
+    AUTO = "AUTO"
+    NARROW = "NARROW"
+    MEDIUM = "MEDIUM"
+    WIDE = "WIDE"
+
+
 @dataclass(frozen=True)
 class Section:
     caption: str
@@ -49,6 +60,10 @@ class Section:
     columns: int = 0
     #: Extra CSS for the section's content (Java's @Section(style)).
     style: str = ""
+    #: The section's width when it is drawn as a panel beside others (a ``@foldout_detail``
+    #: class's foldout panels). ``PanelWidth.AUTO``, the default, sizes it by its content; the
+    #: others fix it (Java's @Section(panelWidth)).
+    panel_width: PanelWidth = PanelWidth.AUTO
 
 
 @dataclass(frozen=True)

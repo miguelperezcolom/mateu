@@ -639,6 +639,41 @@ def edit_in_drawer(cls: type) -> type:
     return cls
 
 
+def split_crud(cls: type) -> type:
+    """Class-level, on a Crud view: the record list and the create/edit form are visible at the
+    same time — the form opens in a NON-MODAL drawer docked beside the listing (the list stays
+    usable), the creation form has no Cancel (closing the panel is the way back) and saving
+    refreshes the listing in place. The Python idiom of Java's ``@SplitCrud`` (Java splits its
+    crud mediator's content area; the ports have no mediator, so the form takes the drawer of
+    ``@edit_in_drawer``, modeless). Implies ``@edit_in_drawer``."""
+    setattr(cls, "__mateu_split_crud__", True)
+    setattr(cls, "__mateu_edit_in_drawer__", True)
+    return cls
+
+
+def foldout_detail(
+    overview: list[str] | tuple[str, ...] = (),
+    folded: list[str] | tuple[str, ...] = (),
+    orientation: str = "vertical",
+) -> Callable[[type], type]:
+    """Class-level: the READ-ONLY view of a record of this class (a crud's view page, an editable
+    view in view mode) is drawn as a foldout — an overview with the sections named in
+    ``overview`` (default: the first section with something to show, drawn as a property list)
+    plus one lateral panel per remaining ``Section``. A field with no value (None, blank, an empty
+    collection) is left out, and so is a section left with nothing to show; a section named in
+    ``folded`` starts closed; ``orientation`` is ``"vertical"`` (overview on the left) or
+    ``"horizontal"`` (across the top). Editing and creating keep the regular form. Panel widths
+    follow ``Section(panel_width=…)``. The Python analogue of Java's ``@FoldoutDetail``."""
+    if orientation not in ("vertical", "horizontal"):
+        raise ValueError(f"@foldout_detail(orientation): {orientation!r} is not vertical or horizontal")
+
+    def deco(cls: type) -> type:
+        setattr(cls, "__mateu_foldout_detail__", (tuple(overview), tuple(folded), orientation))
+        return cls
+
+    return deco
+
+
 def inline_editing(cls: type) -> type:
     """Class-level, on a Crud view: every data column of the table listing becomes an in-place
     editor (``ReadOnly()`` fields stay display-only); each committed cell persists its row
