@@ -20,6 +20,7 @@ import type { SyncHandler } from "../core/sync.js";
 import { classMarker } from "../uidl/meta.js";
 import { MateuForbiddenException } from "../uidl/messages.js";
 import * as page from "./ui-page.js";
+import { trimSlashes } from "../core/paths.js";
 
 export const CORRELATION_HEADER = "X-Mateu-Correlation-Id";
 export const BUILD_HEADER = "X-Mateu-Build";
@@ -128,7 +129,7 @@ export class MateuHttp {
     this.registry = classes instanceof MateuRegistry ? classes : new MateuRegistry(classes);
     this.handler = createSyncHandler(this.registry, options);
     this.logger = options.logger ?? consoleLogger;
-    const mount = (options.baseUrl ?? "").replace(/^\/+|\/+$/g, "");
+    const mount = trimSlashes((options.baseUrl ?? ""));
     this.baseUrl = mount ? "/" + mount : "";
     this.buildId = sanitizeBuildId(options.buildId) ?? sanitizeBuildId(process.env["MATEU_BUILD_ID"]) ?? computeBuildId(this.registry.classes());
     const fromEnv = (process.env["MATEU_CORS_ALLOWED_ORIGINS"] ?? "")

@@ -10,6 +10,7 @@ import type { AccessGate } from "../uidl/decorators.js";
 import type { Mapper } from "./mapper/mapper.js";
 import { humanizeConstant } from "./naming.js";
 import { requiredCondition } from "./validation.js";
+import { trimSlashes } from "./paths.js";
 
 export interface RouteEntry {
   route: string;
@@ -31,7 +32,7 @@ export interface RouteMatch {
 }
 
 function norm(route: string | null | undefined): string {
-  return (route ?? "").split("?")[0]!.replace(/^\/+|\/+$/g, "");
+  return trimSlashes((route ?? "").split("?")[0]!);
 }
 
 function readYaml(file: string): unknown {

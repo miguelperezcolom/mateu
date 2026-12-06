@@ -18,6 +18,7 @@ import { increment, type Increment, type SyncHandler } from "./sync.js";
 import { clientValidations, editable, violations } from "./validation.js";
 import { rowCell } from "./values.js";
 import { enumName } from "./reflection.js";
+import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 
 export const LISTING_BOX_STYLE = "min-width: min(30rem, 100%); display: block;";
 const FULL_WIDTH = "width: 100%;";
@@ -409,8 +410,8 @@ export class CrudMapper {
 
 export function parseCrudRoute(baseRoute: string, route: string | null | undefined): ["list" | "new" | "view" | "edit", string | undefined] {
   const r = "/" + normalizeRoute(route);
-  const bp = baseRoute.replace(/\/+$/, "");
-  const suffix = r.length > bp.length && r.startsWith(bp) ? r.slice(bp.length).replace(/^\/+|\/+$/g, "") : "";
+  const bp = trimTrailingSlashes(baseRoute);
+  const suffix = r.length > bp.length && r.startsWith(bp) ? trimSlashes(r.slice(bp.length)) : "";
   if (suffix === "") return ["list", undefined];
   if (suffix === "new") return ["new", undefined];
   const parts = suffix.split("/");
@@ -689,7 +690,7 @@ export class CrudHandler {
       const rowId = this.rowId(rq);
       if (rowId !== undefined) return this.navigate(`${baseRoute}/${rowId}`, undefined, rq);
     }
-    const base = baseRoute.replace(/\/+$/, "");
+    const base = trimTrailingSlashes(baseRoute);
     if (aid === "new") return this.navigate(`${base}/new`, undefined, rq);
     if (aid === "edit" && id !== undefined) return this.navigate(`${base}/${id}/edit`, undefined, rq);
     if (aid === "cancel-new" || aid === "cancel-view") return this.navigate(baseRoute, undefined, rq);
@@ -786,7 +787,7 @@ export class CrudHandler {
     if (aid.startsWith("action-on-row-")) return this.actionOnRows(view, cls, lt.row, rq, aid.slice("action-on-row-".length));
     const bulk = methodsWith(cls, "listToolbarButton").find((m) => camelCase(m.name) === aid);
     if (bulk) return this.actionOnRows(view, cls, lt.row, rq, aid);
-    const base = baseRoute.replace(/\/+$/, "");
+    const base = trimTrailingSlashes(baseRoute);
     const [mode, id] = parseCrudRoute(baseRoute, rq.route);
     if (caps.navigable && aid === "view") {
       const rowId = this.rowId(rq);

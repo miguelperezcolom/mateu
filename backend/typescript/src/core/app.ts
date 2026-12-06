@@ -10,6 +10,7 @@ import { enumMembers, methodsWith, type EnumLike } from "./reflection.js";
 import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
 import { currentRequest, type RunActionRq } from "./request.js";
 import { increment, type Increment, type SyncHandler } from "./sync.js";
+import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 
 export function isApp(cls: Function | undefined): boolean {
   return !!cls && ownMarker(cls, "app") !== undefined;
@@ -127,7 +128,7 @@ export class AppMapper {
         image: o.image || undefined,
         submenus: [],
       });
-      const group = (o.group ?? "").replace(/^\/+|\/+$/g, "");
+      const group = trimSlashes((o.group ?? ""));
       if (!group) items.push(entry);
       else (folderOf(group)["submenus"] as Json[]).push(entry);
     }
@@ -263,7 +264,7 @@ export function renderApp(handler: SyncHandler, appMapper: AppMapper, cls: Funct
 }
 
 function parentLink(registry: MateuRegistry, appRoute: string | undefined): [string | undefined, string | undefined] {
-  let path = (appRoute ?? "").replace(/\/+$/, "");
+  let path = trimTrailingSlashes(appRoute ?? "");
   while (path.lastIndexOf("/") > 0) {
     path = path.slice(0, path.lastIndexOf("/"));
     const screen = registry.resolve(undefined, path);

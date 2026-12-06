@@ -1,9 +1,10 @@
 // The registered views: every `@ui` / `@app` class, resolved by the request's serverSideType or
 // route (the analogue of Java's routed class providers, .NET's and Python's MateuRegistry).
 import { classMarker, ownMarker } from "../uidl/meta.js";
+import { trimSlashes } from "./paths.js";
 
 export function normalizeRoute(route: string | null | undefined): string {
-  const r = (route ?? "").replace(/^\/+|\/+$/g, "");
+  const r = trimSlashes(route ?? "");
   return ["", "_empty", "_no_route", "_no_home_route"].includes(r) ? "" : r;
 }
 

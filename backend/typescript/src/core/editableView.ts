@@ -11,13 +11,14 @@ import { normalizeRoute, typeName } from "./registry.js";
 import type { RunActionRq } from "./request.js";
 import type { Increment, SyncHandler } from "./sync.js";
 import { clientValidations, describeViolations, formViolations, VALIDATION_TITLE } from "./validation.js";
+import { trimSlashes } from "./paths.js";
 
 export async function handleEditableView(handler: SyncHandler, cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
   handler.ensureClassAccess(cls);
   const view = new (cls as new () => EditableView)();
   handler.bindState(view, rq.componentState ?? {});
   const aid = rq.actionId ?? "";
-  const sub = normalizeRoute(rq.route).slice(normalizeRoute(baseRoute).length).replace(/^\/+|\/+$/g, "");
+  const sub = trimSlashes(normalizeRoute(rq.route).slice(normalizeRoute(baseRoute).length));
   const editable = () => {
     if (view.readOnly()) throw new MateuForbiddenException(`edit: ${typeName(cls)} is read-only`);
   };

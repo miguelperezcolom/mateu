@@ -37,8 +37,8 @@ export interface Logger {
 }
 
 export const consoleLogger: Logger = {
-  error: (m, e) => console.error(`[mateu] ${m}`, e ?? ""),
-  warn: (m) => console.warn(`[mateu] ${m}`),
+  error: (m, e) => console.error("[mateu]", m, e ?? ""),
+  warn: (m) => console.warn("[mateu]", m),
 };
 
 export function devMode(): boolean {

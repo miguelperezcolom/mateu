@@ -15,6 +15,7 @@ import { SyncHandler } from "./sync.js";
 import { definitionWindowTitle, mapYamlNode, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
 import { currentRequest } from "./request.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
+import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 
 export interface HandlerOptions {
   translator?: Translator;
@@ -26,7 +27,7 @@ export interface HandlerOptions {
 }
 
 function isTerminalRoute(route: string | null | undefined): boolean {
-  const r = (route ?? "").replace(/\/+$/, "");
+  const r = trimTrailingSlashes(route ?? "");
   return r.endsWith("_no_home_route") || r.endsWith("_page");
 }
 
@@ -101,7 +102,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     if (wraps) {
       component = stripUndefined({
         type: "ServerSide",
-        id: "page_" + (rq.route ?? "").replace(/^\/+|\/+$/g, "").replace(/[^A-Za-z0-9_-]/g, "_"),
+        id: "page_" + trimSlashes((rq.route ?? "")).replace(/[^A-Za-z0-9_-]/g, "_"),
         serverSideType: "",
         route: rq.consumedRoute || "_empty",
         children: [component],

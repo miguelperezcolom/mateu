@@ -6,6 +6,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve, relative as relativePath, sep } from "node:path";
 import { gzipSync } from "node:zlib";
 import { ZipFile } from "./zip.js";
+import { trimLeadingSlashes, trimTrailingSlashes } from "../core/paths.js";
 
 export const ENV_VAR = "MATEU_UI";
 export const JAR_PREFIX = "static/";
@@ -185,7 +186,7 @@ export function notModified(ifNoneMatch: string | undefined, ifModifiedSince: st
 
 /** What a browser gets at the mount of a server that serves no renderer (status 404). */
 export function apiHintPage(baseUrl: string): string {
-  const mount = baseUrl.replace(/\/+$/, "");
+  const mount = trimTrailingSlashes(baseUrl);
   const esc = mount.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return (
     '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
@@ -207,7 +208,7 @@ export function contentTypeOf(path: string): string {
 }
 
 function safeRelative(relative: string): string | undefined {
-  const r = relative.replace(/^\/+/, "");
+  const r = trimLeadingSlashes(relative);
   if (!r || r.split("/").some((s) => s === "" || s === "." || s === "..")) return undefined;
   return r;
 }
