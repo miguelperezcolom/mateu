@@ -21,10 +21,13 @@ import { rowCell, toWire } from "../values.js";
 export type Translator = (text: string) => string;
 
 const COMPACT_STYLE =
-  "--lumo-size-xl: 2.75rem;--lumo-size-l: 2.25rem;--lumo-size-m: 1.875rem;--lumo-size-s: 1.625rem;" +
-  "--lumo-size-xs: 1.375rem;--lumo-space-xl: 1.75rem;--lumo-space-l: 1.125rem;--lumo-space-m: 0.5rem;" +
-  "--lumo-space-s: 0.25rem;--lumo-space-xs: 0.125rem;--vaadin-input-field-label-font-size: var(--lumo-font-size-xs);" +
-  "--mateu-compact:1;";
+  ";--vaadin-form-layout-row-spacing:0.2rem;--vaadin-form-layout-label-spacing:0.05rem;" +
+  "--vaadin-card-padding:0.2rem 0.7rem;--vaadin-card-gap:0.15rem;" +
+  "--lumo-size-xl:2.2rem;--lumo-size-l:1.8rem;--lumo-size-m:1.35rem;--lumo-size-s:1.2rem;" +
+  "--lumo-size-xs:1.05rem;--lumo-space-xl:0.9rem;--lumo-space-l:0.45rem;--lumo-space-m:0.3rem;" +
+  "--lumo-space-s:0.18rem;--lumo-space-xs:0.1rem;--lumo-line-height-m:1.15;" +
+  "--mateu-label-font-size:var(--lumo-font-size-xs);--mateu-label-padding-bottom:1px;" +
+  "--mateu-label-line-height:1.1;--mateu-compact:1;";
 
 export const MORE_OPTIONS_LABEL = "More options";
 const FOLD_WEIGHT_THRESHOLD = 16;
@@ -299,34 +302,109 @@ export class Mapper {
     return null;
   }
 
-  mapGridField(f: FieldInfo, _instance: object, readOnly: boolean, prefix = ""): ComponentDto {
+  editorTypeOf(f: FieldInfo): string {
+    if (f.has("lookup")) return "lookup";
+    switch (f.type.kind) {
+      case "enum":
+        return "select";
+      case "bool":
+        return "boolean";
+      case "integer":
+        return "integer";
+      case "number":
+        return "number";
+      case "date":
+        return "date";
+      case "dateTime":
+        return "datetime";
+      default:
+        return f.has("money") ? "number" : "text";
+    }
+  }
+
+  columnStereotypeOf(f: FieldInfo): string | undefined {
+    if (f.has("primaryColumn")) return "primary";
+    return f.has("money") ? "money" : undefined;
+  }
+
+  valueLabelsOf(t: FieldType): Json | undefined {
+    if (t.kind !== "enum") return undefined;
+    const out: Json = {};
+    for (const m of enumMembers(t.enum)) out[m.name] = humanizeConstant(m.name);
+    return out;
+  }
+
+  mapGridField(f: FieldInfo, instance: object, readOnly: boolean, prefix = ""): ComponentDto {
     const fieldId = prefix + f.name;
     const rowType = this.gridRowType(f)!;
-    const columns = viewFields(rowType)
-      .filter((c) => this.permitted(c) && !c.has("details"))
-      .map((c) =>
-        meta("GridColumn", {
-          id: c.name,
-          label: this.T(c.marker<string>("label") ?? humanize(c.name)),
-          dataType: this.inferDataType(c.type, c),
-          stereotype: this.stereotypeOf(c, false, c.has("multiline")),
+    const inline = !readOnly && f.has("inlineEditing");
+    const columns: ComponentDto[] = [];
+    for (const c of viewFields(rowType)) {
+      if (!this.visible(c)) continue;
+      if (c.marker("hidden") === true) continue;
+      if (c.type.kind === "list") continue;
+      const editable = inline && !c.has("readOnly");
+      const supplied = editable ? this.fieldOptions(c, instance).filter(() => c.type.kind !== "enum") : [];
+      const primary = c.marker<{ caption?: string; leading?: string }>("primaryColumn");
+      columns.push(
+        client(
+          meta("GridColumn", {
+            id: c.name,
+            label: c.marker<string>("label") ?? humanize(c.name),
+            dataType: c.type.kind === "bool" ? "bool" : "string",
+            editable: editable || undefined,
+            editorType: editable ? (supplied.length ? "select" : this.editorTypeOf(c)) : undefined,
+            editorOptions: editable ? (supplied.length ? supplied : c.type.kind === "enum" ? this.fieldOptions(c, null) : undefined) : undefined,
+            stereotype: this.columnStereotypeOf(c) ?? "regular",
+            captionPath: primary?.caption || undefined,
+            leadingPath: primary?.leading || undefined,
+            autoWidth: true,
+            valueLabels: this.valueLabelsOf(c.type),
+          }),
+          { id: c.name },
+        ),
+      );
+    }
+    if (!readOnly && !inline) {
+      columns.push(
+        client(meta("GridColumn", { id: "_select", label: "", dataType: "string", stereotype: "button", text: "Edit", actionId: `${fieldId}_select`, width: "3rem" }), {
+          id: "_select",
         }),
       );
+    }
     const selection = f.marker<{ method: string; shortcut: string }>("onRowSelected");
+    const detail = { position: "right", columns: 0, minHeightWhenDetailVisible: "16rem", ...(f.marker<Json>("detailForm") ?? {}) } as Json;
+    const detailPath = viewFields(rowType).find((c) => c.has("details"))?.name;
+    const style = "min-width: 10rem; width: 100%;";
     const md = meta("FormField", {
       fieldId,
       dataType: "array",
       label: this.T(f.marker<string>("label") ?? humanize(f.name)),
       stereotype: "grid",
-      readOnly: readOnly || f.has("readOnly") || undefined,
+      readOnly: readOnly || undefined,
       columns,
       itemIdPath: "_rowNumber",
-      onItemSelectionActionId: selection ? camelCase(selection.method) : undefined,
-      rowSelectionShortcut: selection?.shortcut || undefined,
-      style: "min-width: 10rem; width: 100%;",
+      inlineEditing: inline || undefined,
       colspan: f.marker<number>("colspan") ?? 1,
+      style,
+      sliderMax: 0,
+      onItemSelectionActionId: selection
+        ? prefix
+          ? `nested-form-action-${prefix}${camelCase(selection.method)}`
+          : camelCase(selection.method)
+        : readOnly
+          ? undefined
+          : `${fieldId}_selected`,
+      rowSelectionShortcut: selection?.shortcut || undefined,
+      formPosition: detail["position"],
+      formStyle: detail["style"],
+      formTheme: detail["theme"],
+      formColumns: (detail["columns"] as number) || this.formColumns(rowType),
+      minHeightWhenDetailVisible: detail["minHeightWhenDetailVisible"],
+      detailPath,
+      useButtonForDetail: detailPath !== undefined || undefined,
     });
-    return client(md, { id: fieldId, style: "min-width: 10rem; width: 100%;" });
+    return client(md, { id: fieldId, style });
   }
 
   /** A field holding a component (or a function returning one): its content, as a CustomField. */

@@ -54,6 +54,14 @@ import {
   toolbar,
   bulletedList,
   type ComponentTreeSupplier,
+  toc,
+  listOf,
+  onRowSelected,
+  StatusList,
+  compact,
+  eyesOnly,
+  button,
+  disabledUnless,
 } from "../../src/index.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
@@ -469,6 +477,64 @@ class BulletedListPage {
   @bulletedList() preferences = ["Extra pillow", "High floor", "Sea view"];
 }
 
+@ui("/conformance/toc")
+@title("Long document")
+@toc()
+class TocPage {
+  @section("Overview") summary = "All good";
+  @section("Details") detail = "Everything";
+  @section("Contact") phone = "+34 600 000 000";
+  @section("History") history = "Created 2026";
+  @section("Notes") notes = "None";
+}
+
+class GuestRow {
+  name = "";
+  age = 0;
+}
+
+@ui("/conformance/grid-field")
+@title("Guest grid")
+class GridField {
+  @listOf(GuestRow) @onRowSelected("onSel") guests: GuestRow[] = [Object.assign(new GuestRow(), { name: "Alice", age: 34 }), Object.assign(new GuestRow(), { name: "Bob", age: 29 })];
+
+  onSel(): void {}
+}
+
+@ui("/conformance/status-list")
+@title("Status list")
+class StatusListPage implements ComponentTreeSupplier {
+  component() {
+    return new StatusList({
+      id: "statusList",
+      items: [
+        { id: "ses", icon: "✓", title: "Traveller report", description: "Sent automatically on check-in", status: "Automatic", statusColor: "success" },
+        { id: "key", icon: "🔑", title: "Encode key card", description: "Digital key add-on", actionLabel: "Encode", actionId: "encodeKey" },
+      ],
+    });
+  }
+}
+
+@ui("/conformance/compact")
+@title("Compact page")
+@compact()
+class CompactPage {
+  name = "Ada";
+  email = "ada@example.com";
+}
+
+@ui("/conformance/access-annotations")
+@title("Access annotations")
+class AccessAnnotations {
+  name = "Ada";
+  @eyesOnly({ roles: ["hr"] }) salary = "100k";
+  @readOnlyUnless({ roles: ["manager"] }) notes = "n/a";
+
+  @button()
+  @disabledUnless({ roles: ["manager"] })
+  approve(): void {}
+}
+
 const cases: Record<string, Function> = {
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
@@ -507,6 +573,11 @@ const cases: Record<string, Function> = {
   "field-hints": FieldHintsPage,
   "page-toolbar": PageToolbarForm,
   "bulleted-list": BulletedListPage,
+  toc: TocPage,
+  "grid-field": GridField,
+  "status-list": StatusListPage,
+  compact: CompactPage,
+  "access-annotations": AccessAnnotations,
 };
 
 export const fixtures: Fixtures = {
