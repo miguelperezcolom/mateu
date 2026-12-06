@@ -80,6 +80,15 @@ export class SyncHandler {
     this.mapper = new Mapper({ translator: options.translator });
     this.logger = options.logger ?? consoleLogger;
     this.ext = new SyncExtensions(this);
+    this.mapper.embed = (view, hostRoute) => {
+      const cls = view.constructor as Function;
+      const island = mapView(this.mapper, cls, view, hostRoute);
+      const page = ((island["children"] as Json[]) ?? [])[0];
+      if (page && (page["metadata"] as Json | undefined)?.["type"] === "Page") (page["metadata"] as Json)["noBreadcrumbs"] = true;
+      const data = this.lookupLabels(cls, view);
+      if (data) island["data"] = data;
+      return island;
+    };
   }
 
   /** The component the request came from: its id ECHOED (empty for a page load = the page). */

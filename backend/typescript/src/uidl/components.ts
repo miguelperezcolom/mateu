@@ -189,3 +189,12 @@ export function splitButton(primary: ButtonInstance, ...rest: ButtonInstance[]):
 export function buttonGroup(label: string, ...items: ButtonInstance[]): ButtonInstance {
   return new Button({ label, children: items });
 }
+
+/** A view embedded in another page as an island of its own (its own state, actions and data). */
+export class EmbeddedView extends Component {
+  declare readonly wireType: string;
+  constructor(readonly view: object) {
+    super({});
+    Object.defineProperty(this, "wireType", { value: "EmbeddedView", enumerable: false });
+  }
+}

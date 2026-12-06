@@ -139,6 +139,7 @@ import {
   restOptions,
   HeroSearchListing,
   multilingual,
+  EmbeddedView,
 } from "../../src/index.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
@@ -1384,6 +1385,24 @@ class MultilingualFieldForm {
   @multilingual({ languages: ["en", "fr"], translatable: false, autoTranslate: true }) slogan: Record<string, string> = {};
 }
 
+class SupplierIsland {
+  @lookup() supplier = "a2";
+  label(_field: string, id: unknown): string | null {
+    return id === "a2" ? "Acme" : null;
+  }
+}
+
+@ui("/conformance/island-data")
+@title("Island")
+class IslandDataPage implements ComponentTreeSupplier {
+  style(): null {
+    return null;
+  }
+  component() {
+    return new EmbeddedView(new SupplierIsland());
+  }
+}
+
 const cases: Record<string, Function> = {
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
@@ -1494,6 +1513,7 @@ const cases: Record<string, Function> = {
   "rest-source": RestSourceForm,
   "hero-search-filters": HeroBooks,
   "multilingual-field": MultilingualFieldForm,
+  "island-data": IslandDataPage,
 };
 
 export const fixtures: Fixtures = {

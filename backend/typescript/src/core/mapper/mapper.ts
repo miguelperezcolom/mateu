@@ -1090,8 +1090,14 @@ export class Mapper {
 
   // ── Fluent components ─────────────────────────────────────────────────────────────────────
 
+  /** Set by the sync handler: an embedded view's own ServerSide component. */
+  embed?: (view: object, hostRoute: string) => ComponentDto;
+  /** The route of the view being mapped (an island with no route of its own answers on it). */
+  hostRoute = "_empty";
+
   mapComponent(c: Component | ComponentDto): ComponentDto {
     const anyC = c as unknown as Json;
+    if ((c as Component).wireType === "EmbeddedView" && this.embed) return this.embed((c as unknown as { view: object }).view, this.hostRoute);
     if (anyC["type"] === "ClientSide" || anyC["type"] === "ServerSide") return c as ComponentDto;
     const wireType = (c as Component).wireType;
     const props: Json = {};

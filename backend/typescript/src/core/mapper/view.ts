@@ -107,6 +107,16 @@ export interface MapViewOptions {
 }
 
 export function mapView(mapper: Mapper, cls: Function, instance: object, route: string, options: MapViewOptions = {}): Json {
+  const saved = mapper.hostRoute;
+  mapper.hostRoute = route;
+  try {
+    return mapViewInner(mapper, cls, instance, route, options);
+  } finally {
+    mapper.hostRoute = saved;
+  }
+}
+
+function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: string, options: MapViewOptions = {}): Json {
   const title = mapper.T(recordTitle(cls, instance));
   const toolbarMethods = methodsWith(cls, "toolbar")
     .filter((m) => offered(mapper, m))
