@@ -1286,6 +1286,8 @@ oj-action-card.mateu-listing-card {
   flex: 0 0 auto;
   margin: 0 var(--oj-core-spacing-4x, 1rem) 0 0;
   padding: 0;
+  /* a 24px target at least (WCAG 2.5.8): the heading-xs line alone left it ~22px tall on a phone */
+  min-height: 24px;
   border: 0;
   background: none;
   cursor: pointer;
@@ -2711,3 +2713,30 @@ textarea.mateu-multilingual-input { resize: vertical; }
 }
 .mateu-step-up-buttons button[disabled] { cursor: default; opacity: 0.5; }
 .mateu-step-up-dialog :focus-visible { outline: 2px solid var(--oj-core-focus-border-color, #227e9e); outline-offset: 2px; }
+
+/* ── Pointer targets of 24×24 at least (WCAG 2.5.8, the size Redwood asks of every target) ──────
+   Only the hit box grows; each glyph keeps its size and colour. */
+/* an inline-edited listing cell (oj-form-control-inherit) shrinks its editor to the row's 21px line */
+.oj-table-data-cell.oj-form-control-inherit .oj-form-control.oj-text-field,
+.oj-table-data-cell.oj-form-control-inherit .oj-form-control.oj-text-field .oj-text-field-container {
+  min-height: 24px;
+}
+/* the ✕ that removes a chosen value from a multi-select (16×16), centred in its box */
+oj-select-many .oj-select-clear-entry {
+  min-width: 24px;
+  min-height: 24px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin-block: -4px;
+}
+/* the foldout's paging dots (21×21, side by side) */
+oj-sp-foldout-layout .pagination-dot {
+  min-width: 24px;
+  min-height: 24px;
+  box-sizing: border-box;
+  justify-content: center;
+  align-items: center;
+}
