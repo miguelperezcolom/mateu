@@ -18,6 +18,7 @@ import type { RunActionRq } from "./request.js";
 import { describeViolations, formViolations, VALIDATION_TITLE } from "./validation.js";
 import { fromWire } from "./values.js";
 import { SyncExtensions } from "./extensions.js";
+import { referencedSourceNames } from "./restSources.js";
 
 export type Increment = Json;
 
@@ -74,6 +75,7 @@ export class SyncHandler {
   readonly ext: SyncExtensions;
   appMapper?: import("./app.js").AppMapper;
   routes?: import("./yaml.js").RouteRegistry;
+  restSources?: import("./restSources.js").RestSourceRegistry;
 
   constructor(registry: MateuRegistry, options: SyncHandlerOptions = {}) {
     this.registry = registry;
@@ -100,6 +102,7 @@ export class SyncHandler {
     const answer = await this.handleInner(rq);
     const messages = answer["messages"] as Json[] | undefined;
     if (messages) answer["messages"] = messages.map(wireMessage);
+    this.withReferencedRestSources(answer);
     return aimedAtTheInitiator(answer, rq.initiatorComponentId ?? "");
   }
 
@@ -119,6 +122,18 @@ export class SyncHandler {
     this.bindState(instance, rq.componentState ?? {});
     if (!rq.actionId) return this.render(type, instance, rq, options);
     return this.runAction(type, instance, rq, options);
+  }
+
+  /**
+   * The catalogue entries a response names by `ref`: a page served with NO app shell never gets the
+   * app's catalogue (it rides the App), so a by-ref call could not be resolved in the browser.
+   */
+  private withReferencedRestSources(answer: Increment): void {
+    if (!this.restSources) return;
+    const { refs, carries } = referencedSourceNames(answer);
+    if (carries || !refs.size) return;
+    const entries = this.restSources.wire(refs);
+    if (entries.length) answer["restSources"] = entries;
   }
 
   newInstance(type: Function): object {

@@ -174,6 +174,9 @@ export class AppMapper {
     return (supplier.appActions() ?? []).map(map);
   }
 
+  /** The app's REST source catalogue (set by the handler). */
+  restSources?: import("./restSources.js").RestSourceRegistry;
+
   mapApp(cls: Function): Json {
     const options = appOptions(cls);
     const instance = new (cls as new () => object)();
@@ -235,6 +238,8 @@ export class AppMapper {
       noBreadcrumbs: Boolean(options.noBreadcrumbs || classMarker(cls, "noBreadcrumbs") || backLinkParent) || undefined,
       locale: currentRequest().locale ?? undefined,
       requiredCapabilities: [...caps].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+      // the app's REST source catalogue: the browser resolves a surface's `ref` against it
+      restSources: this.restSources?.wire(),
     });
     return client(md, { id: "ux_main_app" });
   }

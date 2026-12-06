@@ -13,8 +13,6 @@ export const KNOWN_GAPS = new Map<string, string>([
   ["collection-detail", "CollectionDetail archetype not ported yet"],
   ["collection-detail-tree", "CollectionDetail archetype not ported yet"],
   ["collection-detail-tree-view", "CollectionDetail archetype not ported yet"],
-  ["definition-proxied-bulk", "the __restfetch__ proxy and sources.yaml catalogue not ported yet"],
-  ["definition-proxied-listing", "the __restfetch__ proxy and sources.yaml catalogue not ported yet"],
   ["more-components", "the long tail of fluent components (boards, carousels, menus, grid, chat…) not ported yet"],
   ["page-back-link-chain", "back-link chains across a route chain (RouteEntrySupplier) not ported yet"],
   ["page-back-link-chain-nested", "back-link chains across a route chain (RouteEntrySupplier) not ported yet"],
@@ -36,8 +34,6 @@ export const KNOWN_GAPS = new Map<string, string>([
   ["subresource-only", "@subresource sub-listings not ported yet"],
   ["subresource-page", "@subresource sub-listings not ported yet"],
   ["subresource-search", "@subresource sub-listings not ported yet"],
-  ["yaml-environment", "sources.yaml environments not ported yet"],
-  ["yaml-field-types", "types.yaml field types not ported yet"],
   ["yaml-template", "page templates (template: on a Form) not ported yet"],
 ]);
 

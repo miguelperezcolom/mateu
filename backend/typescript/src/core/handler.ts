@@ -12,10 +12,14 @@ import type { Logger } from "./errors.js";
 import type { Translator } from "./mapper/mapper.js";
 import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
 import { SyncHandler } from "./sync.js";
-import { definitionWindowTitle, mapYamlNode, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
+import { definitionWindowTitle, mapYamlNode, restSourceOf, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
 import { currentRequest } from "./request.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
+import { RestSourceRegistry, type RestDataSource, type RestSourceEntry } from "./restSources.js";
+import { callState, RestProxy } from "./proxy.js";
+import { increment } from "./sync.js";
+import { viewFields } from "./reflection.js";
 
 export interface HandlerOptions {
   translator?: Translator;
@@ -24,6 +28,14 @@ export interface HandlerOptions {
   specsDirectory?: string | null;
   /** The deployment environment (`specs/ui/environments/<name>.yaml`); default MATEU_ENVIRONMENT. */
   environment?: string | null;
+  /** Code-authored REST source catalogue entries (sources.yaml wins over them, by name). */
+  restSources?: RestSourceEntry[];
+  /** This server's origin, for a proxied call to a RELATIVE url; default MATEU_SELF_BASE_URL. */
+  selfBaseUrl?: string | null;
+  /** Resolves `${secret.KEY}` before the MATEU_SECRET_<KEY> environment variable. */
+  secrets?: (key: string) => string | undefined;
+  /** Upper bound of a proxied upstream call (default 30 s). */
+  proxyTimeoutMillis?: number;
 }
 
 function isTerminalRoute(route: string | null | undefined): boolean {
@@ -36,6 +48,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   const apps = new AppMapper(handler.mapper, registry);
   handler.ext.add({
     before(rq) {
+      if (rq.actionId === "__restfetch__") return restFetch(rq);
       // a fresh deep link to a route of the root app: the shell, opening on that route
       if (!rq.actionId && !rq.serverSideType && rq.consumedRoute === "_empty") {
         const appType = registry.appType;
@@ -74,6 +87,58 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   const routes = new RouteRegistry(specsDirectory);
   const specs = new YamlSpecs(specsDirectory, routes);
   handler.routes = routes;
+  const restSources = new RestSourceRegistry(specsDirectory, options.environment ?? currentRequest().environment ?? null, options.restSources ?? []);
+  handler.restSources = restSources;
+  apps.restSources = restSources;
+  const proxyFor = (rq: import("./request.js").RunActionRq) =>
+    new RestProxy({ selfBaseUrl: options.selfBaseUrl, secrets: options.secrets, timeoutMillis: options.proxyTimeoutMillis, route: routes.match(rq.route)?.pathParams ?? {} });
+  /** The sources a definition-only page declares, each resolved against the catalogue. */
+  const definitionSources = (spec: import("./yaml.js").YamlSpec) => spec.sources.map((d) => ({ ...d, source: restSources.resolve(d.source) ?? d.source }));
+  /**
+   * `__restfetch__`: the server makes a call the page declares with `proxy: true` — a definition-only
+   * page's action / listing rows / select options, a class view's `@restOptions`, a route's `data:` —
+   * resolved from a table the SERVER holds, never from the request (Java's RestProxyCalls).
+   */
+  const restFetch = async (rq: import("./request.js").RunActionRq) => {
+    const params = rq.parameters ?? {};
+    const kind = String(params["_sourceKind"] ?? "");
+    const id = String(params["_sourceId"] ?? "");
+    const match = routes.match(rq.route);
+    const fixed = (match?.entry.fixedParams ?? {}) as Json;
+    const state = callState(rq.componentState, params);
+    const each = String(params["_forEachSelectedRow"]).toLowerCase() === "true";
+    const answer = (source: RestDataSource) => {
+      if (!source.proxy && source.url) throw new MateuForbiddenException(`Forbidden: __restfetch__ ${kind}/${id} is not a proxied source`);
+      return proxyFor(rq).answer(source, state, fixed, each);
+    };
+    const cls = registry.resolve(rq.serverSideType, rq.route);
+    if (!cls && specsDirectory) {
+      if (match && !handler.mapper.authorized(match.entry.access)) throw new MateuForbiddenException("route refused");
+      const spec = specs.specFor(rq.route, (g) => handler.mapper.authorized(g));
+      if (spec && !(spec.viewModel && registry.byTypeName(spec.viewModel)) && !(kind === "action" && spec.refusedActions.includes(id))) {
+        const declared = definitionSources(spec).find((d) => d.kind === kind && d.id === id);
+        if (declared) return answer(declared.source);
+      }
+    }
+    if (cls && kind === "options") {
+      handler.ensureClassAccess(cls);
+      const f = viewFields(cls).find((x) => x.name === id && x.has("restOptions"));
+      if (f) {
+        if (!handler.mapper.authorized(f.marker("eyesOnly"))) throw new MateuForbiddenException(`field ${id} denied`);
+        const declared = handler.mapper.restOptionsOf(f) as RestDataSource | undefined;
+        const spec = f.marker<Json>("restOptions") ?? {};
+        const full = declared?.ref ? declared : ({ ...declared, headers: spec["headers"], proxy: spec["proxy"] === true } as RestDataSource);
+        const resolved = restSources.resolve(full);
+        if (resolved) return answer(resolved);
+      }
+    }
+    if (kind === "data" && match?.entry.data !== undefined) {
+      const declared = restSourceOf(match.entry.data);
+      const resolved = declared ? restSources.resolve(declared) : undefined;
+      if (resolved) return answer(resolved);
+    }
+    return increment({ appData: { _restfetch: {} } });
+  };
   /** A route with no view class: a definition-only YAML page (layout + declared actions/triggers). */
   const definitionPage = (rq: import("./request.js").RunActionRq) => {
     if (!specsDirectory) return undefined;
@@ -94,7 +159,9 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     const entry = match?.entry;
     const routeSeeds = Boolean(entry && (entry.data !== undefined || entry.appData !== undefined || (entry.appState && Object.keys(entry.appState).length) || (entry.state && Object.keys(entry.state).length) || (entry.defaultParams && Object.keys(entry.defaultParams).length) || (entry.fixedParams && Object.keys(entry.fixedParams).length) || Object.keys(query).length));
     const actions: Json[] = [...spec.actions];
-    if (actions.some((a) => ((a["restAction"] as Json | undefined)?.["source"] as Json | undefined)?.["proxy"])) actions.push({ id: "__restfetch__", validationRequired: false });
+    // a proxied call — a declared action's, or a listing's rows / a select's options read off a
+    // catalogue entry — is the server's to make through __restfetch__ (Java's SeededYamlPage)
+    if (definitionSources(spec).some((d) => d.source.proxy)) actions.push({ id: "__restfetch__", validationRequired: false });
     const wraps = routeSeeds || Boolean(spec.pageType) || actions.length > 0 || spec.triggers.length > 0;
     const state = wraps ? seeded : clientState;
     const title = definitionWindowTitle(spec.layout, state, entry?.route ?? rq.route ?? "");
