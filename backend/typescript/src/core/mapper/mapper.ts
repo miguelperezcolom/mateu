@@ -326,8 +326,18 @@ export class Mapper {
       style,
       autocomplete: this.inputPurpose(f.marker<string>("autocomplete"), stereotype, ro),
       fieldActions: this.fieldButtons(f),
+      optionsSource: this.restOptionsOf(f),
     });
     return client(md, { id: fieldId, style });
+  }
+
+  restOptionsOf(f: FieldInfo): Json | undefined {
+    const spec = f.marker<Json>("restOptions");
+    if (!spec) return undefined;
+    if (spec["source"]) return { ref: spec["source"] };
+    const { source: _s, ...rest } = spec;
+    void _s;
+    return stripUndefined({ method: "GET", ...rest });
   }
 
   fieldButtons(f: FieldInfo): Json[] | undefined {

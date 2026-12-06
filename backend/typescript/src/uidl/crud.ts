@@ -77,7 +77,7 @@ export abstract class CrudBase<T> {
 export function Crud<T extends object>(entity: Ctor<T>) {
   abstract class C extends CrudBase<T> {
     static readonly entity = entity;
-    static readonly mateuPageType = "collection";
+    static readonly mateuPageType: string = "collection";
   }
   Object.defineProperty(C, CRUD, { value: true });
   return C;
@@ -108,7 +108,7 @@ export function Listing<T extends object, F = unknown>(row: Ctor<T>, options: Li
   abstract class L extends ListingBase<T, F> {
     static readonly row = row;
     static readonly listingOptions = options;
-    static readonly mateuPageType = "collection";
+    static readonly mateuPageType: string = "collection";
   }
   Object.defineProperty(L, LISTING, { value: true });
   return L;
@@ -134,4 +134,22 @@ export function capabilities(cls: Function) {
     creatable: hasOwnMethod(cls, "creationForm") && hasOwnMethod(cls, "create"),
     deletable: hasOwnMethod(cls, "deleteAllById"),
   };
+}
+
+/** A search-first landing page: a centered hero over the listing (results as cards), starting empty. */
+export function HeroSearchListing<T extends object, F = unknown>(row: Ctor<T>, options: ListingOptions<F> = {}) {
+  abstract class H extends Listing<T, F>(row, { searchable: true, gridLayout: "cards", ...options }) {
+    static override readonly mateuPageType: string = "landing";
+    static readonly heroSearch = true;
+    heroTitle(): string | undefined {
+      return undefined;
+    }
+    heroSubtitle(): string | undefined {
+      return undefined;
+    }
+    heroImage(): string | undefined {
+      return undefined;
+    }
+  }
+  return H;
 }

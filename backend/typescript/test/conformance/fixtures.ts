@@ -136,6 +136,8 @@ import {
   Details,
   SplitLayout,
   ConfirmDialog,
+  restOptions,
+  HeroSearchListing,
 } from "../../src/index.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
@@ -1351,6 +1353,29 @@ class GenericComponentsPage implements ComponentTreeSupplier {
   }
 }
 
+@ui("/conformance/rest-source")
+@title("Shipping")
+class RestSourceForm {
+  @restOptions({ url: "https://api.example.com/countries?q=${state.country}", itemsPath: "items", valuePath: "code", labelPath: "name" })
+  @text()
+  country: string | null = null;
+  @restOptions({ source: "currencies" }) @text() currency: string | null = null;
+}
+
+@ui("/conformance/hero-search-filters")
+@title("Books")
+class HeroBooks extends HeroSearchListing(Book, { filters: BookFilters }) {
+  override heroTitle(): string {
+    return "Find a book";
+  }
+  override heroSubtitle(): string {
+    return "Search the catalogue";
+  }
+  search(): Book[] {
+    return [...BOOKS];
+  }
+}
+
 const cases: Record<string, Function> = {
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
@@ -1458,6 +1483,8 @@ const cases: Record<string, Function> = {
   "yaml-eyes-only": YamlCase,
   "button-groups": ButtonGroupsPage,
   "generic-components": GenericComponentsPage,
+  "rest-source": RestSourceForm,
+  "hero-search-filters": HeroBooks,
 };
 
 export const fixtures: Fixtures = {

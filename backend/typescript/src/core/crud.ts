@@ -317,7 +317,12 @@ export class CrudMapper {
       { id: "crud", sizing: "fill", style: LISTING_BOX_STYLE },
     );
     let page: ComponentDto;
-    if (bridged) page = client(meta("Page"), { children: [crud], style: FULL_WIDTH });
+    const hero = (cls as unknown as { heroSearch?: boolean }).heroSearch === true;
+    const heroView = instance as unknown as { heroTitle?: () => string; heroSubtitle?: () => string; heroImage?: () => string };
+    if (hero) {
+      const heroSection = client(meta("HeroSection", { title: heroView.heroTitle?.(), subtitle: heroView.heroSubtitle?.(), image: heroView.heroImage?.(), centered: true }), { id: "hero" });
+      page = client(meta("VerticalLayout", { spacing: true, horizontalAlignment: "STRETCH", fullWidth: true }), { children: [heroSection, crud] });
+    } else if (bridged) page = client(meta("Page"), { children: [crud], style: FULL_WIDTH });
     else page = client(meta("Page", { title, pageTitle: humanize(cls.name), pageType: pageTypeOf(cls), toolbar: bulkButtons }), { children: [crud] });
     return stripUndefined({
       type: "ServerSide",
@@ -327,7 +332,7 @@ export class CrudMapper {
       children: [page],
       initialData: {},
       actions,
-      triggers: [{ type: "OnLoad", actionId: "search", times: 1 }, ...this.mapper.eventsOf(cls).triggers],
+      triggers: [...(hero ? [] : [{ type: "OnLoad", actionId: "search", times: 1 }]), ...this.mapper.eventsOf(cls).triggers],
       pageWidth: classMarker<string>(cls, "pageWidth"),
       pageType: pageTypeOf(cls),
       style: bridged ? FULL_WIDTH : undefined,

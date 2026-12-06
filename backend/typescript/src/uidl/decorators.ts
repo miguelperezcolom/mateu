@@ -431,3 +431,17 @@ export function fieldAction(method: string, options: { label?: string; icon?: st
 /** The row editor of a grid field: where it opens, its columns, CSS, theme and min height. */
 export const detailForm = (options: { position?: string; columns?: number; style?: string; theme?: string; minHeightWhenDetailVisible?: string }): AnyDecorator =>
   marker({ detailForm: options });
+
+export interface RestOptionsSpec {
+  /** A catalogue source by name (sources.yaml / the code catalogue). */
+  source?: string;
+  url?: string;
+  method?: string;
+  itemsPath?: string;
+  valuePath?: string;
+  labelPath?: string;
+  headers?: Record<string, string>;
+  proxy?: boolean;
+}
+/** Options fetched from a REST endpoint (client-side, or proxied by the server). */
+export const restOptions = (spec: RestOptionsSpec): AnyDecorator => marker({ restOptions: spec });
