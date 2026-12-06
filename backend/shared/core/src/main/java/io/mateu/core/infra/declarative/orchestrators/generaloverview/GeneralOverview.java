@@ -119,7 +119,23 @@ public abstract class GeneralOverview<Row>
   @Override
   public void bindRequest(HttpRequest httpRequest) {
     currentRequest = httpRequest;
+    // the URL is the selection: a reload, a shared link or Back/forward load ?record=<id>
+    if (io.mateu.core.infra.declarative.orchestrators.SelectionInUrl.isLoad(httpRequest)) {
+      var fromUrl =
+          io.mateu.core.infra.declarative.orchestrators.SelectionInUrl.fromUrl(
+              httpRequest, URL_PARAMETER);
+      if (fromUrl != null) {
+        record = fromUrl;
+      }
+    }
   }
+
+  /**
+   * The query parameter of the page's URL that carries the selected record ({@code
+   * /requisitions?record=r2}): switching writes it (a history entry per switch), loading the page
+   * reads it. Without it the first option is shown, as before.
+   */
+  public static final String URL_PARAMETER = "record";
 
   @Override
   public boolean supports(Class<?> fieldType, String fieldName, Class<?> formType) {
@@ -172,6 +188,10 @@ public abstract class GeneralOverview<Row>
   @io.mateu.uidl.annotations.Action
   public Object switchRecord(HttpRequest httpRequest) {
     currentRequest = httpRequest;
+    if (record != null && !record.isBlank()) {
+      io.mateu.core.infra.declarative.orchestrators.SelectionInUrl.pushWith(
+          httpRequest, URL_PARAMETER, record);
+    }
     return this;
   }
 

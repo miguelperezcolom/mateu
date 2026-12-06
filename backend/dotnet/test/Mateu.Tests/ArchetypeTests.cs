@@ -288,6 +288,48 @@ public class ArchetypeTests
         Assert.Contains("\"_selectedId\":\"h2\"", json);
     }
 
+    private static List<object?> PushedUrls(UIIncrementDto inc) =>
+        inc.Commands.Where(c => c.Type == "PushStateToHistory").Select(c => c.Data).ToList();
+
+    [Fact]
+    public void Opening_a_row_writes_the_selection_into_the_url()
+    {
+        var inc = Run("/hotel-directory", typeof(HotelDirectory), "view",
+            parameters: new() { ["id"] = Val("\"h2\"") });
+        Assert.Equal(["/hotel-directory?item=h2"], PushedUrls(inc));
+        Assert.Equal(["/hotel-directory?item=h3"], PushedUrls(Run("/hotel-directory", typeof(HotelDirectory),
+            "selectCollectionItem", parameters: new() { ["_item"] = Val("\"h3\"") })));
+        // the other query parameters stay, the selection is replaced
+        Assert.Equal(["/hotel-directory?tab=rooms&item=h2%20b"], PushedUrls(Run("/hotel-directory?item=h1&tab=rooms",
+            typeof(HotelDirectory), "view", parameters: new() { ["id"] = Val("\"h2 b\"") })));
+    }
+
+    [Fact]
+    public void Loading_the_url_with_a_selection_opens_it()
+    {
+        var inc = Run("/hotel-directory?item=h2", typeof(HotelDirectory), null);
+        var json = Render(inc);
+        Assert.Contains("\"subtitle\":\"Madrid\"", json);
+        Assert.DoesNotContain("\"type\":\"EmptyState\"", json);
+        Assert.Contains("\"_selectedId\":\"h2\"", json);
+        Assert.Empty(PushedUrls(inc));
+        // without the parameter: the empty detail, as before
+        Assert.Contains("\"type\":\"EmptyState\"", Render(Run("/hotel-directory", typeof(HotelDirectory), null)));
+    }
+
+    [Fact]
+    public void Switching_the_record_writes_it_into_the_url_and_loading_it_shows_it()
+    {
+        var switched = Run("/requisition-overview", typeof(RequisitionOverview), "switchRecord",
+            state: new() { ["record"] = Val("\"r2\"") });
+        Assert.Equal(["/requisition-overview?record=r2"], PushedUrls(switched));
+        var loaded = Render(Run("/requisition-overview?record=r2", typeof(RequisitionOverview), null));
+        Assert.Contains("Requisition 205", loaded);
+        Assert.Contains("Vision Services", loaded);
+        // without the parameter: the first option, as before
+        Assert.Contains("Vision Operations", Render(Run("/requisition-overview", typeof(RequisitionOverview), null)));
+    }
+
     [Fact]
     public void Opening_a_row_reads_the_clicked_row_too()
     {

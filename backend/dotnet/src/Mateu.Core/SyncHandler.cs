@@ -190,6 +190,9 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // a Document parked by this request is fetched from this mount (DocumentCommands)
         RequestBaseUrl.Value = requestBaseUrl;
         EstablishRequestContext(rq);
+        // the route as the browser sent it, query included (FoldRouteMarkers drops the query): the
+        // selection of CollectionDetail / GeneralOverview lives there (SyncHandler.SelectionInUrl)
+        RequestRouteWithQuery.Value = rq.Route;
         rq = FoldRouteMarkers(rq);
         rq = GuardYamlAccess(rq);
         // step-up authentication's confirmation: answers for the action that asked for it, no view
@@ -664,6 +667,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         if (instance is ICollectionDetail selecting
             && GetState(rq.ComponentState, ICollectionDetail.SelectedIdKey) is { } stateSelection)
             selecting.Select(StateString(stateSelection));
+        // the URL is the selection: a reload, a shared link or Back/forward load ?item= / ?record=
+        ApplySelectionFromUrl(instance, rq);
         // A nested data object's method (nested-form-action-<field>-<method>).
         if (rq.ActionId?.StartsWith(ReflectionMapper.NestedFormActionPrefix, StringComparison.Ordinal) == true)
             return RunNestedFormAction(type, instance, rq, layoutOverride);
@@ -719,11 +724,13 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             switch (rq.ActionId)
             {
                 case "view":
-                    if (RowIdOf(rq) is { } viewed) collectionDetail.Select(viewed);
-                    return Render(type, instance, rq);
+                    var viewed = RowIdOf(rq);
+                    if (viewed is not null) collectionDetail.Select(viewed);
+                    return WithSelectionInUrl(Render(type, instance, rq), rq, ICollectionDetail.UrlParameter, viewed);
                 case "selectCollectionItem":
-                    collectionDetail.Select(StateString(GetState(rq.Parameters, "_item")));
-                    return Render(type, instance, rq);
+                    var picked = StateString(GetState(rq.Parameters, "_item"));
+                    collectionDetail.Select(picked);
+                    return WithSelectionInUrl(Render(type, instance, rq), rq, ICollectionDetail.UrlParameter, picked);
                 case "filterCollection":
                     return Render(type, instance, rq);
                 case "search":
@@ -745,6 +752,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
                     StateString(GetState(rq.Parameters, "_item")));
                 return Render(type, instance, rq);
             }
+            if (rq.ActionId == "switchRecord" && instance is IGeneralOverview overview)
+                return WithSelectionInUrl(Render(type, instance, rq), rq, IGeneralOverview.UrlParameter, overview.Record);
             if (rq.ActionId is "filterCollection" or "switchRecord")
                 return Render(type, instance, rq);
             // A TodoList row click ACTS on the row instead of selecting it: the archetype finds

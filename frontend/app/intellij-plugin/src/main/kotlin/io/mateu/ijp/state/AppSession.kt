@@ -52,6 +52,10 @@ class AppSession(
      *  context, where the web shells put it (the header) — instead of at the top of the menu. */
     var contextSelectorsInToolbar: Boolean = false
 
+    /** The collections rows were opened from (Back restores them; records get automatic
+     *  previous / next from them) — in memory, for as long as this session lives. */
+    val collections = io.mateu.ijp.ui.CollectionMemory()
+
     /** The app's AI chat (App.sseUrl) — published by the app shell, null when it has none. */
     data class Assistant(val sseUrl: String, val uploadUrl: String?, val label: String)
 

@@ -316,6 +316,11 @@ public interface ICollectionDetail
     /// mark the open row of the listing from it.</summary>
     const string SelectedIdKey = "_selectedId";
 
+    /// <summary>The query parameter of the page's URL that carries the selection
+    /// (<c>/hotels?item=h2</c>, Java's <c>CollectionDetail.URL_PARAMETER</c>): opening a row
+    /// writes it (a history entry per selection), loading the page reads it.</summary>
+    const string UrlParameter = "item";
+
     /// <summary>The built-in actions the page advertises, in order: the listing's <c>search</c>
     /// and row-open <c>view</c>, and the older <c>selectCollectionItem</c> / <c>filterCollection</c>.</summary>
     static readonly IReadOnlyList<string> ActionIds = ["search", "view", "selectCollectionItem", "filterCollection"];
@@ -643,12 +648,25 @@ public abstract class TodoList<TRow> : IComponentTreeSupplier, ITodoList
     }
 }
 
+/// <summary>The non-generic face of <see cref="GeneralOverview{TRow}"/>: lets the sync handler
+/// read and write the selected record without knowing the row type.</summary>
+public interface IGeneralOverview
+{
+    /// <summary>The query parameter of the page's URL that carries the selected record
+    /// (<c>/requisitions?record=r2</c>, Java's <c>GeneralOverview.URL_PARAMETER</c>): switching
+    /// writes it, loading the page reads it; without it the first option is shown.</summary>
+    const string UrlParameter = "record";
+
+    /// <summary>The switcher value (empty selects the first option).</summary>
+    string? Record { get; set; }
+}
+
 /// <summary>Record overview page (the Redwood "General Overview" template, the C# analogue of
 /// Java's GeneralOverview archetype): a record context switcher at the top jumps between records
 /// without leaving the page; the selected record renders below — typically an EntityHeader over
 /// property cards. Implement <see cref="SwitcherOptions"/>, <see cref="Load"/> and
-/// <see cref="Overview"/>.</summary>
-public abstract class GeneralOverview<TRow> : IComponentTreeSupplier, IRefreshOnChange
+/// <see cref="Overview"/>. The selected record is in the page's URL (<c>?record=&lt;id&gt;</c>).</summary>
+public abstract class GeneralOverview<TRow> : IComponentTreeSupplier, IRefreshOnChange, IGeneralOverview
 {
     /// <summary>The switcher value (bound from componentState); empty selects the first option.</summary>
     public string? Record { get; set; }

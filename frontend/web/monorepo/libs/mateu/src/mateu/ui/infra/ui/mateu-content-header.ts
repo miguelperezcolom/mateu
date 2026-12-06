@@ -1,4 +1,7 @@
 import { SELECTION_CHANGED_EVENT, withSelectionGate } from "@infra/ui/selectionGate";
+import { URL_CHANGED_EVENT } from './urlChanges.ts'
+import { automaticPeersOf, AutomaticPeers, followSideways } from './sidewaysNavigation.ts'
+import type { SidewaysStep } from './sideways.ts'
 import { customElement, property, state } from "lit/decorators.js";
 import { stampButton } from "@infra/ui/renderers/nodeIdStamp.ts";
 import { css, html, LitElement, nothing, TemplateResult } from "lit";
@@ -18,7 +21,7 @@ import { interpolate, literalText, possiblyHtml } from './interpolation'
 import { notePageTitle } from './windowTitle'
 import { plainText } from './navTree'
 import { isBackButton, isNavButton } from './toolbarButtonKinds'
-import { leaveToRoute, navigateToRoute } from './rowRoute'
+import { currentRoute, leaveToRoute, navigateToRoute } from './rowRoute'
 import { peerRouteLeavesApp } from './peerNavigation'
 import '@infra/presence/mateu-presence-chip.ts'
 import { presenceEnabled } from '@infra/presence/presence.ts'
@@ -89,6 +92,10 @@ export const compactHeader = (metadata: Form | undefined): Form | undefined => {
 export const actionsOverflow = (item: Box, siblings: Box[], cluster: Box, row: Box): boolean =>
     cluster.right > row.right + 1 || siblings.some((s) => s.height > 0 && item.top >= s.bottom - 1)
 
+
+/** The automatic previous / next travel as these pseudo routes inside the header (goToPeer). */
+const SIDEWAYS = 'mateu-sideways:'
+
 @customElement('mateu-content-header')
 export class MateuContentHeader extends LitElement {
 
@@ -135,6 +142,9 @@ export class MateuContentHeader extends LitElement {
         this._ro = new ResizeObserver(() => this._resetOverflow())
         this._ro.observe(this)
         window.addEventListener('resize', this._resetOverflow)
+        // the record on screen may be one of a remembered collection only once the URL names it
+        window.addEventListener(URL_CHANGED_EVENT, this._onUrlChanged)
+        window.addEventListener('popstate', this._onUrlChanged)
         // The automatic trail reads the shell's menu, which grows when the remote sections answer:
         // a header drawn on a cold load (the section alone) is drawn again with the whole trail.
         this._offShellMenu = onShellMenuChange(() => this.requestUpdate())
@@ -153,10 +163,14 @@ export class MateuContentHeader extends LitElement {
         document.removeEventListener('click', this._onDocClick)
         document.removeEventListener(SELECTION_CHANGED_EVENT, this._onSelectionChanged)
         window.removeEventListener('resize', this._resetOverflow)
+        window.removeEventListener(URL_CHANGED_EVENT, this._onUrlChanged)
+        window.removeEventListener('popstate', this._onUrlChanged)
         this._ro?.disconnect()
         this._ro = undefined
         super.disconnectedCallback()
     }
+
+    private _onUrlChanged = () => this.requestUpdate()
 
     /** Show everything inline again, then let updated() shrink to fit — the expand path on resize. */
     private _resetOverflow = () => {
@@ -433,7 +447,7 @@ export class MateuContentHeader extends LitElement {
     }
 
     /** A peer route may be a template (a YAML page's `peerNav: {nextRoute: customers/${state.nextId}}`). */
-    private peerRoute = (route: string): string => interpolate(route, this.state, this.data) ?? route
+    private peerRoute = (route: string): string => route.startsWith(SIDEWAYS) ? route : interpolate(route, this.state, this.data) ?? route
 
     // The record/context switcher (the Redwood selectObject/selectContext header element): beside
     // the title, so the user jumps between records without leaving the page. A design-system
@@ -482,8 +496,45 @@ export class MateuContentHeader extends LitElement {
     }
 
     private goToPeer(route: string) {
+        const sideways = this.automaticPeers
+        if (sideways && route.startsWith(SIDEWAYS)) {
+            const step = route === SIDEWAYS + 'prev' ? sideways.prev : sideways.next
+            if (step) void followSideways(currentRoute(this), sideways, step, (to) => {
+                if (!dirtyGuard.confirmLeave()) return false
+                if (!navigateLikeMenu(to)) navigateToRoute(this, to)
+                return true
+            })
+            return
+        }
         if (peerRouteLeavesApp(route)) safeNavigate(route)
         else this.goToCrumb(route)
+    }
+
+    /** The automatic previous / next drawn now (sidewaysNavigation), if any. */
+    private automaticPeers: AutomaticPeers | undefined = undefined
+
+    /**
+     * The automatic previous / next of a record page that declares none: the record's siblings in
+     * the collection it was opened from (navigation in depth §6). Only a top-level page that is not a
+     * listing's own header, and nothing for a cold deep link. Its "routes" are tokens goToPeer follows.
+     */
+    private automaticPeerNav(metadata: Form): NonNullable<Form['peerNav']> | undefined {
+        this.automaticPeers = undefined
+        if ((metadata.level ?? 0) > 0 || metadata.noHeader) return undefined
+        if (embeddingChromeOf(this) || isInsideMicroFrontend(this)) return undefined
+        const root = this.getRootNode() as ShadowRoot
+        if ((root?.host as HTMLElement | undefined)?.localName === 'mateu-table-crud') return undefined
+        const peers = automaticPeersOf(currentRoute(this))
+        if (!peers) return undefined
+        this.automaticPeers = peers
+        const labelOf = (step: SidewaysStep | null, fallback: 'previous' | 'next') =>
+            step && 'route' in step && step.label ? `${chromeText(fallback)}: ${step.label}` : undefined
+        return {
+            prevRoute: peers.prev ? SIDEWAYS + 'prev' : undefined,
+            nextRoute: peers.next ? SIDEWAYS + 'next' : undefined,
+            prevLabel: labelOf(peers.prev, 'previous'),
+            nextLabel: labelOf(peers.next, 'next'),
+        } as NonNullable<Form['peerNav']>
     }
 
     /**
@@ -507,8 +558,10 @@ export class MateuContentHeader extends LitElement {
             ? compactHeader(this.metadata as Form | undefined)
             : this.metadata as Form | undefined
         if (!metadata) return html``
-        const peerNav = metadata.peerNav && (metadata.peerNav.prevRoute || metadata.peerNav.nextRoute)
+        const declaredPeerNav = metadata.peerNav && (metadata.peerNav.prevRoute || metadata.peerNav.nextRoute)
             ? metadata.peerNav : undefined
+        // no declared peer navigation: the automatic one, for a record reached from a collection
+        const peerNav = declaredPeerNav ?? this.automaticPeerNav(metadata)
 
         const toolbar: Button[] = metadata.toolbar ?? []
         // Back reads as a chevron before the title — but only where there IS a title to put it

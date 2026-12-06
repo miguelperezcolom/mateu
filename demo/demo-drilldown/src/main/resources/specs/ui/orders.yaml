@@ -1,9 +1,14 @@
 # Level 3 — a collection under a record: `display: page` in routes.yaml makes it a page of its own,
-# and the customer's id is still in the `route` scope.
+# and the customer's id is still in the `route` scope. Open an order and its header gets previous /
+# next arrows on its own — the order page declares no peerNav: they come from this listing as the
+# user left it (its filters, sort and page), and cross into the next page at the edge. Back here
+# finds the list where it was, the order opened focused.
 $schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
 type: Listing
 title: Orders of ${route.customerId}
 rowRoute: ./${row.id}
+# five per page: an order's automatic previous / next crosses into the next page of this listing
+pageSize: 5
 rowsSource:
   ref: customer-orders
 columns:

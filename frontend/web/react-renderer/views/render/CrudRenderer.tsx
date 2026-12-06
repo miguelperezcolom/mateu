@@ -25,6 +25,9 @@ import { ListingTable } from './ListingTable'
 import { ListingPager, useLoadedRows } from './ListingPager'
 import { ListingFrame } from './ListingFrame'
 import { tx } from '@mr/i18n/texts'
+import { pageOfRows, rowIdOf } from '@rn/core/collectionMemory'
+import { rowPressOf as pressOf } from '@rn/core/rowOpen'
+import { focusReturnedRow, restoreScrollAround, scrollOffsetAround, webCollectionKey, webCollections, RETURNED_ROW_CLASS } from './listing/collections'
 import './listing/listing.css'
 // a listing may put the focus in its search box only once the user has acted on the page
 watchForInteraction()
@@ -104,9 +107,36 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
   const columnPrefs = useColumnPrefs(scope, m.defs)
   const defs = columnPrefs.visible
   const selection = useSelection(m, controller, metadata)
-  const { openRow, opensRow, selectedRow } = useRowOpening(m, controller, state, (data ?? {}) as Dict)
-
   const paging = pagingOf(listing.live)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const back = useReturn(m, controller, scope, paging.rows as Row[], bodyRef)
+  const remember = (row: Row) => {
+    const scopeOfRows = { state, data: (data ?? {}) as Dict }
+    const current = String(controller.currentRoute ?? '')
+    const routing = m.rowOpen?.kind === 'route' ? { template: m.rowOpen.template, scope: scopeOfRows, current } : null
+    const labelField = (defs.find((c) => c.identifier) ?? null)?.fieldId ?? null
+    webCollections.opened(webCollectionKey(controller.windowless, scope, m.id), {
+      page: pageOfRows((paging.rows as Row[]).map(withoutRowKey), {
+        page: paging.pageNumber,
+        size: Number(controller.currentComponentState['size'] ?? 0) || paging.pageSize,
+        total: paging.totalElements,
+        routeOf: routing ? (r) => {
+          const p = pressOf(m.rowOpen, r, scopeOfRows, current)
+          return p?.kind === 'route' ? '/' + p.route.replace(/^\/+/, '') : null
+        } : null,
+        labelField,
+      }),
+      offset: scrollOffsetAround(bodyRef.current),
+      openedId: rowIdOf(withoutRowKey(row)),
+      replay: listing.replay(),
+      routing,
+      labelField,
+    })
+  }
+  const opening = useRowOpening(m, controller, state, (data ?? {}) as Dict, remember)
+  const { openRow, opensRow } = opening
+  const selectedRow = (row: Row) => opening.selectedRow(row) || back.isReturned(row)
+
   const loaded = useLoadedRows(m.infinite, paging)
   const dataRows = loaded.map((r, i) => ({ ...r, __mateuRowKey: rowKeyOf(r, i) }))
   const linkColumn = defs.find((c) => c.identifier) ?? defs.find((c) => !c.display) ?? defs[0]
@@ -135,7 +165,7 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
         ) : (
           // one wrapper in the frame's table area: whatever the layout (table, cards, list…), the rows
           // keep the same distance from the toolbar above them
-          <div className="mateu-listing-body" style={{ gridArea: 'table', minWidth: 0 }}>
+          <div ref={bodyRef} className="mateu-listing-body" style={{ gridArea: 'table', minWidth: 0 }}>
             <ListingBody
               m={m} metadata={metadata} state={state} data={data} defs={defs} rows={dataRows} live={listing.live}
               restError={listing.restError} cellOf={cellOf} linkColumn={linkColumn} titleId={titleId}
@@ -151,12 +181,14 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
 }
 
 /** What opening a row does: its rowRoute / link column, a selector's Select, else its first row action. */
-function useRowOpening(m: Model, controller: Controller, state: Dict, data: Dict) {
+function useRowOpening(m: Model, controller: Controller, state: Dict, data: Dict, remember: (row: Row) => void) {
   const openRow = (row: Row) => {
     if (m.rowOpen) {
       // the template reads the listing's state and data (whose _routeParams is the `route` scope);
       // a relative one (`./${row.id}`) opens one level below the route on screen
       const p = rowPressOf(m.rowOpen, row, { state, data }, controller.currentRoute)
+      // the listing remembers where it was, the row and its page (Back, and the record's prev / next)
+      if (p && p.kind !== 'url') remember(row)
       if (p?.kind === 'url') { if (/^https?:/i.test(p.url)) window.open(p.url, '_blank', 'noopener') }
       else if (p?.kind === 'route') controller.session.openView({ label: '', route: p.route, consumedRoute: '', serverSideType: '' })
       // a tree node's view carries the row, not its subtree (the server reads its id)
@@ -178,6 +210,52 @@ function useRowOpening(m: Model, controller: Controller, state: Dict, data: Dict
     currentRoute: controller.windowless ? String(controller.currentRoute ?? '') : window.location.pathname,
   })
   return { openRow, opensRow, selectedRow }
+}
+
+/**
+ * Back finds the listing as it was left: when this listing (its address with its query) was left by
+ * opening a row, once its rows are in — the opened one among them, or after a moment — its scroll is
+ * put back and the opened row focused and highlighted. Once per return (core/collectionMemory).
+ */
+function useReturn(m: Model, controller: Controller, scope: string, rows: Row[], bodyRef: React.RefObject<HTMLDivElement | null>) {
+  // peeked at first (a host may render twice), consumed when restored
+  const [key] = useState(() => webCollectionKey(controller.windowless, scope, m.id))
+  const pending = useRef(webCollections.peekReturn(key))
+  const [returnedId, setReturnedId] = useState<string | null>(null)
+  const waited = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(waited.current), [])
+  useEffect(() => {
+    const r = pending.current
+    if (!r || rows.length === 0) return
+    const restore = () => {
+      if (!pending.current) return
+      pending.current = null
+      clearTimeout(waited.current)
+      const taken = webCollections.takeReturn(key)
+      if (!taken) return
+      const here = rows.some((row) => rowIdOf(withoutRowKey(row)) === taken.openedId)
+      setReturnedId(here ? taken.openedId : null)
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        restoreScrollAround(bodyRef.current, taken.offset)
+        if (here) focusReturnedRow(bodyRef.current, taken.openedId)
+      }))
+    }
+    // the rows of the page left (a link's search may answer after the first rows): the opened row
+    // among them, else what arrives within a moment
+    if (rows.some((row) => rowIdOf(withoutRowKey(row)) === r.openedId)) restore()
+    else if (!waited.current) waited.current = setTimeout(restore, 1200)
+  }, [rows]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the highlight is the return's: the next rows (a search, a page) are not
+  const firstRows = useRef<Row[] | null>(null)
+  useEffect(() => {
+    if (!returnedId) return
+    if (firstRows.current === null) { firstRows.current = rows; return }
+    if (rows !== firstRows.current) {
+      setReturnedId(null)
+      bodyRef.current?.querySelectorAll('.' + RETURNED_ROW_CLASS).forEach((el) => el.classList.remove(RETURNED_ROW_CLASS))
+    }
+  }, [rows, returnedId]) // eslint-disable-line react-hooks/exhaustive-deps
+  return { isReturned: (row: Row) => !!returnedId && rowIdOf(withoutRowKey(row)) === returnedId }
 }
 
 /** Whether the listing IS the view (the route answered with the listing itself, no page around it). */

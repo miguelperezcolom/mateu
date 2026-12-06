@@ -196,7 +196,7 @@ same concepts.
 
 | Module | Package | Public types | Stable | Experimental | Deprecated | Internal |
 |---|---|---:|---:|---:|---:|---:|
-| `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators` | 4 | 2 | 0 | 0 | 2 |
+| `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators` | 5 | 2 | 0 | 0 | 3 |
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.calendar` | 1 | 1 | 0 | 0 | 0 |
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.collectiondetail` | 1 | 1 | 0 | 0 | 0 |
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.crud` | 15 | 4 | 0 | 0 | 11 |
@@ -230,7 +230,7 @@ same concepts.
 | `mateu-uidl` | `io.mateu.uidl.reflection` | 3 | 0 | 0 | 0 | 3 |
 | `mateu-uidl` | `io.mateu.uidl.remote` | 10 | 0 | 10 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.security` | 11 | 6 | 5 | 0 | 0 |
-| **Total** | | **1061** | **850** | **150** | **0** | **61** |
+| **Total** | | **1062** | **850** | **150** | **0** | **62** |
 
 **Experimental types** (the whole type and its members):
 

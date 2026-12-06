@@ -10,3 +10,6 @@
 .mateu-listing-more { display: flex; justify-content: center; padding: var(--base-size-8) 0; grid-area: footer; }
 /* a group header row is not a record: DataTable draws its (unselectable) checkbox disabled — it is not shown */
 .mateu-listing-table tbody tr td:first-child input[type=checkbox]:disabled { visibility: hidden; }
+/* Back from a record: the row it was opened from, highlighted (listing/collections — once per return) */
+.mateu-row-returned, .mateu-row-returned > td { background-color: var(--bgColor-accent-muted) !important; }
+.mateu-row-returned { box-shadow: inset 3px 0 0 var(--borderColor-accent-emphasis, var(--fgColor-accent)); }

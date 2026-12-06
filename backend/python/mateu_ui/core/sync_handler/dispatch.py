@@ -536,6 +536,19 @@ class DispatchMixin(MixinBase):
             selected = (rq.component_state or {}).get(_CollectionDetail.SELECTED_ID_KEY)
             if selected is not None:
                 instance.select(selected)
+        # the URL is the selection: a reload, a shared link or Back/forward load ?item= / ?record=
+        from . import selection_in_url
+        from mateu_ui.uidl import GeneralOverview as _GeneralOverview
+
+        if not rq.action_id:
+            if isinstance(instance, _CollectionDetail):
+                item = selection_in_url.from_url(rq, selection_in_url.ITEM)
+                if item is not None:
+                    instance.select(item)
+            if isinstance(instance, _GeneralOverview):
+                record = selection_in_url.from_url(rq, selection_in_url.RECORD)
+                if record is not None:
+                    instance.record = record
         if isinstance(instance, (TodoList, CalendarPage)):
             # The archetype's data (and its click's action_on) may depend on the inbound
             # request — the port's analogue of Java's HttpRequest injection.
@@ -580,8 +593,18 @@ class DispatchMixin(MixinBase):
                     row_id = params.get("_item")
                 if row_id is not None:
                     instance.select(row_id)
+                return selection_in_url.with_selection_in_url(
+                    self.render(type_, instance, rq), rq, self.target(rq), selection_in_url.ITEM, row_id
+                )
             elif rq.action_id == "selectCollectionItem":
                 instance.select(params.get("_item"))
+                return selection_in_url.with_selection_in_url(
+                    self.render(type_, instance, rq),
+                    rq,
+                    self.target(rq),
+                    selection_in_url.ITEM,
+                    params.get("_item"),
+                )
             elif rq.action_id == "search":
                 return UIIncrement.of(
                     fragments=[
@@ -601,6 +624,14 @@ class DispatchMixin(MixinBase):
                 raw = rq.parameters.get("_item") if rq.parameters else None
                 instance.selected_id = None if raw is None else str(raw)  # type: ignore[attr-defined]
                 return self.render(type_, instance, rq)
+            if rq.action_id == "switchRecord" and isinstance(instance, _GeneralOverview):
+                return selection_in_url.with_selection_in_url(
+                    self.render(type_, instance, rq),
+                    rq,
+                    self.target(rq),
+                    selection_in_url.RECORD,
+                    instance.record,
+                )
             if rq.action_id in ("filterCollection", "switchRecord"):
                 return self.render(type_, instance, rq)
         # 4c. A CalendarPage's built-in actions: the toolbar chevrons/Today move the displayed

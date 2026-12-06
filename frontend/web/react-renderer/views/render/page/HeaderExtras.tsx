@@ -7,6 +7,8 @@ import { filterSwitcherOptions, switcherCurrentLabel, switcherPick, type RecordS
 import { useController } from '@mr/render/ViewHost'
 import type { LabelVariant } from '../looks'
 import { tx } from '@mr/i18n/texts'
+import { autoPeersOf, pageFetchDepsOf, routeOfStep } from '@rn/core/collectionPages'
+import { webCollections } from '../listing/collections'
 
 type Dict = Record<string, unknown>
 type Ctx = { state: Dict; data?: unknown }
@@ -29,8 +31,41 @@ export function useHeaderNavigate() {
   }
 }
 
+/**
+ * The automatic previous / next of a record page that declares no peerNav, reached from a
+ * collection (its rows remembered when one was opened — listing/collections, core/sideways): a
+ * peerNav for {@link PeerNav} and what a press on a side does — the row's route, or at the edge of
+ * the page the collection's search for the adjacent page, then its first / last row. Null: nothing
+ * automatic (a declared peerNav wins; a cold deep link has none).
+ */
+export function useAutoPeerNav(declared: unknown, off: boolean): { peerNav: Dict; onSide: (side: 'prev' | 'next') => void } | null {
+  const controller = useController()
+  const go = useHeaderNavigate()
+  const route = String(controller.currentRoute ?? '')
+  const hasDeclared = !!declared && typeof declared === 'object'
+  const at = useMemo(() => (off || hasDeclared || !route || controller.windowless ? null : webCollections.atRecord(route)), [off, hasDeclared, route, controller.windowless])
+  const [busy, setBusy] = useState(false)
+  const peers = autoPeersOf(at)
+  if (!peers || !at) return null
+  const onSide = (side: 'prev' | 'next') => {
+    const step = peers[side].step
+    if (!step || busy) return
+    setBusy(true)
+    void routeOfStep(webCollections, at, step, route, pageFetchDepsOf(controller.session))
+      .then((target) => (target ? go(target, peers[side].label) : undefined))
+      .finally(() => setBusy(false))
+  }
+  return {
+    peerNav: {
+      prevRoute: peers.prev.step && !busy ? 'auto' : '', prevLabel: peers.prev.label,
+      nextRoute: peers.next.step && !busy ? 'auto' : '', nextLabel: peers.next.label,
+    },
+    onSide,
+  }
+}
+
 /** `PeerNavDto`: previous / next record, a side with no route drawn disabled (the first / last). */
-export function PeerNav({ peerNav, ctx }: { peerNav: Dict; ctx: Ctx }) {
+export function PeerNav({ peerNav, ctx, onSide }: { peerNav: Dict; ctx: Ctx; onSide?: (side: 'prev' | 'next') => void }) {
   const go = useHeaderNavigate()
   const route = (r: unknown) => (typeof r === 'string' && r.trim() ? interpolate(r, ctx) : '')
   const prev = route(peerNav['prevRoute'])
@@ -40,8 +75,8 @@ export function PeerNav({ peerNav, ctx }: { peerNav: Dict; ctx: Ctx }) {
   const nextLabel = label(peerNav['nextLabel'], tx('next'))
   return (
     <ButtonGroup className="mateu-peer-nav">
-      <IconButton icon={ChevronLeftIcon} aria-label={prevLabel} tooltipDirection="s" disabled={!prev} onClick={() => void go(prev, prevLabel)} />
-      <IconButton icon={ChevronRightIcon} aria-label={nextLabel} tooltipDirection="s" disabled={!next} onClick={() => void go(next, nextLabel)} />
+      <IconButton icon={ChevronLeftIcon} aria-label={prevLabel} tooltipDirection="s" disabled={!prev} onClick={() => (onSide ? onSide('prev') : void go(prev, prevLabel))} />
+      <IconButton icon={ChevronRightIcon} aria-label={nextLabel} tooltipDirection="s" disabled={!next} onClick={() => (onSide ? onSide('next') : void go(next, nextLabel))} />
     </ButtonGroup>
   )
 }

@@ -119,6 +119,13 @@ export function focusContent() {
 
 let hasNavigated = false
 
+// Who else may take the focus of a navigation: a collection coming back gives it to the row that
+// was opened (collectionReturn.mjs collectionReturnTakesFocus, wired by make-amd), not the heading.
+let navigationFocusOverride = null
+
+/** Sets (or clears, null) what may keep announceNavigation from moving the focus to the heading. */
+export function setNavigationFocusOverride(fn) { navigationFocusOverride = typeof fn === 'function' ? fn : null }
+
 /**
  * Announces arrival on a screen and leaves focus on it.
  *
@@ -134,7 +141,8 @@ let hasNavigated = false
 export function announceNavigation(title) {
   announce(title)
   const active = typeof document === 'undefined' ? null : document.activeElement
-  if (hasNavigated && !focusIsInChat(active) && !overlayIsOpen(typeof document === 'undefined' ? null : document)) focusContentSoon()
+  if (hasNavigated && !focusIsInChat(active) && !overlayIsOpen(typeof document === 'undefined' ? null : document)
+      && !(navigationFocusOverride && navigationFocusOverride())) focusContentSoon()
   hasNavigated = true
 }
 

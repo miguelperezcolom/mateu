@@ -1060,6 +1060,20 @@ export class MateuViewController {
     });
   }
 
+  /**
+   * The request this view would send for `actionId`, without sending it: what a collection keeps so
+   * its `search` can be asked again for another page from the record it opened (core/collectionPages.ts).
+   */
+  requestShapeOf(actionId: string): { route: string; consumedRoute: string; serverSideType: string; initiatorComponentId: string; componentState: Json } {
+    return {
+      route: this.currentRoute,
+      consumedRoute: this.currentConsumedRoute,
+      serverSideType: this.resolveActionTarget(actionId) || '',
+      initiatorComponentId: this.currentComponentId,
+      componentState: this.actionState(),
+    };
+  }
+
   private resolveActionTarget(actionId: string): string {
     // Unowned action on an inner view (e.g. "edit" on a crud detail): bubble to the crud
     // orchestrator, else to the sst the view was navigated with.
