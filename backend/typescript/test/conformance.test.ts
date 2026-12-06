@@ -10,10 +10,6 @@ import { fixtures } from "./conformance/fixtures.js";
 export const KNOWN_GAPS = new Map<string, string>([
   ["app-source-no-such-role", "YAML app shells (type: AppShell) and the _appsource proxy not ported yet"],
   ["app-source-proxied", "YAML app shells (type: AppShell) and the _appsource proxy not ported yet"],
-  ["collection-detail", "CollectionDetail archetype not ported yet"],
-  ["collection-detail-tree", "CollectionDetail archetype not ported yet"],
-  ["collection-detail-tree-view", "CollectionDetail archetype not ported yet"],
-  ["more-components", "the long tail of fluent components (boards, carousels, menus, grid, chat…) not ported yet"],
   ["page-back-link-chain", "back-link chains across a route chain (RouteEntrySupplier) not ported yet"],
   ["page-back-link-chain-nested", "back-link chains across a route chain (RouteEntrySupplier) not ported yet"],
   ["page-back-link-code-shell", "back-link chains across a route chain (RouteEntrySupplier) not ported yet"],

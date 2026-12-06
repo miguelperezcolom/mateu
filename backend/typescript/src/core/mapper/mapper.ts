@@ -1213,6 +1213,23 @@ export class Mapper {
         delete props["content"];
         return { metadata: meta("Notice", props), children: [...content, ...children] };
       }
+      case "ContextMenu":
+      case "Directory":
+        return { metadata: meta(wireType, { ...props, menu: menuEntries(props["menu"]) }), children };
+      case "MenuBar":
+        return { metadata: meta(wireType, { ...props, options: menuEntries(props["options"]) }), children };
+      case "GridColumn": {
+        const numeric = props["dataType"] === "integer" || props["dataType"] === "number";
+        return {
+          metadata: meta("GridColumn", { align: numeric ? "end" : undefined, ...props, dataType: props["dataType"] ?? "string", stereotype: props["stereotype"] ?? "regular", autoWidth: !props["width"] }),
+          children,
+        };
+      }
+      case "VirtualList": {
+        const page = props["page"] as Json | undefined;
+        if (page) props["page"] = { ...page, content: ((page["content"] as ComponentDto[]) ?? []).map((c) => ({ metadata: c["metadata"] })) };
+        return { metadata: meta(wireType, props), children };
+      }
       default:
         return { metadata: meta(wireType, props), children };
     }
@@ -1269,6 +1286,15 @@ export function triggeredActionIds(cls: Function): string[] {
 // ── helpers ─────────────────────────────────────────────────────────────────────────────────
 
 /** The fluent members that travel as the component's CHILDREN rather than as metadata. */
+/** ContextMenu / Directory / MenuBar entries: a route entry also names its `route`. */
+function menuEntries(entries: unknown): Json[] | undefined {
+  if (!Array.isArray(entries)) return undefined;
+  return (entries as Json[]).map((e) => {
+    const submenus = menuEntries(e["submenu"]);
+    return { label: e["label"], path: e["path"], route: submenus ? undefined : e["path"], submenus, visible: true };
+  });
+}
+
 const CHILD_KEYS: Record<string, string[]> = {
   Form: ["content"],
   VerticalLayout: ["content"],
