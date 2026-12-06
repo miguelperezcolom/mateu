@@ -2,6 +2,8 @@
 import { AppMapper, isApp, renderApp } from "./app.js";
 import { CrudHandler } from "./crud.js";
 import { handleWizard } from "./wizard.js";
+import { handleEditableView } from "./editableView.js";
+import { isEditableView } from "../uidl/editableViews.js";
 import { isWizard } from "../uidl/wizard.js";
 import { crudElementType, listingTypes } from "../uidl/crud.js";
 import { classMarker } from "../uidl/meta.js";
@@ -57,6 +59,8 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
       if (crud) return cruds.handleCrud(crud[0], crudElementType(crud[0])!, crud[1], rq);
       const listing = resolveBy(rq, (c) => listingTypes(c) !== undefined);
       if (listing) return cruds.handleListing(listing[0], listing[1], rq);
+      const editableView = resolveBy(rq, isEditableView);
+      if (editableView) return handleEditableView(handler, editableView[0], editableView[1], rq);
       return undefined;
     },
   });

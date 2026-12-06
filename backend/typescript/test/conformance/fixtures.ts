@@ -122,6 +122,7 @@ import {
   details,
   detailForm,
   type ActionRequest,
+  AutoEditableView,
 } from "../../src/index.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
@@ -1274,6 +1275,20 @@ class GridFieldDetail {
   lines = [Object.assign(new LineRow(), { product: "Desk", notes: "Oak" })];
 }
 
+class Profile {
+  @required() name = "Ada";
+  city = "London";
+}
+
+@ui("/conformance/editable-view")
+@title("Profile")
+class ProfileView extends AutoEditableView<Profile> {
+  load(): Profile {
+    return new Profile();
+  }
+  persist(): void {}
+}
+
 const cases: Record<string, Function> = {
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
@@ -1370,6 +1385,8 @@ const cases: Record<string, Function> = {
   "field-actions": FieldActionsForm,
   "field-action-run": FieldActionsForm,
   "grid-field-detail": GridFieldDetail,
+  "editable-view": ProfileView,
+  "editable-view-edit": ProfileView,
 };
 
 export const fixtures: Fixtures = {
