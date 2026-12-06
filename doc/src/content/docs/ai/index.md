@@ -46,6 +46,7 @@ That is all that is required on the Java side.
 - `upload` — path (or absolute URL) where the chat POSTs attached files (multipart). When set, the chat panel shows an **attach** button; each upload is saved server-side (its URL travels to the frontend as `ChatDto.uploadUrl`) and the assistant reads it — your endpoint decides where it is stored and how the agent reaches it (e.g. through a filesystem MCP server). Empty (the default) = no file attachments.
 
 - `followingLabel` / `followLabel` — the text of the chat's [Follow mode](#follow-mode) button while it is on / off. Empty (the default) = «Following» / «Follow» («Siguiendo» / «Seguir»), in the user's language.
+- `conversations` — path (or absolute URL) where the agent keeps the user's conversations. When set, the chat panel offers **New conversation** and a list of saved **Conversations**, and shows the agent's state as a card. See [Saved conversations](#saved-conversations). Empty (the default) = none: the conversation lives in the panel.
 
 ```java
 @UI("")
@@ -68,6 +69,7 @@ ai:
   upload: /api/ai/upload
   followingLabel: Siguiendo al copiloto   # optional, Follow mode on
   followLabel: Seguir al copiloto         # optional, Follow mode off
+  conversations: /ai/api/conversations    # optional, saved conversations
 menu:
   - type: RouteLink
     label: Bookings
@@ -236,6 +238,43 @@ The button's texts are the app's to choose, one per state:
 
 They travel as `AppDto.followingLabel` / `AppDto.followLabel`; a blank one keeps the renderer's own,
 in the user's language.
+
+### Saved conversations
+
+By default the conversation lives in the chat panel: the browser keeps the messages and sends the
+history with each request. An agent that keeps conversations on its side (for example a
+[Baton](https://github.com/miguelperezcolom/ai-baton) agent) can also list them, open them from
+another tab or device, and keep a state per conversation or per user. Point the chat at it:
+
+| | |
+|---|---|
+| Java | `@AI(sse = "…", conversations = "/ai/api/conversations")` |
+| YAML (`type: AppShell`) | `ai.conversations` |
+
+It travels as `AppDto.conversationsUrl`. With it, the chat panel:
+
+- sends the tab's `conversationId` with each message and remembers the id that the stream reports
+  (in `sessionStorage`: a reload continues the conversation, and a new tab starts its own);
+- shows a **New conversation** button and a **Conversations** list with the user's saved
+  conversations, newest first. Opening one shows its messages, and the next message continues it.
+  Each one can be deleted;
+- shows the agent's **State** as a card when the agent declares one. A value kept per user is marked
+  «Kept for you across conversations».
+
+The endpoint and the stream follow this contract:
+
+- The stream's first event is `conversation` (`{id, title, agentId, agentName, started}`).
+  An agent with declared state also sends a `state` event (`{fields: [{name, type, scope,
+  description}], values}`) at the start of each turn and after each change.
+- `GET {url}?archived=false` → `{items: [{id, agentId, agentName, title, created, updated,
+  messages}], next}`.
+- `GET {url}/{id}` → `{conversation, messages: [{seq, role, text, created}], state}`. The `role`
+  is `USER`, `ASSISTANT` or `STATE`, and the panel skips `STATE` entries.
+- `DELETE {url}/{id}`.
+- A 404 means the conversation is gone (or belongs to someone else). The panel says so and starts a
+  new one.
+
+The requests carry the same credentials as the chat. Each user only sees their own conversations.
 
 Mateu also forwards the current JWT and session-id as request headers so your endpoint can authenticate and personalise responses.
 

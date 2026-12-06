@@ -106,6 +106,7 @@
         "uploadUrl" : null,
         "followLabel" : "Seguir al copiloto",
         "followingLabel" : "Siguiendo al copiloto",
+        "conversationsUrl" : null,
         "fabs" : [ ],
         "themeToggle" : true,
         "contextSelectors" : [ ],
@@ -154,7 +155,8 @@
             "targetComponentId" : null,
             "type" : "NavigateTo",
             "data" : "orders/new"
-          } ]
+          } ],
+          "offline" : null
         }, {
           "id" : "announce",
           "validationRequired" : false,
@@ -181,7 +183,8 @@
               "eventName" : "order-started",
               "detail" : null
             }
-          } ]
+          } ],
+          "offline" : null
         } ],
         "actionCatalogue" : [ ],
         "mockSources" : null,
@@ -192,9 +195,15 @@
         "notificationsSource" : null,
         "notificationsReadSource" : null,
         "globalSearchSource" : null,
-        "agentPush" : false
+        "agentPush" : false,
+        "osNotifications" : false,
+        "pushNotifications" : false,
+        "presence" : false,
+        "user" : null,
+        "offline" : false,
+        "savedViewsOnServer" : false
       },
-      "id" : "90438744-c792-4680-8598-fdb328e326ec",
+      "id" : "b9319d6a-0b80-4594-80db-c53521d4980d",
       "children" : [ {
         "type" : "ClientSide",
         "metadata" : {
@@ -203,9 +212,10 @@
           "attributes" : { },
           "text" : "v1.0",
           "size" : null,
-          "noMargins" : false
+          "noMargins" : false,
+          "variants" : null
         },
-        "id" : "023113cf-eec2-42e9-8d76-a094da02054e",
+        "id" : "d1ba16e1-e237-471c-8522-c1abfc46a6a8",
         "children" : [ ],
         "style" : null,
         "cssClasses" : null,

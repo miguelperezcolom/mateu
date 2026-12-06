@@ -256,7 +256,7 @@ same concepts.
 - `io.mateu.core.infra.declarative.orchestrators.smartsearch.SmartSearchPage`: `preSearchContent`
 - `io.mateu.core.infra.declarative.orchestrators.welcome.Welcome`: `heroOverline`, `heroTone`
 - `io.mateu.core.infra.declarative.orchestrators.wizard.Wizard`: `beforeStepNavigate`, `display`, `stepSkippable`
-- `io.mateu.uidl.annotations.AI`: `followLabel`, `followingLabel`
+- `io.mateu.uidl.annotations.AI`: `conversations`, `followLabel`, `followingLabel`
 - `io.mateu.uidl.annotations.Action`: `offline`
 - `io.mateu.uidl.annotations.App`: `accessKeys`, `idleSignOutUrl`, `idleTimeoutMinutes`, `idleWarningSeconds`, `inbox`, `liveUpdates`, `mobileQr`, `osNotifications`, `presence`
 - `io.mateu.uidl.annotations.Button`: `groupPrimary`
