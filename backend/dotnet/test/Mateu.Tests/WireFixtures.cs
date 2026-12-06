@@ -835,6 +835,16 @@ public class SignUpWizard : Wizard
     };
 }
 
+// The sign-up wizard laid out as an accordion (Java's @WizardLayout(ACCORDION)); the case pins
+// step 2: Account collapsed and read-only, Plan open, Done disabled.
+[UI("conformance/wizard-accordion"), Title("Sign up"), WizardLayout("accordion")]
+public class AccordionSignUpWizard : SignUpWizard;
+
+// The sign-up wizard laid out accumulative (Java's @WizardLayout(ACCUMULATIVE)); the case pins
+// step 2: the "Previous answers" recap of the account step above the plan step.
+[UI("conformance/wizard-accumulative"), Title("Sign up"), WizardLayout("accumulative")]
+public class AccumulativeSignUpWizard : SignUpWizard;
+
 // Options from a REST endpoint: one field declares the request inline, the other names a
 // catalogue source by ref.
 [UI("conformance/rest-source"), Title("Shipping")]
