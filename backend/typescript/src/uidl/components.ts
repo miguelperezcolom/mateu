@@ -166,3 +166,26 @@ export const Avatar = fluent<ComponentProps & { name?: string; abbreviation?: st
 export const DashboardPanel = fluent<ComponentProps & { title?: string; subtitle?: string; colSpan?: number; rowSpan?: number; content?: Component }>("DashboardPanel");
 /** A responsive CSS grid: `columns` are its tracks (e.g. ["1fr", "15rem"]), `content` its items. */
 export const ResponsiveGrid = fluent<ComponentProps & { columns?: string[]; content?: Component[]; gap?: string; stackBelow?: string; reorderable?: boolean }>("ResponsiveGrid");
+
+/** A fluent form: a title, a toolbar of buttons, its content. */
+export const Form = fluent<ComponentProps & { title?: string; subtitle?: string; toolbar?: Component[]; buttons?: Component[]; content?: Component[] }>("Form");
+export const Breadcrumbs = fluent<ComponentProps & { currentItemText?: string; breadcrumbs?: { text: string; link: string }[] }>("Breadcrumbs");
+export const Notification = fluent<ComponentProps & { title?: string; text?: string; duration?: number; position?: string }>("Notification");
+/** A custom element (`<name>`), its attributes, the events it raises (`on`) and its content. */
+export const Element = fluent<ComponentProps & { name?: string; attributes?: Record<string, string>; on?: Record<string, string>; content?: string }>("Element");
+export const Tooltip = fluent<ComponentProps & { text?: string; wrapped?: Component }>("Tooltip");
+export const Details = fluent<ComponentProps & { summary?: Component; content?: Component; opened?: boolean }>("Details");
+export const SplitLayout = fluent<ComponentProps & { master?: Component; detail?: Component; orientation?: "horizontal" | "vertical"; variant?: string }>("SplitLayout");
+export const ConfirmDialog = fluent<
+  ComponentProps & { header?: string; content?: Component; canCancel?: boolean; canReject?: boolean; confirmText?: string; cancelText?: string; rejectText?: string; confirmActionId?: string; cancelActionId?: string; rejectActionId?: string; openedCondition?: string }
+>("ConfirmDialog");
+
+type ButtonInstance = InstanceType<typeof Button>;
+/** A SPLIT button: `primary` runs its own action, the arrow opens the rest. */
+export function splitButton(primary: ButtonInstance, ...rest: ButtonInstance[]): ButtonInstance {
+  return new Button({ ...primary, children: rest, split: true });
+}
+/** A dropdown button group labelled `label`. */
+export function buttonGroup(label: string, ...items: ButtonInstance[]): ButtonInstance {
+  return new Button({ label, children: items });
+}

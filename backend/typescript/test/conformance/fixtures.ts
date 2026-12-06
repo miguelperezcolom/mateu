@@ -123,6 +123,19 @@ import {
   detailForm,
   type ActionRequest,
   AutoEditableView,
+  Form,
+  Button,
+  splitButton,
+  buttonGroup,
+  VerticalLayout,
+  Breadcrumbs,
+  Icon,
+  Notification,
+  Element,
+  Tooltip,
+  Details,
+  SplitLayout,
+  ConfirmDialog,
 } from "../../src/index.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
@@ -1289,6 +1302,55 @@ class ProfileView extends AutoEditableView<Profile> {
   persist(): void {}
 }
 
+@ui("/conformance/button-groups")
+class ButtonGroupsPage implements ComponentTreeSupplier {
+  style(): null {
+    return null;
+  }
+  component() {
+    return new Form({
+      title: "Button groups",
+      toolbar: [
+        splitButton(new Button({ label: "Publish", actionId: "publish", buttonStyle: "primary" }), new Button({ label: "Schedule", actionId: "schedule" })),
+        buttonGroup("More", new Button({ label: "Print", actionId: "print" }), new Button({ label: "Duplicate", actionId: "duplicate" })),
+      ],
+      content: [
+        splitButton(new Button({ label: "Save", actionId: "save" }), new Button({ label: "Save as draft", actionId: "saveDraft" })),
+        buttonGroup("Export", new Button({ label: "CSV", actionId: "exportCsv" }), new Button({ label: "PDF", actionId: "exportPdf" })),
+      ],
+    });
+  }
+}
+
+@ui("/conformance/generic-components")
+@title("Components")
+class GenericComponentsPage implements ComponentTreeSupplier {
+  style(): null {
+    return null;
+  }
+  component() {
+    return new VerticalLayout({
+      content: [
+        new Breadcrumbs({ currentItemText: "Order 42", breadcrumbs: [{ text: "Home", link: "/" }, { text: "Orders", link: "/orders" }] }),
+        new Icon({ icon: "vaadin:plus-circle" }),
+        new Notification({ title: "Saved", text: "The order was saved" }),
+        new Element({ name: "order-chart", attributes: { id: "chart", kind: "bar" }, on: { click: "drill" }, content: "loading" }),
+        new Tooltip({ text: "Total including taxes", wrapped: new Text({ text: "1250 EUR" }) }),
+        new Details({ summary: new Text({ text: "More" }), content: new Text({ text: "Delivery notes" }), opened: true }),
+        new SplitLayout({ master: new Text({ text: "Master" }), detail: new Text({ text: "Detail" }), orientation: "vertical", variant: "small" }),
+        new ConfirmDialog({
+          header: "Delete order?",
+          content: new Text({ text: "This cannot be undone" }),
+          canCancel: true,
+          confirmText: "Delete",
+          confirmActionId: "deleteOrder",
+          cancelActionId: "keepOrder",
+        }),
+      ],
+    });
+  }
+}
+
 const cases: Record<string, Function> = {
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
@@ -1394,6 +1456,8 @@ const cases: Record<string, Function> = {
   "yaml-partial": YamlCase,
   "yaml-component-ref": YamlCase,
   "yaml-eyes-only": YamlCase,
+  "button-groups": ButtonGroupsPage,
+  "generic-components": GenericComponentsPage,
 };
 
 export const fixtures: Fixtures = {

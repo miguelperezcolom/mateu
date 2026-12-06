@@ -1073,10 +1073,15 @@ export class Mapper {
     const wireType = (c as Component).wireType;
     const props: Json = {};
     let children: ComponentDto[] = [];
+    const childKeys = CHILD_KEYS[wireType] ?? [];
     for (const [k, v] of Object.entries(anyC)) {
       if (["id", "style", "cssClasses", "slot", "wireType", "sizing"].includes(k)) continue;
-      if (k === "children") {
-        children = ((v as Component[]) ?? []).map((x) => this.mapComponent(x));
+      if (k === "children" && wireType !== "Button") {
+        children = [...children, ...((v as Component[]) ?? []).map((x) => this.mapComponent(x))];
+        continue;
+      }
+      if (childKeys.includes(k)) {
+        if (v !== undefined && v !== null) children = [...children, ...(Array.isArray(v) ? v : [v]).map((x) => this.mapComponent(x as Component))];
         continue;
       }
       props[k] = this.mapProp(v);
@@ -1112,6 +1117,17 @@ export class Mapper {
   /** The few components whose wire shape is not their members one to one. */
   private specialMetadata(wireType: string, _c: Component, props: Json, children: ComponentDto[]): { metadata: ReturnType<typeof meta>; children: ComponentDto[] } {
     switch (wireType) {
+      case "Button":
+        return { metadata: this.buttonMetadata(props, true), children };
+      case "Form": {
+        for (const key of ["toolbar", "buttons"]) {
+          const list = props[key] as ComponentDto[] | undefined;
+          if (list) props[key] = list.map((b) => this.buttonMetadata({ ...((b["metadata"] as Json) ?? {}) }, false));
+        }
+        return { metadata: meta("Form", props), children };
+      }
+      case "ConfirmDialog":
+        return { metadata: meta("ConfirmDialog", { openedCondition: "true", ...props }), children };
       case "Text":
         return { metadata: meta("Text", { ...props, text: typeof props["text"] === "string" ? this.T(props["text"]) : props["text"], container: props["container"] ?? "div" }), children };
       case "Scoreboard": {
@@ -1140,6 +1156,17 @@ export class Mapper {
       default:
         return { metadata: meta(wireType, props), children };
     }
+  }
+
+  /** A fluent button's metadata; its group members nest as button metadata too. */
+  private buttonMetadata(props: Json, inContent: boolean): Json {
+    const out: Json = { ...props };
+    delete out["type"];
+    const kids = out["children"] as ComponentDto[] | undefined;
+    if (kids) out["children"] = kids.map((k) => this.buttonMetadata({ ...((k["metadata"] as Json) ?? k) }, inContent));
+    if (typeof out["label"] === "string") out["label"] = this.T(out["label"] as string);
+    if (!inContent && out["color"] === "normal") delete out["color"];
+    return meta("Button", inContent && out["actionId"] ? { color: "normal", ...out } : out);
   }
 
   newId(): string {
@@ -1180,6 +1207,26 @@ export function triggeredActionIds(cls: Function): string[] {
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────────────────────
+
+/** The fluent members that travel as the component's CHILDREN rather than as metadata. */
+const CHILD_KEYS: Record<string, string[]> = {
+  Form: ["content"],
+  VerticalLayout: ["content"],
+  HorizontalLayout: ["content"],
+  Div: ["content"],
+  SplitLayout: ["master", "detail"],
+  MasterDetailLayout: ["master", "detail"],
+  ConfirmDialog: ["content"],
+  Container: ["content"],
+  FullWidth: ["content"],
+  Scroller: ["content"],
+  FormItem: ["content"],
+  FormSubSection: ["content"],
+  CarouselLayout: ["content"],
+  BoardLayout: ["rows"],
+  BoardLayoutRow: ["content"],
+  BoardLayoutItem: ["content"],
+};
 
 export interface TabGroup {
   name: string;
