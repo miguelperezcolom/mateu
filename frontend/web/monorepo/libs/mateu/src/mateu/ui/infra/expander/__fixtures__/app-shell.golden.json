@@ -106,7 +106,7 @@
         "uploadUrl" : null,
         "followLabel" : "Seguir al copiloto",
         "followingLabel" : "Siguiendo al copiloto",
-        "conversationsUrl" : null,
+        "conversationsUrl" : "/api/ai/conversations",
         "fabs" : [ ],
         "themeToggle" : true,
         "contextSelectors" : [ ],
@@ -203,7 +203,7 @@
         "offline" : false,
         "savedViewsOnServer" : false
       },
-      "id" : "b9319d6a-0b80-4594-80db-c53521d4980d",
+      "id" : "a5d93ace-3732-46b4-839a-03650d32eb17",
       "children" : [ {
         "type" : "ClientSide",
         "metadata" : {
@@ -215,7 +215,7 @@
           "noMargins" : false,
           "variants" : null
         },
-        "id" : "d1ba16e1-e237-471c-8522-c1abfc46a6a8",
+        "id" : "7a9ace21-fd38-4ebd-8776-0cceb12e8eac",
         "children" : [ ],
         "style" : null,
         "cssClasses" : null,

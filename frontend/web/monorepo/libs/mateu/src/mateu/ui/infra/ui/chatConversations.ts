@@ -142,7 +142,9 @@ async function call(url: string, init: RequestInit = {}): Promise<Response> {
         response = await handleSessionExpired(new Error('401'), send).catch(() => response)
     }
     if (!response.ok && response.status !== 404) {
-        throw new Error(`${response.status} ${await response.text().catch(() => '')}`.trim())
+        // the status and the start of the body: an error page can be long, and it is shown in the panel
+        const body = (await response.text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 160)
+        throw new Error(`${response.status} ${body}`.trim())
     }
     return response
 }

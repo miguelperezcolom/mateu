@@ -249,6 +249,8 @@ another tab or device, and keep a state per conversation or per user. Point the 
 | | |
 |---|---|
 | Java | `@AI(sse = "…", conversations = "/ai/api/conversations")` |
+| C# | `[AI("…", Conversations = "/ai/api/conversations")]` |
+| Python | `@ai("…", conversations="/ai/api/conversations")` |
 | YAML (`type: AppShell`) | `ai.conversations` |
 
 It travels as `AppDto.conversationsUrl`. With it, the chat panel:
@@ -275,6 +277,10 @@ The endpoint and the stream follow this contract:
   new one.
 
 The requests carry the same credentials as the chat. Each user only sees their own conversations.
+
+The renderers built on the shared chat panel (Vaadin and Vaadin Aura) offer
+saved conversations. The Redwood renderer and the native apps (React Native, the desktop app) keep
+the conversation in the panel for now: they ignore `conversationsUrl`.
 
 Mateu also forwards the current JWT and session-id as request headers so your endpoint can authenticate and personalise responses.
 

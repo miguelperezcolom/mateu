@@ -1071,7 +1071,7 @@ export class MateuChat extends LitElement {
         .chat-history {
             flex: 1;
             overflow-y: auto;
-            padding: 8px 12px;
+            padding: var(--lumo-space-s, 8px) var(--lumo-space-m, 12px);
         }
         .chat-history-empty, .chat-history-error {
             color: var(--lumo-secondary-text-color, #5a6573);
@@ -1097,7 +1097,7 @@ export class MateuChat extends LitElement {
             cursor: pointer;
             font: inherit;
             text-align: start;
-            padding: 8px;
+            padding: var(--lumo-space-s, 8px);
             color: var(--lumo-body-text-color, #1a1a1a);
         }
         .chat-history-title {
@@ -1115,14 +1115,14 @@ export class MateuChat extends LitElement {
             border: none;
             background: transparent;
             cursor: pointer;
-            padding: 8px;
+            padding: var(--lumo-space-s, 8px);
             color: var(--lumo-contrast-50pct, #767676);
             border-radius: var(--lumo-border-radius-m, 6px);
         }
         .chat-history-delete:hover { color: var(--lumo-error-text-color, #c62828); }
         .chat-state {
-            margin: 6px 12px 0;
-            padding: 6px 10px;
+            margin: var(--lumo-space-xs, 6px) var(--lumo-space-m, 12px) 0;
+            padding: var(--lumo-space-xs, 6px) var(--lumo-space-s, 10px);
             border: 1px solid var(--lumo-contrast-10pct, rgba(0, 0, 0, .1));
             border-radius: var(--lumo-border-radius-m, 6px);
             font-size: var(--lumo-font-size-s, .875rem);
@@ -1134,8 +1134,8 @@ export class MateuChat extends LitElement {
             font-weight: 600;
             color: var(--lumo-secondary-text-color, #5a6573);
         }
-        .chat-state dl { margin: 6px 0 0; display: grid; gap: 2px; }
-        .chat-state-row { display: flex; gap: 8px; }
+        .chat-state dl { margin: var(--lumo-space-xs, 6px) 0 0; display: grid; gap: 2px; }
+        .chat-state-row { display: flex; gap: var(--lumo-space-s, 8px); }
         .chat-state-row dt { min-width: 7em; color: var(--lumo-secondary-text-color, #5a6573); }
         .chat-state-row dd { margin: 0; overflow-wrap: anywhere; }
         .chat-state-row.unset dd { color: var(--lumo-contrast-50pct, #767676); }
