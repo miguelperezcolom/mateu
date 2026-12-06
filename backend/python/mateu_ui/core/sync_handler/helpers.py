@@ -239,9 +239,12 @@ class ResponseHelpersMixin(MixinBase):
 
     def bind_state(self, instance, state: dict[str, Any]) -> None:
         self._bind_state(instance, state)
-        # the view's own hook, once its state is bound (Java's PostHydrationHandler.onHydrated)
-        from mateu_ui.uidl.suppliers import PostHydrationHandler
+        # the view's own hooks, once its state is bound: hydrate() first (derive/load more data),
+        # then on_hydrated() (Java's Hydratable.hydrate, then PostHydrationHandler.onHydrated)
+        from mateu_ui.uidl.suppliers import Hydratable, PostHydrationHandler
 
+        if isinstance(instance, Hydratable):
+            instance.hydrate()
         if isinstance(instance, PostHydrationHandler):
             instance.on_hydrated()
 

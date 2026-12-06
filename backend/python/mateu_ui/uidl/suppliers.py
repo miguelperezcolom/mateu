@@ -151,6 +151,129 @@ class PostHydrationHandler:
         return None
 
 
+class Hydratable:
+    """Implemented by a view that derives or loads more data once its state was bound from the
+    request (resolve lookups, load a record): ``hydrate()`` runs right after binding, BEFORE
+    ``on_hydrated()``. Java's ``Hydratable``."""
+
+    def hydrate(self) -> None:
+        return None
+
+
+class TitleSupplier:
+    """Implemented by a page to compute its heading per request; wins over ``@title``. Java's
+    ``TitleSupplier``."""
+
+    def title(self) -> str | None:
+        raise NotImplementedError
+
+
+class SubtitleSupplier:
+    """Implemented by a page to compute its subtitle per request; wins over ``@subtitle``. Java's
+    ``SubtitleSupplier``."""
+
+    def subtitle(self) -> str | None:
+        raise NotImplementedError
+
+
+class PageTitleSupplier:
+    """Implemented by a page to compute the BROWSER TAB title per request (not the heading — see
+    :class:`TitleSupplier`); wins over ``@page_title``. Java's ``PageTitleSupplier``."""
+
+    def page_title(self) -> str | None:
+        raise NotImplementedError
+
+
+class BannerSupplier:
+    """Implemented by a page to supply its banners in code; wins over ``@banner`` methods. Returns
+    :class:`~mateu_ui.uidl.PageBanner` s. Java's ``BannerSupplier``."""
+
+    def banners(self) -> list:
+        raise NotImplementedError
+
+
+class HeaderBadgesSupplier:
+    """Implemented by a page to supply its header-strip badges in code (``Badge`` components); wins
+    over ``HeaderBadge()`` fields; a badge with a blank text is skipped. Java's
+    ``HeaderBadgesSupplier``."""
+
+    def header_badges(self) -> list:
+        raise NotImplementedError
+
+
+class ToolbarSupplier:
+    """Implemented by a page to supply its header toolbar in code (fluent ``Button`` /
+    ``ButtonGroup`` components); wins over ``@toolbar`` methods. Java's ``ToolbarSupplier``."""
+
+    def toolbar(self) -> list:
+        raise NotImplementedError
+
+
+class ButtonsSupplier:
+    """Implemented by a page to supply its action buttons in code (fluent ``Button`` /
+    ``ButtonGroup`` components); wins over ``@button`` methods. Java's ``ButtonsSupplier``."""
+
+    def buttons(self) -> list:
+        raise NotImplementedError
+
+
+class PageWidthSupplier:
+    """Implemented by a page to decide its width per request (a :class:`PageWidth`); ``@page_width``
+    on the class wins over it, as in Java. Java's ``PageWidthSupplier``."""
+
+    def page_width(self):
+        raise NotImplementedError
+
+
+class CommandSupplier:
+    """Implemented by a page to answer UI commands (``UICommand``) with every render (announce,
+    mark dirty, navigate…). Java's ``CommandSupplier``."""
+
+    def commands(self) -> list:
+        raise NotImplementedError
+
+
+class LabelSupplier:
+    """Implemented by a form to compute a field's label per request (``label(field_name)``; None or
+    empty = the field's own). Java's ``LabelSupplier``."""
+
+    def label(self, field_name: str) -> str | None:
+        return None
+
+
+class DescriptionSupplier:
+    """Implemented by a form to compute a field's help text per request (``description(field_name)``;
+    None or empty = its ``Help()``). Java's ``DescriptionSupplier``."""
+
+    def description(self, field_name: str) -> str | None:
+        return None
+
+
+class StyleSupplier:
+    """Implemented by a form to compute a field's inline style per request (``style(field_name)``;
+    None or empty = its ``Style()``). Java's ``StyleSupplier``."""
+
+    def style(self, field_name: str) -> str | None:
+        return None
+
+
+class StereotypeSupplier:
+    """Implemented by a form to choose a field's stereotype per request (``stereotype(field_name)``
+    returns a stereotype name such as ``"textarea"``; None = the field's own). Java's
+    ``StereotypeSupplier``."""
+
+    def stereotype(self, field_name: str) -> str | None:
+        return None
+
+
+class DisabledSupplier:
+    """Implemented by a form to disable fields (a client rule) and buttons per request
+    (``is_disabled(member_name)``). Java's ``DisabledSupplier``."""
+
+    def is_disabled(self, member_name: str) -> bool:
+        return False
+
+
 class HeaderSupplier:
     """Implemented by a page to supply its header blocks in code (wins over ``Header()`` fields);
     returns fluent components. The Python analogue of Java's ``HeaderSupplier``."""
