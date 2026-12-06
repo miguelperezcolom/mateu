@@ -1,0 +1,75 @@
+// What the corpus cannot pin for CollectionDetail: the advertised actions (a set), the `viewable`
+// flag the normaliser drops, the search filter and the listing's own `search` answer.
+import { describe, expect, test } from "vitest";
+import { createSyncHandler } from "../src/core/handler.js";
+import { MateuRegistry, typeName } from "../src/core/registry.js";
+import { withRequest } from "../src/core/request.js";
+import { CollectionDetail, Text, title, ui } from "../src/index.js";
+
+type Node = [id: string, title: string, children: Node[]];
+
+@ui("/tests/catalogue")
+@title("Catalogue")
+class Catalogue extends CollectionDetail<Node> {
+  rows(): Node[] {
+    return [["rooms", "Rooms", [["double", "Double room", []], ["royal", "Royal suite", []]]], ["spa", "Spa", [["massage", "Massage", []]]]];
+  }
+  override childrenOf(row: Node) {
+    return row[2];
+  }
+  override selectable(row: Node) {
+    return row[2].length === 0;
+  }
+  idOf(row: Node) {
+    return row[0];
+  }
+  titleOf(row: Node) {
+    return row[1];
+  }
+  detail(row: Node) {
+    return new Text({ text: row[1] });
+  }
+}
+
+type J = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+async function sync(rq: J): Promise<J> {
+  const handler = createSyncHandler(new MateuRegistry([Catalogue]));
+  return (await withRequest({}, () => handler.handle({ serverSideType: typeName(Catalogue), ...rq }))) as J;
+}
+
+describe("CollectionDetail", () => {
+  test("advertises its four built-in actions", async () => {
+    const inc = await sync({});
+    const ids = (inc["fragments"][0]["component"]["actions"] as J[]).map((a) => a["id"]);
+    expect(new Set(ids)).toEqual(new Set(["search", "view", "selectCollectionItem", "filterCollection"]));
+  });
+
+  test("a group node that is not selectable is not viewable; a leaf is", async () => {
+    const inc = await sync({});
+    const rows = inc["fragments"][0]["data"]["collection"]["page"]["content"] as J[];
+    expect(rows[0]!["viewable"]).toBe(false);
+    expect(rows[0]!["children"][0]["viewable"]).toBeUndefined();
+    expect(rows[0]!["children"][0]["children"]).toEqual([]);
+  });
+
+  test("the search keeps the matches and their ancestors", async () => {
+    const inc = await sync({ actionId: "filterCollection", componentState: { search: "royal" } });
+    const rows = inc["fragments"][0]["data"]["collection"]["page"]["content"] as J[];
+    expect(rows.map((r) => r["id"])).toEqual(["rooms"]);
+    expect((rows[0]!["children"] as J[]).map((r) => r["id"])).toEqual(["royal"]);
+  });
+
+  test("the listing's search answers the rows as data only, keeping the selection", async () => {
+    const inc = await sync({ actionId: "search", componentState: { _selectedId: "royal" } });
+    const fragment = inc["fragments"][0];
+    expect(fragment["component"]).toBeUndefined();
+    expect(fragment["data"]["collection"]["page"]["totalElements"]).toBe(2);
+  });
+
+  test("selectCollectionItem selects by _item and keeps the selection in the state", async () => {
+    const inc = await sync({ actionId: "selectCollectionItem", parameters: { _item: "massage" } });
+    expect(inc["fragments"][0]["state"]["_selectedId"]).toBe("massage");
+    expect(JSON.stringify(inc["fragments"][0]["component"])).toContain('"text":"Massage"');
+  });
+});

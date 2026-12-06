@@ -51,6 +51,81 @@ class MoreComponentsPage implements ComponentTreeSupplier {
   }
 }
 
+type Hotel = [id: string, name: string, city: string, rooms: number];
+
+@ui("/conformance/collection-detail")
+@title("Hotels")
+class HotelCollection extends fl.CollectionDetail<Hotel> {
+  static readonly HOTELS: Hotel[] = [
+    ["h1", "Riu Palace", "Palma", 350],
+    ["h2", "Riu Plaza", "Madrid", 500],
+    ["h3", "Riu Playa", "Cancún", 420],
+  ];
+
+  rows() {
+    return HotelCollection.HOTELS;
+  }
+  idOf(row: Hotel) {
+    return row[0];
+  }
+  titleOf(row: Hotel) {
+    return row[1];
+  }
+  override captionOf(row: Hotel) {
+    return row[2];
+  }
+  override badgesOf(row: Hotel) {
+    return [{ label: `${row[3]} rooms`, color: "normal" }];
+  }
+  detail(row: Hotel) {
+    return new fl.Text({ text: row[1] });
+  }
+}
+
+type Node = [id: string, title: string, caption: string | null, children: Node[]];
+
+@ui("/conformance/collection-detail-tree")
+@title("Catalogue")
+class CatalogueTree extends fl.CollectionDetail<Node> {
+  static readonly CATALOGUE: Node[] = [
+    [
+      "rooms",
+      "Rooms",
+      null,
+      [
+        ["double", "Double room", null, []],
+        ["suites", "Suites", null, [["junior", "Junior suite", null, []], ["royal", "Royal suite", "Sea view", []]]],
+      ],
+    ],
+    ["spa", "Spa", null, [["massage", "Massage", null, []]]],
+  ];
+
+  rows() {
+    return CatalogueTree.CATALOGUE;
+  }
+  override childrenOf(row: Node) {
+    return row[3];
+  }
+  override selectable(row: Node) {
+    return row[3].length === 0;
+  }
+  idOf(row: Node) {
+    return row[0];
+  }
+  titleOf(row: Node) {
+    return row[1];
+  }
+  override captionOf(row: Node) {
+    return row[2];
+  }
+  detail(row: Node) {
+    return new fl.Text({ text: row[1] });
+  }
+}
+
 export const moreCases: Record<string, Function> = {
   "more-components": MoreComponentsPage,
+  "collection-detail": HotelCollection,
+  "collection-detail-tree": CatalogueTree,
+  "collection-detail-tree-view": CatalogueTree,
 };

@@ -2,6 +2,7 @@
 import { AppMapper, isApp, renderApp } from "./app.js";
 import { CrudHandler } from "./crud.js";
 import { handleWizard } from "./wizard.js";
+import { handleCollectionDetail, isCollectionDetail } from "./collectionDetail.js";
 import { handleEditableView } from "./editableView.js";
 import { isEditableView } from "../uidl/editableViews.js";
 import { isWizard } from "../uidl/wizard.js";
@@ -123,6 +124,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   handler.ext.add({
     forType(type, rq) {
       if (isWizard(type)) return handleWizard(handler, type, rq);
+      if (isCollectionDetail(type)) return handleCollectionDetail(handler, type, rq);
       return undefined;
     },
   });
