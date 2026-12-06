@@ -7,10 +7,14 @@ import { isEditableView } from "../uidl/editableViews.js";
 import { isWizard } from "../uidl/wizard.js";
 import { crudElementType, listingTypes } from "../uidl/crud.js";
 import { classMarker } from "../uidl/meta.js";
+import { MateuForbiddenException } from "../uidl/messages.js";
 import type { Logger } from "./errors.js";
 import type { Translator } from "./mapper/mapper.js";
 import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
-import { SyncHandler } from "./sync.js";
+import { increment, SyncHandler } from "./sync.js";
+import { definitionWindowTitle, mapYamlNode, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
+import { currentRequest } from "./request.js";
+import { stripUndefined, type Json } from "../dtos/build.js";
 
 export interface HandlerOptions {
   translator?: Translator;
@@ -61,10 +65,60 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
       if (listing) return cruds.handleListing(listing[0], listing[1], rq);
       const editableView = resolveBy(rq, isEditableView);
       if (editableView) return handleEditableView(handler, editableView[0], editableView[1], rq);
-      return undefined;
+      return definitionPage(rq);
     },
   });
   const cruds = new CrudHandler(handler);
+  const specsDirectory = options.specsDirectory ?? process.env["MATEU_SPECS_DIR"] ?? null;
+  const routes = new RouteRegistry(specsDirectory);
+  const specs = new YamlSpecs(specsDirectory, routes);
+  handler.routes = routes;
+  /** A route with no view class: a definition-only YAML page (layout + declared actions/triggers). */
+  const definitionPage = (rq: import("./request.js").RunActionRq) => {
+    if (!specsDirectory) return undefined;
+    const match = routes.match(rq.route);
+    if (match?.entry.viewModel && registry.byTypeName(match.entry.viewModel)) {
+      rq.componentState = RouteRegistry.params(match, rq.componentState ?? {}, currentRequest().query ?? {});
+      return handler.handleView(registry.byTypeName(match.entry.viewModel)!, rq);
+    }
+    if (rq.serverSideType && registry.byTypeName(rq.serverSideType)) return undefined;
+    if (match && !handler.mapper.authorized(match.entry.access)) throw new MateuForbiddenException("route refused");
+    const spec = specs.specFor(rq.route, (g) => handler.mapper.authorized(g));
+    if (!spec) return undefined;
+    if (spec.viewModel && registry.byTypeName(spec.viewModel)) return undefined;
+    const query = currentRequest().query ?? {};
+    const hidden = new Set(spec.hiddenFields);
+    const clientState = Object.fromEntries(Object.entries(rq.componentState ?? {}).filter(([k]) => !hidden.has(k)));
+    const seeded = match ? Object.fromEntries(Object.entries(RouteRegistry.params(match, clientState, query)).filter(([k]) => !hidden.has(k))) : clientState;
+    const entry = match?.entry;
+    const routeSeeds = Boolean(entry && (entry.data !== undefined || entry.appData !== undefined || (entry.appState && Object.keys(entry.appState).length) || (entry.state && Object.keys(entry.state).length) || (entry.defaultParams && Object.keys(entry.defaultParams).length) || (entry.fixedParams && Object.keys(entry.fixedParams).length) || Object.keys(query).length));
+    const actions: Json[] = [...spec.actions];
+    if (actions.some((a) => ((a["restAction"] as Json | undefined)?.["source"] as Json | undefined)?.["proxy"])) actions.push({ id: "__restfetch__", validationRequired: false });
+    const wraps = routeSeeds || Boolean(spec.pageType) || actions.length > 0 || spec.triggers.length > 0;
+    const state = wraps ? seeded : clientState;
+    const title = definitionWindowTitle(spec.layout, state, entry?.route ?? rq.route ?? "");
+    let component: Json = mapYamlNode(handler.mapper, spec.layout);
+    if (wraps) {
+      component = stripUndefined({
+        type: "ServerSide",
+        id: "page_" + (rq.route ?? "").replace(/^\/+|\/+$/g, "").replace(/[^A-Za-z0-9_-]/g, "_"),
+        serverSideType: "",
+        route: rq.consumedRoute || "_empty",
+        children: [component],
+        initialData: { ...state },
+        pageType: spec.pageType || (spec.layout["type"] === "Listing" ? "collection" : "form"),
+        actions,
+        triggers: spec.triggers,
+        style: "max-width:900px;margin: auto;",
+        validations: requiredFieldValidations(spec.layout),
+        confirmOnNavigationIfDirty: spec.confirmOnNavigationIfDirty || undefined,
+      });
+    }
+    const inc = handler.fragmentResponse(title, component, rq);
+    const params = match?.pathParams ?? {};
+    if (Object.keys(params).length) for (const f of (inc["fragments"] as Json[]) ?? []) f["data"] = { ...((f["data"] as Json) ?? {}), _routeParams: { ...params } };
+    return inc;
+  };
   handler.ext.add({
     forType(type, rq) {
       if (isWizard(type)) return handleWizard(handler, type, rq);

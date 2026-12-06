@@ -1387,6 +1387,13 @@ const cases: Record<string, Function> = {
   "grid-field-detail": GridFieldDetail,
   "editable-view": ProfileView,
   "editable-view-edit": ProfileView,
+  "definition-actions": YamlCase,
+  "definition-triggers": YamlCase,
+  "definition-path-params": YamlCase,
+  "definition-path-params-seeded": YamlCase,
+  "yaml-partial": YamlCase,
+  "yaml-component-ref": YamlCase,
+  "yaml-eyes-only": YamlCase,
 };
 
 export const fixtures: Fixtures = {

@@ -73,6 +73,7 @@ export class SyncHandler {
   readonly logger: Logger;
   readonly ext: SyncExtensions;
   appMapper?: import("./app.js").AppMapper;
+  routes?: import("./yaml.js").RouteRegistry;
 
   constructor(registry: MateuRegistry, options: SyncHandlerOptions = {}) {
     this.registry = registry;
