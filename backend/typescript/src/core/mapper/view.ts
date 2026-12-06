@@ -296,7 +296,7 @@ export function fieldActionsOf(mapper: Mapper, cls: Function, only?: FieldInfo[]
     if (sel) add({ id: camelCase(sel.method), validationRequired: false });
   }
   for (const f of fields) {
-    for (const a of f.marker<{ id: string }[]>("fieldActions") ?? []) add({ id: `field-action-${f.name}-${a.id}`, validationRequired: false });
+    for (const a of f.marker<{ method: string }[]>("fieldActions") ?? []) add({ id: `fieldaction-${f.name}-${camelCase(a.method)}`, validationRequired: false });
   }
   for (const f of fields) if (isListField(f) && f.has("inlineEditing")) add({ id: `search-${f.name}-*`, validationRequired: false });
   for (const f of fields) if (f.has("lookup")) add({ id: `search-${f.name}`, validationRequired: false });

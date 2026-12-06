@@ -25,6 +25,8 @@ export interface RunActionRq {
   serverSideComponentRoute?: string | null;
   knownStructureHash?: string | null;
   embeddedChrome?: string | null;
+  /** Where the request came from (informative, never an authorisation input). */
+  origin?: { kind?: string; controlId?: string; fieldId?: string } | null;
 }
 
 export interface RequestContext {

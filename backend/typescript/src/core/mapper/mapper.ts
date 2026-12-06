@@ -1,7 +1,7 @@
 // Turns a view class + instance into the Mateu component tree — the TypeScript analogue of Java's
 // reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
 // so the normalised wire is identical (held by the conformance corpus).
-import { client, meta, newId, type ComponentDto, type Json } from "../../dtos/build.js";
+import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../../dtos/build.js";
 import type { AccessGate, SectionMarker } from "../../uidl/decorators.js";
 import { Component } from "../../uidl/components.js";
 import { classMarker, metaOf } from "../../uidl/meta.js";
@@ -325,8 +325,18 @@ export class Mapper {
       optionsColumns: f.marker<number>("optionsLayout") ?? 1,
       style,
       autocomplete: this.inputPurpose(f.marker<string>("autocomplete"), stereotype, ro),
+      fieldActions: this.fieldButtons(f),
     });
     return client(md, { id: fieldId, style });
+  }
+
+  fieldButtons(f: FieldInfo): Json[] | undefined {
+    const declared = f.marker<{ method: string; label?: string; icon?: string }[]>("fieldActions");
+    if (!declared?.length) return undefined;
+    const nesting = this.prefix ? NESTED_ACTION_PREFIX + this.prefix : "";
+    return declared.map((a) =>
+      stripUndefined({ actionId: `${nesting}fieldaction-${f.name}-${camelCase(a.method)}`, label: a.label ? this.T(a.label) : humanize(a.method), icon: a.icon || undefined }),
+    );
   }
 
   inputPurpose(declared: string | undefined, stereotype: string, readOnly: boolean): string | undefined {

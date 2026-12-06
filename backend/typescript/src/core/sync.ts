@@ -49,6 +49,17 @@ export interface ActionRequest {
   readonly appState: Record<string, unknown>;
   /** The row a row action / row click carries (`_clickedRow`), as the client sent it. */
   readonly clickedRow?: Record<string, unknown>;
+  /** A field action's event: the field, its value, the UI language and how it was set off. */
+  readonly event?: FieldActionEvent;
+  /** The rows selected in the listing (bulk actions). */
+  readonly selectedRows?: unknown[];
+}
+
+export interface FieldActionEvent {
+  fieldId?: string;
+  value?: unknown;
+  language?: string;
+  origin: { trigger: string; controlId?: string; fieldId?: string };
 }
 
 export interface SyncHandlerOptions {
@@ -227,6 +238,16 @@ export class SyncHandler {
       componentState: rq.componentState ?? {},
       appState: rq.appState ?? {},
       clickedRow: clicked && typeof clicked === "object" ? (clicked as Record<string, unknown>) : undefined,
+      event: {
+        fieldId: typeof parameters["_fieldId"] === "string" ? (parameters["_fieldId"] as string) : undefined,
+        value: parameters["_value"],
+        language: typeof parameters["_language"] === "string" ? (parameters["_language"] as string) : undefined,
+        origin: {
+          trigger: ["click", "shortcut", "trigger", "event", "agent", "system"].includes(rq.origin?.kind ?? "") ? rq.origin!.kind! : "unknown",
+          controlId: rq.origin?.controlId,
+          fieldId: rq.origin?.fieldId,
+        },
+      },
     };
   }
 
@@ -278,6 +299,7 @@ export class SyncHandler {
   async runAction(type: Function, instance: object, rq: RunActionRq, options: MapViewOptions = {}): Promise<Increment> {
     const actionId = rq.actionId ?? "";
     if (actionId.startsWith(NESTED_ACTION_PREFIX)) return this.runNestedAction(type, instance, rq, options);
+    if (actionId.startsWith("fieldaction-")) return this.runFieldAction(type, instance, instance, actionId, rq, options);
     const ext = await this.ext.action(type, instance, rq, options);
     if (ext) return ext;
     const fn = this.resolveAction(type, actionId, () => this.advertisedIds(type, instance));
@@ -296,6 +318,20 @@ export class SyncHandler {
     }
     const result = await fn.call(instance, this.actionRequest(rq));
     return this.afterAction(type, instance, rq, result, options);
+  }
+
+  /** `fieldaction-<field>-<method>`: a field's own button, run with the field's event. */
+  async runFieldAction(type: Function, target: object, instance: object, actionId: string, rq: RunActionRq, options: MapViewOptions): Promise<Increment> {
+    const targetType = target.constructor as Function;
+    let method: string | undefined;
+    for (const f of viewFields(targetType)) {
+      for (const a of f.marker<{ method: string }[]>("fieldActions") ?? []) if (`fieldaction-${f.name}-${camelCase(a.method)}` === actionId && this.mapper.visible(f)) method = a.method;
+    }
+    const fn = method && !method.startsWith("_") ? (target as Record<string, unknown>)[method] : undefined;
+    if (typeof fn !== "function") throw new MateuForbiddenException(`no such action '${actionId}' on ${typeName(type)}`);
+    const result = await (fn as (rq: ActionRequest) => unknown).call(target, this.actionRequest(rq));
+    if (result === undefined || result === null || result === target || result === instance) return this.render(type, instance, rq, options);
+    return this.mapResult(result, rq);
   }
 
   /** `nested-form-action-<field>-<method>`: a method of a nested data object the view holds. */

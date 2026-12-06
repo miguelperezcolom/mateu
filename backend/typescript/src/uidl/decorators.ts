@@ -417,3 +417,17 @@ function accumulate(name: string, item: unknown): AnyDecorator {
 export const panel = (title?: string, options: { subtitle?: string; colSpan?: number; rowSpan?: number; icon?: string; open?: boolean } = {}): AnyDecorator =>
   marker({ panel: { title, ...options } });
 /** A Lookup()-style field: a combobox whose options come from the view's `options(field, search)`. */
+
+/** A button drawn with the field that runs `method` with the field's event (repeatable). */
+export function fieldAction(method: string, options: { label?: string; icon?: string } = {}): AnyDecorator {
+  return (_v, context) => {
+    const md = (context.metadata ?? {}) as Record<symbol, unknown>;
+    const key = Symbol.for("mateu.fieldActions." + String((context as { name: string | symbol }).name));
+    if (!Object.prototype.hasOwnProperty.call(md, key)) md[key] = [];
+    (md[key] as unknown[]).unshift({ method, ...options });
+    mark(context, { fieldActions: md[key] });
+  };
+}
+/** The row editor of a grid field: where it opens, its columns, CSS, theme and min height. */
+export const detailForm = (options: { position?: string; columns?: number; style?: string; theme?: string; minHeightWhenDetailVisible?: string }): AnyDecorator =>
+  marker({ detailForm: options });

@@ -118,6 +118,10 @@ import {
   MetricTrend,
   panel,
   lookup,
+  fieldAction,
+  details,
+  detailForm,
+  type ActionRequest,
 } from "../../src/index.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
@@ -1241,6 +1245,35 @@ class LookupForm {
   }
 }
 
+@ui("/conformance/field-actions")
+@title("Field actions")
+class FieldActionsForm {
+  @fieldAction("review", { label: "Review", icon: "vaadin:eye" }) @fieldAction("cleanUp") description = "Draft";
+  note = "";
+
+  review(rq: ActionRequest): Message {
+    const e = rq.event!;
+    return new Message(`${e.fieldId} | ${String(e.value)} | ${e.language} | ${e.origin.trigger}`, { title: "Review", duration: 4000 });
+  }
+
+  cleanUp(): void {
+    this.description = "";
+  }
+}
+
+class LineRow {
+  product = "";
+  @details() notes = "";
+}
+
+@ui("/conformance/grid-field-detail")
+@title("Order lines")
+class GridFieldDetail {
+  @listOf(LineRow)
+  @detailForm({ position: "bottom", columns: 1, style: "padding: 1rem;", theme: "compact", minHeightWhenDetailVisible: "20rem" })
+  lines = [Object.assign(new LineRow(), { product: "Desk", notes: "Oak" })];
+}
+
 const cases: Record<string, Function> = {
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
@@ -1334,6 +1367,9 @@ const cases: Record<string, Function> = {
   "welcome-banner": WelcomeBannerPage,
   dashboard: DashboardPage,
   lookup: LookupForm,
+  "field-actions": FieldActionsForm,
+  "field-action-run": FieldActionsForm,
+  "grid-field-detail": GridFieldDetail,
 };
 
 export const fixtures: Fixtures = {

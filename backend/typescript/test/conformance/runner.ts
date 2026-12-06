@@ -107,6 +107,7 @@ export async function actual(fixtures: Fixtures, kase: string): Promise<unknown>
           actionId: (req["actionId"] as string) ?? "",
           componentState: (req["componentState"] as Json) ?? {},
           parameters: (req["parameters"] as Json) ?? {},
+          origin: (req["origin"] as Json) ?? null,
           serverSideType: "serverSideType" in req ? (req["serverSideType"] as string | null) : typeName(view),
         }),
       );
