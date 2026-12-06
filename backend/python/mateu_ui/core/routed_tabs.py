@@ -284,14 +284,134 @@ def route_params(routes=None, route: str | None = None) -> dict[str, Any]:
     return chain_params(routes, route)
 
 
-def with_route_params(increment, routes, route: str | None):
-    """``increment`` with the route scope added under ``_routeParams`` to the data of each
-    fragment that draws a view (Java's RouteParamsData.apply)."""
+#: The reserved data key the trail travels under (Java's RouteTrail.KEY).
+TRAIL_KEY = "_trail"
+
+_ROUTE_PLACEHOLDER = None
+
+
+def trail_label(template: str | None, params: dict[str, Any]) -> str | None:
+    """``template`` with its ``${route.x}`` placeholders filled from ``params``; None when there is
+    no template, a placeholder reads another scope, or a route value is missing (Java's
+    RouteTrail.labelOf)."""
+    import re
+
+    global _ROUTE_PLACEHOLDER
+    if _ROUTE_PLACEHOLDER is None:
+        _ROUTE_PLACEHOLDER = re.compile(r"\$\{\s*route\.([A-Za-z_$][A-Za-z0-9_$]*)\s*}")
+    if not template or not template.strip():
+        return None
+    missing = False
+
+    def fill(m):
+        nonlocal missing
+        value = params.get(m.group(1))
+        if value is None:
+            missing = True
+            return ""
+        return str(value)
+
+    filled = _ROUTE_PLACEHOLDER.sub(fill, template)
+    if missing:
+        return None
+    label = filled.strip()
+    return None if not label or "${" in label else label
+
+
+def segment_label(route: str) -> str | None:
+    """A collection named by its last segment: ``sales-orders`` → Sales orders (Java's
+    RouteTrail.segmentLabel)."""
+    trimmed = _normalize(route)
+    last = trimmed[trimmed.rfind("/") + 1:] if "/" in trimmed else trimmed
+    if not last or last.startswith(":"):
+        return None
+    return humanize_constant(last.replace("-", " ").replace("_", " "))
+
+
+def _level_kind_of(registry, entry) -> str:
+    """The route's declared kind, else its view model's ``@level``, else inferred."""
+    if entry.kind and str(entry.kind).strip():
+        return entry.level_kind_or_inferred()
+    if entry.view_model and registry is not None:
+        try:
+            cls = registry.authored_type(entry.view_model)
+            value = getattr(cls, "__mateu_level__", None) if cls is not None else None
+            if value in ("collection", "record"):
+                return value
+        except Exception:  # noqa: BLE001 - not a class we can read: inferred
+            pass
+    return entry.level_kind_or_inferred()
+
+
+def _trail_title_of(registry, entry, definition_title) -> str | None:
+    """The route's title, else its layout's title, else its view model's static title."""
+    if entry.title and str(entry.title).strip():
+        return entry.title
+    if definition_title is not None:
+        layout_title = definition_title(entry.definition)
+        if layout_title is not None:
+            return layout_title
+    title = _static_title_of(registry, entry.view_model)
+    if title is None and entry.view_model and registry is not None:
+        # the port idiom: an app's title is its @app("…") (Java's @Title on the app class)
+        try:
+            cls = registry.authored_type(entry.view_model)
+            app_title = getattr(cls, "__mateu_app__", None) if cls is not None else None
+            title = app_title if isinstance(app_title, str) and app_title.strip() else None
+        except Exception:  # noqa: BLE001
+            title = None
+    return title
+
+
+def trail_of(routes, registry, route: str | None, definition_title=None) -> list[dict[str, Any]]:
+    """The trail of ``route``: one ``{route, label, kind}`` per level of its chain (Java's
+    RouteTrail.of) — a chain of two levels or more, answered exactly by its leaf, not under an
+    ``@app(back_link=PARENT)`` ancestor; the mount root is no level. Empty otherwise."""
+    if routes is None or route is None:
+        return []
+    chain = chain_links(routes, route)
+    if len(chain) < 2:
+        return []
+    requested = "/" + _normalize(route.split("#")[0])
+    if requested != chain[-1][1]:
+        return []
+    from .page_breadcrumbs import inside_back_link_app
+
+    if registry is not None and inside_back_link_app(routes, registry, route):
+        return []
+    trail: list[dict[str, Any]] = []
+    params: dict[str, Any] = {}
+    for entry, path in chain:
+        try:
+            match = routes.match(path)
+        except Exception:  # noqa: BLE001
+            match = None
+        if match is not None:
+            params.update(match.path_params)
+        if not _normalize(entry.route):
+            continue  # the mount root is the app, not a level
+        kind = _level_kind_of(registry, entry)
+        label = trail_label(_trail_title_of(registry, entry, definition_title), params)
+        if label is None and kind == "collection":
+            label = segment_label(entry.route)
+        item: dict[str, Any] = {"route": path}
+        if label is not None:
+            item["label"] = label
+        item["kind"] = kind
+        trail.append(item)
+    return trail if len(trail) >= 2 else []
+
+
+def with_route_params(increment, routes, route: str | None, registry=None, definition_title=None):
+    """``increment`` with the route scope added under ``_routeParams`` — and the trail under
+    ``_trail`` — to the data of each fragment that draws a view (Java's RouteParamsData.apply)."""
     fragments = getattr(increment, "fragments", None)
     if not fragments:
         return increment
     params = route_params(routes, route) if routes is not None else {}
-    if not params:
+    # the trail of the levels the user navigated travels next to it (Java's RouteTrail)
+    trail = trail_of(routes, registry, route, definition_title)
+    if not params and not trail:
         return increment
     changed = False
     out = []
@@ -302,7 +422,10 @@ def with_route_params(increment, routes, route: str | None):
             out.append(fragment)
             continue
         data = dict(fragment.data or {})
-        data[ROUTE_PARAMS_KEY] = dict(params)
+        if params:
+            data[ROUTE_PARAMS_KEY] = dict(params)
+        if trail:
+            data[TRAIL_KEY] = [dict(item) for item in trail]
         out.append(fragment.model_copy(update={"data": data}))
         changed = True
     return increment.model_copy(update={"fragments": out}) if changed else increment

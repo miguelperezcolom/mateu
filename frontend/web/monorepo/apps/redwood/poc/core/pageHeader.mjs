@@ -1,5 +1,5 @@
 import { pageListingNodeOf } from './listing.mjs'
-import { autoTrail, parentCrumb } from '../breadcrumbs.mjs'
+import { autoTrail, parentCrumb, noteSeenTitle, serverTrail } from '../breadcrumbs.mjs'
 import { HOST_ID, actionsOf, dynFormMetadataOf, fieldListOf, formSectionsOf } from './tree.mjs'
 import { buttonRouteOf, interpolate } from './content.mjs'
 import { findByType, listingOf, listingSearchStateOf } from './listing.mjs'
@@ -626,6 +626,14 @@ export function summarizeHost(reg, route) {
   const hostExtras = pageHeaderExtrasOf(host)
   const placeholder = !declaredTitle && hostExtras.titlePlaceholder
   const declaredCrumbs = hostExtras.breadcrumbs.map((c) => (c.route ? { text: c.text, route: c.route } : { text: c.text }))
+  // the title the user sees here names this level in a deeper page's trail later (breadcrumbs.mjs)
+  const ownTitle = declaredTitle || crudTitleOf(host)
+  if (ownTitle && !placeholder) noteSeenTitle(route, ownTitle)
+  const noCrumbs = pageMetadata.noBreadcrumbs || (reg.shell && reg.shell.noBreadcrumbs)
+  // the server's trail of the levels navigated (`_trail`, RouteTrail): drawn as the breadcrumb
+  const fromServer = !noCrumbs && !declaredCrumbs.length && host.data && Array.isArray(host.data._trail)
+    ? serverTrail(menu, host.data._trail, { title: ownTitle })
+    : []
   return {
     // a listing's Page carries no title: it travels in the Crud metadata, and if it is not
     // there either, in the menu label
@@ -643,10 +651,14 @@ export function summarizeHost(reg, route) {
       || (hasHeadingText(host.tree) ? '' : typeTitleOf(host.tree && host.tree.serverSideType)) || ''),
     // the automatic trail (breadcrumbs.mjs): the header takes its «go to parent» from it. Turned off with
     // @NoBreadcrumbs on the page or on the shell
-    trail: pageMetadata.noBreadcrumbs || (reg.shell && reg.shell.noBreadcrumbs)
+    trail: noCrumbs
       ? []
       // a page that declares its trail (BreadcrumbsSupplier) is where IT says it is
-      : (declaredCrumbs.length ? declaredCrumbs : autoTrail(menu, route, { title: declaredTitle || crudTitleOf(host) })),
+      : (declaredCrumbs.length ? declaredCrumbs
+        : fromServer.length ? fromServer
+          : autoTrail(menu, route, { title: declaredTitle || crudTitleOf(host) })),
+    // the server's trail, drawn as the breadcrumb row above the header (pageHeaderOf)
+    drawnTrail: fromServer,
     text: formMetadata ? '' : String(state.message == null ? '' : state.message),
     formMetadata,
     fields,

@@ -229,6 +229,8 @@ parent with the child inside it, never on the bare child.
 | `defaultChild` | On a route with `children`: the child (relative, e.g. `orders`) that opens when the parent is reached on its own. Default: the first (visible) child. |
 | `show` | On a child: a feature flag (`audit`, or `!legacy`) that must be on for it to be offered as a tab. Answered by `FeatureFlags` beans; unknown flags are on. A hidden child keeps answering its URL. |
 | `display` | On a child: `page` or `slot` — see [Drilling into a dataset](#drilling-into-a-dataset-a-child-that-is-its-own-page). |
+| `title` | How the level names itself in the [trail](#the-trail-where-am-i): text, or a template over `${route.x}`. |
+| `kind` | `collection` or `record`, for the [trail](#the-trail-where-am-i). Inferred when absent. |
 
 ## Drilling into a dataset (a child that is its own page)
 
@@ -280,6 +282,44 @@ link and Back/Forward land on the same level, because each level is just a route
 [`demo/demo-drilldown`](https://github.com/miguelperezcolom/mateu/tree/master/demo/demo-drilldown)
 is this path, five levels deep. In a `specsOnly` static bundle (no server to mark a bare template),
 write the relative form `./…` explicitly.
+
+### The trail: where am I?
+
+Every page of such a path shows a **trail** above its title: one crumb per level, each one a link
+back to it — `Customers › ACME Corp › Orders › Order 1001 › Line 2`. The server builds it from the
+route table (it only needs the URL), so a reload or a pasted link gets it too, and every renderer
+draws it as its breadcrumb (Vaadin, Redwood, Primer, UI5, SLDS, the phone app, the desktop app).
+
+Each level names itself with what is **cheap** to know:
+
+- the route's `title:`, else its layout's `title:`, else (Java) its view model's `@Title` — when it
+  is plain text or reads only the `route` scope (`title: Order ${route.orderId}`);
+- a title that reads the level's data (`title: ${data.customer.name}`) needs that data, which a link
+  to a level *below* it does not load. Such a level is named by the title the user **saw** on its
+  page on the way down; on a cold deep link, by its id (`acme`) — no extra request is made;
+- a collection with no title is named by its segment (`orders` → *Orders*).
+
+```yaml
+- route: ":customerId"
+  layout: customer.yaml           # title: ${data.customer.name} — named as the user saw it
+  children:
+    - route: orders
+      layout: orders.yaml
+      title: Orders               # the route's title wins over the layout's
+      children:
+        - route: ":orderId"
+          layout: order.yaml      # title: Order ${route.orderId} — named on any link
+```
+
+A level is a `collection` or a `record`: a route ending in a `:param` is a record, any other a
+collection; `kind:` on the route says otherwise. In Java, `@Level(LevelKind.RECORD)` on the view
+model declares it (.NET `[Level(LevelKind.Record)]`, Python `@level(LevelKind.RECORD)`).
+
+When the first level is a menu entry, the menu path stays in front (`Sales › Customers › ACME…`).
+A page that declares its own breadcrumbs (`@Breadcrumbs`, `BreadcrumbsSupplier`) keeps them, and
+`@NoBreadcrumbs` turns the trail off. Only routes declared in the route table (`routes.yaml`, a
+`RouteEntrySupplier`) have a trail; on the wire it travels in the page's data as `_trail`, one
+`{route, label, kind}` per level (no `label` when the client has to name it).
 
 ## Recipe: a record master whose tabs are pages
 

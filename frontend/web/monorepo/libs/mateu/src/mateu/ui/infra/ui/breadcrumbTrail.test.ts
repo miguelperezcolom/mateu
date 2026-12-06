@@ -131,3 +131,63 @@ describe('a crumb navigates like the menu', () => {
         expect(fresh.navigateLikeMenu('/nowhere')).toBe(false)
     })
 })
+
+describe('the server trail (navigation in depth)', () => {
+    const trail = [
+        { route: '/customers', label: 'Customers', kind: 'collection' },
+        { route: '/customers/acme', kind: 'record' },
+        { route: '/customers/acme/orders', label: 'Orders', kind: 'collection' },
+        { route: '/customers/acme/orders/1234', label: 'Order 1234', kind: 'record' },
+    ]
+
+    it('reads the trail off a fragment\'s data and ignores anything else', async () => {
+        const { trailOf } = await import('./breadcrumbTrail')
+        expect(trailOf({ _trail: trail })).toEqual(trail)
+        expect(trailOf({ _trail: [] })).toBeUndefined()
+        expect(trailOf({ _trail: 'x' })).toBeUndefined()
+        expect(trailOf(undefined)).toBeUndefined()
+        expect(trailOf({ _trail: [{ label: 'no route' }, trail[0]] })).toEqual([trail[0]])
+    })
+
+    it('names a level by the title the user saw on the way down, else its id', async () => {
+        vi.resetModules()
+        const fresh = await import('./breadcrumbTrail')
+        fresh.publishShellMenu({}, undefined, false)
+        // a deep link: ACME was never seen
+        expect(fresh.shellRouteTrail(trail, '/customers/acme/orders/1234', {}).map(c => c.text))
+            .toEqual(['Customers', 'acme', 'Orders', 'Order 1234'])
+        // the user opens ACME: its page title is remembered…
+        fresh.shellRouteTrail(trail.slice(0, 2), '/customers/acme', { title: '<b>ACME</b> Corp' })
+        // …and names the level below it from then on
+        expect(fresh.shellRouteTrail(trail, '/customers/acme/orders/1234', {}).map(c => c.text))
+            .toEqual(['Customers', 'ACME Corp', 'Orders', 'Order 1234'])
+    })
+
+    it('keeps the menu path when the first level is a menu entry', async () => {
+        vi.resetModules()
+        const fresh = await import('./breadcrumbTrail')
+        const shell = [group('Sales', [leaf('Customers', '/customers')])]
+        fresh.publishShellMenu({}, shell, false)
+        expect(fresh.shellRouteTrail(trail, '/customers/acme/orders/1234', {})).toEqual([
+            { text: 'Sales' },
+            { text: 'Customers', route: '/customers' },
+            { text: 'acme', route: '/customers/acme' },
+            { text: 'Orders', route: '/customers/acme/orders' },
+            { text: 'Order 1234' },
+        ])
+        // under a mount the URL carries its path; the trail stays mount-relative
+        const mounted = [group('Sales', [leaf('Customers', '/crm/customers')])]
+        vi.resetModules()
+        const again = await import('./breadcrumbTrail')
+        again.publishShellMenu({}, mounted, false)
+        expect(again.shellRouteTrail(trail, '/crm/customers/acme/orders/1234', {})[1])
+            .toEqual({ text: 'Customers', route: '/crm/customers' })
+    })
+
+    it('draws nothing when the shell turns breadcrumbs off', async () => {
+        vi.resetModules()
+        const fresh = await import('./breadcrumbTrail')
+        fresh.publishShellMenu({}, undefined, true)
+        expect(fresh.shellRouteTrail(trail, '/customers/acme/orders/1234', {})).toEqual([])
+    })
+})

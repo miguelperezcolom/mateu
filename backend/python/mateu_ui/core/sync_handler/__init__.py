@@ -511,7 +511,13 @@ class SyncHandler(
             # a page under a back-link app (its routes.yaml chain) carries no trail of its own
             increment = with_back_link_breadcrumbs(increment, self.routes, self.registry, rq.route)
             # the `route` scope: every level's path parameters, in the data of each drawn view
-            increment = routed_tabs.with_route_params(increment, self.routes, rq.route)
+            increment = routed_tabs.with_route_params(
+                increment,
+                self.routes,
+                rq.route,
+                self.registry,
+                getattr(getattr(self, "yaml_specs", None), "definition_title_of", None),
+            )
         finally:
             routed_tabs.end(routed)
             mfe.end_pending(token)

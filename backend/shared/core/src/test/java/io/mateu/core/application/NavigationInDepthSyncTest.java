@@ -9,12 +9,15 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import io.mateu.core.application.runaction.RouteParamsData;
 import io.mateu.core.application.runaction.RouteRegistry;
+import io.mateu.core.application.runaction.RouteTrail;
 import io.mateu.core.infra.TemplateInterpolator;
 import io.mateu.core.testutil.TestMateu;
 import io.mateu.dtos.AppDto;
 import io.mateu.dtos.RunActionRqDto;
 import io.mateu.dtos.UIIncrementDto;
 import io.mateu.uidl.annotations.App;
+import io.mateu.uidl.annotations.Level;
+import io.mateu.uidl.annotations.LevelKind;
 import io.mateu.uidl.annotations.Menu;
 import io.mateu.uidl.annotations.Title;
 import io.mateu.uidl.annotations.UI;
@@ -172,6 +175,76 @@ class NavigationInDepthSyncTest {
     assertThat(rowRoutesOf(yamlLoad("/nid/customers/acme/orders"))).containsExactly("./${row.id}");
   }
 
+  // ── phase 2: the trail ──────────────────────────────────────────────────────────────────────
+
+  private static JsonNode trailOf(JsonNode wire) {
+    for (var fragment : wire.path("fragments")) {
+      var trail = fragment.path("data").path(RouteTrail.KEY);
+      if (!trail.isMissingNode()) {
+        return trail;
+      }
+    }
+    return null;
+  }
+
+  private static List<String> crumbs(JsonNode trail) {
+    var out = new java.util.ArrayList<String>();
+    trail.forEach(
+        level ->
+            out.add(
+                level.path("route").asText()
+                    + " | "
+                    + (level.has("label") ? level.path("label").asText() : "<none>")
+                    + " | "
+                    + level.path("kind").asText()));
+    return out;
+  }
+
+  @Test
+  void aDeepPageCarriesTheTrailOfEveryLevel() {
+    var trail = trailOf(yamlLoad("/nid/customers/acme/orders/1234/lines/3"));
+    assertThat(trail).isNotNull();
+    assertThat(crumbs(trail))
+        .containsExactly(
+            "/nid/customers | Customers | collection",
+            // `${data.customer.name}` is not cheap on a deep link: the client fills it
+            "/nid/customers/acme | <none> | record",
+            "/nid/customers/acme/orders | Orders of acme | collection",
+            "/nid/customers/acme/orders/1234 | Order 1234 | record",
+            "/nid/customers/acme/orders/1234/lines/3 | Line 3 of 1234 | record");
+  }
+
+  @Test
+  void aTopLevelRouteCarriesNoTrail() {
+    assertThat(trailOf(yamlLoad("/nid/customers"))).isNull();
+  }
+
+  @Test
+  void aLabelIsFilledOnlyFromTheRouteScope() {
+    assertThat(RouteTrail.labelOf("Order ${route.orderId}", Map.of("orderId", "7")))
+        .isEqualTo("Order 7");
+    assertThat(RouteTrail.labelOf("${ route.a }-${route.b}", Map.of("a", "1", "b", "2")))
+        .isEqualTo("1-2");
+    assertThat(RouteTrail.labelOf("${data.customer.name}", Map.of())).isNull();
+    assertThat(RouteTrail.labelOf("Order ${route.missing}", Map.of())).isNull();
+    assertThat(RouteTrail.labelOf("Orders", Map.of())).isEqualTo("Orders");
+    assertThat(RouteTrail.labelOf("  ", Map.of())).isNull();
+    assertThat(RouteTrail.segmentLabel("a/sales-orders")).isEqualTo("Sales orders");
+    assertThat(RouteTrail.segmentLabel("a/:id")).isNull();
+  }
+
+  @Test
+  void theAuthoredTitleAndKindAreReadOffRoutesYaml() {
+    var table = overFixture(cl -> new RouteRegistry().authoredFrom(cl));
+    var customer = table.match("nid/customers/acme").orElseThrow().entry();
+    assertThat(customer.title()).isEqualTo("${data.customer.name}");
+    assertThat(customer.levelKindOrInferred()).isEqualTo("record");
+    assertThat(table.match("nid/customers").orElseThrow().entry().levelKindOrInferred())
+        .isEqualTo("collection");
+    var declared = RouteEntry.builder().route("x/:id").kind("Collection").build();
+    assertThat(declared.levelKindOrInferred()).isEqualTo("collection");
+  }
+
   // ── code-authored: display: page under an App(TABS) master ──────────────────────────────────
 
   @Nested
@@ -189,6 +262,7 @@ class NavigationInDepthSyncTest {
     }
 
     @Title("Notes")
+    @Level(LevelKind.RECORD)
     public static class Notes {
       public String customerId;
     }
@@ -276,6 +350,21 @@ class NavigationInDepthSyncTest {
         assertThat(params).isNotNull();
         assertThat(params.path("customerId").asText()).isEqualTo("7");
         assertThat(params.path("shipmentId").asText()).isEqualTo("9");
+        // the trail names a level by its view model's @Title (Master has none: a record the
+        // client names from what it saw)
+        assertThat(crumbs(trailOf(record)))
+            .containsExactly(
+                "/_nidt/customers/7 | <none> | record",
+                "/_nidt/customers/7/shipments | Shipments | collection",
+                "/_nidt/customers/7/shipments/9 | Shipment | record");
+      }
+    }
+
+    @Test
+    void aViewModelDeclaresItsLevelKind() {
+      try (var mateu = TestMateu.withUisAndBeans(List.of(new Routes()), Home.class)) {
+        var wire = JSON.valueToTree(load(mateu, "/_nidt/customers/7/notes", "_empty", null));
+        assertThat(crumbs(trailOf(wire))).contains("/_nidt/customers/7/notes | Notes | record");
       }
     }
   }

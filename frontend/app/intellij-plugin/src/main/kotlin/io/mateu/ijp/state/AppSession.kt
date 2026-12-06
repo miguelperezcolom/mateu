@@ -43,6 +43,9 @@ class AppSession(
     /** The app shell's menu JSON + title, published by the navigator's renderApp — the plugin also
      *  surfaces this as a top-level menu in the IDE menu bar (like the VCS menu). */
     var appMenu: com.fasterxml.jackson.databind.JsonNode? = null
+
+    /** The title of every page shown, by route: names a trail level the server left unnamed. */
+    val seenTitles: io.mateu.ijp.ui.TrailCrumbs.Seen = io.mateu.ijp.ui.TrailCrumbs.Seen()
     var appTitle: String? = null
 
     /** The app shell's @AppContext selectors (AppDto.contextSelectors), published with the menu. */

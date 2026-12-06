@@ -417,7 +417,8 @@ export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeade
     overline: extras.overline,
     // the trail a page DECLARES (BreadcrumbsSupplier), above the header: Spectra has no breadcrumbs
     // component (its go-to-parent stays the parent crumb); the last crumb is where we are
-    crumbs: headerCrumbsOf(extras.breadcrumbs),
+    // …else the server's trail of the levels navigated (summarizeHost: RouteTrail's `_trail`)
+    crumbs: headerCrumbsOf(extras.breadcrumbs.length ? extras.breadcrumbs : (summary.drawnTrail || [])),
     // "last updated": oj-sp's own timestamp element, only ever with a date (else '' — and the
     // text went to the subtitle)
     timestamp: stamp.iso,
@@ -453,6 +454,11 @@ export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeade
     showInline: showHeader && !showBand && !gopOn && !iopOn,
     showListBand,
     showListInline: !!listing && !showListBand,
+    // a page holding a LISTING (an order with its lines) paints the listing's band, not the general
+    // header band: the trail goes there, above the smart filter search — once, never in both bands
+    listCrumbs: showListBand && !(showBand && !gopOn && !iopOn)
+      ? headerCrumbsOf(extras.breadcrumbs.length ? extras.breadcrumbs : (summary.drawnTrail || []))
+      : [],
     primary: primaryBtn ? { label: primaryBtn.label, display: primaryBtn.disabled ? 'disabled' : 'on' } : { label: '', display: 'off' },
     primaryId: primaryBtn ? primaryBtn.actionId : '',
     // a primary / back that NAVIGATES (RouteLink button): headerPrimary / headerGoToParent go there

@@ -350,6 +350,20 @@ the one-to-one case.
   (`RouteChains.relativeRowRoute` in `CrudlMapper`; ports `RoutedTabs.RelativeRowRoute`/`relative_row_route`).
   Tests `NavigationInDepthSyncTest`, `NavigationInDepthTests.cs`, `test_navigation_in_depth.py`, e2e
   `tests/renderer/drill-down.spec.ts` (mvc-app1 `drill-routes.yaml` + static JSON); demo `demo/demo-drilldown` (:8625).
+- **Navigating datasets in depth, phase 2 — the trail (2026-12-06)**: `RouteTrail` (next to `RouteParamsData`, same
+  hook) puts `_trail` = [{route, label?, kind}] in each view fragment's data when the request is answered EXACTLY by
+  the leaf of a ≥2-level authored chain (not inside an `@App(backLink=PARENT)`; the mount-root "" level skipped).
+  Labels are CHEAP only: route `title:` > layout file's `title:` > view model `@Title` (ports: also the App title),
+  kept only when literal or reading `${route.x}` alone (else no label → client: page title for the current level,
+  else the title SEEN at that route this session, else the decoded id). Collections without a title = humanized
+  segment. Kind: route `kind:` > `@Level(LevelKind)` (.NET `[Level]`, Python `@level`) > inferred (`:param` last =
+  record). `RouteEntry` gained `title`/`kind` (@Experimental; schemas regenerated). Clients follow
+  `conformance/client/trail-crumbs.json` (libs `breadcrumbTrail.trailCrumbs/shellRouteTrail` — header for Page/Form/Crud
+  metadata + `mateu-table-crud` when the listing IS the page; Redwood `breadcrumbs.mjs trailCrumbs/serverTrail` in
+  `summarizeHost`; RN `core/trailCrumbs.ts` used by RN `PageRenderer` and react-renderer `PageRenderer`; IntelliJ
+  `ui/TrailCrumbs.kt`), menu path replacing the first crumb when the menu holds that exact route; declared breadcrumbs
+  win. GOTCHA fixed with it: a structure painted from `routeStructureCache` now carries the load's `_routeParams`
+  (cache entry `route`), or its sources fired with `${route.x}` empty. Conformance case `trail-deep-path`.
   Phases 2-6 (trail on the wire, Back restoration, automatic prev/next, switcher, archetypes) are NOT built.
 - **Remote menu merge (2026-10-20)**: `navTree.mergeRemoteMenus` (Redwood port `navTree.mjs` `labelledByShell`, used by
   `transport.mjs` `spliceRemote`) puts a remote's SEVERAL top-level entries into a group named/iconed/placed (path)
