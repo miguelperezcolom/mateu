@@ -20,6 +20,7 @@ import { rowCell } from "./values.js";
 import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { dedupeTitle, hidesListingTitle, routeScope, scopeValuesFor } from "./routedTabs.js";
+import { EMBEDDED_MARKER } from "./subresources.js";
 
 export const LISTING_BOX_STYLE = "min-width: min(30rem, 100%); display: block;";
 const FULL_WIDTH = "width: 100%;";
@@ -414,7 +415,8 @@ export class CrudMapper {
 // ── Handling ─────────────────────────────────────────────────────────────────────────────────
 
 export function parseCrudRoute(baseRoute: string, route: string | null | undefined): ["list" | "new" | "view" | "edit", string | undefined] {
-  const r = "/" + normalizeRoute(route);
+  // an island's route carries its markers as a query string (`?_embeddedMediator=1…`)
+  const r = "/" + normalizeRoute((route ?? "").split("?")[0]);
   const bp = trimTrailingSlashes(baseRoute);
   const suffix = r.length > bp.length && r.startsWith(bp) ? trimSlashes(r.slice(bp.length)) : "";
   if (suffix === "") return ["list", undefined];
@@ -713,7 +715,9 @@ export class CrudHandler {
       if (mode === "new") return this.renderEntity(crudType, element, newChild(element), "new", `${baseRoute}/new`, rq);
       if (mode === "view") return this.renderEntity(crudType, element, await this.getOrNew(crud, element, id), "view", `${baseRoute}/${id}`, rq, { canEdit });
       if (mode === "edit") return this.renderEntity(crudType, element, await this.getOrNew(crud, element, id), "edit", `${baseRoute}/${id}/edit`, rq);
-      return this.handler.fragmentResponse(classMarker<string>(crudType, "title") ?? humanize(crudType.name), this.crudMapper.mapCrud(crudType, element, baseRoute, crud), rq);
+      // an island's listing is a block of the host page: it does not name the window
+      const island = (rq.route ?? "").includes(EMBEDDED_MARKER);
+      return this.handler.fragmentResponse(classMarker<string>(crudType, "title") ?? humanize(crudType.name), this.crudMapper.mapCrud(crudType, element, baseRoute, crud), rq, undefined, !island);
     }
     if (aid.startsWith(NESTED_ACTION_PREFIX)) {
       const stored = id !== undefined ? await this.getOrNew(crud, element, id) : newChild(element);

@@ -14,6 +14,7 @@ import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
 import { SyncHandler } from "./sync.js";
 import { FeatureFlags, RouteEntrySupplier } from "../uidl/routes.js";
 import { mountOf, pendingAppAncestor } from "./routedTabs.js";
+import { islandCrud } from "./subresources.js";
 import { definitionWindowTitle, mapYamlNode, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
 import { currentRequest } from "./request.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
@@ -154,6 +155,9 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
         // prefix of the route bound to it (Java's ActionInstanceCreator.mountOf)
         const mount = mountOf(routes, rq.route, rq.serverSideType);
         if (mount !== undefined) return [byName, mount];
+        // a sub-resource island (/_subresource/<Host>/<field>): addressed by its type
+        const island = islandCrud(registry, rq.route, rq.serverSideType);
+        if (island && island[0] === byName) return island;
         return [byName, "/" + normalizeRoute(classMarker<string>(byName, "ui"))];
       }
     }

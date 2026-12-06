@@ -201,7 +201,8 @@ export class AppMapper {
     if (notificationsEnabled) caps.add("notifications");
     if (contextSelectors.length) caps.add("context-selectors");
     if (contextActions.length) caps.add("header-actions");
-    const backLinkParent = (options.backLink ?? "").toUpperCase() === "PARENT";
+    // a code shell's own backLink draws the "← Parent" link too (AppMapper.backLinkParent)
+    const backLinkParent = (shell?.backLink ?? options.backLink ?? "").toUpperCase() === "PARENT";
     const md = meta("App", {
       title: this.mapper.T(shell?.title ? shell.title : (options.title ?? humanize(cls.name))),
       subtitle: shell?.subtitle,
@@ -248,7 +249,8 @@ export function renderApp(handler: SyncHandler, appMapper: AppMapper, cls: Funct
   const component = appMapper.mapApp(cls);
   const md = component["metadata"] as Json;
   if (homeRouteOverride) md["homeRoute"] = homeRouteOverride;
-  if (md["noBreadcrumbs"] && (appOptions(cls).backLink ?? "").toUpperCase() === "PARENT") {
+  const shellBackLink = supplied ? (new (cls as new () => { getApp(): AppShell })().getApp()?.backLink ?? undefined) : undefined;
+  if (md["noBreadcrumbs"] && (shellBackLink ?? appOptions(cls).backLink ?? "").toUpperCase() === "PARENT") {
     const [route, label] = parentLink(handler.registry, md["rootRoute"] as string);
     md["backRoute"] = route;
     md["backLabel"] = label;
