@@ -102,10 +102,11 @@ export function MenuListItems({ items, h }: { items: MenuItem[]; h: MenuHandlers
 /**
  * The menu as a bar under the app name: a leaf is a link, a group a dropdown (MENU_ON_TOP) or the
  * page of its tiles (TILES, `onHub`). Scrolls sideways on a narrow screen rather than wrapping.
+ * HAMBURGER_SECTIONS' band uses it too when the section holds sub-groups (`className` = the band's look).
  */
-export function TopNav({ menu, h, onHub, hub }: { menu: MenuItem[]; h: MenuHandlers; onHub?: (g: MenuItem) => void; hub?: MenuItem | null }) {
+export function TopNav({ menu, h, onHub, hub, label = tx('mainMenu'), className }: { menu: MenuItem[]; h: MenuHandlers; onHub?: (g: MenuItem) => void; hub?: MenuItem | null; label?: string; className?: string }) {
   return (
-    <nav aria-label={tx('mainMenu')} className="mateu-topnav">
+    <nav aria-label={label} className={'mateu-topnav' + (className ? ` ${className}` : '')}>
       <ul>
         {menu.filter((m) => !m.separator).map((m, i) => {
           const current = hub ? hub === m : holdsCurrent(m, h.currentRoute)
@@ -141,7 +142,21 @@ export function TopNav({ menu, h, onHub, hub }: { menu: MenuItem[]; h: MenuHandl
 
 // ---- tabs (TABS; HAMBURGER_SECTIONS' band) -------------------------------------------------------
 
-/** The entries as Primer's UnderlineNav (it folds what does not fit into "More"). A group: a dropdown in the band. */
+/**
+ * HAMBURGER_SECTIONS' second level: the current section's entries. Flat ones are Primer's
+ * UnderlineNav; a section holding sub-groups gets the same bar with each group as a dropdown
+ * (an UnderlineNav item cannot open one), so every entry of the section is reachable from the band
+ * — Archive › Yearly — like Vaadin's second band.
+ */
+export function SectionNav({ items, h, label }: { items: MenuItem[]; h: MenuHandlers; label: string }) {
+  const shown = items.filter((m) => !m.separator)
+  if (shown.some((m) => isGroup(m) && !isCardsGroup(m))) {
+    return <TopNav menu={shown} h={h} label={label} className="mateu-bandnav" />
+  }
+  return <TabsNav items={shown} h={h} label={label} />
+}
+
+/** The entries as Primer's UnderlineNav (it folds what does not fit into "More"). A group opens its first entry. */
 export function TabsNav({ items, h, label = tx('mainMenu') }: { items: MenuItem[]; h: MenuHandlers; label?: string }) {
   const leaves = items.filter((m) => !m.separator)
   if (leaves.length === 0) return null

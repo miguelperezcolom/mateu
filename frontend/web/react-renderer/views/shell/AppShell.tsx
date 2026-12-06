@@ -11,7 +11,7 @@ import { OfflineIndicator } from './offline/OfflineSlots'
 import { HeaderValues } from './header/LiveHeader'
 import { UserMenu } from './header/UserMenu'
 import { ConnectAi } from './header/AgentPush'
-import { CardsDialog, SideNav, TabsNav, TilesHub, TopNav } from './header/MenuNav'
+import { CardsDialog, SectionNav, SideNav, TabsNav, TilesHub, TopNav } from './header/MenuNav'
 import { firstLeaf, visibleItems } from '@mr/shell/menu'
 import { ShellBand, useAppShell } from './appShellState'
 import './header/header.css'
@@ -24,8 +24,8 @@ type Dict = Record<string, unknown>
  * right the app-wide controls — header values, @AppContext pickers, header actions, the
  * sync indicator (an app that works offline), the notification bell, the theme toggle, the signed-in user. The menu follows the app's variant:
  * a side NavList (HAMBURGER_MENU — togglable —, MENU_ON_LEFT, RAIL), a bar of links and dropdowns
- * (MENU_ON_TOP), tabs (TABS), the sections behind ☰ with the current one's entries as tabs
- * (HAMBURGER_SECTIONS), or a bar whose groups open a page of tiles (TILES). A MEDIATOR shell (a
+ * (MENU_ON_TOP), tabs (TABS), the sections behind ☰ with the current one's entries as tabs — its
+ * sub-groups as dropdowns — (HAMBURGER_SECTIONS), or a bar whose groups open a page of tiles (TILES). A MEDIATOR shell (a
  * crud's own) and a chromeless app draw no chrome. Below 768px every menu folds behind ☰.
  */
 export function AppShell({ session, app, current, onNavigate, children }: {
@@ -83,7 +83,7 @@ export function AppShell({ session, app, current, onNavigate, children }: {
       {layout === 'sections' && section && (
         <div className="mateu-section-band">
           <button type="button" className="mateu-section-name" onClick={() => { const l = firstLeaf(section); if (l) activate(l) }}>{section.label}</button>
-          <TabsNav items={visibleItems(section.submenus)} h={h} label={section.label ?? tx('sections')} />
+          <SectionNav items={visibleItems(section.submenus)} h={h} label={section.label ?? tx('sections')} />
         </div>
       )}
       <div className="mateu-app-body">

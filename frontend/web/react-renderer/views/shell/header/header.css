@@ -271,6 +271,9 @@
 .mateu-tabsnav { padding: 0 var(--base-size-8); }
 .mateu-section-band { display: flex; align-items: center; border-bottom: var(--borderWidth-thin) solid var(--borderColor-default); }
 .mateu-section-band .mateu-tabsnav { flex: 1; min-width: 0; box-shadow: none; }
+/* a section with sub-groups: the top bar's look inside the band, as tall as an UnderlineNav */
+.mateu-section-band .mateu-bandnav { flex: 1; margin-block: 0; padding: 0 var(--base-size-8); min-height: 48px; display: flex; }
+.mateu-section-band .mateu-bandnav ul { min-height: 48px; }
 .mateu-section-name {
   flex: none;
   margin-left: var(--base-size-16);
