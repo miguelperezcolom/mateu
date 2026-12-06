@@ -19,3 +19,4 @@ export { WIRE_VERSION } from "./dtos/wire.js";
 export type * as wire from "./dtos/wire.js";
 export { MateuHttp, createMateu, type MateuHttpOptions, type MateuHttpRequest, type MateuHttpResponse } from "./http/server.js";
 export { createSyncHandler, type HandlerOptions } from "./core/handler.js";
+export type { RestDataSource, RestSourceEntry, RestSourceProvenance, SourceOverride } from "./core/restSources.js";

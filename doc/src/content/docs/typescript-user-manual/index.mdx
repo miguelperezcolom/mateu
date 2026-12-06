@@ -172,11 +172,26 @@ deletes.
 implement `getApp()` (an `AppSupplier`) to build the whole shell in code. `@appContext(...)`
 selectors and `appActions()` header buttons are supported.
 
+## Routes, YAML and REST sources
+
+`specsDirectory` (or `MATEU_SPECS_DIR`) points at a `specs/ui` folder served exactly like the other
+servers serve it: `type: UI` mounts (`basePath`, `home:`), `routes.yaml` (with `children:`, pinned and
+default parameters, `access:`), definition-only YAML pages (`actions:`, `triggers:`, partials,
+business components, `fieldType:` from `types.yaml`, page templates with `template:`) and `type:
+AppShell` shells. Routes can also be authored in code: a `RouteEntrySupplier` class in the registry
+(record masters with their tabs, `defaultChild`, feature-flagged `show:`), plus `FeatureFlags`.
+
+The REST source catalogue is `sources.yaml` (or `type: Sources` files) over the `restSources` option;
+`environments/<name>.yaml` re-points sources for the deployment named by the `environment` option or
+`MATEU_ENVIRONMENT`. A source with `proxy: true` is called by the server (`__restfetch__` / the shell's
+`_appsource`): values are encoded by position, `${secret.X}` comes from the `secrets` option or
+`MATEU_SECRET_X` and never reaches the browser, and a relative url needs `selfBaseUrl` (or
+`MATEU_SELF_BASE_URL`).
+
 ## Not in yet
 
-Compared with the [parity matrix](/reference/parity/): routed tabs and sub-resources, the wizards
-and most page archetypes, YAML-authored pages and the route registry, the static bundle exporter,
-MCP (authoring plane and live push), micro frontends, the offline send queue and idempotency keys,
-large file uploads, record presence, observability, the PWA / mobile manifest and the public test
-harness. A streamed (SSE) action answers a single event. The corpus runner in
-`backend/typescript/test/conformance.test.ts` names every case not passed yet.
+Compared with the [parity matrix](/reference/parity/): the static bundle exporter, MCP (authoring
+plane and live push), micro frontends, the offline send queue and idempotency keys, large file
+uploads, record presence, observability, the PWA / mobile manifest and the public test harness. A
+streamed (SSE) action answers a single event. All 142 cases of the wire conformance corpus match the
+Java goldens exactly (`backend/typescript/test/conformance.test.ts`).

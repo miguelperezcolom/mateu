@@ -1,8 +1,8 @@
 # Mateu server-side for TypeScript / Node — design
 
 Status: approved by the owner 2026-12-06 ("el backend en ts también"). v1 implemented in
-`backend/typescript` (PR #1398): 111 of the 142 conformance cases match the Java goldens exactly; the
-other 31 are listed, with the reason, in `KNOWN_GAPS` (`test/conformance.test.ts`, shrink-only). Fourth producer of the wire,
+`backend/typescript` (PR #1398): all 142 conformance cases match the Java goldens exactly
+(`KNOWN_GAPS` in `test/conformance.test.ts` is empty and may only stay so). Fourth producer of the wire,
 after Java (the reference), .NET (`backend/dotnet`) and Python (`backend/python`). Lives in
 `backend/typescript/`.
 
@@ -111,10 +111,15 @@ in-memory search/filter/sort/page) and capability listings, app shell + menu (`@
 (strict actions, `eyesOnly`/`readOnlyUnless`/`disabledUnless`, CORS off), error boundary,
 `X-Mateu-Build`, gzip, SSE endpoint (a sync answer as one event).
 
-Later (follow the parity matrix, one row at a time, each with its conformance cases): routed tabs and
-subresources, back-link chains, the `__restfetch__` proxy + sources.yaml catalogue + environments,
-YAML app shells, field types, page templates, the remaining archetypes (CollectionDetail,
-GeneralOverview, Foldout, CalendarPage, TodoList…), the long tail of fluent components, the static bundle exporter, MCP + authoring plane + live push, micro frontends,
+Also in (closing the corpus): routed tabs and subresources, back-link chains, the `__restfetch__` proxy
++ sources.yaml catalogue + environments (the URL-template evaluator is libs/mateu's `expression.ts`,
+a pinned copy, so both legs agree; it runs the `source-templates` client corpus), YAML app shells and
+`type: UI` mounts, field types, page templates (the layout is the expander's `pageTemplates.ts` /
+`pageHeader.ts`, pinned copies, held to the expander's Java goldens), CollectionDetail, the long tail
+of fluent components.
+
+Later (follow the parity matrix, one row at a time): the remaining archetypes (GeneralOverview,
+Foldout, CalendarPage, TodoList…), the static bundle exporter, MCP + authoring plane + live push, micro frontends,
 offline queue / idempotency keys, uploads, presence, observability, PWA/mobile manifest,
 the public test harness. The conformance runner lists every case it does not pass yet in
 `KNOWN_GAPS` (the TS twin of `KNOWN_DIVERGENCES`, which may only shrink).

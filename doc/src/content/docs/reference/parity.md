@@ -427,10 +427,14 @@ sort and paging, bulk and record-view buttons, hidden-in surfaces); capability l
 and menus (declared or built in code, context selectors, header actions, app FABs, back link); the
 security defaults (CORS off, strict actions, `eyesOnly` / `readOnlyUnless` / `disabledUnless`
 against the identity the host authenticated); `X-Mateu-Build`; serving a renderer jar with gzipped
-assets; adapters for node:http, Express, Fastify, Hono and Web `fetch`. Not yet: routed tabs and
-sub-resources, wizards and most archetypes, YAML pages and the route registry, the bundle exporter,
-MCP, micro frontends, offline queue, uploads, presence, observability, PWA / mobile manifest and the
-test harness.
+assets; adapters for node:http, Express, Fastify, Hono and Web `fetch`; wizards, the CollectionDetail,
+dashboard and welcome archetypes and the long tail of fluent components; routed tabs, route chains
+authored in code, feature flags, back-link chains and `@subresource` sub-listings; `specs/ui` (mounts,
+`routes.yaml`, YAML pages with actions/triggers/partials/business components, field types, page
+templates, `type: AppShell` shells), the REST source catalogue with environments and the
+`__restfetch__` / `_appsource` proxy. It matches all 142 cases of the conformance corpus. Not yet: the
+bundle exporter, MCP, micro frontends, offline queue, uploads, presence, observability, PWA / mobile
+manifest and the test harness.
 
 ## Renderers
 

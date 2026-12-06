@@ -48,8 +48,12 @@ backend/typescript/ ← TypeScript/Node server-side (npm `@mateu/server`, PREVIE
                     inferred from initial values; wire types GENERATED from wire-schema.json
                     (`npm run wire`); a framework-neutral MateuHttp core + thin adapters (node,
                     express, fastify, hono, fetch); serves MATEU_UI like the ports. Held to the
-                    conformance corpus (test/conformance.test.ts, KNOWN_GAPS may only shrink).
-                    See design/typescript-backend.md + backend/typescript/README.md.
+                    conformance corpus (test/conformance.test.ts: all 142 cases, KNOWN_GAPS empty).
+                    PINNED COPIES of libs/mateu (byte-equal tests): src/core/expression.ts (the
+                    proxy's URL-template evaluator), pageHeader.ts, pageTemplates.ts (but its import)
+                    — re-copy after changing the originals. Also held to the expander's Java goldens
+                    (test/yamlPageTemplates.test.ts, test/yamlAppShell.test.ts) and the
+                    source-templates client corpus. See design/typescript-backend.md + its README.
 
 frontend/web/monorepo/    ← TypeScript/Lit/Vite monorepo (workspaces: apps/*, libs/*)
   libs/mateu/             ← Shared lib: API client, domain state, base web-components

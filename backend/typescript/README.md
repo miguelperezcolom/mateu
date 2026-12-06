@@ -6,7 +6,7 @@ Node backend with **zero client changes**. Siblings: the Java reference, [.NET](
 [Python](../python). Design: [`DESIGN.md`](DESIGN.md).
 
 > Status: **preview** (v1). The wire is held to the shared conformance corpus
-> (`conformance/cases`); `test/conformance.test.ts` lists the cases not passed yet.
+> (`conformance/cases`): all 142 cases match the Java goldens (`test/conformance.test.ts`).
 
 ## Quickstart
 
