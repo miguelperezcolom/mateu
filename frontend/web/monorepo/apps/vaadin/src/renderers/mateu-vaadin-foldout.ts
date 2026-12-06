@@ -369,11 +369,14 @@ export class MateuVaadinFoldout extends LitElement {
     }
 
     private _resizeObserver?: ResizeObserver
+    // re-fits scheduled while the page settles; cleared on disconnect so none runs on a foldout
+    // that is no longer on screen
+    private _settleTimers: number[] = []
 
     protected firstUpdated() {
         this._fit()
         for (const delay of [300, 1000, 2500]) {
-            window.setTimeout(() => this._fit(), delay)
+            this._settleTimers.push(window.setTimeout(() => this._fit(), delay))
         }
         // re-measure when the slotted sections settle (fonts, cards, late data) — without
         // this the nav affordances are decided on a pre-layout scrollWidth
@@ -397,6 +400,8 @@ export class MateuVaadinFoldout extends LitElement {
         window.removeEventListener('resize', this._fit)
         this._resizeObserver?.disconnect()
         this._resizeObserver = undefined
+        for (const timer of this._settleTimers) window.clearTimeout(timer)
+        this._settleTimers = []
         if (this._raf) {
             cancelAnimationFrame(this._raf)
             this._raf = 0
