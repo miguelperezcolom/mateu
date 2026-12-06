@@ -1,0 +1,180 @@
+---
+title: "TypeScript (preview)"
+description: "Build Mateu apps with a TypeScript/Node server — decorate classes and any Mateu renderer renders them, with zero client changes."
+---
+
+Mateu has a **TypeScript / Node server-side implementation** — the fourth, after Java (the
+reference), [C#](/csharp-user-manual/) and [Python](/python-user-manual/). You decorate plain
+TypeScript classes, and the **existing renderers** (web and native) render them with **zero client
+changes**.
+
+:::caution[Preview]
+The TypeScript server is new. It emits the same wire as the other servers for the surface below —
+held to the shared [conformance corpus](/reference/parity/#the-conformance-gate) — but it does not
+cover everything the Java server does yet. [What is not in yet](#not-in-yet) is listed at the end.
+:::
+
+## How it works
+
+Every Mateu renderer speaks one protocol: `POST /{baseUrl}/mateu/v3/sync/{route}` in, a
+`UIIncrement` JSON tree out. The TypeScript side **emits the same JSON**: a framework-neutral HTTP
+core answers the endpoint, a reflection-equivalent mapper turns your decorated classes into the
+component tree, and the wire types are generated from the published
+[wire schema](https://github.com/miguelperezcolom/mateu/blob/master/backend/shared/uidl/wire-schema.json).
+
+The implementation lives at [`backend/typescript`](https://github.com/miguelperezcolom/mateu/tree/master/backend/typescript)
+(`README.md` for status, [`design/typescript-backend.md`](https://github.com/miguelperezcolom/mateu/blob/master/design/typescript-backend.md) for the design).
+
+## The TypeScript idiom: standard decorators
+
+TypeScript has no runtime types, so Mateu reads two things at runtime:
+
+- **decorators** (TC39 standard decorators, TypeScript ≥ 5.2 — **no** `experimentalDecorators`,
+  **no** `reflect-metadata`): `@ui(...)`, `@title(...)`, `@required()`, `@section(...)`,
+  `@button()`… — the Java annotations in camelCase, every one called with parentheses;
+- **the initial value of each field**, which gives its type: `"x"` is a string, `36` an integer,
+  `1.5` a number, `true` a boolean, a `Date` a date-time, an array of rows a grid, an object a
+  nested form. When the value cannot say it, a decorator does: `@decimal() price = 0`,
+  `@date() birthDate = new Date()`, `@enumOf(Colour) colour = Colour.green`,
+  `@listOf(Row) rows: Row[] = []`, `@text() note: string | null = null`.
+
+Fields appear in declaration order (ES2022 class fields). Methods are actions.
+
+## Install
+
+```bash
+npm install @mateu/server
+```
+
+ESM only, Node ≥ 22. Versions move in lockstep with the Java artifacts. The framework adapters
+(Express, Fastify, Hono) are optional peer dependencies: install only your own.
+
+## Start a new project
+
+The [`starters/typescript`](https://github.com/miguelperezcolom/mateu/tree/master/starters/typescript)
+folder is the smallest complete app (an app shell, a home page and a Product CRUD):
+
+```ts
+// views.ts
+import { app, Crud, editableOnlyWhenCreating, enumOf, menuItem, money, required, title, ui } from "@mateu/server";
+
+export enum ProductStatus { Available = "Available", OutOfStock = "OutOfStock" }
+
+export class Product {
+  @required() @editableOnlyWhenCreating() id = "";
+  @required() name = "";
+  @money() price = 0;
+  @enumOf(ProductStatus) status = ProductStatus.Available;
+  toString() { return this.name || "New product"; }
+}
+
+@ui("/products") @title("Products")
+export class Products extends Crud(Product) {
+  fetch() { return [...STORE.values()]; }
+  get(id: string) { return STORE.get(id); }
+  save(p: Product) { STORE.set(p.id, p); }
+  delete(id: string) { STORE.delete(id); }
+}
+
+@ui("") @app("My app")
+export class Shell {
+  @menuItem({ label: "Products", view: Products }) products() {}
+}
+```
+
+```ts
+// main.ts
+import { MateuHttp } from "@mateu/server";
+import { mateuNodeServer } from "@mateu/server/node";
+import { Products, Shell } from "./views.js";
+
+mateuNodeServer(new MateuHttp([Shell, Products])).listen(8080);
+```
+
+## Serving it
+
+`MateuHttp` is framework-neutral; a thin adapter plugs it into your server:
+
+| Host | Import | Use |
+|---|---|---|
+| node:http | `@mateu/server/node` | `mateuNodeServer(mateu).listen(8080)` |
+| Express | `@mateu/server/express` | `app.use(mateuExpress(mateu))` |
+| Fastify | `@mateu/server/fastify` | `await app.register(mateuFastify(mateu))` |
+| Hono | `@mateu/server/hono` | `app.use("*", mateuHono(mateu))` |
+| Web `fetch` (Bun, Deno, workers) | `@mateu/server/fetch` | `mateuFetchHandler(mateu)` |
+
+To see the app in a browser, point `MATEU_UI` (or the `ui` option) at the `io.mateu:mateu-vaadin`
+jar of your Mateu version (or `mateu-redwood`, `mateu-primer`…) or its extracted `static/` folder:
+the server then serves the page at the mount and every deep link, and the renderer's assets
+(gzipped, with ETag / 304).
+
+### Options
+
+`new MateuHttp(classes, { baseUrl, corsOrigins, buildId, ui, title, dev, translator, logger })`.
+
+- **CORS is off** unless `corsOrigins` (or `MATEU_CORS_ALLOWED_ORIGINS`) lists the allowed origins.
+- Every Mateu response carries `X-Mateu-Build` (`buildId` / `MATEU_BUILD_ID`, else derived).
+- An unexpected error is shown as "Something went wrong / An unexpected error occurred.
+  Reference: …" — the same texts as the other servers — and logged under that reference;
+  `MATEU_ERRORS_DETAILED=true` (or `dev: true`) shows the raw error. A `UserFacingException` is
+  shown as written.
+- A body that is not JSON is refused (415).
+
+### Identity
+
+Mateu **never authenticates** and never decodes a token. Every adapter takes
+`{ identity: (req) => ({ name, roles, groups, scopes, permissions }) | null }`: what your own
+authentication established. `@eyesOnly`, `@readOnlyUnless` and `@disabledUnless` are checked
+against it; a caller with no identity is anonymous.
+
+## Forms
+
+```ts
+@ui("/person") @title("Person")
+class Person {
+  @section("Identity") @required() name = "Ada";
+  @min(18) @max(99) age = 36;
+  @enumOf(Colour) favouriteColour = Colour.green;
+
+  @button() greet() { return Message.success(`Hello ${this.name}`); }
+}
+```
+
+Sections (`@section`), tabs (`@tab`), zones (`@zones`), stereotypes (`@stereotype`, `@money`,
+`@password`, `@multiline`), validation (`@required`, `@min`, `@max`, `@length`, `@pattern` — on the
+client AND re-checked on the server), client rules (`@hidden(expr)`, `@disabled()`), nested forms
+(an object field, `@inline()` to expand it into the section) and grid fields (`@listOf(Row)`).
+
+## Actions
+
+An action method gets one argument — the `ActionRequest` (parameters, component state, the clicked
+or selected rows) — and returns: a `Message`, a route string (navigates), a `UICommand`, a
+component (`Drawer` / `Dialog` open over the page), `this` (re-render with the new state), or a
+list of those. Only declared actions run (`@button()`, `@toolbar()`, `@action()`, `@fab()`, or an id
+the view itself names); any other action id answers 403.
+
+## CRUD and listings
+
+`class X extends Crud(Entity)` with `fetch`, `get`, `save`, `delete` gives the listing (search,
+filters from the entity, sort and paging in memory), the record view, edit and new forms, and
+delete. `@listToolbarButton()` adds bulk actions; `@viewToolbarButton()` record actions.
+
+A **capability listing** declares what it can do: `class Books extends Listing(Book, { searchable:
+true, filters: BookFilters })` with `search(request)`; a `view(id)` method makes rows open,
+`edit(id)` + `save(form)` edits, `creationForm()` + `create(form)` creates, `deleteAllById(ids)`
+deletes.
+
+## App shell
+
+`@ui("") @app("My app", { variant, accentColor, … })` with `@menuItem({ label, view })` methods, or
+implement `getApp()` (an `AppSupplier`) to build the whole shell in code. `@appContext(...)`
+selectors and `appActions()` header buttons are supported.
+
+## Not in yet
+
+Compared with the [parity matrix](/reference/parity/): routed tabs and sub-resources, the wizards
+and most page archetypes, YAML-authored pages and the route registry, the static bundle exporter,
+MCP (authoring plane and live push), micro frontends, the offline send queue and idempotency keys,
+large file uploads, record presence, observability, the PWA / mobile manifest and the public test
+harness. A streamed (SSE) action answers a single event. The corpus runner in
+`backend/typescript/test/conformance.test.ts` names every case not passed yet.

@@ -91,6 +91,7 @@ export default defineConfig({
 						{ slug: 'java-user-manual/start-here/quickstart', label: 'Quickstart: Java' },
 						{ slug: 'csharp-user-manual', label: 'Quickstart: C#' },
 						{ slug: 'python-user-manual', label: 'Quickstart: Python' },
+						{ slug: 'typescript-user-manual', label: 'Quickstart: TypeScript' },
 						{ slug: 'build-a-full-backoffice-in-10-minutes', label: 'A full backoffice in 10 minutes' },
 						{ slug: 'workshop', label: 'Hands-on workshop' },
 						{
@@ -529,6 +530,7 @@ export default defineConfig({
 						},
 						{ slug: 'csharp-user-manual', label: 'Code: C#' },
 						{ slug: 'python-user-manual', label: 'Code: Python' },
+						{ slug: 'typescript-user-manual', label: 'Code: TypeScript (preview)' },
 						{ slug: 'define/mixing', label: 'Mixing YAML and code' },
 						{ slug: 'reference/language-rosetta', label: 'Language Rosetta (Java/C#/Python)' },
 						{
@@ -588,6 +590,7 @@ export default defineConfig({
 								{ slug: 'java-create-your-project/helidon' },
 								{ slug: 'csharp-user-manual', label: '.NET (ASP.NET Core)' },
 								{ slug: 'python-user-manual', label: 'Python (FastAPI)' },
+								{ slug: 'typescript-user-manual', label: 'TypeScript (Node)' },
 							],
 						},
 						{

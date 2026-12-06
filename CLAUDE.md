@@ -43,6 +43,13 @@ backend/python/   ← Python server-side — FastAPI + Pydantic reflection mappe
                     the declarative surface with acceptable DX and a 4th lockstep port isn't
                     worth it without demand — if it ever comes back, start as a fluent/builder
                     SDK emitting the wire DTOs, not a reflective mapper.)
+backend/typescript/ ← TypeScript/Node server-side (npm `@mateu/server`, PREVIEW, 2026-12-06) — TC39
+                    standard decorators (no experimentalDecorators/reflect-metadata) + field types
+                    inferred from initial values; wire types GENERATED from wire-schema.json
+                    (`npm run wire`); a framework-neutral MateuHttp core + thin adapters (node,
+                    express, fastify, hono, fetch); serves MATEU_UI like the ports. Held to the
+                    conformance corpus (test/conformance.test.ts, KNOWN_GAPS may only shrink).
+                    See design/typescript-backend.md + backend/typescript/README.md.
 
 frontend/web/monorepo/    ← TypeScript/Lit/Vite monorepo (workspaces: apps/*, libs/*)
   libs/mateu/             ← Shared lib: API client, domain state, base web-components
