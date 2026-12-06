@@ -586,7 +586,9 @@ export class MateuUx extends ConnectedElement {
                                 targetComponentId: this.id,
                                 component: cached.component,
                                 state: {},
-                                data: {},
+                                // the route scope only (a function of the route): the seed's
+                                // sources read ${route.x} before the server answers
+                                data: cached.route ? { _routeParams: cached.route } : {},
                                 action: UIFragmentAction.Replace,
                                 containerId: undefined,
                             }
@@ -735,7 +737,9 @@ export class MateuUx extends ConnectedElement {
                 // screen, so the next load of this route echoes it and the server can reply
                 // state-only (phase b). Non-server components carry no hash → undefined.
                 const hash = (fragment.component as ServerSideComponent).structureHash
-                putCachedStructure(cacheKey, fragment.component, hash)
+                const routeScope = (fragment.data as { _routeParams?: unknown } | undefined)?._routeParams
+                putCachedStructure(cacheKey, fragment.component, hash,
+                    routeScope && typeof routeScope === 'object' ? routeScope as Record<string, unknown> : undefined)
                 this.lastAuthoritativeKey = cacheKey
                 this.currentStructureHash = hash
                 // A @StaticView: cache the WHOLE fragment (structure + state + data) for the session

@@ -15,6 +15,7 @@ import { landingOf, sidewaysOf } from './core/sideways.mjs'
 import { kanbanCardsFromRows, kanbanMovedColumns, kanbanMoveParametersOf } from './core/kanban.mjs'
 import { foldoutOpenStates } from './foldouts.mjs'
 import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs'
+import { trailCrumbs } from './breadcrumbs.mjs'
 
 const corpusFile = (name) => fileURLToPath(new URL('../../../../../../conformance/client/' + name, import.meta.url))
 const isMarker = (v, key) => !!v && typeof v === 'object' && v[key] === true
@@ -119,6 +120,17 @@ for (const c of sideways.landings) {
   }
 }
 
+// ── the breadcrumb drawn from the server's trail (conformance/client/trail-crumbs.json) ────────
+const trailCorpus = JSON.parse(readFileSync(corpusFile('trail-crumbs.json'), 'utf8'))
+for (const c of trailCorpus.cases) {
+  try {
+    assert.deepEqual(trailCrumbs(c.trail, { title: c.pageTitle }, c.seen || {}), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`trail crumbs: ${c.name}: ${e.message}`)
+  }
+}
+
 // ── a live Kanban board's orderField (conformance/client/kanban-order.json) ────────────────────
 const kanbanOrder = JSON.parse(readFileSync(corpusFile('kanban-order.json'), 'utf8'))
 const kanbanBoardOf = (orderField) => ({ columns: kanbanOrder.columns.map((id) => ({ id, title: id })), orderField })
@@ -190,4 +202,4 @@ if (failures.length) {
   console.error(`${failures.length} of ${total} client conformance cases FAILED`)
   process.exit(1)
 }
-console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, foldout auto-open, sign-in flow, service errors)`)
+console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, foldout auto-open, sign-in flow, service errors, trail crumbs)`)

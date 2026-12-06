@@ -87,6 +87,12 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   step lands once the listing's search answered that page. Run by `sideways.conformance.test.ts`
   (libs/mateu, the reference), `poc/test-conformance.mjs` (Redwood),
   `src/core/sideways.conformance.test.ts` (React Native) and `SidewaysConformanceTest.kt` (IntelliJ).
+- `trail-crumbs.json` — the breadcrumb a renderer draws from the server's trail (`_trail` in a view
+  fragment's data, one `{route, label?, kind}` per level of the path navigated): each level's label,
+  else (current level) the page's title, else the title seen earlier at that route, else its id;
+  every crumb but the last links to its level. Run by `trailCrumbs.conformance.test.ts` (libs/mateu,
+  the reference), `poc/test-conformance.mjs` (Redwood), `src/core/trailCrumbs.conformance.test.ts`
+  (React Native) and `TrailCrumbsConformanceTest.kt` (IntelliJ).
 - `figma-import.json` — Import from Figma's host-side rules: a Figma URL (or bare key, branch URLs)
   → the file key, which routes file gets the imported pages, the page → route rule and the minimal
   routes.yaml append (before a `# __ROUTES__` marker, else at the end; `expected: null` = an already

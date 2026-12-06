@@ -17,7 +17,10 @@ import { interpolate, templateResolver } from './interpolation'
 import { fetchExternalPage, fetchExternalRows, pageOf, proxiedCallOf } from '@infra/http/externalOptions.ts'
 import { interceptRestSource } from '@infra/http/restInterceptor.ts'
 import { filterExternalRows, sortExternalRows } from '@infra/http/restRowFilters.ts'
-import { rowRouteFields, leaveToRoute } from '@infra/ui/rowRoute.ts'
+import { rowRouteFields, leaveToRoute, navigateToRoute } from '@infra/ui/rowRoute.ts'
+import { shellRouteTrail, trailOf, pathOfPage, navigateLikeMenu, type Crumb } from '@infra/ui/breadcrumbTrail.ts'
+import { dirtyGuard } from '@infra/ui/dirtyGuard.ts'
+import { isInsideMicroFrontend } from '@infra/ui/embeddedChrome.ts'
 import { rowOpenTargetOf, rowOpens } from '@infra/ui/rowOpen.ts'
 import { ancestorKeysOf, treeKeyEffect, visibleNodes, type TreeRow } from '@infra/ui/tree/datasetTree.ts'
 import { rememberOpenedRow, takeOpenedRow } from '@infra/ui/tree/openedRowFocus.ts'
@@ -1509,7 +1512,10 @@ export class MateuTableCrud extends LitElement {
         const backButtons = toolbar.filter(b => isBackButton(b.actionId))
         const actionButtons = toolbar.filter(b => !isNavButton(b.actionId))
         const hasDivider = navButtons.length > 0 && actionButtons.length > 0
-        const hasHeader = !!metadata?.title || !!metadata?.subtitle || toolbar.length > 0
+        // a listing that IS the page (a collection level of a dataset path) draws the server's
+        // trail above its title, like a page header does
+        const trailCrumbs = this.pageTrail(metadata)
+        const hasHeader = !!metadata?.title || !!metadata?.subtitle || toolbar.length > 0 || trailCrumbs.length > 0
 
 
         const gridLayout = this.effectiveGridLayout
@@ -2035,6 +2041,7 @@ export class MateuTableCrud extends LitElement {
                         <!-- the title block keeps a readable width (like the form header's): on a
                              phone the actions wrap below it instead of squeezing it to "Laun…" -->
                         <div style="flex: 1 1 0; min-width: min(16rem, 100% - 3rem);">
+                            ${this.renderTrail(trailCrumbs)}
                             ${metadata?.title ? html`
                                 <h2 style="margin: 0; font-size: var(--lumo-font-size-xxl); font-weight: 700; color: var(--lumo-header-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${this.evalLabel(metadata.title)}</h2>
                             ` : nothing}
@@ -2070,7 +2077,63 @@ export class MateuTableCrud extends LitElement {
         return componentRenderer.mustUseShadowRoot() ? super.createRenderRoot() : this
     }
 
+    /**
+     * The server's trail (`_trail`, navigation in depth) when this listing is the page itself: not
+     * one embedded in a form or a page (whose header draws the trail), a dialog, a drawer or a
+     * micro frontend.
+     */
+    private pageTrail(metadata: Crud | undefined): Crumb[] {
+        const trail = trailOf(this.data)
+        if (!trail || !metadata || isInsideMicroFrontend(this)) return []
+        let node: Node | null = this
+        while (node) {
+            const tag = (node as HTMLElement).tagName
+            if (tag === 'MATEU-PAGE' || tag === 'MATEU-FORM' || tag === 'MATEU-DIALOG' || tag === 'MATEU-DRAWER') return []
+            const el = node as HTMLElement
+            node = el.parentElement ?? ((el.getRootNode?.() instanceof ShadowRoot) ? (el.getRootNode() as ShadowRoot).host : null)
+        }
+        return shellRouteTrail(trail, pathOfPage(metadata), { title: this.evalLabel(metadata.title ?? '') })
+    }
+
+    private renderTrail(crumbs: Crumb[]) {
+        if (crumbs.length === 0) return nothing
+        const go = (route: string) => {
+            if (!dirtyGuard.confirmLeave()) return
+            if (navigateLikeMenu(route)) return
+            navigateToRoute(this, route)
+        }
+        return html`<nav class="breadcrumbs-bar" aria-label="${chromeText('breadcrumb')}">
+            ${crumbs.map((crumb, index) => html`
+                ${index > 0 ? html`<span class="breadcrumb-sep" aria-hidden="true">›</span>` : nothing}
+                ${crumb.route
+                    ? html`<button class="breadcrumb-link" @click="${() => go(crumb.route!)}">${crumb.text}</button>`
+                    : html`<span class="breadcrumb-current" aria-current="${index === crumbs.length - 1 ? 'page' : nothing}">${crumb.text}</span>`}
+            `)}
+        </nav>`
+    }
+
     static styles = css`
+        .breadcrumbs-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--lumo-space-xs, .25rem) var(--lumo-space-s, .5rem);
+            width: 100%;
+            font-size: var(--lumo-font-size-s, .875rem);
+            color: var(--lumo-secondary-text-color, #6b7280);
+            padding-bottom: var(--lumo-space-xs, .25rem);
+        }
+        .breadcrumb-sep { color: var(--lumo-tertiary-text-color, #9ca3af); }
+        .breadcrumb-current { color: var(--lumo-body-text-color, inherit); }
+        .breadcrumb-link {
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font: inherit;
+            color: var(--lumo-primary-text-color, #1676f3);
+            padding: 0;
+        }
+
         ${badge}
         /* DS-neutral crud widgets (replace vaadin-button/card/grid/list-box/form-layout/dialog). */
         /* The way back: a chevron before the title, not a button competing with the actions.

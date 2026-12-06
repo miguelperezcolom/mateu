@@ -150,3 +150,93 @@ def test_a_proxied_url_reads_the_route_scope_and_a_route_value_never_chooses_the
     )
     with pytest.raises(ValueError):
         _url("${route.host}/x", route)
+
+
+# ── phase 2: the trail ──────────────────────────────────────────────────────────────────────
+
+
+def trail_of(wire: dict):
+    for f in wire.get("fragments") or []:
+        trail = (f.get("data") or {}).get("_trail")
+        if trail is not None:
+            return trail
+    return None
+
+
+def crumbs(trail) -> list[str]:
+    return [f"{t['route']} | {t.get('label', '<none>')} | {t['kind']}" for t in trail]
+
+
+def test_a_deep_page_carries_the_trail_of_every_level():
+    assert crumbs(trail_of(load("/nid/customers/acme/orders/1234/lines/3"))) == [
+        "/nid/customers | Customers | collection",
+        # `${data.customer.name}` is not cheap on a deep link: the client fills it
+        "/nid/customers/acme | <none> | record",
+        "/nid/customers/acme/orders | Orders of acme | collection",
+        "/nid/customers/acme/orders/1234 | Order 1234 | record",
+        # the route's own title wins over its layout's
+        "/nid/customers/acme/orders/1234/lines/3 | Line 3 of 1234 | record",
+    ]
+
+
+def test_a_top_level_route_carries_no_trail():
+    assert trail_of(load("/nid/customers")) is None
+
+
+def test_routes_yaml_carries_title_and_kind():
+    routes = RouteRegistry(str(FIXTURE))
+    customer = routes.match("nid/customers/acme").entry
+    assert customer.title == "${data.customer.name}"
+    assert customer.level_kind_or_inferred() == "record"
+    assert routes.match("nid/customers").entry.level_kind_or_inferred() == "collection"
+    assert RouteEntry(route="x/:id", kind="Collection").level_kind_or_inferred() == "collection"
+
+
+def test_a_label_is_filled_only_from_the_route_scope():
+    assert routed_tabs.trail_label("Order ${route.orderId}", {"orderId": "7"}) == "Order 7"
+    assert routed_tabs.trail_label("${ route.a }-${route.b}", {"a": "1", "b": "2"}) == "1-2"
+    assert routed_tabs.trail_label("${data.customer.name}", {}) is None
+    assert routed_tabs.trail_label("Order ${route.missing}", {}) is None
+    assert routed_tabs.trail_label("Orders", {}) == "Orders"
+    assert routed_tabs.trail_label("  ", {}) is None
+    assert routed_tabs.segment_label("a/sales-orders") == "Sales orders"
+    assert routed_tabs.segment_label("a/:id") is None
+
+
+from mateu_ui.uidl import LevelKind, level, title  # noqa: E402
+
+
+@title("Items")
+@level(LevelKind.RECORD)
+class TrailLevelItems:
+    note: str = ""
+
+
+@title("Item")
+class TrailLevelItem:
+    id: str = ""
+
+
+def test_a_view_model_declares_its_level_kind(tmp_path):
+    module = __name__
+    (tmp_path / "routes.yaml").write_text(
+        f"""routes:
+  - route: lvl/items
+    viewModel: {module}.TrailLevelItems
+    children:
+      - route: ":id"
+        viewModel: {module}.TrailLevelItem
+"""
+    )
+    h = SyncHandler(MateuRegistry(MODULE))
+    h.routes = RouteRegistry(str(tmp_path))
+    h.yaml_specs = YamlSpecLoader(str(tmp_path), h.routes)
+    wire = h.handle(RunActionRq(route="/lvl/items/9", consumed_route="_empty", action_id="")).model_dump(
+        by_alias=True, mode="json", exclude_none=True
+    )
+    assert crumbs(trail_of(wire)) == ["/lvl/items | Items | record", "/lvl/items/9 | Item | record"]
+
+
+def test_level_refuses_an_unknown_kind():
+    with pytest.raises((TypeError, ValueError)):
+        level("folder")

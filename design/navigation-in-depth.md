@@ -1,6 +1,6 @@
 # Navigating datasets in depth
 
-Status: **approved 2026-12-05** — the owner accepted the four proposals below ("ok a todo"). Phase 1 done (#1389); phase 3 done (Back restoration + automatic prev/next, `conformance/client/sideways.json`).
+Status: **approved 2026-12-05** — the owner accepted the four proposals below ("ok a todo"). Phase 1 done (#1389); phase 2 done (the trail: `_trail` on the wire, drawn by every renderer); phase 3 done (Back restoration + automatic prev/next, `conformance/client/sideways.json`).
 
 ## The problem
 

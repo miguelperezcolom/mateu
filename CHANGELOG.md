@@ -25,6 +25,25 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   (`/api/customers//orders` → 404); it now fetches again once the route scope is known.
 - `demo/demo-drilldown`: 40 customers (Back keeps the scroll) and a dozen ACME orders five to a page
   (the arrows cross pages).
+### Added — navigating datasets in depth, phase 2: the trail (experimental)
+
+- **The trail**: a page reached through nested routes carries `_trail` in its view's data — one
+  `{route, label, kind}` per level of the path (`Customers › ACME Corp › Orders › Order 1001`),
+  built by the server from the route chain (Java `RouteTrail`, .NET `SyncHandler.Trail`, Python
+  `routed_tabs.trail_of`). A level is named only from cheap sources: the route's new `title:`, else
+  its layout's title, else its view model's title — text, or a template over `${route.x}`. A title
+  that reads data is left to the client, which names the level with the title the user saw on its
+  page, else its id. `kind:` (`collection` | `record`) on the route, `@Level(LevelKind)` (.NET
+  `[Level]`, Python `@level`) on a view model, else inferred. New conformance case
+  `trail-deep-path`; the routed-tabs goldens carry the trail.
+- Every renderer draws it as its breadcrumb — Vaadin and Aura (page headers and a listing that is
+  the page), Redwood, Primer, UI5, SLDS, React Native, IntelliJ — with the menu path kept in front
+  when the first level is a menu entry; declared breadcrumbs still win. Pinned by the new client
+  corpus `conformance/client/trail-crumbs.json`.
+- Web: a structure painted from the client cache keeps its route scope (`_routeParams`), so its
+  sources no longer fire with `${route.x}` empty before the server answers (a breadcrumb back to a
+  level visited before asked for `/customers/.json`).
+- `demo/demo-drilldown` names its levels (`title:` on the routes).
 
 ### Added — navigating datasets in depth, phase 1 (experimental)
 

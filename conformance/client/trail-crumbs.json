@@ -1,0 +1,106 @@
+{
+  "about": "How a renderer turns the server's TRAIL (the `_trail` key of a view fragment's data: one entry per level of the path the user navigated, outermost first, `{route, label?, kind}`) into breadcrumb crumbs. Each level's text is its `label`; for the CURRENT (last) level without one, the page's own title (`pageTitle`, already interpolated and plain); else the title the user saw at that route earlier in the session (`seen`, route → title — every renderer remembers the title of each page it showed, keyed by its route); else the last segment of the level's route, percent-decoded (its id). A blank label counts as none. Every crumb but the last links to its level's route; the last is where the user is and links nowhere (`route` absent). A trail of fewer than two levels draws no crumbs (`expected: []`) — the page title says that already. Routes are compared without a trailing slash. A renderer whose shell has a menu replaces the FIRST crumb by the menu path to that route when the menu holds that exact route (not part of this corpus: menus differ by renderer). The page's declared breadcrumbs (@Breadcrumbs, BreadcrumbsSupplier) win over the trail. Run by libs/mateu (trailCrumbs.conformance.test.ts, the reference), Redwood (poc/test-conformance.mjs), React Native (src/core/trailCrumbs.conformance.test.ts) and IntelliJ (TrailCrumbsConformanceTest.kt).",
+  "cases": [
+    {
+      "name": "every level labelled",
+      "trail": [
+        { "route": "/customers", "label": "Customers", "kind": "collection" },
+        { "route": "/customers/acme", "label": "ACME Corp", "kind": "record" },
+        { "route": "/customers/acme/orders", "label": "Orders", "kind": "collection" }
+      ],
+      "expected": [
+        { "text": "Customers", "route": "/customers" },
+        { "text": "ACME Corp", "route": "/customers/acme" },
+        { "text": "Orders" }
+      ]
+    },
+    {
+      "name": "an ancestor with no label and never seen is named by its id",
+      "trail": [
+        { "route": "/customers", "label": "Customers", "kind": "collection" },
+        { "route": "/customers/ACME%20Corp", "kind": "record" },
+        { "route": "/customers/ACME%20Corp/orders", "label": "Orders", "kind": "collection" }
+      ],
+      "expected": [
+        { "text": "Customers", "route": "/customers" },
+        { "text": "ACME Corp", "route": "/customers/ACME%20Corp" },
+        { "text": "Orders" }
+      ]
+    },
+    {
+      "name": "an ancestor with no label takes the title the user saw on the way down",
+      "trail": [
+        { "route": "/customers", "label": "Customers", "kind": "collection" },
+        { "route": "/customers/acme", "kind": "record" },
+        { "route": "/customers/acme/orders", "label": "Orders", "kind": "collection" },
+        { "route": "/customers/acme/orders/1234", "label": "Order 1234", "kind": "record" }
+      ],
+      "seen": { "/customers/acme/": "ACME Corp" },
+      "expected": [
+        { "text": "Customers", "route": "/customers" },
+        { "text": "ACME Corp", "route": "/customers/acme" },
+        { "text": "Orders", "route": "/customers/acme/orders" },
+        { "text": "Order 1234" }
+      ]
+    },
+    {
+      "name": "the current level with no label is named by the page's title",
+      "trail": [
+        { "route": "/customers", "label": "Customers", "kind": "collection" },
+        { "route": "/customers/acme", "kind": "record" }
+      ],
+      "pageTitle": "ACME Corp",
+      "expected": [
+        { "text": "Customers", "route": "/customers" },
+        { "text": "ACME Corp" }
+      ]
+    },
+    {
+      "name": "the label wins over the page's title",
+      "trail": [
+        { "route": "/orders", "label": "Orders", "kind": "collection" },
+        { "route": "/orders/7", "label": "Order 7", "kind": "record" }
+      ],
+      "pageTitle": "Order 7 — pending",
+      "expected": [
+        { "text": "Orders", "route": "/orders" },
+        { "text": "Order 7" }
+      ]
+    },
+    {
+      "name": "the current level with no label and no page title is named by its id",
+      "trail": [
+        { "route": "/customers", "label": "Customers", "kind": "collection" },
+        { "route": "/customers/acme", "kind": "record" }
+      ],
+      "pageTitle": "",
+      "expected": [
+        { "text": "Customers", "route": "/customers" },
+        { "text": "acme" }
+      ]
+    },
+    {
+      "name": "a blank label counts as none",
+      "trail": [
+        { "route": "/customers", "label": "  ", "kind": "collection" },
+        { "route": "/customers/acme", "label": "ACME", "kind": "record" }
+      ],
+      "expected": [
+        { "text": "customers", "route": "/customers" },
+        { "text": "ACME" }
+      ]
+    },
+    {
+      "name": "one level draws no crumbs",
+      "trail": [
+        { "route": "/customers", "label": "Customers", "kind": "collection" }
+      ],
+      "expected": []
+    },
+    {
+      "name": "no trail draws no crumbs",
+      "trail": [],
+      "expected": []
+    }
+  ]
+}

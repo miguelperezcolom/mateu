@@ -48,17 +48,24 @@ interface Entry {
     // The server's structure ETag for this component (phase b). Echoed back as knownStructureHash
     // so the server can omit the structure when it still matches. undefined against old backends.
     hash?: string
+    // The route scope of the load (`_routeParams`: the path parameters of every level of the
+    // route) — a function of the route alone, never business data. A seed painted without it
+    // fired its sources with `${route.x}` empty (navigation in depth: a breadcrumb back to a
+    // level visited before asked for /customers/.json).
+    route?: Record<string, unknown>
 }
 
 // The full components (values included) this TAB has seen, by key. A revisit within the tab paints
 // them exactly as before — the page's seed lets its OnLoad fetch the record before the server
 // answers —, but they never reach storage, where another user of the browser would find them.
-const inMemory = new Map<string, { component: Component, hash: string | undefined, be: string, ns: string }>()
+const inMemory = new Map<string, { component: Component, hash: string | undefined, be: string, ns: string, route?: Record<string, unknown> }>()
 
 /** A cache hit: the cached structure plus the server ETag to echo on revalidation. */
 export interface CachedStructure {
     component: Component
     hash: string | undefined
+    /** The load's route scope (`_routeParams`), to seed the painted structure's data with. */
+    route?: Record<string, unknown>
 }
 
 type Store = Record<string, Entry>
@@ -289,12 +296,12 @@ export const getCachedStructure = (key: string): CachedStructure | undefined => 
     // A copy, every time: what is painted gets written on (an OnLoad trigger records that it fired).
     // Painting the remembered objects again, a revisit found its OnLoad already fired, and a listing
     // waited for ever for the rows it was going to ask for.
-    if (remembered) return { component: structuredClone(remembered.component), hash: remembered.hash }
+    if (remembered) return { component: structuredClone(remembered.component), hash: remembered.hash, route: remembered.route }
     const entry = readAll()[key]
     // an entry of another app or build (or one written before namespaces existed) is not a
     // prediction of this one's screen
     if (!entry || entry.v !== CACHE_VERSION || entry.ns !== ns) return undefined
-    return { component: entry.component, hash: entry.hash }
+    return { component: entry.component, hash: entry.hash, route: entry.route }
 }
 
 /**
@@ -328,20 +335,20 @@ export const structureOf = (component: Component): { component: Component, value
  *  least-recently-written entries once the cache is full. Only the STRUCTURE is persisted —
  *  never the values the page was opened with (see {@link structureOf}); those stay in this tab's
  *  memory. */
-export const putCachedStructure = (key: string, component: Component, hash?: string): void => {
+export const putCachedStructure = (key: string, component: Component, hash?: string, route?: Record<string, unknown>): void => {
     if (!enabled) return
     const be = backendOfKey(key)
     const ns = namespaceOf(be)
     const store = readAll()
     const structure = structureOf(component)
     inMemory.delete(key)
-    inMemory.set(key, { component: structuredClone(withoutResolvedMicroFrontends(component)), hash, be, ns })
+    inMemory.set(key, { component: structuredClone(withoutResolvedMicroFrontends(component)), hash, be, ns, route })
     while (inMemory.size > MAX_ENTRIES) inMemory.delete(inMemory.keys().next().value as string)
     if (structure.valued) {
         // its values are what made it a prediction worth painting: without them it is not one
         delete store[key]
     } else {
-        store[key] = { v: CACHE_VERSION, t: Date.now(), be, ns, component: structure.component, hash }
+        store[key] = { v: CACHE_VERSION, t: Date.now(), be, ns, component: structure.component, hash, ...(route ? { route } : {}) }
     }
     const keys = Object.keys(store)
     if (keys.length > MAX_ENTRIES) {

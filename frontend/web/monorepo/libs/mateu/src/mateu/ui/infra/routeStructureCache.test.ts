@@ -91,6 +91,13 @@ describe('routeStructureCache', () => {
         expect(getCachedStructure(key('/b'))?.hash).toBeUndefined()
     })
 
+    it('round-trips the route scope of the load', () => {
+        putCachedStructure(key('/customers/acme'), comp('a'), 'h', { customerId: 'acme' })
+        expect(getCachedStructure(key('/customers/acme'))?.route).toEqual({ customerId: 'acme' })
+        putCachedStructure(key('/plain'), comp('p'))
+        expect(getCachedStructure(key('/plain'))?.route).toBeUndefined()
+    })
+
     it('separates entries seeded with different initialState', () => {
         putCachedStructure(key('/a', { stayId: 1 }), comp('one'))
         putCachedStructure(key('/a', { stayId: 2 }), comp('two'))

@@ -1,0 +1,52 @@
+{
+  "commands" : [ {
+    "data" : "Line 3",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "metadata" : {
+          "container" : "div",
+          "text" : "Line ${route.lineId} of order ${route.orderId}",
+          "type" : "Text"
+        },
+        "type" : "ClientSide"
+      } ],
+      "metadata" : {
+        "title" : "Line ${route.lineId}",
+        "type" : "Form"
+      },
+      "type" : "ClientSide"
+    },
+    "data" : {
+      "_routeParams" : {
+        "customerId" : "acme",
+        "lineId" : "3",
+        "orderId" : "1234"
+      },
+      "_trail" : [ {
+        "kind" : "collection",
+        "label" : "Customers",
+        "route" : "/trail/customers"
+      }, {
+        "kind" : "record",
+        "route" : "/trail/customers/acme"
+      }, {
+        "kind" : "collection",
+        "label" : "Orders",
+        "route" : "/trail/customers/acme/orders"
+      }, {
+        "kind" : "record",
+        "label" : "Order 1234",
+        "route" : "/trail/customers/acme/orders/1234"
+      }, {
+        "kind" : "record",
+        "label" : "Line 3 of 1234",
+        "route" : "/trail/customers/acme/orders/1234/lines/3"
+      } ]
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

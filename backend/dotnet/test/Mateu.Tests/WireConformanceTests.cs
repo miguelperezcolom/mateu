@@ -375,6 +375,7 @@ public class WireConformanceTests
         { "routed-tabs-keys", typeof(Wire.RtVcnPage) },
         { "routed-tabs-key-in-url", typeof(Wire.RtVcnPage) },
         { "routed-tabs-deep-link", typeof(Wire.RtCustomerMaster) },
+        { "trail-deep-path", typeof(YamlCase) },
         { "routed-tabs-crud-listing", typeof(Wire.RtAccountOrders) },
         { "routed-tabs-crud-search", typeof(Wire.RtAccountOrders) },
         { "routed-tabs-crud-new", typeof(Wire.RtAccountOrders) },

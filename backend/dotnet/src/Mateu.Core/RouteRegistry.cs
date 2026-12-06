@@ -562,11 +562,26 @@ internal sealed class RouteRegistry : ISpecsCache
             DefaultChild = Str(node, "defaultChild") ?? Str(node, "default_child"),
             Show = Str(node, "show"),
             Display = DisplayOf(node),
+            Title = Str(node, "title"),
+            Kind = KindOf(node),
         });
         if (node.TryGetValue("children", out var raw) && raw is IEnumerable<object> children)
             foreach (var child in children)
                 if (child is IDictionary<object, object> childNode)
                     FlattenNode(childNode, full, full, basePath, entries);
+    }
+
+    /// <summary>The authored <c>kind:</c> of a route node — collection or record; any other value
+    /// warns and counts as not declared (the kind is inferred). (Java's RouteRegistry.kindOf.)</summary>
+    private static string? KindOf(IDictionary<object, object> node)
+    {
+        if (Str(node, "kind") is not { } raw) return null;
+        var value = raw.Trim().ToLowerInvariant();
+        if (value is RouteEntry.KindCollection or RouteEntry.KindRecord) return value;
+        MateuLogging.For("Mateu.Routes").LogWarning(
+            "Route '{Route}' declares kind '{Kind}': expected 'collection' or 'record'; inferring it",
+            Str(node, "route") ?? "", value);
+        return null;
     }
 
     /// <summary>The authored <c>display:</c> of a route node — page or slot; any other value warns
