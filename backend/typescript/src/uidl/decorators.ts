@@ -353,3 +353,15 @@ export interface MenuItemOptions {
 /** A menu entry of an app shell: the method returns the route it opens (or a view class). */
 export const menuItem = (options: MenuItemOptions | string = {}): AnyDecorator =>
   marker({ menuItem: typeof options === "string" ? { label: options } : options });
+
+// ── Wizards ───────────────────────────────────────────────────────────────────────────────────
+
+/** The wizard step (1-based) a field belongs to. */
+export const step = (n: number): AnyDecorator => marker({ step: n });
+/** The method that completes the wizard (its button replaces Next on the penultimate step). */
+export const wizardCompletionAction = (label = "Finish", options: { availableFromStep?: number } = {}): AnyDecorator =>
+  marker({ wizardCompletion: { label, availableFromStep: options.availableFromStep } });
+/** The wording of the built-in Back / Next buttons. */
+export const wizardLabels = (labels: { back?: string; next?: string }): AnyDecorator => marker({ wizardLabels: labels });
+/** The progress indicator: a bar (default), step bullets, or a sticky right-hand rail. */
+export const wizardProgress = (style: "bar" | "steps" | "rail"): AnyDecorator => marker({ wizardProgress: style });

@@ -5,6 +5,7 @@ export * from "./uidl/components.js";
 export * from "./uidl/messages.js";
 export * from "./uidl/app.js";
 export * from "./uidl/crud.js";
+export * from "./uidl/wizard.js";
 export { SyncHandler, type ActionRequest, type Increment } from "./core/sync.js";
 export { MateuRegistry, typeName } from "./core/registry.js";
 export type { ComponentTreeSupplier } from "./core/mapper/view.js";

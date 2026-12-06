@@ -84,6 +84,10 @@ import {
   integer,
   inline,
   shortcut,
+  Wizard,
+  step,
+  wizardCompletionAction,
+  wizardLabels,
 } from "../../src/index.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
@@ -990,6 +994,51 @@ class PurchaseOrdersCrud extends Crud(PurchaseOrder) {
   delete(): void {}
 }
 
+@ui("/conformance/wizard")
+@title("Sign up")
+class SignUpWizard extends Wizard {
+  @step(1) @required() email = "";
+  @step(2) seats = 1;
+  @step(3) reference = "";
+
+  @wizardCompletionAction("Sign up")
+  signUp(): unknown {
+    return null;
+  }
+
+  override stepTitle(step: number): string | undefined {
+    return ({ 1: "Account", 2: "Plan", 3: "Done" } as Record<number, string>)[step];
+  }
+}
+
+@ui("/conformance/wizard-completion-error")
+@title("Sign up")
+class RefusedSignUpWizard extends SignUpWizard {
+  @wizardCompletionAction("Sign up")
+  override signUp(): unknown {
+    return Message.error("No seats left on that plan.");
+  }
+}
+
+@ui("/conformance/wizard-labels")
+@title("Join")
+@wizardLabels({ back: "Previous", next: "Continue" })
+class LabelledWizard extends Wizard {
+  @step(1) name = "Ada";
+  @step(2) city = "London";
+  @step(3) agree = false;
+  @step(4) reference = "";
+
+  @wizardCompletionAction("Join")
+  join(): unknown {
+    return null;
+  }
+
+  override stepTitle(step: number): string | undefined {
+    return ({ 1: "Who", 2: "Where", 3: "Confirm", 4: "Thanks" } as Record<number, string>)[step];
+  }
+}
+
 const cases: Record<string, Function> = {
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
@@ -1064,6 +1113,10 @@ const cases: Record<string, Function> = {
   "inline-form-rules": InlineFormRules,
   "crud-nested-form": PurchaseOrdersCrud,
   "crud-nested-form-action": PurchaseOrder,
+  wizard: SignUpWizard,
+  "wizard-step-2": SignUpWizard,
+  "wizard-completion-error": RefusedSignUpWizard,
+  "wizard-labels": LabelledWizard,
 };
 
 export const fixtures: Fixtures = {

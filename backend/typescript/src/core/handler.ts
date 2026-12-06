@@ -1,6 +1,8 @@
 // Builds the sync handler with every request kind wired in.
 import { AppMapper, isApp, renderApp } from "./app.js";
 import { CrudHandler } from "./crud.js";
+import { handleWizard } from "./wizard.js";
+import { isWizard } from "../uidl/wizard.js";
 import { crudElementType, listingTypes } from "../uidl/crud.js";
 import { classMarker } from "../uidl/meta.js";
 import type { Logger } from "./errors.js";
@@ -59,6 +61,12 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     },
   });
   const cruds = new CrudHandler(handler);
+  handler.ext.add({
+    forType(type, rq) {
+      if (isWizard(type)) return handleWizard(handler, type, rq);
+      return undefined;
+    },
+  });
   const resolveBy = (rq: { serverSideType?: string | null; route?: string | null }, test: (c: Function) => boolean): [Function, string] | undefined => {
     if (rq.serverSideType) {
       const byName = registry.byTypeName(rq.serverSideType);

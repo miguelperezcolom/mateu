@@ -1,0 +1,242 @@
+// Wizards: steps, progress, navigation (Java's Wizard orchestrator, the ports' map_wizard /
+// handle_wizard).
+import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
+import { classMarker } from "../uidl/meta.js";
+import { Message } from "../uidl/messages.js";
+import { Wizard } from "../uidl/wizard.js";
+import type { Mapper } from "./mapper/mapper.js";
+import { pageTypeOf } from "./mapper/pageType.js";
+import { fieldActionsOf, withActionOptions } from "./mapper/view.js";
+import { camelCase, humanize } from "./naming.js";
+import { methodsWith, viewFields, type FieldInfo } from "./reflection.js";
+import { typeName } from "./registry.js";
+import type { RunActionRq } from "./request.js";
+import { merge, type Increment, type SyncHandler } from "./sync.js";
+import { clientValidations } from "./validation.js";
+import { toWire } from "./values.js";
+
+function completionMethod(cls: Function): [string, string, number | undefined] | undefined {
+  const m = methodsWith(cls, "wizardCompletion")[0];
+  if (!m) return undefined;
+  const c = m.markers["wizardCompletion"] as { label: string; availableFromStep?: number };
+  return [m.name, c.label, c.availableFromStep];
+}
+
+function stepOf(f: FieldInfo): number {
+  return f.marker<number>("step") ?? 1;
+}
+
+class Steps {
+  readonly total: number;
+  readonly completion: [string, string, number | undefined] | undefined;
+
+  constructor(
+    readonly cls: Function,
+    readonly wizard: Wizard,
+  ) {
+    this.total = Math.max(1, ...viewFields(cls).map(stepOf));
+    this.completion = completionMethod(cls);
+  }
+
+  lastRegular(): number {
+    return this.completion ? this.total - 1 : this.total;
+  }
+  applies(step: number): boolean {
+    if (step > this.lastRegular()) return true;
+    return this.wizard.stepApplies(step) !== false;
+  }
+  applicable(): number[] {
+    const out: number[] = [];
+    for (let i = 1; i <= this.lastRegular(); i++) if (this.applies(i)) out.push(i);
+    return out;
+  }
+  next(current: number): number | undefined {
+    return this.applicable().find((i) => i > current);
+  }
+  previous(current: number): number | undefined {
+    return [...this.applicable()].reverse().find((i) => i < current);
+  }
+  completing(): number {
+    const a = this.applicable();
+    return a.length ? a[a.length - 1]! : this.lastRegular();
+  }
+  offeredEarly(current: number): boolean {
+    const from = this.completion?.[2];
+    return this.completion !== undefined && from !== undefined && from <= current && current < this.completing();
+  }
+}
+
+export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: string, step: number): Json {
+  const steps = new Steps(cls, wizard);
+  const total = steps.total;
+  const current = Math.min(Math.max(step, 1), total);
+  const completion = steps.completion;
+  const resultStep = completion !== undefined && current === total && total > 1;
+  const stepFields = viewFields(cls).map((f) => [f, stepOf(f)] as const);
+  const currentFields = stepFields.filter(([, s]) => s === current).map(([f]) => f);
+  const fields = currentFields.map((f) => mapper.mapField(f, wizard, resultStep));
+  const title = classMarker<string>(cls, "title") ?? humanize(cls.name);
+  const titleText = client(meta("Text", { text: title, container: "h2" }), { style: "margin: 0;" });
+  const stepTitle = (i: number) => wizard.stepTitle(i);
+  const hasResult = completion !== undefined && total > 1;
+  const shown: number[] = [];
+  for (let i = 1; i <= (hasResult ? total - 1 : total); i++) if (steps.applies(i)) shown.push(i);
+  const plainTotal = shown.length;
+  const position = shown.includes(current) ? shown.indexOf(current) : shown.filter((i) => i < current).length;
+  const resultTitle = hasResult ? (stepTitle(total) ?? `Step ${total}`) : undefined;
+  const bullet = (i: number) => (resultStep || i < current ? "done" : i === current ? "current" : "upcoming");
+  const style = classMarker<string>(cls, "wizardProgress") ?? "bar";
+  let progress: ComponentDto;
+  if (style === "steps") {
+    progress = client(meta("ProgressSteps", { steps: shown.map((i) => ({ id: `step-${i}`, title: stepTitle(i) ?? `Step ${i}`, status: bullet(i) })), resultTitle }), {
+      id: "fieldId",
+      style: "width: 100%;",
+    });
+  } else {
+    progress = client(
+      meta("ProgressBar", {
+        value: resultStep ? (hasResult ? plainTotal + 1 : plainTotal) : position,
+        max: hasResult ? plainTotal + 1 : plainTotal,
+        text: stepTitle(current),
+      }),
+      { style: "width: 100%;" },
+    );
+  }
+  const maxColumns = mapper.formColumns(cls, currentFields);
+  const card = client(meta("Div"), {
+    children: [mapper.sectionCard(null, fields, null, { labelsAside: mapper.labelsAside(cls, currentFields, maxColumns), maxColumns })],
+    style: "width: 100%; margin-top: 1rem;",
+  });
+  const labels = classMarker<{ back?: string; next?: string }>(cls, "wizardLabels") ?? {};
+  const back = steps.previous(current) !== undefined ? client(meta("Button", { label: labels.back ? mapper.T(labels.back) : "Back", actionId: "back", color: "normal" })) : undefined;
+  let nxt: ComponentDto;
+  if (completion && current === steps.completing()) {
+    nxt = client(meta("Button", { label: mapper.T(completion[1]), actionId: camelCase(completion[0]), buttonStyle: "primary", color: "normal" }));
+  } else {
+    nxt = client(
+      meta("Button", {
+        label: steps.next(current) !== undefined ? (labels.next ? mapper.T(labels.next) : "Next") : "Finish",
+        actionId: "next",
+        buttonStyle: "primary",
+        color: "normal",
+      }),
+    );
+  }
+  const extras: ComponentDto[] = [];
+  if (!resultStep) {
+    const skip = wizard.display().skip ?? "on";
+    if (steps.next(current) !== undefined && wizard.stepSkippable(current) && skip !== "off") {
+      extras.push(client(meta("Button", { label: mapper.T("Skip"), actionId: "skip", buttonStyle: "tertiary", disabled: skip === "disabled" || undefined }), { id: "skip" }));
+    }
+    if (steps.offeredEarly(current)) extras.push(client(meta("Button", { label: mapper.T(completion![1]), actionId: camelCase(completion![0]) })));
+  }
+  const bar = client(meta("HorizontalLayout", { justification: "END" }), {
+    children: resultStep ? [] : [back, ...extras, nxt].filter((b): b is ComponentDto => b !== undefined),
+  });
+  let layout: ComponentDto;
+  if (style === "rail") {
+    const counter = client(meta("Text", { text: `${resultStep ? plainTotal : position + 1} | ${plainTotal}` }), {
+      style: "font-size: 2rem; font-weight: 300; margin: 0 0 1rem; letter-spacing: .1em;",
+    });
+    const railSteps = client(meta("ProgressSteps", { steps: shown.map((i) => ({ id: `step-${i}`, title: `Step ${i}`, status: bullet(i) })), vertical: true, resultTitle }), { id: "fieldId" });
+    const rail = client(meta("VerticalLayout"), {
+      children: [counter, railSteps],
+      style: "flex: 0 0 15rem; align-self: flex-start; position: sticky; top: 1rem; border-left: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.08)); padding-left: 1.5rem;",
+    });
+    const main = client(meta("VerticalLayout"), {
+      children: [client(meta("VerticalLayout"), { children: [titleText, card, bar], style: "width: 100%" })],
+      style: "flex: 1; min-width: 0;",
+    });
+    layout = client(meta("HorizontalLayout"), { children: [main, rail], style: "align-items: flex-start; gap: 2rem; width: 100%;" });
+  } else {
+    layout = client(meta("VerticalLayout"), { children: [titleText, progress, card, bar], style: "width: 100%" });
+  }
+  const initial: Json = { __step: current };
+  for (const [f] of stepFields) {
+    if (!mapper.permitted(f)) continue;
+    const rowType = mapper.gridRowType(f);
+    const value = (wizard as unknown as Json)[f.name];
+    initial[f.name] = rowType ? ((value as unknown[]) ?? []).map((item) => mapper.rowMap(rowType, item)) : toWire(f.type, value);
+  }
+  const actions: Json[] = [];
+  if (!resultStep) actions.push({ id: "next", validationRequired: true });
+  if (completion && (current === steps.completing() || steps.offeredEarly(current))) {
+    actions.push(withActionOptions({ id: camelCase(completion[0]), validationRequired: true }, methodsWith(cls, "wizardCompletion")[0]?.markers));
+  }
+  if (!resultStep) actions.push({ id: "skip", validationRequired: false }, { id: "back", validationRequired: false });
+  actions.push(...fieldActionsOf(mapper, cls, currentFields));
+  return stripUndefined({
+    type: "ServerSide",
+    id: newId(),
+    serverSideType: typeName(cls),
+    route,
+    children: [layout],
+    style: "max-width:900px;margin: auto;",
+    initialData: initial,
+    actions,
+    triggers: [],
+    pageWidth: classMarker<string>(cls, "pageWidth"),
+    pageType: pageTypeOf(cls),
+    validations: clientValidations(mapper, cls, wizard, false, currentFields),
+  });
+}
+
+export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunActionRq): Promise<Increment> {
+  const wizard = new (cls as new () => Wizard)();
+  handler.bindState(wizard, rq.componentState ?? {});
+  const raw = rq.componentState?.["__step"];
+  let step = typeof raw === "number" ? Math.trunc(raw) : 1;
+  const steps = new Steps(cls, wizard);
+  const route = rq.consumedRoute || "_empty";
+  const title = classMarker<string>(cls, "title") ?? humanize(cls.name);
+  const render = (s: number) => handler.fragmentResponse(title, mapWizard(handler.mapper, cls, wizard, route, s), rq);
+  const aid = rq.actionId ?? "";
+  const completion = steps.completion;
+  if (completion && aid === camelCase(completion[0])) {
+    if (step !== steps.completing() && !steps.offeredEarly(step)) return handler.error("The wizard cannot complete from this step");
+    const veto = wizard.beforeStepNavigate(step, steps.total);
+    if (veto !== undefined && veto !== null) return handler.mapResult(veto, rq);
+    const fn = (wizard as unknown as Record<string, (...a: unknown[]) => unknown>)[completion[0]]!;
+    const outcome = await fn.call(wizard, handler.actionRequest(rq));
+    if (outcome !== undefined && outcome !== null && !(outcome instanceof Message && outcome.options.variant !== "error")) return handler.mapResult(outcome, rq);
+    let response = render(steps.total);
+    if (outcome !== undefined && outcome !== null) response = merge(response, await handler.mapResult(outcome, rq));
+    return response;
+  }
+  if (completion && aid === "next" && step >= steps.completing()) return render(step);
+  if (aid === "skip") {
+    if (wizard.stepSkippable(step) && wizard.display().skip !== "disabled" && wizard.display().skip !== "off") {
+      const target = steps.next(step);
+      if (target !== undefined) {
+        const veto = wizard.beforeStepNavigate(step, target);
+        if (veto !== undefined && veto !== null) return handler.mapResult(veto, rq);
+        wizard.onNext(step, target);
+        step = target;
+      }
+    }
+  } else if (aid === "back") {
+    const target = steps.previous(step);
+    if (target !== undefined) {
+      const veto = wizard.beforeStepNavigate(step, target);
+      if (veto !== undefined && veto !== null) return handler.mapResult(veto, rq);
+      step = target;
+    }
+  } else if (aid === "next" && steps.next(step) === undefined) {
+    return handler.mapResult(await wizard.complete(), rq);
+  } else if (aid === "next") {
+    const target = steps.next(step)!;
+    const veto = wizard.beforeStepNavigate(step, target);
+    if (veto !== undefined && veto !== null) return handler.mapResult(veto, rq);
+    wizard.onNext(step, target);
+    step = target;
+  } else if (aid === "goToStep") {
+    const sid = rq.parameters?.["_stepId"];
+    const target = typeof sid === "string" && sid.startsWith("step-") ? Number(sid.slice(5)) : NaN;
+    if (Number.isInteger(target) && target >= 1 && target < step && steps.applies(target)) {
+      const veto = wizard.beforeStepNavigate(step, target);
+      if (veto !== undefined && veto !== null) return handler.mapResult(veto, rq);
+      step = target;
+    }
+  }
+  return render(step);
+}
