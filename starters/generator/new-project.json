@@ -84,7 +84,8 @@
         {"from": "MateuStarter", "to": "${namespace}"},
         {"from": "\"My app\"", "to": "\"${appTitle}\""},
         {"regex": "<PackageReference Include=\"Mateu\\.AspNetCore\" Version=\"[^\"]*\" />", "to": "<PackageReference Include=\"Mateu.AspNetCore\" Version=\"${nugetVersion}\" />"},
-        {"regex": "<PackageReference Include=\"Mateu\\.Uidl\" Version=\"[^\"]*\" />", "to": "<PackageReference Include=\"Mateu.Uidl\" Version=\"${nugetVersion}\" />"}
+        {"regex": "<PackageReference Include=\"Mateu\\.Uidl\" Version=\"[^\"]*\" />", "to": "<PackageReference Include=\"Mateu.Uidl\" Version=\"${nugetVersion}\" />"},
+        {"regex": "V=[0-9][0-9A-Za-z.-]*", "to": "V=${version}"}
       ],
       "renames": [{"from": "gitignore", "to": ".gitignore"}, {"from": "claude/settings.json", "to": ".claude/settings.json"}, {"from": "MateuStarter.csproj", "to": "${namespace}.csproj"}]
     },
@@ -92,6 +93,7 @@
       "sampleFiles": [],
       "replacements": [
         {"regex": "mateu-ui==[0-9A-Za-z.]+", "to": "mateu-ui==${pypiVersion}"},
+        {"regex": "V=[0-9][0-9A-Za-z.-]*", "to": "V=${version}"},
         {"from": "\"My app\"", "to": "\"${appTitle}\""}
       ],
       "renames": [{"from": "gitignore", "to": ".gitignore"}, {"from": "claude/settings.json", "to": ".claude/settings.json"}]

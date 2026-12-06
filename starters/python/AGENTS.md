@@ -31,7 +31,7 @@ pytest -q
 ```
 
 To see the app in a browser, point `MATEU_UI` (or `add_mateu(..., ui=...)`) at the web renderer:
-the `io.mateu:mateu-vaadin` jar of your Mateu version from Maven Central
+the `io.mateu:mateu-vaadin` jar of the Mateu version pinned in `requirements.txt`, from Maven Central
 (`curl -LO https://repo1.maven.org/maven2/io/mateu/mateu-vaadin/<version>/mateu-vaadin-<version>.jar`),
 or its extracted `static/` folder. The server then serves the page and its assets like a Java app.
 Without it the server answers the sync API only — run a renderer against it instead, e.g. from a

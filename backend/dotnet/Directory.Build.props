@@ -33,8 +33,10 @@
     <PackageProjectUrl>https://mateu.io</PackageProjectUrl>
     <RepositoryUrl>https://github.com/miguelperezcolom/mateu</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageTags>mateu;ui;model-driven;low-code;aspnetcore;server-driven-ui</PackageTags>
+    <PackageTags>mateu;ui;model-driven;low-code;aspnetcore;server-driven-ui;crud;forms;admin-panel;backoffice;no-frontend</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- nuget.org's icon: Mateu's mark (the docs site favicon). -->
+    <PackageIcon>icon.png</PackageIcon>
     <!-- Libraries are not packable by default; the four src projects opt in. -->
     <IsPackable>false</IsPackable>
   </PropertyGroup>
@@ -45,6 +47,7 @@
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)../../LICENSE.txt" Pack="true" PackagePath="" Visible="false" />
     <None Include="$(MSBuildThisFileDirectory)../../NOTICE" Pack="true" PackagePath="" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)../../doc/public/favicon.png" Pack="true" PackagePath="icon.png" Visible="false" />
   </ItemGroup>
 
   <!-- SourceLink (built into the .NET 8+ SDK for GitHub): step into Mateu's sources from a NuGet

@@ -734,6 +734,7 @@
         "Shell.cs",
         "Home.cs",
         "Products.cs",
+        "README.md",
         "AGENTS.md",
         "CLAUDE.md",
         ".claude/settings.json"
@@ -765,6 +766,10 @@
         "AGENTS.md": [
           "MyShop.csproj"
         ],
+        "README.md": [
+          "MyShop.csproj",
+          "V=3.0-alpha.999"
+        ],
         ".claude/settings.json": [
           "\"mateu@mateu\": true",
           "\"repo\": \"miguelperezcolom/mateu\""
@@ -794,6 +799,7 @@
         "views.py",
         "requirements.txt",
         "test_starter.py",
+        "README.md",
         "AGENTS.md",
         "CLAUDE.md",
         ".claude/settings.json"
@@ -801,6 +807,9 @@
       "contains": {
         "requirements.txt": [
           "mateu-ui==3.0.0a999"
+        ],
+        "README.md": [
+          "V=3.0-alpha.999"
         ],
         "views.py": [
           "@app(\"My shop\")",

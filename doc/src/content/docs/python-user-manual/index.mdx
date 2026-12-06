@@ -48,14 +48,16 @@ The distribution is **`mateu-ui`** (the PyPI name `mateu` belongs to an unrelate
 installs one top-level package, `mateu_ui`, and you import `mateu_ui.uidl` (the authoring API),
 `mateu_ui.dtos` (the wire model), `mateu_ui.core` (the engine) and `mateu_ui.fastapi` (the adapter).
 Versions move in lockstep with the Java artifacts: the `v3.0.0` release publishes `3.0.0`.
-Python 3.11–3.13 are tested in CI (3.14 has been seen to work too).
+Python 3.11–3.13 are tested in CI (3.14 and 3.15 have been seen to work too).
 
 
 ## Start a new project
 
 An app shell with a menu and a CRUD, from an empty folder (the IDE wizards — IntelliJ
 **File › New › Project… › Mateu**, VS Code **Mateu: New Project…**, runtime **Python** — generate
-the same kind of project):
+the same kind of project; or copy the ready-made
+[`starters/python`](https://github.com/miguelperezcolom/mateu/tree/master/starters/python) — a shell,
+a home page and a Products CRUD — and follow its README):
 
 ```bash
 mkdir my-app && cd my-app

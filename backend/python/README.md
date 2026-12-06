@@ -1,14 +1,101 @@
-# Mateu server-side for Python
+# Mateu for Python — declare the model, get the UI
+
+[Mateu](https://mateu.io) is a model-driven UI system for business apps. You write plain Python
+classes decorated `@ui`; Mateu derives the forms, CRUD screens (list, search, create, edit, delete,
+validation), menus, wizards, dashboards and the whole app shell. **No frontend code, no JavaScript
+build** — FastAPI serves the screens and a ready-made web renderer draws them.
+
+![A Products CRUD declared in one Python class](https://raw.githubusercontent.com/miguelperezcolom/mateu/master/doc/public/images/docs/first-app/products-crud.png)
+
+▶ 10-minute tour: [Mateu deep dives · 17 · Python](https://youtu.be/ci8FjPJ4zBE) ·
+[docs](https://mateu.io/python-user-manual/) ·
+[starter project](https://github.com/miguelperezcolom/mateu/tree/master/starters/python)
+
+## Five minutes, from an empty folder
+
+```bash
+mkdir my-app && cd my-app
+python3 -m venv .venv && . .venv/bin/activate
+pip install "mateu-ui[server]"
+```
+
+`views.py` — the model, where its rows live, the CRUD and the app shell:
+
+```python
+from enum import Enum
+from typing import Annotated
+from mateu_ui.uidl import ui, title, app, menu_item, Crud, EditableOnlyWhenCreating, Required, Money
+
+
+class ProductStatus(Enum):
+    AVAILABLE = "AVAILABLE"
+    OUT_OF_STOCK = "OUT_OF_STOCK"
+
+
+class Product:
+    id: Annotated[str, Required(), EditableOnlyWhenCreating()] = ""
+    name: Annotated[str, Required()] = ""
+    price: Annotated[float, Money()] = 0.0
+    status: ProductStatus = ProductStatus.AVAILABLE
+
+
+store: dict[str, Product] = {}   # shared: the view models are created fresh on every request
+
+
+@ui("products")
+@title("Products")
+class Products(Crud[Product]):
+    def fetch(self, search):
+        return [p for p in store.values() if not search or search.lower() in p.name.lower()]
+
+    def get(self, id): return store.get(id)
+    def save(self, entity): store[entity.id] = entity
+    def delete(self, id): store.pop(id, None)
+
+
+@app("My app")
+class Shell:
+    @menu_item("Products")
+    def products(self) -> Products: return Products()
+```
+
+`main.py`:
+
+```python
+from fastapi import FastAPI
+from mateu_ui.fastapi import add_mateu
+import views
+
+app = FastAPI()
+add_mateu(app, views)
+```
+
+The package answers the Mateu API; the web page is the renderer, a jar on Maven Central (same
+version as `mateu-ui`). Download it and point `MATEU_UI` at it:
+
+```bash
+V=3.0.19
+curl -LO https://repo1.maven.org/maven2/io/mateu/mateu-vaadin/$V/mateu-vaadin-$V.jar
+MATEU_UI=mateu-vaadin-$V.jar uvicorn main:app --port 8080      # → http://localhost:8080
+```
+
+**New** creates, a row opens the record, **Edit** edits; `Required()` is checked in the browser and
+on the server. Python 3.11+.
+
+The same model also runs on Java (Spring Boot, Quarkus, Micronaut, Helidon) and C# (ASP.NET Core,
+NuGet `Mateu.AspNetCore`) — all three emit the same wire (`POST /mateu/v3/sync`), pinned by a shared
+conformance corpus, so every Mateu renderer (web, React Native, desktop) draws a Python backend
+unchanged. Coming from Java? Every annotation side by side:
+https://mateu.io/reference/language-rosetta/
+
+## How this package is built
 
 A Python implementation of Mateu's **server side**: annotate plain Python classes and serve the
-`/mateu/v3/sync` API, so the **existing renderers** (web, React Native, IntelliJ plugin) render a Python backend
-with **zero client changes**. See [`DESIGN.md`](DESIGN.md) for the plan and the [C# port](../dotnet)
-for the sibling implementation.
-
-> **The leverage:** the renderers are backend-agnostic — they POST `/mateu/v3/sync/{route}` and
-> consume the `UIIncrement` JSON. So this is **not** a port of the ~865-file Java framework; it just
-> **emits the same JSON**. Verified by diffing the live output against the C# reference: the
-> `showcase` view is byte-identical (344/344 lines). 20 golden-JSON tests pass.
+`/mateu/v3/sync` API, so the **existing renderers** render a Python backend with **zero client
+changes**. See [`DESIGN.md`](https://github.com/miguelperezcolom/mateu/blob/master/backend/python/DESIGN.md)
+for the plan and the [C# port](https://github.com/miguelperezcolom/mateu/tree/master/backend/dotnet)
+for the sibling implementation. It is not a port of the Java framework: it **emits the same JSON**,
+held to the Java reference by the shared wire-conformance corpus.
 
 ## What works
 
@@ -120,9 +207,9 @@ pip install "mateu-ui[all]"             # the FastAPI server extras
 The distribution is **`mateu-ui`** (the PyPI name `mateu` belongs to an unrelated project);
 the wheel installs ONE top-level package, `mateu_ui`: import `mateu_ui.uidl` (authoring API),
 `mateu_ui.dtos` (wire model), `mateu_ui.core` (engine) and `mateu_ui.fastapi` (adapter). Versions move in
-lockstep with the Java artifacts: the `v3.0-alpha.N` release publishes `3.0.0aN`.
+lockstep with the Java artifacts: the `v3.0.19` release publishes `3.0.19` (a pre-release `v3.1-rc.1` is `3.1.0rc1`).
 
-## Run
+## Run the demo from a checkout of the repository
 
 ```bash
 cd backend/python
@@ -132,7 +219,7 @@ uvicorn samples.demo.main:app --host 0.0.0.0 --port 8594   # serves the sync API
 pytest                                                     # golden tests
 ```
 
-To open it in a browser, tell the server where a web renderer is — `add_mateu(app, views, ui="<path>")` or `MATEU_UI=<path>`: the `io.mateu:mateu-vaadin` (or `mateu-redwood`) jar from Maven Central, or its extracted `static/` folder (e.g. `MATEU_UI=mateu-vaadin-3.0.4.jar uvicorn samples.demo.main:app --port 8594` → http://localhost:8594). It then serves the page at the mount and its deep links and the assets at the origin root, like a Java app; `mateu-ui` does not package the renderer. Without it the server answers the sync API only (a browser opening the mount gets a short hint page, with status 404, saying so) — point a renderer served elsewhere at it, e.g. the React Native app (`cd frontend/app/react-native && EXPO_PUBLIC_MATEU_BACKEND_PORT=8594 npx expo start --web`; the server must list that origin in its CORS settings).
+To open it in a browser, tell the server where a web renderer is — `add_mateu(app, views, ui="<path>")` or `MATEU_UI=<path>`: the `io.mateu:mateu-vaadin` (or `mateu-redwood`) jar from Maven Central, or its extracted `static/` folder (e.g. `MATEU_UI=mateu-vaadin-3.0.19.jar uvicorn samples.demo.main:app --port 8594` → http://localhost:8594). It then serves the page at the mount and its deep links and the assets at the origin root, like a Java app; `mateu-ui` does not package the renderer. Without it the server answers the sync API only (a browser opening the mount gets a short hint page, with status 404, saying so) — point a renderer served elsewhere at it, e.g. the React Native app (`cd frontend/app/react-native && EXPO_PUBLIC_MATEU_BACKEND_PORT=8594 npx expo start --web`; the server must list that origin in its CORS settings).
 The server binds to `0.0.0.0`, so the iOS simulator (`localhost:8594`) and Android emulator
 (`10.0.2.2:8594`) reach it too.
 
