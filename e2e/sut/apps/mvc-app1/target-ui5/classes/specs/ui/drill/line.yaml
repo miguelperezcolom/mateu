@@ -1,5 +1,0 @@
-type: Form
-title: Line ${route.lineId}
-subtitle: Line ${route.lineId} of order ${route.orderId} of customer ${route.customerId}
-content:
-  - {type: FormField, id: product, label: Product, readOnly: true}
