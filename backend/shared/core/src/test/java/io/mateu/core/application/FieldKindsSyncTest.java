@@ -579,6 +579,9 @@ class FieldKindsSyncTest {
   void multilineAnnotationSetsTheMultilineFlag() {
     var fields = fieldsOf("/field-kinds/plain");
     assertThat(fields.get("bio").multiline()).isTrue();
+    // read-only plain text wraps; it never becomes a textarea (the editable case is pinned by the
+    // conformance case multiline-field)
+    assertThat(fields.get("bio").stereotype()).isEqualTo("plainText");
   }
 
   @Test

@@ -1,0 +1,270 @@
+// Builds the sync handler with every request kind wired in.
+import { AppMapper, isApp, parentLink, renderApp } from "./app.js";
+import { CrudHandler } from "./crud.js";
+import { handleWizard } from "./wizard.js";
+import { handleCollectionDetail, isCollectionDetail } from "./collectionDetail.js";
+import { handleEditableView } from "./editableView.js";
+import { isEditableView } from "../uidl/editableViews.js";
+import { isWizard } from "../uidl/wizard.js";
+import { crudElementType, listingTypes } from "../uidl/crud.js";
+import { classMarker } from "../uidl/meta.js";
+import { MateuForbiddenException } from "../uidl/messages.js";
+import type { Logger } from "./errors.js";
+import type { Translator } from "./mapper/mapper.js";
+import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
+import { SyncHandler } from "./sync.js";
+import { FeatureFlags, RouteEntrySupplier } from "../uidl/routes.js";
+import { mountOf, pendingAppAncestor } from "./routedTabs.js";
+import { islandCrud } from "./subresources.js";
+import { definitionPageType, definitionWindowTitle, mapYamlNode, restSourceOf, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
+import { currentRequest } from "./request.js";
+import { stripUndefined, type Json } from "../dtos/build.js";
+import { trimSlashes, trimTrailingSlashes } from "./paths.js";
+import { RestSourceRegistry, type RestDataSource, type RestSourceEntry } from "./restSources.js";
+import { callState, RestProxy } from "./proxy.js";
+import { appSourceAnswer, backLinkParent, YamlAppShell } from "./yamlAppShell.js";
+import { increment } from "./sync.js";
+import { viewFields } from "./reflection.js";
+
+export interface HandlerOptions {
+  translator?: Translator;
+  logger?: Logger;
+  /** The `specs/ui` directory (routes.yaml, sources.yaml, YAML pages); default MATEU_SPECS_DIR. */
+  specsDirectory?: string | null;
+  /** The deployment environment (`specs/ui/environments/<name>.yaml`); default MATEU_ENVIRONMENT. */
+  environment?: string | null;
+  /** Code-authored REST source catalogue entries (sources.yaml wins over them, by name). */
+  restSources?: RestSourceEntry[];
+  /** This server's origin, for a proxied call to a RELATIVE url; default MATEU_SELF_BASE_URL. */
+  selfBaseUrl?: string | null;
+  /** Resolves `${secret.KEY}` before the MATEU_SECRET_<KEY> environment variable. */
+  secrets?: (key: string) => string | undefined;
+  /** Upper bound of a proxied upstream call (default 30 s). */
+  proxyTimeoutMillis?: number;
+}
+
+function isTerminalRoute(route: string | null | undefined): boolean {
+  const r = trimTrailingSlashes(route ?? "");
+  return r.endsWith("_no_home_route") || r.endsWith("_page");
+}
+
+export function createSyncHandler(registry: MateuRegistry, options: HandlerOptions = {}): SyncHandler {
+  const handler = new SyncHandler(registry, { translator: options.translator, logger: options.logger });
+  const apps = new AppMapper(handler.mapper, registry);
+  handler.ext.add({
+    before(rq) {
+      if (rq.actionId === "__restfetch__") return restFetch(rq);
+      if (rq.actionId === "_appsource") {
+        const mount = routes.mountOf(rq.route);
+        const spec = specs.specFor(mount.basePath, (g) => handler.mapper.authorized(g));
+        const shell = spec && spec.layout["type"] === "AppShell" ? spec.layout : undefined;
+        return appSourceAnswer(shell, rq.parameters ?? {}, restSources, proxyFor(rq), (m) => new MateuForbiddenException(m));
+      }
+      // a FRESH deep link to a route of a mount whose root is a `type: AppShell`: the SHELL answers,
+      // opening on that route — the page is its content load (Java's wrapsInAppShell)
+      if (specsDirectory && !rq.actionId && !rq.serverSideType && rq.consumedRoute === "_empty" && !isTerminalRoute(rq.route)) {
+        const mount = routes.mountOf(rq.route);
+        const relativeRoute = trimSlashes(normalizeRoute(rq.route).slice(mount.basePath.length));
+        if (relativeRoute) {
+          const root = specs.specFor(mount.basePath, (g) => handler.mapper.authorized(g));
+          if (root && root.layout["type"] === "AppShell") return shellResponse(root.layout, mount, rq, "/" + relativeRoute);
+        }
+      }
+      // a load naming no type (a fresh deep link, a reload) of a TAB of a record master not on
+      // screen yet: the master renders it in its slot (Java's RouteChains.pendingAppAncestor)
+      if (!rq.actionId && !rq.serverSideType) {
+        const ancestor = pendingAppAncestor(routes, registry, rq.route, rq.consumedRoute);
+        if (ancestor) return renderApp(handler, apps, ancestor[0], rq, undefined, ancestor[1]);
+      }
+      // an APP the client names by type that the authored table binds under the request route (a
+      // record master, a deep link to one of its tabs) renders ITSELF (Java's mountOf)
+      const routedMount = !rq.actionId && rq.serverSideType ? mountOf(routes, rq.route, rq.serverSideType) : undefined;
+      if (routedMount !== undefined) {
+        const master = registry.byTypeName(rq.serverSideType);
+        if (master && isApp(master)) return renderApp(handler, apps, master, rq, undefined, routedMount);
+      }
+      // a fresh deep link to a route of the root app: the shell, opening on that route
+      if (!rq.actionId && !rq.serverSideType && rq.consumedRoute === "_empty") {
+        const appType = registry.appType;
+        const route = normalizeRoute(rq.route);
+        if (appType && route && registry.resolve(undefined, rq.route) !== appType && registry.resolveByPrefix(rq.route)) {
+          return renderApp(handler, apps, appType, rq, rq.route ?? undefined);
+        }
+      }
+      // a menu leaf carries the APP's type: a route the app does not render itself loads its view
+      if (!rq.actionId && rq.serverSideType && routedMount === undefined) {
+        const appType = registry.resolve(rq.serverSideType, undefined);
+        if (appType && isApp(appType)) {
+          const owner = registry.resolveByPrefix(rq.route);
+          if (owner && owner[0] !== appType) rq.serverSideType = typeName(owner[0]);
+        }
+      }
+      if (!rq.actionId) {
+        const t0 = registry.resolve(rq.serverSideType, rq.route);
+        if (t0 && isApp(t0)) {
+          if (isTerminalRoute(rq.route)) return undefined;
+          return renderApp(handler, apps, t0, rq);
+        }
+      }
+      // a CRUD (by type, or by the route prefix of its /new, /:id, /:id/edit sub-routes)
+      const crud = resolveBy(rq, (c) => crudElementType(c) !== undefined);
+      if (crud) return cruds.handleCrud(crud[0], crudElementType(crud[0])!, crud[1], rq);
+      const listing = resolveBy(rq, (c) => listingTypes(c) !== undefined);
+      if (listing) return cruds.handleListing(listing[0], listing[1], rq);
+      const editableView = resolveBy(rq, isEditableView);
+      if (editableView) return handleEditableView(handler, editableView[0], editableView[1], rq);
+      return definitionPage(rq);
+    },
+  });
+  const cruds = new CrudHandler(handler);
+  const specsDirectory = options.specsDirectory ?? process.env["MATEU_SPECS_DIR"] ?? null;
+  const supplied = registry.classes().filter((c) => c.prototype instanceof RouteEntrySupplier).flatMap((c) => new (c as new () => RouteEntrySupplier)().routes() ?? []);
+  handler.featureFlags = registry.classes().filter((c) => c.prototype instanceof FeatureFlags).map((c) => new (c as new () => FeatureFlags)());
+  const routes = new RouteRegistry(specsDirectory, supplied);
+  const specs = new YamlSpecs(specsDirectory, routes);
+  handler.routes = routes;
+  const restSources = new RestSourceRegistry(specsDirectory, options.environment ?? currentRequest().environment ?? null, options.restSources ?? []);
+  handler.restSources = restSources;
+  apps.restSources = restSources;
+  const proxyFor = (rq: import("./request.js").RunActionRq) =>
+    new RestProxy({ selfBaseUrl: options.selfBaseUrl, secrets: options.secrets, timeoutMillis: options.proxyTimeoutMillis, route: routes.match(rq.route)?.pathParams ?? {} });
+  const shells = new YamlAppShell(handler.mapper, restSources, (n) => mapYamlNode(handler.mapper, n));
+  /** A `type: AppShell` answer: no window title of its own, as an @app class emits none; its "← Parent" link when it asks. */
+  const shellResponse = (shell: Json, mount: { basePath: string; home?: string }, rq: import("./request.js").RunActionRq, homeRoute?: string) => {
+    const component = shells.component(shell, mount.basePath, mount.home, homeRoute);
+    const md = component["metadata"] as Json;
+    if (backLinkParent(shell)) {
+      const [route, label] = parentLink(registry, md["rootRoute"] as string);
+      md["backRoute"] = route;
+      md["backLabel"] = label;
+    }
+    return handler.fragmentResponse("", component, rq, undefined, false);
+  };
+  /** The sources a definition-only page declares, each resolved against the catalogue. */
+  const definitionSources = (spec: import("./yaml.js").YamlSpec) => spec.sources.map((d) => ({ ...d, source: restSources.resolve(d.source) ?? d.source }));
+  /**
+   * `__restfetch__`: the server makes a call the page declares with `proxy: true` — a definition-only
+   * page's action / listing rows / select options, a class view's `@restOptions`, a route's `data:` —
+   * resolved from a table the SERVER holds, never from the request (Java's RestProxyCalls).
+   */
+  const restFetch = async (rq: import("./request.js").RunActionRq) => {
+    const params = rq.parameters ?? {};
+    const kind = String(params["_sourceKind"] ?? "");
+    const id = String(params["_sourceId"] ?? "");
+    const match = routes.match(rq.route);
+    const fixed = (match?.entry.fixedParams ?? {}) as Json;
+    const state = callState(rq.componentState, params);
+    const each = String(params["_forEachSelectedRow"]).toLowerCase() === "true";
+    const answer = (source: RestDataSource) => {
+      if (!source.proxy && source.url) throw new MateuForbiddenException(`Forbidden: __restfetch__ ${kind}/${id} is not a proxied source`);
+      return proxyFor(rq).answer(source, state, fixed, each);
+    };
+    const cls = registry.resolve(rq.serverSideType, rq.route);
+    if (!cls && specsDirectory) {
+      if (match && !handler.mapper.authorized(match.entry.access)) throw new MateuForbiddenException("route refused");
+      const spec = specs.specFor(rq.route, (g) => handler.mapper.authorized(g));
+      if (spec && !(spec.viewModel && registry.byTypeName(spec.viewModel)) && !(kind === "action" && spec.refusedActions.includes(id))) {
+        const declared = definitionSources(spec).find((d) => d.kind === kind && d.id === id);
+        if (declared) return answer(declared.source);
+      }
+    }
+    if (cls && kind === "options") {
+      handler.ensureClassAccess(cls);
+      const f = viewFields(cls).find((x) => x.name === id && x.has("restOptions"));
+      if (f) {
+        if (!handler.mapper.authorized(f.marker("eyesOnly"))) throw new MateuForbiddenException(`field ${id} denied`);
+        const declared = handler.mapper.restOptionsOf(f) as RestDataSource | undefined;
+        const spec = f.marker<Json>("restOptions") ?? {};
+        const full = declared?.ref ? declared : ({ ...declared, headers: spec["headers"], proxy: spec["proxy"] === true } as RestDataSource);
+        const resolved = restSources.resolve(full);
+        if (resolved) return answer(resolved);
+      }
+    }
+    if (kind === "data" && match?.entry.data !== undefined) {
+      const declared = restSourceOf(match.entry.data);
+      const resolved = declared ? restSources.resolve(declared) : undefined;
+      if (resolved) return answer(resolved);
+    }
+    return increment({ appData: { _restfetch: {} } });
+  };
+  /** A route with no view class: a definition-only YAML page (layout + declared actions/triggers). */
+  const definitionPage = (rq: import("./request.js").RunActionRq) => {
+    // the type the client names is resolved where it is MOUNTED in the route — the shortest prefix
+    // the authored table binds to it (Java's ActionInstanceCreator.mountOf)
+    const mount = mountOf(routes, rq.route, rq.serverSideType);
+    const match = routes.match(mount ?? rq.route);
+    if (match?.entry.viewModel && registry.byTypeName(match.entry.viewModel)) {
+      rq.componentState = RouteRegistry.params(match, rq.componentState ?? {}, currentRequest().query ?? {});
+      return handler.handleView(registry.byTypeName(match.entry.viewModel)!, rq);
+    }
+    if (!specsDirectory) return undefined;
+    if (rq.serverSideType && registry.byTypeName(rq.serverSideType)) return undefined;
+    if (match && !handler.mapper.authorized(match.entry.access)) throw new MateuForbiddenException("route refused");
+    const spec = specs.specFor(rq.route, (g) => handler.mapper.authorized(g));
+    if (!spec) return undefined;
+    if (spec.viewModel && registry.byTypeName(spec.viewModel)) return undefined;
+    // a `type: AppShell` definition: the App of the mount, named by no class (Java's YamlAppLoader)
+    if (spec.layout["type"] === "AppShell") return shellResponse(spec.layout, routes.mountOf(rq.route), rq);
+    const query = currentRequest().query ?? {};
+    const hidden = new Set(spec.hiddenFields);
+    const clientState = Object.fromEntries(Object.entries(rq.componentState ?? {}).filter(([k]) => !hidden.has(k)));
+    const seeded = match ? Object.fromEntries(Object.entries(RouteRegistry.params(match, clientState, query)).filter(([k]) => !hidden.has(k))) : clientState;
+    const entry = match?.entry;
+    const routeSeeds = Boolean(entry && (entry.data !== undefined || entry.appData !== undefined || (entry.appState && Object.keys(entry.appState).length) || (entry.state && Object.keys(entry.state).length) || (entry.defaultParams && Object.keys(entry.defaultParams).length) || (entry.fixedParams && Object.keys(entry.fixedParams).length) || Object.keys(query).length));
+    const actions: Json[] = [...spec.actions];
+    // a proxied call — a declared action's, or a listing's rows / a select's options read off a
+    // catalogue entry — is the server's to make through __restfetch__ (Java's SeededYamlPage)
+    if (definitionSources(spec).some((d) => d.source.proxy)) actions.push({ id: "__restfetch__", validationRequired: false });
+    const wraps = routeSeeds || Boolean(spec.pageType) || actions.length > 0 || spec.triggers.length > 0;
+    const state = wraps ? seeded : clientState;
+    const title = definitionWindowTitle(spec.layout, state, entry?.route ?? rq.route ?? "");
+    let component: Json = mapYamlNode(handler.mapper, spec.layout);
+    if (wraps) {
+      component = stripUndefined({
+        type: "ServerSide",
+        id: "page_" + trimSlashes((rq.route ?? "")).replace(/[^A-Za-z0-9_-]/g, "_"),
+        serverSideType: "",
+        route: rq.consumedRoute || "_empty",
+        children: [component],
+        initialData: { ...state },
+        pageType: spec.pageType || definitionPageType(spec.layout),
+        actions,
+        triggers: spec.triggers,
+        style: "max-width:900px;margin: auto;",
+        validations: requiredFieldValidations(spec.layout),
+        confirmOnNavigationIfDirty: spec.confirmOnNavigationIfDirty || undefined,
+      });
+    }
+    const inc = handler.fragmentResponse(title, component, rq);
+    const params = match?.pathParams ?? {};
+    if (Object.keys(params).length) for (const f of (inc["fragments"] as Json[]) ?? []) f["data"] = { ...((f["data"] as Json) ?? {}), _routeParams: { ...params } };
+    return inc;
+  };
+  handler.ext.add({
+    forType(type, rq) {
+      if (isWizard(type)) return handleWizard(handler, type, rq);
+      if (isCollectionDetail(type)) return handleCollectionDetail(handler, type, rq);
+      return undefined;
+    },
+  });
+  const resolveBy = (rq: { serverSideType?: string | null; route?: string | null }, test: (c: Function) => boolean): [Function, string] | undefined => {
+    if (rq.serverSideType) {
+      const byName = registry.byTypeName(rq.serverSideType);
+      if (byName && test(byName)) {
+        // bound in the authored route table (a record master's tab): mounted at the shortest
+        // prefix of the route bound to it (Java's ActionInstanceCreator.mountOf)
+        const mount = mountOf(routes, rq.route, rq.serverSideType);
+        if (mount !== undefined) return [byName, mount];
+        // a sub-resource island (/_subresource/<Host>/<field>): addressed by its type
+        const island = islandCrud(registry, rq.route, rq.serverSideType);
+        if (island && island[0] === byName) return island;
+        return [byName, "/" + normalizeRoute(classMarker<string>(byName, "ui"))];
+      }
+    }
+    const pref = registry.resolveByPrefix(rq.route);
+    if (pref && test(pref[0])) return [pref[0], "/" + pref[1]];
+    return undefined;
+  };
+  handler.appMapper = apps;
+  return handler;
+}

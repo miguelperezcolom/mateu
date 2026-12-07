@@ -944,6 +944,18 @@ export function fieldWidgetOf(f, data, opts) {
   return { ...widget, help, hasHelp: !!help, autocomplete }
 }
 
+/**
+ * A field drawn as a textarea: the declared `textarea` stereotype, or a field that says it is
+ * `multiline` (@Multiline, `multiline: true` in YAML/fluent) and names no other widget — an
+ * oj-input-text turns the line breaks the user types into spaces. Same rule as libs/mateu
+ * `rendersAsTextarea` and React Native's `fieldStereotype`.
+ */
+export function rendersAsTextarea(f) {
+  if (!f) return false
+  if (f.stereotype === 'textarea') return true
+  return f.multiline === true && (!f.stereotype || f.stereotype === 'regular')
+}
+
 function widgetOf(f, data, { lookups, value, textWhenEmpty }) {
   if (f && DISPLAY_ONLY_STEREOTYPES[f.stereotype] && !f.readOnly) f = { ...f, readOnly: true }
   if (isSearchableField(f)) return searchableWidgetOf(f, data, value)
@@ -986,7 +998,8 @@ function widgetOf(f, data, { lookups, value, textWhenEmpty }) {
   const isDate = !isSelect && f.dataType === 'date'
   const isDateTime = !isSelect && f.dataType === 'dateTime'
   const isNumber = !isSelect && !!NUMERIC_TYPES[f.dataType]
-  const isTextArea = !isSelect && (f.stereotype === 'textarea' || !!RICH_TEXT_STEREOTYPES[f.stereotype])
+  const isTextArea = !isSelect && !isBoolean && !isDate && !isDateTime && !isNumber
+    && (rendersAsTextarea(f) || !!RICH_TEXT_STEREOTYPES[f.stereotype])
   return {
     fieldId: f.fieldId,
     label: fieldLabelOf(f),
