@@ -233,6 +233,20 @@ class AppHeaderAction(Wire):
     children: list["AppHeaderAction"] | None = None
     #: Where the button navigates inside the app (a data-authored shell); None runs action_id.
     route: str | None = None
+    #: The heading of the section the entry belongs to inside its menu.
+    section: str | None = None
+    #: Draws a separator before the entry inside its menu.
+    separator_before: bool = False
+    #: Shown but inert.
+    disabled: bool = False
+    #: ``${…}`` text shown while disabled.
+    disabled_reason: str | None = None
+    #: ``${…}`` question asked before dispatching.
+    confirm: str | None = None
+    #: Client expression (scope appState, appData; state = {}, selection = []): falsy → disabled.
+    enabled_when: str | None = None
+    #: Client expression: falsy → not drawn.
+    visible_when: str | None = None
 
 
 class AppShortcut(Wire):

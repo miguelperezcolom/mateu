@@ -550,4 +550,11 @@ def _header_action(mapper, a: dict, mount: str) -> AppHeaderAction:
         children=[_header_action(mapper, c, mount) for c in children if isinstance(c, dict)]
         if isinstance(children, list)
         else None,
+        section=_text(a.get("section")),
+        separator_before=bool(a.get("separatorBefore", False)),
+        disabled=bool(a.get("disabled", False)),
+        disabled_reason=_text(a.get("disabledReason")),
+        confirm=_text(a.get("confirm")),
+        enabled_when=_text(a.get("enabledWhen")),
+        visible_when=_text(a.get("visibleWhen")),
     )

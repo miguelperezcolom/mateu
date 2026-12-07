@@ -468,6 +468,13 @@ class AppMapperMixin(MixinBase):
             children=[self._map_header_action(child) for child in action.children]
             if action.children is not None
             else None,
+            section=getattr(action, "section", None),
+            separator_before=bool(getattr(action, "separator_before", False)),
+            disabled=bool(getattr(action, "disabled", False)),
+            disabled_reason=getattr(action, "disabled_reason", None),
+            confirm=getattr(action, "confirm", None),
+            enabled_when=getattr(action, "enabled_when", None),
+            visible_when=getattr(action, "visible_when", None),
         )
 
     def map_context_selectors(self, cls) -> list[AppContextSelector]:
