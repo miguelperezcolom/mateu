@@ -34,7 +34,7 @@ import { safeImageSrc } from './inputs.mjs'
 import { routeUnderMount, normalizeMount, baseUrlOf, routeOfPath, pathOfRoute, initMount, setMount, isPathMode, mateuBase, mateuAssetBase, urlOfRoute, currentRouteOf, currentRoutePathOf, scrollToTopOnNavigate, scrollToTopWhenReplaced, keepViewport, focusSelectorOf, keepsViewport, menuRoutesOf, pathLeavingMountOf, leftMountFor, requestPeerNavigation, spelledWithTheBase, underPublicBase, currentPublicBase, pageBackendOf, normalizePageBackend, assetRootOf } from './mount.mjs'
 import { inAppRouteOfLink } from './links.mjs'
 import { chartAtomOf, metricOf, gridTrackWeights, gridColClasses, panelColClass, scoreboardTrendOf, scoreboardItemOf, scoreboardAtomOf, emptyStateAtomOf } from './reduceContexts.mjs'
-import { calendarAtomOf, calPeriod, calEventsOn, calAddDays, spColorKeyOf, spCalendarSpecOf, calendarPageToolbarOf, spNavActionOf, spCalendarHostClassOf } from './calendar.mjs'
+import { calendarAtomOf, calPeriod, calEventsOn, calAddDays, spColorKeyOf, spCalendarSpecOf, calendarPageToolbarOf, spNavActionOf, spCalendarHostClassOf, spDayCellNamedByContent } from './calendar.mjs'
 import { setChromeLanguage, chromeText } from './i18n.mjs'
 import { notificationsOf, notificationListOf, takeUndoToasts, undoMessageOf, toastLifetimeOf } from './notify.mjs'
 import { startPolling, actionSucceeded, setPollingRunner, timedOnLoadTriggers, notePollingRegistry } from './polling.mjs'
@@ -1335,6 +1335,26 @@ test('calendario Spectra: la plantilla lleva data-cal-sp y la shell lo monta; CS
   assert.equal(spCalendarHostClassOf({ nav: null }), 'mateu-cal-sp mateu-cal-sp-fixed mateu-cal-sp-nopick')
   assert.equal(spCalendarHostClassOf({ nav: { goTo: '' } }), 'mateu-cal-sp mateu-cal-sp-nopick')
   assert.equal(spCalendarHostClassOf({ nav: { goTo: 'goCalendarToDate' } }), 'mateu-cal-sp')
+})
+
+test('Spectra calendar: a month cell showing events or a label is named by its content (label in name)', () => {
+  // FullCalendar names every cell "December 4, 2026" (aria-labelledby): a cell that also shows
+  // events or our label drops it and is named by what it shows, the day link's name first
+  assert.equal(spDayCellNamedByContent(['Deep cleaning \u2014 room 318']), true)
+  assert.equal(spDayCellNamedByContent([' ', 'Busy']), true)
+  // only the date: FullCalendar's own name is kept
+  assert.equal(spDayCellNamedByContent(['  ', '\n']), false)
+  assert.equal(spDayCellNamedByContent([]), false)
+  assert.equal(spDayCellNamedByContent(undefined), false)
+})
+
+test('WCAG 2.5.8: the small targets the UX suite found get a 24px hit box (glyphs unchanged)', () => {
+  const css = webApp('resources/css/app.css')
+  const block = (sel) => { const i = css.indexOf(sel + ' {'); assert.ok(i >= 0, sel); return css.slice(i, css.indexOf('}', i)) }
+  assert.match(block('oj-select-many .oj-select-clear-entry'), /min-width: 24px;[\s\S]*min-height: 24px;/)
+  assert.match(block('oj-sp-foldout-layout .pagination-dot'), /min-width: 24px;[\s\S]*min-height: 24px;/)
+  assert.match(css, /\.oj-table-data-cell\.oj-form-control-inherit \.oj-form-control\.oj-text-field \.oj-text-field-container \{\s*min-height: 24px;/)
+  assert.match(block('.mateu-subheader-title'), /min-height: 24px;/)
 })
 
 // ── P1 #17 notification bell and toasts with undo ────────────────────────────────────────────
