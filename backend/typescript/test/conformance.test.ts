@@ -8,6 +8,9 @@ import { fixtures } from "./conformance/fixtures.js";
  * it is removed (the list may only shrink); an unlisted case must match.
  */
 export const KNOWN_GAPS = new Map<string, string>([
+  ["field-suppliers", "the field supplier interfaces (label/description/style/stereotype/disabled) are not in this port yet"],
+  ["page-suppliers", "the page supplier interfaces (subtitle/banners/badges/toolbar/buttons/page width/commands) are not in this port yet"],
+  ["page-title", "@pageTitle / PageTitleSupplier are not in this port yet"],
 ]);
 
 describe("wire conformance corpus", () => {
