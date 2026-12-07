@@ -58,6 +58,7 @@ import { listingEmptyMessage } from '@infra/ui/listingEmptyMessage.ts'
 import { formatMoneyValue } from '@infra/ui/moneyFormat.ts'
 import { renderComponent } from '@infra/ui/renderers/renderComponent.ts'
 import { keyed } from 'lit/directives/keyed.js'
+import { pressedControl } from '@infra/ui/pendingIndicator.ts'
 
 /**
  * A card's picture, one <img> per address: re-rendered with another row (a new search, the next
@@ -1260,7 +1261,7 @@ export class MateuTableCrud extends LitElement {
 
     evalLabel = (raw: string) => interpolate(raw, this.state, this.data)
 
-    handleToolbarButtonClick = (button: Button) => {
+    handleToolbarButtonClick = (button: Button, event?: Event) => {
         // A toolbar button carrying a route NAVIGATES on the client (a "New" that goes to a create
         // page, say) instead of running a server action — the same door a rowRoute opens. The
         // `${state.x}` template is resolved against the listing state; a still-unresolved one is left
@@ -1278,10 +1279,12 @@ export class MateuTableCrud extends LitElement {
         // state, which the enclosing mateu-component (where the action's rowsSelectedRequired gate,
         // a bulk restAction and the componentState sent to the server all live) otherwise never
         // sees — so a "Delete selected" would report "select some rows" over a real selection.
+        const origin = pressedControl(event)
         this.dispatchEvent(new CustomEvent('action-requested', {
             detail: {
                 actionId: button.actionId,
-                parameters: { crud_selected_items: this.state['crud_selected_items'] ?? [] }
+                parameters: { crud_selected_items: this.state['crud_selected_items'] ?? [] },
+                ...(origin ? { _originElement: origin } : {}),
             },
             bubbles: true,
             composed: true
@@ -1340,7 +1343,7 @@ export class MateuTableCrud extends LitElement {
                     this.state ?? {}, this.data ?? {}, this.appState, this.appData))
             }
             const custom = componentRenderer.get()?.renderToolbarButton?.(
-                button, this.evalLabel(button.label), () => this.handleToolbarButtonClick(button))
+                button, this.evalLabel(button.label), (e?: Event) => this.handleToolbarButtonClick(button, e))
             if (custom) {
                 return stampButton(button, custom)
             }
@@ -1352,7 +1355,7 @@ export class MateuTableCrud extends LitElement {
                         data-action-id="${button.id || button.actionId}"
                         theme="${buttonTheme(button) || nothing}"
                         ?disabled="${button.disabled}"
-                        @click="${() => this.handleToolbarButtonClick(button)}"
+                        @click="${(e: Event) => this.handleToolbarButtonClick(button, e)}"
                 >${this.evalLabel(button.label)}</button>
             `)
         }
@@ -1900,7 +1903,7 @@ export class MateuTableCrud extends LitElement {
                                     data-action-id="${button.id || button.actionId}"
                                     title="${this.evalLabel(button.label)}"
                                     aria-label="${this.evalLabel(button.label)}"
-                                    @click="${() => this.handleToolbarButtonClick(button)}">
+                                    @click="${(e: Event) => this.handleToolbarButtonClick(button, e)}">
                                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                                     <path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor"
                                           stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>

@@ -36,7 +36,7 @@ export interface ComponentRenderer {
      * mateu-table-crud / mateu-content-header render their default vaadin-button (the Vaadin
      * reference renderer keeps working without implementing this).
      */
-    renderToolbarButton?(button: unknown, label: string, onClick: () => void): TemplateResult
+    renderToolbarButton?(button: unknown, label: string, onClick: (event?: Event) => void): TemplateResult
 
     /**
      * The previous/next peer-object arrows in the page header (the Redwood "next/previous object"
