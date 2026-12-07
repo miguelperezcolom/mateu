@@ -5,7 +5,7 @@
  * submenus capped at three levels) and which toolbar buttons overflow into "More ▾".
  *
  * This file is the REFERENCE: `conformance/client/action-enablement.json` pins it, and Redwood
- * (`poc/actionTree.mjs`), React Native (`src/core/actionTree.ts`) and IntelliJ (`ui/ActionTree.kt`)
+ * (`poc/actionTree.mjs`), React Native (`src/core/actionTree.ts`, a re-export through `src/shared/mateuLib.ts`) and IntelliJ (`ui/ActionTree.kt`)
  * run the same corpus. No DOM, no Lit.
  */
 import { evaluate } from './expression.ts'
@@ -61,6 +61,9 @@ const SELECTED_SUFFIX = '_selected_items'
  * else the crud's (`crud_selected_items`), else the first `*_selected_items` array by sorted key,
  * else none. The servers apply the same rule with no listing id.
  */
+/** Plain code-point order (not the locale's): every port picks the same key. */
+const byCodePoint = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+
 export const selectionOf = (state: Record<string, unknown> | undefined, listingId?: string): unknown[] => {
     if (!state) return []
     if (listingId) {
@@ -69,7 +72,7 @@ export const selectionOf = (state: Record<string, unknown> | undefined, listingI
     }
     const crud = state['crud' + SELECTED_SUFFIX]
     if (Array.isArray(crud)) return crud
-    const key = Object.keys(state).filter(k => k.endsWith(SELECTED_SUFFIX) && Array.isArray(state[k])).sort()[0]
+    const key = Object.keys(state).filter(k => k.endsWith(SELECTED_SUFFIX) && Array.isArray(state[k])).sort(byCodePoint)[0]
     return key ? state[key] as unknown[] : []
 }
 

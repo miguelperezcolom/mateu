@@ -51,6 +51,53 @@ public final class Records {
     return COMPONENTS.get(type);
   }
 
+  /**
+   * A copy of {@code record} with the components named in {@code replacements} holding the given
+   * values and every other component as it was, built through the canonical constructor — the way
+   * to "set a field" of a record, whose fields are final. Answers {@code record} itself when
+   * nothing changes. A primitive component is never given {@code null}.
+   */
+  @SuppressWarnings("unchecked")
+  public static <T> T with(T record, java.util.Map<String, Object> replacements) {
+    var type = record.getClass();
+    var components = components(type);
+    var types = new Class<?>[components.length];
+    var arguments = new Object[components.length];
+    boolean changed = false;
+    for (int i = 0; i < components.length; i++) {
+      var component = components[i];
+      types[i] = component.getType();
+      Object current;
+      try {
+        current = component.getAccessor().invoke(record);
+      } catch (ReflectiveOperationException e) {
+        throw new IllegalStateException("Cannot read " + type.getName() + "." + component, e);
+      }
+      arguments[i] = current;
+      if (replacements.containsKey(component.getName())) {
+        var value = replacements.get(component.getName());
+        if (!(value == null && component.getType().isPrimitive())
+            && !java.util.Objects.equals(current, value)) {
+          arguments[i] = value;
+          changed = true;
+        }
+      }
+    }
+    if (!changed) {
+      return record;
+    }
+    try {
+      var constructor = type.getDeclaredConstructor(types);
+      constructor.setAccessible(true);
+      return (T) constructor.newInstance(arguments);
+    } catch (java.lang.reflect.InvocationTargetException e) {
+      var cause = e.getCause();
+      throw cause instanceof RuntimeException runtime ? runtime : new IllegalStateException(cause);
+    } catch (ReflectiveOperationException e) {
+      throw new IllegalStateException("Cannot rebuild " + type.getName(), e);
+    }
+  }
+
   /** How many times a class's components were read from the JVM (cache misses), for budgets. */
   public static long shapeReads() {
     return SHAPE_READS.get();

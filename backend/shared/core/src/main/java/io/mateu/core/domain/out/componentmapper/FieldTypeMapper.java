@@ -212,6 +212,11 @@ public class FieldTypeMapper {
     if (Amount.class.equals(typeOf(field))) {
       return FieldStereotype.money;
     }
+    if (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Multiline.class)) {
+      // an editable @Multiline field is a textarea — a text field drops the line breaks
+      // (.NET StereotypeOf / Python stereotype_of answer the same; a plain-text one returned above)
+      return FieldStereotype.textarea;
+    }
     return FieldStereotype.regular;
   }
 
