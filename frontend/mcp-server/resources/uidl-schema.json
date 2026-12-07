@@ -469,6 +469,9 @@
         },
         "followingLabel" : {
           "type" : "string"
+        },
+        "conversations" : {
+          "type" : "string"
         }
       }
     },

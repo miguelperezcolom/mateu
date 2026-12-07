@@ -1,0 +1,5 @@
+{
+  "route": "/conformance/foldout-detail/view",
+  "consumedRoute": "/conformance/foldout-detail",
+  "actionId": ""
+}

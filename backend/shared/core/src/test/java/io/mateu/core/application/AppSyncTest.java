@@ -88,7 +88,8 @@ class AppSyncTest {
   @AI(
       sse = "http://localhost:9999/ai/stream",
       followLabel = " Copilot ",
-      followingLabel = "Following the copilot")
+      followingLabel = "Following the copilot",
+      conversations = " /ai/api/conversations ")
   public static class ShopApp {
     @Menu
     @Label("Catálogo")
@@ -323,6 +324,13 @@ class AppSyncTest {
     assertThat(appOf("/shop").followingLabel()).isEqualTo("Following the copilot");
     assertThat(appOf("/supplier").followLabel()).isNull();
     assertThat(appOf("/supplier").followingLabel()).isNull();
+  }
+
+  @Test
+  void theChatsSavedConversationsUrlTravelsTrimmed() {
+    // @AI(conversations): where the agent keeps the user's conversations; none = no History.
+    assertThat(appOf("/shop").conversationsUrl()).isEqualTo("/ai/api/conversations");
+    assertThat(appOf("/supplier").conversationsUrl()).isNull();
   }
 
   @Test

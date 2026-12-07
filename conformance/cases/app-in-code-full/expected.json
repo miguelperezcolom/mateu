@@ -1,0 +1,94 @@
+{
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "metadata" : {
+          "container" : "div",
+          "text" : "Hello widget",
+          "type" : "Text"
+        },
+        "slot" : "widgets",
+        "type" : "ClientSide"
+      } ],
+      "cssClasses" : "branded",
+      "metadata" : {
+        "accentColor" : "#00796b",
+        "accessKeys" : true,
+        "commandCenterEnabled" : true,
+        "contextActions" : [ {
+          "actionId" : "refresh",
+          "icon" : "vaadin:refresh",
+          "label" : "Refresh"
+        } ],
+        "contextSelectors" : [ {
+          "fieldName" : "hotel",
+          "label" : "Hotel",
+          "options" : [ {
+            "label" : "Hotel One",
+            "value" : "h1"
+          }, {
+            "label" : "Hotel Two",
+            "value" : "h2"
+          } ]
+        } ],
+        "cssClasses" : "branded",
+        "drawerClosed" : true,
+        "favicon" : "/favicon.png",
+        "followLabel" : "Follow",
+        "followingLabel" : "Following",
+        "headerValues" : [ {
+          "label" : "Business date",
+          "value" : "2026-12-06"
+        } ],
+        "homeBaseUrl" : "https://orders.example.com",
+        "homeConsumedRoute" : "/orders",
+        "homeRoute" : "/a",
+        "homeUriPrefix" : "/orders",
+        "idleSession" : {
+          "keepAliveActionId" : "_keep-alive",
+          "signOutUrl" : "/bye",
+          "timeoutSeconds" : 900,
+          "warningSeconds" : 30
+        },
+        "layout" : "SPLIT",
+        "liveUpdates" : true,
+        "logo" : "/logo.png",
+        "menu" : [ {
+          "consumedRoute" : "/conformance/app-in-code-full",
+          "label" : "A",
+          "path" : "/a",
+          "route" : "/conformance/app-in-code-full/a",
+          "uriPrefix" : "/conformance/app-in-code-full",
+          "visible" : true
+        }, {
+          "consumedRoute" : "/conformance/app-in-code-full",
+          "label" : "B",
+          "path" : "/b",
+          "route" : "/conformance/app-in-code-full/b",
+          "uriPrefix" : "/conformance/app-in-code-full",
+          "visible" : true
+        } ],
+        "mobileQr" : true,
+        "requiredCapabilities" : [ "command-center", "context-selectors", "header-actions", "sse" ],
+        "rootRoute" : "/conformance/app-in-code-full",
+        "shortcuts" : [ {
+          "key" : "f9",
+          "label" : "Go to A",
+          "route" : "/conformance/app-in-code-full/a"
+        } ],
+        "sseUrl" : "/ai/sse",
+        "style" : "background: white",
+        "subtitle" : "Every member",
+        "themeToggle" : true,
+        "title" : "Full app in code",
+        "totalMenuOptions" : 2,
+        "type" : "App",
+        "variant" : "MENU_ON_LEFT"
+      },
+      "style" : "background: white",
+      "type" : "ClientSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}
