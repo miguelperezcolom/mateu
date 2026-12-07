@@ -96,6 +96,8 @@ fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: 
         row.add(JBLabel(plain(display)).apply {
             font = font.deriveFont(Font.BOLD)
             horizontalAlignment = javax.swing.SwingConstants.RIGHT
+            // a value longer than its column (an audit trail) is cut by the label: the whole of it on hover
+            toolTipText = display
         }, BorderLayout.CENTER)
         return row
     }

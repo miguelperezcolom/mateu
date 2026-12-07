@@ -41,6 +41,14 @@ export function renderBadgeField(host: MateuField, _fieldId: string, value: Fiel
 
 // Property-list row (@Section(propertyList=true)): plain-text value with the label aligned
 // left and the value aligned right, rows separated by a divider line.
+/**
+ * A property row's value: pushed to the row's end, so a one-line value sits flush right; a value too
+ * long for one line becomes a block whose lines start at the same edge (left-aligned) — right-aligned,
+ * each wrapped line started somewhere else and a two-line value (an audit trail) read as ragged
+ * fragments.
+ */
+export const PROPERTY_VALUE_STYLE = 'font-weight: 500; text-align: start; overflow-wrap: anywhere; margin-left: auto; min-width: 0;'
+
 export function renderPropertyRowField(host: MateuField, _fieldId: string, value: FieldValue, _label: FieldLabel, labelText: string): TemplateResult {
     if (!host.field) return html``
         let v = evalIfNecessary(value, host.state, host.data)
@@ -56,13 +64,13 @@ export function renderPropertyRowField(host: MateuField, _fieldId: string, value
             lookupLabel !== undefined && lookupLabel !== '' ? undefined : host.field?.options)
         const valueBody = isBool
             ? html`<vaadin-icon icon="${checked ? 'vaadin:check' : 'vaadin:minus'}" role="img" aria-label="${chromeText(checked ? 'yes' : 'no')}" style="height: var(--lumo-icon-size-s, 1rem); width: var(--lumo-icon-size-s, 1rem);"></vaadin-icon>`
-            : html`<span style="font-weight: 500; text-align: right; word-break: break-word; margin-left: auto;${isMoney ? ' font-variant-numeric: tabular-nums;' : ''}">${display}</span>`
+            : html`<span style="${PROPERTY_VALUE_STYLE}${isMoney ? ' font-variant-numeric: tabular-nums;' : ''}">${display}</span>`
         const showLabel = labelText && labelText != 'null'
         return html`<div
                 id="${host.field.fieldId}"
                 data-colspan="${host.field?.colspan}"
                 style="display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; width: 100%; padding: 0.4rem 0; border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.08)); font-size: var(--lumo-font-size-s, .875rem); ${host.field?.style}"
-        >${showLabel ? html`<span style="color: var(--lumo-secondary-text-color, #888); white-space: nowrap;">${labelText}</span>` : nothing}${valueBody}</div>`
+        >${showLabel ? html`<span style="color: var(--lumo-secondary-text-color, #888); white-space: nowrap; flex-shrink: 0;">${labelText}</span>` : nothing}${valueBody}</div>`
 }
 
 export function renderBulletedListField(host: MateuField, _fieldId: string, value: FieldValue, label: FieldLabel, _labelText: string): TemplateResult {

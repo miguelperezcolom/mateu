@@ -364,6 +364,8 @@ class LayoutMapperMixin(MixinBase):
                 else:
                     # map_fields: a SeparatorBefore() inside a tab paints its divider too
                     mapped.extend(self.map_fields([f], instance, read_only))
+            # a grid opening the tab and named like it would repeat the tab's title
+            mapped = drop_repeated_grid_label(mapped, label)
             form_layout = self.client(
                 FormLayoutMetadata(max_columns=max_columns), None, self.form_rows(mapped, max_columns)
             )
@@ -473,7 +475,12 @@ class LayoutMapperMixin(MixinBase):
             form_layout = self.client(
                 FormLayoutMetadata(max_columns=max_columns),
                 None,
-                self.form_rows(self.map_fields(fs, instance, read_only), max_columns),
+                self.form_rows(
+                    drop_repeated_grid_label(
+                        self.map_fields(fs, instance, read_only), self.T(title_) if title_ else ""
+                    ),
+                    max_columns,
+                ),
             )
             comps.append(
                 self.client(
@@ -560,6 +567,7 @@ class LayoutMapperMixin(MixinBase):
         return ClientSideComponent(
             metadata=ResponsiveGridMetadata(
                 grid_template_columns=" ".join(proportional_zone_tracks(tracks)),
+                gap=ZONE_GAP,
                 stack_below="40rem",
             ),
             children=columns,
@@ -578,6 +586,9 @@ class LayoutMapperMixin(MixinBase):
         triggers: "tuple[list, list] | None" = None,
     ) -> ClientSideComponent:
         toolbar, footer = triggers if triggers is not None else ([], [])
+        # a grid opening a titled section and named like it would repeat the heading
+        if titled and title:
+            fields = drop_repeated_grid_label(list(fields), self.T(title))
         # Section(property_list=True): every data field becomes a read-only property row (label
         # left / value right, divider between rows), stacked full-width — so the body is a plain
         # vertical layout instead of the responsive form layout (mirrors Java's
@@ -876,6 +887,34 @@ STICKY_SECTION_STYLE = "position: sticky; top: var(--mateu-sticky-top, 0.5rem); 
 
 
 _PERCENTAGE_TRACK = re.compile(r"\d*\.?\d+%")
+
+# The gutter between the columns of a zoned row: their property rows run label-left / value-right,
+# so with a narrow gap one column's value ran into the next one's label (mirrors Java's
+# SectionFormRenderer.ZONE_GAP).
+ZONE_GAP = "2rem"
+
+
+def drop_repeated_grid_label(fields: list, title: str | None) -> list:
+    """A grid that opens a section or a tab and is named like it (``Section("Services")`` over a
+    services list, a "Passengers" tab holding the passengers) would print the same word twice: the
+    heading and, right under it, the grid's own label. The grid's label is dropped — the
+    hidden-label convention (an empty label): renderers still name the grid from its field id. Only
+    the FIRST field counts, and a tab strip met before any field stops the search (mirrors Java's
+    RepeatedGridLabel)."""
+    if not title or not title.strip():
+        return fields
+    for i, f in enumerate(fields):
+        meta = getattr(f, "metadata", None)
+        if isinstance(meta, TabLayoutMetadata):
+            return fields
+        if not isinstance(meta, FormFieldMetadata):
+            continue
+        if meta.stereotype != "grid" or (meta.label or "").strip().lower() != title.strip().lower():
+            return fields
+        out = list(fields)
+        out[i] = f.model_copy(update={"metadata": meta.model_copy(update={"label": ""})})
+        return out
+    return fields
 
 
 def proportional_zone_tracks(tracks: list[str]) -> list[str]:

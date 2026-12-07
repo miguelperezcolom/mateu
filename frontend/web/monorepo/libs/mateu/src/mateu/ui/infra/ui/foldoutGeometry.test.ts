@@ -8,6 +8,9 @@ import {
     readOnlyAsPlainText,
     readOnlyGridLayout,
     fitColumnToWidth,
+    readOnlyColumnWidth,
+    textWidthCh,
+    READ_ONLY_CELL_MAX_CH,
     freezeRowEditorButton,
     visibleSections,
     wheelToRow,
@@ -85,7 +88,29 @@ describe('foldout geometry (Vaadin, as Redwood)', () => {
         expect(readOnlyGridLayout(false, 25).allRowsVisible).toBe(false)
         expect(readOnlyGridLayout(false, 3).allRowsVisible).toBe(true)
         const col = fitColumnToWidth({ metadata: { type: 'GridColumn', id: 'amount', width: '12rem', frozen: true } })
-        expect(col.metadata).toMatchObject({ id: 'amount', width: '3rem', flexGrow: '1', frozen: false, autoWidth: false })
+        // a declared width is kept as the column's floor; nothing is frozen
+        expect(col.metadata).toMatchObject({ id: 'amount', width: '12rem', flexGrow: '1', frozen: false, autoWidth: false })
+    })
+
+    it('a read-only column is never narrower than the longest word of its header', () => {
+        const col = fitColumnToWidth({ metadata: { type: 'GridColumn', id: 'description', label: 'Description', autoWidth: true } }, [])
+        // 11 letters, one capital, header weight → 13ch
+        expect(col.metadata.width).toBe('calc(13ch + 2rem)')
+        expect(col.metadata.autoWidth).toBe(false)
+        // a header of several words only needs its longest word: it wraps between words
+        expect(readOnlyColumnWidth('Conf. Prov')).toBe(readOnlyColumnWidth('Conf.'))
+    })
+
+    it('a read-only column makes room for its values, up to a cap (longer ones are cut with an ellipsis)', () => {
+        const rows = [{ description: 'HOTEL ARBES/Prague', start: '2026-12-14' }, { description: 'x' }]
+        const description = fitColumnToWidth({ metadata: { type: 'GridColumn', id: 'description', label: 'Description' } }, rows)
+        expect(description.metadata.width).toBe(`calc(${Math.ceil(textWidthCh('HOTEL ARBES/Prague'))}ch + 2rem)`)
+        const start = fitColumnToWidth({ metadata: { type: 'GridColumn', id: 'start', label: 'Start' } }, rows)
+        expect(start.metadata.width).toBe('calc(10ch + 2rem)')
+        const long = readOnlyColumnWidth('Notes', ['a very long free text note that goes on and on and on'])
+        expect(long).toBe(`calc(${READ_ONLY_CELL_MAX_CH}ch + 2rem)`)
+        // objects (badges, nested rows) and booleans do not size the column
+        expect(readOnlyColumnWidth('Ok', [true, { a: 'b'.repeat(40) }])).toBe('calc(3ch + 2rem)')
     })
 
     it("an editable grid keeps its rows' Edit button in view: frozen to the end", () => {
