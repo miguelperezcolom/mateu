@@ -63,10 +63,10 @@ export class MateuActionMenu extends LitElement {
     private onTriggerKey = (e: KeyboardEvent) => {
         if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
-            this.openAt('first')
+            void this.openAt('first')
         } else if (e.key === 'ArrowUp') {
             e.preventDefault()
-            this.openAt('last')
+            void this.openAt('last')
         }
     }
 
@@ -90,13 +90,13 @@ export class MateuActionMenu extends LitElement {
         else if (e.key === 'Tab') this.close(false)
         else if (e.key === 'ArrowRight' && current.dataset.path && current.getAttribute('aria-haspopup') === 'menu') {
             e.preventDefault()
-            this.toggleSub(current.dataset.path, true)
+            void this.toggleSub(current.dataset.path, true)
         } else if (e.key === 'ArrowLeft') {
             const parent = current.parentElement?.closest<HTMLElement>('[data-sub]')
             if (parent) {
                 e.preventDefault()
                 const path = parent.dataset.sub!
-                this.toggleSub(path, false)
+                void this.toggleSub(path, false)
                 this.renderRoot.querySelector<HTMLElement>(`[data-path="${path}"]`)?.focus()
             }
         } else if (e.key.length === 1 && /\S/.test(e.key)) {
@@ -119,7 +119,7 @@ export class MateuActionMenu extends LitElement {
 
     private activate(entry: Extract<MenuEntry, { kind: 'item' }>, path: string) {
         if (entry.children?.length) {
-            this.toggleSub(path, !this.openSub.has(path))
+            void this.toggleSub(path, !this.openSub.has(path))
             return
         }
         const spec = this.spec
@@ -167,7 +167,7 @@ export class MateuActionMenu extends LitElement {
                     aria-label="${spec.trigger === 'label' ? nothing : spec.label}"
                     title="${spec.trigger === 'label' ? nothing : spec.label}"
                     data-testid="${spec.testId ?? nothing}"
-                    @click="${(e: Event) => { e.stopPropagation(); this.open ? this.close(false) : this.openAt('first') }}"
+                    @click="${(e: Event) => { e.stopPropagation(); if (this.open) this.close(false); else void this.openAt('first') }}"
                     @keydown="${this.onTriggerKey}"
             >${kebab ? '⋮' : html`${spec.label} <span aria-hidden="true">▾</span>`}</button>
             ${this.open ? html`<div class="menu" role="menu" aria-label="${spec.label}" @keydown="${this.onMenuKey}">${this.renderEntries(entries, '')}</div>` : nothing}
