@@ -295,9 +295,14 @@ internal sealed partial class ReflectionMapper
         // Zone widths become grid tracks; stackBelow collapses the row to one column on narrow
         // containers (mirrors Java's flushZonedRow — the old flex-wrap point was ~20rem/column).
         return new ClientSideComponentDto(
-            new ResponsiveGridMetadataDto(string.Join(" ", ProportionalZoneTracks(tracks)), null, null, "40rem"), null, columns,
+            new ResponsiveGridMetadataDto(string.Join(" ", ProportionalZoneTracks(tracks)), ZoneGap, null, "40rem"), null, columns,
             "width: 100%; align-items: start;", null, null);
     }
+
+    /// <summary>The gutter between the columns of a zoned row: their property rows run label-left /
+    /// value-right, so with a narrow gap one column's value ran into the next one's label (mirrors
+    /// Java's SectionFormRenderer.ZONE_GAP).</summary>
+    internal const string ZoneGap = "2rem";
 
     private static readonly System.Text.RegularExpressions.Regex PercentageTrack =
         new(@"^\d*\.?\d+%$");
@@ -382,6 +387,8 @@ internal sealed partial class ReflectionMapper
                     // MapFields: a [SeparatorBefore] inside a tab paints its divider too
                     fields.AddRange(MapFields([p], instance, readOnly));
             }
+            // a grid opening the tab and named like it would repeat the tab's title
+            fields = RepeatedGridLabel.Dropped(fields, label);
             return (ComponentDto)Client(
                 new TabMetadataDto(label)
                 {
@@ -420,7 +427,7 @@ internal sealed partial class ReflectionMapper
                 MaxColumns = columns,
                 LabelsAside = LabelsAsideInference.LabelsAside(s.Props, columns, type, T),
             }, null,
-                FormRows(MapFields(s.Props, instance, readOnly), columns))])).ToList();
+                FormRows(RepeatedGridLabel.Dropped(MapFields(s.Props, instance, readOnly), T(s.Title ?? "")), columns))])).ToList();
         var meta = new TabLayoutMetadataDto { GroupRelationship = "alternative", Adaptable = true };
         return Client(meta, "_tabs", tabs);
     }
@@ -464,6 +471,8 @@ internal sealed partial class ReflectionMapper
         Type? formType = null, IReadOnlyList<PropertyInfo>? props = null, bool titled = false,
         int? columnsOverride = null)
     {
+        // a grid opening a titled section and named like it would repeat the heading
+        if (titled && !string.IsNullOrWhiteSpace(title)) fields = RepeatedGridLabel.Dropped(fields, T(title!));
         // [Section(Columns = n)] wins over the form's count (Java's SectionFormRenderer.sectionColumns)
         var columns = columnsOverride ?? (section?.Columns >= 1 ? section.Columns : FormColumns(formType));
         // [Section(PropertyList = true)]: every data field becomes a read-only property row

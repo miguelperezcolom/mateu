@@ -201,15 +201,21 @@ function FieldBody({ metadata, state }: { metadata: Dict; state: Dict }) {
 const isBoolType = (t: string) => t === 'bool' || t === 'boolean' || t === 'Boolean'
 const isMoney = (c: FieldCtx) => c.dataType === 'money' || c.stereotype === 'money' || c.stereotype === 'currency'
 
+/** A property row's value: flush right on one line; a longer value wraps as a left-aligned block
+ *  (right-aligned, each wrapped line started somewhere else). Same rule as the Vaadin renderer. */
+export const PROPERTY_VALUE_STYLE: React.CSSProperties = { textAlign: 'start', overflowWrap: 'anywhere', marginLeft: 'auto', minWidth: 0 }
+
 // a property row (@Section(propertyList)): label left, value right, read-only
 const propertyRow: Rule = ({ m, dataType, raw, label }) => {
   if (!m.propertyRow) return NOT_MINE
   const status = dataType === 'status' ? statusOf(m, raw) : null
   const isBool = isBoolType(dataType) || raw === true || raw === false
+  const boolText = raw === true || raw === 'true' ? tx('yes') : tx('no')
+  const text = isBool ? boolText : readOnlyFieldText(m, raw) || '—'
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--base-size-16)', padding: 'var(--base-size-8) 0', borderBottom: 'var(--borderWidth-thin) solid var(--borderColor-muted)' }}>
-      <Text style={{ color: 'var(--fgColor-muted)' }}>{label}</Text>
-      {status ? <Label variant={toneVariant(status.tone)}>{status.label}</Label> : <Text weight="semibold">{isBool ? (raw === true || raw === 'true' ? tx('yes') : tx('no')) : readOnlyFieldText(m, raw) || '—'}</Text>}
+      <Text style={{ color: 'var(--fgColor-muted)', whiteSpace: 'nowrap', flexShrink: 0 }}>{label}</Text>
+      {status ? <Label variant={toneVariant(status.tone)}>{status.label}</Label> : <Text weight="semibold" style={PROPERTY_VALUE_STYLE}>{text}</Text>}
     </div>
   )
 }

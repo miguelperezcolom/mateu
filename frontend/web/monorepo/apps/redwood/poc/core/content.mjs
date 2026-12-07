@@ -1618,7 +1618,7 @@ export function islandContentOf(ctx, opts = {}) {
       const autoTemplate = m.gridTemplateColumns
         || (m.gridTemplateAreas && String(m.gridTemplateAreas).trim() ? '' : AUTO_FIT_DEFAULT)
       const autoFit = autoFitColClass(autoTemplate)
-      const tracked = gridColClasses(m.gridTemplateColumns, spans, kids.length)
+      const tracked = gridColClasses(m.gridTemplateColumns, spans, kids.length, m.gap)
       // auto-fit tiles keep each child's own width: a panel's colSpan, the KPI band the whole row (a
       // Dashboard with columns() = 0 squeezed its KPI band and every panel into one narrow cell)
       const classes = tracked || (autoFit ? kids.map((_, i) => (spans[i] > 1 ? autoFitColClass(autoTemplate, spans[i]) : autoFit)) : null)
