@@ -30,6 +30,20 @@ class ComponentRenderer(val ctx: AppContext) {
     }
 
     /**
+     * Route keys of the tabs holding the strip being rendered, outermost first (a holding tab
+     * without a key is kept as null and skipped by [TabPaths]). Tab bodies render synchronously, so a
+     * stack is enough — the IntelliJ twin of libs/mateu `withinTabKey`/`enclosingTabKeys`.
+     */
+    private val tabKeyScope = ArrayList<String?>()
+
+    fun enclosingTabKeys(): List<String> = tabKeyScope.filterNotNull()
+
+    fun <T> withinTabKey(key: String?, render: () -> T): T {
+        tabKeyScope.add(key?.takeIf { it.isNotEmpty() })
+        try { return render() } finally { tabKeyScope.removeAt(tabKeyScope.size - 1) }
+    }
+
+    /**
      * Inside the list slot of a Collection Detail page (`collection-detail-list`, laid out by
      * PageTemplates): the collection beside the selected record. Its listing is the COLLECTION's —
      * it does not read the record (the artist's `name` filtered the artists down to that one) and

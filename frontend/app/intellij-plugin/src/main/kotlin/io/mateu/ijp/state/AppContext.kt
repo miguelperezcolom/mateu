@@ -905,14 +905,13 @@ class AppContext(val session: AppSession) {
     private fun focusFirstInvalidField(fieldId: String?) {
         if (fieldId == null) return
         val root = contentPane ?: return
-        fun find(c: java.awt.Container): JComponent? {
-            for (child in c.components) {
-                if (child is JComponent && child.getClientProperty("mateu.fieldId") == fieldId) return child
-                if (child is java.awt.Container) find(child)?.let { return it }
-            }
-            return null
+        // A field in a tab that is not selected (at any depth), in a collapsed panel or in a folded
+        // foldout panel: unfold it, select every tab on the way and open the panels, outermost
+        // first, then focus it.
+        io.mateu.ijp.ui.RevealInvalid.locate(root) { it.getClientProperty("mateu.fieldId") == fieldId }?.let {
+            io.mateu.ijp.ui.RevealInvalid.reveal(it)
+            javax.swing.SwingUtilities.invokeLater { it.requestFocusInWindow() }
         }
-        find(root)?.let { javax.swing.SwingUtilities.invokeLater { it.requestFocusInWindow() } }
     }
 
     private fun registerShortcutActions(actionNodes: JsonNode) {

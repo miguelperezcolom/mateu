@@ -679,6 +679,18 @@ private fun gridField(ctx: AppContext, metadata: JsonNode, rows: JsonNode): JCom
     // Speed search: type over the grid to jump to matching rows (guarded for the render probe).
     runCatching { com.intellij.ui.TableSpeedSearch.installOn(table) }
 
+    // The selection is part of the form's state under `<fieldId>_selected_items` (the web grid's
+    // key) — a nested level's grid keeps its path (`conditions-prices-rates_selected_items`), so an
+    // action of that level reads its own grid's rows (HttpRequest.getSelectedRows, A6). A selection
+    // is not an edit: written straight into the state, the form does not become dirty.
+    val fieldId = metadata.text("fieldId")
+    if (fieldId.isNotBlank()) {
+        table.selectionModel.addListSelectionListener { e ->
+            if (e.valueIsAdjusting) return@addListSelectionListener
+            ctx.currentComponentState["${fieldId}_selected_items"] = GridSelection.rows(
+                table.selectedRows.map { table.convertRowIndexToModel(it) }, rowList, ctx.mapper)
+        }
+    }
     val onItemSelection = metadata.text("onItemSelectionActionId")
     if (onItemSelection.isNotBlank()) {
         table.selectionModel.addListSelectionListener { e ->
