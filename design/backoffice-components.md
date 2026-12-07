@@ -698,11 +698,11 @@ Found while rebuilding real back-office screens on 3.0.19 (neutral restatement; 
     listing page header: no separate band, or spanning the full content width. A visual fix; checked by
     the UX suite on every web renderer.
 - **Wave 1 additions:**
-  - **Multi-line rows** — a listing with 12+ columns lays each row out on 2–3 lines instead of scrolling
-    sideways: a column declares its line (`@Column(line = 2)`, fluent/YAML `GridColumn.line`), or stacks
-    secondary fields under a primary one (`@Stacked("supplier")`), secondary lines smaller/muted. Sort and
-    filter stay per field; the header shows line-1 columns (or a two-row header). On narrow screens the
-    same declaration gives the card list. Lands with §2 (cell rendering), same parity.
+  - **Multi-line rows — parity/polish only**: `@Line(n)` already exists (`GridColumn.line`: line 1 = the
+    ordinary columns, lines 2+ as «Label: value» pairs spanning the row; libs/mateu `listingLines.ts`,
+    Redwood `core/listing.mjs`). Wave 1 checks every renderer draws it (React renderers, RN, IntelliJ,
+    the ports emit it), secondary lines smaller/muted, optionally a two-row header, and the narrow-screen
+    card list from the same declaration.
   - Owner priority inside wave 1: **§4** (dense header + child grid + bulk bar — master–detail records such
     as an invoice with lines) together with B (a record with ~15 actions + a bulk bar for child rows).
 - **Wave 2 (§6/§7) additions:**
