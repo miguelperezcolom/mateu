@@ -1,0 +1,5 @@
+type: Form
+title: ${data.customer.name}
+content:
+  - type: Text
+    text: Customer ${route.customerId}

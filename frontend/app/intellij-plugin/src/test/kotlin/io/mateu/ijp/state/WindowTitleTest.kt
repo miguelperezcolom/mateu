@@ -22,4 +22,12 @@ class WindowTitleTest : TestCase() {
         assertNull(WindowTitle.template(plain))
         assertNull(WindowTitle.resolved(null, mapOf("name" to "x")))
     }
+
+    fun testATitleReadsTheRouteScope() {
+        val line = mapper.readTree(
+            """{"type":"ClientSide","metadata":{"type":"Form","title":"Line ${'$'}{route.lineId}"},"children":[]}""",
+        )
+        assertNull("no route value yet", WindowTitle.resolved(line, emptyMap()))
+        assertEquals("Line 3", WindowTitle.resolved(line, emptyMap(), mapOf("lineId" to "3")))
+    }
 }

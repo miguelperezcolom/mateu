@@ -3,13 +3,14 @@
 // yaml_preview. A YAML node already speaks the wire's member names, so it maps to the wire almost
 // one to one; the few renames (a FormField's `id` → `fieldId`) and defaults live here.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, extname, join, relative } from "node:path";
+import { basename, extname, join, relative, resolve, sep } from "node:path";
 import { parse } from "yaml";
 import { client, meta, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import type { Mapper } from "./mapper/mapper.js";
 import { ListingComponent } from "../uidl/components.js";
 import { expandFormHeader } from "./pageHeader.js";
+import { chainParams } from "./routedTabs.js";
 import { contentOf as templateContentOf, ownsHeader as templateOwnsHeader, templateMetadataOf } from "./pageTemplates.js";
 import type { RestDataSource } from "./restSources.js";
 import { humanizeConstant } from "./naming.js";
@@ -45,6 +46,16 @@ function yamlFiles(dir: string): string[] {
     else if ([".yaml", ".yml"].includes(extname(name))) out.push(full);
   }
   return out;
+}
+
+/** The authored `kind:` of a route node — collection or record; any other value warns and counts
+ * as not declared (the kind is inferred) (Java's RouteRegistry.kindOf). */
+function kindOf(raw: Json, route: string): RouteEntry["kind"] {
+  if (raw["kind"] === undefined || raw["kind"] === null) return undefined;
+  const value = String(raw["kind"]).trim().toLowerCase();
+  if (value === "collection" || value === "record") return value;
+  console.warn("[mateu]", `Route '${route}' declares kind '${value}': expected 'collection' or 'record'; inferring it`);
+  return undefined;
 }
 
 /** The authored route table (routes.yaml and any `type: Routes` file). */
@@ -140,6 +151,8 @@ export class RouteRegistry {
           defaultChild: (raw["defaultChild"] ?? raw["default_child"]) as string | undefined,
           show: raw["show"] as string | undefined,
           display: raw["display"] as RouteEntry["display"],
+          title: raw["title"] !== undefined && raw["title"] !== null ? String(raw["title"]) : undefined,
+          kind: kindOf(raw, route),
         }) as RouteEntry;
         this.entries.push(entry);
         for (const child of (raw["children"] as Json[]) ?? []) add(child, route);
@@ -189,6 +202,19 @@ export class RouteRegistry {
       entry = parent;
     }
     return out;
+  }
+
+  /** The top-level `title:` of a layout file named by a route's `layout:` (relative to the specs
+   * directory), or undefined — the trail's name for a level that declares none of its own (Java's
+   * RouteTrail.definitionTitleOf). */
+  definitionTitleOf(definition: string | null | undefined): string | undefined {
+    if (!this.directory || !definition || !definition.trim()) return undefined;
+    const file = resolve(this.directory, definition.trim().replace(/^\/+/, ""));
+    const root = resolve(this.directory);
+    if (!file.startsWith(root + sep) || !existsSync(file)) return undefined;
+    const data = readYaml(file) as Json | undefined;
+    const title = data && typeof data === "object" && !Array.isArray(data) ? data["title"] : undefined;
+    return typeof title === "string" && title.trim() ? title : undefined;
   }
 
   /** The state a route seeds: fixed > client state > path > query > defaults. */
@@ -721,8 +747,14 @@ function isComponentNode(v: unknown): boolean {
 export function definitionWindowTitle(layout: Json, state: Json, route: string): string {
   const title = layout["title"];
   if (typeof title === "string" && title.trim()) {
+    // `${route.x}`: the path parameters of every level of the route (the request's scope)
+    const routeScope = chainParams();
     const valueOf = (expr: string) => {
       let key = expr.trim();
+      if (key.startsWith("route.")) {
+        const r = routeScope[key.slice(6)];
+        return r === null || r === undefined || String(r).trim() === "" ? undefined : String(r);
+      }
       if (key.startsWith("state.")) key = key.slice(6);
       const v = state[key];
       return v === null || v === undefined || String(v).trim() === "" ? undefined : String(v);

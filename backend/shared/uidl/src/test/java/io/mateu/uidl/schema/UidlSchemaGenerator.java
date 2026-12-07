@@ -465,6 +465,29 @@ public final class UidlSchemaGenerator {
   }
 
   /**
+   * {@code title:} and {@code kind:} on a route: how the level names itself in the trail, and
+   * whether it is a collection or a record — the latter an enum, like {@code display:}.
+   */
+  private static void describeLevel(ObjectNode routeEntryProps) {
+    var title = routeEntryProps.putObject("title");
+    title.put("type", "string");
+    title.put(
+        "description",
+        "How this level names itself in the trail (the breadcrumb of the levels navigated): literal"
+            + " text or a template over the `route` scope (`Order ${route.orderId}`). A template"
+            + " reading other data (`${data.customer.name}`) is filled by the client with the title"
+            + " the user saw, else the id. Default: the layout's title, else the view model's"
+            + " @Title, else (a collection) its segment.");
+    var kind = routeEntryProps.putObject("kind");
+    kind.put("type", "string");
+    kind.putArray("enum").add("collection").add("record");
+    kind.put(
+        "description",
+        "What this level is in the trail: `collection` (a list or a tree) or `record`. Default: a"
+            + " route ending in a `:param` is a record, any other a collection.");
+  }
+
+  /**
    * The schema of a mount's route registry ({@code specs/ui/routes.yaml}), derived from {@link
    * io.mateu.uidl.data.RouteEntry} the same way — so the file that binds URLs to definitions gets
    * the same editor validation and completion as the definitions themselves.
@@ -486,6 +509,7 @@ public final class UidlSchemaGenerator {
                 + " definition shared by several routes lives in its own file and is named here.");
     routeEntryProps.remove("definition");
     describeDisplay(routeEntryProps);
+    describeLevel(routeEntryProps);
 
     allowSourceShorthand(routeEntryProps);
 
@@ -694,6 +718,7 @@ public final class UidlSchemaGenerator {
             "The UI definition (layout) this route renders. Omit it when the view model supplies its own tree.");
     specsRouteEntryProps.remove("definition");
     describeDisplay(specsRouteEntryProps);
+    describeLevel(specsRouteEntryProps);
     routeGen.defs.forEach(defs::set);
 
     var entryList = MAPPER.createObjectNode().put("type", "array");

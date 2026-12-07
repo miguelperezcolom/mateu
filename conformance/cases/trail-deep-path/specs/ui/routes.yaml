@@ -1,0 +1,21 @@
+# Fixture of the conformance case trail-deep-path: five levels, each its own page.
+type: Routes
+routes:
+  - route: trail/customers
+    layout: trail-customers.yaml
+    children:
+      - route: ":customerId"
+        layout: trail-customer.yaml
+        title: ${data.customer.name}
+        children:
+          - route: orders
+            display: page
+            layout: trail-orders.yaml
+            children:
+              - route: ":orderId"
+                layout: trail-order.yaml
+                children:
+                  - route: lines/:lineId
+                    layout: trail-line.yaml
+                    title: Line ${route.lineId} of ${route.orderId}
+                    kind: record

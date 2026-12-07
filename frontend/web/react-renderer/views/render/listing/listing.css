@@ -59,3 +59,6 @@
 .mateu-lines-table .mateu-lines-sort:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: 2px; border-radius: 3px; }
 .mateu-lines-table .mateu-lines-sort[data-sorted=none] svg { visibility: hidden; }
 .mateu-lines-table .mateu-lines-sort:hover svg { visibility: visible; }
+/* Back from a record: the row it was opened from, highlighted (listing/collections — once per return) */
+.mateu-row-returned, .mateu-row-returned > td { background-color: var(--bgColor-accent-muted) !important; }
+.mateu-row-returned { box-shadow: inset 3px 0 0 var(--borderColor-accent-emphasis, var(--fgColor-accent)); }

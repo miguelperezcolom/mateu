@@ -166,19 +166,27 @@ export const UnderlinePanels = Object.assign(UnderlinePanelsRoot, { Tab: PanelsT
 
 // ── Breadcrumbs (blueprint: Breadcrumbs) ─────────────────────────────────────────────────────────
 
+// an Item inside a list item the root already drew (a crumb with something after it)
+const InCrumbItem = createContext(false)
+
+/** Like Primer's: any child that is not an Item (a crumb with its switcher, as a fragment) gets a list item of its own. */
 function BreadcrumbsRoot({ children, className }: P) {
   return (
     <nav role="navigation" aria-label={tx('breadcrumb')} className={className}>
-      <ol className="slds-breadcrumb slds-list_horizontal slds-wrap">{children}</ol>
+      <ol className="slds-breadcrumb slds-list_horizontal slds-wrap">
+        {React.Children.map(children, (child) => (isPart(child, BreadcrumbsItem) || !React.isValidElement(child) ? child : (
+          <li className="slds-breadcrumb__item mateu-crumb_with-after">
+            <InCrumbItem.Provider value={true}>{child}</InCrumbItem.Provider>
+          </li>
+        )))}
+      </ol>
     </nav>
   )
 }
 function BreadcrumbsItem({ children, href, onClick, selected }: P) {
-  return (
-    <li className="slds-breadcrumb__item">
-      {selected ? <span aria-current="page" className="mateu-crumb-current">{children}</span> : <a href={href ?? '#'} onClick={onClick}>{children}</a>}
-    </li>
-  )
+  const inItem = useContext(InCrumbItem)
+  const crumb = selected ? <span aria-current="page" className="mateu-crumb-current">{children}</span> : <a href={href ?? '#'} onClick={onClick}>{children}</a>
+  return inItem ? crumb : <li className="slds-breadcrumb__item">{crumb}</li>
 }
 export const Breadcrumbs = Object.assign(BreadcrumbsRoot, { Item: BreadcrumbsItem })
 

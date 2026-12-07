@@ -606,6 +606,10 @@ export function listingBaseOf(ctx, opts = {}) {
     // what the template reads besides the row: the listing's state and data (whose _routeParams
     // is the `route` scope) — the chain resolves it against the route on screen (rowRouteTargetOf)
     rowRouteScope: md.rowRoute ? rowRouteScopeOf(ctx) : null,
+    // what a remembered collection keeps of its rows (collectionMemory.mjs): the listing's id and its
+    // identifier column (the label of each row in the automatic previous / next)
+    listingId: crudNode.id || '',
+    identifierField: ((md.columns || []).map((col) => col.metadata || col).find((col) => col && col.identifier) || {}).id || '',
     searchable: !!md.searchable,
     pageSize: md.pageSize || 20,
     emptyStateMessage: listingEmptyMessageOf(loaded, md),

@@ -107,7 +107,7 @@ export class SyncHandler {
     const routing = { route, flags: this.featureFlags, routes: this.routes, registry: this.registry };
     const answer = await withOverride({ routing }, async () => {
       const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
-      return withRouteParams(inc, this.routes, route);
+      return withRouteParams(inc, this.routes, route, this.registry);
     });
     const messages = answer["messages"] as Json[] | undefined;
     if (messages) answer["messages"] = messages.map(wireMessage);
