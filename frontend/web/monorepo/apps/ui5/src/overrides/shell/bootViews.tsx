@@ -3,6 +3,7 @@ import { BusyIndicator, Button, IllustratedMessage } from '@ui5/webcomponents-re
 import { ConfirmDialog } from '@kit'
 import type { ConfirmRequest } from '@mr/shell/useMateuApp'
 import { tx } from '@mr/i18n/texts'
+import { useOwnIndicator } from '@mr/resilience/useResilience'
 
 interface Pending extends ConfirmRequest { resolve: (ok: boolean) => void }
 
@@ -30,6 +31,8 @@ export function BootFailure({ title, detail, onRetry }: { title: string; detail:
 
 /** The fresh load is on its way: Fiori's busy indicator. */
 export function BootLoading() {
+  // the boot's indicator: the busy bar stays away meanwhile (resilience/waitIndicators.ts)
+  useOwnIndicator()
   return <BusyIndicator active size="L" aria-label={tx('loading')} style={{ display: 'block', margin: '4rem auto' }} />
 }
 

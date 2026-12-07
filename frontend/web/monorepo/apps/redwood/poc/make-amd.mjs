@@ -662,6 +662,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     installActionOriginTracker,
     installInputPurpose,
     applyInputPurpose,
+    silenceNavCollapseIcons,
     installPrintSupport,
     announce,
     announceNavigation,
