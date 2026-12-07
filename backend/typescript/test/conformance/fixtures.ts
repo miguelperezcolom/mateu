@@ -8,7 +8,6 @@ import {
   disabled,
   enumOf,
   fab,
-  multiline,
   hidden,
   kpi,
   Message,
