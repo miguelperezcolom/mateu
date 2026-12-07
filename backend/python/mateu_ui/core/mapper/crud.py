@@ -41,6 +41,7 @@ from mateu_ui.uidl import (
     Deletable,
     DetailContentSupplier,
     Disabled,
+    DisabledSupplier,
     DisabledUnless,
     Editable,
     GroupBy,
@@ -875,13 +876,24 @@ class CrudMapperMixin(MixinBase):
             )
             for r in (getattr(cls, "__dict__", {}).get("__mateu_rules__", ()) if isinstance(cls, type) else ())
         ]
-        for f in view_fields(cls):
+        fields = view_fields(cls)
+        for f in fields:
             field_id = camel_case(f.name)
             if f.has(Disabled) or not self.authorized(f.marker(DisabledUnless)):
                 rules.append(RuleRecord(
                     filter="true", action="SetDataValue", field_name=field_id,
                     field_attribute="disabled", expression="true",
                 ))
+        if isinstance(instance, DisabledSupplier):
+            # fields the form disables for this request (Java's DisabledSupplier → a disabled rule)
+            for f in fields:
+                if instance.is_disabled(f.name):
+                    rules.append(RuleRecord(
+                        filter="true", action="SetDataValue", field_name=camel_case(f.name),
+                        field_attribute="disabled", expression="true",
+                    ))
+        for f in fields:
+            field_id = camel_case(f.name)
             hidden = f.marker(Hidden)
             if hidden is not None and hidden.value:
                 rules.append(RuleRecord(

@@ -215,7 +215,9 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         var declaredMethods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
         // an [EyesOnly] action the caller may not run is refused on invocation (ActionGuard)
         // and not advertised either: no button, no action id (Java's Authorizer.isVisible)
-        bool Offered(MethodInfo m) => ForCurrentAudience(m) && Authorized(m.Find<EyesOnlyAttribute>());
+        bool Offered(MethodInfo m) => ForCurrentAudience(m) && Authorized(m.Find<EyesOnlyAttribute>())
+            // hidden by the view for this request (Java's PageButtonsBuilder.isVisible)
+            && !(instance is IVisibilitySupplier visibility && visibility.IsHidden(m.Name));
         // [Toolbar] methods: the header toolbar (Java's @Toolbar); advertised before the buttons
         var toolbarMethods = declaredMethods.Where(m => m.Find<ToolbarAttribute>() != null && Offered(m))
             .OrderBy(m => m.Find<ToolbarAttribute>()!.Order).ToList();
@@ -224,6 +226,23 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             .Concat(declaredMethods.Where(m => m.Find<ButtonAttribute>() != null && m.Find<ToolbarAttribute>() == null && Offered(m)))
             .ToList();
         var buttons = buttonMethods.Skip(toolbarMethods.Count).Select(MapButton).ToList();
+        if (instance is IDisabledSupplier disabledSupplier)
+        {
+            // disabled by the view for this request (Java's PageButtonsBuilder.isDisabled)
+            var disabledIds = buttonMethods.Where(m => disabledSupplier.IsDisabled(m.Name))
+                .Select(m => Naming.CamelCase(m.Name)).ToHashSet();
+            toolbar = DisabledButtons(toolbar, disabledIds);
+            buttons = DisabledButtons(buttons, disabledIds);
+        }
+        // an IToolbarSupplier / IButtonsSupplier wins over the [Toolbar] / [Button] methods; the ids
+        // its buttons name are advertised when the view has a method for them (Java's
+        // TreeActionHarvester over the page's toolbar and buttons)
+        var suppliedBars = instance is IToolbarSupplier || instance is IButtonsSupplier;
+        if (instance is IToolbarSupplier toolbarSupplier)
+            toolbar = (toolbarSupplier.Toolbar() ?? []).Select(ComponentMapper.FormButton).ToList();
+        if (instance is IButtonsSupplier buttonsSupplier)
+            buttons = (buttonsSupplier.Buttons() ?? []).Select(ComponentMapper.FormButton).ToList();
+        if (suppliedBars) buttonMethods = [];
         var fabs = Fabs(type);
         // [Button] methods are server-side actions the renderer can invoke; a [RestAction] button
         // carries the client-side REST descriptor on its action.
@@ -233,6 +252,11 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         // The nested data objects' actions (nested-form-action-<field>-<method>) lead (Java's
         // ActionMapper adds the nested forms' actions first).
         var actions = NestedFormActions(type);
+        if (suppliedBars)
+            foreach (var b in toolbar.Concat(buttons))
+                if (!string.IsNullOrEmpty(b.ActionId) && actions.All(x => x.Id != b.ActionId)
+                    && ActionGuard.HandlesTreeAction(type, b.ActionId))
+                    actions.Add(WithActionOptions(new ActionDto(b.ActionId, ValidationRequired: false), type, b.ActionId));
         actions.AddRange(FieldActions(type).Where(a => actions.All(x => x.Id != a.Id)));
         actions.AddRange(buttonMethods.Select(m =>
                 WithActionOptions(new ActionDto(Naming.CamelCase(m.Name))
@@ -348,8 +372,10 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         // RouteChains.dedupeTitle)
         var blocks = PageBlocks(type, instance);
         var pageMeta = new PageMetadataDto(
-            RoutedTabs.DedupeTitle(title), T(Naming.Humanize(type.Name)),
-            OptT(type.Find<SubtitleAttribute>()?.Value), toolbar, buttons)
+            RoutedTabs.DedupeTitle(title), PageTitleOf(type, instance),
+            instance is ISubtitleSupplier subtitleSupplier
+                ? OptT(subtitleSupplier.Subtitle()) : OptT(type.Find<SubtitleAttribute>()?.Value),
+            toolbar, buttons)
         {
             // an [Inline] island nests under the host section: its title demotes to a sub-heading
             Level = inline ? 1 : 0,
@@ -519,16 +545,36 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
     public string TitleOf(Type type, object? instance)
     {
         var actual = instance?.GetType() ?? type;
+        // an ITitleSupplier wins over [Title] (Java's PageMetadataExtractor.getTitle)
+        if (instance is ITitleSupplier titleSupplier) return T(titleSupplier.Title() ?? "");
         if (actual.Find<TitleAttribute>() is { } declared) return T(declared.Value);
-        if (instance is null || instance is IComponent) return T(Naming.Humanize(actual.Name));
+        if (instance is null || instance is IComponent) return PageTitleOf(actual, instance);
         var toString = actual.GetMethod("ToString", Type.EmptyTypes);
         if (toString is null || toString.DeclaringType == typeof(object) || toString.DeclaringType == typeof(ValueType))
-            return T(Naming.Humanize(actual.Name));
+            return PageTitleOf(actual, instance);
         var text = instance.ToString();
         if (string.IsNullOrEmpty(text) || IsGeneratedRecordToString(actual, text))
-            return T(Naming.Humanize(actual.Name));
+            return PageTitleOf(actual, instance);
         return TemplateLiteral(T(text));
     }
+
+    /// <summary>The browser-tab title: an <see cref="IPageTitleSupplier"/>, else [PageTitle], else
+    /// the humanized class name (Java's PageMetadataExtractor.getPageTitle).</summary>
+    internal string PageTitleOf(Type type, object? instance)
+    {
+        if (instance is IPageTitleSupplier supplier && supplier.PageTitle() is { Length: > 0 } supplied)
+            return T(supplied);
+        var actual = instance?.GetType() ?? type;
+        return actual.Find<PageTitleAttribute>() is { } declared ? T(declared.Value) : T(Naming.Humanize(actual.Name));
+    }
+
+    /// <summary>The buttons (and group members) whose action is in <paramref name="ids"/>, disabled.</summary>
+    private static List<ButtonDto> DisabledButtons(List<ButtonDto> buttons, HashSet<string> ids) =>
+        ids.Count == 0 ? buttons : buttons.Select(b => b with
+        {
+            Disabled = b.Disabled || ids.Contains(b.ActionId ?? ""),
+            Children = b.Children is null ? null : DisabledButtons(b.Children.ToList(), ids),
+        }).ToList();
 
     /// <summary>Whether <see cref="TitleOf"/> names <paramref name="instance"/> with DATA — its own
     /// ToString() — rather than a declared [Title] or the class name (Java's
@@ -536,7 +582,7 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
     internal static bool TitledByData(Type type, object? instance)
     {
         var actual = instance?.GetType() ?? type;
-        if (actual.Find<TitleAttribute>() is not null || instance is null || instance is IComponent) return false;
+        if (instance is ITitleSupplier || actual.Find<TitleAttribute>() is not null || instance is null || instance is IComponent) return false;
         var toString = actual.GetMethod("ToString", Type.EmptyTypes);
         if (toString is null || toString.DeclaringType == typeof(object) || toString.DeclaringType == typeof(ValueType))
             return false;

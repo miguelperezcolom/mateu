@@ -34,6 +34,7 @@ in the same change.
 | Action-returned banners with an explicit mode (`PageBanners.replace`/`append`; .NET `PageBanners.Replace(...)`/`.Append(...)`, Python `PageBanners.replace(...)`/`.append(...)`; a bare `PageBanner`/list replaces everywhere) | ✅ | ✅ | ✅ |
 | Fluent `Card` with component slots (title, subtitle, media, header…, content, footer) | ✅ | ✅ | ✅ |
 | An app with no declared home lands on its first menu item; an app under a sub-path accepts mount-absolute routes; the chrome language follows `Accept-Language`; an error toast stays until dismissed; a `List<Enum>` with no stereotype is a multi-select | ✅ | ✅ | ✅ |
+| Page suppliers — `TitleSupplier`, `SubtitleSupplier`, `PageTitleSupplier` (+ `@PageTitle`), `BannerSupplier`, `HeaderBadgesSupplier`, `ToolbarSupplier`, `ButtonsSupplier`, `PageWidthSupplier` (the page width also on `PageDto`), `CommandSupplier` — and field suppliers — `LabelSupplier`, `DescriptionSupplier`, `StyleSupplier`, `StereotypeSupplier`, `ColspanSupplier`, `DisabledSupplier` (a field rule and the buttons), `RequiredSupplier`, `ReadOnlySupplier`, `VisibilitySupplier`; plus the `Hydratable` / `PostHydrationHandler` hooks (cases `page-suppliers`, `page-title`, `field-suppliers`) | ✅ | ✅ | ✅ |
 | Header overline + title placeholder (`@Overline`/`@TitlePlaceholder` and their suppliers `OverlineSupplier`/`TitlePlaceholderSupplier`, in both ports) | ✅ | ✅ | ✅ |
 | Tabs, stereotypes, shortcuts, compact, dirty guard. An action's shortcut is in both ports (`[Shortcut]`, `@shortcut`), and so is a tab's (`@Tab(shortcut = "alt+1")` → `[Tab(Shortcut = …)]` / `Tab(shortcut=…)`; case `tab-shortcuts`) | ✅ | ✅ | ✅ |
 | Redwood pattern gaps (2026-10-10): display records (`Toggle` + `WizardDisplay`/`CrudDisplay`/`GeneralOverviewDisplay`), wizard drafts/skip/early completion/`beforeStepNavigate` (ports: steps by number), edit-drawer save-and-next + error banner, `GeneralOverview` info slot, foldout `summary`, `DataManagement` docked panels, header `RecordSwitcherSupplier`, `@Section` edit/add/view-more, hero tone, `Announce` command, smart-search pre-search content — see [Page templates](/ux-patterns/page-templates/#display-options-one-tri-state-grammar) | ✅ | ✅ | ✅ |
@@ -335,7 +336,7 @@ declaration Java has.)
 | DTO | Still Java-only | Why |
 |---|---|---|
 | `AppDto` | `apps`, `home`, `homeUriPrefix`; Python from code also `logo`, `favicon`, `drawerClosed`, `style`, `cssClasses` (it sets those from a YAML shell) | `apps`/`home*` belong to Java's multi-app shells |
-| `PageDto` | `status`, `icon`, `favicon`; Python also `pageWidth` (its `@page_width` reaches the `ServerSide` envelope, not the page) | the port page DTOs lack the members |
+| `PageDto` | `status`, `icon`, `favicon` | the port page DTOs lack the members |
 
 Since 3.0 GA the fluent listing (Java `Listing`, .NET/Python `ListingComponent`, YAML
 `type: Listing`) carries every grid option in both ports — listing type, toolbar, size, initial
@@ -354,9 +355,7 @@ None of them is in the conformance corpus, so the hard gate does not see them:
 - **Rendering modes**: `@FoldoutDetail` with `@Section(panelWidth)` (a whole read-only renderer; use the `Foldout`
   archetype — `panelWidth` only matters with `@FoldoutDetail`) and `@SplitCrud` (a layout mode; the
   nearest equivalent is edit-in-drawer).
-- **Supplier interfaces**: `WidgetSupplier` and `Auditable` (the ports have no CRUD history) in both;
-  .NET also `ColspanSupplier` and `StereotypeSupplier`, whose static attributes (`[Colspan]`,
-  `[Stereotype]`) cover the common case.
+- **Supplier interfaces**: `WidgetSupplier` and `Auditable` (the ports have no CRUD history) in both.
 
 The 2026-11-10 parity review closed the rest of this list in both ports (page avatar/header/footer
 and their suppliers, `@Tab(shortcut)`, reflected column options, `@GeneratedValue`/
@@ -407,10 +406,8 @@ last column says where the review (3.0-alpha.412) did converge, and why.
 | Wizard action advertising | a `*` catch-all (the wizard mediator claims every action) | `next` / `back` / `skip` / the completion action, listed | same as .NET | Idiom; the web client dispatches the same ids either way. |
 | CRUD detail navigation off | `@NotNavigable` | don't implement `INavigable`, or `CanView => false` | don't implement `Navigable`, or `display()` | Idiom: the capability is declared by implementing it. |
 | No injected CRUD navigation | `@NoCrudNavigation` | — | — | Not applicable: the ports never inject CRUD navigation into an overridden sub-screen. |
-| Toolbar / buttons computed at runtime | `ToolbarSupplier`, `ButtonsSupplier` | `[Toolbar]` / `[Button]` methods + `[EyesOnly]` / `[DisabledUnless]` | `@toolbar` / `@button` methods + `eyes_only` / `disabled_unless` | Idiom: per-caller visibility instead of a computed list; same buttons on the wire. |
-| Per-field visibility / read-only / required / disabled suppliers | the four supplier interfaces | `IRuleSupplier` + `[Hidden]`/`[Disabled]`/`[ReadOnlyUnless]`/`[DisabledUnless]` | the Visibility/ReadOnly/Required suppliers are ported; disabled is `Disabled()` or a rule | Idiom where not ported. |
-| Colspan / stereotype computed at runtime | `ColspanSupplier`, `StereotypeSupplier` | not ported (static `[Colspan]`, `[Stereotype]`) | `ColspanSupplier` ported; stereotype is `Stereotype()` | Idiom. |
-| After-hydration hook | `PostHydrationHandler` | logic in the action or the property setters | `on_hydrated()` | Idiom (.NET). |
+| Page and field suppliers (`TitleSupplier`, `SubtitleSupplier`, `PageTitleSupplier`, `BannerSupplier`, `HeaderBadgesSupplier`, `ToolbarSupplier`, `ButtonsSupplier`, `PageWidthSupplier`, `CommandSupplier`; `LabelSupplier`, `DescriptionSupplier`, `StyleSupplier`, `StereotypeSupplier`, `ColspanSupplier`, `DisabledSupplier`, `RequiredSupplier`, `ReadOnlySupplier`, `VisibilitySupplier`) | `(memberName, HttpRequest)` / `(HttpRequest)` methods | `I…Supplier` interfaces taking the PROPERTY name (`nameof(Email)`); `Stereotype` answers a wire name (`"textarea"`), `Commands()` returns `UICommandDto`s | `…Supplier` base classes taking the attribute name (`field_name`), no request argument (it is in a ContextVar); `stereotype` answers a wire name | **Converged (2026-12-06)**: same precedence (each supplier wins over its annotation; `@PageWidth` on the class wins over the supplier), same wire (cases `page-suppliers`, `page-title`, `field-suppliers`). `@PageTitle` is `[PageTitle]` / `@page_title`. |
+| After-hydration hooks | `Hydratable.hydrate(rq)` then `PostHydrationHandler.onHydrated(rq)` | `IHydratable.Hydrate()` then `IPostHydrationHandler.OnHydrated()` | `Hydratable.hydrate()` then `PostHydrationHandler.on_hydrated()` | **Converged (2026-12-06)**: both run right after the state is bound, in that order. |
 | Class-level validation | `@Validation` | `[FormValidation]` | `@validation(...)` | Name only: `[Validation]` clashes with `System.ComponentModel.DataAnnotations`. |
 | Component route of the root (`""`) | `_empty` | `_empty` | `_empty` | Not a divergence: the three servers answer the mount root's component route as `_empty` (the conformance goldens carry it and the runners compare it as written — none equates the two spellings). A request may name the root either way, and every renderer accepts both. |
 

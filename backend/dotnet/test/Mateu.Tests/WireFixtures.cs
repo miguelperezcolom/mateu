@@ -1649,3 +1649,72 @@ public class InlineForm
     [Section("Supplier"), Inline] public SupplierInfo Supplier { get; set; } = new();
     [Section("Delivery")] public DeliveryInfo Delivery { get; set; } = new();
 }
+
+// ── page-suppliers / page-title / field-suppliers: the supplier interfaces ──────────────────────
+
+[UI("conformance/page-suppliers"), Title("Declared title"), PageTitle("Declared tab title"), Subtitle("Declared subtitle")]
+public class PageSuppliersPage : IPageTitleSupplier, ITitleSupplier, ISubtitleSupplier, IBannerSupplier,
+    IHeaderBadgesSupplier, IToolbarSupplier, IButtonsSupplier, IPageWidthSupplier, ICommandSupplier
+{
+    public string? Name { get; set; } = "Ada";
+
+    public void Refresh() { }
+
+    public void Save() { }
+
+    public string? PageTitle() => "Booking 42 — Hotel";
+
+    public string? Title() => "Booking 42";
+
+    public string? Subtitle() => "Arrives today";
+
+    public IReadOnlyList<PageBanner> Banners() =>
+        [new PageBanner(BannerTheme.Warning, "Overbooked", "Two rooms short") { Closeable = true, TimeoutSeconds = 30 }];
+
+    public IReadOnlyList<Badge> HeaderBadges() => [new Badge { Text = "VIP" }, new Badge { Text = " " }];
+
+    public IReadOnlyList<Button> Toolbar() => [new Button("Refresh", "refresh") { ButtonStyle = "primary" }];
+
+    public IReadOnlyList<Button> Buttons() => [new Button("Save", "save")];
+
+    public PageWidthStyle? PageWidth() => PageWidthStyle.FullWidth;
+
+    public IReadOnlyList<UICommandDto> Commands() => [UICommandDto.Announce("Booking loaded")];
+}
+
+[UI("conformance/page-title"), PageTitle("Reports — Hotel"), PageWidth(PageWidthStyle.EdgeToEdge)]
+public class PageTitlePage
+{
+    public string? Name { get; set; } = "Ada";
+}
+
+[UI("conformance/field-suppliers"), Title("Field suppliers")]
+public class FieldSuppliersForm : ILabelSupplier, IDescriptionSupplier, IStyleSupplier, IStereotypeSupplier,
+    IColspanSupplier, IDisabledSupplier, IRequiredSupplier, IReadOnlySupplier, IVisibilitySupplier
+{
+    public string? Name { get; set; } = "Ada";
+    public string? Notes { get; set; } = "Quiet room";
+    public string? Code { get; set; } = "X1";
+    public string? Secret { get; set; } = "s";
+    public string? Email { get; set; } = "ada@example.com";
+    public string? Phone { get; set; } = "555";
+    public string? City { get; set; } = "Palma";
+
+    public string? Label(string memberName) => memberName == nameof(Name) ? "Guest name" : null;
+
+    public string? Description(string memberName) => memberName == nameof(Notes) ? "Shown to housekeeping" : null;
+
+    public string? Style(string memberName) => memberName == nameof(Code) ? "color: red;" : null;
+
+    public string? Stereotype(string memberName) => memberName == nameof(Notes) ? "textarea" : null;
+
+    public int Colspan(string memberName) => memberName == nameof(City) ? 2 : 0;
+
+    public bool IsDisabled(string memberName) => memberName == nameof(Phone);
+
+    public bool IsRequired(string memberName) => memberName == nameof(Email);
+
+    public bool IsReadOnly(string memberName) => memberName == nameof(Code);
+
+    public bool IsHidden(string memberName) => memberName == nameof(Secret);
+}
