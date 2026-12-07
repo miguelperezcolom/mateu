@@ -33,14 +33,43 @@ export interface MenuSupplier {
   menu(): MenuEntry[];
 }
 
+/** The hierarchical-action members of an app header entry. */
+export interface AppHeaderActionOptions {
+  /** The heading of the section this entry belongs to inside its menu. */
+  section?: string;
+  /** Draws a separator before this entry inside its menu. */
+  separatorBefore?: boolean;
+  /** Rendered disabled (decided on the server, on every shell build). */
+  disabled?: boolean;
+  /** The `${…}` text shown while the entry is disabled; also the server's refusal. */
+  disabledReason?: string;
+  /** The `${…}` question the client asks (OK/Cancel) before dispatching. */
+  confirm?: string;
+  /** An expression over appState / appData; falsy → disabled. Re-checked by the server (appState only). */
+  enabledWhen?: string;
+  /** An expression over appState / appData; falsy → not drawn. */
+  visibleWhen?: string;
+}
+
 /** A button (or a dropdown, with children) on the app header. */
 export class AppHeaderAction {
+  readonly section?: string;
+  readonly separatorBefore?: boolean;
+  readonly disabled?: boolean;
+  readonly disabledReason?: string;
+  readonly confirm?: string;
+  readonly enabledWhen?: string;
+  readonly visibleWhen?: string;
+
   constructor(
     readonly actionId: string | null,
     readonly label: string,
     readonly icon?: string,
     readonly children?: AppHeaderAction[],
-  ) {}
+    options: AppHeaderActionOptions = {},
+  ) {
+    Object.assign(this, options);
+  }
 
   static menu(label: string, icon: string | undefined, children: AppHeaderAction[]): AppHeaderAction {
     return new AppHeaderAction(null, label, icon, children);
