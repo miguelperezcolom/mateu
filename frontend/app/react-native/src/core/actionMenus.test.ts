@@ -2,7 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import {
     actionMenuWords, actionScopeOf, appScopeOf, columnActionNode, estimatedButtonWidth, headerActionNode, itemConfirmation,
-    menuEntries, menuItemA11y, menuPageAt, rowActionNodes, runConfirmed, toolbarCapacity, toolbarLayout, triggerState,
+    menuBlocks, menuEntries, menuItemA11y, menuPageAt, rowActionNodes, runConfirmed, toolbarCapacity, toolbarLayout, triggerState,
 } from './actionMenus.ts'
 
 describe('actionMenus — scope', () => {
@@ -119,4 +119,19 @@ describe('actionMenus — toolbars that do not fit', () => {
         assert.equal(triggerState({ label: 'G', children: [{ label: 'a', visibleWhen: 'false' }] }, {}).visible, false)
         assert.equal(triggerState({ label: 'G', children: [{ label: 'a' }] }, {}).visible, true)
     })
+})
+
+describe('actionMenus — blocks (a design system list\'s groups)', () => {
+    it('separators split blocks, a heading names the block it opens', () => {
+        const entries = menuEntries([
+            { label: 'Open', actionId: 'open' },
+            { label: 'PDF', actionId: 'pdf', section: 'Export' },
+            { label: 'CSV', actionId: 'csv', section: 'Export' },
+            { label: 'Delete', actionId: 'del', separatorBefore: true },
+        ], {})
+        assert.deepEqual(menuBlocks(entries).map((b) => [b.heading ?? '', b.items.map((i) => i.label)]), [
+            ['', ['Open']], ['Export', ['PDF', 'CSV']], ['', ['Delete']],
+        ])
+    })
+    it('no entries, no blocks', () => assert.deepEqual(menuBlocks([]), []))
 })

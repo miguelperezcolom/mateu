@@ -126,6 +126,29 @@ export function menuPageAt(rootTitle: string, root: MenuEntry[], path: number[])
     return page
 }
 
+/** One block of a menu as a design system's list draws it: an optional heading and its items. */
+export interface MenuBlock {
+    heading?: string
+    items: Extract<MenuEntry, { kind: 'item' }>[]
+}
+
+/**
+ * A menu's entries as BLOCKS (a list's groups): separators split them, a heading names the block it
+ * opens. A design system draws each block as a group (heading + items) with a divider between them.
+ */
+export function menuBlocks(entries: MenuEntry[]): MenuBlock[] {
+    const blocks: MenuBlock[] = []
+    let current: MenuBlock = { items: [] }
+    const close = () => { if (current.items.length || current.heading) blocks.push(current); current = { items: [] } }
+    for (const entry of entries) {
+        if (entry.kind === 'separator') close()
+        else if (entry.kind === 'heading') { if (current.items.length || current.heading) close(); current.heading = entry.label }
+        else current.items.push(entry)
+    }
+    close()
+    return blocks.filter((b) => b.items.length > 0)
+}
+
 /** The chrome words of action menus, in the six languages of every Mateu renderer. */
 export const ACTION_MENU_WORDS: Record<ChromeLanguage, { more: string; moreActions: string; back: string; submenu: string; unavailable: string; ok: string; cancel: string; rowActions: string }> = {
     en: { more: 'More', moreActions: 'More actions', back: 'Back', submenu: 'Opens a submenu', unavailable: 'unavailable', ok: 'OK', cancel: 'Cancel', rowActions: 'Row actions' },
