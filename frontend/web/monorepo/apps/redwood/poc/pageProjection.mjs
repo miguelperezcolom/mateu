@@ -11,7 +11,7 @@ import { parentCrumb } from './breadcrumbs.mjs'
 import { urlOfRoute } from './mount.mjs'
 import { chromeText } from './i18n.mjs'
 import { withoutOverlays } from './shellFlows.mjs'
-import { ruleHoldsFor } from './actionTree.mjs'
+import { actionState, ruleHoldsFor } from './actionTree.mjs'
 
 // THE PAGE PROJECTION — what the two big page chains (shell onMateuNavigate: a navigation;
 // content runMateuAction: an action's answer) assign to the VB variables once the registry is
@@ -185,9 +185,24 @@ export function hasSelectedRows(selection) {
 /** The listing header's primary action for a selection (the same rule as the secondary ones). */
 export function listPrimaryForSelection(primary, selection, rows) {
   if (!primary || primary.display === 'off') return primary
-  const { display, ...rest } = primary
-  return (primary.inert || (primary.needsSelection && !hasSelectedRows(selection))
-    || !ruleHoldsFor(primary, selectedRowsOf(rows || [], selection))) ? { ...rest, display: 'disabled' } : rest
+  return withSelectionDisplay(primary, hasSelectedRows(selection), selectedRowsOf(rows || [], selection))
+}
+
+/**
+ * An action of the listing header for the checked rows: disabled when it is inert, needs rows and
+ * none is checked, or its enabledWhen does not hold — then with its `reason` (the rule's
+ * disabledReason, else "select some rows"), which Spectra's action objects cannot show:
+ * a11y.mjs installActionReasons gives it to the drawn button as its description and tooltip.
+ */
+function withSelectionDisplay(item, any, picked) {
+  const { display, reason, ...rest } = item
+  if (item.inert) return { ...rest, display: 'disabled' }
+  if (item.needsSelection && !any) return { ...rest, display: 'disabled', reason: chromeText('selectRowsFirst') }
+  if (!ruleHoldsFor(item, picked)) {
+    const why = actionState(item.rule, { ...(item.ruleScope || {}), selection: picked }).reason
+    return { ...rest, display: 'disabled', ...(why ? { reason: why } : {}) }
+  }
+  return rest
 }
 
 /** The listing header's secondary actions with their `display` for a selection: an inert one is
@@ -197,10 +212,7 @@ export function listPrimaryForSelection(primary, selection, rows) {
 export function listSecondaryForSelection(items, selection, rows) {
   const any = hasSelectedRows(selection)
   const picked = selectedRowsOf(rows || [], selection)
-  return (items || []).map((item) => {
-    const { display, ...rest } = item
-    return (item.inert || (item.needsSelection && !any) || !ruleHoldsFor(item, picked)) ? { ...rest, display: 'disabled' } : rest
-  })
+  return (items || []).map((item) => withSelectionDisplay(item, any, picked))
 }
 
 /**

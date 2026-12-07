@@ -21420,6 +21420,71 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return changed
   }
 
+  // ── Why a header action is off ──────────────────────────────────────────────────────────────
+  // Spectra's headers (oj-sp-smart-filter-search, oj-sp-header-*) take their actions as plain objects
+  // ({label, display}) and draw the buttons themselves: there is no place for the REASON a disabled
+  // one gives (pageProjection.mjs withSelectionDisplay: "select one order"). Without it the user sees
+  // a dead button and a screen reader says only "dimmed". So the reason the action object carries is
+  // put on the drawn button as its accessible description and tooltip — nothing of its look changes.
+
+  const REASON_MARK = 'data-mateu-reason'
+
+  /** The drawn buttons of a header for one action (by its label: the accessible name Spectra gives). */
+  function buttonsLabelled(host, label) {
+    const out = []
+    for (const b of host.querySelectorAll('button')) {
+      const name = (b.getAttribute('aria-label') || b.textContent || '').trim()
+      if (name === label) out.push(b)
+    }
+    return out
+  }
+
+  /** Applies the reasons of the headers' disabled actions under `root`. Returns how many buttons it described. */
+  function applyActionReasons(root) {
+    if (!root || typeof root.querySelectorAll !== 'function') return 0
+    let described = 0
+    const wanted = new Set()
+    for (const host of root.querySelectorAll('[primary-action], [secondary-actions]')) {
+      const actions = [host.primaryAction, ...(Array.isArray(host.secondaryActions) ? host.secondaryActions : [])]
+      for (const a of actions) {
+        if (!a || a.display !== 'disabled' || !a.reason || !a.label) continue
+        for (const b of buttonsLabelled(host, String(a.label))) {
+          wanted.add(b)
+          if (b.getAttribute('aria-description') !== a.reason) b.setAttribute('aria-description', a.reason)
+          if (b.getAttribute('title') !== a.reason) b.setAttribute('title', a.reason)
+          b.setAttribute(REASON_MARK, '')
+          described++
+        }
+      }
+    }
+    // a button that came back on (or whose action changed) loses the reason we gave it
+    for (const b of root.querySelectorAll('[' + REASON_MARK + ']')) {
+      if (wanted.has(b)) continue
+      b.removeAttribute('aria-description')
+      b.removeAttribute('title')
+      b.removeAttribute(REASON_MARK)
+    }
+    return described
+  }
+
+  let actionReasonsInstalled = false
+
+  /** Keeps the headers' disabled actions described (applyActionReasons) as they are drawn and redrawn. */
+  function installActionReasons(doc = typeof document !== 'undefined' ? document : null) {
+    if (actionReasonsInstalled || !doc || !doc.body || typeof MutationObserver === 'undefined') return
+    actionReasonsInstalled = true
+    let queued = false
+    const run = () => { queued = false; applyActionReasons(doc.body) }
+    const schedule = () => {
+      if (queued) return
+      queued = true
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run)
+      else setTimeout(run, 0)
+    }
+    new MutationObserver(schedule).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled', 'aria-label'] })
+    run()
+  }
+
 
   // The phone breakpoint of JET's drawer layout. Below it, oj-drawer-layout (and so Spectra's
   // oj-sp-data-management-page) stops docking a drawer beside the content and turns it into a
@@ -38669,9 +38734,24 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** The listing header's primary action for a selection (the same rule as the secondary ones). */
   function listPrimaryForSelection(primary, selection, rows) {
     if (!primary || primary.display === 'off') return primary
-    const { display, ...rest } = primary
-    return (primary.inert || (primary.needsSelection && !hasSelectedRows(selection))
-      || !ruleHoldsFor(primary, selectedRowsOf(rows || [], selection))) ? { ...rest, display: 'disabled' } : rest
+    return withSelectionDisplay(primary, hasSelectedRows(selection), selectedRowsOf(rows || [], selection))
+  }
+
+  /**
+   * An action of the listing header for the checked rows: disabled when it is inert, needs rows and
+   * none is checked, or its enabledWhen does not hold — then with its `reason` (the rule's
+   * disabledReason, else "select some rows"), which Spectra's action objects cannot show:
+   * a11y.mjs installActionReasons gives it to the drawn button as its description and tooltip.
+   */
+  function withSelectionDisplay(item, any, picked) {
+    const { display, reason, ...rest } = item
+    if (item.inert) return { ...rest, display: 'disabled' }
+    if (item.needsSelection && !any) return { ...rest, display: 'disabled', reason: chromeText('selectRowsFirst') }
+    if (!ruleHoldsFor(item, picked)) {
+      const why = actionState(item.rule, { ...(item.ruleScope || {}), selection: picked }).reason
+      return { ...rest, display: 'disabled', ...(why ? { reason: why } : {}) }
+    }
+    return rest
   }
 
   /** The listing header's secondary actions with their `display` for a selection: an inert one is
@@ -38681,10 +38761,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function listSecondaryForSelection(items, selection, rows) {
     const any = hasSelectedRows(selection)
     const picked = selectedRowsOf(rows || [], selection)
-    return (items || []).map((item) => {
-      const { display, ...rest } = item
-      return (item.inert || (item.needsSelection && !any) || !ruleHoldsFor(item, picked)) ? { ...rest, display: 'disabled' } : rest
-    })
+    return (items || []).map((item) => withSelectionDisplay(item, any, picked))
   }
 
   /**
@@ -42576,7 +42653,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'installRules', 'installPlanningRange', 'installPlanningTools', 'installActionPanels', 'installTileReorder', 'installRichText',
     'installMatrixGrids', 'installCalendars', 'installMaps', 'installRowTones', 'installStickyHeader',
     'installKeys', 'installHover', 'installBpmn', 'installCookieConsent', 'installContextMenus',
-    'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installActionOriginTracker', 'installInputPurpose',
+    'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installActionOriginTracker', 'installInputPurpose', 'installActionReasons',
     'trackPressedControls', 'installRecordMerges', 'installFactActions', 'installToc', 'installScoreboards', 'installPaymentPickers', 'installRowClickSelectionGuard',
     'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection',
     'installFieldActions',
@@ -43589,6 +43666,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // the request's origin (actionOrigin.mjs): remembers the last click/key
     installActionOriginTracker,
     installInputPurpose,
+    installActionReasons,
+    applyActionReasons,
     applyInputPurpose,
     silenceNavCollapseIcons,
     installPrintSupport,

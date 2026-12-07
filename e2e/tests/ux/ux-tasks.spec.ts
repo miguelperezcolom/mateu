@@ -134,9 +134,17 @@ test.describe('ux tasks (any renderer)', () => {
       .or(page.getByRole('button', { name: named(name) }))
       .filter({ visible: true })
       .first();
-    await item('Documents').click();
-    await item('Print').click();
-    await item('Formats').click();
+    const more = page.getByRole('button', { name: /^More/ }).filter({ visible: true }).first();
+    await expect(item('Documents').or(more)).toBeVisible({ timeout: 15000 });
+    if (await item('Documents').isVisible()) {
+      await item('Documents').click();
+      await item('Print').click();
+      await item('Formats').click();
+    } else {
+      // a header that lays out its own actions as a FLAT list (Redwood: Spectra's oj-sp headers take
+      // no submenus, so the tree comes as its leaves behind the header's own overflow)
+      await more.click();
+    }
     await item('A4').click();
     await expect(page.getByText('printA4').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
   });

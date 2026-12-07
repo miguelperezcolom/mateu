@@ -661,6 +661,8 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     // the request's origin (actionOrigin.mjs): remembers the last click/key
     installActionOriginTracker,
     installInputPurpose,
+    installActionReasons,
+    applyActionReasons,
     applyInputPurpose,
     silenceNavCollapseIcons,
     installPrintSupport,
