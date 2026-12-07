@@ -7134,9 +7134,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const walk = (node, isRoot, scope, path) => {
       if (!node || typeof node !== 'object') return
       if (!isRoot && node.type === 'ServerSide') return
-      if (node.fieldId != null && !(String(node.fieldId) in paths)) paths[String(node.fieldId)] = path
       const md = node.metadata || {}
       const t = md.type
+      // the wire carries a field's id on its metadata (FormField.fieldId); older trees on the node
+      const fieldId = node.fieldId != null ? node.fieldId : (t === 'FormField' ? md.fieldId : null)
+      if (fieldId != null && !(String(fieldId) in paths)) paths[String(fieldId)] = path
       if (t === 'TabLayout') {
         const tabs = (node.children || []).filter((c) => c && c.metadata && c.metadata.type === 'Tab')
         if (tabs.length === 1) {

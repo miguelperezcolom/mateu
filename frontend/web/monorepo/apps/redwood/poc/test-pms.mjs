@@ -3426,6 +3426,17 @@ function bridgeTabPath(current, bar, key) {
   return dnTabPathRoute(current, bar.ancestors || [], bar.tabs.map((t) => t.routeKey).filter((k) => !!k), key)
 }
 
+test('deep nesting (A3): on the real wire (the id on the FormField metadata) a refused field two strips down selects both strips', () => {
+  const reg = reduceContexts(empty(), dnCase('nested-tab-keys', 'expected.json'))
+  const tree = reg.contexts[HOST_ID].tree
+  const bars = hostContentOf(reg.contexts[HOST_ID], null, {}).flatMap((b) => flatAtoms(b.items)).filter((a) => a.isTabs)
+  const onGeneral = { [bars[0].tabs[0].id.slice(0, bars[0].tabs[0].id.lastIndexOf('/') + 1).replace(/\/$/, '')]: bars[0].tabs[0].id }
+  const revealed = dnReveal(tree, ['conditions-prices-season'], onGeneral)
+  assert.notEqual(revealed, onGeneral, 'the field was found')
+  assert.ok(Object.values(revealed).includes(bars[0].tabs[1].id), 'the outer strip moves to Conditions')
+  assert.ok(Object.values(revealed).includes(bars[1].tabs[0].id), 'the inner strip is on Prices')
+})
+
 test('deep nesting (A6): a nested level\'s action carries the row picked on ITS grid — the conformance request', () => {
   dnClear()
   try {
