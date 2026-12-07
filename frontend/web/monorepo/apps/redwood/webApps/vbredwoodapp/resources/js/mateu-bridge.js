@@ -7485,9 +7485,34 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return appPageWidth === 'edgeToEdge' && String((ctx && ctx.pageType) || '').toLowerCase() === 'form' ? 'fullWidth' : appPageWidth
   }
 
-  function pageStyleOf(ctx) {
-    const width = (ctx && ctx.pageWidth) || appPageWidthFor(ctx)
+  /** The width a page resolves to: declared > the app's default > its type's > fixed. */
+  function resolvedPageWidthOf(ctx) {
+    return (ctx && ctx.pageWidth) || appPageWidthFor(ctx)
       || PAGE_TYPE_WIDTHS[String((ctx && ctx.pageType) || '').toLowerCase()] || 'fixed'
+  }
+
+  const WIDTH_ORDER = { fixed: 0, fullWidth: 1, edgeToEdge: 2 }
+
+  /**
+   * A record opened from a listing (3.0.22, libs/mateu recordPageFrame): its HEADER is as wide as
+   * the listing's — or as its body, when that is wider, so a body is never wider than its header —
+   * and its body keeps its own width. `ctx.listingFrame` is the listing's page type/width, kept by
+   * the reducer when a record (detail/form) replaces a listing or a crud's MEDIATOR on the host.
+   * Null for any other page.
+   */
+  function recordFrameOf(ctx) {
+    const listing = ctx && ctx.listingFrame
+    if (!listing) return null
+    const type = String(ctx.pageType || '').toLowerCase()
+    if (type !== 'detail' && type !== 'form') return null
+    const body = resolvedPageWidthOf(ctx)
+    const around = resolvedPageWidthOf(listing)
+    const header = WIDTH_ORDER[around] > WIDTH_ORDER[body] ? around : body
+    return { header, body }
+  }
+
+  function pageStyleOf(ctx) {
+    const width = resolvedPageWidthOf(ctx)
     if (width === 'edgeToEdge') return { maxWidth: 'none', margin: '0', padding: '0' }
     if (width === 'fullWidth') return { maxWidth: 'none', margin: '0', padding: '24px' }
     // the right gutter (aligned with the shell's floating chrome, see above) …
@@ -14301,6 +14326,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // SmartSearchPage…: no Page node to carry a title) is named by it on every repaint, not only
       // on the increment that brought it
       if (id === HOST_ID) {
+        // a record (detail/form) replacing a listing — or a crud's MEDIATOR — on the host keeps the
+        // listing's width: its header takes it (overviews.mjs recordFrameOf); the record's own editor
+        // or view replacing it keeps it too. Anything else drops it.
+        const recordType = ss && (ss.pageType === 'detail' || ss.pageType === 'form')
+        const listingFrame = !ss ? prev.listingFrame
+          : !recordType ? undefined
+            : (mediatorOf(prev) || prev.pageType === 'collection') ? { pageType: prev.pageType, pageWidth: prev.pageWidth }
+              : prev.listingFrame
+        if (listingFrame) contexts[id].listingFrame = listingFrame
+        else delete contexts[id].listingFrame
         const own = ss ? hostWindowTitleOf(increment) : null
         if (own != null) contexts[id].windowTitle = own
         else if (ss) delete contexts[id].windowTitle
@@ -38592,12 +38627,19 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function pageLayoutOf({ host, drawerNav, iopOn = false, bleedingHeader, band }) {
     const pageStyle = drawerNav ? pageStyleOf({ pageWidth: 'edgeToEdge' }) : pageStyleOf(host)
     const pw = pageWidthOf({ host, drawerNav })
+    // a record opened from a listing: the header band as wide as the listing's (recordFrameOf)
+    const frame = drawerNav ? null : recordFrameOf(host)
+    const headerStyle = frame && frame.header !== frame.body ? pageStyleOf({ pageWidth: frame.header }) : null
     const out = {
       mateuShellPageLayout: pw === 'fixed' ? 'fixedWidth' : pw,
       mateuPageMaxWidth: pageStyle.maxWidth,
-      mateuPageMargin: pageStyle.margin,
+      // the header band's box: the page's, or — a record under a wider listing — the listing's
+      mateuHeaderMaxWidth: headerStyle ? headerStyle.maxWidth : pageStyle.maxWidth,
+      // …and its body keeps its own width, LEFT-aligned under the title (not centred: it would drift
+      // away from the header)
+      mateuPageMargin: headerStyle ? '0 auto 0 0' : pageStyle.margin,
       mateuPagePadding: bleedingHeader ? '0' : pageStyle.padding,
-      mateuBandBoxMargin: '0 auto',
+      mateuBandBoxMargin: headerStyle ? headerStyle.margin.replace(/^0 auto$/, '0') : '0 auto',
       // @Compact: the content container takes the Redwood high-density class (app.css maps it onto
       // Redwood's own tokens — the small control height, the 1x form-layout spacing); PRECOMPUTED,
       // the VB expression evaluator has no ternaries
@@ -38615,13 +38657,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       out.mateuShellPageLayout = 'edgeToEdge'
       out.mateuPageHostClass = 'mateu-message-card-host'
       out.mateuPageMaxWidth = message.width || ''
+      out.mateuHeaderMaxWidth = message.width || ''
       out.mateuPageMargin = ''
       out.mateuPagePadding = ''
       return { vars: out, pageWidth: 'edgeToEdge' }
     }
     if (band) {
-      out.mateuBandBoxMargin = pageStyle.margin
-      const parts = (pageStyle.margin || '0').split(' ')
+      if (!headerStyle) out.mateuBandBoxMargin = pageStyle.margin
+      const parts = (out.mateuPageMargin || '0').split(' ')
       parts[0] = '-40px'
       if (parts.length === 1) parts.push('auto')
       out.mateuPageMargin = parts.join(' ')

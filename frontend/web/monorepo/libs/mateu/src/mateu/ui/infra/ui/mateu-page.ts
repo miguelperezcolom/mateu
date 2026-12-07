@@ -697,6 +697,20 @@ export class MateuPage extends LitElement {
             margin-top: 0;
         }
 
+        /* A record page whose header is wider than its body (a crud's record under a full-width
+           listing, mateu-ux data-record-body): the body keeps its column, left-aligned under the
+           title. Nested pages (islands, drawers) are sized by their host. */
+        /* …and its header reaches over the index/FAB channel, where the listing's header ended
+           (fabRail sets the overhang on a record frame only) */
+        :host(:not([data-nested])) .page-header-wrap {
+            margin-inline-end: calc(-1 * var(--mateu-header-overhang-end, 0px));
+        }
+        :host(:not([data-nested])) .form-content,
+        :host(:not([data-nested])) .page-banners,
+        :host(:not([data-nested])) .form-footer {
+            max-width: var(--mateu-record-body-cap, none);
+        }
+
         .page-body {
             width: 100%;
             /* breathing room between the page header (title + toolbar) and the first section;

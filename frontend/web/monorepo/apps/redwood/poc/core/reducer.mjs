@@ -425,6 +425,16 @@ export function reduceContexts(reg, increment, opts = {}) {
     // SmartSearchPage…: no Page node to carry a title) is named by it on every repaint, not only
     // on the increment that brought it
     if (id === HOST_ID) {
+      // a record (detail/form) replacing a listing — or a crud's MEDIATOR — on the host keeps the
+      // listing's width: its header takes it (overviews.mjs recordFrameOf); the record's own editor
+      // or view replacing it keeps it too. Anything else drops it.
+      const recordType = ss && (ss.pageType === 'detail' || ss.pageType === 'form')
+      const listingFrame = !ss ? prev.listingFrame
+        : !recordType ? undefined
+          : (mediatorOf(prev) || prev.pageType === 'collection') ? { pageType: prev.pageType, pageWidth: prev.pageWidth }
+            : prev.listingFrame
+      if (listingFrame) contexts[id].listingFrame = listingFrame
+      else delete contexts[id].listingFrame
       const own = ss ? hostWindowTitleOf(increment) : null
       if (own != null) contexts[id].windowTitle = own
       else if (ss) delete contexts[id].windowTitle

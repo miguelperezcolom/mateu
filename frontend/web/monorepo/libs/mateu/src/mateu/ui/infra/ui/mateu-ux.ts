@@ -23,7 +23,7 @@ import {nanoid} from "nanoid";
 import type UIIncrement from "@mateu/shared/apiClients/dtos/UIIncrement";
 import {applyPreloaded} from "@infra/ui/preloadedIncrement.ts";
 import { embeddingChromeOf, isWindowless } from "@infra/ui/embeddedChrome.ts";
-import {appPageWidthAround, hasWelcomeBanner, isAppShell, pageTypeOf, resolvePageWidth} from "@infra/ui/layout/pageWidth.ts";
+import {appPageWidthAround, hasWelcomeBanner, insideMediatorApp, isAppShell, isRecordPageType, listingWidthAround, pageTypeOf, recordBodyCap, recordPageFrame, resolvePageWidth} from "@infra/ui/layout/pageWidth.ts";
 import {MESSAGE_PAGE_STYLES, pageOwnsViewport, pageTemplateOf} from "@infra/ui/layout/messagePage.ts";
 import {trackFabAnchor} from "@infra/ui/layout/fabRail.ts";
 import {dropBackendStructures, getCachedStructure, putCachedStructure, structureCacheKey} from "@infra/routeStructureCache.ts";
@@ -775,8 +775,23 @@ export class MateuUx extends ConnectedElement {
         // it takes no width of its own — its content view applies the page's, once. Giving it the
         // page width too stacked two 24px gutters on a full-width page.
         const nestedShell = !this.top && isAppShell(component)
-        this.dataset.pageWidth = nestedShell ? 'edge'
+        const body = nestedShell ? 'edge'
             : resolvePageWidth(component, { top: this.top, appDefault: appPageWidthAround(this) })
+        // A record opened from a listing (a crud's view / editor / creation form): the view — and so
+        // the header — is as wide as the listing (or as the body, when that is wider), and the body
+        // keeps the width it resolved to, left-aligned under the title (mateu-page reads the cap).
+        const record = !nestedShell && isRecordPageType(pageTypeOf(component)) && insideMediatorApp(this)
+        const frame = record ? recordPageFrame(body, listingWidthAround(this)) : { header: body, body }
+        this.dataset.pageWidth = frame.header
+        this.toggleAttribute('data-record-frame', record)
+        const bodyCap = record ? recordBodyCap(frame, component) : 'none'
+        if (bodyCap !== 'none') {
+            this.dataset.recordBody = frame.body
+            this.style.setProperty('--mateu-record-body-cap', bodyCap)
+        } else {
+            delete this.dataset.recordBody
+            this.style.removeProperty('--mateu-record-body-cap')
+        }
         // The content view — not the app shell around it, nor a widget in its header — owns the aside
         // channel the FABs (and a form's section index) live in: a view an app renders as its
         // content (data-content-view), or a top view with no app around it. A view holding an app

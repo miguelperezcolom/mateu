@@ -307,7 +307,7 @@ function PageHeaderRoot({ children, role, 'aria-label': ariaLabel, className }: 
         <div className="slds-page-header__col-title">
           {context && !context.props.hidden && <div className="mateu-page-header__context">{context.props.children}</div>}
           <div className="slds-media">
-            {leadAction && <div className="slds-media__figure">{leadAction.props.children}</div>}
+            {leadAction && <div className="slds-media__figure mateu-page-header__lead">{leadAction.props.children}</div>}
             {leadVisual && <div className="slds-media__figure">{leadVisual.props.children}</div>}
             <div className="slds-media__body">
               <div className="slds-page-header__name">

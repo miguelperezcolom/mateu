@@ -104,6 +104,22 @@ Renderers: Vaadin and Aura, Primer, UI5 and SLDS read it from the app shell; Red
 its page anatomy. The mobile and desktop apps size every screen to the window, so there is nothing
 to apply there.
 
+### A record keeps its listing's header
+
+A record opened from a listing — its view, its editor or the creation form — keeps the header the
+listing had: the breadcrumb, the title and the actions sit at the same edges, so nothing jumps when
+you go from the list to the record (since 3.0.22, no declaration needed). Only the header follows
+the listing; the body keeps its own width:
+
+- a **fixed** body (the default for a record) keeps its reading column, left-aligned under the
+  title;
+- a **full-width** or **edge-to-edge** body (declared on the page, set as the app's default, or
+  inferred) takes that width;
+- the body is never wider than its header: an edge-to-edge record gets an edge-to-edge header.
+
+In other words, the header is as wide as the wider of the two — the listing's width and the
+record's own. Every web renderer applies it (Vaadin and Aura, Primer, UI5, SLDS, Redwood).
+
 ---
 
 ## Collection
