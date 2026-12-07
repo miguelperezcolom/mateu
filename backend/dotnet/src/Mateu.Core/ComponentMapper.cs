@@ -515,6 +515,9 @@ internal static class ComponentMapper
         {
             Disabled = b.Disabled,
             ButtonStyle = b.ButtonStyle ?? (b.Primary ? "primary" : ToolbarStyleOf(b.ActionId)),
+            // a delete is drawn as a destructive action (Java's FormMapper.resolveColor)
+            Color = b.ActionId is "delete" or "delete-edit" || b.ActionId.StartsWith("delete-", StringComparison.Ordinal)
+                ? "error" : null,
             Route = b.Route,
             Children = children,
             Split = children is not null,

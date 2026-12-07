@@ -270,7 +270,11 @@ internal static class ActionGuard
             return;
         }
         if (!IsFramework(t) && node is not IComponent) return;
-        foreach (var p in t.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        // a Form's header (toolbar, buttons…) before its content: the order Java's harvester walks
+        // the wire in (the Form metadata, then its children)
+        var properties = t.GetProperties(BindingFlags.Public | BindingFlags.Instance).AsEnumerable();
+        if (node is Form) properties = properties.OrderBy(p => p.Name == nameof(Form.Content) ? 1 : 0);
+        foreach (var p in properties)
         {
             if (!p.CanRead || p.GetIndexParameters().Length > 0) continue;
             object? value;
