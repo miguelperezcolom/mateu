@@ -14,6 +14,7 @@ import { rowRouteOf, isExternalRoute } from './core/content.mjs'
 import { kanbanCardsFromRows, kanbanMovedColumns, kanbanMoveParametersOf } from './core/kanban.mjs'
 import { foldoutOpenStates } from './foldouts.mjs'
 import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs'
+import { tabPathIndex, tabPathRoute } from './core/reducer.mjs'
 
 const corpusFile = (name) => fileURLToPath(new URL('../../../../../../conformance/client/' + name, import.meta.url))
 const isMarker = (v, key) => !!v && typeof v === 'object' && v[key] === true
@@ -162,11 +163,31 @@ for (const c of serviceErrors.cases) {
   }
 }
 
+// ── tab strips whose tabs are URLs, at any depth (conformance/client/tab-paths.json) ────────────
+const tabPaths = JSON.parse(readFileSync(corpusFile('tab-paths.json'), 'utf8'))
+for (const c of tabPaths.selected) {
+  try {
+    assert.equal(tabPathIndex(c.path, c.ancestors, c.keys), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`tab paths (selected): ${c.name}: ${e.message}`)
+  }
+}
+for (const c of tabPaths.paths) {
+  try {
+    assert.equal(tabPathRoute(c.path, c.ancestors, c.keys, c.key), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`tab paths (path): ${c.name}: ${e.message}`)
+  }
+}
+
 const total = expressions.cases.length + routeParams.cases.length + routeParams.syncPaths.length
   + sourceTemplates.cases.length + kanbanOrder.sort.length + kanbanOrder.move.length + foldoutAuto.cases.length + signInFlow.cases.length + serviceErrors.cases.length
+  + tabPaths.selected.length + tabPaths.paths.length
 if (failures.length) {
   console.error(failures.map((f) => '  ✗ ' + f).join('\n'))
   console.error(`${failures.length} of ${total} client conformance cases FAILED`)
   process.exit(1)
 }
-console.log(`${passed} client conformance cases OK (expressions, route params, source templates, kanban order, foldout auto-open, sign-in flow, service errors)`)
+console.log(`${passed} client conformance cases OK (expressions, route params, source templates, kanban order, foldout auto-open, sign-in flow, service errors, tab paths)`)

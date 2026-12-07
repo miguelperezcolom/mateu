@@ -7072,6 +7072,106 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return (stripKey ? stripKey + '/' : '') + 'tab-' + index
   }
 
+  /**
+   * A rejected save whose first invalid field sits in a tab that is not on screen (at any depth), or
+   * in a collapsed panel (AccordionPanel, Details, a collapsible inline Drawer, a FoldoutPanel the
+   * content flattens): the active-tab map with every strip on the way to it selecting the tab that
+   * holds it, outermost first, and every collapsed panel on the way opened (panel state is client
+   * state, setPanelExpanded) — the content projection paints only the active tab and the open panels,
+   * so without this the field was not in the DOM and could not take the focus
+   * (design/backoffice-components.md A3; web revealInvalid.ts). `fieldIds` in form order: the FIRST
+   * one found inside the tree decides. Strip keys, tab ids and panel keys follow content.mjs
+   * (tabStripKeyOf / tabIdOf / the collapsible keys; a lone tab draws no strip; an island is a
+   * boundary). Returns `activeTabs` itself when nothing has to change (a NEW map — maybe equal —
+   * when only panels were opened, so the caller projects again).
+   */
+  function activeTabsRevealing(tree, fieldIds, activeTabs, keyScope = '') {
+    const wanted = (fieldIds || []).map(String)
+    if (!tree || !wanted.length) return activeTabs
+    const kids = (node) => {
+      const out = [...(node.children || [])]
+      const inner = node.metadata && node.metadata.content
+      if (Array.isArray(inner)) out.push(...inner)
+      else if (inner && typeof inner === 'object') out.push(inner)
+      return out
+    }
+    const scoped = (key) => (keyScope ? keyScope + '|' + key : key)
+    // fieldId → the steps to take on its way, outermost first ({ strip, tab } | { panel, open })
+    const paths = {}
+    const strips = {}
+    const walk = (node, isRoot, scope, path) => {
+      if (!node || typeof node !== 'object') return
+      if (!isRoot && node.type === 'ServerSide') return
+      if (node.fieldId != null && !(String(node.fieldId) in paths)) paths[String(node.fieldId)] = path
+      const md = node.metadata || {}
+      const t = md.type
+      if (t === 'TabLayout') {
+        const tabs = (node.children || []).filter((c) => c && c.metadata && c.metadata.type === 'Tab')
+        if (tabs.length === 1) {
+          for (const child of tabs[0].children || []) walk(child, false, scope, path)
+          return
+        }
+        if (tabs.length > 1) {
+          const ordinal = strips[scope] || 0
+          strips[scope] = ordinal + 1
+          const stripKey = tabStripKeyOf(scope, ordinal)
+          tabs.forEach((tab, i) => {
+            const tabId = tabIdOf(stripKey, i)
+            for (const child of tab.children || []) walk(child, false, tabId, path.concat([{ strip: stripKey, tab: tabId }]))
+          })
+          return
+        }
+      }
+      if (t === 'AccordionLayout') {
+        kids(node).forEach((panel, i) => {
+          const pm = (panel && panel.metadata) || {}
+          const step = { panel: scoped('acc:' + (node.id || 'accordion') + ':' + i), open: !!pm.active }
+          for (const child of kids(panel || {})) walk(child, false, scope, path.concat([step]))
+        })
+        return
+      }
+      if (t === 'Details') {
+        const summaryTexts = md.summary ? collectTexts(md.summary) : []
+        const step = { panel: scoped('det:' + (node.id && node.id !== 'fieldId' ? node.id : (summaryTexts[0] || 'details'))), open: !!md.opened }
+        if (md.content) walk(md.content, false, scope, path.concat([step]))
+        return
+      }
+      if (t === 'Drawer' && !isRoot && md.collapsible) {
+        const title = interpolate(md.headerTitle || md.title || '', {})
+        const step = { panel: scoped('drw:' + (md.id || (node.id && node.id !== 'fieldId' ? node.id : title || 'drawer'))), open: md.opened !== false }
+        for (const child of kids(node)) walk(child, false, scope, path.concat([step]))
+        return
+      }
+      // a foldout the content flattens into collapsible panels (inside a tab / not the page's own)
+      if (t === 'FoldoutLayout' && (scope || findPageLevelType(tree, 'FoldoutLayout') !== node)) {
+        const bySlot = {}
+        for (const child of node.children || []) bySlot[child.slot || ''] = child
+        if (bySlot.overview) walk(bySlot.overview, false, scope, path)
+        ;(md.panels || []).forEach((panel, i) => {
+          const step = { panel: scoped('fold:' + (node.id || 'foldout') + ':' + i), open: panel.autoOpen === true || panel.open !== false }
+          if (bySlot['panel-' + i]) walk(bySlot['panel-' + i], false, scope, path.concat([step]))
+        })
+        return
+      }
+      for (const child of kids(node)) walk(child, false, scope, path)
+    }
+    walk(tree, true, keyScope ? String(keyScope) : '', [])
+    const first = wanted.find((id) => id in paths)
+    if (first == null) return activeTabs
+    let next = activeTabs || {}
+    let opened = false
+    for (const step of paths[first]) {
+      if (step.strip != null) {
+        if (next[step.strip] !== step.tab) next = { ...next, [step.strip]: step.tab }
+      } else if (!panelExpanded(step.panel, step.open)) {
+        setPanelExpanded(step.panel, true)
+        opened = true
+      }
+    }
+    if (next === (activeTabs || {})) return opened ? { ...next } : activeTabs
+    return next
+  }
+
   /** The bar a tab belongs to (inverse of tabIdOf). */
   function tabStripOf(tabId) {
     const s = String(tabId || '')
@@ -8424,6 +8524,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const scoped = (key) => (keyScope ? keyScope + '|' + key : key)
     let tabScope = keyScope
     const stripsPerScope = {}
+    // the route keys (@Tab(key)) of the tabs holding the strip being visited, outermost first: a nested
+    // strip pushes its key AFTER them (tabPathRoute) — /hotels/42/conditions/offers
+    let tabAncestors = []
     let tabBars = 0
     const state = ctx.state || {}
     // `${data.x}` (this component's data), `${appState.x}` / `${appData.x}` (the app's, kept by the
@@ -9237,7 +9340,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // a single visible tab is not a choice: its content without a strip (it keeps its route
         // key, so nothing moves when a flag shows the others again)
         if (tabs.length === 1) {
-          for (const child of tabs[0].children || []) visit(child, container)
+          const outerAncestors = tabAncestors
+          if (tabs[0].metadata.routeKey) tabAncestors = tabAncestors.concat([tabs[0].metadata.routeKey])
+          try {
+            for (const child of tabs[0].children || []) visit(child, container)
+          } finally {
+            tabAncestors = outerAncestors
+          }
           return
         }
         // each strip with ITS key and ITS ids (the top-level one keeps 'tab-N'): with shared ids
@@ -9256,6 +9365,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           barId: keyScope ? 'mateuContentTabs-' + keyScope.replace(/[^a-zA-Z0-9_-]/g, '_') + '-' + tabBars++
             : tabBars++ ? 'mateuContentTabs-' + (tabBars - 1) : 'mateuContentTabs',
           stripKey,
+          // the keys of the tabs holding this strip (outermost first): its URL goes after them
+          ancestors: tabAncestors.slice(),
           selectedId: ids[current],
           // its variant (bordered / filled…): app.css .mateu-tabs-<variant>
           variantClass: m.variant ? 'mateu-tabs-' + String(m.variant).toLowerCase().replace(/[^a-z-]/g, '') : '',
@@ -9272,11 +9383,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           })),
         }, container)
         const outerScope = tabScope
+        const outerAncestors = tabAncestors
         tabScope = ids[current]
+        if (tabs[current].metadata.routeKey) tabAncestors = tabAncestors.concat([tabs[current].metadata.routeKey])
         try {
           for (const child of tabs[current].children || []) visit(child, container)
         } finally {
           tabScope = outerScope
+          tabAncestors = outerAncestors
         }
         return
       }
@@ -9572,6 +9686,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // the page of ANOTHER surface painted in its hole (an Explorer example island, a MicroFrontend):
         // nobody else draws its header, its banners or its buttons — the host's header is the host's
         const surfacePage = !!opts.surface && !embeddedPageSeen
+        // a Page INSIDE the page: a nested level of a record (an @Inline type's own page — Hotel ›
+        // Conditions › Prices) — its toolbar is that level's action bar, painted where the level is
+        // (nested-form-action-conditions-prices-applyRate), never the screen header's (A6)
+        const nestedLevel = embeddedPageSeen && !opts.surface
         embeddedPageSeen = true
         const withHeader = chrome !== 'NONE' && chrome !== 'COMPACT'
         if (surfacePage && withHeader) islandPageHeaderOf(node).forEach((a) => atom(a, container))
@@ -9581,7 +9699,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         }
         const toolbar = chrome === 'NONE' ? [] : (m.toolbar || []).filter((b) => b && b.actionId)
         // a surface's toolbar is ITS own (fromPageToolbar is the host's, projected to the header band)
-        if (toolbar.length) atom({ isButtons: true, ...(surfacePage ? {} : { fromPageToolbar: true }), buttons: toolbar.map(buttonOf) }, container)
+        if (toolbar.length) atom({ isButtons: true, ...(surfacePage || nestedLevel ? {} : { fromPageToolbar: true }), buttons: toolbar.map(buttonOf) }, container)
         if (surfacePage) {
           // its banners, under its header: a closeable one gets its ✕ and a timed one goes by itself
           // (notify.mjs installBannerDismissal); one the user (or its timeout) dismissed stays dismissed
@@ -13882,16 +14000,61 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return ids.concat(nestedListingTriggersOf(ctx), kanbanTriggersOf(ctx))
   }
 
+  // ── TAB PATHS (@Tab(key)): pinned by conformance/client/tab-paths.json, the same rule as libs/mateu
+  // tabRoutes.ts. The keys are a SUFFIX of the record level, outermost first — /hotels/42/conditions/prices
+  // opens `conditions` in the outer strip and `prices` in the strip that tab holds. A strip knows its own
+  // keys and its `ancestors`: the keys of the tabs holding it, outermost first (one without a key skipped).
+
+  const tabSegmentsOf = (pathname) => String(pathname || '').split('?')[0].split('#')[0].split('/').filter((s) => s.length > 0)
+  const keyedTabs = (keys) => (keys || []).filter((k) => !!k)
+
+  /** `ancestors` sits in `segments` ending right before `at` (exclusive). */
+  function tabPrecededBy(segments, at, ancestors) {
+    if (at - ancestors.length < 0) return false
+    for (let i = 0; i < ancestors.length; i++) {
+      if (segments[at - ancestors.length + i] !== ancestors[i]) return false
+    }
+    return true
+  }
+
+  /** Where the strip's tab suffix starts in `segments` (the whole length when the path has none). */
+  function tabSuffixStart(segments, ancestors, keys) {
+    for (let i = segments.length - 1; i >= 0; i--) {
+      if (keys.includes(segments[i]) && tabPrecededBy(segments, i, ancestors)) return i - ancestors.length
+    }
+    if (ancestors.length) {
+      for (let end = segments.length; end >= ancestors.length; end--) {
+        if (tabPrecededBy(segments, end, ancestors)) return end - ancestors.length
+      }
+    }
+    return segments.length
+  }
+
+  /** The index of the strip's tab the path names — the key ending the LAST `ancestors + key` — or -1. */
+  function tabPathIndex(pathname, ancestors, keys) {
+    const segments = tabSegmentsOf(pathname)
+    const outer = keyedTabs(ancestors)
+    for (let i = segments.length - 1; i >= 0; i--) {
+      const index = (keys || []).findIndex((key) => !!key && key === segments[i])
+      if (index >= 0 && tabPrecededBy(segments, i, outer)) return index
+    }
+    return -1
+  }
+
   /**
-   * The URL of a tab with a route key (@Tab(key)): the page route with the key of the
-   * tab of its bar that it already names (if any) replaced — /vcns/7/subnets → /vcns/7/gateways.
+   * The path that opens `key` of a strip held by the tabs `ancestors`: what comes before the strip's
+   * tab suffix, then the ancestors, then the key (a deeper key goes with the one it replaces).
    */
+  function tabPathRoute(pathname, ancestors, keys, key) {
+    const segments = tabSegmentsOf(pathname)
+    const outer = keyedTabs(ancestors)
+    const start = tabSuffixStart(segments, outer, keyedTabs(keys))
+    return '/' + [...segments.slice(0, start), ...outer, key].join('/')
+  }
+
+  /** A strip held by no keyed tab: /vcns/7/subnets → /vcns/7/gateways. */
   function tabRoutePath(pathname, keys, key) {
-    const trimmed = String(pathname || '').replace(/\/+$/, '')
-    const segments = trimmed.split('/')
-    const last = segments[segments.length - 1]
-    const base = keys.includes(last) ? segments.slice(0, -1).join('/') : trimmed
-    return base + '/' + key
+    return tabPathRoute(pathname, [], keys, key)
   }
 
   // ── NESTED APPS: the master of a record with tabs that are pages (P1) ─────────────────────────
@@ -28384,6 +28547,39 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // shortcut and its rows (data-row-select-*, the isGrid atom); the action goes back to the grid's
   // SURFACE (an inline island's).
   let rowSelectSink = null
+
+  // The row last selected on each grid field, by fieldId: later actions of the form carry it as
+  // `<fieldId>_selected_items` (the web grid writes the same key into its state), so an action of a
+  // nested level — nested-form-action-conditions-prices-applyRate — reads the selection of ITS grid
+  // (conditions-prices-rates_selected_items) at any depth (design/backoffice-components.md A6).
+  const gridSelections = {}
+  function rememberGridSelection(fieldId, row) {
+    if (fieldId) gridSelections[String(fieldId)] = row == null ? [] : [row]
+  }
+  function clearGridSelections() { for (const k of Object.keys(gridSelections)) delete gridSelections[k] }
+
+  /**
+   * `componentState` with `<fieldId>_selected_items` for every grid field of it whose row is selected
+   * — only while that row is still among the field's rows (a reload that dropped it drops the
+   * selection), and never over a selection the state already carries.
+   */
+  function withGridFieldSelections(componentState) {
+    let out = componentState
+    for (const [fieldId, selected] of Object.entries(gridSelections)) {
+      const key = fieldId + '_selected_items'
+      const rows = componentState && componentState[fieldId]
+      if (!Array.isArray(rows) || (componentState && componentState[key] !== undefined)) continue
+      const plain = (r) => JSON.stringify(r && typeof r === 'object'
+        ? Object.fromEntries(Object.entries(r).filter(([k]) => k !== '_rowNumber' && !k.startsWith('__'))) : r)
+      const present = new Set(rows.map(plain))
+      const still = selected.filter((r) => present.has(plain(r)))
+      if (!still.length) continue
+      if (out === componentState) out = { ...componentState }
+      out[key] = still
+    }
+    return out
+  }
+
   function setRowSelectSink(fn) { rowSelectSink = typeof fn === 'function' ? fn : null }
 
   const rowsOfSelectHost = (host) => {
@@ -28405,6 +28601,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const select = (host, index) => {
       const rows = rowsOfSelectHost(host)
       if (!rowSelectSink || index == null || index < 0 || index >= rows.length) return false
+      rememberGridSelection(host.getAttribute('data-row-select-field'), rows[index])
       rowSelectSink(host.getAttribute('data-row-select-action'), { _clickedRow: rows[index] }, surfaceAtomOf(host))
       return true
     }
@@ -37298,6 +37495,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { hostContent, island }
   }
 
+  /**
+   * A save the BROWSER refused (validationRequired): when its first invalid field sits in a tab that is
+   * not on screen, the tabs on the way are selected and the host content projected again, so the field
+   * is in the DOM before it is marked and focused (A3). → { mateuActiveTabs, mateuHostContent } to
+   * assign, or null when every invalid field is already reachable.
+   */
+  function revealedTabsVarsOf(vars, fieldIds) {
+    const contexts = (vars && vars.mateuRegistry && vars.mateuRegistry.contexts) || {}
+    const host = contexts[HOST_ID]
+    if (!host || !host.tree) return null
+    const activeTabs = activeTabsRevealing(host.tree, fieldIds, vars.mateuActiveTabs)
+    if (activeTabs === vars.mateuActiveTabs) return null
+    const { hostContent } = reprojectedContentOf({ ...vars, mateuActiveTabs: activeTabs })
+    return hostContent ? { mateuActiveTabs: activeTabs, mateuHostContent: hostContent } : { mateuActiveTabs: activeTabs }
+  }
+
 
 
 
@@ -38613,6 +38826,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // WHAT AN ACTION SENDS, decided before anything leaves (runMateuAction used to decide it inline):
   // the state it carries (the drawer's with its draft, or the host's with the form draft and the
   // listing's selection), whether it may leave at all (rows required, required fields empty, a row
@@ -38647,6 +38861,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       delete parameters[NESTED_LISTING_PARAM]
     }
     if (!overlay) componentState = withNestedSelection(componentState, host, id, nestedKey)
+    // the row selected on each grid field of the form, at any depth (`<fieldId>_selected_items`, A6)
+    if (!overlay) componentState = withGridFieldSelections(componentState)
     if (!overlay && listing && listing.rowsSelectionEnabled) {
       componentState = withListingSelection(componentState, listing, listingRows, listingSelection)
       if ((listing.selectionRequired || []).indexOf(id) >= 0 && !componentState.crud_selected_items.length) {
@@ -42669,6 +42885,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // @OnRowSelected on a grid field: row click / shortcut + number (tables.mjs)
     installRowSelection,
     setRowSelectSink,
+    clearGridSelections,
     rowShortcutIndexOf,
     installStickyHeader,
     installPlanningRange,
@@ -42789,9 +43006,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // pestañas del contenido: activa POR BARRA (barras anidadas) y refresco de cada oj-tab-bar
     tabStripOf,
     withActiveTab,
+    activeTabsRevealing,
     tabBarIdsOf,
     // P1: la URL de una pestaña con clave (@Tab(key)) y los niveles de app (maestros)
     tabRoutePath,
+    tabPathRoute,
+    tabPathIndex,
     hostContentShown,
     withFormActions,
     withFormActionsRowOf,
@@ -43175,6 +43395,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     uiValueOf,
     openTreeRowsOnNewSearch,
     reprojectedContentOf,
+    revealedTabsVarsOf,
     menuChoiceOf,
     dispatchOf,
     messageSendOf,

@@ -1,7 +1,7 @@
 import { actionsOf, collectFields, collectTexts } from './tree.mjs'
-import { interpolate, islandContentOf, hostContentOf, editorNodeIds } from './content.mjs'
+import { interpolate, islandContentOf, hostContentOf, editorNodeIds, panelExpanded, setPanelExpanded } from './content.mjs'
 import { findByType, findFirst, nestedListingNodesOf, nestedListingAtomOf, nestedListingKeyOf } from './listing.mjs'
-import { walkWithinSurface } from './tree.mjs'
+import { walkWithinSurface, findPageLevelType } from './tree.mjs'
 import { pageHeaderNodeOf, factProjectionOf, contextualInfoOf, factActionsJsonOf, badgeStatusOf } from './pageHeader.mjs'
 import { gridColClasses, metricAriaLabel, panelColClass } from './atoms.mjs'
 import { chromeText } from '../i18n.mjs'
@@ -518,6 +518,106 @@ export function tabStripKeyOf(scope, ordinal) {
 /** Id of tab i of a bar: 'tab-i' in the top-level one, '<key>/tab-i' in the rest. */
 export function tabIdOf(stripKey, index) {
   return (stripKey ? stripKey + '/' : '') + 'tab-' + index
+}
+
+/**
+ * A rejected save whose first invalid field sits in a tab that is not on screen (at any depth), or
+ * in a collapsed panel (AccordionPanel, Details, a collapsible inline Drawer, a FoldoutPanel the
+ * content flattens): the active-tab map with every strip on the way to it selecting the tab that
+ * holds it, outermost first, and every collapsed panel on the way opened (panel state is client
+ * state, setPanelExpanded) — the content projection paints only the active tab and the open panels,
+ * so without this the field was not in the DOM and could not take the focus
+ * (design/backoffice-components.md A3; web revealInvalid.ts). `fieldIds` in form order: the FIRST
+ * one found inside the tree decides. Strip keys, tab ids and panel keys follow content.mjs
+ * (tabStripKeyOf / tabIdOf / the collapsible keys; a lone tab draws no strip; an island is a
+ * boundary). Returns `activeTabs` itself when nothing has to change (a NEW map — maybe equal —
+ * when only panels were opened, so the caller projects again).
+ */
+export function activeTabsRevealing(tree, fieldIds, activeTabs, keyScope = '') {
+  const wanted = (fieldIds || []).map(String)
+  if (!tree || !wanted.length) return activeTabs
+  const kids = (node) => {
+    const out = [...(node.children || [])]
+    const inner = node.metadata && node.metadata.content
+    if (Array.isArray(inner)) out.push(...inner)
+    else if (inner && typeof inner === 'object') out.push(inner)
+    return out
+  }
+  const scoped = (key) => (keyScope ? keyScope + '|' + key : key)
+  // fieldId → the steps to take on its way, outermost first ({ strip, tab } | { panel, open })
+  const paths = {}
+  const strips = {}
+  const walk = (node, isRoot, scope, path) => {
+    if (!node || typeof node !== 'object') return
+    if (!isRoot && node.type === 'ServerSide') return
+    if (node.fieldId != null && !(String(node.fieldId) in paths)) paths[String(node.fieldId)] = path
+    const md = node.metadata || {}
+    const t = md.type
+    if (t === 'TabLayout') {
+      const tabs = (node.children || []).filter((c) => c && c.metadata && c.metadata.type === 'Tab')
+      if (tabs.length === 1) {
+        for (const child of tabs[0].children || []) walk(child, false, scope, path)
+        return
+      }
+      if (tabs.length > 1) {
+        const ordinal = strips[scope] || 0
+        strips[scope] = ordinal + 1
+        const stripKey = tabStripKeyOf(scope, ordinal)
+        tabs.forEach((tab, i) => {
+          const tabId = tabIdOf(stripKey, i)
+          for (const child of tab.children || []) walk(child, false, tabId, path.concat([{ strip: stripKey, tab: tabId }]))
+        })
+        return
+      }
+    }
+    if (t === 'AccordionLayout') {
+      kids(node).forEach((panel, i) => {
+        const pm = (panel && panel.metadata) || {}
+        const step = { panel: scoped('acc:' + (node.id || 'accordion') + ':' + i), open: !!pm.active }
+        for (const child of kids(panel || {})) walk(child, false, scope, path.concat([step]))
+      })
+      return
+    }
+    if (t === 'Details') {
+      const summaryTexts = md.summary ? collectTexts(md.summary) : []
+      const step = { panel: scoped('det:' + (node.id && node.id !== 'fieldId' ? node.id : (summaryTexts[0] || 'details'))), open: !!md.opened }
+      if (md.content) walk(md.content, false, scope, path.concat([step]))
+      return
+    }
+    if (t === 'Drawer' && !isRoot && md.collapsible) {
+      const title = interpolate(md.headerTitle || md.title || '', {})
+      const step = { panel: scoped('drw:' + (md.id || (node.id && node.id !== 'fieldId' ? node.id : title || 'drawer'))), open: md.opened !== false }
+      for (const child of kids(node)) walk(child, false, scope, path.concat([step]))
+      return
+    }
+    // a foldout the content flattens into collapsible panels (inside a tab / not the page's own)
+    if (t === 'FoldoutLayout' && (scope || findPageLevelType(tree, 'FoldoutLayout') !== node)) {
+      const bySlot = {}
+      for (const child of node.children || []) bySlot[child.slot || ''] = child
+      if (bySlot.overview) walk(bySlot.overview, false, scope, path)
+      ;(md.panels || []).forEach((panel, i) => {
+        const step = { panel: scoped('fold:' + (node.id || 'foldout') + ':' + i), open: panel.autoOpen === true || panel.open !== false }
+        if (bySlot['panel-' + i]) walk(bySlot['panel-' + i], false, scope, path.concat([step]))
+      })
+      return
+    }
+    for (const child of kids(node)) walk(child, false, scope, path)
+  }
+  walk(tree, true, keyScope ? String(keyScope) : '', [])
+  const first = wanted.find((id) => id in paths)
+  if (first == null) return activeTabs
+  let next = activeTabs || {}
+  let opened = false
+  for (const step of paths[first]) {
+    if (step.strip != null) {
+      if (next[step.strip] !== step.tab) next = { ...next, [step.strip]: step.tab }
+    } else if (!panelExpanded(step.panel, step.open)) {
+      setPanelExpanded(step.panel, true)
+      opened = true
+    }
+  }
+  if (next === (activeTabs || {})) return opened ? { ...next } : activeTabs
+  return next
 }
 
 /** The bar a tab belongs to (inverse of tabIdOf). */

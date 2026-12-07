@@ -242,6 +242,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     // @OnRowSelected on a grid field: row click / shortcut + number (tables.mjs)
     installRowSelection,
     setRowSelectSink,
+    clearGridSelections,
     rowShortcutIndexOf,
     installStickyHeader,
     installPlanningRange,
@@ -362,9 +363,12 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     // pestañas del contenido: activa POR BARRA (barras anidadas) y refresco de cada oj-tab-bar
     tabStripOf,
     withActiveTab,
+    activeTabsRevealing,
     tabBarIdsOf,
     // P1: la URL de una pestaña con clave (@Tab(key)) y los niveles de app (maestros)
     tabRoutePath,
+    tabPathRoute,
+    tabPathIndex,
     hostContentShown,
     withFormActions,
     withFormActionsRowOf,
@@ -748,6 +752,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     uiValueOf,
     openTreeRowsOnNewSearch,
     reprojectedContentOf,
+    revealedTabsVarsOf,
     menuChoiceOf,
     dispatchOf,
     messageSendOf,

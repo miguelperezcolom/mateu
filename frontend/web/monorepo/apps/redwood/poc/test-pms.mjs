@@ -3372,3 +3372,91 @@ test('an answer aimed at the page content slot "ux_main" (the .NET/Python server
     component: { type: 'ServerSide', id: 'ux_main', serverSideType: 'x.Y', children: [] } }] })
   assert.equal(reduceContexts(own, { fragments: [{ targetComponentId: 'ux_main', state: { z: 3 } }] }).contexts.isl.state.z, 3)
 })
+
+// ── deep nesting (design/backoffice-components.md A3/A4/A6): the conformance wire of a hotel record
+// opened on a tab PATH (/conformance/nested/hotel/42/conditions/prices), as Java, .NET, Python and
+// TypeScript answer it (conformance/cases/nested-tab-keys) ─────────────────────────────────────────
+import { outboundActionOf as dnOutbound } from './actionPlan.mjs'
+import { rememberGridSelection as dnRemember, clearGridSelections as dnClear, withGridFieldSelections as dnWithSelections } from './tables.mjs'
+import { activeTabsRevealing as dnReveal } from './core/overviews.mjs'
+const dnCase = (name, file) => JSON.parse(readFileSync(join(here, '../../../../../../conformance/cases', name, file), 'utf8'))
+
+test('deep nesting (A4): the nested-tab-keys wire opens EVERY strip on the path; the inner strip knows the key holding it', () => {
+  const reg = reduceContexts(empty(), dnCase('nested-tab-keys', 'expected.json'))
+  const atoms = hostContentOf(reg.contexts[HOST_ID], null, {}).flatMap((b) => flatAtoms(b.items))
+  const bars = atoms.filter((a) => a.isTabs)
+  assert.deepEqual(bars.map((b) => b.tabs.map((t) => t.routeKey)), [['general', 'conditions'], ['prices', 'offers']])
+  assert.equal(bars[0].selectedId, bars[0].tabs[1].id, 'the outer strip is on conditions')
+  assert.equal(bars[1].selectedId, bars[1].tabs[0].id, 'the inner strip is on prices')
+  assert.deepEqual(bars.map((b) => b.ancestors), [[], ['conditions']])
+  // the level's own fields (single-dash ids) are painted, the offers tab's are not
+  const json = JSON.stringify(atoms)
+  assert.ok(json.includes('conditions-prices-season') && json.includes('conditions-prices-rates'))
+  assert.ok(!json.includes('"conditions-offers"'), 'a tab not on screen is not painted')
+  // the level's action bar, under its path (A6)
+  assert.ok(json.includes('nested-form-action-conditions-prices-applyRate'), 'Apply rate is painted with its nested id')
+  // choosing Offers pushes the full path; choosing General drops the deeper key
+  assert.equal(bridgeTabPath('/conformance/nested/hotel/42/conditions/prices', bars[1], 'offers'), '/conformance/nested/hotel/42/conditions/offers')
+  assert.equal(bridgeTabPath('/conformance/nested/hotel/42/conditions/prices', bars[0], 'general'), '/conformance/nested/hotel/42/general')
+})
+
+import { tabPathRoute as dnTabPathRoute } from './core/reducer.mjs'
+function bridgeTabPath(current, bar, key) {
+  // what contentTabSelected.js does with the bar the user clicked
+  return dnTabPathRoute(current, bar.ancestors || [], bar.tabs.map((t) => t.routeKey).filter((k) => !!k), key)
+}
+
+test('deep nesting (A6): a nested level\'s action carries the row picked on ITS grid — the conformance request', () => {
+  dnClear()
+  try {
+    const wire = dnCase('nested-tab-keys', 'expected.json')
+    const request = dnCase('nested-form-action-deep', 'request.json')
+    const reg = reduceContexts(empty(), wire)
+    const { id, name, ...edited } = request.componentState
+    delete edited['conditions-prices-rates_selected_items']
+    // nothing picked: no selection key
+    let plan = dnOutbound(reg, request.actionId, { draft: { id, name, ...edited } })
+    assert.equal(plan.componentState['conditions-prices-rates_selected_items'], undefined)
+    // the user clicks the NRF row of the level's grid (tables.mjs installRowSelection remembers it)
+    dnRemember('conditions-prices-rates', { code: 'NRF', price: 99 })
+    plan = dnOutbound(reg, request.actionId, { draft: { id, name, ...edited } })
+    assert.deepEqual(plan.componentState['conditions-prices-rates_selected_items'], request.componentState['conditions-prices-rates_selected_items'])
+    // a row no longer among the field's rows is not sent; a selection the state carries wins
+    assert.equal(dnWithSelections({ 'conditions-prices-rates': [{ code: 'BAR', price: 120 }] })['conditions-prices-rates_selected_items'], undefined)
+    assert.deepEqual(dnWithSelections({ 'conditions-prices-rates': [{ code: 'NRF', price: 99 }], 'conditions-prices-rates_selected_items': [] })['conditions-prices-rates_selected_items'], [])
+    // a navigation forgets it
+    dnClear()
+    assert.equal(dnOutbound(reg, request.actionId, { draft: edited }).componentState['conditions-prices-rates_selected_items'], undefined)
+  } finally { dnClear() }
+})
+
+test('deep nesting (A3): a field in a COLLAPSED panel (accordion, details) inside a hidden tab is revealed — tab selected AND panel opened', () => {
+  const field = (fieldId) => ({ type: 'ClientSide', fieldId, metadata: { type: 'FormField', fieldId, label: fieldId, dataType: 'string' } })
+  const tree = { type: 'ServerSide', serverSideType: 'demo.Hotel', metadata: { type: 'Page' }, children: [
+    node({ type: 'TabLayout' }, [
+      node({ type: 'Tab', label: 'General' }, [field('name')]),
+      node({ type: 'Tab', label: 'Notes' }, [
+        node({ type: 'AccordionLayout', id: 'more' }, [node({ type: 'AccordionPanel', label: 'More' }, [field('remark')])]),
+        { type: 'ClientSide', id: 'det1', metadata: { type: 'Details', summary: { type: 'ClientSide', metadata: { type: 'Text', text: 'Hidden' } }, content: field('secret') } },
+      ]),
+    ]),
+  ] }
+  assert.equal(panelExpanded('acc:more:0', false), false)
+  const tabs = dnReveal(tree, ['remark'], {})
+  assert.deepEqual(tabs, { '': 'tab-1' })
+  assert.equal(panelExpanded('acc:more:0', false), true, 'the accordion panel holding it is opened')
+  // already on the tab: only the panel opens, and the answer is a NEW map so the caller projects again
+  const shown = { '': 'tab-1' }
+  const again = dnReveal(tree, ['secret'], shown)
+  assert.notEqual(again, shown)
+  assert.deepEqual(again, shown)
+  assert.equal(panelExpanded('det:det1', false), true)
+  // everything already reachable: the same map
+  assert.equal(dnReveal(tree, ['secret'], shown), shown)
+  const painted = JSON.stringify(atomsOf(tree, {}, {}, { activeTabs: shown }))
+  assert.ok(painted.includes('remark') && painted.includes('secret'))
+  setPanelExpanded('acc:more:0', false)
+  setPanelExpanded('det:det1', false)
+})
+
+console.log(`  (deep nesting) ${pass} tests PMS OK`)

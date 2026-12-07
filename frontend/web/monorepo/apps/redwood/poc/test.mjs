@@ -4702,6 +4702,56 @@ test('P1: la URL de una pestaña con clave sustituye la de su barra', () => {
   assert.equal(p1TabRoutePath('/vcns/7/subnets', ['subnets', 'gateways'], 'gateways'), '/vcns/7/gateways')
 })
 
+import { activeTabsRevealing as a3Reveal, hostContentOf as a3HostContentOf, HOST_ID as A3_HOST } from './reduceContexts.mjs'
+import { revealedTabsVarsOf as a3RevealedVars } from './reproject.mjs'
+
+// A4 + A3: a hotel with an outer strip (general | conditions) whose `conditions` tab holds a strip
+// (prices | offers); `offers` holds the required field `discount`
+const a3Tab = (label, routeKey, children, active) => ({ type: 'ClientSide', metadata: { type: 'Tab', label, routeKey, ...(active ? { active: true } : {}) }, children })
+const a3Field = (fieldId) => ({ type: 'ClientSide', fieldId, metadata: { type: 'FormField', fieldId, label: fieldId, dataType: 'string' } })
+const a3Hotel = (innerActive) => ({ type: 'ServerSide', serverSideType: 'demo.Hotel', metadata: { type: 'Page' }, children: [
+  { type: 'ClientSide', metadata: { type: 'TabLayout' }, children: [
+    a3Tab('General', 'general', [a3Field('name')]),
+    a3Tab('Conditions', 'conditions', [{ type: 'ClientSide', metadata: { type: 'TabLayout' }, children: [
+      a3Tab('Prices', 'prices', [a3Field('price')], innerActive === 0),
+      a3Tab('Offers', 'offers', [a3Field('discount')], innerActive === 1),
+    ] }], innerActive != null),
+  ] },
+] })
+const a3Bars = (tree, activeTabs) => (a3HostContentOf({ tree, state: {}, data: {} }, null, { title: 'Hotel', activeTabs }) || [])
+  .flatMap((b) => flatAtoms(b.items)).filter((a) => a.isTabs)
+
+test('A4: a nested strip knows the keys of the tabs holding it (its URL goes after them)', () => {
+  const bars = a3Bars(a3Hotel(1), {})
+  assert.deepEqual(bars.map((b) => b.ancestors), [[], ['conditions']])
+  assert.equal(p1TabRoutePath('/hotels/42/conditions/prices', [], 'x'), '/hotels/42/conditions/prices/x')
+})
+
+test('A4: a fresh load honours `active` on EVERY strip on the path (outer and nested)', () => {
+  const bars = a3Bars(a3Hotel(1), {})
+  assert.equal(bars[0].selectedId, 'tab-1', 'the outer strip opens conditions')
+  assert.equal(bars[1].selectedId, bars[1].tabs[1].id, 'the inner strip opens offers')
+})
+
+test('A3: a rejected field in a hidden nested tab selects every tab on the way, outermost first', () => {
+  const tree = a3Hotel(null)
+  // on screen: general (outer tab-0); `discount` lives in conditions › offers
+  const revealed = a3Reveal(tree, ['discount'], {})
+  assert.deepEqual(revealed, { '': 'tab-1', 'tab-1': 'tab-1/tab-1' })
+  const bars = a3Bars(tree, revealed)
+  assert.deepEqual(bars.map((b) => b.selectedId), ['tab-1', 'tab-1/tab-1'])
+  // the first invalid field in form order decides; one already reachable changes nothing
+  const shown = { '': 'tab-0' }
+  assert.equal(a3Reveal(tree, ['name', 'discount'], shown), shown)
+  assert.equal(a3Reveal(tree, ['nope'], shown), shown)
+  // the chain helper: the new active map and the content projected with it (the field is now painted)
+  const vars = { mateuRegistry: { contexts: { [A3_HOST]: { tree, state: {}, data: {} } } }, mateuActiveTabs: {}, mateuHostTitle: 'Hotel', mateuHostContent: [{ items: [] }] }
+  const out = a3RevealedVars(vars, ['discount'])
+  assert.deepEqual(out.mateuActiveTabs, { '': 'tab-1', 'tab-1': 'tab-1/tab-1' })
+  assert.ok(JSON.stringify(out.mateuHostContent).includes('discount'), 'the hidden field is projected')
+  assert.equal(a3RevealedVars({ ...vars, mateuActiveTabs: out.mateuActiveTabs }, ['discount']), null)
+})
+
 const p1Tabs = (tabs) => ({ tree: { type: 'ClientSide', metadata: { type: 'TabLayout' }, children: tabs.map((t) => ({
   type: 'ClientSide', metadata: { type: 'Tab', ...t.md }, children: [{ type: 'ClientSide', metadata: { type: 'Text', text: t.text } }] })) }, state: {}, data: {} })
 
