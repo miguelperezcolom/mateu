@@ -10,6 +10,7 @@ import { pageFrameOf, pageWidthOf } from '@mr/page/pageWidth'
 import type { ResolvedPageWidth } from '@infra/ui/layout/pageWidth.ts'
 import './page/page.css'
 import { tx } from '@mr/i18n/texts'
+import { useOwnIndicator } from '@mr/resilience/useResilience'
 
 /** What a view shows: a skeleton while its first answer is on its way, a failure with Retry, or the tree. */
 export function ViewBody({ controller, view, retry, embedded }: {
@@ -18,6 +19,9 @@ export function ViewBody({ controller, view, retry, embedded }: {
   retry: () => void
   embedded?: boolean
 }) {
+  // a re-load keeps the content with its own small spinner: that is the wait's indicator, so the
+  // busy bar stays away (one indicator per request — resilience/waitIndicators.ts)
+  useOwnIndicator(!!view.loading && !!view.component)
   if (view.loading && !view.component) return <LoadingSkeleton embedded={embedded} />
   if (view.error && !view.component) {
     const message = loadFailureMessage(view.error)
@@ -101,6 +105,8 @@ function NestedAppChrome({ controller }: { controller: MateuViewController }) {
 }
 
 function LoadingSkeleton({ embedded }: { embedded?: boolean }) {
+  // the skeleton is this load's indicator from the start: the busy bar never comes on top of it
+  useOwnIndicator()
   // nothing for a fast answer; the shape of what is coming after 400 ms
   const [shown, setShown] = useState(false)
   useEffect(() => {

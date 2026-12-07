@@ -191,6 +191,26 @@ describe('the loading skeleton', () => {
         expect((el.shadowRoot ?? el).querySelector('.route-skeleton')).toBeNull()
     })
 
+    it('a load it paints a skeleton for tells the caller so (no veil on top), and a cancelled load ends it', async () => {
+        vi.useFakeTimers()
+        const el = await mount({ route: '/slow' })
+        const first = new CustomEvent('backend-called-event', { detail: {} })
+        el.dispatchEvent(first)
+        expect((first.detail as Record<string, unknown>).placeholderShown).toBe(true)
+        await vi.advanceTimersByTimeAsync(500)
+        await el.updateComplete
+        expect((el.shadowRoot ?? el).querySelector('.route-skeleton')).not.toBeNull()
+        el.dispatchEvent(new CustomEvent('backend-cancelled-event'))
+        await el.updateComplete
+        expect((el.shadowRoot ?? el).querySelector('.route-skeleton')).toBeNull()
+        // with content on screen the veil is the indicator: nothing is claimed
+        el.applyFragment(fragment(view('Hello')))
+        const again = new CustomEvent('backend-called-event', { detail: {} })
+        el.dispatchEvent(again)
+        expect((again.detail as Record<string, unknown>).placeholderShown).toBeUndefined()
+        vi.useRealTimers()
+    })
+
     it('content already on screen is kept under the veil (no skeleton), and a child\'s traffic is ignored', async () => {
         vi.useFakeTimers()
         const el = await mount({ route: '/a' })

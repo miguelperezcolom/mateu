@@ -519,3 +519,24 @@ export function installInputPurpose(doc = typeof document !== 'undefined' ? docu
   new MutationObserver(schedule).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-autocomplete'] })
   run()
 }
+
+// ── The menu's expand/collapse icons ────────────────────────────────────────────────────────
+// oj-navigation-list (collapsible drill mode) stamps an EMPTY `<a role="button">` before each group's
+// treeitem. Inside a role=tree only treeitems/groups may be owned, so axe reports the tree
+// (aria-required-children), and the button duplicates what the treeitem already says and does:
+// it carries aria-expanded and opens/closes with the arrow keys and Enter. The icon is no tab stop
+// (no tabindex), so it is presentation for assistive technologies; the mouse can still click it.
+
+/** Takes the group icons of a navigation list out of the accessibility tree. Returns how many it changed. */
+export function silenceNavCollapseIcons(list) {
+  if (!list || typeof list.querySelectorAll !== 'function') return 0
+  let changed = 0
+  for (const icon of list.querySelectorAll('.oj-navigationlist-collapse-icon')) {
+    if (icon.getAttribute('role') === 'presentation' && icon.getAttribute('aria-hidden') === 'true' && !icon.hasAttribute('aria-label')) continue
+    icon.setAttribute('role', 'presentation')
+    icon.setAttribute('aria-hidden', 'true')
+    icon.removeAttribute('aria-label')
+    changed++
+  }
+  return changed
+}
