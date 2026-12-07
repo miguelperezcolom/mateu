@@ -1,5 +1,6 @@
 package io.mateu.sample1;
 
+import io.mateu.uidl.annotations.Action;
 import io.mateu.uidl.annotations.Label;
 import io.mateu.uidl.annotations.Title;
 import io.mateu.uidl.annotations.Toolbar;
@@ -126,30 +127,38 @@ public class HierarchicalActionsPage {
         .build();
   }
 
+  // the dialog footer's buttons: declared, so the page claims them
+  @Action
   public Message approve() {
     return Message.success("approve");
   }
 
+  @Action
   public Message reject() {
     return Message.success("reject");
   }
 
+  @Action
   public Message escalate() {
     return Message.success("escalate");
   }
 
+  @Action
   public Message reassign() {
     return Message.success("reassign");
   }
 
+  @Action
   public Message addNote() {
     return Message.success("addNote");
   }
 
+  @Action
   public Message printSummary() {
     return Message.success("printSummary");
   }
 
+  @Action
   public Message exportHistory() {
     return Message.success("exportHistory");
   }

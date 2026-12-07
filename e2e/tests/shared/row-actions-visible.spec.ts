@@ -13,8 +13,8 @@ test.use({ viewport: { width: 1920, height: 1080 } });
 
 test('the row actions column is within the viewport without scrolling', async ({ page }) => {
     await page.goto('/wide-row-actions');
-    // two actions per row: the cell draws them as a "···" menu
-    const claim = page.getByRole('menuitem', { name: '···' }).first();
+    // two actions per row: the cell draws them as a ⋮ menu named "Row actions"
+    const claim = page.getByRole('menuitem', { name: 'Row actions' }).first();
     await expect(claim).toBeVisible();
 
     // the listing really is wider than its grid: there is something to scroll

@@ -32,6 +32,13 @@ describe('the action bar fit (measured overflow)', () => {
         expect(barOverflows({ right: 102 }, { right: 100 }, [])).toBe(true)
         expect(barOverflows({ right: 90 }, { right: 100 }, [box(0), box(24)])).toBe(true)
     })
+
+    it('overflows when a right-aligned bar runs out of the row on the LEFT', () => {
+        const at = (left: number, right: number) => ({ top: 0, bottom: 20, height: 20, left, right })
+        const row = { left: 50, right: 650 }
+        expect(barOverflows({ right: 650 }, row, [at(60, 200), at(210, 650)])).toBe(false)
+        expect(barOverflows({ right: 650 }, row, [at(-150, -60), at(510, 650)])).toBe(true)
+    })
 })
 
 describe('the scope of a surface', () => {

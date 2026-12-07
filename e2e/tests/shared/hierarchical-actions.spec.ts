@@ -8,11 +8,20 @@ import { test, expect, type Page } from '@playwright/test';
  */
 
 /** A menu trigger or item, by name: vaadin-menu-bar draws both as `menuitem`, the neutral menu as button/menuitem. */
-const menuItem = (page: Page, name: string | RegExp) =>
-  page.getByRole('menuitem', { name, exact: typeof name === 'string' })
-    .or(page.getByRole('button', { name, exact: typeof name === 'string' }))
+const menuItem = (page: Page, name: string | RegExp) => {
+  const pattern = typeof name === 'string' ? exactLabel(name) : name;
+  return page.getByRole('menuitem', { name: pattern })
+    .or(page.getByRole('button', { name: pattern }))
     .filter({ visible: true })
     .first();
+};
+
+/** The whole name, give or take the submenu arrow vaadin-menu-bar draws as an icon-font glyph (it joins the name). */
+const exactLabel = (label: string) =>
+  new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\s\\uE000-\\uF8FF]*$`);
+
+/** Every menu has finished closing (a closing overlay still holds its items for a moment). */
+const menusClosed = (page: Page) => expect(page.getByRole('menu').filter({ visible: true })).toHaveCount(0);
 
 const toast = (page: Page, text: string) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
 
@@ -84,11 +93,13 @@ test.describe('hierarchical actions', () => {
   test('a footer with more buttons than fit overflows into More', async ({ page }) => {
     await page.setViewportSize({ width: 700, height: 800 });
     await page.goto('/hierarchical-actions');
+    // at this width the page toolbar itself overflows: Open dialog is in its More menu
+    await menuItem(page, 'More').click();
     await menuItem(page, 'Open dialog').click();
     const dialog = page.getByRole('dialog', { name: 'Many actions' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Approve', exact: true })).toBeVisible();
-    const more = menuItem(page, 'More');
+    const more = dialog.getByRole('menuitem', { name: 'More' }).or(dialog.getByRole('button', { name: 'More' })).first();
     await expect(more).toBeVisible();
     await more.click();
     await menuItem(page, 'Export history').click();
@@ -127,10 +138,12 @@ test.describe('hierarchical actions', () => {
     await expect(approve).toHaveAttribute('aria-disabled', 'true');
     await expect(approve).toHaveAttribute('aria-description', 'A closed order cannot be approved');
     await page.keyboard.press('Escape');
+    await menusClosed(page);
     await rowMenu(0).click();
     await menuItem(page, 'Print').hover();
     await menuItem(page, 'Delivery note').click();
     await expect(toast(page, 'printRowNote O-001')).toBeVisible();
+    await menusClosed(page);
     await rowMenu(1).click();
     await menuItem(page, 'Delete').click();
     await expect(page.getByRole('alertdialog')).toContainText('Delete order O-002?');

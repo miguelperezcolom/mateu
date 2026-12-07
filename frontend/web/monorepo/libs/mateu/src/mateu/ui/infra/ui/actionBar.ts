@@ -62,13 +62,21 @@ export class ActionBarFit {
 }
 
 /**
- * Whether a bar overflows its row: it ran past the row's right edge, or wrapped onto a second line
- * (an item starts below the first one's bottom). Pure on boxes, so testable without layout.
+ * Whether a bar overflows its row: it ran past the row's right edge, wrapped onto a second line
+ * (an item starts below the first one's bottom), or an item sticks out of the row on either side —
+ * a right-aligned bar that does not wrap overflows to the LEFT, which neither its width nor its
+ * scrollWidth shows. Pure on boxes, so testable without layout.
  */
-export const barOverflows = (bar: { right: number }, row: { right: number }, items: Array<{ top: number; bottom: number; height: number }>): boolean => {
+export const barOverflows = (
+    bar: { right: number },
+    row: { right: number; left?: number },
+    items: Array<{ top: number; bottom: number; height: number; left?: number; right?: number }>,
+): boolean => {
     if (bar.right > row.right + 1) return true
-    const first = items.find(i => i.height > 0)
-    return !!first && items.some(i => i.height > 0 && i.top >= first.bottom - 1)
+    const shown = items.filter(i => i.height > 0)
+    if (row.left !== undefined && shown.some(i => (i.left ?? row.left!) < row.left! - 1 || (i.right ?? row.right) > row.right + 1)) return true
+    const first = shown[0]
+    return !!first && shown.some(i => i.top >= first.bottom - 1)
 }
 
 /** The measured form of {@link barOverflows} for a bar element: its children against its own box. */

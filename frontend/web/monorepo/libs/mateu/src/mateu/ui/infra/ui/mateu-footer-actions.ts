@@ -41,18 +41,23 @@ export class MateuFooterActions extends LitElement {
     private readonly fit = new ActionBarFit()
     private shown = 0
     private ro?: ResizeObserver
+    /** Watches the buttons themselves: they take their width only once their own elements upgrade
+     *  and render, after this bar measured — so a bar that fitted when measured is measured again. */
+    private itemsRo?: ResizeObserver
 
     connectedCallback() {
         super.connectedCallback()
         if (typeof ResizeObserver !== 'undefined') {
             this.ro = new ResizeObserver(() => { if (this.fit.reset()) this.requestUpdate() })
             this.ro.observe(this)
+            this.itemsRo = new ResizeObserver(() => this.measure())
         }
     }
 
     disconnectedCallback() {
         super.disconnectedCallback()
         this.ro?.disconnect()
+        this.itemsRo?.disconnect()
     }
 
     protected updated(changed: PropertyValues) {
@@ -60,6 +65,16 @@ export class MateuFooterActions extends LitElement {
             this.requestUpdate()
             return
         }
+        const bar = this.renderRoot.querySelector('.bar') as HTMLElement | null
+        if (bar && this.itemsRo) {
+            this.itemsRo.disconnect()
+            for (const item of bar.children) this.itemsRo.observe(item)
+        }
+        this.measure()
+    }
+
+    /** One slot fewer while the bar overflows (only ever shrinks; a wider panel resets it). */
+    private measure() {
         const bar = this.renderRoot.querySelector('.bar') as HTMLElement | null
         if (bar && this.fit.shrink(elementOverflows(bar, this), this.shown)) this.requestUpdate()
     }
@@ -83,6 +98,8 @@ export class MateuFooterActions extends LitElement {
     static styles = css`
         :host { display: block; min-width: 0; }
         .bar { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: var(--lumo-space-s, 0.5rem); min-width: 0; }
+        /* items keep their own width: squeezed, a menu bar hides its "More" in its own overflow */
+        .bar > * { flex: none; }
     `
 }
 

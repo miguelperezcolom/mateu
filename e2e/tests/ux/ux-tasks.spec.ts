@@ -127,8 +127,10 @@ test.describe('ux tasks (any renderer)', () => {
   test('a toolbar menu reaches an action three levels down and runs it', async ({ page }) => {
     // hierarchical actions (design/backoffice-components.md §B): Documents › Print › Formats › A4
     await open(page, '/hierarchical-actions');
-    const item = (name: string) => page.getByRole('menuitem', { name, exact: true })
-      .or(page.getByRole('button', { name, exact: true }))
+    // the whole name, give or take a submenu arrow drawn as an icon-font glyph (vaadin-menu-bar)
+    const named = (name: string) => new RegExp(`^${name}[\\s\\uE000-\\uF8FF]*$`);
+    const item = (name: string) => page.getByRole('menuitem', { name: named(name) })
+      .or(page.getByRole('button', { name: named(name) }))
       .filter({ visible: true })
       .first();
     await item('Documents').click();

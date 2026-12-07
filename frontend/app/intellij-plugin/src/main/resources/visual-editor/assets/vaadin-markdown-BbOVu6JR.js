@@ -1,4 +1,4 @@
-import{a as e,d as t,t as n}from"./lit-DSH4rRgP.js";import{_ as r,f as i,g as a,n as o,t as s}from"./slot-styles-mixin-At8qTHAe.js";import{renderMarkdownToElement as c}from"./markdown-helpers-CYfvv11q.js";var l=t`
+import{a as e,d as t,t as n}from"./lit-DSH4rRgP.js";import{_ as r,f as i,g as a,n as o,t as s}from"./slot-styles-mixin-At8qTHAe.js";import{renderMarkdownToElement as c}from"./markdown-helpers-XwODFh6H.js";var l=t`
   @layer vaadin.base {
     vaadin-markdown {
       line-height: 1.6;
