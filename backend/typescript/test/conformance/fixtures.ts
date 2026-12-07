@@ -2,6 +2,7 @@
 // fixtures (same routes, fields, declarations). Class names match the other ports' (the page's
 // `pageTitle` is the class name humanized).
 import {
+  multiline,
   banner,
   date,
   disabled,
@@ -332,10 +333,10 @@ class Stereotypes {
   @stereotype("textarea") notes = "Some longer text";
 }
 
+/** multiline() on an editable string: the multiline flag AND the textarea stereotype. */
 @ui("/conformance/multiline-field")
 @title("Multiline field")
 class MultilineFieldForm {
-  // multiline() on an editable string: the multiline flag AND the textarea stereotype.
   name = "Ada";
   @multiline() notes = "line 1\nline 2";
 }
