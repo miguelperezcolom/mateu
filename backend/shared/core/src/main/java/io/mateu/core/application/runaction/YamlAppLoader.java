@@ -32,10 +32,11 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>{@code actions:} declares the shell's flows (same shape as a page definition's), which a menu
  * {@code RuleLink} with a {@code RunAction} rule runs client-side. The header switches {@code
- * themeToggle}, {@code commandCenter}, {@code chromeless}, {@code accessKeys} and {@code mobileQr}
- * are read too, and so are {@code shortcuts:} (app-wide keys / quick-launch codes), {@code
- * headerValues:} + {@code liveUpdates} (live header values) and {@code idleTimeoutMinutes} / {@code
- * idleWarningSeconds} / {@code idleSignOutUrl} (the idle-session warning).
+ * themeToggle} (+ {@code defaultColorScheme}), {@code commandCenter}, {@code chromeless}, {@code
+ * accessKeys} and {@code mobileQr} are read too, and so are {@code shortcuts:} (app-wide keys /
+ * quick-launch codes), {@code headerValues:} + {@code liveUpdates} (live header values) and {@code
+ * idleTimeoutMinutes} / {@code idleWarningSeconds} / {@code idleSignOutUrl} (the idle-session
+ * warning).
  *
  * <p>{@code contextSelectors:}, {@code headerActions:}, {@code notifications:} and {@code
  * globalSearch:} carry the header extras an {@code @App} class gets from {@code @AppContext}
@@ -231,6 +232,13 @@ public class YamlAppLoader implements io.mateu.core.infra.dev.SpecsCache {
           enumValue(AppLayout.class, root.get("layout").asText(), AppLayout.SINGLE_SLOT));
     }
     bool(root, "themeToggle", builder::themeToggle);
+    if (root.hasNonNull("defaultColorScheme")) {
+      builder.defaultColorScheme(
+          enumValue(
+              io.mateu.uidl.fluent.ColorScheme.class,
+              root.get("defaultColorScheme").asText().toLowerCase(java.util.Locale.ROOT),
+              io.mateu.uidl.fluent.ColorScheme.system));
+    }
     bool(root, "commandCenter", builder::commandCenter);
     bool(root, "chromeless", builder::chromeless);
     bool(root, "accessKeys", builder::accessKeys);
