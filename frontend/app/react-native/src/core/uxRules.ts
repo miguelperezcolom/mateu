@@ -312,3 +312,17 @@ export function withoutRedundantBack<T extends { actionId?: string | null; id?: 
 ): T[] {
   return screenHasBack ? buttons.filter((b) => !REDUNDANT_WITH_BACK.has(buttonActionId(b))) : buttons;
 }
+
+/**
+ * The stereotype a field is drawn with: the declared one, except that a field which says it is
+ * `multiline` (`@Multiline`, `multiline: true` in YAML/fluent) and names no other widget is a
+ * TEXTAREA — a one-line input turns the line breaks the user types into spaces. The servers also
+ * answer `stereotype: "textarea"` for `@Multiline`; this keeps older servers and flag-only fields
+ * right. A read-only plain-text value keeps its own stereotype (it wraps). Mirror of libs/mateu
+ * `rendersAsTextarea`; the React renderers (Primer/UI5/SLDS) use this one.
+ */
+export function fieldStereotype(field: { stereotype?: unknown; multiline?: unknown } | null | undefined): string {
+  const declared = field?.stereotype == null ? '' : String(field.stereotype);
+  if (field?.multiline === true && (declared === '' || declared === 'regular')) return 'textarea';
+  return declared;
+}

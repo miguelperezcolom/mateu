@@ -1077,7 +1077,7 @@ internal sealed partial class ReflectionMapper
         };
         return Client(new HorizontalLayoutMetadataDto(), null, [heading, .. buttons]) with
         {
-            Style = "align-items: center; width: 100%;",
+            Style = "align-items: center; flex-wrap: wrap; width: 100%;",
         };
     }
 
