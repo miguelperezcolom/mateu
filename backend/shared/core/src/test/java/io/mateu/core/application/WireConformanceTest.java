@@ -604,7 +604,7 @@ class WireConformanceTest {
                   List.of(new Option("h1", "Hotel One"), new Option("h2", "Hotel Two")),
                   null))
           .headerAction(new AppHeaderAction("refresh", "Refresh", "vaadin:refresh"))
-          .ai(new io.mateu.uidl.data.AppAiChat("/ai/sse", null, null, "Follow", "Following"))
+          .ai(new io.mateu.uidl.data.AppAiChat("/ai/sse", null, null, "Follow", "Following", null))
           .widget(new io.mateu.uidl.data.Text("Hello widget"))
           .menu(List.of(new RouteLink("/a", "A"), new RouteLink("/b", "B")))
           .build();
