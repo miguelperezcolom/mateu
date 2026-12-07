@@ -491,6 +491,9 @@ class CrudHandlerMixin(MixinBase):
                 header_title="New" if mode == "new" else "Edit",
                 content=content,
                 width="36rem",
+                # @split_crud: the list and the form side by side — a modeless drawer leaves the
+                # listing usable behind it (the port idiom of Java's SPLIT crud mediator)
+                modeless=bool(getattr(crud_type, "__mateu_split_crud__", False)),
             ),
             id="crud-edit-drawer",
         )

@@ -1,0 +1,49 @@
+{
+  "commands" : [ {
+    "data" : "Supplied widgets app",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "metadata" : {
+          "container" : "div",
+          "text" : "First widget",
+          "type" : "Text"
+        },
+        "slot" : "widgets",
+        "type" : "ClientSide"
+      }, {
+        "metadata" : {
+          "container" : "div",
+          "text" : "Second widget",
+          "type" : "Text"
+        },
+        "slot" : "widgets",
+        "type" : "ClientSide"
+      } ],
+      "metadata" : {
+        "homeConsumedRoute" : "/conformance/app-widget-supplier",
+        "homeRoute" : "/conformance/app-widget-supplier/home",
+        "layout" : "SINGLE_SLOT",
+        "menu" : [ {
+          "consumedRoute" : "/conformance/app-widget-supplier",
+          "label" : "Home",
+          "path" : "/home",
+          "route" : "/conformance/app-widget-supplier/home",
+          "uriPrefix" : "/conformance/app-widget-supplier",
+          "visible" : true
+        } ],
+        "rootRoute" : "/conformance/app-widget-supplier",
+        "route" : "/conformance/app-widget-supplier",
+        "title" : "Supplied widgets app",
+        "totalMenuOptions" : 1,
+        "type" : "App",
+        "variant" : "TABS"
+      },
+      "type" : "ClientSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

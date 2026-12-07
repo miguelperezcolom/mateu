@@ -46,6 +46,10 @@ public record PageMetadataDto(
     /// <summary>Page width of a reflected view ("fixed"|"fullWidth"|"edgeToEdge"; null = the
     /// renderer infers it from the content). (Mirrors io.mateu.dtos.PageDto.pageWidth.)</summary>
     public string? PageWidth { get; init; }
+    /// <summary>The browser tab's icon while this page is shown ([FavIcon] on the view class); null
+    /// = the app's. (Mirrors io.mateu.dtos.PageDto.favicon.)</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Favicon { get; init; }
     /// <summary>Coarse page type of a reflected view ("landing"|"collection"|"detail"|"form"|
     /// "process"|"dashboard"; never null — every page gets a type). (Mirrors
     /// io.mateu.dtos.PageDto.pageType.)</summary>

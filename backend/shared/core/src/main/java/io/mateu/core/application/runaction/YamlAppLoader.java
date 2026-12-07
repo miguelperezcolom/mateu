@@ -43,7 +43,8 @@ import lombok.extern.slf4j.Slf4j;
  * GlobalSearchSupplier}.
  *
  * <p>{@code ai:} ({@code sse}, {@code mcp}, {@code upload}, {@code followLabel}, {@code
- * followingLabel}) is the data twin of {@code @AI}: the assistant chat and its Follow mode button.
+ * followingLabel}, {@code conversations}) is the data twin of {@code @AI}: the assistant chat, its
+ * Follow mode button and its saved conversations.
  *
  * <p><b>Not carried yet</b>: app-level FABs — read reflectively from the app class.
  */

@@ -79,6 +79,36 @@ def title(value: str) -> Callable[[type], type]:
     return deco
 
 
+def wizard_layout(mode: str) -> Callable[[type], type]:
+    """Chooses how a Wizard is laid out: "steps" (default — one step at a time), "accumulative" —
+    the current step editable under a read-only "Previous answers" recap of every completed step —
+    or "accordion" — one collapsible panel per step: the current one open and editable, completed
+    ones collapsed and read-only, upcoming ones disabled. (Python analogue of Java's
+    @WizardLayout.)"""
+
+    mode = check_choice(
+        str(mode).lower(), ("steps", "accumulative", "accordion"), "@wizard_layout(mode)"
+    )
+
+    def deco(cls: type) -> type:
+        setattr(cls, "__mateu_wizard_layout__", mode)
+        return cls
+
+    return deco
+
+
+def page_title(value: str) -> Callable[[type], type]:
+    """Class-level: the BROWSER TAB title of the page (not its heading — that is ``@title``); a
+    :class:`~mateu_ui.uidl.PageTitleSupplier` wins over it. Without either the tab shows the
+    humanized class name. The Python analogue of Java's ``@PageTitle``."""
+
+    def deco(cls: type) -> type:
+        setattr(cls, "__mateu_page_title__", value)
+        return cls
+
+    return deco
+
+
 def wizard_progress(style: str) -> Callable[[type], type]:
     """Chooses how a Wizard visualizes its progress: "bar" (default), "steps" — connected
     step bullets (the ProgressSteps component) — or "rail" — a sticky right-hand rail with a
@@ -548,7 +578,9 @@ def remote_menu(
     return deco
 
 
-def ai(sse: str, follow_label: str = "", following_label: str = "") -> Callable[[type], type]:
+def ai(
+    sse: str, follow_label: str = "", following_label: str = "", conversations: str = ""
+) -> Callable[[type], type]:
     """AI chat on the app: a floating button opens a chat panel that streams its answers from the
     given Server-Sent-Events endpoint. The endpoint is yours to implement — the panel POSTs
     ``{message, sessionId, menuContext?}`` with ``Accept: text/event-stream`` and renders the
@@ -556,12 +588,17 @@ def ai(sse: str, follow_label: str = "", following_label: str = "") -> Callable[
 
     ``follow_label`` / ``following_label`` are the texts of the panel's Follow mode button (whether
     the view follows the assistant or stays put) while it is off / on; empty = the renderer's own,
-    in the user's language ("Follow" / "Following", "Seguir" / "Siguiendo")."""
+    in the user's language ("Follow" / "Following", "Seguir" / "Siguiendo").
+
+    ``conversations`` is where the agent keeps the user's conversations (e.g.
+    ``"/ai/api/conversations"``): the panel then offers New conversation and a History, and shows an
+    agent's declared state; empty = none. Experimental (since 3.1)."""
 
     def deco(cls: type) -> type:
         setattr(cls, "__mateu_ai_sse__", sse)
         setattr(cls, "__mateu_ai_follow_label__", follow_label)
         setattr(cls, "__mateu_ai_following_label__", following_label)
+        setattr(cls, "__mateu_ai_conversations__", conversations)
         return cls
 
     return deco
@@ -662,6 +699,41 @@ def edit_in_drawer(cls: type) -> type:
     the listing's search in place. The analogue of Java's ``Crud.editInDrawer()``."""
     setattr(cls, "__mateu_edit_in_drawer__", True)
     return cls
+
+
+def split_crud(cls: type) -> type:
+    """Class-level, on a Crud view: the record list and the create/edit form are visible at the
+    same time — the form opens in a NON-MODAL drawer docked beside the listing (the list stays
+    usable), the creation form has no Cancel (closing the panel is the way back) and saving
+    refreshes the listing in place. The Python idiom of Java's ``@SplitCrud`` (Java splits its
+    crud mediator's content area; the ports have no mediator, so the form takes the drawer of
+    ``@edit_in_drawer``, modeless). Implies ``@edit_in_drawer``."""
+    setattr(cls, "__mateu_split_crud__", True)
+    setattr(cls, "__mateu_edit_in_drawer__", True)
+    return cls
+
+
+def foldout_detail(
+    overview: list[str] | tuple[str, ...] = (),
+    folded: list[str] | tuple[str, ...] = (),
+    orientation: str = "vertical",
+) -> Callable[[type], type]:
+    """Class-level: the READ-ONLY view of a record of this class (a crud's view page, an editable
+    view in view mode) is drawn as a foldout — an overview with the sections named in
+    ``overview`` (default: the first section with something to show, drawn as a property list)
+    plus one lateral panel per remaining ``Section``. A field with no value (None, blank, an empty
+    collection) is left out, and so is a section left with nothing to show; a section named in
+    ``folded`` starts closed; ``orientation`` is ``"vertical"`` (overview on the left) or
+    ``"horizontal"`` (across the top). Editing and creating keep the regular form. Panel widths
+    follow ``Section(panel_width=…)``. The Python analogue of Java's ``@FoldoutDetail``."""
+    if orientation not in ("vertical", "horizontal"):
+        raise ValueError(f"@foldout_detail(orientation): {orientation!r} is not vertical or horizontal")
+
+    def deco(cls: type) -> type:
+        setattr(cls, "__mateu_foldout_detail__", (tuple(overview), tuple(folded), orientation))
+        return cls
+
+    return deco
 
 
 def inline_editing(cls: type) -> type:
@@ -912,6 +984,38 @@ def css_classes(value: str) -> Callable[[type], type]:
         return cls
 
     return deco
+
+
+def logo(value: str) -> Callable[[type], type]:
+    """On the ``@app`` class: the app header's logo (a URL) — Java's ``@Logo``."""
+
+    def deco(cls: type) -> type:
+        cls.__mateu_logo__ = value  # type: ignore[attr-defined]
+        return cls
+
+    return deco
+
+
+def favicon(value: str) -> Callable[[type], type]:
+    """The browser tab's icon (a URL): on the ``@app`` class, the app's; on a view class, the
+    page's while it is shown — Java's ``@FavIcon``."""
+
+    def deco(cls: type) -> type:
+        cls.__mateu_favicon__ = value  # type: ignore[attr-defined]
+        return cls
+
+    return deco
+
+
+def drawer_closed(cls: type | None = None):
+    """On the ``@app`` class: the navigation drawer starts closed — Java's ``@DrawerClosed``.
+    Usable bare (``@drawer_closed``) or called (``@drawer_closed()``)."""
+
+    def deco(c: type) -> type:
+        c.__mateu_drawer_closed__ = True  # type: ignore[attr-defined]
+        return c
+
+    return deco(cls) if cls is not None else deco
 
 
 def rule(

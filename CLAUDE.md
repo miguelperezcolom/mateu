@@ -547,8 +547,9 @@ IntelliJ `AppContext.enter`) and everything after the first paint still goes to 
   kwargs; stdlib asyncio HTTP client — httpx is dev-only; resolution on its own loop in
   `SyncHandler.handle`; tests `test_microfrontend_server_resolution*.py`). Both keep `resolved` as RAW
   JSON (not re-typed: a newer remote's fields survive) and check slot keys at REGISTRATION (no AP:
-  bad/duplicate key = startup failure). Neither ports the YAML ContentSlot builder nor the
-  `mateu.remotes.*` properties (Python: no env twin).
+  bad/duplicate key = startup failure). Both build a YAML `type: ContentSlot` and read the
+  `mateu.remotes.*` settings (.NET: app configuration, else `MATEU_REMOTES`/`MATEU_REMOTES_<ID>_*`;
+  Python: those env vars; the code-registered remotes win on the same id).
 
 ### Writing from YAML — `actions:` on a definition (2026-09-07)
 
