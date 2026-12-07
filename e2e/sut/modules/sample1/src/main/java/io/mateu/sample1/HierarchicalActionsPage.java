@@ -89,21 +89,18 @@ public class HierarchicalActionsPage {
   }
 
   @Toolbar(order = 9)
-  @Label("Close order")
   public Message closeOrder() {
     status = "CLOSED";
     return Message.success("closeOrder");
   }
 
   @Toolbar(order = 10)
-  @Label("Reopen order")
   public Message reopenOrder() {
     status = "OPEN";
     return Message.success("reopenOrder");
   }
 
   @Toolbar(order = 11)
-  @Label("Open dialog")
   public Dialog openDialog() {
     return Dialog.builder()
         .id("hierarchical-actions-dialog")
