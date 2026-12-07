@@ -690,7 +690,21 @@ def group_value(value) -> str:
         if own is not None and getattr(own, "__qualname__", "").split(".")[-2:-1] == [type(value).__name__]:
             return str(value)
         return value.name
+    if isinstance(value, datetime):
+        return java_local_date_time(value)
     return str(value)
+
+
+def java_local_date_time(value: datetime) -> str:
+    """Java's ``LocalDateTime.toString``: ``2026-11-02T10:30`` — seconds only when not zero, the
+    fraction only when there is one (milliseconds or microseconds, in groups of three)."""
+    text = value.strftime("%Y-%m-%dT%H:%M")
+    if value.second or value.microsecond:
+        text += value.strftime(":%S")
+        if value.microsecond:
+            micros = value.microsecond
+            text += f".{micros // 1000:03d}" if micros % 1000 == 0 else f".{micros:06d}"
+    return text
 
 
 def _numbered(rows: list[dict], page: int, size: int) -> list[dict]:

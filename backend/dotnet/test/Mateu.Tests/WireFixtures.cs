@@ -271,6 +271,77 @@ public class AppInCode : IAppSupplier
     };
 }
 
+/// <summary>A code shell carrying every member a code shell can express (app-in-code-full) —
+/// mirrors the Java AppInCodeFull fixture.</summary>
+[UI("conformance/app-in-code-full"), App("Full app in code")]
+public class AppInCodeFull : IAppSupplier
+{
+    public AppShell GetApp() => new("Full app in code", new List<MenuItemDto>
+    {
+        new("A", "/a", ""),
+        new("B", "/b", ""),
+    })
+    {
+        Subtitle = "Every member",
+        HomeRoute = "/a",
+        HomeBaseUrl = "https://orders.example.com",
+        HomeServerSideType = "com.example.OrdersHome",
+        HomeUriPrefix = "/orders",
+        HomeConsumedRoute = "/orders",
+        Variant = AppVariant.MenuOnLeft,
+        Layout = "SPLIT",
+        Favicon = "/favicon.png",
+        Logo = "/logo.png",
+        DrawerClosed = true,
+        Style = "background: white",
+        CssClasses = "branded",
+        AccentColor = "#00796b",
+        ThemeToggle = true,
+        CommandCenter = true,
+        AccessKeys = true,
+        MobileQr = true,
+        LiveUpdates = true,
+        IdleTimeoutMinutes = 15,
+        IdleWarningSeconds = 30,
+        IdleSignOutUrl = "/bye",
+        Shortcuts = [new AppShortcut("f9", Route: "/a", Label: "Go to A")],
+        HeaderValues = [new HeaderValue("businessDate", "Business date", "2026-12-06")],
+        ContextSelectors = [new AppContextSelector("hotel", "Hotel", [new Option("h1", "Hotel One"), new Option("h2", "Hotel Two")])],
+        HeaderActions = [new AppHeaderAction("refresh", "Refresh", "vaadin:refresh")],
+        Ai = new AppAiChat("/ai/sse", FollowLabel: "Follow", FollowingLabel: "Following"),
+        Widgets = [new Text("Hello widget")],
+    };
+}
+
+/// <summary>Header widgets as [Widget] properties + the shell's presentation on the class
+/// (app-widgets). A [MenuItem] named Home stands in for Java's `@Menu String home` leaf.</summary>
+[UI("conformance/app-widgets"), App("Widgets app"), Logo("/logo.png"), FavIcon("/favicon.png"), DrawerClosed,
+ Style("background: white"), CssClasses("branded")]
+public class WidgetsApp
+{
+    [MenuItem("Home")]
+    public void Home() { }
+
+    [Widget] public Text Greeting { get; } = new("Hello widget");
+}
+
+/// <summary>Header widgets computed per request (app-widget-supplier).</summary>
+[UI("conformance/app-widget-supplier"), App("Supplied widgets app")]
+public class WidgetSupplierApp : IWidgetSupplier
+{
+    [MenuItem("Home")]
+    public void Home() { }
+
+    public IReadOnlyList<IComponent> Widgets() => [new Text("First widget"), new Text("Second widget")];
+}
+
+/// <summary>A page that names the browser tab's icon (page-favicon).</summary>
+[UI("conformance/page-favicon"), Title("Page with its own icon"), FavIcon("/page-icon.png")]
+public class PageFavicon
+{
+    public string Name { get; set; } = "Ada";
+}
+
 // Bean-validation constraints: [Required] sets the wire's required flag. .NET reads no numeric
 // range ([Range] compiles but the mapper ignores it) and the wire has no ValidationDto, so the
 // component-level validations Java derives from the constraints are a documented port gap.
@@ -591,6 +662,33 @@ public class ProfileView : AutoEditableView<Profile>
     public override void Persist(Profile entity) { }
 }
 
+// [FoldoutDetail]: the read view drawn as an overview + foldout panels; empty fields and the
+// sections they leave empty are left out.
+[FoldoutDetail(Overview = ["Booking", "Amounts"], Folded = ["Tracking"])]
+public class FoldoutBooking
+{
+    [Section("Booking")] public string? Locator { get; set; } = "QN29HB";
+    public string? Hotel { get; set; } = "MRU01";
+    public string? Partner { get; set; } = "";
+    [Section("Holder")] public string? Holder { get; set; } = "Giulia Keller";
+    public string? Phone { get; set; }
+    [Section("Payments")] public string? Payment { get; set; } = " ";
+    [Section("Amounts")] public string? Total { get; set; } = "306.00 EUR";
+    [Section("Stay")] public string? Arrival { get; set; } = "2026-12-01";
+    public string? Departure { get; set; } = "2026-12-05";
+    public string? Room { get; set; } = "101";
+    public string? Board { get; set; } = "BB";
+    public string? Rate { get; set; } = "FLEX";
+    [Section("Tracking", PanelWidth = PanelWidth.Wide)] public string? Version { get; set; } = "2";
+}
+
+[UI("conformance/foldout-detail"), Title("Booking")]
+public class FoldoutDetailView : AutoEditableView<FoldoutBooking>
+{
+    public override FoldoutBooking Load() => new();
+    public override void Persist(FoldoutBooking entity) { }
+}
+
 // The Products crud with a [ViewToolbarButton] on its record view.
 [UI("conformance/view-toolbar-button"), Title("Products")]
 public class ViewToolbarProductsCrud : Crud<Product>
@@ -844,6 +942,16 @@ public class SignUpWizard : Wizard
         _ => null,
     };
 }
+
+// The sign-up wizard laid out as an accordion (Java's @WizardLayout(ACCORDION)); the case pins
+// step 2: Account collapsed and read-only, Plan open, Done disabled.
+[UI("conformance/wizard-accordion"), Title("Sign up"), WizardLayout("accordion")]
+public class AccordionSignUpWizard : SignUpWizard;
+
+// The sign-up wizard laid out accumulative (Java's @WizardLayout(ACCUMULATIVE)); the case pins
+// step 2: the "Previous answers" recap of the account step above the plan step.
+[UI("conformance/wizard-accumulative"), Title("Sign up"), WizardLayout("accumulative")]
+public class AccumulativeSignUpWizard : SignUpWizard;
 
 // Options from a REST endpoint: one field declares the request inline, the other names a
 // catalogue source by ref.
@@ -1638,4 +1746,73 @@ public class InlineForm
     [Section("Order")] public string? Reference { get; set; } = "PO-1";
     [Section("Supplier"), Inline] public SupplierInfo Supplier { get; set; } = new();
     [Section("Delivery")] public DeliveryInfo Delivery { get; set; } = new();
+}
+
+// ── page-suppliers / page-title / field-suppliers: the supplier interfaces ──────────────────────
+
+[UI("conformance/page-suppliers"), Title("Declared title"), PageTitle("Declared tab title"), Subtitle("Declared subtitle")]
+public class PageSuppliersPage : IPageTitleSupplier, ITitleSupplier, ISubtitleSupplier, IBannerSupplier,
+    IHeaderBadgesSupplier, IToolbarSupplier, IButtonsSupplier, IPageWidthSupplier, ICommandSupplier
+{
+    public string? Name { get; set; } = "Ada";
+
+    public void Refresh() { }
+
+    public void Save() { }
+
+    public string? PageTitle() => "Booking 42 — Hotel";
+
+    public string? Title() => "Booking 42";
+
+    public string? Subtitle() => "Arrives today";
+
+    public IReadOnlyList<PageBanner> Banners() =>
+        [new PageBanner(BannerTheme.Warning, "Overbooked", "Two rooms short") { Closeable = true, TimeoutSeconds = 30 }];
+
+    public IReadOnlyList<Badge> HeaderBadges() => [new Badge { Text = "VIP" }, new Badge { Text = " " }];
+
+    public IReadOnlyList<Button> Toolbar() => [new Button("Refresh", "refresh") { ButtonStyle = "primary" }];
+
+    public IReadOnlyList<Button> Buttons() => [new Button("Save", "save")];
+
+    public PageWidthStyle? PageWidth() => PageWidthStyle.FullWidth;
+
+    public IReadOnlyList<UICommandDto> Commands() => [UICommandDto.Announce("Booking loaded")];
+}
+
+[UI("conformance/page-title"), PageTitle("Reports — Hotel"), PageWidth(PageWidthStyle.EdgeToEdge)]
+public class PageTitlePage
+{
+    public string? Name { get; set; } = "Ada";
+}
+
+[UI("conformance/field-suppliers"), Title("Field suppliers")]
+public class FieldSuppliersForm : ILabelSupplier, IDescriptionSupplier, IStyleSupplier, IStereotypeSupplier,
+    IColspanSupplier, IDisabledSupplier, IRequiredSupplier, IReadOnlySupplier, IVisibilitySupplier
+{
+    public string? Name { get; set; } = "Ada";
+    public string? Notes { get; set; } = "Quiet room";
+    public string? Code { get; set; } = "X1";
+    public string? Secret { get; set; } = "s";
+    public string? Email { get; set; } = "ada@example.com";
+    public string? Phone { get; set; } = "555";
+    public string? City { get; set; } = "Palma";
+
+    public string? Label(string memberName) => memberName == nameof(Name) ? "Guest name" : null;
+
+    public string? Description(string memberName) => memberName == nameof(Notes) ? "Shown to housekeeping" : null;
+
+    public string? Style(string memberName) => memberName == nameof(Code) ? "color: red;" : null;
+
+    public string? Stereotype(string memberName) => memberName == nameof(Notes) ? "textarea" : null;
+
+    public int Colspan(string memberName) => memberName == nameof(City) ? 2 : 0;
+
+    public bool IsDisabled(string memberName) => memberName == nameof(Phone);
+
+    public bool IsRequired(string memberName) => memberName == nameof(Email);
+
+    public bool IsReadOnly(string memberName) => memberName == nameof(Code);
+
+    public bool IsHidden(string memberName) => memberName == nameof(Secret);
 }

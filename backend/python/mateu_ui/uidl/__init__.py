@@ -36,6 +36,7 @@ from .messages import (  # noqa: F401
 )
 from .markers import (  # noqa: F401
     Avatar,
+    PanelWidth,
     ColumnWidth,
     DivStyle,
     EditableOnlyWhenCreating,
@@ -98,6 +99,7 @@ from .markers import (  # noqa: F401
     TreeSelect,
     UseRadioButtons,
     Version,
+    Widget,
 )
 from .audit import ActionAuditEvent, ActionAuditListener, ActionOutcome  # noqa: F401
 from .remote import (  # noqa: F401
@@ -151,6 +153,11 @@ from .offline import (  # noqa: F401
 from .progress import LongTask, LongTaskRun, ProgressReporter  # noqa: F401
 from .suppliers import (  # noqa: F401
     AppShortcutEntry,
+    AppAiChat,
+    AppContextSelector,
+    AppGlobalSearchSource,
+    AppNotificationsSource,
+    WidgetSupplier,
     HeaderValue,
     HeaderValuesSupplier,
     KeepAliveHandler,
@@ -181,6 +188,21 @@ from .suppliers import (  # noqa: F401
     RequiredSupplier,
     ColspanSupplier,
     PostHydrationHandler,
+    Hydratable,
+    TitleSupplier,
+    SubtitleSupplier,
+    PageTitleSupplier,
+    BannerSupplier,
+    HeaderBadgesSupplier,
+    ToolbarSupplier,
+    ButtonsSupplier,
+    PageWidthSupplier,
+    CommandSupplier,
+    LabelSupplier,
+    DescriptionSupplier,
+    StyleSupplier,
+    StereotypeSupplier,
+    DisabledSupplier,
 )
 from .placement import (  # noqa: F401
     Aside,
@@ -216,6 +238,7 @@ from .class_decorators import (  # noqa: F401
     edit_in_drawer,
     emits,
     folded_layout,
+    foldout_detail,
     form_layout,
     inline_editing,
     mobile_app,
@@ -225,6 +248,7 @@ from .class_decorators import (  # noqa: F401
     page_width,
     plain_text,
     read_only,
+    split_crud,
     remote_menu,
     app_shortcut,
     rest_action,
@@ -239,14 +263,19 @@ from .class_decorators import (  # noqa: F401
     trigger,
     subtitle,
     title,
+    page_title,
     title_placeholder,
     toc,
     ui,
     welcome_banner,
     wizard_progress,
+    wizard_layout,
     wizard_labels,
     style,
     css_classes,
+    logo,
+    favicon,
+    drawer_closed,
     rule,
     zones,
 )
@@ -269,6 +298,11 @@ from .method_decorators import (  # noqa: F401
     OfflinePolicy,
     shortcut,
     wizard_completion_action,
+)
+from .audit_history import (  # noqa: F401
+    AuditEntry,
+    AuditFilters,
+    Auditable,
 )
 from .listing import (  # noqa: F401
     C,
@@ -508,14 +542,14 @@ __all__ = [
     "OfflinePolicy",
     "menu_group",
     "Message", "MessageVariant", "BannerTheme", "PageBanner", "PageBanners", "PageWidth", "PageType",
-    "Required", "Label", "Section", "Tab", "Subresource", "Stereotype", "Multiline", "Password",
+    "Required", "Label", "Section", "PanelWidth", "foldout_detail", "split_crud", "Tab", "Subresource", "Stereotype", "Multiline", "Password",
     "Money", "PlainText", "ReadOnly", "Version", "Lookup", "RestOptions", "Hidden", "HiddenInList", "HiddenInView", "HiddenInEditor", "HiddenInCreate", "MainFilter", "Disabled", "OnRowSelected", "Tooltip", "InlineEditing", "EyesOnly", "ReadOnlyUnless", "DisabledUnless", "Identity", "SignInProvider", "disabled_unless", "read_only_unless", "Audience", "audience", "LookupLabelSupplier", "Rule", "RuleSupplier", "AppHeaderAction", "AppActionsSupplier", "PeerNav", "PeerNavigationSupplier", "AppNotification", "NotificationsSupplier", "BulletedList", "SeparatorBefore", "Signature", "PhotoCapture", "FileUpload", "RangeFilter", "Aggregate", "AggregateFunction", "GroupBy", "RowStatus", "TreeSelect", "UseRadioButtons", "HeaderBadge", "Timestamp", "Step", "Panel", "SizeMode", "size", "FlowStep", "Navigate", "Emit", "CloseOverlay", "RunAction", "MarkClean", "MarkDirty",
-    "ai", "remote_menu", "ui", "title", "subtitle", "app", "mobile_app", "auto_layout", "read_only", "compact",
+    "ai", "remote_menu", "ui", "title", "page_title", "subtitle", "app", "mobile_app", "auto_layout", "read_only", "compact",
     "static_view",
-    "auto_save", "confirm_on_navigation_if_dirty", "inline_editing", "toc", "zones", "folded_layout", "form_layout", "LabelsAsideMode", "wizard_progress", "page_width", "page_template",
+    "auto_save", "confirm_on_navigation_if_dirty", "inline_editing", "toc", "zones", "folded_layout", "form_layout", "LabelsAsideMode", "wizard_progress", "wizard_layout", "page_width", "page_template",
     "plain_text", "emits", "subscribe_to", "SubscriptionSource", "TriggerType", "TriggerSpec", "trigger", "welcome_banner", "rest_listing", "drag_rows", "rest_action", "rest_data",
     "button", "toolbar", "action", "menu_item", "kpi", "fab", "banner", "shortcut", "list_toolbar_button", "view_toolbar_button",
-    "Crud", "HeroSearch", "HeroSearchListing", "Listing", "SearchRequest", "ListingData", "Filterable", "Navigable", "Editable", "Creatable", "Deletable", "Restorable", "SmartSearchPage", "DateRange", "NumberRange", "Pageable", "PageResult", "SortSpec", "Searchable", "SelectedItem", "Selector", "Wizard", "Translator",
+    "Crud", "HeroSearch", "HeroSearchListing", "Listing", "SearchRequest", "ListingData", "Filterable", "Navigable", "Editable", "Creatable", "Deletable", "Restorable", "Auditable", "AuditEntry", "AuditFilters", "SmartSearchPage", "DateRange", "NumberRange", "Pageable", "PageResult", "SortSpec", "Searchable", "SelectedItem", "Selector", "Wizard", "Translator",
     "ComponentTreeSupplier", "Dashboard", "DataManagement", "Foldout", "GanttPage", "ItemOverview", "Welcome", "TodoList",
     "CalendarPage",
     "AppShell", "AppSupplier", "MenuSupplier", "HomeRouteSupplier",
@@ -538,6 +572,9 @@ __all__ = [
     # E2 patterns (EXPERIMENTAL): app shortcuts, live header values, idle-session warning
     "app_shortcut", "AppShortcutEntry", "HeaderValue", "HeaderValuesSupplier", "KeepAliveHandler",
     "LiveHeaderValues",
+    # the app shell authored in code + its header widgets
+    "AppAiChat", "AppContextSelector", "AppGlobalSearchSource", "AppNotificationsSource",
+    "WidgetSupplier", "Widget", "logo", "favicon", "drawer_closed",
     # Progress and notifications patterns (EXPERIMENTAL)
     "LongTask", "LongTaskRun", "ProgressReporter", "MessageAction", "MessagePersistence",
     "LiveNotifications", "NotificationChange", "InboxStore", "InMemoryInboxStore",
@@ -568,7 +605,7 @@ __all__ = [
     "Status", "MappedValue", "GeneratedValue", "EditableOnlyWhenCreating",
     "wizard_labels", "style", "css_classes", "rule",
     "OverlineSupplier", "TitlePlaceholderSupplier", "VisibilitySupplier", "ReadOnlySupplier",
-    "RequiredSupplier", "ColspanSupplier", "PostHydrationHandler",
+    "RequiredSupplier", "ColspanSupplier", "PostHydrationHandler", "Hydratable", "TitleSupplier", "SubtitleSupplier", "PageTitleSupplier", "BannerSupplier", "HeaderBadgesSupplier", "ToolbarSupplier", "ButtonsSupplier", "PageWidthSupplier", "CommandSupplier", "LabelSupplier", "DescriptionSupplier", "StyleSupplier", "StereotypeSupplier", "DisabledSupplier",
     # the header's user menu (EXPERIMENTAL; Java's io.mateu.uidl.security.UserProfile[Supplier])
     "UserProfile", "UserProfileSupplier",
 ]

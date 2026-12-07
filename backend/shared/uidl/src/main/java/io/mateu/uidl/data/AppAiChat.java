@@ -21,8 +21,15 @@ import lombok.Builder;
  * @param followLabel the Follow mode button's text while it is OFF; blank = "Follow" / "Seguir"
  * @param followingLabel the Follow mode button's text while it is ON; blank = "Following" /
  *     "Siguiendo"
+ * @param conversations where the agent keeps the user's conversations (New conversation, History);
+ *     blank = none
  */
 @Builder
 @Experimental("AI chat panel and MCP wiring")
 public record AppAiChat(
-    String sse, String mcp, String upload, String followLabel, String followingLabel) {}
+    String sse,
+    String mcp,
+    String upload,
+    String followLabel,
+    String followingLabel,
+    String conversations) {}

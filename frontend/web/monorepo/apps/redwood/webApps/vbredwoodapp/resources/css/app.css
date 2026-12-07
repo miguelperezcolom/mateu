@@ -2711,3 +2711,11 @@ textarea.mateu-multilingual-input { resize: vertical; }
 }
 .mateu-step-up-buttons button[disabled] { cursor: default; opacity: 0.5; }
 .mateu-step-up-dialog :focus-visible { outline: 2px solid var(--oj-core-focus-border-color, #227e9e); outline-offset: 2px; }
+
+/* The listing's page-size picker: wide enough for its inside label ("Rows per page", "Filas por
+   página"…) — in the pager's flex-initial cell it shrank to the number and cut the label. */
+.mateu-listing-page-size {
+  width: 11rem;
+  min-width: 11rem;
+  max-width: 11rem;
+}

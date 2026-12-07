@@ -40,7 +40,43 @@ from ._base import MixinBase
 
 class DecorationMapperMixin(MixinBase):
     # ── Decorations ────────────────────────────────────────────────────────────
+    def page_title_of(self, cls, instance) -> str:
+        """The browser-tab title: a PageTitleSupplier, else @page_title, else the humanized class
+        name (Java's PageMetadataExtractor.getPageTitle)."""
+        from mateu_ui.uidl.suppliers import PageTitleSupplier
+
+        if isinstance(instance, PageTitleSupplier):
+            return self.T(instance.page_title())
+        declared = getattr(cls, "__mateu_page_title__", None)
+        return self.T(declared) if declared else humanize(cls.__name__)
+
+    @staticmethod
+    def page_width_of(cls, instance) -> str | None:
+        """@page_width on the class wins over a PageWidthSupplier (Java's PageWidthResolver)."""
+        from mateu_ui.uidl.suppliers import PageWidthSupplier
+
+        declared = getattr(cls, "__mateu_page_width__", None)
+        if declared:
+            return declared
+        if isinstance(instance, PageWidthSupplier):
+            supplied = instance.page_width()
+            return None if supplied is None else str(getattr(supplied, "value", supplied))
+        return None
+
     def banners(self, cls, instance) -> list[Banner]:
+        from mateu_ui.uidl.suppliers import BannerSupplier
+
+        if isinstance(instance, BannerSupplier):
+            # the banners the page supplies in code win over its @banner methods
+            return [
+                Banner(
+                    theme=getattr(b.theme, "value", b.theme), title=b.title,
+                    description=b.description, has_icon=False,
+                    has_close_button=bool(b.closeable),
+                    timeout_seconds=int(b.timeout_seconds or 0),
+                )
+                for b in (instance.banners() or [])
+            ]
         out = []
         for name, fn in methods_with(cls, "__mateu_banner__"):
             a = getattr(fn, "__mateu_banner__")
@@ -56,6 +92,16 @@ class DecorationMapperMixin(MixinBase):
         return out
 
     def badges(self, cls, instance) -> list[Badge]:
+        from mateu_ui.uidl.suppliers import HeaderBadgesSupplier
+
+        if isinstance(instance, HeaderBadgesSupplier):
+            # the badges the page supplies in code win over HeaderBadge() fields; a blank one is
+            # skipped (Java's PageMetadataExtractor.getBadges)
+            return [
+                Badge(text=b.text, color=b.color or "normal", pill=bool(b.pill))
+                for b in (instance.header_badges() or [])
+                if b is not None and b.text and b.text.strip()
+            ]
         out = []
         for f in view_fields(cls):
             hb = f.marker(HeaderBadge)

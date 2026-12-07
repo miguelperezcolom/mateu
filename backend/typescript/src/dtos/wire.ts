@@ -131,6 +131,7 @@ export interface AppDto {
   components?: Array<ComponentEntryDto>;
   contextActions?: Array<AppHeaderActionDto>;
   contextSelectors?: Array<AppContextSelectorDto>;
+  conversationsUrl?: string;
   cssClasses?: string;
   defaultColorScheme?: string;
   drawerClosed?: boolean;

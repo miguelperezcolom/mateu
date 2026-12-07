@@ -44,6 +44,46 @@ internal sealed partial class ReflectionMapper
     /// ExcelExportable / PdfExportable) and whose format an exporter writes, first in the toolbar in
     /// Java's order, plus their actions — any Listing exports in Java, not only a Crud
     /// (Listing.csvExportable &amp; co).</summary>
+    /// <summary>The History button of an <see cref="IAuditable"/> view (its own
+    /// <see cref="IAuditable.HistoryLabel"/>), or null.</summary>
+    internal ButtonDto? HistoryButton(Type viewType, object? instance) =>
+        typeof(IAuditable).IsAssignableFrom(viewType)
+            ? new ButtonDto(T((instance as IAuditable)?.HistoryLabel ?? "History"), IAuditable.HistoryAction)
+            : null;
+
+    /// <summary>Java's FilterLayoutSelector: no filters or a light set (≤ 4u) inline, 6+ filters
+    /// or a heavy set (&gt; 8u) in a drawer, else a popover. A filter weighs its WeightEstimator
+    /// base, ×1.5 for a date range (two pickers) or a list box.</summary>
+    internal static string FiltersLayoutOf(IReadOnlyList<FormFieldMetadataDto> filters)
+    {
+        if (filters.Count == 0) return "inline";
+        var total = filters.Sum(FilterWeight);
+        if (total <= 4.0) return "inline";
+        if (filters.Count >= 6 || total > 8.0) return "drawer";
+        return "popover";
+    }
+
+    private static double FilterWeight(FormFieldMetadataDto f)
+    {
+        var weight = f.Stereotype switch
+        {
+            "icon" => 1.0,
+            "combobox" or "select" => 2.0,
+            "link" => 2.5,
+            "image" => 4.0,
+            "html" or "richText" or "markdown" or "textarea" => 5.0,
+            _ => f.DataType switch
+            {
+                "bool" or "boolean" => 1.0,
+                "status" or "integer" => 1.5,
+                "number" or "date" or "money" => 2.0,
+                "dateTime" or "dateRange" => 2.5,
+                _ => 3.0,
+            },
+        };
+        return f.DataType == "dateRange" || f.Stereotype == "listBox" ? weight * 1.5 : weight;
+    }
+
     private void AddExportButtons(object? listing, List<ButtonDto> toolbar, List<ActionDto> actions)
     {
         if (listing is not ICrudExports exports) return;
@@ -350,6 +390,12 @@ internal sealed partial class ReflectionMapper
             toolbar.Insert(exportAt++, new ButtonDto(format.ButtonLabel(), format.ActionId()));
             actions.Add(new ActionDto(format.ActionId(), ValidationRequired: false));
         }
+        // IAuditable: History, ahead of the exports (Java's ListRouteResolver + CrudActionsBuilder)
+        if (HistoryButton(viewType, instance) is { } crudHistory)
+        {
+            toolbar.Insert(0, crudHistory);
+            actions.Add(new ActionDto(IAuditable.HistoryAction, ValidationRequired: false));
+        }
         if (canDelete && display.Delete.Shown())
         {
             toolbar.Add(new ButtonDto("Delete", "delete") { Disabled = !display.Delete.Enabled(), Color = "error" });
@@ -478,12 +524,22 @@ internal sealed partial class ReflectionMapper
         var (bulkButtons, bulkActions) = BulkToolbar(viewType, bridged ? "action-on-row-" : "", bubble: bridged, plain: !bridged);
         toolbar.InsertRange(0, bulkButtons);
         actions.InsertRange(1, bulkActions);
+        // IAuditable: the History button (Java's PageListingBuilder / CrudActionsBuilder) — on the
+        // listing's toolbar and, on a plain listing, beside the title
+        var pageToolbar = bulkButtons.ToList();
+        if (HistoryButton(viewType, instance) is { } history)
+        {
+            toolbar.Add(history);
+            pageToolbar.Add(history);
+            actions.Add(new ActionDto(IAuditable.HistoryAction, ValidationRequired: false));
+        }
+        List<FormFieldMetadataDto> listingFilters = profile.FiltersType is { } filtersType ? MapListingFilters(filtersType) : [];
         var gridLayout = viewType.GetMethod("GridLayout", Type.EmptyTypes)?.Invoke(instance, []) as string ?? "auto";
         var crud = Client(new CrudMetadataDto(bridged ? RoutedTabs.DedupeTitle(title) : null, columns, toolbar)
         {
             Searchable = profile.Searchable,
-            FiltersLayout = bridged ? "auto" : "inline",
-            Filters = profile.FiltersType is { } filtersType ? MapListingFilters(filtersType) : [],
+            FiltersLayout = bridged ? "auto" : FiltersLayoutOf(listingFilters),
+            Filters = listingFilters,
             GridLayout = gridLayout,
             GroupBy = GroupByOf(profile.RowType),
             RowStatusField = RowStatusFieldOf(profile.RowType),
@@ -500,7 +556,7 @@ internal sealed partial class ReflectionMapper
                 with { Style = compact ? CompactStyle : CrudFullWidthStyle }
             // the page header shows the title and the listing's bulk buttons on one line (Java's
             // ReflectionPageMapper.listingPageToolbar)
-            : Client(new PageMetadataDto(title, T(Naming.Humanize(viewType.Name)), null, bulkButtons, [])
+            : Client(new PageMetadataDto(title, T(Naming.Humanize(viewType.Name)), null, pageToolbar, [])
                 { PageType = PageTypeOf(viewType) }, null, [crud])
                 with { Style = compact ? CompactStyle : null };
         return new ServerSideComponentDto(
@@ -1050,7 +1106,8 @@ internal sealed partial class ReflectionMapper
     {
         null => null,
         DateOnly d => d.ToString("yyyy-MM-dd"),
-        DateTime dt => dt.ToString("yyyy-MM-dd"),
+        // a date-time cell travels whole, as Java's Jackson writes a LocalDateTime
+        DateTime dt => dt.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
         Enum e => e.ToString(),
         _ => value,
     };
