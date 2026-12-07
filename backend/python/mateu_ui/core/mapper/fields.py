@@ -128,6 +128,10 @@ def is_component_list(f) -> bool:
     return bool(args) and isinstance(args[0], type) and issubclass(args[0], fluent.Component)
 
 
+#: How deep nested forms are walked for their actions (Java's ActionMapper).
+_MAX_NESTED_FORM_DEPTH = 6
+
+
 class FieldMapperMixin(MixinBase):
     def field_actions(self, cls, only=None) -> list[Action]:
         """The actions a view's FIELDS declare, in Java's ``FieldActionCollector`` order: the
@@ -213,10 +217,18 @@ class FieldMapperMixin(MixinBase):
 
     def nested_form_actions(self, cls, instance) -> list[Action]:
         """The actions of the view's nested data objects (Java's
-        ActionMapper.addNestedFormsActions): for every nested-form field — inline or not, one
-        level — the nested class's actions in Java's FieldActionCollector order (its ``@action``
-        methods, its fields' actions, its ``@button``/``@toolbar`` methods, its FABs), each id
-        prefixed ``nested-form-action-<field>-``."""
+        ActionMapper.addNestedFormsActions): for every nested-form field — inline or not, at
+        any depth — the nested class's actions in Java's FieldActionCollector order (its
+        ``@action`` methods, its fields' actions, its ``@button``/``@toolbar`` methods, its FABs),
+        then its own nested forms' ones, each id prefixed with the path of fields down to it
+        (``nested-form-action-conditions-prices-applyRate``)."""
+        return [
+            a.model_copy(update={"id": nested_forms.NESTED_ACTION_PREFIX + a.id})
+            for a in self._nested_form_actions(cls, instance, 0, (cls,))
+        ]
+
+    def _nested_form_actions(self, cls, instance, depth: int, visiting: tuple) -> list[Action]:
+        """The nested forms' actions of ``cls`` with ids ``<field>(-<field>)*-<action>``."""
         from ._common import with_action_options
 
         out: list[Action] = []
@@ -248,7 +260,17 @@ class FieldMapperMixin(MixinBase):
                 if not any(hasattr(fn, m) for m in ("__mateu_action__", "__mateu_button__", "__mateu_toolbar__")):
                     add(with_action_options(
                         Action(id=camel_case(n), validation_required=False), nested_cls, camel_case(n)))
-            prefix = nested_forms.NESTED_ACTION_PREFIX + camel_case(f.name) + "-"
+            # the nested form's own nested forms, at any depth: a sub-tab's action bar is
+            # advertised like a first-level one (a class nested in itself stops the walk)
+            if depth < _MAX_NESTED_FORM_DEPTH and nested_cls not in visiting:
+                for action in self._nested_form_actions(
+                    nested_cls,
+                    value if value is not None else nested_cls,
+                    depth + 1,
+                    visiting + (nested_cls,),
+                ):
+                    add(action)
+            prefix = camel_case(f.name) + "-"
             out.extend(a.model_copy(update={"id": prefix + a.id}) for a in own)
         return out
 
@@ -602,7 +624,9 @@ class FieldMapperMixin(MixinBase):
                 children=[],
                 style="width: 100%;",
             )
-        level = nested_forms.nesting_level() + 1
+        # a sub-form's page is level 1 at any depth (Java's NestedFormFieldBuilder renders the
+        # nested object as a view of its own, which starts over)
+        level = 1
         action_prefix = nested_forms.NESTED_ACTION_PREFIX + prefix
         with nested_forms.nested(prefix, level, owner=cls):
             content = self.form_cards(cls, value) if value is not None else []

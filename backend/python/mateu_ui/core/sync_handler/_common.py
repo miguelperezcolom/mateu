@@ -178,6 +178,30 @@ class RunActionRq(BaseModel):
         """Whether the request comes from an embedded micro frontend."""
         return bool(self.embedded_chrome and self.embedded_chrome.strip())
 
+    def selected_rows(self, field: str, row_type: type | None = None) -> list:
+        """The rows selected in the grid ``field`` (Java's ``HttpRequest.getSelectedRows``). A
+        nested form's action reads its OWN grid's selection by the grid's own name: under the
+        level's path first (``conditions-prices-rates_selected_items``), then the bare name. With
+        ``row_type`` each row is rebuilt as that class (its fields named like the row's keys)."""
+        from .. import nested_forms
+
+        raw = nested_forms.selected_rows_state(self.component_state or {}, field)
+        rows = [r for r in raw if isinstance(r, dict)] if isinstance(raw, list) else []
+        if row_type is None:
+            return rows
+        from ..naming import camel_case
+        from ..reflection import view_fields
+
+        out = []
+        for raw_row in rows:
+            row = row_type()
+            for f in view_fields(row_type):
+                key = camel_case(f.name)
+                if key in raw_row:
+                    setattr(row, f.name, raw_row[key])
+            out.append(row)
+        return out
+
 
 # The event the edit_in_drawer drawer emits on save: the listing refreshes by re-running its
 # search (mirrors Java's Crud.SAVED_IN_DRAWER_EVENT).
