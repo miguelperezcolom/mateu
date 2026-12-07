@@ -1,5 +1,8 @@
-import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
-import { evaluate } from "@infra/ui/expression.ts";
+// Same shapes as renderers/types.ts, declared here so this file stays platform-free (React Native
+// loads it through src/shared/mateuLib.ts).
+type ComponentState = Record<string, any>
+type ComponentData = Record<string, any>
+import { evaluate } from "./expression.ts";
 
 /**
  * Extra named variables made available to an interpolated expression, besides
