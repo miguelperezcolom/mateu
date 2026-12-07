@@ -287,7 +287,9 @@ Pairs well with [`@Compact`](/java-ui-definition/annotations/layout/#compact) an
 
 **Target:** `TYPE`, `FIELD`
 
-Allows a `@PlainText` field to wrap its text content instead of truncating it with an ellipsis. Has no effect on fields that are not plain-text.
+Several lines of text. On an **editable** field it renders a text area (stereotype `textarea`, the same as `@Stereotype(FieldStereotype.textarea)`), so the line breaks the user types reach the server. On a `@PlainText` field it lets the read-only value wrap instead of truncating it with an ellipsis. On the class, it makes every plain-text field of the class wrap.
+
+C# `[Multiline]` and Python `Multiline()` answer the same.
 
 ```java
 @Retention(RetentionPolicy.RUNTIME)
@@ -299,6 +301,9 @@ public @interface Multiline {}
 
 ```java
 public class IncidentForm {
+    @Multiline
+    String description;   // a text area: Enter starts a new line
+
     @ReadOnly @PlainText @Multiline
     String notes;   // wraps across multiple lines instead of truncating
 }
