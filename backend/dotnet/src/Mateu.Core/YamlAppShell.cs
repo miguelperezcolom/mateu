@@ -223,6 +223,13 @@ internal static class YamlAppShell
             children.Count == 0 ? null : children)
         {
             Route = Blank(Str(h, "route")) is { } route ? Absolute(appRoute, route) : null,
+            Section = Blank(Str(h, "section")),
+            SeparatorBefore = Bool(h, "separatorBefore"),
+            Disabled = Bool(h, "disabled"),
+            DisabledReason = Blank(Str(h, "disabledReason")),
+            Confirm = Blank(Str(h, "confirm")),
+            EnabledWhen = Blank(Str(h, "enabledWhen")),
+            VisibleWhen = Blank(Str(h, "visibleWhen")),
         };
     }
 

@@ -272,7 +272,7 @@ internal sealed partial class SyncHandler
     {
         var method = ActionGuard.ResolveRowAction(profile.ListingType, name);
         if (method is null) throw ActionGuard.NoSuchAction($"{rq.ActionId}");
-        ActionGuard.EnsureMayInvoke(profile.ListingType, method, rq.ActionId!);
+        ActionGuard.EnsureMayInvoke(profile.ListingType, method, rq.ActionId!, listing, rq);
         var result = method.Invoke(listing, BuildBulkArguments(method, rq));
         return result is null ? CapabilitySearch(profile, listing, rq) : MapResult(result, rq);
     }

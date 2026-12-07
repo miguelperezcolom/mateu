@@ -1145,7 +1145,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     {
         var method = ActionGuard.ResolveAction(type, instance, rq.ActionId!, layoutOverride);
         if (method is null) throw ActionGuard.NoSuchAction($"{rq.ActionId}");
-        ActionGuard.EnsureMayInvoke(type, method, rq.ActionId!);
+        ActionGuard.EnsureMayInvoke(type, method, rq.ActionId!, instance, rq);
         // A [Button] / [Toolbar] is advertised validationRequired: the client checks the form's constraints
         // first, and the server does not take its word for it (Java's ServerConstraintCheck).
         if ((method.Find<ButtonAttribute>() != null || method.Find<ToolbarAttribute>() != null)
@@ -1185,7 +1185,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         }
         var method = ActionGuard.ResolveAction(nestedType, nested, methodId, null);
         if (method is null) throw ActionGuard.NoSuchAction(actionId);
-        ActionGuard.EnsureMayInvoke(nestedType, method, actionId);
+        ActionGuard.EnsureMayInvoke(nestedType, method, actionId, nested, rq);
         // advertised validationRequired (a [Button]/[Toolbar] with no [Action]): the server checks too
         if (method.Find<ActionAttribute>() is null
             && (method.Find<ButtonAttribute>() != null || method.Find<ToolbarAttribute>() != null)
