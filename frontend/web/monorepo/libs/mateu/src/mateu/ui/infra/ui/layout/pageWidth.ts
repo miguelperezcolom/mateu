@@ -144,6 +144,9 @@ export const isAppShell = (component: Component): boolean => {
  *     detail page whose foldout panels wanted the edges);
  *  2. a TOP-LEVEL App shell → edge (its pages apply their own width inside — mediator pages carry an
  *     App reference child but are NOT shells, so the shell rule needs the `top` flag);
+ *  2b. the APP's default (`@App(pageWidth)`, YAML `AppShell.pageWidth` → `App.pageWidth`, a wire
+ *     name passed as `appDefault`): a page that declares nothing takes it — with the same form rule
+ *     as a declared width (an edge default gives a form page full);
  *  3. full-bleed content anywhere in the tree (gantt, planning board, kanban, bpmn/workflow, map,
  *     foldout) → edge, except on a FORM page, which never bleeds: full (a YAML page with no template
  *     is a form page, and a board on it still wants the width);
@@ -152,7 +155,7 @@ export const isAppShell = (component: Component): boolean => {
  *  5. a dense datagrid (inline editing or compact crud) → full;
  *  6. fixed.
  */
-export const resolvePageWidth = (component: Component | undefined, opts?: { top?: boolean }): ResolvedPageWidth => {
+export const resolvePageWidth = (component: Component | undefined, opts?: { top?: boolean, appDefault?: string | null }): ResolvedPageWidth => {
     if (!component) return 'fixed'
     // a page that draws the whole viewport (a message page: one card over a full-bleed background)
     if (pageOwnsViewport(component)) return 'edge'
@@ -160,6 +163,8 @@ export const resolvePageWidth = (component: Component | undefined, opts?: { top?
     const declared = wireToMode((component as ServerSideComponent).pageWidth) ?? declaredInTree(component)
     if (declared) return declared === 'edge' && pageType === 'form' ? 'full' : declared
     if (opts?.top && isAppShell(component)) return 'edge'
+    const appDefault = wireToMode(opts?.appDefault)
+    if (appDefault) return appDefault === 'edge' && pageType === 'form' ? 'full' : appDefault
     if (contains(component, node => {
         const type = metadataOf(node)?.type
         return type != undefined && FULL_BLEED_TYPES.has(type)
@@ -178,3 +183,34 @@ const isBareListing = (component: Component): boolean => {
     }
     return !!node && metadataOf(node)?.type == ComponentMetadataType.Crud
 }
+
+/**
+ * The app default a view's page width falls back to (`App.pageWidth`, a wire name): the nearest
+ * enclosing `mateu-app` (across shadow roots) that declares one — a crud's chrome-less MEDIATOR app
+ * declares none, so the shell around it answers. Undefined when no app around says anything.
+ */
+export const appPageWidthAround = (element: Element): string | undefined => {
+    let node: Node | null = element
+    while (node) {
+        const parent: Node | null = (node as Element).parentNode ?? null
+        node = parent instanceof ShadowRoot ? parent.host : parent
+        if (node && (node as Element).tagName === 'MATEU-APP') {
+            const component = (node as unknown as { component?: Component }).component
+            const width = (component ? metadataOf(component) as { pageWidth?: string } | undefined : undefined)?.pageWidth
+            if (width && WIRE_TO_MODE[width]) return width
+        }
+    }
+    return undefined
+}
+
+let documentAppPageWidth: string | undefined
+
+/**
+ * The app default of a renderer that keeps no element per app (the React renderers apply the app's
+ * extras once per shell answer): the shell sets it, the views read it.
+ */
+export const setAppPageWidth = (wireName: string | null | undefined): void => {
+    documentAppPageWidth = wireName && WIRE_TO_MODE[wireName] ? wireName : undefined
+}
+
+export const appPageWidth = (): string | undefined => documentAppPageWidth

@@ -23,7 +23,7 @@ import {nanoid} from "nanoid";
 import type UIIncrement from "@mateu/shared/apiClients/dtos/UIIncrement";
 import {applyPreloaded} from "@infra/ui/preloadedIncrement.ts";
 import { embeddingChromeOf, isWindowless } from "@infra/ui/embeddedChrome.ts";
-import {hasWelcomeBanner, isAppShell, pageTypeOf, resolvePageWidth} from "@infra/ui/layout/pageWidth.ts";
+import {appPageWidthAround, hasWelcomeBanner, isAppShell, pageTypeOf, resolvePageWidth} from "@infra/ui/layout/pageWidth.ts";
 import {MESSAGE_PAGE_STYLES, pageOwnsViewport, pageTemplateOf} from "@infra/ui/layout/messagePage.ts";
 import {trackFabAnchor} from "@infra/ui/layout/fabRail.ts";
 import {dropBackendStructures, getCachedStructure, putCachedStructure, structureCacheKey} from "@infra/routeStructureCache.ts";
@@ -775,7 +775,8 @@ export class MateuUx extends ConnectedElement {
         // it takes no width of its own — its content view applies the page's, once. Giving it the
         // page width too stacked two 24px gutters on a full-width page.
         const nestedShell = !this.top && isAppShell(component)
-        this.dataset.pageWidth = nestedShell ? 'edge' : resolvePageWidth(component, { top: this.top })
+        this.dataset.pageWidth = nestedShell ? 'edge'
+            : resolvePageWidth(component, { top: this.top, appDefault: appPageWidthAround(this) })
         // The content view — not the app shell around it, nor a widget in its header — owns the aside
         // channel the FABs (and a form's section index) live in: a view an app renders as its
         // content (data-content-view), or a top view with no app around it. A view holding an app

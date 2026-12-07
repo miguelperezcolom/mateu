@@ -5,7 +5,7 @@ import {
   pageSwitcherOf, pageHeaderNodeOf, pageHeaderExtrasOf, headerTimestampOf, contextualInfoOf, factActionsJsonOf,
   drawerOverlayOf, dialogOverlayOf, dataManagementPageOf, collectionDetailPageOf, itemOverviewPageHeaderOf,
   templatedCollectionDetailOf, templatedMultimediaOf, templatedGuidedProcessOf, templatedHeroSearchOf, withFormActions,
-  templatedMessageOf,
+  templatedMessageOf, appPageWidthFor,
 } from './reduceContexts.mjs'
 import { parentCrumb } from './breadcrumbs.mjs'
 import { urlOfRoute } from './mount.mjs'
@@ -525,7 +525,7 @@ export function hostContentBesideHeader(blocks, header, hostToolbar) {
  * content overlaps it by 40px (the band peeks out from behind its start).
  */
 export function pageWidthOf({ host, drawerNav }) {
-  return drawerNav ? 'edgeToEdge' : ((host && host.pageWidth) || 'fixed')
+  return drawerNav ? 'edgeToEdge' : ((host && host.pageWidth) || appPageWidthFor(host) || 'fixed')
 }
 /** The marker the server stamps into a @Compact page's style (StyleConstants.COMPACT). */
 export const COMPACT_STYLE_MARKER = '--mateu-compact:1'

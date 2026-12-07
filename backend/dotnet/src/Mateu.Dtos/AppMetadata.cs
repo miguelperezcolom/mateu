@@ -211,6 +211,11 @@ public record AppMetadataDto(
     /// <summary>The brand accent, a CSS colour (Java's AppDto.accentColor).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? AccentColor { get; init; }
+    /// <summary>The app's default page width — fixed | fullWidth | edgeToEdge — for every page that
+    /// declares none, before the renderer infers one; null = the inference decides (Java's
+    /// AppDto.pageWidth, @App(pageWidth) / AppShell.pageWidth).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? PageWidth { get; init; }
     /// <summary>The assistant chat's MCP endpoint (Java's AppDto.mcpUrl).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? McpUrl { get; init; }

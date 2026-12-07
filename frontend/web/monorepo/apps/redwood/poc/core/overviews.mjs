@@ -917,8 +917,25 @@ export function bannersOf(ctx) {
 // owner decision 2026-11-01): collection and dashboard pages are about their data and want the room.
 const PAGE_TYPE_WIDTHS = { collection: 'fullWidth', dashboard: 'fullWidth' }
 
+// The app's default page width (@App(pageWidth) / AppShell.pageWidth → App.pageWidth, 3.0.22): set
+// by the reducer from the bootstrap App, applied between a page's own declaration and the type
+// default — declared page > app default > inferred, as on the web (libs/mateu resolvePageWidth).
+const APP_PAGE_WIDTHS = new Set(['fixed', 'fullWidth', 'edgeToEdge'])
+let appPageWidth = null
+
+export function setAppPageWidth(width) {
+  appPageWidth = APP_PAGE_WIDTHS.has(width) ? width : null
+}
+
+/** The app's default for this page, or null: edge-to-edge never bleeds a FORM (full width instead). */
+export function appPageWidthFor(ctx) {
+  if (!appPageWidth) return null
+  return appPageWidth === 'edgeToEdge' && String((ctx && ctx.pageType) || '').toLowerCase() === 'form' ? 'fullWidth' : appPageWidth
+}
+
 export function pageStyleOf(ctx) {
-  const width = (ctx && ctx.pageWidth) || PAGE_TYPE_WIDTHS[String((ctx && ctx.pageType) || '').toLowerCase()] || 'fixed'
+  const width = (ctx && ctx.pageWidth) || appPageWidthFor(ctx)
+    || PAGE_TYPE_WIDTHS[String((ctx && ctx.pageType) || '').toLowerCase()] || 'fixed'
   if (width === 'edgeToEdge') return { maxWidth: 'none', margin: '0', padding: '0' }
   if (width === 'fullWidth') return { maxWidth: 'none', margin: '0', padding: '24px' }
   // the right gutter (aligned with the shell's floating chrome, see above) …

@@ -248,6 +248,10 @@ class AppMapperMixin(MixinBase):
                 context_actions=context_actions,
             ),
         )
+        # the code shell's own page width wins over @app(page_width) (Java's AppMapper.getPageWidth)
+        shell_page_width = page_width_wire_name(getattr(shell, "page_width", None)) if shell else None
+        if shell_page_width is not None:
+            meta.page_width = shell_page_width
         return ClientSideComponent(metadata=meta, id="ux_main_app", children=[])
 
     # ── E2 patterns: app shortcuts, live header values, idle-session warning ─────
@@ -708,4 +712,17 @@ def _app_presentation(cls) -> dict:
         "accent_color": declared["accent_color"],
         "ask_label": declared["ask_label"],
         "ask_icon": declared["ask_icon"],
+        "page_width": declared.get("page_width"),
     }
+
+
+def page_width_wire_name(value) -> str | None:
+    """A page width given as the enum, its name (``FULL_WIDTH``) or its wire name (``fullWidth``);
+    anything else (``AUTO``, blank) = None — what a YAML shell's ``pageWidth:`` reads too."""
+    if value is None:
+        return None
+    raw = str(getattr(value, "value", value)).strip()
+    names = {"FIXED": "fixed", "FULL_WIDTH": "fullWidth", "EDGE_TO_EDGE": "edgeToEdge"}
+    if raw in names.values():
+        return raw
+    return names.get(raw)

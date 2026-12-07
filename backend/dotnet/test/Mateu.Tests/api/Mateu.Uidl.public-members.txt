@@ -1,5 +1,6 @@
 Mateu.Core.AppShell ctor(System.String = null, System.Collections.Generic.IReadOnlyList<Mateu.Dtos.MenuItemDto> = null)
 Mateu.Core.AppShell property Mateu.Uidl.BackLink? BackLink { get;init; }
+Mateu.Core.AppShell property Mateu.Uidl.PageWidthStyle? PageWidth { get;init; }
 Mateu.Core.AppShell property System.Collections.Generic.IReadOnlyList<Mateu.Dtos.MenuItemDto> Menu { get;init; }
 Mateu.Core.AppShell property System.String HomeRoute { get;init; }
 Mateu.Core.AppShell property System.String Subtitle { get;init; }
@@ -142,6 +143,7 @@ Mateu.Uidl.Announce property System.Boolean Assertive { get;init; }
 Mateu.Uidl.Announce property System.String Text { get;init; }
 Mateu.Uidl.AppAttribute ctor(System.String)
 Mateu.Uidl.AppAttribute property Mateu.Uidl.BackLink BackLink { get;set; }
+Mateu.Uidl.AppAttribute property Mateu.Uidl.PageWidthStyle PageWidth { get;set; }
 Mateu.Uidl.AppAttribute property System.Boolean AccessKeys { get;set; }
 Mateu.Uidl.AppAttribute property System.Boolean Chromeless { get;set; }
 Mateu.Uidl.AppAttribute property System.Boolean CommandCenter { get;set; }
@@ -1918,6 +1920,7 @@ Mateu.Uidl.PageType enum Landing
 Mateu.Uidl.PageType enum Process
 Mateu.Uidl.PageWidthAttribute ctor(Mateu.Uidl.PageWidthStyle)
 Mateu.Uidl.PageWidthAttribute property Mateu.Uidl.PageWidthStyle Value { get; }
+Mateu.Uidl.PageWidthStyle enum Auto
 Mateu.Uidl.PageWidthStyle enum EdgeToEdge
 Mateu.Uidl.PageWidthStyle enum Fixed
 Mateu.Uidl.PageWidthStyle enum FullWidth

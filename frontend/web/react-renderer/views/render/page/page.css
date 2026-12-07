@@ -29,13 +29,19 @@
 .mateu-page-footer { display: flex; flex-wrap: wrap; gap: var(--base-size-8); }
 
 /* docs mode (the index is shown): the header stays on screen under the app header */
+/* At rest it draws no box (it reads like a listing's header on the canvas); only while the page
+   scrolls under it (data-stuck, PageToc.tsx) does it get the canvas colour and a rule below. */
 .mateu-page-header-wrap.is-sticky {
   position: sticky;
   top: var(--mateu-shell-sticky-top, 0px);
   z-index: 3;
-  background: var(--bgColor-default);
+  background: transparent;
   padding-block: var(--base-size-8);
-  border-bottom: var(--borderWidth-thin) solid var(--borderColor-muted);
+  border-bottom: var(--borderWidth-thin) solid transparent;
+}
+.mateu-page-header-wrap.is-sticky[data-stuck] {
+  background: var(--bgColor-default);
+  border-bottom-color: var(--borderColor-muted);
 }
 
 /* ── @Toc: content + a sticky right-hand index ── */

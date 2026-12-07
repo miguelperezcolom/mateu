@@ -314,6 +314,9 @@ class AppShell:
     back_link: str | None = None
     #: Record presence (twin of ``@app(presence)``); None = the decorator (EXPERIMENTAL).
     presence: bool | None = None
+    #: The page width of every page that declares none (twin of ``@app(page_width)``: a
+    #: ``PageWidth`` or its name); None = the decorator decides.
+    page_width: object | None = None
 
 
 class MenuSupplier:

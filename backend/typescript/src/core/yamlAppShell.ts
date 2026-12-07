@@ -7,7 +7,7 @@
 import { client, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import type { Mapper } from "./mapper/mapper.js";
-import { humanize, humanizeConstant } from "./naming.js";
+import { humanize, humanizeConstant, pageWidthWireName } from "./naming.js";
 import { RestProxy, restfetchError, ProxyError } from "./proxy.js";
 import type { RestDataSource, RestSourceRegistry } from "./restSources.js";
 import { increment, type Increment } from "./sync.js";
@@ -311,6 +311,7 @@ export class YamlAppShell {
       style: text(n["style"]),
       cssClasses: text(n["cssClasses"]),
       accentColor: blank(n["accentColor"]),
+      pageWidth: pageWidthWireName(n["pageWidth"]),
       sseUrl,
       mcpUrl: text(ai["mcp"]),
       uploadUrl: text(ai["upload"]),

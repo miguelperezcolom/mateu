@@ -107,6 +107,7 @@ public final class AppMapper {
             .askLabel(appAnnotationValue(app, io.mateu.uidl.annotations.App::askLabel))
             .askIcon(appAnnotationValue(app, io.mateu.uidl.annotations.App::askIcon))
             .accentColor(getAccentColor(app))
+            .pageWidth(getPageWidth(app))
             .requiredCapabilities(getRequiredCapabilities(app, httpRequest))
             .locale(getLocale(httpRequest))
             .actions(mapShellActions(app))
@@ -459,6 +460,28 @@ public final class AppMapper {
     return notBlank(app.accentColor())
         ? app.accentColor().trim()
         : appAnnotationValue(app, io.mateu.uidl.annotations.App::accentColor);
+  }
+
+  /**
+   * The app's default page width as a wire name: the shell's own value ({@code AppShell.pageWidth},
+   * a data-authored shell) wins over {@code @App(pageWidth)}; {@code AUTO}/absent = null.
+   */
+  static String getPageWidth(AppShell app) {
+    var own = app.pageWidth();
+    if (own != null && own != io.mateu.uidl.annotations.PageWidthStyle.AUTO) {
+      return io.mateu.core.domain.out.componentmapper.PageWidthResolver.toWireName(own);
+    }
+    if (app.serverSideType() == null) return null;
+    try {
+      var annotation =
+          MetaAnnotations.find(forName(app.serverSideType()), io.mateu.uidl.annotations.App.class);
+      return annotation == null
+          ? null
+          : io.mateu.core.domain.out.componentmapper.PageWidthResolver.toWireName(
+              annotation.pageWidth());
+    } catch (Throwable t) {
+      return null;
+    }
   }
 
   private static boolean notBlank(String s) {

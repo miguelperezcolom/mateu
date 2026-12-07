@@ -464,17 +464,20 @@ internal sealed partial class ReflectionMapper
         return null;
     }
 
+    /// <summary>The first [Toc] declared among <paramref name="types"/> (null = the renderer's auto
+    /// rule): what a record page built by hand carries (Java's DeclaredPageMetadata.toc).</summary>
+    internal static bool? DeclaredToc(params Type[] types) =>
+        types.Select(t => t.Find<TocAttribute>()?.Value).FirstOrDefault(v => v is not null);
+
+    /// <summary>The first [PageWidth] declared among <paramref name="types"/>, as its wire name.</summary>
+    internal static string? DeclaredPageWidth(params Type[] types) =>
+        types.Select(t => PageWidthOf(t, null)).FirstOrDefault(v => v is not null);
+
     internal static string? PageWidthOf(Type type, object? instance)
     {
         var style = type.Find<PageWidthAttribute>()?.Value
                     ?? (instance as IPageWidthSupplier)?.PageWidth();
-        return style switch
-        {
-            PageWidthStyle.Fixed => "fixed",
-            PageWidthStyle.FullWidth => "fullWidth",
-            PageWidthStyle.EdgeToEdge => "edgeToEdge",
-            _ => null,
-        };
+        return PageWidthWireName(style);
     }
 
     /// <summary>The wire sizing string for a view's [Size] (coherence-plan #8): "hug" | "fill" |

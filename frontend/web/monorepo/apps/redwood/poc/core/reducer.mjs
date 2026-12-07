@@ -3,6 +3,7 @@ import { findByType, findFirst, pageListingNodeOf, nestedListingTriggersOf } fro
 import { applyOverlayEvent } from './rowEditor.mjs'
 import { kanbanTriggersOf } from './kanban.mjs'
 import { literalText, setAppScope } from './content.mjs'
+import { setAppPageWidth } from './overviews.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the reducer: increments → contexts/stack/shell, mediators, overlays.
 
 /** OnLoad triggers of the context (e.g. the listing fires 'search' on load). */
@@ -268,6 +269,8 @@ export function reduceContexts(reg, increment, opts = {}) {
     // The BOOTSTRAP App (root ClientSide type App) configures the chrome. A mediator
     // App does NOT go through here: it arrives wrapped in a ServerSide (child0) and is content.
     if (fr.component?.type === 'ClientSide' && md.type === 'App') {
+      // @App(pageWidth): the width of every page that declares none (overviews.mjs pageStyleOf)
+      setAppPageWidth(md.pageWidth)
       shell = {
         title: md.title,
         menu: md.menu || [],

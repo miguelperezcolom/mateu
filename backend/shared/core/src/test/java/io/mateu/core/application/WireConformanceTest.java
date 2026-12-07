@@ -2887,6 +2887,7 @@ class WireConformanceTest {
           "definition-proxied-bulk",
           "app-source-proxied",
           "app-source-no-such-role",
+          "app-page-width",
           "definition-path-params",
           "definition-path-params-seeded",
           "inline-form",

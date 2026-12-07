@@ -76,6 +76,34 @@ declare theirs: `Foldout` and `GanttPage` are edge to edge, `DataManagement` is 
 In YAML, the IDE's **New › Mateu › Page…** wizard writes the chosen width into the root layout's
 `style` (see [IDE tooling](/native/ide-tooling/)).
 
+### An app-wide default
+
+A back office whose record pages should all use the room can say so once, on the app, instead of
+on every page (since 3.0.22):
+
+```java
+@UI("") @App(pageWidth = PageWidthStyle.FULL_WIDTH)
+public class Backoffice { … }
+```
+
+| Backend | Declaration |
+|---|---|
+| Java | `@App(pageWidth = PageWidthStyle.FULL_WIDTH)` (or `AppShell.builder().pageWidth(…)` in an `AppSupplier`) |
+| YAML | `pageWidth: FULL_WIDTH` (or `fullWidth`) on the `type: AppShell` |
+| C# | `[App("Backoffice", PageWidth = PageWidthStyle.FullWidth)]` (or `AppShell.PageWidth`) |
+| Python | `@app("Backoffice", page_width=PageWidth.FULL_WIDTH)` (or `AppShell(page_width=…)`) |
+| TypeScript | `@app("Backoffice", { pageWidth: "fullWidth" })` (or the code shell's `pageWidth`) |
+
+It sits between a page's own declaration and the inference: **declared page > app default >
+inferred**. A page that declares its width keeps it; an edge-to-edge default never bleeds a form,
+which gets full width instead. On a full-width or edge-to-edge page the 900px reading column a
+record form is drawn in is lifted, so the form uses the width it is given. The default (`AUTO`, or
+no declaration) changes nothing.
+
+Renderers: Vaadin and Aura, Primer, UI5 and SLDS read it from the app shell; Redwood applies it in
+its page anatomy. The mobile and desktop apps size every screen to the window, so there is nothing
+to apply there.
+
 ---
 
 ## Collection

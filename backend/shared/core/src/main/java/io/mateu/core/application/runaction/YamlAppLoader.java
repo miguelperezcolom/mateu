@@ -226,6 +226,9 @@ public class YamlAppLoader implements io.mateu.core.infra.dev.SpecsCache {
     if (root.hasNonNull("variant")) {
       builder.variant(enumValue(AppVariant.class, root.get("variant").asText(), AppVariant.AUTO));
     }
+    if (root.hasNonNull("pageWidth")) {
+      builder.pageWidth(pageWidthOf(root.get("pageWidth").asText()));
+    }
     if (root.hasNonNull("layout")) {
       builder.layout(
           enumValue(AppLayout.class, root.get("layout").asText(), AppLayout.SINGLE_SLOT));
@@ -361,6 +364,24 @@ public class YamlAppLoader implements io.mateu.core.infra.dev.SpecsCache {
     if (node.hasNonNull(field)) {
       setter.accept(node.get(field).asBoolean());
     }
+  }
+
+  /**
+   * A shell's {@code pageWidth}: the enum name ({@code FULL_WIDTH}) or the wire name ({@code
+   * fullWidth}, as a page's width travels); anything else warns and keeps the inference.
+   */
+  static io.mateu.uidl.annotations.PageWidthStyle pageWidthOf(String raw) {
+    var value = raw == null ? "" : raw.trim();
+    return switch (value) {
+      case "fixed" -> io.mateu.uidl.annotations.PageWidthStyle.FIXED;
+      case "fullWidth" -> io.mateu.uidl.annotations.PageWidthStyle.FULL_WIDTH;
+      case "edgeToEdge" -> io.mateu.uidl.annotations.PageWidthStyle.EDGE_TO_EDGE;
+      default ->
+          enumValue(
+              io.mateu.uidl.annotations.PageWidthStyle.class,
+              value,
+              io.mateu.uidl.annotations.PageWidthStyle.AUTO);
+    };
   }
 
   private static <E extends Enum<E>> E enumValue(Class<E> type, String raw, E fallback) {

@@ -383,7 +383,10 @@ export class CrudMapper {
           { type: "Button", label: "Save", actionId: saveActionId, buttonStyle: "primary" },
         ];
       }
-      const page = client(meta("Page", { title, toolbar, titleIsText: titledByData(element, entity) || undefined }), {
+      // the record's own @toc, else the crud's: @toc(false) on a record opened from a row turns its
+      // index off (Java's DeclaredPageMetadata, 3.0.22)
+      const toc = classMarker<boolean>(element, "toc") ?? classMarker<boolean>(crudType, "toc");
+      const page = client(meta("Page", { title, toolbar, titleIsText: titledByData(element, entity) || undefined, toc }), {
         children: m.formCards(element, entity, mode === "view"),
         style: "max-width:900px;margin: auto;",
       });
@@ -403,7 +406,7 @@ export class CrudMapper {
         ],
         triggers: [],
         rules: m.mapRules(element, entity),
-        pageWidth: classMarker<string>(crudType, "pageWidth"),
+        pageWidth: classMarker<string>(element, "pageWidth") ?? classMarker<string>(crudType, "pageWidth"),
         pageType: mode === "view" ? "detail" : "form",
         confirmOnNavigationIfDirty: mode !== "view" || undefined,
         validations: clientValidations(m, element, entity, mode === "view"),

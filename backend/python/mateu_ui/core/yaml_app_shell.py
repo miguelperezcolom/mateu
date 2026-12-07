@@ -43,7 +43,7 @@ from mateu_ui.dtos import (
 from mateu_ui.uidl import AppShortcutEntry, AppVariant, HeaderValue
 from mateu_ui.uidl import components as fluent
 
-from .mapper.app import remote_route_prefix
+from .mapper.app import page_width_wire_name, remote_route_prefix
 from .naming import camelcasize, humanize, humanize_constant
 
 _log = logging.getLogger("mateu.yaml")
@@ -184,6 +184,7 @@ def app_component(
         style=shell.style,
         css_classes=shell.css_classes,
         accent_color=_text(n.get("accentColor")),
+        page_width=page_width_wire_name(n.get("pageWidth")),
         sse_url=sse_url,
         mcp_url=_text(ai.get("mcp")),
         upload_url=_text(ai.get("upload")),

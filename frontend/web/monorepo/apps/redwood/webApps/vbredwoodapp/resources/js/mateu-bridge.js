@@ -7469,8 +7469,25 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // owner decision 2026-11-01): collection and dashboard pages are about their data and want the room.
   const PAGE_TYPE_WIDTHS = { collection: 'fullWidth', dashboard: 'fullWidth' }
 
+  // The app's default page width (@App(pageWidth) / AppShell.pageWidth → App.pageWidth, 3.0.22): set
+  // by the reducer from the bootstrap App, applied between a page's own declaration and the type
+  // default — declared page > app default > inferred, as on the web (libs/mateu resolvePageWidth).
+  const APP_PAGE_WIDTHS = new Set(['fixed', 'fullWidth', 'edgeToEdge'])
+  let appPageWidth = null
+
+  function setAppPageWidth(width) {
+    appPageWidth = APP_PAGE_WIDTHS.has(width) ? width : null
+  }
+
+  /** The app's default for this page, or null: edge-to-edge never bleeds a FORM (full width instead). */
+  function appPageWidthFor(ctx) {
+    if (!appPageWidth) return null
+    return appPageWidth === 'edgeToEdge' && String((ctx && ctx.pageType) || '').toLowerCase() === 'form' ? 'fullWidth' : appPageWidth
+  }
+
   function pageStyleOf(ctx) {
-    const width = (ctx && ctx.pageWidth) || PAGE_TYPE_WIDTHS[String((ctx && ctx.pageType) || '').toLowerCase()] || 'fixed'
+    const width = (ctx && ctx.pageWidth) || appPageWidthFor(ctx)
+      || PAGE_TYPE_WIDTHS[String((ctx && ctx.pageType) || '').toLowerCase()] || 'fixed'
     if (width === 'edgeToEdge') return { maxWidth: 'none', margin: '0', padding: '0' }
     if (width === 'fullWidth') return { maxWidth: 'none', margin: '0', padding: '24px' }
     // the right gutter (aligned with the shell's floating chrome, see above) …
@@ -13862,6 +13879,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the reducer: increments → contexts/stack/shell, mediators, overlays.
 
   /** OnLoad triggers of the context (e.g. the listing fires 'search' on load). */
@@ -14127,6 +14145,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // The BOOTSTRAP App (root ClientSide type App) configures the chrome. A mediator
       // App does NOT go through here: it arrives wrapped in a ServerSide (child0) and is content.
       if (fr.component?.type === 'ClientSide' && md.type === 'App') {
+        // @App(pageWidth): the width of every page that declares none (overviews.mjs pageStyleOf)
+        setAppPageWidth(md.pageWidth)
         shell = {
           title: md.title,
           menu: md.menu || [],
@@ -28450,11 +28470,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const TOC_EMPTY = { on: false, entries: [], cls: '' }
   const TOC_CLASS = 'mateu-has-toc'
 
-  /** Is this the @Zones row (a HorizontalLayout of flex-basis columns)? A horizontal form has no index. */
+  /**
+   * Is this the @Zones row? A horizontal form has no index. Since coherence-plan #9 the row is a
+   * ResponsiveGrid of columns that stacks below a width (stackBelow, no named areas — an @Aside page's
+   * "main aside" grid is a page frame, not a row); older servers sent a HorizontalLayout of flex-basis
+   * columns. Missing the grid shape gave a four-zone record page an index (3.0.19 field report).
+   */
   function isZonedRow(n) {
-    if (!n || !n.metadata || n.metadata.type !== 'HorizontalLayout') return false
+    if (!n || !n.metadata) return false
     const kids = n.children || []
-    return kids.length >= 2 && kids.every((k) => /flex:\s*1 1 calc\(/.test(String((k && k.style) || '')))
+    if (kids.length < 2) return false
+    if (n.metadata.type === 'ResponsiveGrid') {
+      return !!n.metadata.stackBelow && !String(n.metadata.gridTemplateAreas || '').trim()
+    }
+    return n.metadata.type === 'HorizontalLayout'
+      && kids.every((k) => /flex:\s*1 1 calc\(/.test(String((k && k.style) || '')))
   }
 
   /** Is this a content page with a detail slot (@Aside → ContentLayout: a grid with an `aside` area)? */
@@ -38516,7 +38546,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * content overlaps it by 40px (the band peeks out from behind its start).
    */
   function pageWidthOf({ host, drawerNav }) {
-    return drawerNav ? 'edgeToEdge' : ((host && host.pageWidth) || 'fixed')
+    return drawerNav ? 'edgeToEdge' : ((host && host.pageWidth) || appPageWidthFor(host) || 'fixed')
   }
   /** The marker the server stamps into a @Compact page's style (StyleConstants.COMPACT). */
   const COMPACT_STYLE_MARKER = '--mateu-compact:1'

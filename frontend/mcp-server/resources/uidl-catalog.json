@@ -208,6 +208,9 @@
     }, {
       "name" : "presence",
       "type" : "boolean"
+    }, {
+      "name" : "pageWidth",
+      "type" : "FIXED | FULL_WIDTH | EDGE_TO_EDGE | AUTO"
     } ]
   }, {
     "type" : "AppState",

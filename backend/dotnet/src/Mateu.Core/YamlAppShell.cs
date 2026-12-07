@@ -77,6 +77,7 @@ internal static class YamlAppShell
             CssClasses = Str(root, "cssClasses"),
             DrawerClosed = Bool(root, "drawerClosed"),
             AccentColor = Blank(Str(root, "accentColor")),
+            PageWidth = ReflectionMapper.PageWidthFromText(Str(root, "pageWidth")),
             SseUrl = ai is null ? null : Blank(Str(ai, "sse")),
             McpUrl = ai is null ? null : Blank(Str(ai, "mcp")),
             UploadUrl = ai is null ? null : Blank(Str(ai, "upload")),

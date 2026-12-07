@@ -201,4 +201,13 @@ public @interface App {
    */
   @Experimental("idle-session warning (since 3.0, E2 patterns)")
   String idleSignOutUrl() default "";
+
+  /**
+   * The page width of every page of this app that declares none ({@code @PageWidth} / {@code
+   * PageWidthSupplier}): applied between a page's own declaration and the renderer's inference —
+   * declared page &gt; app default &gt; inferred. {@link PageWidthStyle#AUTO} (the default) keeps
+   * the inference. {@code FULL_WIDTH} keeps a back office's record pages as wide as its listings
+   * (the form drops the 900px reading column). Since 3.0.22.
+   */
+  PageWidthStyle pageWidth() default PageWidthStyle.AUTO;
 }

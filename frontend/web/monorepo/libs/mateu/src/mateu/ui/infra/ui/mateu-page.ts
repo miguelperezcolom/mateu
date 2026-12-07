@@ -9,6 +9,7 @@ import { interpolate } from './interpolation'
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types"
 import { Banner } from "@mateu/shared/apiClients/dtos/componentmetadata/Banner.ts"
 import { requestAside } from "@infra/ui/layout/fabRail.ts"
+import { indexableSections, showsSectionIndex } from "@infra/ui/layout/sectionIndex.ts"
 import type { AsidePlacement } from "@infra/ui/layout/fabRail.ts"
 import { linkStyles } from "@infra/ui/linkStyles.ts";
 import { chromeText } from '@infra/ui/chromeTexts.ts'
@@ -317,14 +318,14 @@ export class MateuPage extends LitElement {
 
     private _rebuildToc() {
         const cards = this._sectionCards()
-        const entries = cards
+        // zone columns / side-by-side sections are never indexed (sectionIndex.ts)
+        const entries = indexableSections(cards)
             .map(el => ({ title: this._sectionTitle(el), el }))
             .filter((e): e is { title: string, el: HTMLElement } => !!e.title)
 
         const toc = (this.component?.metadata as PageComponent)?.toc
-        // Auto heuristic: enough sections stacked vertically and not a @Zones/@FoldedLayout (horizontal) form.
-        const auto = entries.length > 4 && cards.every(c => !c.closest('vaadin-horizontal-layout'))
-        const visible = (toc === true ? true : toc === false ? false : auto) && entries.length > 0
+        // @Toc decides; with none, enough sections stacked down the page and none side by side
+        const visible = showsSectionIndex(toc, cards, entries.length)
 
         this._tocEntries = entries
         this._tocVisible = visible
@@ -460,6 +461,7 @@ export class MateuPage extends LitElement {
         window.removeEventListener('touchstart', this._unlockToc)
         window.removeEventListener('keydown', this._unlockToc)
         this._spyTarget = undefined
+        this.removeAttribute('data-header-stuck')
     }
 
     // Scrollspy: the active entry is the section that occupies the reading area — the strip just
@@ -468,6 +470,7 @@ export class MateuPage extends LitElement {
     // off to the next as that scrolls up; sections hidden behind a pinned sticky are never marked
     // active because the reading line sits below the whole pinned region.
     private _onScrollSpy = () => {
+        this._markHeaderStuck()
         if (this._tocLocked) return
         const cards = this._sectionCards()
         if (!cards.length) return
@@ -495,6 +498,20 @@ export class MateuPage extends LitElement {
             if (entry.el.getBoundingClientRect().top <= readingLine) active = i
         })
         this._activeToc = active
+    }
+
+    /**
+     * Whether the pinned header is covering content (the page scrolled under it): only then does it
+     * draw a backdrop. At rest it draws none, like a listing page's header — a pinned header that
+     * always painted the base colour showed as a separate box, narrower than the page, over a
+     * canvas of another colour (Aura's, Fiori's; the 3.0.19 field report).
+     */
+    private _markHeaderStuck() {
+        const header = this.shadowRoot?.querySelector('.page-header-wrap.sticky-header') as HTMLElement | null
+        const body = this.shadowRoot?.querySelector('.page-body') as HTMLElement | null
+        const stuck = !!header && !!body
+            && body.getBoundingClientRect().top < header.getBoundingClientRect().bottom - 1
+        this.toggleAttribute('data-header-stuck', stuck)
     }
 
     private _scrollToSection(i: number) {
@@ -692,12 +709,21 @@ export class MateuPage extends LitElement {
             margin-top: 0;
         }
 
+        /* The pinned header (docs mode) draws no box at rest — it reads like a listing's header on the
+           canvas. Only while the page scrolls under it does it get a backdrop (the canvas colour,
+           slightly translucent and blurred) so the content does not show through its text. */
         .sticky-header {
             position: sticky;
             top: 0;
             z-index: 5;
-            background: var(--lumo-base-color);
+            background: transparent;
             padding-bottom: 0.25rem;
+        }
+        :host([data-header-stuck]) .sticky-header {
+            background: var(--mateu-pinned-header-bg, color-mix(in srgb, var(--lumo-base-color, #fff) 90%, transparent));
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 1px 0 var(--lumo-contrast-10pct, rgba(0, 0, 0, .08));
         }
 
         .page-body.with-toc {
