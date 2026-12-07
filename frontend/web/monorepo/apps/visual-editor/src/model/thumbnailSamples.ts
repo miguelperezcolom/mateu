@@ -274,6 +274,7 @@ export const NO_THUMBNAIL: Readonly<Record<string, string>> = {
     RemoteMenu: 'a menu entry, pictured by the app shell',
     Menu: 'a menu entry, pictured by the app shell',
     MenuSeparator: 'a menu entry, pictured by the app shell',
+    ActionSection: 'a heading over items inside a button group\'s menu, pictured by the group',
     Directory: 'a menu entry, pictured by the app shell',
     AppShell: 'the whole app chrome; it needs a running app behind it',
     MicroFrontend: 'another app embedded at runtime',
