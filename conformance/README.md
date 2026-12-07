@@ -123,6 +123,7 @@ corpus.
 |---|---|
 | Java | `cd backend/shared/core && mvn test -Dtest=WireConformanceTest` |
 | Python | `cd backend/python && python -m pytest tests/test_wire_conformance.py` |
+| TypeScript | `cd backend/typescript && npm ci && npx vitest run test/conformance.test.ts` |
 | .NET | `cd backend/dotnet && dotnet test --filter WireConformance` |
 
 Regenerating the goldens (Java only, and a reviewed act):

@@ -1,0 +1,521 @@
+// Handles one POST …/mateu/v3/sync/{route} → a UIIncrement. The TypeScript port of the ports'
+// SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
+// state, run the action, map the result.
+import { stripUndefined, type Json } from "../dtos/build.js";
+import { WIRE_VERSION } from "../dtos/wire.js";
+import type { AccessGate } from "../uidl/decorators.js";
+import { classMarker, ownMarker } from "../uidl/meta.js";
+import { MateuForbiddenException, Message, PageBanner, PageBanners, UICommand, UserFacingException } from "../uidl/messages.js";
+import { Component } from "../uidl/components.js";
+import { consoleLogger, type Logger } from "./errors.js";
+import { isNestedFormField, Mapper, NESTED_ACTION_PREFIX, triggeredActionIds, type Translator } from "./mapper/mapper.js";
+import { isTreeSupplier, mapView, type MapViewOptions } from "./mapper/view.js";
+import { recordTitle } from "./mapper/titles.js";
+import { camelCase } from "./naming.js";
+import { methodMarkers, viewFields, type FieldInfo } from "./reflection.js";
+import { MateuRegistry, normalizeRoute, typeName } from "./registry.js";
+import { withOverride, type RunActionRq } from "./request.js";
+import type { FeatureFlags } from "../uidl/routes.js";
+import { withBackLinkBreadcrumbs, withRouteParams } from "./routedTabs.js";
+import { describeViolations, formViolations, VALIDATION_TITLE } from "./validation.js";
+import { fromWire } from "./values.js";
+import { SyncExtensions } from "./extensions.js";
+import { referencedSourceNames } from "./restSources.js";
+
+export type Increment = Json;
+
+export function increment(parts: Json = {}): Increment {
+  return { commands: [], messages: [], fragments: [], wireVersion: WIRE_VERSION, ...parts };
+}
+
+export function merge(first: Increment, second: Increment): Increment {
+  const cat = (k: string) => [...((first[k] as unknown[]) ?? []), ...((second[k] as unknown[]) ?? [])];
+  const out: Increment = {
+    ...first,
+    commands: cat("commands"),
+    messages: cat("messages"),
+    fragments: cat("fragments"),
+    banners: cat("banners"),
+    appendBanners: Boolean(first["appendBanners"] || second["appendBanners"]) || undefined,
+  };
+  if (first["appState"] === undefined && second["appState"] !== undefined) out["appState"] = second["appState"];
+  if (first["appData"] === undefined && second["appData"] !== undefined) out["appData"] = second["appData"];
+  return stripUndefined(out);
+}
+
+/** What an action method receives: the request, its parameters and the client's state. */
+export interface ActionRequest {
+  readonly rq: RunActionRq;
+  readonly actionId: string;
+  readonly parameters: Record<string, unknown>;
+  readonly componentState: Record<string, unknown>;
+  readonly appState: Record<string, unknown>;
+  /** The row a row action / row click carries (`_clickedRow`), as the client sent it. */
+  readonly clickedRow?: Record<string, unknown>;
+  /** A field action's event: the field, its value, the UI language and how it was set off. */
+  readonly event?: FieldActionEvent;
+  /** The rows selected in the listing (bulk actions). */
+  readonly selectedRows?: unknown[];
+}
+
+export interface FieldActionEvent {
+  fieldId?: string;
+  value?: unknown;
+  language?: string;
+  origin: { trigger: string; controlId?: string; fieldId?: string };
+}
+
+export interface SyncHandlerOptions {
+  translator?: Translator;
+  logger?: Logger;
+}
+
+export class SyncHandler {
+  readonly registry: MateuRegistry;
+  readonly mapper: Mapper;
+  readonly logger: Logger;
+  readonly ext: SyncExtensions;
+  appMapper?: import("./app.js").AppMapper;
+  routes?: import("./yaml.js").RouteRegistry;
+  restSources?: import("./restSources.js").RestSourceRegistry;
+  /** The deployment's feature flags (FeatureFlags classes in the registry). */
+  featureFlags: FeatureFlags[] = [];
+
+  constructor(registry: MateuRegistry, options: SyncHandlerOptions = {}) {
+    this.registry = registry;
+    this.mapper = new Mapper({ translator: options.translator });
+    this.logger = options.logger ?? consoleLogger;
+    this.ext = new SyncExtensions(this);
+    this.mapper.embed = (view, hostRoute) => {
+      const cls = view.constructor as Function;
+      const island = mapView(this.mapper, cls, view, hostRoute);
+      const page = ((island["children"] as Json[]) ?? [])[0];
+      if (page && (page["metadata"] as Json | undefined)?.["type"] === "Page") (page["metadata"] as Json)["noBreadcrumbs"] = true;
+      const data = this.lookupLabels(cls, view);
+      if (data) island["data"] = data;
+      return island;
+    };
+  }
+
+  /** The component the request came from: its id ECHOED (empty for a page load = the page). */
+  target(rq: RunActionRq | undefined): string {
+    return rq?.initiatorComponentId ?? "";
+  }
+
+  async handle(rq: RunActionRq): Promise<Increment> {
+    const route = rq.route;
+    const routing = { route, flags: this.featureFlags, routes: this.routes, registry: this.registry };
+    const answer = await withOverride({ routing }, async () => {
+      const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
+      return withRouteParams(inc, this.routes, route);
+    });
+    const messages = answer["messages"] as Json[] | undefined;
+    if (messages) answer["messages"] = messages.map(wireMessage);
+    this.withReferencedRestSources(answer);
+    return aimedAtTheInitiator(answer, rq.initiatorComponentId ?? "");
+  }
+
+  private async handleInner(rq: RunActionRq): Promise<Increment> {
+    const routed = await this.ext.before(rq);
+    if (routed) return routed;
+    const type = this.registry.resolve(rq.serverSideType, rq.route);
+    if (!type) return this.error(`Route not found: ${rq.route ?? ""}`);
+    return this.handleView(type, rq);
+  }
+
+  async handleView(type: Function, rq: RunActionRq, options: MapViewOptions = {}): Promise<Increment> {
+    this.ensureClassAccess(type);
+    const special = await this.ext.forType(type, rq);
+    if (special) return special;
+    const instance = this.newInstance(type);
+    this.bindState(instance, rq.componentState ?? {});
+    if (!rq.actionId) return this.render(type, instance, rq, options);
+    return this.runAction(type, instance, rq, options);
+  }
+
+  /**
+   * The catalogue entries a response names by `ref`: a page served with NO app shell never gets the
+   * app's catalogue (it rides the App), so a by-ref call could not be resolved in the browser.
+   */
+  private withReferencedRestSources(answer: Increment): void {
+    if (!this.restSources) return;
+    const { refs, carries } = referencedSourceNames(answer);
+    if (carries || !refs.size) return;
+    const entries = this.restSources.wire(refs);
+    if (entries.length) answer["restSources"] = entries;
+  }
+
+  newInstance(type: Function): object {
+    return new (type as new () => object)();
+  }
+
+  ensureClassAccess(type: Function): void {
+    if (!this.mapper.authorized(classMarker<AccessGate>(type, "eyesOnly"))) {
+      throw new MateuForbiddenException(`view ${typeName(type)} denied by class-level eyesOnly`);
+    }
+  }
+
+  // ── State ─────────────────────────────────────────────────────────────────────────────────
+
+  mayWrite(f: FieldInfo, owner: Function): boolean {
+    return (
+      this.mapper.authorized(f.marker<AccessGate>("eyesOnly")) &&
+      this.mapper.authorized(f.marker<AccessGate>("readOnlyUnless")) &&
+      this.mapper.authorized(f.marker<AccessGate>("disabledUnless")) &&
+      this.mapper.authorized(classMarker<AccessGate>(owner, "readOnlyUnless"))
+    );
+  }
+
+  bindState(instance: object, state: Record<string, unknown>): void {
+    const cls = instance.constructor as Function;
+    const target = instance as Record<string, unknown>;
+    for (const f of viewFields(cls)) {
+      if (!this.mayWrite(f, cls)) continue;
+      if (f.type.kind === "component") continue;
+      if (f.type.kind === "class") {
+        const incoming = nestedStateOf(state, f.name);
+        if (incoming) {
+          const current = target[f.name] as object | null | undefined;
+          const copy = current ? Object.assign(Object.create(Object.getPrototypeOf(current)), current) : safeNew(f.type.cls);
+          if (copy) {
+            this.bindState(copy, incoming);
+            target[f.name] = copy;
+          }
+        }
+        continue;
+      }
+      if (!(f.name in state)) continue;
+      const raw = state[f.name];
+      const rowType = this.mapper.gridRowType(f);
+      if (rowType) {
+        if (Array.isArray(raw)) {
+          target[f.name] = raw
+            .filter((r) => r && typeof r === "object")
+            .map((r) => {
+              const row = safeNew(rowType) ?? {};
+              this.bindState(row, r as Record<string, unknown>);
+              return row;
+            });
+        }
+        continue;
+      }
+      if (raw === null || (typeof raw === "string" && raw.trim() === "" && f.type.kind !== "string")) {
+        target[f.name] = null;
+        continue;
+      }
+      const value = fromWire(f.type, raw, target[f.name]);
+      if (value !== undefined) target[f.name] = value;
+    }
+    const hook = (instance as { onHydrated?: () => void }).onHydrated;
+    if (typeof hook === "function") hook.call(instance);
+  }
+
+  // ── Rendering ─────────────────────────────────────────────────────────────────────────────
+
+  async render(type: Function, instance: object, rq: RunActionRq, options: MapViewOptions = {}): Promise<Increment> {
+    const route = rq.consumedRoute !== undefined && rq.consumedRoute !== null ? rq.consumedRoute : "_empty";
+    const composed = !options.layoutOverride && isTreeSupplier(instance);
+    const view = mapView(this.mapper, type, instance, route, options);
+    return this.fragmentResponse(this.mapper.T(recordTitle(type, instance)), view, rq, this.lookupLabels(type, instance), !composed || ownMarker(type, "title") !== undefined);
+  }
+
+  fragmentResponse(title: string, component: Json, rq: RunActionRq | undefined, data?: Json, withTitleCommand = true): Increment {
+    const t = this.target(rq);
+    const initial = component["initialData"] as Json | undefined;
+    const state = component["type"] === "ServerSide" && initial && Object.keys(initial).length ? flattenState({ ...initial }) : undefined;
+    return increment({
+      commands: withTitleCommand ? [{ targetComponentId: t, type: "SetWindowTitle", data: title }] : [],
+      fragments: [stripUndefined({ targetComponentId: t, component, state, data, action: "Replace" })],
+    });
+  }
+
+  /** The display labels of reference fields whose value is set (LookupLabelSupplier). */
+  lookupLabels(cls: Function, instance: object): Json | undefined {
+    let data: Json | undefined;
+    const host = instance as { label?: (field: string, id: unknown) => string | null | undefined };
+    for (const f of viewFields(cls)) {
+      const value = (instance as Json)[f.name];
+      if (value === null || value === undefined || value === "" || !f.has("lookup")) continue;
+      const many = Array.isArray(value);
+      const options: Json[] = [];
+      for (const one of many ? (value as unknown[]) : [value]) {
+        let label: string | null | undefined = typeof host.label === "function" ? host.label(f.name, one) : undefined;
+        if (label === null || label === undefined) {
+          const o = this.mapper.fieldOptions(f, instance).find((x) => x["value"] === String(one));
+          label = (o?.["label"] as string) ?? undefined;
+        }
+        if ((label === null || label === undefined) && typeof host.label !== "function") label = String(one);
+        if (label !== null && label !== undefined) options.push({ value: String(one), label });
+      }
+      if (!options.length) continue;
+      data = data ?? {};
+      const label = options.map((o) => o["label"]).join(", ");
+      data[f.name] = { searchSignature: many ? "xxxx" : label, pageSize: 1, pageNumber: 0, totalElements: 1, content: options };
+      data[f.name + "-label"] = label;
+    }
+    return data;
+  }
+
+  error(text: string): Increment {
+    return increment({ messages: [Message.error(text).toWire()] });
+  }
+
+  // ── Actions ───────────────────────────────────────────────────────────────────────────────
+
+  actionRequest(rq: RunActionRq): ActionRequest {
+    const parameters = rq.parameters ?? {};
+    const clicked = parameters["_clickedRow"];
+    return {
+      rq,
+      actionId: rq.actionId ?? "",
+      parameters,
+      componentState: rq.componentState ?? {},
+      appState: rq.appState ?? {},
+      clickedRow: clicked && typeof clicked === "object" ? (clicked as Record<string, unknown>) : undefined,
+      event: {
+        fieldId: typeof parameters["_fieldId"] === "string" ? (parameters["_fieldId"] as string) : undefined,
+        value: parameters["_value"],
+        language: typeof parameters["_language"] === "string" ? (parameters["_language"] as string) : undefined,
+        origin: {
+          trigger: ["click", "shortcut", "trigger", "event", "agent", "system"].includes(rq.origin?.kind ?? "") ? rq.origin!.kind! : "unknown",
+          controlId: rq.origin?.controlId,
+          fieldId: rq.origin?.fieldId,
+        },
+      },
+    };
+  }
+
+  /** The method an action id may invoke: marked as an action, or advertised by the view. */
+  resolveAction(type: Function, actionId: string, advertised: () => Set<string>): ((...a: unknown[]) => unknown) | undefined {
+    if (!actionId || actionId.startsWith("_")) return undefined;
+    const proto = (type as unknown as { prototype: Record<string, unknown> }).prototype;
+    for (let p: Record<string, unknown> | null = proto; p && p !== Object.prototype; p = Object.getPrototypeOf(p)) {
+      for (const name of Object.getOwnPropertyNames(p)) {
+        if (name === "constructor" || camelCase(name) !== actionId) continue;
+        const fn = p[name];
+        if (typeof fn !== "function") continue;
+        const markers = methodMarkers(type, name) ?? {};
+        if (["action", "button", "toolbar", "fab"].some((m) => markers[m] !== undefined)) return fn as (...a: unknown[]) => unknown;
+        if (advertised().has(actionId)) return fn as (...a: unknown[]) => unknown;
+        return undefined;
+      }
+    }
+    return undefined;
+  }
+
+  advertisedIds(type: Function, instance: object): Set<string> {
+    const ids = new Set<string>();
+    for (const f of viewFields(type)) {
+      const sel = f.marker<{ method: string }>("onRowSelected");
+      if (sel) ids.add(camelCase(sel.method));
+    }
+    for (const id of triggeredActionIds(type)) ids.add(id);
+    const appActions = (instance as { appActions?: () => { actionId: string | null; children?: unknown[] }[] }).appActions;
+    if (typeof appActions === "function") {
+      const walk = (list: { actionId: string | null; children?: unknown[] }[]) => {
+        for (const a of list ?? []) {
+          if (a.actionId) ids.add(a.actionId);
+          if (a.children) walk(a.children as { actionId: string | null; children?: unknown[] }[]);
+        }
+      };
+      walk(appActions.call(instance));
+    }
+    if (isTreeSupplier(instance)) {
+      try {
+        walkIds(instance.component(), ids);
+      } catch {
+        /* a tree that cannot be built advertises nothing */
+      }
+    }
+    return ids;
+  }
+
+  async runAction(type: Function, instance: object, rq: RunActionRq, options: MapViewOptions = {}): Promise<Increment> {
+    const actionId = rq.actionId ?? "";
+    if (actionId.startsWith(NESTED_ACTION_PREFIX)) return this.runNestedAction(type, instance, rq, options);
+    if (actionId.startsWith("fieldaction-")) return this.runFieldAction(type, instance, instance, actionId, rq, options);
+    const ext = await this.ext.action(type, instance, rq, options);
+    if (ext) return ext;
+    const fn = this.resolveAction(type, actionId, () => this.advertisedIds(type, instance));
+    if (!fn) {
+      this.logger.warn(`Unknown action '${actionId.slice(0, 120)}' on ${typeName(type)}`);
+      throw new MateuForbiddenException(`no such action '${actionId}' on ${typeName(type)}`);
+    }
+    const name = Object.getOwnPropertyNames(Object.getPrototypeOf(instance)).find((n) => camelCase(n) === actionId) ?? actionId;
+    const markers = methodMarkers(type, name) ?? {};
+    if (!this.mapper.authorized(markers["eyesOnly"] as AccessGate) || !this.mapper.authorized(markers["disabledUnless"] as AccessGate)) {
+      throw new MateuForbiddenException(`action '${actionId}' denied`);
+    }
+    if (markers["button"] !== undefined || markers["toolbar"] !== undefined) {
+      const broken = formViolations(this.mapper, type, instance);
+      if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
+    }
+    const result = await fn.call(instance, this.actionRequest(rq));
+    return this.afterAction(type, instance, rq, result, options);
+  }
+
+  /** `fieldaction-<field>-<method>`: a field's own button, run with the field's event. */
+  async runFieldAction(type: Function, target: object, instance: object, actionId: string, rq: RunActionRq, options: MapViewOptions): Promise<Increment> {
+    const targetType = target.constructor as Function;
+    let method: string | undefined;
+    for (const f of viewFields(targetType)) {
+      for (const a of f.marker<{ method: string }[]>("fieldActions") ?? []) if (`fieldaction-${f.name}-${camelCase(a.method)}` === actionId && this.mapper.visible(f)) method = a.method;
+    }
+    const fn = method && !method.startsWith("_") ? (target as Record<string, unknown>)[method] : undefined;
+    if (typeof fn !== "function") throw new MateuForbiddenException(`no such action '${actionId}' on ${typeName(type)}`);
+    const result = await (fn as (rq: ActionRequest) => unknown).call(target, this.actionRequest(rq));
+    if (result === undefined || result === null || result === target || result === instance) return this.render(type, instance, rq, options);
+    return this.mapResult(result, rq);
+  }
+
+  /** `nested-form-action-<field>-<method>`: a method of a nested data object the view holds. */
+  async runNestedAction(type: Function, instance: object, rq: RunActionRq, options: MapViewOptions = {}): Promise<Increment> {
+    const rest = (rq.actionId ?? "").slice(NESTED_ACTION_PREFIX.length);
+    const dash = rest.indexOf("-");
+    if (dash <= 0 || rest.endsWith("-")) throw new MateuForbiddenException("not a nested form action");
+    const [fieldId, methodId] = [rest.slice(0, dash), rest.slice(dash + 1)];
+    const field = viewFields(type).find((f) => f.name === fieldId);
+    if (!field || !isNestedFormField(field) || !this.mapper.visible(field)) throw new MateuForbiddenException("nested form field not allowed");
+    const nested = this.mapper.nestedValue(instance, field);
+    if (!nested) throw new MateuForbiddenException("nested form field not allowed");
+    const nestedType = nested.constructor as Function;
+    const fn = this.resolveAction(nestedType, methodId, () => this.advertisedIds(nestedType, nested));
+    if (!fn) throw new MateuForbiddenException(`no such action '${rq.actionId}' on ${typeName(type)}`);
+    const name = Object.getOwnPropertyNames(Object.getPrototypeOf(nested)).find((n) => camelCase(n) === methodId) ?? methodId;
+    const markers = methodMarkers(nestedType, name) ?? {};
+    if (!this.mapper.authorized(markers["eyesOnly"] as AccessGate) || !this.mapper.authorized(markers["disabledUnless"] as AccessGate)) throw new MateuForbiddenException("denied");
+    if (markers["button"] !== undefined || markers["toolbar"] !== undefined) {
+      const broken = formViolations(this.mapper, type, instance);
+      if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
+    }
+    const result = await fn.call(nested, this.actionRequest(rq));
+    if (result === nested || result === instance) return this.render(type, instance, rq, options);
+    if (Array.isArray(result) && (result.includes(nested) || result.includes(instance))) {
+      const restItems = result.filter((r) => r !== nested && r !== instance);
+      const rendered = await this.render(type, instance, rq, options);
+      return restItems.length ? merge(rendered, await this.mapResult(restItems, rq)) : rendered;
+    }
+    return this.mapResult(result, rq);
+  }
+
+  async afterAction(type: Function, instance: object, rq: RunActionRq, result: unknown, options: MapViewOptions = {}): Promise<Increment> {
+    if (result === instance) return this.render(type, instance, rq, options);
+    if (Array.isArray(result) && result.includes(instance)) {
+      const rest = result.filter((r) => r !== instance);
+      const rendered = await this.render(type, instance, rq, options);
+      return rest.length ? merge(rendered, await this.mapResult(rest, rq)) : rendered;
+    }
+    return this.mapResult(result, rq);
+  }
+
+  async mapResult(result: unknown, rq?: RunActionRq): Promise<Increment> {
+    if (result === null || result === undefined) return increment();
+    const target = this.target(rq);
+    const ext = await this.ext.result(result, rq);
+    if (ext) return ext;
+    if (result instanceof Message) return increment({ messages: [result.toWire()] });
+    if (result instanceof PageBanners) {
+      const inc = result.banners.length ? await this.mapResult(result.banners, rq) : increment();
+      return { ...inc, appendBanners: result.appending || undefined };
+    }
+    if (result instanceof PageBanner || (Array.isArray(result) && result.length && result.every((b) => b instanceof PageBanner))) {
+      const banners = (Array.isArray(result) ? result : [result]) as PageBanner[];
+      return increment({
+        banners: banners.map((b) =>
+          stripUndefined({ theme: b.theme, title: b.title, description: b.description, hasIcon: true, hasCloseButton: b.closeable || undefined, timeoutSeconds: b.timeoutSeconds || undefined }),
+        ),
+      });
+    }
+    if (typeof result === "string") {
+      if (result.startsWith("/")) return increment({ commands: [{ targetComponentId: target, type: "NavigateTo", data: result }] });
+      return this.mapResult(new Message(result), rq);
+    }
+    if (result instanceof UICommand) return increment({ commands: [result.toWire(target)] });
+    if (result instanceof Component) {
+      const wire = this.mapper.mapComponent(result);
+      const overlay = result.wireType === "Drawer" || result.wireType === "Dialog";
+      return increment({ fragments: [{ targetComponentId: target, component: wire, action: overlay ? "Add" : "Replace" }] });
+    }
+    if (Array.isArray(result)) {
+      let merged = increment();
+      for (const item of result) merged = merge(merged, await this.mapResult(item, rq));
+      return merged;
+    }
+    return increment();
+  }
+}
+
+/** A message as the wire carries it (Java's MessageMapper): an error is sticky, the rest a toast;
+ * a sticky message stays (duration 0); the undo is listed among its actions. */
+export function wireMessage(m: Json): Json {
+  const out = { ...m };
+  if (!out["persistence"]) out["persistence"] = out["variant"] === "error" ? "sticky" : "toast";
+  if (out["persistence"] === "sticky") out["duration"] = 0;
+  const actions = [...((out["actions"] as Json[]) ?? [])];
+  if (out["undoActionId"] && !actions.some((a) => a["actionId"] === out["undoActionId"])) {
+    actions.push(stripUndefined({ label: out["undoLabel"], actionId: out["undoActionId"], parameters: out["undoParameters"], style: "undo" }));
+  }
+  if (actions.length) out["actions"] = actions;
+  return stripUndefined(out);
+}
+
+// ── helpers ───────────────────────────────────────────────────────────────────────────────────
+
+export function aimedAtTheInitiator(inc: Increment, initiator: string): Increment {
+  if (initiator === "ux_main") return inc;
+  for (const key of ["fragments", "commands"]) {
+    const list = inc[key] as Json[] | undefined;
+    if (!list) continue;
+    for (const item of list) if (item && item["targetComponentId"] === "ux_main") item["targetComponentId"] = initiator;
+  }
+  return inc;
+}
+
+/** A nested data object's map repeated flattened under the prefixed ids its fields bind to. */
+export function flattenState(state: Json): Json {
+  const out: Json = {};
+  for (const [key, value] of Object.entries(state)) {
+    if (value && typeof value === "object" && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype) {
+      const cleaned = Object.fromEntries(Object.entries(flattenState(value as Json)).filter(([, v]) => v !== null && v !== undefined));
+      out[key] = cleaned;
+      for (const [k, v] of Object.entries(cleaned)) out[`${key}-${k}`] = v;
+    } else out[key] = value;
+  }
+  return out;
+}
+
+function nestedStateOf(state: Record<string, unknown>, key: string): Record<string, unknown> | undefined {
+  const nested = state[key];
+  const out: Record<string, unknown> = nested && typeof nested === "object" && !Array.isArray(nested) ? { ...(nested as Json) } : {};
+  let any = Object.keys(out).length > 0 || nested !== undefined;
+  const prefix = key + "-";
+  for (const [k, v] of Object.entries(state)) {
+    if (k.startsWith(prefix)) {
+      out[k.slice(prefix.length)] = v;
+      any = true;
+    }
+  }
+  return any ? out : undefined;
+}
+
+function safeNew(cls: Function): object | null {
+  try {
+    return new (cls as new () => object)();
+  } catch {
+    return null;
+  }
+}
+
+function walkIds(node: unknown, ids: Set<string>, depth = 0): void {
+  if (node === null || typeof node !== "object" || depth > 64) return;
+  if (Array.isArray(node)) {
+    for (const x of node) walkIds(x, ids, depth + 1);
+    return;
+  }
+  for (const [k, v] of Object.entries(node)) {
+    if (typeof v === "string" && v && (k === "actionId" || k.endsWith("ActionId"))) ids.add(v);
+    else walkIds(v, ids, depth + 1);
+  }
+}
+
+export { normalizeRoute };
