@@ -48,6 +48,20 @@ describe('revealHiddenAncestors', () => {
         expect(inner.tabs.selected).toBe(1)
     })
 
+    it('selects the tab when its panel is slotted into the strip\'s own shadow tree (vaadin-tabsheet)', () => {
+        const outer = sheet(['general', 'conditions'])
+        // like vaadin-tabsheet: the panels are assigned to a slot inside a scroller of its shadow root
+        const scroller = document.createElement('div')
+        scroller.appendChild(document.createElement('slot'))
+        outer.el.attachShadow({ mode: 'open' }).appendChild(scroller)
+        const input = document.createElement('input')
+        outer.panels[1].appendChild(input)
+        document.body.appendChild(outer.el)
+        expect(outer.panels[1].assignedSlot).not.toBeNull()
+        revealHiddenAncestors(input)
+        expect(outer.tabs.selected).toBe(1)
+    })
+
     it('opens a collapsed details and an accordion panel', () => {
         const details = document.createElement('details')
         const panel = document.createElement('vaadin-accordion-panel') as HTMLElement & { opened?: boolean }

@@ -56,13 +56,18 @@ const selectAdaptivePanel = (host: Element, panel: Element) => {
  */
 export const revealHiddenAncestors = (control: Element): number => {
     // collect the path first (outermost first), so outer strips select before inner ones
+    const path: Node[] = []
+    for (let node: Node | null = control; node; node = composedParent(node)) path.push(node)
     const steps: { container: Element; child: Element }[] = []
-    let child: Node = control
-    let parent = composedParent(control)
-    while (parent) {
-        if (parent instanceof Element && child instanceof Element) steps.push({ container: parent, child })
-        child = parent
-        parent = composedParent(parent)
+    for (let i = 1; i < path.length; i++) {
+        const container = path[i]
+        if (!(container instanceof Element)) continue
+        // the container's own LIGHT-DOM child on the path (a tab panel is slotted into the
+        // container's shadow tree, so the node just below it on the composed path is a slot or an
+        // inner part of its own), else that node
+        const light = path.slice(0, i).find(n => n instanceof Element && n.parentNode === container) as Element | undefined
+        const child = light ?? (path[i - 1] instanceof Element ? path[i - 1] as Element : undefined)
+        if (child) steps.push({ container, child })
     }
     let changed = 0
     for (const { container, child: inner } of steps.reverse()) {
