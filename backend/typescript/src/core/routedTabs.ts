@@ -264,13 +264,38 @@ export function pendingAppAncestor(routes: RouteRegistry | undefined, registry: 
   return [cls, pending[1]];
 }
 
-/** The tab key the request route ends with: `/vcn/7/gateways` opens Gateways. */
-export function routedTabKey(keys: (string | undefined)[]): string | undefined {
+function pathSegments(path: string | null | undefined): string[] {
+  const clean = (path ?? "").split("?")[0]!.split("#")[0]!;
+  return clean.split("/").filter((s) => s.length > 0);
+}
+
+/**
+ * The index of the strip's tab the path names — the key ending the LAST occurrence of
+ * `ancestors + key` among the path's segments — or -1 (Java's `TabPaths.selectedIndex`, pinned by
+ * `conformance/client/tab-paths.json`). The keys of tabs that are URLs are a SUFFIX of the record
+ * level, outermost first: `/hotels/42/conditions/prices` opens `conditions` in the outer strip and
+ * `prices` in the strip that tab holds (whose ancestors are `["conditions"]`).
+ */
+export function selectedTabIndex(path: string | null | undefined, ancestors: readonly (string | null | undefined)[], keys: readonly (string | null | undefined)[]): number {
+  const segments = pathSegments(path);
+  const outer = ancestors.filter((k): k is string => !!k);
+  for (let i = segments.length - 1; i >= 0; i--) {
+    const index = keys.findIndex((k) => !!k && k === segments[i]);
+    if (index < 0 || i - outer.length < 0) continue;
+    if (outer.every((k, j) => segments[i - outer.length + j] === k)) return index;
+  }
+  return -1;
+}
+
+/**
+ * The tab key the request route names: `/vcn/7/gateways` opens Gateways; in a strip held by the
+ * tab `conditions` (`ancestors`), `/hotels/42/conditions/prices` opens Prices.
+ */
+export function routedTabKey(keys: (string | undefined)[], ancestors: readonly string[] = []): string | undefined {
   const route = requestRoute();
   if (!route || !route.trim()) return undefined;
-  const path = trimTrailingSlashes(route.split("?")[0]!);
-  const last = path.slice(path.lastIndexOf("/") + 1);
-  return keys.find((k) => k && k.trim() && k === last);
+  const index = selectedTabIndex(trimTrailingSlashes(route.split("?")[0]!), ancestors, keys);
+  return index < 0 ? undefined : keys[index];
 }
 
 // ── Back-link apps (Java's PageMapper + RouteChains.insideBackLinkApp) ─────────────────────────

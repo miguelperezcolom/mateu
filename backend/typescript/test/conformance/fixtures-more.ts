@@ -123,7 +123,16 @@ class CatalogueTree extends fl.CollectionDetail<Node> {
   }
 }
 
+/** multiline() on an editable string: the multiline flag AND the textarea stereotype. */
+@ui("/conformance/multiline-field")
+@title("Multiline field")
+class MultilineFieldForm {
+  name = "Ada";
+  @fl.multiline() notes = "line 1\nline 2";
+}
+
 export const moreCases: Record<string, Function> = {
+  "multiline-field": MultilineFieldForm,
   "more-components": MoreComponentsPage,
   "collection-detail": HotelCollection,
   "collection-detail-tree": CatalogueTree,
