@@ -676,3 +676,20 @@ taken on the conservative side (nothing existing changes behaviour unless it opt
 
 Tentative releases: wave 0 → 3.0.22, wave 1 → 3.0.23, wave 2 → 3.0.24, wave 3 → 3.0.25 (3.0.21 is the
 fixes release now in progress). A wave ships only when its parity rows are green.
+
+## Additions from field use (2026-12-07)
+
+Found while rebuilding real back-office screens on 3.0.19 (neutral restatement; same parity rule):
+
+- **Patch release (3.0.21/3.0.22), small:**
+  - **Quick filters** — `@MainFilter` reaches the wire but no renderer draws it: draw the main filters as
+    inline fields above the grid (+ Search), beside the smart search bar.
+  - **Default page size** — a listing declares its default page size (e.g. 100); the user's choice
+    (pager / URL) still wins over it.
+  - **Default colour scheme** — an app declares its default scheme (`light`/`dark`/`system`) used until the
+    user flips the toggle; app-wide density is wave 1 §1.
+- **Wave 2 (§6/§7) additions:**
+  - Strip: two independent per-day states (ring and fill), legend, per-day tooltip, range selection.
+  - MatrixGrid: nested shaded sub-rows; a cell MARK (underline/marker colour) independent of the fill;
+    greyed past days; free-text header per section; per-cell tooltips; multi-cell selection driving
+    bulk actions.
