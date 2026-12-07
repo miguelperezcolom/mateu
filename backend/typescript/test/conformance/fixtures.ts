@@ -1556,6 +1556,7 @@ const cases: Record<string, Function> = {
   "definition-triggers": YamlCase,
   "definition-path-params": YamlCase,
   "definition-path-params-seeded": YamlCase,
+  "trail-deep-path": YamlCase,
   "yaml-partial": YamlCase,
   "yaml-component-ref": YamlCase,
   "yaml-eyes-only": YamlCase,

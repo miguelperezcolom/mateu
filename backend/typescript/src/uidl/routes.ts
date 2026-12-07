@@ -28,6 +28,13 @@ export interface RouteEntry {
   show?: string;
   /** "page" (a level of its own) or "slot" (the content of its parent's slot). */
   display?: "page" | "slot";
+  /** How this level names itself in the trail (the breadcrumb of the levels navigated): literal
+   * text, or a template over the `route` scope (`Order ${route.orderId}`). Unset = the layout's
+   * title, else the view model's title, else (a collection) its segment. EXPERIMENTAL. */
+  title?: string;
+  /** What this level is: "collection" or "record"; unset = inferred (a route ending in a `:param`
+   * is a record, any other a collection; a view model's `@level` also declares it). EXPERIMENTAL. */
+  kind?: "collection" | "record";
 }
 
 /** Supplies authored routes in code; registered like any view class, discovered by the handler. */

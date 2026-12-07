@@ -141,6 +141,9 @@ type ButtonProps = AnyProps & {
   count?: number; alignContent?: string; autoFocus?: boolean; href?: string
 }
 
+// what a popup a button opens can be (ARIA's aria-haspopup tokens); anything else (`true`) reads as a menu
+const POPUP_KINDS = new Set(['dialog', 'grid', 'listbox', 'menu', 'tree'])
+
 /** A ui5-button: Emphasized for the primary action, Negative for a destructive one, Transparent in a toolbar. */
 export const Button = React.forwardRef<HTMLElement, ButtonProps>(function Button(
   { variant = 'default', leadingVisual, trailingVisual, trailingAction, block, disabled, loading, inactive, onClick, type, count, className, style, children, id, title, autoFocus, href, as, ...rest }, ref,
@@ -164,7 +167,7 @@ export const Button = React.forwardRef<HTMLElement, ButtonProps>(function Button
       tooltip={title}
       accessibleName={rest['aria-label'] as string | undefined}
       accessibilityAttributes={rest['aria-haspopup'] || rest['aria-expanded'] !== undefined
-        ? { hasPopup: rest['aria-haspopup'] ? 'menu' : undefined, expanded: rest['aria-expanded'] as boolean | undefined } as never
+        ? { hasPopup: rest['aria-haspopup'] ? (POPUP_KINDS.has(String(rest['aria-haspopup'])) ? String(rest['aria-haspopup']) : 'menu') : undefined, expanded: rest['aria-expanded'] as boolean | undefined } as never
         : undefined}
       className={className}
       style={{ ...(block ? { width: '100%' } : {}), ...style }}

@@ -511,7 +511,9 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
             node.defaultChild(),
             node.show(),
             node.access(),
-            node.display()));
+            node.display(),
+            node.title(),
+            node.kind()));
     for (var child : node.children()) {
       flattenEntry(child, full, full, out);
     }
@@ -667,7 +669,9 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
                 null,
                 homeEntry.show(),
                 homeEntry.access(),
-                null));
+                null,
+                homeEntry.title(),
+                homeEntry.kind()));
       }
     }
     return valid;
@@ -845,7 +849,9 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
             node.hasNonNull("defaultChild") ? normalize(node.get("defaultChild").asText()) : null,
             node.hasNonNull("show") ? node.get("show").asText() : null,
             io.mateu.core.application.security.YamlAccess.accessOf(node.get("access")),
-            displayOf(node)));
+            displayOf(node),
+            node.hasNonNull("title") ? node.get("title").asText() : null,
+            kindOf(node)));
     var childrenNode = node.get("children");
     if (childrenNode != null && childrenNode.isArray()) {
       for (var child : childrenNode) {
@@ -868,6 +874,25 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
     }
     log.warn(
         "Route '{}' declares display '{}': expected 'page' or 'slot'; using the default",
+        node.hasNonNull("route") ? node.get("route").asText() : "",
+        value);
+    return null;
+  }
+
+  /**
+   * The authored {@code kind:} of a route node — {@code collection} or {@code record}, any other
+   * value WARNs and counts as not declared (the kind is inferred from the route).
+   */
+  private static String kindOf(com.fasterxml.jackson.databind.JsonNode node) {
+    if (!node.hasNonNull("kind")) {
+      return null;
+    }
+    var value = node.get("kind").asText().trim().toLowerCase(java.util.Locale.ROOT);
+    if (RouteEntry.KIND_COLLECTION.equals(value) || RouteEntry.KIND_RECORD.equals(value)) {
+      return value;
+    }
+    log.warn(
+        "Route '{}' declares kind '{}': expected 'collection' or 'record'; inferring it",
         node.hasNonNull("route") ? node.get("route").asText() : "",
         value);
     return null;
@@ -907,7 +932,9 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
         entry.defaultChild(),
         entry.show(),
         entry.access(),
-        entry.display());
+        entry.display(),
+        entry.title(),
+        entry.kind());
   }
 
   /**

@@ -88,6 +88,8 @@ define([
       // (a relative one — `./${row.id}` — opens one level below the route on screen)
       const rowRoute = bridge.rowRouteTargetOf(listing, row);
       if (rowRoute) {
+        // navigation in depth: Back finds this collection as it was left; the record gets prev/next
+        bridge.rememberRowOpen($application.variables, $application.constants, listing, row, rowRoute);
         await Actions.fireEvent(context, { name: 'application:mateuNavigate', payload: { route: rowRoute } });
         return;
       }
@@ -96,6 +98,7 @@ define([
       if (!bridge.rowClickOpensRecord(listing)) {
         return;
       }
+      bridge.rememberRowOpen($application.variables, $application.constants, listing, row, '');
       await Actions.callChain(context, {
         chain: 'runMateuAction',
         // the row as the server sent it: not the cells precomputed for the templates (an enum's

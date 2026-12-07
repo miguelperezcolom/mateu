@@ -80,6 +80,58 @@ object PageChrome {
     }
 
     /**
+     * The page's breadcrumb, above the title: its declared breadcrumbs (`PageDto.breadcrumbs`) when
+     * it has them, else the server's trail ([TrailCrumbs]) with the menu path in front of its first
+     * level. Only on a routed view's own top-level header (never an island's or an embedded micro
+     * frontend's), and not when the page or the shell turns breadcrumbs off. It also notes the
+     * page's title under its route, which names that level in later trails.
+     */
+    private fun breadcrumbRow(r: ComponentRenderer, metadata: JsonNode, title: String, texts: Boolean): JComponent? {
+        val ctx = r.ctx
+        if (!texts || ctx.silentErrors || ctx.embeddedChrome != null || metadata.path("level").asInt(0) != 0) return null
+        if (title.isNotBlank()) ctx.session.seenTitles.note(ctx.currentRoute, title)
+        val levels = LevelSwitcher.levelsOf(ctx.trail)
+        // a record shown at the trail's last level: a recent record of that level (the switcher's)
+        ctx.session.levelRecents.noteShown(levels, title)
+        if (metadata.bool("noBreadcrumbs") || ctx.session.appMetadata?.bool("noBreadcrumbs") == true) return null
+        val declared = metadata.path("breadcrumbs")
+        // the trail level of each crumb (null: a declared crumb, or a menu group in front of level 0)
+        var levelOfCrumb: (Int) -> Int? = { null }
+        val crumbs = if (declared.isArray && declared.size() > 0) {
+            declared.map { TrailCrumbs.Crumb(it.text("text"), it.text("link").ifBlank { null }) }
+        } else {
+            val ofTrail = TrailCrumbs.crumbsOf(ctx.trail, title) { ctx.session.seenTitles.titleOf(it) }
+            val withMenu = TrailCrumbs.withMenuPrefix(ofTrail, ctx.session.appMenu)
+            // the menu path REPLACES the first crumb: its last entry is level 0
+            val offset = withMenu.size - ofTrail.size
+            levelOfCrumb = { c -> (c - offset).takeIf { it >= 0 && it < levels.size } }
+            withMenu
+        }
+        if (crumbs.isEmpty()) return null
+        val switchable = if (crumbs.size > 1) LevelSwitcher.switchableLevels(levels).toSet() else emptySet()
+        val row = JPanel(FlushFlowLayout(JBUI.scale(4)))
+        row.isOpaque = false
+        crumbs.forEachIndexed { i, crumb ->
+            if (i > 0) row.add(JBLabel("›").apply { foreground = ToneColors.secondaryText() })
+            val route = crumb.route
+            row.add(
+                if (route != null) {
+                    com.intellij.ui.components.ActionLink(plain(crumb.text)) { ctx.openRoute(route) }
+                        .accessibleName(crumb.text)
+                } else {
+                    JBLabel(plain(crumb.text)).apply { foreground = ToneColors.secondaryText() }
+                        .accessibleName("${crumb.text} (current page)")
+                },
+            )
+            // the level switcher (§7): a ▾ right after a switchable level's crumb, when it offers a choice
+            levelOfCrumb(i)?.takeIf { it in switchable }?.let { level ->
+                LevelSwitcherUi.buttonFor(ctx, levels, level, crumb.text)?.let { row.add(it) }
+            }
+        }
+        return row.accessibleName("Breadcrumb")
+    }
+
+    /**
      * The page header: overline, title (+ record switcher), subtitle, timestamp, peer navigation,
      * header badges, KPIs, toolbar (published to the host's native toolbar when there is one), FABs
      * and banners. Null when the metadata declares none of them.
@@ -97,6 +149,7 @@ object PageChrome {
         fun shown(text: String) = if (parts.texts) text else ""
         val title = shown(Expressions.interpolate(metadata.text("title", metadata.text("pageTitle")), exprCtx))
         val switcher = if (parts.texts) PageSlots.switcherOf(metadata) else null
+        breadcrumbRow(r, metadata, title, parts.texts)?.let { header.addStacked(it, 4) }
         val overline = shown(Expressions.interpolate(metadata.text("overline"), exprCtx))
         if (overline.isNotBlank()) {
             header.addStacked(JBLabel(plain(overline.uppercase())).apply {
@@ -162,6 +215,13 @@ object PageChrome {
                 row.add(button)
             }
             if (row.componentCount > 0) header.addStacked(row, 8)
+        } else if (parts.texts && AutoPeerNav.applies(
+                declaresPeerNav = false, level = metadata.path("level").asInt(0), enclosingPages = r.enclosingPages,
+                island = r.ctx.silentErrors, embedded = r.ctx.embeddedChrome != null,
+            )
+        ) {
+            // none declared: the automatic previous / next of a record reached from a collection
+            AutoPeerNav.row(r.ctx)?.let { header.addStacked(it, 8) }
         }
         // @BadgeInHeader chips + KPI band under the title.
         val badges = if (parts.texts) metadata.arr("badges") else emptyList()

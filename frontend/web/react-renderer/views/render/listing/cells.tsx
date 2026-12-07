@@ -10,6 +10,7 @@ import { useController } from '@mr/render/ViewHost'
 import { labelVariantOf } from '../looks'
 import { NUMERIC, isBool, withoutRowKey, type Dict, type Row } from '@mr/listing/rows'
 import { tx } from '@mr/i18n/texts'
+import { rowIdOf } from '@rn/core/collectionMemory'
 
 export interface CellContext {
   /** The column that names the row: the row header, the link that opens it, the drag handle. */
@@ -48,8 +49,11 @@ export function useCellRenderer(ctx: CellContext) {
     if (col.cellAction) return <Button size="small" onClick={() => void controller.runAction(col.cellAction, { ...withoutRowKey(row) })}>{text || col.label}</Button>
     return text
   }
+  // the row's opening control carries the row's id: Back focuses and highlights it (listing/collections)
   const link = (row: Row, text: string): React.ReactNode =>
-    ctx.opensRow(row) ? <Link as="button" type="button" onClick={() => ctx.openRow(row)} style={{ textAlign: 'start' }}>{text || tx('open')}</Link> : text
+    ctx.opensRow(row)
+      ? <span data-mateu-row-id={rowIdOf(withoutRowKey(row)) || undefined}><Link as="button" type="button" onClick={() => ctx.openRow(row)} style={{ textAlign: 'start' }}>{text || tx('open')}</Link></span>
+      : text
   const handle = (row: Row, content: React.ReactNode): React.ReactNode => {
     if (!ctx.dragType) return content
     const rowId = String(row['id'] ?? '')
