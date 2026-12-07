@@ -267,7 +267,7 @@ def _mentions_partial(node: Any) -> bool:
 
 def _subclasses(root: type) -> list[type]:
     out: list[type] = []
-    todo = list(root.__subclasses__())
+    todo: list[type] = list(root.__subclasses__())
     while todo:
         cls = todo.pop()
         if cls not in out:
