@@ -80,6 +80,15 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   or a dot segment. Run by `rowRoute.conformance.test.ts` (libs/mateu, the reference),
   `poc/test-conformance.mjs` (Redwood), `src/core/rowRoutes.conformance.test.ts` (React Native)
   and `RowRoutesConformanceTest.kt` (IntelliJ).
+- `tab-paths.json` — tab strips whose tabs are URLs (`@Tab(key)` → `routeKey`), at any depth: the
+  keys are a SUFFIX of the record level (`/hotels/42/conditions/prices`), and a strip knows the keys
+  of the tabs holding it (`ancestors`). `selected` = which tab a strip opens from a path (-1 = its
+  `active` tab, else the first); `paths` = the URL selecting a key pushes (deeper keys of another
+  branch are dropped). Run by `tabPaths.conformance.test.ts` (libs/mateu, the reference),
+  `poc/test-conformance.mjs` (Redwood), `src/core/tabRoutes.conformance.test.ts` (React Native and
+  the React web renderers), `TabPathsConformanceTest.kt` (IntelliJ), and the servers that mark
+  `active` from the URL: Java `TabPathsCorpusTest`, .NET `TabPathsCorpusTests`, Python
+  `test_tab_paths.py` (`selected` only).
 - `figma-import.json` — Import from Figma's host-side rules: a Figma URL (or bare key, branch URLs)
   → the file key, which routes file gets the imported pages, the page → route rule and the minimal
   routes.yaml append (before a `# __ROUTES__` marker, else at the end; `expected: null` = an already
