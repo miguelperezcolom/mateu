@@ -4,7 +4,6 @@ import io.mateu.core.infra.reflection.ClassLoaders;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.App;
 import io.mateu.uidl.fluent.ColorScheme;
-import java.util.regex.Pattern;
 
 /**
  * An app's DEFAULT colour scheme ({@code @App(defaultColorScheme)}, YAML {@code
@@ -20,8 +19,6 @@ public final class ColorSchemes {
 
   /** The name of the meta tag that carries the app's default scheme. */
   public static final String META = "mateu-color-scheme";
-
-  private static final Pattern HEAD_OPEN = Pattern.compile("<head(\\s[^>]*)?>");
 
   private ColorSchemes() {}
 
@@ -57,16 +54,37 @@ public final class ColorSchemes {
     if (!"light".equals(scheme) && !"dark".equals(scheme)) {
       return html;
     }
-    var m = HEAD_OPEN.matcher(html);
-    if (!m.find()) {
+    int end = headOpenEnd(html);
+    if (end < 0) {
       return html;
     }
-    return html.substring(0, m.end())
+    return html.substring(0, end)
         + "<meta name=\""
         + META
         + "\" content=\""
         + scheme
         + "\">"
-        + html.substring(m.end());
+        + html.substring(end);
+  }
+
+  /**
+   * The index just past the first {@code <head>} / {@code <head …>} open tag, or -1 — a plain scan
+   * (a backtracking regex over page input was flagged as a ReDoS risk).
+   */
+  static int headOpenEnd(String html) {
+    for (int at = html.indexOf("<head"); at >= 0; at = html.indexOf("<head", at + 5)) {
+      if (at + 5 >= html.length()) {
+        return -1;
+      }
+      char next = html.charAt(at + 5);
+      if (next == '>') {
+        return at + 6;
+      }
+      if (Character.isWhitespace(next)) {
+        int close = html.indexOf('>', at + 5);
+        return close < 0 ? -1 : close + 1;
+      }
+    }
+    return -1;
   }
 }

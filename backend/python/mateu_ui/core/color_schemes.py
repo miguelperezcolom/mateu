@@ -8,12 +8,10 @@ writes nothing: the device decides."""
 
 from __future__ import annotations
 
-import re
 
 #: The name of the meta tag that carries the app's default scheme.
 META = "mateu-color-scheme"
 
-_HEAD_OPEN = re.compile(r"<head(\s[^>]*)?>")
 
 
 def wire_value(scheme) -> str | None:
@@ -35,7 +33,22 @@ def head(html: str, scheme: str | None) -> str:
         return html
     if scheme not in ("light", "dark"):
         return html
-    m = _HEAD_OPEN.search(html)
-    if m is None:
+    end = _head_open_end(html)
+    if end < 0:
         return html
-    return html[: m.end()] + f'<meta name="{META}" content="{scheme}">' + html[m.end():]
+    return html[:end] + f'<meta name="{META}" content="{scheme}">' + html[end:]
+
+
+def _head_open_end(html: str) -> int:
+    """The index just past the first ``<head>`` / ``<head …>`` open tag, or -1 — a plain scan (a
+    backtracking regex over page input was flagged as a ReDoS risk)."""
+    at = html.find("<head")
+    while at >= 0:
+        nxt = html[at + 5 : at + 6]
+        if nxt == ">":
+            return at + 6
+        if nxt and nxt.isspace():
+            close = html.find(">", at + 5)
+            return close + 1 if close >= 0 else -1
+        at = html.find("<head", at + 5)
+    return -1

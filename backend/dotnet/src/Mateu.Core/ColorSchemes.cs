@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Text.RegularExpressions;
 using Mateu.Uidl;
 
 namespace Mateu.Core;
@@ -15,7 +14,6 @@ internal static class ColorSchemes
     /// <summary>The name of the meta tag that carries the app's default scheme.</summary>
     public const string Meta = "mateu-color-scheme";
 
-    private static readonly Regex HeadOpen = new("<head(\\s[^>]*)?>", RegexOptions.Compiled);
 
     /// <summary>"light" / "dark", or null for System / undeclared.</summary>
     public static string? WireValue(ColorScheme? scheme) => scheme switch
@@ -49,9 +47,27 @@ internal static class ColorSchemes
     {
         if (html is null || scheme is null || html.Contains("name=\"" + Meta + "\"", StringComparison.Ordinal)) return html!;
         if (scheme is not ("light" or "dark")) return html;
-        var m = HeadOpen.Match(html);
-        if (!m.Success) return html;
-        var end = m.Index + m.Length;
+        var end = HeadOpenEnd(html);
+        if (end < 0) return html;
         return html[..end] + "<meta name=\"" + Meta + "\" content=\"" + scheme + "\">" + html[end..];
+    }
+
+    /// <summary>The index just past the first <c>&lt;head&gt;</c> / <c>&lt;head …&gt;</c> open tag,
+    /// or -1 — a plain scan (a backtracking regex over page input was flagged as a ReDoS risk).</summary>
+    internal static int HeadOpenEnd(string html)
+    {
+        for (var at = html.IndexOf("<head", StringComparison.Ordinal); at >= 0;
+             at = html.IndexOf("<head", at + 5, StringComparison.Ordinal))
+        {
+            if (at + 5 >= html.Length) return -1;
+            var next = html[at + 5];
+            if (next == '>') return at + 6;
+            if (char.IsWhiteSpace(next))
+            {
+                var close = html.IndexOf('>', at + 5);
+                return close < 0 ? -1 : close + 1;
+            }
+        }
+        return -1;
     }
 }
