@@ -53,8 +53,10 @@ const toastTexts = (page) => page.evaluate(() =>
   await page.route(SYNC, async (route) => { await sleep(2500); await route.continue() })
   page.goto(`${BASE}/`).catch(() => {})
   await sleep(1200)
+  // ONE indicator per request: while the boot spinner (the kit's .slds-spinner) shows the wait, the busy
+  // bar stays away — so either of them counts, never both required
   const loading = await page.evaluate(() =>
-    !!document.querySelector('[aria-busy="true"], .mateu-busy-bar, [role=progressbar], svg[class*=Spinner], [class*=Spinner]'))
+    !!document.querySelector('[aria-busy="true"], .mateu-busy-bar, [role=progressbar], .slds-spinner, svg[class*=Spinner], [class*=Spinner]'))
   check('a slow load shows a loading indicator instead of a blank page', loading)
   await page.screenshot({ path: `${OUT}/1-loading.png` })
   await page.close()
