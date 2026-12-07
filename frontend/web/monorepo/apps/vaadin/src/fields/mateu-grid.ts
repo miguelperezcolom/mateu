@@ -27,6 +27,18 @@ import {dialogRenderer} from "@vaadin/dialog/lit";
 import {nanoid} from "nanoid";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types"
 import { chromeText } from '@infra/ui/chromeTexts.ts'
+import { humanizeFieldId } from '@infra/ui/humanize.ts'
+
+/**
+ * The grid's name for assistive technology: its label, or — when the label is hidden (a grid opening
+ * a section or tab named like it drops its own label, the server's RepeatedGridLabel) — its
+ * humanized field id, which is what the hidden label said.
+ */
+export const gridAccessibleName = (field: { label?: string | null, fieldId?: string } | undefined): string | undefined => {
+    const label = typeof field?.label === 'string' ? field.label.trim() : ''
+    if (label && label !== 'null') return label
+    return field?.fieldId ? humanizeFieldId(field.fieldId) : undefined
+}
 
 /** The active element, crossing shadow-DOM boundaries. */
 const deepActiveElement = (): Element | null => {
@@ -325,7 +337,7 @@ export class MateuGrid extends MetadataDrivenElement {
         const selectedItems = this.selectedItems || []
         // read-only (a record's view page): a plain table — all rows, columns fit, cells wrap
         const layout = readOnlyGridLayout(this.field?.readOnly, items?.length ?? 0)
-        const columns = this.field?.readOnly ? (this.field?.columns ?? []).map(fitColumnToWidth) : this.field?.columns?.map(freezeRowEditorButton)
+        const columns = this.field?.readOnly ? (this.field?.columns ?? []).map(column => fitColumnToWidth(column, items ?? [])) : this.field?.columns?.map(freezeRowEditorButton)
 
         return html`<vaadin-vertical-layout style="width: 100%;">
             <!-- The field label is rendered by the surrounding mateu-field wrapper; rendering it
@@ -338,6 +350,7 @@ export class MateuGrid extends MetadataDrivenElement {
                     style="${this.field?.onItemSelectionActionId ? 'cursor: pointer;' : ''}${this.field?.style ?? ''}"
                     class="${this.field?.cssClasses}"
                     theme="${ifDefined(layout.theme)}"
+                    .accessibleName="${gridAccessibleName(this.field)}"
                     .items="${items}"
                     .selectedItems="${selectedItems}"
                     item-id-path="${this.field?.itemIdPath}"

@@ -169,8 +169,11 @@ export function isInside(node: Node | null | undefined, tagName: string): boolea
 /**
  * A read-only grid (a list on a record's view page, e.g. a booking's payments) reads as a plain
  * table: every row visible (no fixed height, no inner vertical scroll) and the columns sharing the
- * width they have (a small minimum, growing evenly, nothing frozen) with the cells wrapping — so
- * no horizontal scroll either. An editable grid keeps its widths and its 10-row viewport.
+ * width the grid has, nothing frozen. Each column starts at the width its content needs — see
+ * {@link readOnlyColumnWidth} — and the leftover is shared evenly; when the columns need more than
+ * the grid has, the grid scrolls sideways instead of crushing them (a 13-column grid had its headers
+ * broken inside words — "Descrip tion" — and every cell cut to "HOTE…"). An editable grid keeps its
+ * widths and its 10-row viewport.
  */
 export function readOnlyGridLayout(readOnly: boolean | undefined, rowCount: number): { allRowsVisible: boolean; theme: string | undefined } {
     return readOnly
@@ -178,10 +181,40 @@ export function readOnlyGridLayout(readOnly: boolean | undefined, rowCount: numb
         : { allRowsVisible: rowCount < 10, theme: undefined }
 }
 
-export function fitColumnToWidth<T extends { metadata?: any }>(column: T): T {
+export function fitColumnToWidth<T extends { metadata?: any }>(column: T, rows: unknown[] = []): T {
     const md = column?.metadata
     if (!md || md.type === 'GridGroupColumn') return column
-    return { ...column, metadata: { ...md, width: '3rem', autoWidth: false, flexGrow: '1', frozen: false, frozenToEnd: false } }
+    const declared = typeof md.width === 'string' && md.width.trim() && md.width.trim() !== 'auto' ? md.width.trim() : null
+    const values = (rows ?? []).map(row => (row && typeof row === 'object') ? (row as Record<string, unknown>)[md.id] : undefined)
+    const width = declared ?? readOnlyColumnWidth(md.label, values)
+    return { ...column, metadata: { ...md, width, autoWidth: false, flexGrow: '1', frozen: false, frozenToEnd: false } }
+}
+
+/** A cell value longer than this (in characters) is cut with an ellipsis rather than widening its column more. */
+export const READ_ONLY_CELL_MAX_CH = 24
+
+/**
+ * The width a read-only grid column starts at: wide enough for the longest WORD of its header (a
+ * header wraps between words, never inside one) and for its longest value up to
+ * {@link READ_ONLY_CELL_MAX_CH} characters (a cell is one line), plus the cell's padding. Estimated
+ * from the text — capitals count wider than other characters — so it holds before anything is
+ * painted, on every theme.
+ */
+export function readOnlyColumnWidth(label: unknown, values: unknown[] = []): string {
+    const header = typeof label === 'string' ? label : ''
+    const headerCh = Math.max(0, ...header.split(/\s+/).map(word => textWidthCh(word) * 1.08))
+    const valueCh = Math.max(0, ...values
+        .filter(v => typeof v === 'string' || typeof v === 'number')
+        .map(v => Math.min(textWidthCh(String(v)), READ_ONLY_CELL_MAX_CH)))
+    const ch = Math.max(3, Math.ceil(Math.max(headerCh, valueCh)))
+    return `calc(${ch}ch + 2rem)`
+}
+
+/** A text's width in `ch`: capitals and wide letters count 1.25, the rest 1. */
+export function textWidthCh(text: string): number {
+    let width = 0
+    for (const c of text) width += /[A-Z@mw]/.test(c) ? 1.25 : 1
+    return width
 }
 
 /**
