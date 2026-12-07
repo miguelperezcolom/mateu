@@ -30,6 +30,9 @@ export const CATALOGUE: string[] = [
   '/grouped-grid',
   '/bulk-actions',
   '/inline-books',
+  // hierarchical actions: a toolbar menu with sections/submenus, a selection-driven listing toolbar, row menus
+  '/hierarchical-actions',
+  '/hierarchical-actions-listing',
   // archetypes
   '/arch/welcome',
   '/arch/welcome-banner',

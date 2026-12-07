@@ -36,7 +36,15 @@ export interface ComponentRenderer {
      * mateu-table-crud / mateu-content-header render their default vaadin-button (the Vaadin
      * reference renderer keeps working without implementing this).
      */
-    renderToolbarButton?(button: unknown, label: string, onClick: () => void): TemplateResult
+    renderToolbarButton?(button: unknown, label: string, onClick: () => void, extra?: ToolbarButtonExtra): TemplateResult
+
+    /**
+     * A menu button over an action tree (design/backoffice-components.md §B): the "More ▾" of a
+     * toolbar, a row's ⋮, an app header menu. The items' rules (sections, separators, submenus,
+     * hidden/disabled with a reason, confirm) are the shared `actionTree.ts` ones; the renderer only
+     * draws them. Absent → the DS-neutral `mateu-action-menu`.
+     */
+    renderActionMenu?(spec: import('@infra/ui/actionBar.ts').ActionMenuSpec): TemplateResult
 
     /**
      * The previous/next peer-object arrows in the page header (the Redwood "next/previous object"
@@ -97,6 +105,11 @@ export interface ComponentRenderer {
      * rest of the renderer. `pressed` is set only for a two-state button (aria-pressed).
      */
     renderHeaderIconButton?(button: HeaderIconButton): TemplateResult
+}
+
+/** What a toolbar button shows besides its label: why it is disabled (tooltip + accessible description). */
+export interface ToolbarButtonExtra {
+    reason?: string | null
 }
 
 /** One icon-only button of the app header's chrome (see ComponentRenderer.renderHeaderIconButton). */
