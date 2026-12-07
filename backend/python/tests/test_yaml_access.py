@@ -381,3 +381,67 @@ def test_the_access_keys_of_the_partial_reference_guard_what_it_stands_for(tmp_p
     guest = wire(handler(directory, roles=()), "/vault")
     assert "Public text" in guest and "confidential" not in guest
     assert "confidential" in wire(handler(directory, roles=("ADMIN",)), "/vault")
+
+
+# A ``type: Partial`` inside a ``type: AppShell`` (a menu entry, a header widget) is the shell's own
+# source like a page's: its access keys and ``${i18n.…}`` texts are applied per caller (the mirror of
+# Java's YamlShellPartialAccessSyncTest).
+
+
+def shell_specs(tmp_path: Path) -> Path:
+    files = {
+        "routes.yaml": 'routes:\n  - route: ""\n    layout: shell.yaml\n  - route: home\n    layout: home.yaml\n',
+        "shell.yaml": (
+            "type: AppShell\ntitle: Staff\nvariant: MENU_ON_TOP\nhomeRoute: home\nmenu:\n"
+            "  - type: RouteLink\n    label: Home\n    route: home\n"
+            "  - type: Partial\n    ref: hr-menu\n"
+            "widgets:\n  - type: Partial\n    ref: hr-widget\n  - type: Partial\n    ref: greeting\n"
+        ),
+        "home.yaml": 'layout:\n  type: VerticalLayout\n  content:\n    - {type: Text, text: "Home"}\n',
+        "partials/hr-menu.yaml": (
+            "content:\n  - type: RouteLink\n    label: Payroll menu\n    route: home\n"
+            "    eyesOnly: {roles: [hr]}\n"
+        ),
+        "partials/greeting.yaml": 'type: Text\ntext: "${i18n.greeting}"\n',
+        "translations/en.yaml": "messages:\n  greeting: Hello there\n",
+        "partials/hr-widget.yaml": 'type: Text\ntext: "Payroll widget"\neyesOnly: {roles: [hr]}\n',
+    }
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text)
+    return tmp_path
+
+
+def shell_wire(directory: Path, roles, accept_language: str | None = None) -> str:
+    from mateu_ui.core.request_context import MateuRequest, bound_request
+    from mateu_ui.core.translations import TranslationRegistry
+
+    translations = TranslationRegistry(str(directory))
+    h = SyncHandler(
+        MateuRegistry(MODULE),
+        identity_provider=(lambda: Identity(roles=tuple(roles))) if roles is not None else None,
+        translations=translations,
+    )
+    h.routes = RouteRegistry(str(directory))
+    h.yaml_specs = YamlSpecLoader(str(directory), h.routes, translations=translations)
+    headers = {"accept-language": accept_language} if accept_language else {}
+    with bound_request(MateuRequest(headers=headers)):
+        return wire(h, "/", consumed_route="_empty")
+
+
+def test_a_guarded_menu_entry_and_widget_in_a_shell_partial_are_removed_for_a_caller_who_may_not_see_them(tmp_path):
+    out = shell_wire(shell_specs(tmp_path), roles=())
+    assert "Home" in out
+    assert "Payroll menu" not in out
+    assert "Payroll widget" not in out
+
+
+def test_a_shell_partials_texts_are_translated(tmp_path):
+    out = shell_wire(shell_specs(tmp_path), roles=(), accept_language="en")
+    assert "Hello there" in out
+    assert "i18n.greeting" not in out
+
+
+def test_shell_partials_reach_a_caller_who_may(tmp_path):
+    out = shell_wire(shell_specs(tmp_path), roles=("hr",))
+    assert "Payroll menu" in out and "Payroll widget" in out

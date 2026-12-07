@@ -244,6 +244,8 @@ internal static class YamlComponentBuilder
             chain.Add(key);
             try
             {
+                // a ref naming a class contributes its components (Java: PartialRegistry.fromClass)
+                if (partials.Partials.FromClass(reference) is { } fromClass) return fromClass.ToList();
                 return partials.Partials.Resolve(reference)
                     .SelectMany(child => InList(child, partials, chain))
                     .ToList();
