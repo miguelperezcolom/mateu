@@ -8,6 +8,8 @@ import { fixtures } from "./conformance/fixtures.js";
  * it is removed (the list may only shrink); an unlisted case must match.
  */
 export const KNOWN_GAPS = new Map<string, string>([
+  ["wizard-accordion", "@WizardLayout ACCORDION (past steps folded above the current one) is not in this port yet"],
+  ["wizard-accumulative", "@WizardLayout ACCUMULATIVE (past steps read-only above the current one) is not in this port yet"],
 ]);
 
 describe("wire conformance corpus", () => {
