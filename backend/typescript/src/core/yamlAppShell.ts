@@ -316,6 +316,7 @@ export class YamlAppShell {
       uploadUrl: text(ai["upload"]),
       followLabel: blank(ai["followLabel"]),
       followingLabel: blank(ai["followingLabel"]),
+      conversationsUrl: blank(ai["conversations"]),
       themeToggle: n["themeToggle"] === true || undefined,
       commandCenterEnabled: commandCenter || undefined,
       chromeless: chromeless || undefined,

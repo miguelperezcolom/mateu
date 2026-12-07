@@ -190,10 +190,27 @@ public static partial class MateuExtensions
     /// has its own deadline; this is only the outer bound).</summary>
     private static readonly HttpClient MicroFrontendHttp = new() { Timeout = TimeSpan.FromSeconds(30) };
 
+    /// <summary>The remotes the settings declare (<c>mateu.remotes=a,b</c> + <c>mateu.remotes.&lt;id&gt;.*</c>
+    /// in the app's configuration, else their environment twins <c>MATEU_REMOTES</c>,
+    /// <c>MATEU_REMOTES_&lt;ID&gt;_BASE_URL</c>…), then <see cref="MateuOptions.Remotes"/>, which wins
+    /// on the same id (Java: DefaultRemoteRegistry over MateuSettings).</summary>
+    internal static IEnumerable<RemoteDescriptor> ConfiguredRemotes(IServiceProvider sp, MateuOptions options)
+    {
+        var configuration = sp.GetService<Microsoft.Extensions.Configuration.IConfiguration>();
+        string? Setting(string key)
+        {
+            var value = configuration?[key] ?? configuration?[key.Replace('.', ':')]
+                        ?? Environment.GetEnvironmentVariable(Mateu.Core.MicroFrontends.DefaultRemoteRegistry.EnvNameOf(key));
+            return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+        return Mateu.Core.MicroFrontends.DefaultRemoteRegistry.FromSettings(Setting).Concat(options.Remotes);
+    }
+
     private static Mateu.Core.MicroFrontends.MicroFrontendServerResolver MicroFrontendResolverOf(
         IServiceProvider sp, MateuOptions options) => new(
         sp.GetService<IRemoteRegistry>()
-            ?? new Mateu.Core.MicroFrontends.DefaultRemoteRegistry(sp.GetServices<IRemoteCatalogSupplier>(), options.Remotes),
+            ?? new Mateu.Core.MicroFrontends.DefaultRemoteRegistry(sp.GetServices<IRemoteCatalogSupplier>(),
+                ConfiguredRemotes(sp, options)),
         MicroFrontendHttp,
         sp.GetService<IFragmentCacheStore>() ?? new Mateu.Core.MicroFrontends.InMemoryFragmentCacheStore(),
         new Mateu.Core.MicroFrontends.RemoteIdentityStrategies(sp.GetServices<IRemoteIdentityStrategy>()),

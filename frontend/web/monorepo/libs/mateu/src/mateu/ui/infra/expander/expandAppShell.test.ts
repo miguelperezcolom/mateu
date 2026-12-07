@@ -26,6 +26,7 @@ const shell: FluentNode = {
         mcp: '/api/ai/mcp',
         followLabel: 'Seguir al copiloto',
         followingLabel: ' Siguiendo al copiloto ',
+        conversations: '/api/ai/conversations',
     },
     actions: [
         { id: 'newOrder', steps: [{ type: 'MarkClean' }, { type: 'Navigate', route: 'orders/new' }] },

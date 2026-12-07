@@ -12,7 +12,9 @@ import io.mateu.uidl.interfaces.Searchable;
 
 class AuditHistoryListing implements Listing<AuditEntry>, Searchable, Filterable<AuditFilters> {
 
-  private final Auditable auditable;
+  // transient: a collaborator, not a nested form — walked as one it advertised bogus
+  // nested-form-action-auditable-* ids on the history dialog
+  private final transient Auditable auditable;
 
   AuditHistoryListing(Auditable auditable) {
     this.auditable = auditable;

@@ -422,4 +422,99 @@ public class YamlAccessTests
         Assert.DoesNotContain("confidential", guest);
         Assert.Contains("confidential", load(["ADMIN"]));
     }
+
+    // A type: Partial inside a type: AppShell (a menu entry, a header widget) is the shell's own
+    // source like a page's: its access keys and ${i18n.…} texts are applied per caller (Java:
+    // YamlShellPartialAccessSyncTest).
+    private static readonly string ShellDir = ShellSpecs();
+
+    private static string ShellSpecs()
+    {
+        var dir = Directory.CreateTempSubdirectory("yaml-shell-partials-").FullName;
+        Directory.CreateDirectory(Path.Combine(dir, "partials"));
+        Directory.CreateDirectory(Path.Combine(dir, "translations"));
+        File.WriteAllText(Path.Combine(dir, "routes.yaml"), """
+            routes:
+              - route: ""
+                layout: shell.yaml
+              - route: home
+                layout: home.yaml
+            """);
+        File.WriteAllText(Path.Combine(dir, "shell.yaml"), """
+            type: AppShell
+            title: Staff
+            variant: MENU_ON_TOP
+            homeRoute: home
+            menu:
+              - type: RouteLink
+                label: Home
+                route: home
+              - type: Partial
+                ref: hr-menu
+            widgets:
+              - type: Partial
+                ref: hr-widget
+              - type: Partial
+                ref: greeting
+            """);
+        File.WriteAllText(Path.Combine(dir, "home.yaml"), """
+            layout:
+              type: VerticalLayout
+              content:
+                - type: Text
+                  text: Home
+            """);
+        File.WriteAllText(Path.Combine(dir, "partials", "hr-menu.yaml"), """
+            content:
+              - type: RouteLink
+                label: Payroll menu
+                route: home
+                eyesOnly: {roles: [hr]}
+            """);
+        File.WriteAllText(Path.Combine(dir, "partials", "greeting.yaml"), """
+            type: Text
+            text: "${i18n.greeting}"
+            """);
+        File.WriteAllText(Path.Combine(dir, "translations", "en.yaml"), """
+            messages:
+              greeting: Hello there
+            """);
+        File.WriteAllText(Path.Combine(dir, "partials", "hr-widget.yaml"), """
+            type: Text
+            text: Payroll widget
+            eyesOnly: {roles: [hr]}
+            """);
+        return dir;
+    }
+
+    private static string Shell(params string[] roles) => Json(
+        new SyncHandler(new MateuRegistry(typeof(Access).Assembly),
+                identity: () => roles.Length == 0 ? null : new Identity(Roles: roles),
+                locale: () => "en", specsDir: ShellDir)
+            .Handle(new RunActionRqDto { Route = "/", ConsumedRoute = "_empty" }));
+
+    [Fact]
+    public void A_guarded_menu_entry_and_widget_in_a_shell_partial_are_removed_for_a_caller_who_may_not_see_them()
+    {
+        var anonymous = Shell();
+        Assert.Contains("Home", anonymous);
+        Assert.DoesNotContain("Payroll menu", anonymous);
+        Assert.DoesNotContain("Payroll widget", anonymous);
+    }
+
+    [Fact]
+    public void A_shell_partials_texts_are_translated()
+    {
+        var shell = Shell();
+        Assert.Contains("Hello there", shell);
+        Assert.DoesNotContain("i18n.greeting", shell);
+    }
+
+    [Fact]
+    public void Shell_partials_reach_a_caller_who_may()
+    {
+        var hr = Shell("hr");
+        Assert.Contains("Payroll menu", hr);
+        Assert.Contains("Payroll widget", hr);
+    }
 }

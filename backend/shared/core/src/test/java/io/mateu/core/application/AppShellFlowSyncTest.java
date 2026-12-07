@@ -97,6 +97,7 @@ class AppShellFlowSyncTest {
     assertThat(app.uploadUrl()).isNull();
     assertThat(app.followLabel()).isEqualTo("Seguir al copiloto");
     assertThat(app.followingLabel()).isEqualTo("Siguiendo al copiloto");
+    assertThat(app.conversationsUrl()).isEqualTo("/api/ai/conversations");
     assertThat(app.requiredCapabilities()).contains("sse");
     var shell = (ClientSideComponentDto) increment.fragments().get(0).component();
     assertThat(shell.children()).hasSize(1);

@@ -502,13 +502,21 @@ def _field_value(value) -> Any:
     return _row_cell(value)
 
 
+def local_date_time_text(value: datetime) -> str:
+    """A datetime as Jackson writes a Java LocalDateTime: seconds always, the fraction only when
+    there is one (an aware value in the server's zone)."""
+    local = value.astimezone().replace(tzinfo=None) if value.tzinfo else value
+    return local.isoformat(timespec="seconds" if not local.microsecond else "auto")
+
+
 def _row_cell(value) -> Any:
     """A grid row cell for the wire: dates ISO, enums by name, scalars as-is (numbers and
-    booleans keep their JSON type, unlike format_value's strings)."""
+    booleans keep their JSON type, unlike format_value's strings). A date-time travels whole, as
+    Java's Jackson writes a LocalDateTime (``2026-11-02T10:30:00``)."""
     if value is None:
         return None
     if isinstance(value, datetime):
-        return value.date().isoformat()
+        return local_date_time_text(value)
     if isinstance(value, date):
         return value.isoformat()
     if isinstance(value, Enum):

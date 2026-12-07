@@ -21,6 +21,10 @@ import { CLOSE_REQUESTED } from './chatEvents'
 import { applyAgentEvent } from './agentEvents'
 import { sessionId } from '@infra/http/authToken.ts'
 import { bindChatConversation } from './agentChannel'
+import {
+    ago, ChatState, chatStateOf, ConversationSummary, conversationIdOf, deleteConversation, listConversations,
+    loadConversationId, openConversation, saveConversationId, shownMessages, stateRows,
+} from './chatConversations'
 
 /**
  * An icon-only button of the panel's header: the active renderer's own (the Vaadin adapter: a
@@ -101,6 +105,39 @@ export class MateuChat extends LitElement {
     /** Endpoint (from @AI(upload=…)) the attach button POSTs files to. When unset, no attach UI. */
     @property()
     uploadUrl: string | undefined
+
+    /** Where the agent keeps this user's conversations (@AI(conversations=…), YAML ai.conversations):
+     *  set, the panel offers New conversation and History, and a reload goes on with the tab's. */
+    @property()
+    conversationsUrl: string | undefined
+
+    /** The conversation the next message continues: the one the agent named (its `conversation`
+     *  event), or the one opened from History. Undefined: the agent's choice. */
+    @state()
+    conversationId: string | undefined
+
+    /** The next message must start a new conversation (New conversation was pressed). */
+    private freshConversation = false
+
+    /** The agent's declared state and its values (the `state` event), shown as a card. */
+    @state()
+    chatState: ChatState | undefined
+
+    @state()
+    private stateOpen = true
+
+    /** History: the conversations list in place of the messages. */
+    @state()
+    private showingHistory = false
+
+    @state()
+    private history: ConversationSummary[] | undefined
+
+    @state()
+    private historyError: string | undefined
+
+    /** The saved conversation of this tab was restored once (after a reload). */
+    private restored = false
 
     /** Menu passed from the app shell; used to build LLM context. */
     @property({ attribute: false })
@@ -217,6 +254,11 @@ export class MateuChat extends LitElement {
     /** The shell lays the panel out from these two custom properties (mateu-app's styles). */
     updated(changed: PropertyValues) {
         super.updated(changed);
+        if (changed.has('conversationsUrl') && this.conversationsUrl && !this.restored) {
+            this.restored = true;
+            const saved = loadConversationId();
+            if (saved && this.items.length === 0) void this.open(saved, false);
+        }
         if (changed.has('width')) this.style.setProperty('--mateu-chat-width', `${this.width}px`);
         if (!this.style.getPropertyValue('--mateu-chat-wide')) this.style.setProperty('--mateu-chat-wide', `${CHAT_WIDE_VW}vw`);
     }
@@ -521,6 +563,8 @@ export class MateuChat extends LitElement {
                 ...(hasScreen && { screen }),
                 ...(mcpUrl && { mcpUrl: new URL(mcpUrl, window.location.origin).href }),
                 ...(bound && { agentKey: this.conversationKey }),
+                ...(this.conversationId && { conversationId: this.conversationId }),
+                ...(!this.conversationId && this.freshConversation && { newConversation: true }),
                 ...(!this.menuContextSent && { menuContext: this.buildMenuContext(menu) }),
             });
             this.menuContextSent = true;
@@ -574,7 +618,13 @@ export class MateuChat extends LitElement {
                         progress.tool(msg.detail, Date.now());
                         break;
                     case 'event':
-                        this.onAgentEvent(msg.event, msg.detail);
+                        if (msg.event === 'conversation') {
+                            this.onConversation(msg.detail);
+                        } else if (msg.event === 'state') {
+                            this.chatState = chatStateOf(msg.detail) ?? this.chatState;
+                        } else {
+                            this.onAgentEvent(msg.event, msg.detail);
+                        }
                         return;
                 }
                 this.progressTick++;
@@ -615,6 +665,126 @@ export class MateuChat extends LitElement {
                 this.messageInputElement?.removeAttribute("disabled");
                 this.messageInputElement?.focus();
         }
+    }
+
+    /** The agent named the conversation this message went to: the next ones go on with it. */
+    private onConversation(detail: unknown) {
+        const id = conversationIdOf(detail);
+        if (!id) return;
+        this.conversationId = id;
+        this.freshConversation = false;
+        if (this.conversationsUrl) saveConversationId(id);
+        if (this.history) this.history = undefined; // stale: it does not have this one yet
+    }
+
+    /** New conversation: an empty panel, and the next message starts one. */
+    newConversation = () => {
+        if (this.loading) return;
+        this.items = [];
+        this.conversationId = undefined;
+        this.freshConversation = true;
+        this.chatState = undefined;
+        this.tokenUsage = undefined;
+        this.showingHistory = false;
+        saveConversationId(undefined);
+        this.messageInputElement?.focus();
+    }
+
+    /** History: the user's conversations with the agent, newest first. */
+    toggleHistory = async () => {
+        this.showingHistory = !this.showingHistory;
+        if (!this.showingHistory || !this.conversationsUrl) return;
+        this.historyError = undefined;
+        try {
+            this.history = await listConversations(this.conversationsUrl);
+        } catch (e) {
+            this.history = [];
+            this.historyError = chromeTextf('chatHistoryFailed', { error: e instanceof Error ? e.message : String(e) });
+        }
+    }
+
+    /** Opens a saved conversation: its messages and state, and the next message continues it. */
+    async open(id: string, fromHistory = true) {
+        if (!this.conversationsUrl || this.loading) return;
+        try {
+            const opened = await openConversation(this.conversationsUrl, id);
+            if (!opened) {
+                saveConversationId(undefined);
+                if (fromHistory) this.historyError = chromeText('chatConversationGone');
+                return;
+            }
+            this.items = shownMessages(opened.messages).map(m => ({
+                text: m.text,
+                time: m.created ? new Date(m.created).toLocaleTimeString() : undefined,
+                userName: m.agent ? chatText('title') : chromeText('chatYou'),
+                userColorIndex: m.agent ? 2 : 1,
+            }));
+            this.conversationId = opened.conversation.id;
+            this.freshConversation = false;
+            saveConversationId(opened.conversation.id);
+            // the detail has the values; the fields come with the next turn's state event
+            this.chatState = Object.keys(opened.state).length ? { fields: [], values: opened.state } : undefined;
+            this.tokenUsage = undefined;
+            this.showingHistory = false;
+            this.scrollBottom();
+        } catch (e) {
+            if (fromHistory) this.historyError = chromeTextf('chatHistoryFailed', { error: e instanceof Error ? e.message : String(e) });
+        }
+    }
+
+    private removeConversation = async (e: Event, id: string) => {
+        e.stopPropagation();
+        if (!this.conversationsUrl) return;
+        try {
+            await deleteConversation(this.conversationsUrl, id);
+            this.history = (this.history ?? []).filter(c => c.id !== id);
+            if (id === this.conversationId) this.newConversation();
+            this.showingHistory = true;
+        } catch (err) {
+            this.historyError = chromeTextf('chatHistoryFailed', { error: err instanceof Error ? err.message : String(err) });
+        }
+    }
+
+    private renderHistory() {
+        const items = this.history;
+        return html`
+            <div class="chat-history" role="region" aria-label="${chromeText('chatHistory')}">
+                ${this.historyError ? html`<p class="chat-history-error" role="alert">${this.historyError}</p>` : nothing}
+                ${items === undefined ? html`<p class="chat-history-empty">…</p>`
+                    : items.length === 0 && !this.historyError ? html`<p class="chat-history-empty">${chromeText('chatHistoryEmpty')}</p>`
+                    : html`<ul class="chat-history-list">
+                        ${items.map(c => html`
+                            <li class="chat-history-item ${c.id === this.conversationId ? 'current' : ''}">
+                                <button type="button" class="chat-history-open" @click="${() => this.open(c.id)}"
+                                        aria-current="${c.id === this.conversationId ? 'true' : nothing}">
+                                    <span class="chat-history-title">${c.title || '…'}</span>
+                                    <span class="chat-history-meta">${[c.agentName, ago(c.updated, Date.now(), chromeText('chatJustNow'))].filter(x => x).join(' · ')}</span>
+                                </button>
+                                <button type="button" class="chat-history-delete" title="${chromeText('chatDeleteConversation')}"
+                                        aria-label="${chromeText('chatDeleteConversation')}"
+                                        @click="${(e: Event) => this.removeConversation(e, c.id)}">${icon('vaadin:trash', 'width: 1em; height: 1em;')}</button>
+                            </li>`)}
+                    </ul>`}
+            </div>`;
+    }
+
+    /** The agent's state: each field and what it holds now; collapsible. */
+    private renderState() {
+        const state = this.chatState;
+        if (!state || (state.fields.length === 0 && Object.keys(state.values).length === 0)) return nothing;
+        const rows = stateRows(state);
+        return html`
+            <details class="chat-state" ?open="${this.stateOpen}"
+                     @toggle="${(e: Event) => { this.stateOpen = (e.target as HTMLDetailsElement).open }}">
+                <summary>${chromeText('chatState')}</summary>
+                <dl>
+                    ${rows.map(r => html`
+                        <div class="chat-state-row ${r.set ? '' : 'unset'}" title="${r.description ?? nothing}">
+                            <dt>${r.name}${r.user ? html` <span class="chat-state-user" title="${chromeText('chatStateRemembered')}">★</span>` : nothing}</dt>
+                            <dd>${r.value}</dd>
+                        </div>`)}
+                </dl>
+            </details>`;
     }
 
     /**
@@ -736,6 +906,20 @@ export class MateuChat extends LitElement {
                     ${icon('vaadin:comments-o', '', 'chat-title-icon')}
                     <h2 class="chat-title">${this.label?.trim() || chatText('title')}</h2>
                     <div class="chat-header-actions">
+                        ${this.conversationsUrl ? html`
+                            ${chatHeaderButton({
+                                icon: 'vaadin:plus',
+                                label: chromeText('chatNewConversation'),
+                                cssClasses: 'chat-new',
+                                onClick: () => this.newConversation(),
+                            })}
+                            ${chatHeaderButton({
+                                icon: 'vaadin:clock',
+                                label: chromeText('chatHistory'),
+                                cssClasses: 'chat-history-toggle',
+                                pressed: this.showingHistory,
+                                onClick: () => { void this.toggleHistory() },
+                            })}` : nothing}
                         <button type="button" class="nbtn chat-follow ${this.follow ? 'following' : ''}"
                                 aria-pressed="${this.follow ? 'true' : 'false'}"
                                 title="${chatText(this.follow ? 'followOn' : 'followOff')}"
@@ -759,7 +943,8 @@ export class MateuChat extends LitElement {
                         }) : nothing}
                     </div>
                 </div>
-                <div class="scroll-container">
+                ${this.showingHistory ? this.renderHistory() : nothing}
+                <div class="scroll-container" ?hidden="${this.showingHistory}">
                     ${this.items.length === 0 && !this.loading ? html`
                         <div class="chat-empty">
                             ${icon('vaadin:comments-o', '', 'chat-empty-icon')}
@@ -804,6 +989,7 @@ export class MateuChat extends LitElement {
                         <span class="loading-text">${this.progressLine()}</span>
                     </div>
                 ` : nothing}
+                ${this.renderState()}
                 ${this.attachments.length ? html`
                     <div class="attachments">
                         ${this.attachments.map(a => html`
@@ -880,6 +1066,80 @@ export class MateuChat extends LitElement {
             box-sizing: border-box;
             background: var(--lumo-base-color, #fff);
         }
+
+        .scroll-container[hidden] { display: none; }
+        .chat-history {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--lumo-space-s, 8px) var(--lumo-space-m, 12px);
+        }
+        .chat-history-empty, .chat-history-error {
+            color: var(--lumo-secondary-text-color, #5a6573);
+            font-size: var(--lumo-font-size-s, .875rem);
+        }
+        .chat-history-error { color: var(--lumo-error-text-color, #c62828); }
+        .chat-history-list { list-style: none; margin: 0; padding: 0; }
+        .chat-history-item {
+            display: flex;
+            align-items: center;
+            border-radius: var(--lumo-border-radius-m, 6px);
+        }
+        .chat-history-item:hover, .chat-history-item.current { background: var(--lumo-contrast-5pct, rgba(0, 0, 0, .05)); }
+        .chat-history-open {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font: inherit;
+            text-align: start;
+            padding: var(--lumo-space-s, 8px);
+            color: var(--lumo-body-text-color, #1a1a1a);
+        }
+        .chat-history-title {
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 500;
+        }
+        .chat-history-meta {
+            font-size: var(--lumo-font-size-xs, .8125rem);
+            color: var(--lumo-secondary-text-color, #5a6573);
+        }
+        .chat-history-delete {
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            padding: var(--lumo-space-s, 8px);
+            color: var(--lumo-contrast-50pct, #767676);
+            border-radius: var(--lumo-border-radius-m, 6px);
+        }
+        .chat-history-delete:hover { color: var(--lumo-error-text-color, #c62828); }
+        .chat-state {
+            margin: var(--lumo-space-xs, 6px) var(--lumo-space-m, 12px) 0;
+            padding: var(--lumo-space-xs, 6px) var(--lumo-space-s, 10px);
+            border: 1px solid var(--lumo-contrast-10pct, rgba(0, 0, 0, .1));
+            border-radius: var(--lumo-border-radius-m, 6px);
+            font-size: var(--lumo-font-size-s, .875rem);
+            max-height: 30%;
+            overflow-y: auto;
+        }
+        .chat-state summary {
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--lumo-secondary-text-color, #5a6573);
+        }
+        .chat-state dl { margin: var(--lumo-space-xs, 6px) 0 0; display: grid; gap: 2px; }
+        .chat-state-row { display: flex; gap: var(--lumo-space-s, 8px); }
+        .chat-state-row dt { min-width: 7em; color: var(--lumo-secondary-text-color, #5a6573); }
+        .chat-state-row dd { margin: 0; overflow-wrap: anywhere; }
+        .chat-state-row.unset dd { color: var(--lumo-contrast-50pct, #767676); }
+        .chat-state-user { color: var(--lumo-primary-text-color, #1676f3); }
 
         .attachments {
             display: flex;
