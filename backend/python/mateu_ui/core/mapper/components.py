@@ -1555,7 +1555,10 @@ class ComponentMapperMixin(MixinBase):
 
         def names_of(node):
             if dataclasses.is_dataclass(node):
-                return [f.name for f in dataclasses.fields(node)]
+                # the wire carries a component's own members (metadata) before its children, and
+                # Java's TreeActionHarvester walks the wire: a Form's toolbar before its content
+                names = [f.name for f in dataclasses.fields(node)]
+                return [n for n in names if n != "content"] + [n for n in names if n == "content"]
             model_fields = getattr(type(node), "model_fields", None)
             if isinstance(model_fields, dict):
                 return list(model_fields)

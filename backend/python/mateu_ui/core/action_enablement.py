@@ -107,10 +107,9 @@ def selection_of(state: dict | None) -> list:
 
 
 def _scope(state: dict, app_state: dict, header: bool) -> tuple[dict, dict]:
-    if header:
-        state, selection = {}, []
-    else:
-        selection = selection_of(state)
+    # an app header action is checked over the same request state as any other (Java's
+    # ActionEnablement.check): the shell sends the app state, its component state is empty
+    selection = selection_of(state)
     return state, {"appState": app_state, "selection": selection, "selectionCount": float(len(selection))}
 
 
@@ -139,10 +138,8 @@ def ensure_enabled(enabled_when: str | None, disabled_reason: str | None, header
     state, roots = _scope(state, app_state, header)
     try:
         value = proxy_expression.evaluate(enabled_when, state, None, None, roots)
-    except proxy_expression.Unsupported:
+    except Exception:  # noqa: BLE001 — outside the subset or failing to evaluate: not checked
         return
-    except Exception:  # noqa: BLE001 — fails like the client: e.g. a member of a missing value
-        value = None
     if proxy_expression.truthy(value):
         return
     reason = _interpolate(disabled_reason, state, roots).strip() if disabled_reason else ""

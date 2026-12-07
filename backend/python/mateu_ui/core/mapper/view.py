@@ -203,7 +203,8 @@ class ViewMapperMixin(MixinBase):
                 )
                 if a not in known and not from_catalogue and (not is_tree_supplier or handled):
                     known.add(a)
-                    actions.append(Action(id=a))
+                    # a tree-referenced id is not validated (Java's ActionDto default)
+                    actions.append(Action(id=a, validation_required=False))
             if self.action_catalog is not None:
                 from ..action_registry import to_dto
 
@@ -445,6 +446,11 @@ def grouped_toolbar(methods, buttons):
 
 
 def _grouped(entries, depth: int):
+    """One level of grouped toolbar entries (Java's PageButtonsBuilder): at the top a member of the
+    group itself marked ``group_primary`` makes it a SPLIT button; a group whose members are all
+    one level deep keeps the shape it had before hierarchical actions (its members' separators
+    dropped), one with submenus keeps every item's separator, each submenu taking its first
+    member's."""
     from ..naming import humanize_constant
 
     order: list[str] = []
@@ -460,22 +466,23 @@ def _grouped(entries, depth: int):
     for key in order:
         members = groups[key]
         if key.startswith("\u0000"):
-            out.append(members[0][2])
+            look, button = members[0][1], members[0][2]
+            out.append(button if depth == 0 else button.model_copy(
+                update={"separator_before": bool(getattr(look, "separator_before", False))}))
             continue
         _, first_look, first, _ = members[0]
         separator = bool(getattr(first_look, "separator_before", False))
         primary = next(
-            (e for e in members if len(e[3]) == depth + 1 and getattr(e[1], "group_primary", False)), None
+            (e for e in members if depth == 0 and len(e[3]) == 1 and getattr(e[1], "group_primary", False)), None
         )
         rest = [e for e in members if e is not primary]
-        children = [
-            b.model_copy(update={"separator_before": False}) if i == 0 and primary is None else b
-            for i, b in enumerate(_grouped(rest, depth + 1))
-        ] if rest else []
+        if all(len(e[3]) == depth + 1 for e in rest):
+            children = [e[2].model_copy(update={"separator_before": False}) for e in rest] if depth == 0 \
+                else [e[2].model_copy(update={"separator_before": bool(getattr(e[1], "separator_before", False))})
+                      for e in rest]
+        else:
+            children = _grouped(rest, depth + 1)
         if primary is not None:
-            # the members other than the first keep their own separators: inside a menu they draw
-            children = [b.model_copy(update={"separator_before": False}) if i == 0 else b
-                        for i, b in enumerate(children)]
             out.append(primary[2].model_copy(update={"children": children, "split": True, "separator_before": separator}))
         else:
             out.append(type(first)(label=humanize_constant(key), action_id="", children=children, separator_before=separator))
