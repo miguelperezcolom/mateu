@@ -140,6 +140,7 @@
             "type" : "ClientSide"
           } ],
           "metadata" : {
+            "gap" : "2rem",
             "gridTemplateColumns" : "64fr 36fr",
             "stackBelow" : "40rem",
             "type" : "ResponsiveGrid"

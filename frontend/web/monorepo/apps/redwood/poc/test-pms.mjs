@@ -1159,6 +1159,10 @@ test('MetricCard: tendencia con flecha y color; ResponsiveGrid: pesos de pista y
   // span 2 + span 2 in 3 tracks: the second does not fit → new row
   assert.deepEqual(gridColClasses('1fr 1fr 1fr', [2, 2, 1], 3).map((c) => c.match(/oj-md-(\d+)/)[1]), ['8', '8', '4'])
   assert.equal(gridColClasses('1fr', [], 2), null)
+  // the gutter after each column is the wire's gap (a zoned row of property lists: 2rem), 2x when none
+  assert.ok(gridColClasses('34fr 22fr 22fr 22fr', [], 4, '2rem').every((c) => c.includes('oj-sm-padding-8x-end')))
+  assert.ok(gridColClasses('64fr 36fr', [], 2).every((c) => c.includes('oj-sm-padding-2x-end')))
+  assert.ok(gridColClasses('64fr 36fr', [], 2, 'var(--x)').every((c) => c.includes('oj-sm-padding-2x-end')))
   assert.match(panelColClass(2, 3), /oj-md-8/)
 })
 

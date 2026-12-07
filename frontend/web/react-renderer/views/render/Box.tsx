@@ -50,6 +50,9 @@ export function Box({ component, state, data, level }: { component: Dict; state:
         borderRadius: 'var(--borderRadius-medium)',
         background: 'var(--bgColor-default)',
         padding: frameless ? 0 : 'var(--base-size-16)',
+        // the server gives a section card `width: 100%`: with its padding outside that width (a
+        // design system without a global border-box, UI5) the card ran over the next zone's column
+        boxSizing: 'border-box',
         overflow: 'hidden',
         ...styleOf(component, LAYOUT_STYLE.filter((k) => k !== 'gap' && k !== 'padding')),
       }}

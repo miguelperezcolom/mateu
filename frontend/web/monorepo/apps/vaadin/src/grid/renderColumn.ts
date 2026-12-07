@@ -187,8 +187,13 @@ const renderEditableCell = (
     }
 }
 
+// A header wraps BETWEEN words, never inside one ("Descrip tion"): a read-only grid sizes each
+// column to its header's longest word (foldoutGeometry.readOnlyColumnWidth) and scrolls sideways
+// when they do not fit, so nothing needs to break a word.
+export const HEADER_TEXT_STYLE = 'white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:manual;'
+
 const headerRenderer = (label: string) =>
-    columnHeaderRenderer(() => html`<span title="${label}" style="white-space:normal;overflow-wrap:break-word;">${label}</span>`, [label])
+    columnHeaderRenderer(() => html`<span title="${label}" style="${HEADER_TEXT_STYLE}">${label}</span>`, [label])
 
 // Totals row pinned at the bottom of the grid: the vaadin-grid-column footer shows the
 // column's formatted aggregate (or the "Total" label on the first column). No footer text →
