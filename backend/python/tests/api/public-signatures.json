@@ -7696,6 +7696,15 @@
     ]
    ]
   },
+  "wizard_layout": {
+   "function": [
+    [
+     "mode",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
   "wizard_progress": {
    "function": [
     [
