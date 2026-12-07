@@ -1,8 +1,8 @@
-import React from 'react'
+import React, { useEffect, useReducer } from 'react'
 import { Button } from '@kit'
 import { actionScopeOf } from '@rn/core/actionMenus'
 import { isBackButton, isNavButton } from '@infra/ui/toolbarButtonKinds.ts'
-import { withSelectionGate } from '@infra/ui/selectionGate.ts'
+import { SELECTION_CHANGED_EVENT, withSelectionGate } from '@infra/ui/selectionGate.ts'
 import { useController } from '@mr/render/ViewHost'
 import { useButtonPress } from '@mr/render/useButtonPress'
 import { usePending } from '@mr/render/usePending'
@@ -68,7 +68,25 @@ function useHeaderRunner(ctx: Ctx) {
  * The page's toolbar: the way-back buttons, a divider, then the actions — those that do not fit go
  * under "More" (hierarchical actions: sections, submenus, enabledWhen/visibleWhen, confirm).
  */
-export function HeaderButtons({ nav: allNav, actions: allActions, ctx }: { nav: Dict[]; actions: Dict[]; ctx: Ctx }) {
+/**
+ * The page's context with the rows its listing has selected now: the listing writes them into the
+ * controller's state and announces the change, so a header button gated on the selection (the
+ * listing's toolbar, drawn in the page header when the listing IS the page) follows it.
+ */
+function useLiveSelection(ctx: Ctx): Ctx {
+  const controller = useController()
+  const [, bump] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined
+    document.addEventListener(SELECTION_CHANGED_EVENT, bump)
+    return () => document.removeEventListener(SELECTION_CHANGED_EVENT, bump)
+  }, [])
+  const live = (controller?.currentComponentState as Dict | undefined)?.['crud_selected_items']
+  return Array.isArray(live) ? { ...ctx, state: { ...ctx.state, crud_selected_items: live } } : ctx
+}
+
+export function HeaderButtons({ nav: allNav, actions: allActions, ctx: pageCtx }: { nav: Dict[]; actions: Dict[]; ctx: Ctx }) {
+  const ctx = useLiveSelection(pageCtx)
   const nav = shownButtons(allNav, ctx)
   const actions = shownButtons(allActions, ctx)
   const scope = actionScopeOf(ctx)

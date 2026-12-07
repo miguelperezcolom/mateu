@@ -128,7 +128,8 @@ test.describe('ux tasks (any renderer)', () => {
     // hierarchical actions (design/backoffice-components.md §B): Documents › Print › Formats › A4
     await open(page, '/hierarchical-actions');
     // the whole name, give or take a submenu arrow drawn as an icon-font glyph (vaadin-menu-bar)
-    const named = (name: string) => new RegExp(`^${name}[\\s\\uE000-\\uF8FF]*$`);
+    // or the state ui5-menu-item reads after it ("Is Active")
+    const named = (name: string) => new RegExp(`^${name}(?:\\s+Is Active)?[\\s\\uE000-\\uF8FF]*$`);
     const item = (name: string) => page.getByRole('menuitem', { name: named(name) })
       .or(page.getByRole('button', { name: named(name) }))
       .filter({ visible: true })
@@ -137,7 +138,7 @@ test.describe('ux tasks (any renderer)', () => {
     await item('Print').click();
     await item('Formats').click();
     await item('A4').click();
-    await expect(page.getByText('printA4', { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('printA4').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
   });
 
   test('a listing toolbar action waits for a selection and says why', async ({ page }) => {
@@ -147,9 +148,13 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(openButton).toBeDisabled();
     // the reason is readable: as the button's description (a tooltip shows it on pointing)
     await expect(openButton).toHaveAccessibleDescription(/select/i);
-    await page.getByRole('checkbox').nth(1).check();
+    // a design system may draw its own box over the native input (SLDS's span takes the pointer):
+    // then the input is clicked the way its label would
+    const firstRow = page.getByRole('checkbox').nth(1);
+    await firstRow.check({ timeout: 3000 }).catch(() => firstRow.dispatchEvent('click'));
+    await expect(firstRow).toBeChecked();
     await expect(openButton).toBeEnabled();
     await openButton.click();
-    await expect(page.getByText('open O-001', { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('open O-001').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
   });
 });

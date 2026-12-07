@@ -213,6 +213,11 @@ html, body { background: var(--slds-g-color-surface-1, #f3f3f3); }
 .mateu-page-header__context { margin-bottom: .25rem; }
 .mateu-page-header__badges { display: flex; gap: .25rem; align-items: center; margin-inline-start: .5rem; flex-wrap: wrap; }
 .mateu-page-header__actions { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
+/* the actions column takes the room the title leaves: its toolbar measures this width to decide what
+   goes under "More" — shrink-wrapped to its buttons, every button ended up in "More" */
+.slds-page-header__col-actions { flex: 1 1 0%; min-width: 0; }
+.slds-page-header__col-actions > .slds-page-header__controls { display: flex; justify-content: flex-end; width: 100%; }
+.slds-page-header__col-actions .mateu-page-header__actions { flex: 1 1 auto; min-width: 0; }
 .mateu-page-header__details { width: 100%; }
 .mateu-underline-nav .slds-tabs_default__nav { flex-wrap: wrap; }
 .mateu-nav-toggle { width: 100%; border: 0; background: transparent; text-align: start; cursor: pointer; display: flex; align-items: center; }
