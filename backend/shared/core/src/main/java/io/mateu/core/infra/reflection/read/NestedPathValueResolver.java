@@ -37,7 +37,7 @@ final class NestedPathValueResolver {
         } catch (Exception ignored) {
         }
 
-        if (getter != null) v = getter.invoke(o);
+        v = getter != null ? getter.invoke(o) : fieldValue(f, o);
 
         if (v != null) {
           v = getValue(path, v);
@@ -60,7 +60,9 @@ final class NestedPathValueResolver {
           }
         }
         try {
-          if (getter != null) v = getter.invoke(o);
+          // a field without a getter (a public field, as a record page's id often is) is read as
+          // it is: answered null, a record page's own toolbar action redrew it as /null
+          v = getter != null ? getter.invoke(o) : fieldValue(f, o);
         } catch (IllegalAccessException e) {
           try {
             f.setAccessible(true);
@@ -76,5 +78,12 @@ final class NestedPathValueResolver {
     }
 
     return v;
+  }
+
+  private static Object fieldValue(Field f, Object o) throws IllegalAccessException {
+    if (!f.canAccess(o)) {
+      f.setAccessible(true);
+    }
+    return f.get(o);
   }
 }

@@ -1,0 +1,276 @@
+// Fluent components: a tree a view composes in code (ComponentTreeSupplier, archetype panels,
+// action results). Each component carries its WIRE type and its members under the wire's names,
+// so most of them map one to one; the mapper special-cases the few whose wire shape differs.
+import { COMPONENT } from "../core/reflection.js";
+
+export interface ComponentProps {
+  id?: string;
+  style?: string;
+  cssClasses?: string;
+  slot?: string;
+  children?: Component[];
+  [member: string]: unknown;
+}
+
+export abstract class Component {
+  declare readonly [COMPONENT]: true;
+  abstract readonly wireType: string;
+  declare id?: string;
+  declare style?: string;
+  declare cssClasses?: string;
+  declare slot?: string;
+  declare children?: Component[];
+
+  constructor(props: ComponentProps = {}) {
+    Object.defineProperty(this, COMPONENT, { value: true, enumerable: false });
+    Object.assign(this, props);
+  }
+}
+
+type Ctor<P> = new (props?: P) => Component & P;
+
+/** Declares a fluent component class for a wire type. */
+export function fluent<P extends ComponentProps>(wireType: string): Ctor<P> {
+  const cls = class extends Component {
+    declare readonly wireType: string;
+    constructor(props?: P) {
+      super(props);
+      Object.defineProperty(this, "wireType", { value: wireType, enumerable: false });
+    }
+  };
+  Object.defineProperty(cls, "name", { value: wireType });
+  return cls as unknown as Ctor<P>;
+}
+
+export interface TextProps extends ComponentProps {
+  text?: string;
+  container?: string;
+  size?: string;
+  noMargins?: boolean;
+}
+export const Text = fluent<TextProps>("Text");
+
+export interface ButtonProps extends ComponentProps {
+  label?: string;
+  actionId?: string;
+  icon?: string;
+  color?: string;
+  buttonStyle?: string;
+  size?: string;
+  disabled?: boolean;
+  parameters?: Record<string, unknown>;
+  shortcut?: string;
+  route?: string;
+  split?: boolean;
+}
+export const Button = fluent<ButtonProps>("Button");
+
+export const VerticalLayout = fluent<ComponentProps & { spacing?: boolean; padding?: boolean; horizontalAlignment?: string; justification?: string }>("VerticalLayout");
+export const HorizontalLayout = fluent<ComponentProps & { spacing?: boolean; padding?: boolean; verticalAlignment?: string; justification?: string; wrap?: boolean }>("HorizontalLayout");
+export const Div = fluent<ComponentProps>("Div");
+export const Card = fluent<ComponentProps & { title?: string; subtitle?: string; content?: Component; header?: Component; footer?: Component; media?: Component; variants?: string[] }>("Card");
+export const Badge = fluent<ComponentProps & { text?: string; color?: string; pill?: boolean }>("Badge");
+export const Anchor = fluent<ComponentProps & { text?: string; url?: string; target?: string }>("Anchor");
+export const Image = fluent<ComponentProps & { src?: string; alt?: string }>("Image");
+export const Icon = fluent<ComponentProps & { icon?: string }>("Icon");
+export const Separator = fluent<ComponentProps>("Separator");
+
+export const MetricTrend = { up: "up", down: "down", flat: "flat" } as const;
+export interface MetricCardProps extends ComponentProps {
+  title?: string;
+  value?: string;
+  unit?: string;
+  trend?: string;
+  trendLabel?: string;
+  description?: string;
+  icon?: string;
+  actionId?: string;
+  timeframe?: string;
+}
+export const MetricCard = fluent<MetricCardProps>("MetricCard");
+export const Scoreboard = fluent<ComponentProps & { cards?: Component[] }>("Scoreboard");
+export const HeroSection = fluent<ComponentProps & { title?: string; subtitle?: string; image?: string; centered?: boolean; tone?: string; overline?: string }>("HeroSection");
+export const EmptyState = fluent<ComponentProps & { icon?: string; title?: string; description?: string; actionId?: string; actionLabel?: string }>("EmptyState");
+export const Notice = fluent<ComponentProps & { text?: string; theme?: string; icon?: string; slim?: boolean; fullWidth?: boolean; actionLabel?: string; actionId?: string; content?: Component[] }>("Notice");
+export const BulletedList = fluent<ComponentProps & { items?: string[] }>("BulletedList");
+export interface StatusItem {
+  id?: string;
+  icon?: string;
+  title?: string;
+  description?: string;
+  status?: string;
+  statusColor?: string;
+  actionLabel?: string;
+  actionId?: string;
+}
+export const StatusList = fluent<ComponentProps & { items?: StatusItem[] }>("StatusList");
+
+export interface FormFieldProps extends ComponentProps {
+  fieldId: string;
+  label?: string;
+  dataType?: string;
+  stereotype?: string;
+  required?: boolean;
+  readOnly?: boolean;
+  placeholder?: string;
+  description?: string;
+  autofocus?: boolean;
+  step?: number;
+  sliderMin?: number;
+  sliderMax?: number;
+  options?: { value: unknown; label: string }[];
+  colspan?: number;
+  initialValue?: unknown;
+}
+/** A form field placed by hand in a component tree (bound to the view's state by its id). */
+export const FormField = fluent<FormFieldProps>("FormField");
+
+export interface DrawerProps extends ComponentProps {
+  headerTitle?: string;
+  subtitle?: string;
+  content?: Component;
+  header?: Component;
+  footer?: Component;
+  position?: "start" | "end" | "bottom";
+  width?: string;
+  size?: "s" | "m" | "l" | "xl";
+  maximizable?: boolean;
+  collapsible?: boolean;
+  modeless?: boolean;
+  noPadding?: boolean;
+  initialData?: Record<string, unknown>;
+}
+/** A panel sliding in from a viewport edge over the page (returned from an action). */
+export const Drawer = fluent<DrawerProps>("Drawer");
+
+export interface DialogProps extends ComponentProps {
+  headerTitle?: string;
+  content?: Component;
+  header?: Component;
+  footer?: Component;
+  width?: string;
+  height?: string;
+  top?: string;
+  left?: string;
+  draggable?: boolean;
+  resizable?: boolean;
+  modeless?: boolean;
+  noPadding?: boolean;
+  closeButtonOnHeader?: boolean;
+}
+/** A modal (or modeless) dialog over the page (returned from an action). */
+export const Dialog = fluent<DialogProps>("Dialog");
+
+export const Avatar = fluent<ComponentProps & { name?: string; abbreviation?: string; image?: string }>("Avatar");
+
+export const DashboardPanel = fluent<ComponentProps & { title?: string; subtitle?: string; colSpan?: number; rowSpan?: number; content?: Component }>("DashboardPanel");
+/** A responsive CSS grid: `columns` are its tracks (e.g. ["1fr", "15rem"]), `content` its items. */
+export const ResponsiveGrid = fluent<ComponentProps & { columns?: string[]; content?: Component[]; gap?: string; stackBelow?: string; reorderable?: boolean }>("ResponsiveGrid");
+
+/** A fluent form: a title, a toolbar of buttons, its content. */
+export const Form = fluent<ComponentProps & { title?: string; subtitle?: string; toolbar?: Component[]; buttons?: Component[]; content?: Component[] }>("Form");
+export const Breadcrumbs = fluent<ComponentProps & { currentItemText?: string; breadcrumbs?: { text: string; link: string }[] }>("Breadcrumbs");
+export const Notification = fluent<ComponentProps & { title?: string; text?: string; duration?: number; position?: string }>("Notification");
+/** A custom element (`<name>`), its attributes, the events it raises (`on`) and its content. */
+export const Element = fluent<ComponentProps & { name?: string; attributes?: Record<string, string>; on?: Record<string, string>; content?: string }>("Element");
+export const Tooltip = fluent<ComponentProps & { text?: string; wrapped?: Component }>("Tooltip");
+export const Details = fluent<ComponentProps & { summary?: Component; content?: Component; opened?: boolean }>("Details");
+export const SplitLayout = fluent<ComponentProps & { master?: Component; detail?: Component; orientation?: "horizontal" | "vertical"; variant?: string }>("SplitLayout");
+export const ConfirmDialog = fluent<
+  ComponentProps & { header?: string; content?: Component; canCancel?: boolean; canReject?: boolean; confirmText?: string; cancelText?: string; rejectText?: string; confirmActionId?: string; cancelActionId?: string; rejectActionId?: string; openedCondition?: string }
+>("ConfirmDialog");
+
+type ButtonInstance = InstanceType<typeof Button>;
+/** A SPLIT button: `primary` runs its own action, the arrow opens the rest. */
+export function splitButton(primary: ButtonInstance, ...rest: ButtonInstance[]): ButtonInstance {
+  return new Button({ ...primary, children: rest, split: true });
+}
+/** A dropdown button group labelled `label`. */
+export function buttonGroup(label: string, ...items: ButtonInstance[]): ButtonInstance {
+  return new Button({ label, children: items });
+}
+
+/** A view embedded in another page as an island of its own (its own state, actions and data). */
+export class EmbeddedView extends Component {
+  declare readonly wireType: string;
+  constructor(readonly view: object) {
+    super({});
+    Object.defineProperty(this, "wireType", { value: "EmbeddedView", enumerable: false });
+  }
+}
+
+export interface ListingColumn {
+  id: string;
+  label?: string;
+  dataType?: string;
+  stereotype?: string;
+  sortable?: boolean;
+  identifier?: boolean;
+  width?: string;
+  align?: string;
+  tones?: Record<string, string>;
+  priority?: number;
+  actionId?: string;
+}
+/** A listing placed in a component tree (rows from a REST source or the view's `search`). */
+export const ListingComponent = fluent<
+  ComponentProps & {
+    title?: string;
+    subtitle?: string;
+    columns?: ListingColumn[];
+    searchable?: boolean;
+    pageSize?: number;
+    gridLayout?: string;
+    listingType?: string;
+    toolbar?: Component[];
+    groupActions?: Component[];
+    header?: Component[];
+    footer?: Component[];
+    preSearch?: Component[];
+    rowsSource?: Record<string, unknown>;
+    rowRoute?: string;
+    [flag: string]: unknown;
+  }
+>("Crud");
+
+// ── The long tail: layouts, navigation pieces, grids, chat and editors ──────────────────────────
+
+export const Container = fluent<ComponentProps & { content?: Component }>("Container");
+export const FullWidth = fluent<ComponentProps & { content?: Component }>("FullWidth");
+export const Scroller = fluent<ComponentProps & { content?: Component }>("Scroller");
+export const FormItem = fluent<ComponentProps & { content?: Component[] }>("FormItem");
+export const FormSubSection = fluent<ComponentProps & { title?: string; content?: Component[] }>("FormSubSection");
+export const MasterDetailLayout = fluent<ComponentProps & { master?: Component; detail?: Component; orientation?: "horizontal" | "vertical"; variant?: string }>("MasterDetailLayout");
+export const CarouselLayout = fluent<ComponentProps & { content?: Component[]; auto?: boolean; duration?: number; dots?: boolean; loop?: boolean }>("CarouselLayout");
+export const BoardLayoutItem = fluent<ComponentProps & { content?: Component; boardCols?: number }>("BoardLayoutItem");
+export const BoardLayoutRow = fluent<ComponentProps & { content?: Component[] }>("BoardLayoutRow");
+export const BoardLayout = fluent<ComponentProps & { rows?: Component[] }>("BoardLayout");
+
+/** An entry of a ContextMenu, Directory or MenuBar: a route (`path`) or a group (`submenu`). */
+export interface MenuOption {
+  label: string;
+  path?: string;
+  submenu?: MenuOption[];
+}
+export const ContextMenu = fluent<ComponentProps & { menu?: MenuOption[]; wrapped?: Component; activateOnLeftClick?: boolean }>("ContextMenu");
+export const Directory = fluent<ComponentProps & { menu?: MenuOption[] }>("Directory");
+export const MenuBar = fluent<ComponentProps & { options?: MenuOption[] }>("MenuBar");
+
+/** A page of rows (or components) a Grid or VirtualList shows. */
+export interface PageOf<T> {
+  content: T[];
+  totalElements: number;
+}
+export const GridColumn = fluent<ComponentProps & { label?: string; dataType?: string; stereotype?: string; width?: string; align?: string; sortable?: boolean; frozen?: boolean }>("GridColumn");
+export const GridGroupColumn = fluent<ComponentProps & { label?: string; columns?: Component[] }>("GridGroupColumn");
+/** A fluent grid: its columns (`content`, GridColumn / GridGroupColumn) over a page of rows. */
+export const Grid = fluent<ComponentProps & { content?: Component[]; page?: PageOf<Record<string, unknown>>; rowStripes?: boolean; compact?: boolean; noBorder?: boolean; wrapCellContent?: boolean }>("Grid");
+export const VirtualList = fluent<ComponentProps & { page?: PageOf<Component> }>("VirtualList");
+
+export const Chat = fluent<ComponentProps & { sseUrl?: string }>("Chat");
+export const MessageList = fluent<ComponentProps & { items?: { text?: string; userName?: string; time?: string; userAbbr?: string; userImg?: string; userColorIndex?: number }[] }>("MessageList");
+export const MessageInput = fluent<ComponentProps & { actionId?: string }>("MessageInput");
+export const NotFound = fluent<ComponentProps & { title?: string; message?: string; backRoute?: string; backLabel?: string }>("NotFound");
+export const CookieConsent = fluent<ComponentProps & { message?: string; dismiss?: string; learnMore?: string; learnMoreLink?: string; position?: "Top" | "Bottom" | "TopLeft" | "TopRight" | "BottomLeft" | "BottomRight"; cookieName?: string }>("CookieConsent");
+export const FormEditor = fluent<ComponentProps & { value?: string }>("FormEditor");
+export const Workflow = fluent<ComponentProps & { value?: string }>("Workflow");

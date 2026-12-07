@@ -668,6 +668,19 @@ class WireConformanceTest {
   }
 
   /**
+   * {@code @Multiline} on an editable string: the multiline flag AND the textarea stereotype (a
+   * renderer that drew it as a one-line text field dropped the line breaks).
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/multiline-field")
+  @Title("Multiline field")
+  public static class MultilineFieldForm {
+    public String name = "Ada";
+
+    @io.mateu.uidl.annotations.Multiline public String notes = "line 1\nline 2";
+  }
+
+  /**
    * A remote reference field: {@code @Lookup} renders a combobox whose options come from the
    * field's {@code search-<fieldId>} action (stereotype combobox + remoteCoordinates on the wire);
    * the pre-set value's display label rides in the fragment data as {@code <fieldId>-label},
@@ -2807,6 +2820,7 @@ class WireConformanceTest {
           "validation-unless",
           "validation-read-only-view",
           "stereotypes",
+          "multiline-field",
           "lookup",
           "tree-select",
           "notice",
@@ -2970,6 +2984,7 @@ class WireConformanceTest {
             LockedByPermissionForm.class,
             ReadOnlyValidatedView.class,
             Stereotypes.class,
+            MultilineFieldForm.class,
             LookupForm.class,
             TreeSelectForm.class,
             NoticePage.class,
