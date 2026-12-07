@@ -43,6 +43,17 @@ backend/python/   ← Python server-side — FastAPI + Pydantic reflection mappe
                     the declarative surface with acceptable DX and a 4th lockstep port isn't
                     worth it without demand — if it ever comes back, start as a fluent/builder
                     SDK emitting the wire DTOs, not a reflective mapper.)
+backend/typescript/ ← TypeScript/Node server-side (npm `@mateu/server`, PREVIEW, 2026-12-06) — TC39
+                    standard decorators (no experimentalDecorators/reflect-metadata) + field types
+                    inferred from initial values; wire types GENERATED from wire-schema.json
+                    (`npm run wire`); a framework-neutral MateuHttp core + thin adapters (node,
+                    express, fastify, hono, fetch); serves MATEU_UI like the ports. Held to the
+                    conformance corpus (test/conformance.test.ts: all 142 cases, KNOWN_GAPS empty).
+                    PINNED COPIES of libs/mateu (byte-equal tests): src/core/expression.ts (the
+                    proxy's URL-template evaluator), pageHeader.ts, pageTemplates.ts (but its import)
+                    — re-copy after changing the originals. Also held to the expander's Java goldens
+                    (test/yamlPageTemplates.test.ts, test/yamlAppShell.test.ts) and the
+                    source-templates client corpus. See design/typescript-backend.md + its README.
 
 frontend/web/monorepo/    ← TypeScript/Lit/Vite monorepo (workspaces: apps/*, libs/*)
   libs/mateu/             ← Shared lib: API client, domain state, base web-components
@@ -1429,7 +1440,7 @@ Every starter ships `AGENTS.md` + a `CLAUDE.md` that imports it (`@AGENTS.md`); 
 byte-identical `specs/ui` (pinned by a test). A starter change flows to all three front doors — keep
 `cases.json` green. **Template gallery (2026-11-11)**: new-project.json `samples` IS the gallery
 (`crud` default, `dashboard`, `intake`, `operations`, `empty` for code on every Java runtime;
-`listing`, `swapi` for yaml/static; .NET/Python only `crud`); each non-default template is a flavour
+`listing`, `swapi` for yaml/static; .NET/Python/TypeScript only `crud`; TypeScript pins `@mateu/server` to `${npmVersion}` and drops the starter lockfile); each non-default template is a flavour
 overlay `overlays/java/<id>` (`overlays[id]` on the flavour) plus, on the sample, `dropsSampleFiles`
 (the Product CRUD goes) / `removeFiles` (starter files it replaces with nothing) — applied by the
 Kotlin + TS engines AND `archetype-post-generate.groovy` (`-Dtemplate=`, `-Dsample=` still read; the
