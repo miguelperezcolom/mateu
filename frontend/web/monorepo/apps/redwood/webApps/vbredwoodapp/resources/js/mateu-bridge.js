@@ -7489,6 +7489,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the shell: icons and the navigation menu.
 
   /** Shell NAVIGATION projection: top-level items + groups with their children.
@@ -7732,13 +7733,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       })),
       // a YAML header action may NAVIGATE (AppHeaderActionDto.route) instead of dispatching:
       // headerActionRouteOf tells the click chain where to go
-      headerActions: (shell.headerActions || []).map((a) => ({
-        actionId: a.actionId,
-        label: a.label,
-        route: a.route || '',
-        hasChildren: !!(a.children && a.children.length),
-        children: (a.children || []).map((c) => ({ actionId: c.actionId, label: c.label, route: c.route || '' })),
-      })),
+      headerActions: headerActionsOf(shell.headerActions, { appState: reg.appState || {}, appData: reg.appData || {} }),
       serverSideType: shell.serverSideType,
       // no declared home (server sentinel) → the menu's first screen IN DEPTH:
       // with sections (HAMBURGER_SECTIONS) the first level is groups and the section's home is its
@@ -7747,6 +7742,34 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         ? ((menuTree.find((node) => node.home) || {}).home || '')
         : shell.homeRoute,
     }
+  }
+
+  /**
+   * The app header's actions (AppHeaderActionDto) as the shell draws them: hidden ones (visibleWhen)
+   * dropped, each disabled with its reason (disabled / enabledWhen over appState and appData — no page
+   * state, no selection), its question (`confirm`); one with children is a JET menu button whose
+   * oj-menu nests submenus, sections and dividers (actionTree.mjs) — a pick resolves through
+   * actionMenuChoiceOf to the action (or route) and its question.
+   */
+  function headerActionsOf(actions, app = {}) {
+    const scope = { state: {}, data: {}, appState: app.appState || {}, appData: app.appData || {}, selection: [] }
+    return (actions || []).filter((a) => a && hasVisibleAction(a, scope)).map((a) => {
+      const st = actionState(a, scope)
+      const kids = (a.children || []).filter(Boolean)
+      return {
+        actionId: a.actionId,
+        label: a.label,
+        route: a.route || '',
+        hasChildren: kids.length > 0,
+        disabled: !st.enabled,
+        reason: st.reason || '',
+        confirm: st.confirm || '',
+        // the raw tree, for headerActionRouteOf
+        children: kids.map(function plain(c) { return { actionId: c.actionId, label: c.label, route: c.route || '', children: (c.children || []).filter(Boolean).map(plain) } }),
+        menuItems: kids.length ? actionMenuItemsOf(menuEntries(kids, scope), (e) => (e.node && (e.node.actionId || e.node.route)
+          ? { kind: 'header', actionId: e.node.actionId || '', route: e.node.route || '' } : null)) : [],
+      }
+    })
   }
 
   /**
@@ -7763,6 +7786,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     return ''
   }
+
 
 
 
@@ -8410,6 +8434,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return appScope.appState || {}
   }
 
+  /** The app-wide scopes (appState, appData) every action rule sees (actionTree.mjs). */
+  function heldAppScope() {
+    return { appState: appScope.appState || {}, appData: appScope.appData || {} }
+  }
+
   function islandContentOf(ctx, opts = {}) {
     if (!ctx || !ctx.tree) return null
     // The active tab is PER STRIP: a map {strip key: tab id} (opts.activeTabs).
@@ -8434,34 +8463,66 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       label: b.label,
       badgeClass: BADGE_CLASSES[b.color] || 'oj-badge oj-badge-neutral oj-badge-subtle',
     })
-    // a group (a Button with `children`, no action of its own) stands for its buttons; a SPLIT
-    // button (`split`: its primary + the rest as children), where it is not drawn as one, for its
-    // primary followed by the rest
+    // what an action's enabledWhen/visibleWhen/disabledReason/confirm see (actionTree.mjs): this
+    // surface's state and data, the app's, and the rows selected in it (selectionOf)
+    const actionScope = { state, data: ctx.data || {}, appState: appScope.appState || {}, appData: appScope.appData || {},
+      selection: selectionOf(state) }
+    // `rowsSelectedRequired` only where this surface knows its selection (a `*_selected_items` in its
+    // state): a content button never sees the listing's own selection, which is checked when it is sent
+    const knowsSelection = Object.keys(state).some((k) => /_selected_items$/.test(k))
+    const enablementOf = (m) => actionState(knowsSelection ? m : { ...m, rowsSelectedRequired: false }, actionScope)
+    // a button's projection, by what it is: hidden → nothing; a SPLIT button (`split`: its primary +
+    // the rest as children) → JET's pair; a GROUP (a Button with `children`, no action of its own) →
+    // a JET menu button with its submenus, sections and dividers; anything else → an oj-button
     const groupMembersOf = (m) => {
+      if (!hasVisibleAction(m, actionScope)) return []
       const kids = Array.isArray(m.children) ? m.children.filter(Boolean) : []
-      if (m.split && kids.length) return [{ ...m, children: [], split: false }, ...kids]
-      return !m.actionId && kids.length ? kids : [m]
+      if (m.split && kids.length) return [splitButtonOf(m)]
+      if (!m.actionId && !m.route && kids.length) return [menuButtonOf(m)]
+      return [buttonOf(m)]
     }
+    // where only plain buttons fit (a hero's band): a group's or split's visible leaves, each a button
+    const flatMembersOf = (m) => {
+      if (!hasVisibleAction(m, actionScope)) return []
+      const kids = Array.isArray(m.children) ? m.children.filter(Boolean) : []
+      if (m.split && kids.length) return [buttonOf({ ...m, children: [], split: false }), ...kids.flatMap(flatMembersOf)]
+      if (!m.actionId && !m.route && kids.length) return kids.flatMap(flatMembersOf)
+      return [buttonOf(m)]
+    }
+    // what a menu item does when picked: navigate (a RouteLink, resolved against the state; an
+    // unresolved one goes nowhere) or run its action
+    const menuTargetOfButton = (e) => {
+      const c = e.node || {}
+      const route = c.route ? buttonRouteOf(c.route, state) : null
+      if (route) return { kind: 'navigate', route: route.startsWith('/') ? route : '/' + route }
+      if (c.route) return null
+      return c.actionId ? { kind: 'action', actionId: c.actionId, parameters: c.parameters || {} } : null
+    }
+    const actionMenuOf = (children) => actionMenuItemsOf(
+      menuEntries((children || []).filter(Boolean).map((c) => (knowsSelection ? c : { ...c, rowsSelectedRequired: false })), actionScope)
+        .map(function interpLabels(e) { return e.kind === 'item' ? { ...e, label: (e.label ? interp(e.label) : '') || e.actionId || '', children: e.children && e.children.map(interpLabels) } : e }),
+      menuTargetOfButton)
     // a SPLIT button in a row of buttons: JET's own pair — the primary oj-button and an icon-only
-    // oj-menu-button named «More actions» whose oj-menu holds the rest (its items run through the
-    // shared menuItemChosen chain, like a MenuBar's submenu)
+    // oj-menu-button named «More actions» whose oj-menu holds the rest, nested (its items run through
+    // the shared menuItemChosen chain, like a MenuBar's submenu)
     const splitButtonOf = (m) => ({
       ...buttonOf(m),
       isSplit: true,
       moreLabel: chromeText('moreActions'),
-      menuItems: m.children.filter(Boolean).map((c, i) => {
-        const route = c.route ? buttonRouteOf(c.route, state) : null
-        return {
-          value: String(i),
-          label: (c.label ? interp(c.label) : '') || c.actionId,
-          isItem: true,
-          isSeparator: false,
-          disabled: !!c.disabled || (!!c.route && route == null) || (!c.actionId && !route),
-          target: route ? { kind: 'navigate', route: route.startsWith('/') ? route : '/' + route }
-            : c.actionId ? { kind: 'action', actionId: c.actionId, parameters: c.parameters || {} } : null,
-        }
-      }),
+      menuItems: actionMenuOf(m.children),
     })
+    const menuButtonOf = (m) => {
+      const st = enablementOf(m)
+      return {
+        isMenu: true,
+        label: (m.label ? interp(m.label) : '') || chromeText('moreActions'),
+        disabled: !st.enabled,
+        reason: st.reason || '',
+        tooltip: st.reason || '',
+        ...buttonLookOf(m),
+        menuItems: actionMenuOf(m.children),
+      }
+    }
     const buttonOf = (m) => {
       // a Button whose actionable is a RouteLink NAVIGATES (the server's ButtonMapper puts the link's
       // route on it): the click goes to that route instead of running actionId on the server, which
@@ -8469,11 +8530,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // resolved against the state; one that is missing or blank leaves the button DISABLED
       // (`/p/${state.id}` with no id is not "/p/"), as on the web (libs/mateu buttonRenderer).
       const route = m.route ? buttonRouteOf(m.route, state) : null
+      // enabledWhen / disabled / rowsSelectedRequired, and why not (the tooltip and accessible description)
+      const st = enablementOf(m)
       return {
         actionId: m.actionId,
         // `Charge ${state.nights} nights`: a label follows the state like a title does
         label: (m.label ? interp(m.label) : '') || m.actionId,
-        disabled: !!m.disabled || (!!m.route && route == null),
+        disabled: !st.enabled || (!!m.route && route == null),
+        ...(st.reason ? { reason: st.reason, tooltip: st.reason } : {}),
         ...buttonLookOf(m),
         parameters: m.parameters || {},
         ...(route ? { route } : {}),
@@ -8570,8 +8634,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const collectButtons = (node, out) => {
       if (!node || typeof node !== 'object') return out
       if (node.metadata && node.metadata.type === 'Button') {
-        for (const member of groupMembersOf(node.metadata)) {
-          const button = buttonOf(member)
+        for (const button of groupMembersOf(node.metadata)) {
           if (editorNodeIds && node.id) button.nodeId = String(node.id)
           out.push(button)
         }
@@ -8879,8 +8942,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const buttonRowOf = (node) => {
       const kids = kidsOf(node).filter(Boolean)
       if (!kids.length || !kids.every((k) => k.metadata && k.metadata.type === 'Button')) return null
-      const buttons = kids.flatMap((k) => groupMembersOf(k.metadata).map((b) => {
-        const button = buttonOf(b)
+      const buttons = kids.flatMap((k) => groupMembersOf(k.metadata).map((button) => {
         if (editorNodeIds && k.id) button.nodeId = String(k.id)
         return button
       }))
@@ -9607,8 +9669,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // a page with no field has no generic form to draw them). The embedded mediator's island
         // paints its own action row, so it asks for neither.
         const pageButtons = (surfacePage || opts.pageButtons)
-          ? (m.buttons || []).flatMap((b) => (b ? groupMembersOf(b) : [])).filter((b) => b && b.actionId) : []
-        if (pageButtons.length) atom({ isButtons: true, fromPageButtons: true, buttons: pageButtons.map(buttonOf) }, container)
+          ? (m.buttons || []).flatMap((b) => (b ? groupMembersOf(b) : [])).filter((b) => b && (b.actionId || b.isMenu)) : []
+        if (pageButtons.length) atom({ isButtons: true, fromPageButtons: true, buttons: pageButtons }, container)
         return
       }
       if (t === 'CustomComponent' && customComponentRegistered(m.name)) {
@@ -10233,7 +10295,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const last = target && target.items.length ? target.items[target.items.length - 1] : null
         // a ButtonGroup in content travels as a Button with `children` (the toolbar group's shape)
         // and no action of its own: its buttons join the row, as a toolbar group's join the header
-        const buttons = m.split && (m.children || []).some(Boolean) ? [splitButtonOf(m)] : groupMembersOf(m).map(buttonOf)
+        const buttons = groupMembersOf(m)
         if (editorNodeIds && node.id) buttons.forEach((b) => { b.nodeId = String(node.id) })
         if (last && last.isButtons && !last.fullWidth && !last.fromRow) last.buttons.push(...buttons)
         else atom({ isButtons: true, buttons }, container)
@@ -10294,7 +10356,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const hero = heroAtomOf(m, interp)
         const kids = kidsOf(node)
         const isButtonKid = (k) => k && k.metadata && k.metadata.type === 'Button'
-        hero.buttons = kids.filter(isButtonKid).flatMap((k) => groupMembersOf(k.metadata).map(buttonOf))
+        // (the band draws plain buttons: a group lays its visible leaves out in it)
+        hero.buttons = kids.filter(isButtonKid).flatMap((k) => flatMembersOf(k.metadata))
         atom(hero, container)
         for (const child of kids) if (!isButtonKid(child)) visit(child, container)
         return
@@ -10988,6 +11051,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the page header: entity header, KPIs, subtitle, toolbar, back/primary buttons, triggers.
 
   /** The host's EntityHeader (e.g. the guest of the Reservation 360) projected onto the screen
@@ -11341,14 +11405,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return pick
   }
 
-  /** A toolbar entry as the header's actions: a dropdown group stands for its buttons, a split
-   *  button for its primary followed by the rest, any other button for itself. */
-  function toolbarMembersOf(b) {
+  /** A toolbar entry as the header's actions: a dropdown group stands for its (visible) buttons —
+   *  nested groups too —, a split button for its primary followed by the rest, any other button for
+   *  itself. Spectra's headers lay out a flat list with their own overflow: never re-drawn by us. */
+  function toolbarMembersOf(b, scope = {}) {
     if (!b) return []
-    const kids = Array.isArray(b.children || b.buttons) ? (b.children || b.buttons).filter(Boolean) : []
-    if (b.split && kids.length) return [{ ...b, children: [], split: false }, ...kids]
-    if (!b.actionId && kids.length) return kids
-    return [b]
+    // a fluent ButtonGroup may still travel its members as `buttons`
+    const node = !Array.isArray(b.children) && Array.isArray(b.buttons) ? { ...b, children: b.buttons } : b
+    return flatActionLeavesOf([node], scope)
   }
 
   /** The host Page's TOOLBAR (for the band header's actions):
@@ -11358,25 +11422,32 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // a fluent/YAML `Form` carries its toolbar exactly like a reflected Page does
     const page = findByType(ctx.tree, 'Page') || findByType(ctx.tree, 'Form')
     if (!page) return []
+    const state = ctx.state || {}
+    // what enabledWhen / visibleWhen see (actionTree.mjs): the page's state and data, the app's, and
+    // its selected rows (selectionOf)
+    const scope = { state, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(state) }
     return (page.metadata.toolbar || [])
       // a ButtonGroup (a toolbar's dropdown: on the wire a Button with `children`, no action of its
       // own) brings its buttons — the header's actions list them; a SPLIT button (`split`: the
       // primary with the rest as children) brings its primary first, then the rest: the Spectra
       // header has its own primary slot and overflow, so it lays them out as its actions
-      .flatMap(toolbarMembersOf)
+      .flatMap((b) => toolbarMembersOf(b, scope))
       .filter((b) => b && b.actionId)
       .map((b) => {
         // a Button whose actionable is a RouteLink (a YAML record's "Edit" → people/${state.id}/edit,
         // "Back to People" → people) NAVIGATES: its actionId is only the label's echo, with nothing
         // behind it on the server (strict mode answered 403). An unresolved route disables it.
-        const state = ctx.state || {}
         const route = b.route ? buttonRouteOf(b.route, state) : null
+        // enabledWhen / disabled (a page has no listing selection of its own: rowsSelectedRequired is
+        // the listing header's, checked when the action is sent)
+        const st = actionState({ ...b, rowsSelectedRequired: false }, scope)
         return {
           actionId: b.actionId,
           // a label may name the record ("Back to ${state.name}")
           label: interpolate(b.label || b.actionId, state, { data: (ctx && ctx.data) || {} }),
           chroming: b.buttonStyle === 'primary' ? 'callToAction' : 'outlined',
-          disabled: !!b.disabled || (!!b.route && route == null),
+          disabled: !st.enabled || (!!b.route && route == null),
+          ...(st.reason ? { reason: st.reason } : {}),
           ...(route ? { route } : {}),
         }
       })
@@ -11651,6 +11722,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): listings: the table, paging, sort, selection, filters and the smart search bar.
 
   /** RENDER helper: first node of the SURFACE with the given metadata.type. It never crosses into
@@ -11865,13 +11937,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // a listing with row selection (a bulk toolbar action: "Delete selected") marks its rows like the
     // page's own listing does — on a table; a card grid has no selection in Redwood
     const selectable = !asCards && !!(md.rowsSelectionEnabled || md.multipleRowSelectionEnabled)
-    const toolbar = (md.toolbar || []).map((b) => (b && b.metadata) || b)
+    const nestedScope = { state, data: {}, ...heldAppScope(), selection: selectionOf(state, key) }
+    const toolbar = flatActionLeavesOf((md.toolbar || []).map((b) => (b && b.metadata) || b), nestedScope)
       .filter((b) => b && b.actionId)
       .map((b) => ({
         actionId: String(b.actionId),
         label: interpolate(String(b.label || b.actionId), state),
         chroming: b.buttonStyle === 'primary' ? 'callToAction' : 'outlined',
-        disabled: !!b.disabled,
+        disabled: !actionState({ ...b, rowsSelectedRequired: false }, nestedScope).enabled,
         // names its listing, so two nested listings with the same toolbar id each send their own
         // selection (withNestedSelection); stripped before the request leaves
         parameters: { [NESTED_LISTING_PARAM]: key },
@@ -12125,7 +12198,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (collection && tree) openTreeRowsOnNewSearch(String((ctx.state || {}).search || ''), null)
     const content = withCurrentRow(tree ? treeRowsOf(page.content || [], tableColumns, TREE_KEY + (crudNode.id || 'crud') + ':') : keyedRows(page.content || []),
       currentRowTestOf(ctx, crudNode, md))
-    const cellRows = labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || [])
+    const cellRows = rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || [])
     const footers = aggregateFootersOf(md, loaded) || {}
     // the columns sized by the DEFAULT rule (they declare no width/flexGrow): id → their compact
     // width (fit) — finishColumnSizing lets them grow when no other column does
@@ -12145,6 +12218,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // action-on-row-<method> with the row's id (Listing.handleActionOnRow)
       if (c.dataType === 'actionGroup') {
         def.template = 'cellRowActions'
+        // the cell reads its projection (rowActionCellRows: enablement, reasons, a ⋮ menu)
+        def.field = c.id + ROW_ACTIONS_CELL_SUFFIX
         def.headerText = ''
         def.sortable = 'disabled'
       }
@@ -12314,22 +12389,42 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // a toolbar Button whose actionable is a RouteLink ("New character" → people/new) NAVIGATES, like
       // a content button (content.mjs buttonOf) and the web: its actionId is only the label's echo and
       // the server has nothing behind it (strict mode answers 403). An unresolved route disables it.
-      toolbar: (md.toolbar || []).map((b) => {
-        const route = b.route ? buttonRouteOf(b.route, ctx.state || {}) : null
-        return {
-          actionId: b.actionId,
-          label: b.label,
-          chroming: b.buttonStyle === 'primary' ? 'callToAction' : 'outlined',
-          disabled: !!b.disabled || (!!b.route && route == null),
-          ...(route ? { route } : {}),
-        }
-      }),
+      // Spectra's collection header lays out a FLAT list with its own overflow: a group brings its
+      // visible leaves (actionTree.mjs flatActionLeavesOf); a hidden one (visibleWhen) is not drawn; an
+      // enabledWhen is re-read with every selection change (selectionRuleOf → listSecondaryForSelection)
+      toolbar: listingToolbarOf(md, ctx),
       // QUICK selector of the listing: option filters (e.g. an enum in Filters, like
       // the View of the bookings listing) → oj-sp-filter-chip chips next to the smart search;
       // the filters travel as select FormFields in the metadata (sometimes in the mediator,
       // not in the Crud node — the whole tree is searched)
       filters: filtersOf(ctx),
     }
+  }
+
+  /**
+   * The main listing's toolbar as its collection header shows it: the visible leaves (a group stands
+   * for its buttons, a split for its primary then the rest), a RouteLink button NAVIGATING (like a
+   * content button and the web: its actionId is only the label's echo, the server has nothing behind
+   * it — strict mode answers 403; an unresolved route disables it), disabled when the server or its
+   * enabledWhen says so — an enabledWhen carries its rule, re-read when the selection changes.
+   */
+  function listingToolbarOf(md, ctx) {
+    const state = (ctx && ctx.state) || {}
+    const scope = { state, data: (ctx && ctx.data) || {}, ...heldAppScope(), selection: selectionOf(state, md && md.id) }
+    return flatActionLeavesOf((md && md.toolbar) || [], scope).map((b) => {
+      const route = b.route ? buttonRouteOf(b.route, state) : null
+      // the selection is the header's (listSecondaryForSelection): not decided here
+      const st = actionState({ ...b, rowsSelectedRequired: false, enabledWhen: undefined }, scope)
+      return {
+        actionId: b.actionId,
+        label: b.label,
+        chroming: b.buttonStyle === 'primary' ? 'callToAction' : 'outlined',
+        disabled: !st.enabled || (!!b.route && route == null),
+        ...(b.rowsSelectedRequired ? { rowsSelectedRequired: true } : {}),
+        ...(selectionRuleOf(b, scope) || {}),
+        ...(route ? { route } : {}),
+      }
+    })
   }
 
   // the footer texts, from the interface catalogue (i18n.mjs)
@@ -12496,7 +12591,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const out = {}
     for (const key of Object.keys(row)) {
       const value = row[key]
-      if (key.endsWith(UUID_CELL_SUFFIX) || key.endsWith(CLIP_CELL_SUFFIX) || key.endsWith(LABEL_CELL_SUFFIX)) {
+      if (key.endsWith(UUID_CELL_SUFFIX) || key.endsWith(CLIP_CELL_SUFFIX) || key.endsWith(LABEL_CELL_SUFFIX) || key.endsWith(ROW_ACTIONS_CELL_SUFFIX)) {
         continue
       }
       if (value && typeof value === 'object' && !Array.isArray(value) && 'badgeClass' in value) {
@@ -12564,6 +12659,66 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
   const UUID_CELL_SUFFIX = '__uuidCell'
+
+  /** The projected row-actions cell of an actionGroup column (rowActionCellRows), beside the raw value. */
+  const ROW_ACTIONS_CELL_SUFFIX = '__actionsCell'
+
+  /** A ColumnAction (row data: methodNameInCrud, label, disabled, disabledReason, confirm, section,
+   *  separatorBefore, children) as an action-tree node: its method is its actionId. */
+  const rowActionNodeOf = (a) => ({
+    label: (a && (a.label || a.methodNameInCrud)) || '',
+    actionId: a && a.methodNameInCrud ? String(a.methodNameInCrud) : undefined,
+    disabled: !!(a && a.disabled),
+    disabledReason: a && a.disabledReason,
+    confirm: a && a.confirm,
+    section: a && a.section,
+    separatorBefore: !!(a && a.separatorBefore),
+    children: a && Array.isArray(a.children) ? a.children.filter(Boolean).map(rowActionNodeOf) : undefined,
+  })
+
+  /**
+   * A row's actions (ColumnActionGroup) as its cell draws them: plain buttons while they are a flat
+   * list (what Redwood always drew), each disabled with its reason (tooltip and accessible
+   * description) and its question (`confirm`); once they use the action tree — a submenu, a section,
+   * a separator — one JET menu button (⋮) with the menu model (actionTree.mjs). Enablement stays the
+   * server's, per row (`disabled`); the texts may name the row (`${state.code}`).
+   */
+  function rowActionsCellOf(group, row) {
+    const actions = ((group && group.actions) || []).filter(Boolean)
+    const nodes = actions.map(rowActionNodeOf)
+    const scope = { state: row || {} }
+    const asMenu = actions.some((a) => (Array.isArray(a.children) && a.children.length) || (a.section && String(a.section).trim()) || a.separatorBefore)
+    return {
+      asMenu,
+      asButtons: !asMenu,
+      moreLabel: chromeText('moreActions'),
+      actions: asMenu ? [] : nodes.map((n) => {
+        const st = actionState(n, scope)
+        return { methodNameInCrud: n.actionId || '', label: n.label, disabled: !st.enabled, reason: st.reason || '', confirm: st.confirm || '' }
+      }),
+      menuItems: asMenu ? actionMenuItemsOf(menuEntries(nodes, scope), (e) => (e.node && e.node.actionId ? { kind: 'rowAction', methodName: e.node.actionId } : null)) : [],
+    }
+  }
+
+  /** Rows whose actionGroup cells carry their projection (rowActionsCellOf) under ROW_ACTIONS_CELL_SUFFIX. */
+  function rowActionCellRows(rows, columns) {
+    const ids = (columns || []).map((col) => col.metadata || col).filter((c) => c && c.dataType === 'actionGroup').map((c) => c.id)
+    if (!ids.length) return rows
+    return (rows || []).map((row) => {
+      if (!row || typeof row !== 'object') return row
+      const out = { ...row }
+      for (const id of ids) out[id + ROW_ACTIONS_CELL_SUFFIX] = rowActionsCellOf(row[id], row)
+      return out
+    })
+  }
+
+  /** What a pick in a row's ⋮ menu runs: the row action's method and its question, or null. */
+  function rowActionChoiceOf(rows, rowKey, columnId, value) {
+    const row = (rows || []).find((r) => r && String(r._rowNumber) === String(rowKey))
+    const cell = row && columnId ? row[columnId + ROW_ACTIONS_CELL_SUFFIX] : null
+    const pick = cell ? actionMenuChoiceOf(cell.menuItems, value) : null
+    return pick && pick.kind === 'rowAction' ? { methodName: pick.methodName, confirm: pick.confirm || '', rowId: row.id == null ? '' : String(row.id) } : null
+  }
 
   /** "…-<last block>" of a canonical UUID; any other value, as is. */
   function abbreviateUuid(value) {
@@ -12868,8 +13023,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             .filter((p) => p.text !== ''),
         })).filter((l) => l.pairs.length),
         pairs: pairs.map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row[c.id]) })),
-        actions: actionCols.flatMap((c) => ((row[c.id] && row[c.id].actions) || [])
-          .map((a) => ({ key: c.id + ':' + a.methodNameInCrud, methodNameInCrud: a.methodNameInCrud, label: a.label || a.methodNameInCrud }))),
+        // a card draws plain buttons: a submenu's actions are laid out flat
+        actions: actionCols.flatMap((c) => flatActionLeavesOf(((row[c.id] && row[c.id].actions) || []).filter(Boolean).map(rowActionNodeOf))
+          .filter((a) => a.actionId)
+          .map((a) => ({ key: c.id + ':' + a.actionId, methodNameInCrud: a.actionId, label: a.label }))),
       }
       card.hasImage = !!card.image
       card.hasBadges = card.badges.length > 0
@@ -14418,6 +14575,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): forms: list actions, the modal row editor, field widgets, validation, confirmation, lookups.
 
   // ── ROW EDITOR of a form list (@DetailFormCustomisation position = modal) ──
@@ -15544,11 +15702,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * if it asks for none. Each text falls back to the generic one on its own — as in Vaadin
    * (confirmationTexts.ts): an action that only declares the message brings the rest empty.
    */
-  function confirmationOf(ctx, actionId, lang) {
+  function confirmationOf(ctx, actionId, lang, state) {
     const action = declaredActionOf(ctx, actionId)
-    if (!action || !action.confirmationRequired) return null
-    const texts = action.confirmationTexts || {}
     const defaults = confirmationDefaultsOf(lang)
+    if (!action || !action.confirmationRequired) {
+      // a BUTTON may ask its own question (`confirm`, hierarchical actions: a menu item that confirms
+      // without an Action entry of its own), interpolated with the state and the selected rows
+      const st = state || (ctx && ctx.state) || {}
+      const question = ctx && ctx.tree ? confirmOfActionIn(ctx.tree, actionId,
+        { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(st) }) : null
+      return question ? { ...defaults, message: question } : null
+    }
+    const texts = action.confirmationTexts || {}
     const pick = (value, fallback) => (value != null && String(value).trim() ? String(value) : fallback)
     return {
       title: pick(texts.title, defaults.title),
@@ -17047,10 +17212,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     for (const o of options || []) push(o, '')
     return out
   }
-  /** What choosing `value` in a menu atom does (null: nothing). */
+  /** What choosing `value` in a menu atom does (null: nothing). An action menu nests its submenus
+   *  (actionTree.mjs actionMenuItemsOf: `submenu`, values are paths): the pick is looked up in them too. */
   function menuChoiceOf(items, value) {
-    const item = (items || []).find((i) => i.value === String(value))
-    return item && !item.disabled ? item.target : null
+    const v = String(value)
+    for (const item of items || []) {
+      if (item.value === v) return !item.disabled ? (item.target || null) : null
+      if (Array.isArray(item.submenu) && item.submenu.length) {
+        const inner = menuChoiceOf(item.submenu, value)
+        if (inner) return inner
+      }
+    }
+    return null
   }
   /** How a page chain carries out a target: the action chain to call (the host's or the island's
    *  dispatcher), the route to navigate to, or the url to open. Pure — the chain only executes it. */
@@ -24165,12 +24338,19 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** Evaluates a rule expression against `scope` ({ state, data, appState, appData, component, route }).
    *  Never throws: what it does not understand yields undefined. */
   function evaluateExpression(expr, rawScope = {}) {
+    return expressionOutcome(expr, rawScope).value
+  }
+
+  /** Like evaluateExpression, telling a value apart from a failure: `{ ok: true, value }` when the
+   *  expression evaluated (its value may be undefined: `state.missing`), `{ ok: false }` when it could
+   *  not be parsed or evaluated — what an action's `enabledWhen` reads to fail OPEN (actionTree.mjs). */
+  function expressionOutcome(expr, rawScope = {}) {
     const scope = withRouteScope(rawScope)
-    if (expr == null) return undefined
+    if (expr == null) return { ok: true, value: undefined }
     const src = String(expr).trim()
-    if (src === '') return undefined
+    if (src === '') return { ok: true, value: undefined }
     let tokens
-    try { tokens = tokenize(src) } catch (e) { return undefined }
+    try { tokens = tokenize(src) } catch (e) { return { ok: false, value: undefined } }
     let p = 0
     const peek = (v) => tokens[p] && tokens[p].v === v && tokens[p].t === 'op'
     const take = (v) => { if (peek(v)) { p++; return true } return false }
@@ -24300,9 +24480,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     try {
       const v = ternary()
-      return p === tokens.length ? v : undefined
+      return p === tokens.length ? { ok: true, value: v } : { ok: false, value: undefined }
     } catch (e) {
-      return undefined
+      return { ok: false, value: undefined }
     }
   }
 
@@ -24548,6 +24728,265 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** For diagnosing from the console: the rules in force and the live state. */
   function rulesDebug() {
     return surfaces.map((x) => ({ surface: x.surface, rules: (x.ctx.tree.rules || []).length, state: { ...x.liveState } }))
+  }
+
+
+  // Hierarchical actions (design/backoffice-components.md §B, "implementation contract"): the PURE
+  // rules every renderer applies to an action tree — whether an item is shown and enabled (and why
+  // not), the question it asks before running, the entries of a menu (sections, separators, nested
+  // submenus capped at three levels) and which toolbar buttons overflow into «More ▾».
+  //
+  // The reference is libs/mateu `infra/ui/actionTree.ts`; `conformance/client/action-enablement.json`
+  // pins both (test-conformance.mjs runs it here). The expressions go through Redwood's own sandboxed
+  // evaluator (rules.mjs), the `${…}` texts through content.mjs's interpolate. No DOM.
+  //
+  // Below the rules: the PROJECTIONS the templates paint — an oj-menu's items (nested oj-menu for a
+  // submenu, an empty oj-option as divider, a disabled heading row) and a button's look when it is
+  // disabled with a reason.
+
+
+
+  /** Menus are drawn three levels deep at most: the trigger's menu, a submenu, a sub-submenu. */
+  // Plain code-point order (not the locale's): every port picks the same key.
+  const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+
+  const MAX_MENU_DEPTH = 3
+
+  const ACTION_SELECTED_SUFFIX = '_selected_items'
+
+  /**
+   * The selected rows a button's expressions see: its own listing's (`<listingId>_selected_items`),
+   * else the crud's (`crud_selected_items`), else the first `*_selected_items` array by sorted key,
+   * else none. The servers apply the same rule with no listing id.
+   */
+  function selectionOf(state, listingId) {
+    if (!state || typeof state !== 'object') return []
+    if (listingId) {
+      const own = state[listingId + ACTION_SELECTED_SUFFIX]
+      if (Array.isArray(own)) return own
+    }
+    const crud = state['crud' + ACTION_SELECTED_SUFFIX]
+    if (Array.isArray(crud)) return crud
+    const key = Object.keys(state).filter((k) => k.endsWith(ACTION_SELECTED_SUFFIX) && Array.isArray(state[k])).sort(byCodePoint)[0]
+    return key ? state[key] : []
+  }
+
+  const actionContextOf = (scope = {}) => {
+    const selection = Array.isArray(scope.selection) ? scope.selection : []
+    return {
+      state: scope.state || {},
+      data: scope.data || {},
+      appState: scope.appState || {},
+      appData: scope.appData || {},
+      selection,
+      selectionCount: selection.length,
+    }
+  }
+
+  /** An expression's truth; one that cannot be evaluated counts as TRUE (fail open: the server
+   *  re-check is the backstop). */
+  const actionRuleHolds = (expression, ctx) => {
+    if (expression == null || !String(expression).trim()) return true
+    const out = expressionOutcome(expression, ctx)
+    return out.ok ? !!out.value : true
+  }
+
+  const actionText = (template, ctx) => {
+    if (template == null || !String(template).trim()) return null
+    const { state, ...rest } = ctx
+    const out = interpolate(template, state, rest)
+    return out && out.trim() ? out : null
+  }
+
+  /** Whether `node` is shown and enabled in `scope`, why not, and what it asks first. */
+  function actionState(node, scope = {}) {
+    const n = node || {}
+    const ctx = actionContextOf(scope)
+    const visible = actionRuleHolds(n.visibleWhen, ctx)
+    const enabled = !n.disabled
+      && (!n.rowsSelectedRequired || ctx.selectionCount > 0)
+      && actionRuleHolds(n.enabledWhen, ctx)
+    return {
+      visible,
+      enabled,
+      reason: enabled ? null : actionText(n.disabledReason, ctx),
+      confirm: actionText(n.confirm, ctx),
+    }
+  }
+
+  const childrenOfAction = (node) => (node && Array.isArray(node.children) ? node.children.filter(Boolean) : [])
+
+  /** Whether a group still has something to show: a leaf when visible, a group when a child is. */
+  function hasVisibleAction(node, scope = {}) {
+    if (!node || !actionState(node, scope).visible) return false
+    const kids = childrenOfAction(node)
+    if (!kids.length) return true
+    return kids.some((child) => hasVisibleAction(child, scope))
+  }
+
+  /**
+   * The entries of a menu built from `items` (a group's `children`) at menu level `level` (1 = the
+   * trigger's own menu): hidden items and emptied groups dropped, a separator before an item that asks
+   * for one and wherever the section changes (a heading when the new section has a name), never a
+   * leading, trailing or doubled separator; a group opens a submenu up to level MAX_MENU_DEPTH, where
+   * it becomes a heading followed by its items, inlined.
+   */
+  function menuEntries(items, scope = {}, level = 1) {
+    const raw = []
+    let currentSection = ''
+    let first = true
+    for (const node of items || []) {
+      if (!hasVisibleAction(node, scope)) continue
+      const section = node.section != null ? String(node.section).trim() : ''
+      const sectionChanged = !first && section !== currentSection
+      if (node.separatorBefore || sectionChanged || (first && section)) {
+        raw.push({ kind: 'separator' })
+        if (section && (sectionChanged || first)) raw.push({ kind: 'heading', label: section })
+      }
+      currentSection = section
+      first = false
+      const st = actionState(node, scope)
+      const kids = childrenOfAction(node)
+      if (kids.length) {
+        if (level >= MAX_MENU_DEPTH) {
+          raw.push({ kind: 'separator' })
+          raw.push({ kind: 'heading', label: node.label || '' })
+          raw.push(...menuEntries(kids, scope, level))
+          raw.push({ kind: 'separator' })
+          continue
+        }
+        raw.push({ kind: 'item', label: node.label || '', actionId: node.actionId, route: node.route,
+          enabled: st.enabled, reason: st.reason, confirm: st.confirm,
+          children: menuEntries(kids, scope, level + 1), node })
+        continue
+      }
+      raw.push({ kind: 'item', label: node.label || '', actionId: node.actionId, route: node.route,
+        enabled: st.enabled, reason: st.reason, confirm: st.confirm, node })
+    }
+    // no separator first, last or twice in a row
+    const out = []
+    for (const entry of raw) {
+      if (entry.kind === 'separator' && (out.length === 0 || out[out.length - 1].kind === 'separator')) continue
+      out.push(entry)
+    }
+    while (out.length && out[out.length - 1].kind === 'separator') out.pop()
+    return out
+  }
+
+  /**
+   * Which toolbar buttons stay inline and which go into «More ▾» when only `capacity` fit: hidden
+   * ones dropped; all inline when they fit; otherwise `capacity - 1` slots (one is the «More»
+   * trigger) go first to the primary-styled buttons, then to the rest, both in declared order; the
+   * inline ones keep their declared order and the remainder become the «More» menu, in declared order.
+   */
+  function overflowSplit(buttons, capacity, scope = {}) {
+    const shown = (buttons || []).filter((b) => hasVisibleAction(b, scope))
+    if (shown.length <= capacity) return { inline: shown, overflow: [] }
+    const slots = Math.max(0, capacity - 1)
+    const chosen = new Set()
+    for (const b of shown) if (chosen.size < slots && b.buttonStyle === 'primary') chosen.add(b)
+    for (const b of shown) if (chosen.size < slots) chosen.add(b)
+    return { inline: shown.filter((b) => chosen.has(b)), overflow: shown.filter((b) => !chosen.has(b)) }
+  }
+
+  // ── Projections for the JET templates ──────────────────────────────────────────────────────────
+
+  /** Whether a wire button (or AppHeaderAction / row action) uses anything of the action tree that a
+   *  plain button does not: the rules above only change what they draw when it does. */
+  const isActionGroup = (node) => !!node && !node.actionId && !node.route && childrenOfAction(node).length > 0
+
+  /**
+   * The items of a JET oj-menu (legacy oj-menu: nested oj-menu for a submenu, an empty oj-option as a
+   * divider) for a menu's entries. Each item has a unique `value` — its path in the tree ("2", "2.0.1")
+   * — that `actionMenuChoiceOf` resolves; `target` says what a pick does (`targetOf(entry)`).
+   * Headings are disabled rows (`isHeading`): JET's legacy menu has no group heading of its own.
+   * A disabled item carries its reason as `reason` (the title and accessible description of its row).
+   */
+  function actionMenuItemsOf(entries, targetOf, prefix = '') {
+    return (entries || []).map((e, i) => {
+      const value = prefix + String(i)
+      if (e.kind === 'separator') return { value: 'sep' + value, label: '', isSeparator: true, isHeading: false, isItem: false, disabled: true, hasSubmenu: false, submenu: [] }
+      if (e.kind === 'heading') return { value: 'head' + value, label: e.label, isSeparator: false, isHeading: true, isItem: false, disabled: true, hasSubmenu: false, submenu: [] }
+      const submenu = e.children ? actionMenuItemsOf(e.children, targetOf, value + '.') : []
+      const target = submenu.length ? null : (targetOf ? targetOf(e) : null)
+      return {
+        value,
+        label: e.label,
+        isSeparator: false,
+        isHeading: false,
+        isItem: true,
+        hasSubmenu: submenu.length > 0,
+        submenu,
+        // a group's own row only opens its submenu; a leaf with nowhere to go is inert
+        disabled: !e.enabled || (!submenu.length && !target),
+        reason: e.reason || '',
+        confirm: e.confirm || '',
+        target,
+      }
+    })
+  }
+
+  /** What choosing `value` (an item's path) in a menu of `actionMenuItemsOf` items does: its target
+   *  plus the question to ask first (`confirm`), or null (a heading, a disabled item, a group). */
+  function actionMenuChoiceOf(items, value) {
+    const v = String(value)
+    for (const item of items || []) {
+      if (item.value === v) return item.isItem && !item.disabled && item.target ? { ...item.target, confirm: item.confirm || '' } : null
+      if (item.hasSubmenu && v.startsWith(item.value + '.')) return actionMenuChoiceOf(item.submenu, value)
+    }
+    return null
+  }
+
+  /** Whether any item of an action tree carries a confirm text: what the confirmation lookup reads. */
+  function confirmOfActionIn(root, actionId, scope = {}) {
+    if (!root || !actionId) return null
+    const seen = new Set()
+    let found = null
+    const walk = (node, depth) => {
+      if (found || !node || typeof node !== 'object' || depth > 40 || seen.has(node)) return
+      seen.add(node)
+      if (Array.isArray(node)) { for (const x of node) walk(x, depth + 1); return }
+      if (node.actionId === actionId && typeof node.confirm === 'string' && node.confirm.trim()) { found = node; return }
+      for (const k of Object.keys(node)) {
+        const v = node[k]
+        if (v && typeof v === 'object') walk(v, depth + 1)
+      }
+    }
+    walk(root, 0)
+    return found ? actionState(found, scope).confirm : null
+  }
+
+  /**
+   * A toolbar's buttons as a FLAT list of leaves, for a header that lays out its own actions with
+   * its own overflow (Spectra's oj-sp headers: a flat `secondaryActions`, no submenus — never
+   * re-drawn by us): hidden ones dropped, a group stands for its visible leaves (depth first), a split
+   * button for its primary followed by its leaves. Each leaf carries the group path it came from.
+   */
+  function flatActionLeavesOf(buttons, scope = {}) {
+    const out = []
+    const walk = (b) => {
+      if (!b || !hasVisibleAction(b, scope)) return
+      const kids = childrenOfAction(b)
+      if (b.split && kids.length) { out.push({ ...b, children: [], split: false }); kids.forEach(walk); return }
+      if (!b.actionId && !b.route && kids.length) { kids.forEach(walk); return }
+      out.push(b)
+    }
+    for (const b of buttons || []) walk(b)
+    return out
+  }
+
+  /** The rule a header item re-evaluates when the selection changes (enabledWhen / disabledReason,
+   *  with the scope it was projected with), or null when it declares none. */
+  function selectionRuleOf(b, scope = {}) {
+    if (!b || !(b.enabledWhen && String(b.enabledWhen).trim())) return null
+    return { rule: { enabledWhen: b.enabledWhen, disabledReason: b.disabledReason || '' },
+      ruleScope: { state: scope.state || {}, data: scope.data || {}, appState: scope.appState || {}, appData: scope.appData || {} } }
+  }
+
+  /** Whether an item carrying a selectionRuleOf rule is enabled for the selected `rows`. */
+  function ruleHoldsFor(item, rows) {
+    if (!item || !item.rule) return true
+    return actionState(item.rule, { ...(item.ruleScope || {}), selection: Array.isArray(rows) ? rows : [] }).enabled
   }
 
 
@@ -38003,6 +38442,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // THE PAGE PROJECTION — what the two big page chains (shell onMateuNavigate: a navigation;
   // content runMateuAction: an action's answer) assign to the VB variables once the registry is
   // reduced. Both chains used to carry their own inline copy of it (~300 lines each, already
@@ -38151,7 +38591,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       mateuListPrimary: primaryToolbar
         ? listPrimaryForSelection({ label: primaryToolbar.label,
           ...(primaryToolbar.disabled ? { inert: true } : {}),
-          ...((primaryToolbar.rowsSelectedRequired || required.indexOf(primaryToolbar.actionId) >= 0) ? { needsSelection: true } : {}) }, selection)
+          ...((primaryToolbar.rowsSelectedRequired || required.indexOf(primaryToolbar.actionId) >= 0) ? { needsSelection: true } : {}),
+          ...(primaryToolbar.rule ? { rule: primaryToolbar.rule, ruleScope: primaryToolbar.ruleScope } : {}) }, selection)
         : { label: '', display: 'off' },
       mateuListPrimaryId: primaryToolbar ? primaryToolbar.actionId : '',
       // a primary that NAVIGATES (a RouteLink button): listPrimary goes there instead of running the id
@@ -38160,6 +38601,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         id: b.actionId, value: b.actionId, label: b.label,
         ...(b.disabled ? { inert: true } : {}),
         ...((b.rowsSelectedRequired || required.indexOf(b.actionId) >= 0) ? { needsSelection: true } : {}),
+        // an enabledWhen (actionTree.mjs) is re-read with the selected rows
+        ...(b.rule ? { rule: b.rule, ruleScope: b.ruleScope } : {}),
       })), selection),
     }
   }
@@ -38170,19 +38613,23 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /** The listing header's primary action for a selection (the same rule as the secondary ones). */
-  function listPrimaryForSelection(primary, selection) {
+  function listPrimaryForSelection(primary, selection, rows) {
     if (!primary || primary.display === 'off') return primary
     const { display, ...rest } = primary
-    return (primary.inert || (primary.needsSelection && !hasSelectedRows(selection))) ? { ...rest, display: 'disabled' } : rest
+    return (primary.inert || (primary.needsSelection && !hasSelectedRows(selection))
+      || !ruleHoldsFor(primary, selectedRowsOf(rows || [], selection))) ? { ...rest, display: 'disabled' } : rest
   }
 
   /** The listing header's secondary actions with their `display` for a selection: an inert one is
-   *  always disabled, one that needs rows is disabled until a row is checked. */
-  function listSecondaryForSelection(items, selection) {
+   *  always disabled, one that needs rows is disabled until a row is checked, one with an enabledWhen
+   *  (`selectionCount == 1`, `selection[0].status === 'OPEN'`…) while it does not hold for the
+   *  checked `rows` (actionTree.mjs ruleHoldsFor). */
+  function listSecondaryForSelection(items, selection, rows) {
     const any = hasSelectedRows(selection)
+    const picked = selectedRowsOf(rows || [], selection)
     return (items || []).map((item) => {
       const { display, ...rest } = item
-      return (item.inert || (item.needsSelection && !any)) ? { ...rest, display: 'disabled' } : rest
+      return (item.inert || (item.needsSelection && !any) || !ruleHoldsFor(item, picked)) ? { ...rest, display: 'disabled' } : rest
     })
   }
 
@@ -42878,6 +43325,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     overlayTransportOf,
     confirmationOf,
     awaitConfirmation,
+    confirmationDefaultsOf,
+    rowActionChoiceOf,
+    actionMenuChoiceOf,
+    listingToolbarOf,
     answerConfirmation,
     returnedConfirmDialogsOf,
     selectPlaceholder,

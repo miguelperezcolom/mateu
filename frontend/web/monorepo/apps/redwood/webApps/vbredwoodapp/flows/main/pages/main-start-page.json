@@ -979,7 +979,18 @@
           "parameters": {
             "methodName": "{{ $event.target.dataset.method }}",
             "rowId": "{{ $event.target.dataset.rowId }}",
-            "rowKey": "{{ $event.target.dataset.rowKey }}"
+            "rowKey": "{{ $event.target.dataset.rowKey }}",
+            "confirm": "{{ $event.target.dataset.confirm }}"
+          }
+        }
+      ]
+    },
+    "rowActionMenuChosen": {
+      "chains": [
+        {
+          "chain": "listingRowAction",
+          "parameters": {
+            "menuEvent": "{{ $event }}"
           }
         }
       ]

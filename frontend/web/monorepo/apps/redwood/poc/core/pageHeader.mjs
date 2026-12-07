@@ -1,7 +1,8 @@
 import { pageListingNodeOf } from './listing.mjs'
 import { autoTrail, parentCrumb } from '../breadcrumbs.mjs'
 import { HOST_ID, actionsOf, dynFormMetadataOf, fieldListOf, formSectionsOf } from './tree.mjs'
-import { buttonRouteOf, interpolate } from './content.mjs'
+import { buttonRouteOf, heldAppScope, interpolate } from './content.mjs'
+import { actionState, flatActionLeavesOf, selectionOf } from '../actionTree.mjs'
 import { findByType, listingOf, listingSearchStateOf } from './listing.mjs'
 import { evaluateTemplate } from '../rules.mjs'
 import { ojIconOrGenericOf } from './shellNav.mjs'
@@ -358,14 +359,14 @@ export function switcherPickOf(switcher, picked) {
   return pick
 }
 
-/** A toolbar entry as the header's actions: a dropdown group stands for its buttons, a split
- *  button for its primary followed by the rest, any other button for itself. */
-export function toolbarMembersOf(b) {
+/** A toolbar entry as the header's actions: a dropdown group stands for its (visible) buttons —
+ *  nested groups too —, a split button for its primary followed by the rest, any other button for
+ *  itself. Spectra's headers lay out a flat list with their own overflow: never re-drawn by us. */
+export function toolbarMembersOf(b, scope = {}) {
   if (!b) return []
-  const kids = Array.isArray(b.children || b.buttons) ? (b.children || b.buttons).filter(Boolean) : []
-  if (b.split && kids.length) return [{ ...b, children: [], split: false }, ...kids]
-  if (!b.actionId && kids.length) return kids
-  return [b]
+  // a fluent ButtonGroup may still travel its members as `buttons`
+  const node = !Array.isArray(b.children) && Array.isArray(b.buttons) ? { ...b, children: b.buttons } : b
+  return flatActionLeavesOf([node], scope)
 }
 
 /** The host Page's TOOLBAR (for the band header's actions):
@@ -375,25 +376,32 @@ export function pageToolbarOf(ctx) {
   // a fluent/YAML `Form` carries its toolbar exactly like a reflected Page does
   const page = findByType(ctx.tree, 'Page') || findByType(ctx.tree, 'Form')
   if (!page) return []
+  const state = ctx.state || {}
+  // what enabledWhen / visibleWhen see (actionTree.mjs): the page's state and data, the app's, and
+  // its selected rows (selectionOf)
+  const scope = { state, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(state) }
   return (page.metadata.toolbar || [])
     // a ButtonGroup (a toolbar's dropdown: on the wire a Button with `children`, no action of its
     // own) brings its buttons — the header's actions list them; a SPLIT button (`split`: the
     // primary with the rest as children) brings its primary first, then the rest: the Spectra
     // header has its own primary slot and overflow, so it lays them out as its actions
-    .flatMap(toolbarMembersOf)
+    .flatMap((b) => toolbarMembersOf(b, scope))
     .filter((b) => b && b.actionId)
     .map((b) => {
       // a Button whose actionable is a RouteLink (a YAML record's "Edit" → people/${state.id}/edit,
       // "Back to People" → people) NAVIGATES: its actionId is only the label's echo, with nothing
       // behind it on the server (strict mode answered 403). An unresolved route disables it.
-      const state = ctx.state || {}
       const route = b.route ? buttonRouteOf(b.route, state) : null
+      // enabledWhen / disabled (a page has no listing selection of its own: rowsSelectedRequired is
+      // the listing header's, checked when the action is sent)
+      const st = actionState({ ...b, rowsSelectedRequired: false }, scope)
       return {
         actionId: b.actionId,
         // a label may name the record ("Back to ${state.name}")
         label: interpolate(b.label || b.actionId, state, { data: (ctx && ctx.data) || {} }),
         chroming: b.buttonStyle === 'primary' ? 'callToAction' : 'outlined',
-        disabled: !!b.disabled || (!!b.route && route == null),
+        disabled: !st.enabled || (!!b.route && route == null),
+        ...(st.reason ? { reason: st.reason } : {}),
         ...(route ? { route } : {}),
       }
     })
