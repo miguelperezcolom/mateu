@@ -1,6 +1,7 @@
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent";
 import { formatMoneyValue } from "@infra/ui/moneyFormat.ts";
 import { shownReadOnlyValue } from '@infra/ui/passwordMask.ts'
+import { rendersAsTextarea } from '@infra/ui/textarea.ts'
 import FormField from "@mateu/shared/apiClients/dtos/componentmetadata/FormField";
 import Option from "@mateu/shared/apiClients/dtos/componentmetadata/Option";
 import { html, nothing } from "lit";
@@ -51,7 +52,7 @@ export const renderNeutralField = (component: ClientSideComponent, state: Compon
                 <option value="">—</option>
                 ${options.map(o => html`<option value="${o.value as any}" ?selected="${o.value === value}">${o.label}</option>`)}
             </select>`
-    } else if (stereotype === 'textarea' || stereotype === 'richText' || stereotype === 'html') {
+    } else if (rendersAsTextarea(field) || stereotype === 'richText' || stereotype === 'html') {
         // bound as a PROPERTY: text inside <textarea> is only its default value, so once the user
         // typed, a value sent afterwards (a reset, a server-side change) never showed
         control = html`<textarea style="${inputStyle}" rows="3" .value="${String(value ?? '')}" ?disabled="${disabled}" @input="${onInput(field)}"></textarea>`

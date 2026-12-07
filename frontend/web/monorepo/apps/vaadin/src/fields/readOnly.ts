@@ -87,10 +87,13 @@ export function renderPlainTextField(host: MateuField, _fieldId: string, value: 
             ? html`<vaadin-icon icon="${checked ? 'vaadin:check' : 'vaadin:minus'}" role="img" aria-label="${chromeText(checked ? 'yes' : 'no')}" style="height: var(--lumo-icon-size-s, 1rem); width: var(--lumo-icon-size-s, 1rem);"></vaadin-icon>`
             : host.field?.multiline
                 ? html`<span style="font-weight: 500; white-space: pre-wrap; word-break: break-word;">${display}</span>`
-                : html`<span style="font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;${isMoney ? ' font-variant-numeric: tabular-nums;' : ''}">${display}</span>`
+                // a BLOCK box: an inline span ignores overflow, so a long value ran on into the next
+                // column of the form (mateu-field.styles: .mateu-plain-text); the title keeps it whole
+                : html`<span class="mateu-plain-text-value" title="${display === '—' ? nothing : display}" style="font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;${isMoney ? ' font-variant-numeric: tabular-nums;' : ''}">${display}</span>`
         // Read-only plain-text fields render as a vaadin-custom-field with the value as its
         // slotted content, so they sit consistently in the form layout (label on top, value below).
         return html`<vaadin-custom-field
+                class="mateu-plain-text"
                 id="${host.field.fieldId}"
                 label="${label}"
                 data-colspan="${host.field?.colspan}"

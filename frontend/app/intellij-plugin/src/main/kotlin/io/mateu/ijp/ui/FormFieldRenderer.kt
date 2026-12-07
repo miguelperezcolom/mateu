@@ -45,7 +45,8 @@ private val MONEY_STEREOTYPES = setOf("money", "currency")
 fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: JsonNode): JComponent {
     val fieldId = metadata.text("fieldId")
     val dataType = metadata.text("dataType", "string")
-    val stereotype = metadata.text("stereotype")
+    // @Multiline: a multiline field naming no other widget is a text area (FieldStereotypes)
+    val stereotype = FieldStereotypes.of(metadata)
 
     // Rule-driven attribute overrides (SetAttributeValue: hidden/disabled/required) + interpolation
     val ruleAttrs = ctx.fieldAttributes[fieldId] ?: emptyMap()
