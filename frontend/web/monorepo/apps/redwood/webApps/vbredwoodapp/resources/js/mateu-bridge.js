@@ -3497,6 +3497,36 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // ── mounting oj-sp-calendar (DOM; the pure parts above are tested in Node) ────────
   const SP_CAL_DATE_CELLS = 'td.fc-daygrid-day[data-date], td.fc-timegrid-col[data-date], th.fc-col-header-cell[data-date]'
 
+  /**
+   * A month cell's accessible name (WCAG 2.5.3, label in name). FullCalendar names the cell only by
+   * its date (aria-labelledby → the day link, "December 4, 2026") while the cell also SHOWS its events
+   * and our day label — so what a speech-input user reads on it was not in its name. A cell that shows
+   * more than its date is named by its CONTENT instead (no aria-labelledby): the day link's own name
+   * comes first, then the events and the label in their order — "December 4, 2026 Deep cleaning".
+   * True when the cell has such other text.
+   */
+  function spDayCellNamedByContent(otherTexts) {
+    return (otherTexts || []).some((t) => String(t || '').trim() !== '')
+  }
+
+  /** Applies spDayCellNamedByContent on a month cell (idempotent; the day link stays FullCalendar's). */
+  function nameSpDayCell(cell) {
+    if (cell.tagName !== 'TD') return
+    const ref = cell.getAttribute('aria-labelledby') || cell.getAttribute('data-mateu-labelledby')
+    const doc = cell.ownerDocument
+    const link = ref ? doc.getElementById(ref) : null
+    if (!link || !cell.contains(link)) return
+    const others = []
+    const walker = doc.createTreeWalker(cell, 4 /* NodeFilter.SHOW_TEXT */)
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (!link.contains(n)) others.push(n.nodeValue)
+    if (spDayCellNamedByContent(others)) {
+      if (cell.hasAttribute('aria-labelledby')) { cell.setAttribute('data-mateu-labelledby', ref); cell.removeAttribute('aria-labelledby') }
+    } else if (cell.hasAttribute('data-mateu-labelledby')) {
+      cell.setAttribute('aria-labelledby', ref)
+      cell.removeAttribute('data-mateu-labelledby')
+    }
+  }
+
   /** Paints the wire's per-date tone/label on FullCalendar's cells (idempotent: the observer that
    *  calls it also sees its own changes). */
   function decorateSpCalendar(el, spec) {
@@ -3517,6 +3547,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       }
       if (label.textContent !== info.label) label.textContent = info.label
     }
+    // after the labels: they are part of what the cell shows
+    for (const cell of el.querySelectorAll(SP_CAL_DATE_CELLS)) nameSpDayCell(cell)
   }
 
   /** The host's classes: `-fixed` when nothing can move the period (no page behind the Calendar),
@@ -21365,6 +21397,27 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     new MutationObserver(schedule).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-autocomplete'] })
     run()
+  }
+
+  // ── The menu's expand/collapse icons ────────────────────────────────────────────────────────
+  // oj-navigation-list (collapsible drill mode) stamps an EMPTY `<a role="button">` before each group's
+  // treeitem. Inside a role=tree only treeitems/groups may be owned, so axe reports the tree
+  // (aria-required-children), and the button duplicates what the treeitem already says and does:
+  // it carries aria-expanded and opens/closes with the arrow keys and Enter. The icon is no tab stop
+  // (no tabindex), so it is presentation for assistive technologies; the mouse can still click it.
+
+  /** Takes the group icons of a navigation list out of the accessibility tree. Returns how many it changed. */
+  function silenceNavCollapseIcons(list) {
+    if (!list || typeof list.querySelectorAll !== 'function') return 0
+    let changed = 0
+    for (const icon of list.querySelectorAll('.oj-navigationlist-collapse-icon')) {
+      if (icon.getAttribute('role') === 'presentation' && icon.getAttribute('aria-hidden') === 'true' && !icon.hasAttribute('aria-label')) continue
+      icon.setAttribute('role', 'presentation')
+      icon.setAttribute('aria-hidden', 'true')
+      icon.removeAttribute('aria-label')
+      changed++
+    }
+    return changed
   }
 
 
@@ -43537,6 +43590,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     installActionOriginTracker,
     installInputPurpose,
     applyInputPurpose,
+    silenceNavCollapseIcons,
     installPrintSupport,
     announce,
     announceNavigation,

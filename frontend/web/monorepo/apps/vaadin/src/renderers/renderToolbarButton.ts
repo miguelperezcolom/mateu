@@ -11,7 +11,7 @@ import "@vaadin/tooltip"
 interface VButton { id?: string; actionId?: string; iconOnLeft?: string; iconOnRight?: string; disabled?: boolean }
 
 /** Vaadin adapter toolbar button (mateu-content-header renderToolbarButton hook) — vaadin-button. */
-export const renderVaadinToolbarButton = (button: unknown, label: string, onClick: () => void, extra?: ToolbarButtonExtra): TemplateResult => {
+export const renderVaadinToolbarButton = (button: unknown, label: string, onClick: (event?: Event) => void, extra?: ToolbarButtonExtra): TemplateResult => {
     const b = button as VButton
     // a disabled button says why: tooltip AND accessible description (it stays focusable, see the
     // accessibleDisabledButtons flag in vaadinElements.ts)

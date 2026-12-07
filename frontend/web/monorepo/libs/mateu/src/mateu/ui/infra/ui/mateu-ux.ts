@@ -2,6 +2,7 @@ import {customElement, property, state} from "lit/decorators.js";
 import {css, html, nothing, PropertyValues, TemplateResult} from "lit";
 import './mateu-component'
 import './mateu-skeleton'
+import { announcePlaceholder } from './waitIndicator'
 import {parseOverrides} from "@infra/ui/common";
 import UIFragment from "@mateu/shared/apiClients/dtos/UIFragment";
 import ConnectedElement from "@infra/ui/ConnectedElement";
@@ -237,6 +238,10 @@ export class MateuUx extends ConnectedElement {
         clearTimeout(this.skeletonTimer)
         if (e.type === 'backend-called-event') {
             if (this.fragment?.component) return
+            // The skeleton IS this request's indicator: the caller's veil stays silent (one
+            // indicator per request — waitIndicator.ts). Set here, at target, before the event
+            // bubbles to the caller.
+            announcePlaceholder(e)
             this.skeletonTimer = setTimeout(() => { this.showSkeleton = true }, MateuUx.SKELETON_DELAY_MS)
         } else {
             this.showSkeleton = false

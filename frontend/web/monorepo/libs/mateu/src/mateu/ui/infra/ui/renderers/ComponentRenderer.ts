@@ -36,7 +36,7 @@ export interface ComponentRenderer {
      * mateu-table-crud / mateu-content-header render their default vaadin-button (the Vaadin
      * reference renderer keeps working without implementing this).
      */
-    renderToolbarButton?(button: unknown, label: string, onClick: () => void, extra?: ToolbarButtonExtra): TemplateResult
+    renderToolbarButton?(button: unknown, label: string, onClick: (event?: Event) => void, extra?: ToolbarButtonExtra): TemplateResult
 
     /**
      * A menu button over an action tree (design/backoffice-components.md §B): the "More ▾" of a

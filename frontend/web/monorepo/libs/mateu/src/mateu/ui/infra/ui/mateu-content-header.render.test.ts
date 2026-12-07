@@ -179,6 +179,13 @@ describe('the toolbar', () => {
         expect(root.querySelector('[data-action-id="s"]')!.className).toContain('primary')
     })
 
+    it('the pressed button travels with the action, so IT shows the wait (not a page-wide veil)', async () => {
+        const { root, actions } = await mount({ title: 'Edit', toolbar: [{ id: 's', actionId: 'save', label: 'Save' }] })
+        const save = root.querySelector('[data-action-id="s"]') as HTMLButtonElement
+        save.click()
+        expect(actions().at(-1)._originElement).toBe(save)
+    })
+
     it('a button with no id is stamped with its action id (an agent presses it by that id)', async () => {
         // a crud's Save/Cancel come with id "" and actionId create/cancel-new; stamped empty, the
         // live-session agent found no control and the press went from the wrong component

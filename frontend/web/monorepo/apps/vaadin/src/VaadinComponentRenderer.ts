@@ -128,7 +128,7 @@ export class VaadinComponentRenderer extends BasicComponentRenderer implements C
 
     // Page/crud header buttons + peer-object arrows render as vaadin-button (the core header uses
     // native buttons by default).
-    renderToolbarButton(button: unknown, label: string, onClick: () => void, extra?: ToolbarButtonExtra): TemplateResult {
+    renderToolbarButton(button: unknown, label: string, onClick: (event?: Event) => void, extra?: ToolbarButtonExtra): TemplateResult {
         return renderVaadinToolbarButton(button, label, onClick, extra)
     }
 

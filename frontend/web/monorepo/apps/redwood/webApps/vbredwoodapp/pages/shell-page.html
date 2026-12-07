@@ -25,7 +25,8 @@
           :aria-controls="[[ $application.variables.mateuMenuSections ? 'mateuSectionsOverlay' : 'mateuNavDrawer' ]]"
           on-oj-action="[[ $listeners.hamburgerClicked ]]">
           <span slot="startIcon" :class="[[ $application.variables.mateuNavDrawerOpen ? 'oj-ux-ico-close' : 'oj-ux-ico-menu' ]]"></span>
-          <oj-bind-text value="[[ $application.translations.appBundle.menu ]]"></oj-bind-text>
+          <!-- named after what it opens: with HAMBURGER_SECTIONS the sections panel (as the other renderers' toggle) -->
+          <oj-bind-text value="[[ $application.variables.mateuMenuSections ? $application.translations.appBundle.sections : $application.translations.appBundle.menu ]]"></oj-bind-text>
         </oj-button>
       </oj-bind-if>
       <!-- the @App's logo (the customer's brand, e.g. RIU) before the navigation -->

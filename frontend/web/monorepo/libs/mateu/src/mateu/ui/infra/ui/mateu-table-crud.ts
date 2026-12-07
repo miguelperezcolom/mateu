@@ -60,6 +60,7 @@ import { listingEmptyMessage } from '@infra/ui/listingEmptyMessage.ts'
 import { formatMoneyValue } from '@infra/ui/moneyFormat.ts'
 import { renderComponent } from '@infra/ui/renderers/renderComponent.ts'
 import { keyed } from 'lit/directives/keyed.js'
+import { pressedControl } from '@infra/ui/pendingIndicator.ts'
 
 /**
  * A card's picture, one <img> per address: re-rendered with another row (a new search, the next
@@ -1239,7 +1240,7 @@ export class MateuTableCrud extends LitElement {
     toolbarScope = (): ActionScope =>
         actionScopeOf({ state: this.state, data: this.data, appState: this.appState, appData: this.appData }, this.id)
 
-    handleToolbarButtonClick = (button: Button, confirmed = false) => {
+    handleToolbarButtonClick = (button: Button, confirmed = false, event?: Event) => {
         // A toolbar button carrying a route NAVIGATES on the client (a "New" that goes to a create
         // page, say) instead of running a server action — the same door a rowRoute opens. The
         // `${state.x}` template is resolved against the listing state; a still-unresolved one is left
@@ -1257,11 +1258,13 @@ export class MateuTableCrud extends LitElement {
         // state, which the enclosing mateu-component (where the action's rowsSelectedRequired gate,
         // a bulk restAction and the componentState sent to the server all live) otherwise never
         // sees — so a "Delete selected" would report "select some rows" over a real selection.
+        const origin = pressedControl(event)
         this.dispatchEvent(new CustomEvent('action-requested', {
             detail: {
                 actionId: button.actionId,
                 parameters: { crud_selected_items: this.state['crud_selected_items'] ?? [] },
                 ...(confirmed ? { _confirmed: true } : {}),
+                ...(origin ? { _originElement: origin } : {}),
             },
             bubbles: true,
             composed: true
@@ -1310,8 +1313,8 @@ export class MateuTableCrud extends LitElement {
         // One crud header toolbar button. Renderers with their own design system
         // provide it through the renderToolbarButton hook; the Vaadin default stays here.
         const scope = this.toolbarScope()
-        const press = (button: Button) =>
-            runActionItem(button, scope, confirmed => this.handleToolbarButtonClick(button, confirmed))
+        const press = (button: Button, event?: Event) =>
+            runActionItem(button, scope, confirmed => this.handleToolbarButtonClick(button, confirmed, event))
         const renderToolbarButton = (shown: Button): TemplateResult | typeof nothing => {
             // An action that needs selected rows (a bulk Delete) is DISABLED while nothing is
             // selected, instead of answering the click with an error toast — prevent the error
@@ -1326,7 +1329,7 @@ export class MateuTableCrud extends LitElement {
                     this.state ?? {}, this.data ?? {}, this.appState, this.appData))
             }
             const custom = componentRenderer.get()?.renderToolbarButton?.(
-                button, this.evalLabel(button.label), () => press(shown), { reason: own.reason })
+                button, this.evalLabel(button.label), (e?: Event) => press(shown, e), { reason: own.reason })
             if (custom) {
                 return stampButton(button, custom)
             }
@@ -1340,7 +1343,7 @@ export class MateuTableCrud extends LitElement {
                         ?disabled="${button.disabled}"
                         aria-description="${own.reason ?? nothing}"
                         title="${own.reason ?? nothing}"
-                        @click="${() => press(shown)}"
+                        @click="${(e: Event) => press(shown, e)}"
                 >${this.evalLabel(button.label)}</button>
             `)
         }
@@ -1904,7 +1907,7 @@ export class MateuTableCrud extends LitElement {
                                     data-action-id="${button.id || button.actionId}"
                                     title="${this.evalLabel(button.label)}"
                                     aria-label="${this.evalLabel(button.label)}"
-                                    @click="${() => this.handleToolbarButtonClick(button)}">
+                                    @click="${(e: Event) => this.handleToolbarButtonClick(button, false, e)}">
                                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                                     <path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor"
                                           stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>

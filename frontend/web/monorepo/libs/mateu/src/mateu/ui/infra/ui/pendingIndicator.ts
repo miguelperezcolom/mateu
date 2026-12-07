@@ -159,3 +159,14 @@ export const decorable = (element: Element | null | undefined): Element | undefi
     if (!element || typeof element.closest !== 'function') return undefined
     return element.closest(INTERACTIVE) ?? undefined
 }
+
+/**
+ * The control a click handler was attached to — the one the user pressed. A component that
+ * re-dispatches a click as its OWN `action-requested` (a header or listing toolbar) is the event's
+ * origin, not the button, so it hands this on as `_originElement`: without it the press was never
+ * shown busy, and the veil came at 600 ms instead (the screen's main actions had no local feedback).
+ */
+export const pressedControl = (event: Event | undefined): Element | undefined => {
+    const target = event?.currentTarget
+    return target instanceof Element ? target : undefined
+}

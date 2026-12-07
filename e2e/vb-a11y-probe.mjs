@@ -24,16 +24,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const results = []
 const check = (n, ok, d = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${d ? ` — ${d}` : ''}`) }
 
-/**
- * Violaciones que pertenecen al shadow/markup interno de un componente de JET y no a nada
- * que emita esta app. `oj-navigation-list` mete su PROPIO `<a role="button">` (el icono de
- * colapsar) dentro de la lista, y axe lo cuenta como un hijo que el rol no admite. No hay
- * forma de cambiarlo desde aquí: el arreglo es aguas arriba. Acotado a esa regla en ese
- * componente, así que un error de listas nuestro sí seguiría saltando.
- */
-const isUpstreamJet = (ruleId, node) =>
-  ruleId === 'aria-required-children' && JSON.stringify(node.target).includes('mateuNavList')
-
 const browser = await chromium.launch()
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
 const page = await ctx.newPage()
@@ -55,9 +45,9 @@ const boot = async (nav) => {
 for (const nav of [null, 'Products', 'Wizard 1', 'Check-in']) {
   await boot(nav)
   const r = await new AxeBuilder({ page }).withTags(WCAG).analyze()
+  // no carve-outs: the menu tree's expand icons used to be one (JET's role=button inside the
+  // role=tree) until the shell took them out of the accessibility tree (poc/a11y.mjs silenceNavCollapseIcons)
   const violations = r.violations
-    .map((v) => ({ ...v, nodes: v.nodes.filter((n) => !isUpstreamJet(v.id, n)) }))
-    .filter((v) => v.nodes.length > 0)
   check(`${nav ?? 'inicio'}: sin violaciones WCAG A/AA`, violations.length === 0,
     violations.map((v) => `${v.id} x${v.nodes.length}`).join(', '))
 }

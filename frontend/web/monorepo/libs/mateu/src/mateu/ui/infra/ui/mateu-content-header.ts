@@ -34,6 +34,7 @@ import { chromeText } from '@infra/ui/chromeTexts.ts'
 import '@infra/ui/mateu-record-switcher.ts'
 import { factActionStyles, renderFactAction } from '@infra/ui/factAction.ts'
 import { embeddingChromeOf, isInsideMicroFrontend, ownEmbeddedChromeOf } from '@infra/ui/embeddedChrome.ts'
+import { pressedControl } from '@infra/ui/pendingIndicator.ts'
 
 export { possiblyHtml } from './interpolation'
 
@@ -212,7 +213,7 @@ export class MateuContentHeader extends LitElement {
         return false
     }
 
-    handleButtonClick = (button: Button, confirmed = false) => {
+    handleButtonClick = (button: Button, confirmed = false, event?: Event) => {
         // A header button (a back chevron, a "New") carrying a route NAVIGATES on the client instead
         // of running a server action — so a pure-DSL page reaches its sibling screens with no view
         // model behind it. The `${state.x}` template is resolved against the page state.
@@ -226,9 +227,11 @@ export class MateuContentHeader extends LitElement {
         // action — the enclosing mateu-component's rowsSelectedRequired gate, a bulk restAction and
         // the componentState sent to the server all read it. Absent a listing, this is an empty array
         // and changes nothing.
+        const origin = pressedControl(event)
         this.dispatchEvent(new CustomEvent('action-requested', {
             detail: { actionId: button.actionId, parameters: { crud_selected_items: this.listingSelection() },
-                ...(confirmed ? { _confirmed: true } : {}) },
+                ...(confirmed ? { _confirmed: true } : {}),
+                ...(origin ? { _originElement: origin } : {}) },
             bubbles: true,
             composed: true
         }))
@@ -290,7 +293,7 @@ export class MateuContentHeader extends LitElement {
                 data-action-id="${button.id || button.actionId}"
                 title="${label}"
                 aria-label="${label}"
-                @click="${() => this.handleButtonClick(button)}">
+                @click="${(e: Event) => this.handleButtonClick(button, false, e)}">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor"
                       stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -311,8 +314,8 @@ export class MateuContentHeader extends LitElement {
     }
 
     /** Runs a header button: enabled, its `confirm` answered, then its route or its action. */
-    private pressBtn = (button: Button, scope: ActionScope) =>
-        runActionItem(button, scope, confirmed => this.handleButtonClick(button, confirmed))
+    private pressBtn = (button: Button, scope: ActionScope, event?: Event) =>
+        runActionItem(button, scope, confirmed => this.handleButtonClick(button, confirmed, event))
 
     renderBtn = (shown: Button, scope: ActionScope = this.actionScope()) => {
         if ((this.data ?? {})[shown.actionId + '.hidden']) return nothing
@@ -330,7 +333,7 @@ export class MateuContentHeader extends LitElement {
         // Renderers with their own design system provide the button through
         // the renderToolbarButton hook; the Vaadin default stays here.
         const custom = componentRenderer.get()?.renderToolbarButton?.(
-            button, label, () => this.pressBtn(shown, scope), { reason: own.reason })
+            button, label, (e?: Event) => this.pressBtn(shown, scope, e), { reason: own.reason })
         if (custom) {
             return stampButton(button, custom)
         }
@@ -339,7 +342,7 @@ export class MateuContentHeader extends LitElement {
         return stampButton(button, html`
         <button class="mtb ${neutralButtonClass(button)}"
                 data-action-id="${button.id || button.actionId}"
-                @click="${() => this.pressBtn(shown, scope)}"
+                @click="${(e: Event) => this.pressBtn(shown, scope, e)}"
                 ?disabled="${button.disabled}"
                 aria-description="${own.reason ?? nothing}"
                 title="${own.reason ?? nothing}"
