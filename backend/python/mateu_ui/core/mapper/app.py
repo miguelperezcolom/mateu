@@ -134,6 +134,7 @@ class AppMapperMixin(MixinBase):
         sse_url = getattr(cls, "__mateu_ai_sse__", None)
         follow_label = (getattr(cls, "__mateu_ai_follow_label__", "") or "").strip() or None
         following_label = (getattr(cls, "__mateu_ai_following_label__", "") or "").strip() or None
+        conversations_url = (getattr(cls, "__mateu_ai_conversations__", "") or "").strip() or None
         context_selectors = self.map_context_selectors(cls)
         context_actions = self.map_context_actions(cls)
         # a NotificationsSupplier, or @app(inbox=True): the bell over the server-side InboxStore
@@ -182,6 +183,7 @@ class AppMapperMixin(MixinBase):
             sse_url=sse_url,
             follow_label=follow_label,
             following_label=following_label,
+            conversations_url=conversations_url,
             context_selectors=context_selectors,
             context_actions=context_actions,
             # Notification inbox: the app class implements NotificationsSupplier → the shell

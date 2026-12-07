@@ -162,6 +162,8 @@ internal sealed partial class ReflectionMapper
                 ? followLabel : null,
             FollowingLabel = appType.Find<AIAttribute>()?.FollowingLabel?.Trim() is { Length: > 0 } followingLabel
                 ? followingLabel : null,
+            ConversationsUrl = appType.Find<AIAttribute>()?.Conversations?.Trim() is { Length: > 0 } conversations
+                ? conversations : null,
             ContextSelectors = MapContextSelectors(appType),
             ContextActions = MapContextActions(appType),
             NotificationsEnabled = typeof(INotificationsSupplier).IsAssignableFrom(appType) || app.Inbox,

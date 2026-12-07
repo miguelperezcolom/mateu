@@ -43,6 +43,11 @@ public record AppMetadataDto(
     /// renderer's own. (Mirrors AppDto.followingLabel.)</summary>
     public string? FollowingLabel { get; init; }
 
+    /// <summary>Where the agent keeps the user's conversations ([AI(Conversations)], YAML
+    /// ai.conversations); null = none: the chat panel offers no New conversation or History.
+    /// (Mirrors AppDto.conversationsUrl.)</summary>
+    public string? ConversationsUrl { get; init; }
+
     public IReadOnlyList<AppContextSelectorDto> ContextSelectors { get; init; } = [];
 
     /// <summary>Header action buttons next to the context selectors (the app class implements

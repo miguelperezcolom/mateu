@@ -45,6 +45,8 @@ export default interface App extends ComponentMetadata {
     followLabel?: string
     /** @AI(followingLabel) / YAML ai.followingLabel: its text while on; absent = the renderer's own */
     followingLabel?: string
+    /** @AI(conversations) / YAML ai.conversations: where the agent keeps the user's conversations; absent = none */
+    conversationsUrl?: string
     fabs: Fab[] | undefined
     themeToggle: boolean
     contextSelectors: AppContextSelector[] | undefined

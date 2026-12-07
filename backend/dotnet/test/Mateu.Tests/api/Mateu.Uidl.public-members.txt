@@ -35,6 +35,7 @@ Mateu.Core.RouteEntry property System.String Show { get;init; }
 Mateu.Core.RouteEntry property System.String ViewModel { get;init; }
 Mateu.Core.RouteEntry static method Mateu.Core.RouteEntry Of(System.String, System.String)
 Mateu.Uidl.AIAttribute ctor(System.String)
+Mateu.Uidl.AIAttribute property System.String Conversations { get;set; }
 Mateu.Uidl.AIAttribute property System.String FollowLabel { get;set; }
 Mateu.Uidl.AIAttribute property System.String FollowingLabel { get;set; }
 Mateu.Uidl.AIAttribute property System.String Sse { get; }

@@ -91,6 +91,7 @@ public final class AppMapper {
             .uploadUrl(getUploadUrl(app))
             .followLabel(getFollowLabel(app))
             .followingLabel(getFollowingLabel(app))
+            .conversationsUrl(trimmedOrNull(aiOf(app).conversations()))
             .fabs(getAppFabs(app))
             .themeToggle(getThemeToggle(app))
             .contextSelectors(getContextSelectors(app, httpRequest))
@@ -651,18 +652,30 @@ public final class AppMapper {
   private static AiSettings aiOf(AppShell app) {
     if (app.ai() != null) {
       var ai = app.ai();
-      return new AiSettings(ai.sse(), ai.mcp(), ai.upload(), ai.followLabel(), ai.followingLabel());
+      return new AiSettings(
+          ai.sse(),
+          ai.mcp(),
+          ai.upload(),
+          ai.followLabel(),
+          ai.followingLabel(),
+          ai.conversations());
     }
     if (app.serverSideType() == null) return AiSettings.NONE;
     var appClass = forName(app.serverSideType());
     if (!MetaAnnotations.isPresent(appClass, AI.class)) return AiSettings.NONE;
     var ai = MetaAnnotations.find(appClass, AI.class);
-    return new AiSettings(ai.sse(), ai.mcp(), ai.upload(), ai.followLabel(), ai.followingLabel());
+    return new AiSettings(
+        ai.sse(), ai.mcp(), ai.upload(), ai.followLabel(), ai.followingLabel(), ai.conversations());
   }
 
   private record AiSettings(
-      String sse, String mcp, String upload, String followLabel, String followingLabel) {
-    static final AiSettings NONE = new AiSettings(null, null, null, null, null);
+      String sse,
+      String mcp,
+      String upload,
+      String followLabel,
+      String followingLabel,
+      String conversations) {
+    static final AiSettings NONE = new AiSettings(null, null, null, null, null, null);
   }
 
   private static String trimmedOrNull(String value) {

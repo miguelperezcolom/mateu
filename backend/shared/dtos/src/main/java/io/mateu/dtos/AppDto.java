@@ -46,6 +46,11 @@ public record AppDto(
      * ai.followingLabel}); null = the renderer's own ("Following", "Siguiendo").
      */
     String followingLabel,
+    /**
+     * Where the agent keeps the user's conversations ({@code @AI(conversations)}, YAML {@code
+     * ai.conversations}); null = none: the chat panel offers no New conversation or History.
+     */
+    String conversationsUrl,
     List<FabDto> fabs,
     boolean themeToggle,
     List<AppContextSelectorDto> contextSelectors,
