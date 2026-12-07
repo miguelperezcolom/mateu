@@ -189,12 +189,12 @@ class ActionBar(
         val widthOf = java.util.IdentityHashMap<JsonNode, Int>()
         nodes.forEachIndexed { i, n -> widthOf[n] = controls[i].preferredSize.width }
         val shown = nodes.filter { ActionTree.hasVisibleContent(it, scope) }
-        val all = shown.sumOf { widthOf[it]!! } + gap * maxOf(0, shown.size - 1)
+        val all = shown.sumOf { widthOf[it] ?: 0 } + gap * maxOf(0, shown.size - 1)
         if (width <= 0 || all <= width) return shown.toIdentitySet() to emptyList()
         val moreWidth = (more ?: JButton("More ▾")).preferredSize.width
         for (cap in shown.size - 1 downTo 1) {
             val (inline, rest) = ActionTree.overflowSplit(nodes, cap, scope)
-            val w = inline.sumOf { widthOf[it]!! } + gap * inline.size + moreWidth
+            val w = inline.sumOf { widthOf[it] ?: 0 } + gap * inline.size + moreWidth
             if (w <= width) return inline.toIdentitySet() to rest
         }
         return emptySet<JsonNode>() to shown
