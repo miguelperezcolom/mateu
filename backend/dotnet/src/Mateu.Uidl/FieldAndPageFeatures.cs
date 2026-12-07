@@ -627,3 +627,27 @@ public sealed class AudienceAttribute(params string[] audiences) : Attribute
     /// <summary>The audiences the element is meant for (case-sensitive, OR within the list).</summary>
     public string[] Audiences { get; } = audiences;
 }
+
+/// <summary>What a level of the navigation path is (see <see cref="LevelAttribute"/>): a collection
+/// (a list or a tree of records) or one record. On the wire, in the trail, as <c>"collection"</c>
+/// and <c>"record"</c>. (Mirrors Java's LevelKind.) Experimental (since 3.0).</summary>
+public enum LevelKind
+{
+    /// <summary>A list or a tree of records.</summary>
+    Collection,
+
+    /// <summary>One record.</summary>
+    Record,
+}
+
+/// <summary>What the view model of a route is as a level of the navigation path, for the trail (the
+/// breadcrumb of the levels the user navigated). A route's <c>kind:</c> in routes.yaml wins over it;
+/// without either, a route whose last segment is a path parameter is a record and any other a
+/// collection. The level's name in the trail is its [Title] (the route's <c>title:</c> wins).
+/// (C# analogue of Java's @Level.) Experimental (since 3.0).</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class LevelAttribute(LevelKind value) : Attribute
+{
+    /// <summary>The kind of level.</summary>
+    public LevelKind Value { get; } = value;
+}

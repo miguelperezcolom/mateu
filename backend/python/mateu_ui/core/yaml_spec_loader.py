@@ -245,6 +245,22 @@ class YamlSpecLoader:
             hidden,
         )
 
+    def definition_title_of(self, definition: str | None) -> str | None:
+        """The top-level ``title:`` of a layout file named by a route's ``layout:`` (relative to
+        the specs directory), or None — the trail's name for a level that declares none of its own
+        (Java's RouteTrail.definitionTitleOf)."""
+        if not definition or not str(definition).strip():
+            return None
+        try:
+            path = self._dir / str(definition).strip().lstrip("/")
+            if not _is_under(self._dir, path) or not path.is_file():
+                return None
+            data = yaml.safe_load(path.read_text())
+        except Exception:  # noqa: BLE001 - no say
+            return None
+        title = data.get("title") if isinstance(data, dict) else None
+        return title if isinstance(title, str) and title.strip() else None
+
     def load_spec(self, route: str | None) -> Spec | None:
         key = _normalize(route)
         if key in self._by_route:

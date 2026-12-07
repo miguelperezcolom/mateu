@@ -3286,6 +3286,7 @@ class WireConformanceTest {
           "routed-tabs-keys",
           "routed-tabs-key-in-url",
           "routed-tabs-deep-link",
+          "trail-deep-path",
           "routed-tabs-crud-listing",
           "routed-tabs-crud-search",
           "routed-tabs-crud-new",
