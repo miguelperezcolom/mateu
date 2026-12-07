@@ -22,7 +22,7 @@ import {
   installAnnouncer, announce, focusContent, announceNavigation, resetNavigationState, mountSkipLink,
   trackPressedControls, markPressedControlBusy, clearPressedControlBusy, showFieldErrors, clearFieldErrorMarks,
   clearFieldError, guardGuidedProcess, setLastRetry, takeLastRetry, hasLastRetry, focusIsInChat,
-  applyInputPurpose, silenceNavCollapseIcons, applyActionReasons,
+  applyInputPurpose, silenceNavCollapseIcons, applyActionReasons, installActionReasons, installInputPurpose,
 } from './a11y.mjs'
 import { setRulesContext, setRulesContexts, applyRulesNow, installRules, setRuleActionSink, rulesDebug } from './rules.mjs'
 import { installCalendars, setCalendarActionSink } from './calendar.mjs'
@@ -1988,7 +1988,7 @@ test('WCAG 1.3.5: a field\'s autocomplete token reaches its native input; the fi
   assert.equal(fieldWidgetOf({ fieldId: 'e', dataType: 'string', autocomplete: 'email', readOnly: true }, {}, { value: '' }).autocomplete, null)
 })
 
-test('a disabled header action gives its reason to the button Spectra draws (description + tooltip)', () => {
+test('a disabled header action gives its reason to the button Spectra draws (description + tooltip)', async () => {
   const { doc } = makeDom()
   const host = doc.createElement('oj-sp-smart-filter-search')
   host.setAttribute('primary-action', '[[ x ]]')
@@ -2010,6 +2010,28 @@ test('a disabled header action gives its reason to the button Spectra draws (des
   assert.equal(applyActionReasons(doc.body), 0)
   assert.equal(open.getAttribute('aria-description'), null, 'on again: the reason goes')
   assert.equal(open.getAttribute('title'), null)
+  // installed: applied at once, and again on each redraw the observer reports (once per frame)
+  globalThis.MutationObserver = FakeObserver
+  host.primaryAction = { label: 'Open', display: 'disabled', reason: 'Select one order' }
+  installActionReasons(doc)
+  assert.equal(open.getAttribute('aria-description'), 'Select one order')
+  host.primaryAction = { label: 'Open' }
+  FakeObserver.last.fn([])
+  FakeObserver.last.fn([])
+  await sleep(5)
+  assert.equal(open.getAttribute('aria-description'), null)
+  installActionReasons(doc)
+  // the input-purpose installer works the same way
+  const field = doc.createElement('oj-input-text')
+  field.setAttribute('data-autocomplete', 'email')
+  const inner = doc.createElement('input')
+  field.appendChild(inner)
+  doc.body.appendChild(field)
+  installInputPurpose(doc)
+  assert.equal(inner.getAttribute('autocomplete'), 'email')
+  FakeObserver.last.fn([])
+  await sleep(5)
+  delete globalThis.MutationObserver
 })
 
 test('menu tree: the groups\' expand icons leave the accessibility tree (the treeitem says and does it)', () => {
