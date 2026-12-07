@@ -19,8 +19,10 @@ internal sealed partial class ReflectionMapper
         Favicon = AppText(appType.Find<FavIconAttribute>()?.Value),
         DrawerClosed = appType.Find<DrawerClosedAttribute>() is not null,
         NoBreadcrumbs = appType.Find<NoBreadcrumbsAttribute>() is not null,
-        Style = AppText(app.Style),
-        CssClasses = AppText(app.CssClasses),
+        // [App(Style)] / [App(CssClasses)], else the class's own [Style] / [CssClasses] (Java's @Style /
+        // @CssClasses on the app class)
+        Style = AppText(app.Style) ?? AppText(appType.Find<StyleAttribute>()?.Value),
+        CssClasses = AppText(app.CssClasses) ?? AppText(appType.Find<CssClassesAttribute>()?.Value),
         Fabs = AppFabs(appType),
     };
 

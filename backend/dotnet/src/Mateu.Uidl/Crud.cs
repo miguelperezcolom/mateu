@@ -93,7 +93,7 @@ public abstract class Crud<T> :
     /// the listing (the Redwood "Create and Edit - Drawer" template) instead of navigating to the
     /// /new — /{id}/edit routes; saving persists, closes the drawer and re-runs the listing's
     /// search in place. (C# analogue of Java's Crud.editInDrawer.)</summary>
-    public virtual bool EditInDrawer => false;
+    public virtual bool EditInDrawer => GetType().IsDefined(typeof(SplitCrudAttribute), true);
 
     /// <summary>Width of the create/edit drawer when <see cref="EditInDrawer"/> is on.</summary>
     public virtual string EditDrawerWidth => "36rem";

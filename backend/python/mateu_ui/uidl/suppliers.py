@@ -50,6 +50,9 @@ class AppHeaderAction:
     label: str = ""
     icon: str | None = None
     children: list["AppHeaderAction"] | None = None
+    #: Where the button goes instead of dispatching (relative to the app, made absolute like the
+    #: menu's) — used by a code :class:`AppShell`'s ``header_actions``.
+    route: str | None = None
 
     @staticmethod
     def menu(label: str, icon: str | None, children: list["AppHeaderAction"]) -> "AppHeaderAction":
@@ -149,6 +152,129 @@ class PostHydrationHandler:
 
     def on_hydrated(self) -> None:
         return None
+
+
+class Hydratable:
+    """Implemented by a view that derives or loads more data once its state was bound from the
+    request (resolve lookups, load a record): ``hydrate()`` runs right after binding, BEFORE
+    ``on_hydrated()``. Java's ``Hydratable``."""
+
+    def hydrate(self) -> None:
+        return None
+
+
+class TitleSupplier:
+    """Implemented by a page to compute its heading per request; wins over ``@title``. Java's
+    ``TitleSupplier``."""
+
+    def title(self) -> str | None:
+        raise NotImplementedError
+
+
+class SubtitleSupplier:
+    """Implemented by a page to compute its subtitle per request; wins over ``@subtitle``. Java's
+    ``SubtitleSupplier``."""
+
+    def subtitle(self) -> str | None:
+        raise NotImplementedError
+
+
+class PageTitleSupplier:
+    """Implemented by a page to compute the BROWSER TAB title per request (not the heading — see
+    :class:`TitleSupplier`); wins over ``@page_title``. Java's ``PageTitleSupplier``."""
+
+    def page_title(self) -> str | None:
+        raise NotImplementedError
+
+
+class BannerSupplier:
+    """Implemented by a page to supply its banners in code; wins over ``@banner`` methods. Returns
+    :class:`~mateu_ui.uidl.PageBanner` s. Java's ``BannerSupplier``."""
+
+    def banners(self) -> list:
+        raise NotImplementedError
+
+
+class HeaderBadgesSupplier:
+    """Implemented by a page to supply its header-strip badges in code (``Badge`` components); wins
+    over ``HeaderBadge()`` fields; a badge with a blank text is skipped. Java's
+    ``HeaderBadgesSupplier``."""
+
+    def header_badges(self) -> list:
+        raise NotImplementedError
+
+
+class ToolbarSupplier:
+    """Implemented by a page to supply its header toolbar in code (fluent ``Button`` /
+    ``ButtonGroup`` components); wins over ``@toolbar`` methods. Java's ``ToolbarSupplier``."""
+
+    def toolbar(self) -> list:
+        raise NotImplementedError
+
+
+class ButtonsSupplier:
+    """Implemented by a page to supply its action buttons in code (fluent ``Button`` /
+    ``ButtonGroup`` components); wins over ``@button`` methods. Java's ``ButtonsSupplier``."""
+
+    def buttons(self) -> list:
+        raise NotImplementedError
+
+
+class PageWidthSupplier:
+    """Implemented by a page to decide its width per request (a :class:`PageWidth`); ``@page_width``
+    on the class wins over it, as in Java. Java's ``PageWidthSupplier``."""
+
+    def page_width(self):
+        raise NotImplementedError
+
+
+class CommandSupplier:
+    """Implemented by a page to answer UI commands (``UICommand``) with every render (announce,
+    mark dirty, navigate…). Java's ``CommandSupplier``."""
+
+    def commands(self) -> list:
+        raise NotImplementedError
+
+
+class LabelSupplier:
+    """Implemented by a form to compute a field's label per request (``label(field_name)``; None or
+    empty = the field's own). Java's ``LabelSupplier``."""
+
+    def label(self, field_name: str) -> str | None:
+        return None
+
+
+class DescriptionSupplier:
+    """Implemented by a form to compute a field's help text per request (``description(field_name)``;
+    None or empty = its ``Help()``). Java's ``DescriptionSupplier``."""
+
+    def description(self, field_name: str) -> str | None:
+        return None
+
+
+class StyleSupplier:
+    """Implemented by a form to compute a field's inline style per request (``style(field_name)``;
+    None or empty = its ``Style()``). Java's ``StyleSupplier``."""
+
+    def style(self, field_name: str) -> str | None:
+        return None
+
+
+class StereotypeSupplier:
+    """Implemented by a form to choose a field's stereotype per request (``stereotype(field_name)``
+    returns a stereotype name such as ``"textarea"``; None = the field's own). Java's
+    ``StereotypeSupplier``."""
+
+    def stereotype(self, field_name: str) -> str | None:
+        return None
+
+
+class DisabledSupplier:
+    """Implemented by a form to disable fields (a client rule) and buttons per request
+    (``is_disabled(member_name)``). Java's ``DisabledSupplier``."""
+
+    def is_disabled(self, member_name: str) -> bool:
+        return False
 
 
 class HeaderSupplier:
@@ -317,6 +443,101 @@ class AppShell:
     #: The page width of every page that declares none (twin of ``@app(page_width)``: a
     #: ``PageWidth`` or its name); None = the decorator decides.
     page_width: object | None = None
+    # ── everything else Java's fluent AppShell carries (the code twin of a YAML type: AppShell);
+    #    None = not authored: the @app class (or the renderer) decides ─────────────────────────
+    #: Where the home's content is served from (another backend's base url).
+    home_base_url: str | None = None
+    #: The server-side type the home's content load names.
+    home_server_side_type: str | None = None
+    #: The uri prefix of the home (a remote section's path).
+    home_uri_prefix: str | None = None
+    #: The consumed route of the home; None = the app's mount.
+    home_consumed_route: str | None = None
+    #: The installed app's name when the shell has no title (not on the shell's wire).
+    page_title: str | None = None
+    #: "SINGLE_SLOT" | "SPLIT" (twin of ``@app(layout=)``).
+    layout: str | None = None
+    #: The header's logo / the browser tab's icon (twins of ``@logo`` / ``@favicon``).
+    logo: str | None = None
+    favicon: str | None = None
+    #: The navigation drawer starts closed (twin of ``@drawer_closed``).
+    drawer_closed: bool | None = None
+    #: Inline CSS / CSS classes of the shell (twins of ``@style`` / ``@css_classes``).
+    style: str | None = None
+    css_classes: str | None = None
+    #: The brand colour (twin of ``@app(accent_color=)``).
+    accent_color: str | None = None
+    #: Components drawn in the header (slot ``widgets``), before the class's.
+    widgets: list = dataclass_field(default_factory=list)
+    #: The shell's FLOWS (``CatalogAction`` s with steps): a menu rule leaf running one needs no
+    #: round trip.
+    actions: list = dataclass_field(default_factory=list)
+    theme_toggle: bool | None = None
+    command_center: bool | None = None
+    #: No nav chrome (implies the command center).
+    chromeless: bool | None = None
+    access_keys: bool | None = None
+    #: "Open on mobile" (twin of ``@app(mobile_qr=)``).
+    mobile_qr: bool | None = None
+    #: Header context pickers, before the class's ``@app_context`` ones.
+    context_selectors: list["AppContextSelector"] = dataclass_field(default_factory=list)
+    #: Header actions, before the class's ``AppActionsSupplier`` ones.
+    header_actions: list["AppHeaderAction"] = dataclass_field(default_factory=list)
+    #: The bell over a REST source (and where reads are marked).
+    notifications: "AppNotificationsSource | None" = None
+    #: The palette's entity search over a REST source.
+    global_search: "AppGlobalSearchSource | None" = None
+    #: The AI chat panel (twin of ``@app(ai=)`` / ``@ai``).
+    ai: "AppAiChat | None" = None
+
+
+@dataclass(frozen=True)
+class AppContextSelector:
+    """A header context picker declared by a code :class:`AppShell` (the twin of a YAML shell's
+    ``contextSelectors:`` entry); the value travels in every request's app state under
+    ``field_name``. ``options`` are ``mateu_ui.dtos.Option`` s; ``options_source`` a
+    ``RestDataSource``. The Python analogue of Java's ``AppContextSelector``."""
+
+    field_name: str
+    label: str | None = None
+    options: list = dataclass_field(default_factory=list)
+    options_source: object | None = None
+
+
+@dataclass(frozen=True)
+class AppNotificationsSource:
+    """The notification bell of a code :class:`AppShell` over REST sources (Java's
+    ``AppNotificationsSource``)."""
+
+    source: object | None = None
+    mark_read: object | None = None
+
+
+@dataclass(frozen=True)
+class AppGlobalSearchSource:
+    """The palette's entity search of a code :class:`AppShell` over a REST source (Java's
+    ``AppGlobalSearchSource``)."""
+
+    source: object | None = None
+
+
+@dataclass(frozen=True)
+class AppAiChat:
+    """The AI chat panel of a code :class:`AppShell` (Java's ``AppAiChat``)."""
+
+    sse: str | None = None
+    mcp: str | None = None
+    upload: str | None = None
+    follow_label: str | None = None
+    following_label: str | None = None
+
+
+class WidgetSupplier:
+    """Implemented by the ``@app`` class to compute the app header's widgets per request (slot
+    ``widgets``); wins over ``Widget()`` fields. The Python analogue of Java's ``WidgetSupplier``."""
+
+    def widgets(self) -> list:
+        raise NotImplementedError
 
 
 class MenuSupplier:

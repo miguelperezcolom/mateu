@@ -16,6 +16,11 @@ public record AppMetadataDto(
     public string HomeBaseUrl { get; init; } = "";
 
     public string HomeServerSideType { get; init; } = "";
+
+    /// <summary>The uri prefix the home's content lives under (a remote section's path); absent
+    /// unless the shell names one. (Mirrors io.mateu.dtos.AppDto.homeUriPrefix.)</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? HomeUriPrefix { get; init; }
     public string ServerSideType { get; init; } = "";
     public string RootRoute { get; init; } = "";
 

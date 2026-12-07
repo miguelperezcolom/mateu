@@ -64,7 +64,7 @@ internal sealed partial class ReflectionMapper
                 new(T("Save"), "save") { ButtonStyle = "primary" },
             }
             : readOnly ? [] : new List<ButtonDto> { new(T("Edit"), "edit") };
-        var content = DetailContent(model, mode) ?? FormCards(modelType, model, readOnly: mode == "view");
+        var content = DetailContent(model, mode) ?? FormCards(modelType, model, readOnly: mode == "view", recordView: mode == "view");
         if (inline) content = UnwrapSingleSectionCard(content);
         var page = Client(new PageMetadataDto(TitleOf(modelType, model), null, null, toolbar, [])
         {

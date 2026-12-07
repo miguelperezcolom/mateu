@@ -183,10 +183,10 @@ public class WireConformanceTests
     /// position in its own state), .NET lists next/back/skip/the completion and keeps
     /// <c>__step</c> — so its actions and state stay out as well.</para>
     private static readonly HashSet<string> Mediated =
-        ["crud", "crud-grouped", "listing-navigable", "wizard", "wizard-step-2", "crud-new", "crud-edit", "crud-view",
+        ["crud", "crud-grouped", "listing-navigable", "wizard", "wizard-step-2", "wizard-accordion", "wizard-accumulative", "crud-new", "crud-edit", "crud-view",
          "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new",
          "crud-hidden-constraints-edit", "crud-hidden-constraints-new",
-         "editable-view", "editable-view-edit", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
+         "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
          "wizard-labels", "crud-generated-new", "crud-generated-edit"];
 
     /// <summary>Cases whose page advertises several bare action methods side by side — the
@@ -203,7 +203,7 @@ public class WireConformanceTests
     /// every side (Java's <c>MEDIATED_FORMS</c>).</summary>
     private static readonly HashSet<string> MediatedForms =
         ["crud-new", "crud-edit", "crud-view", "crud-hidden-in-edit", "crud-hidden-in-new",
-         "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "editable-view", "editable-view-edit", "view-toolbar-button",
+         "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button",
          "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
          "crud-generated-new", "crud-generated-edit"];
 
@@ -277,6 +277,10 @@ public class WireConformanceTests
         { "collection-detail-tree", typeof(Wire.CatalogueTree) },
         { "collection-detail-tree-view", typeof(Wire.CatalogueTree) },
         { "app-in-code", typeof(AppInCode) },
+        { "app-in-code-full", typeof(AppInCodeFull) },
+        { "app-widgets", typeof(WidgetsApp) },
+        { "app-widget-supplier", typeof(WidgetSupplierApp) },
+        { "page-favicon", typeof(PageFavicon) },
         { "validation", typeof(ValidatedForm) },
         { "validation-text", typeof(ValidatedTextForm) },
         { "validation-locked", typeof(LockedFieldsForm) },
@@ -294,6 +298,9 @@ public class WireConformanceTests
         { "grid-field", typeof(GridField) },
         { "status-list", typeof(StatusListPage) },
         { "compact", typeof(CompactPage) },
+        { "page-suppliers", typeof(PageSuppliersPage) },
+        { "page-title", typeof(PageTitlePage) },
+        { "field-suppliers", typeof(FieldSuppliersForm) },
         { "access-annotations", typeof(AccessAnnotations) },
         { "crud", typeof(ProductsCrud) },
         { "listing-filters", typeof(FilteredBooks) },
@@ -313,6 +320,8 @@ public class WireConformanceTests
         { "rejected-save", typeof(Wire.RejectedSaveForm) },
         { "error-boundary", typeof(Wire.FailingActionPage) },
         { "wizard-step-2", typeof(Wire.SignUpWizard) },
+        { "wizard-accordion", typeof(Wire.AccordionSignUpWizard) },
+        { "wizard-accumulative", typeof(Wire.AccumulativeSignUpWizard) },
         { "crud-new", typeof(ProductsCrud) },
         { "crud-edit", typeof(ProductsCrud) },
         { "crud-view", typeof(ProductsCrud) },
@@ -338,6 +347,7 @@ public class WireConformanceTests
         { "auto-save", typeof(Wire.AutoSaveForm) },
         { "editable-view", typeof(Wire.ProfileView) },
         { "editable-view-edit", typeof(Wire.ProfileView) },
+        { "foldout-detail", typeof(Wire.FoldoutDetailView) },
         { "view-toolbar-button", typeof(Wire.ViewToolbarProductsCrud) },
         { "grid-field-detail", typeof(Wire.GridFieldDetail) },
         { "fluent-crudl-options", typeof(Wire.FluentCrudlOptionsPage) },
@@ -361,6 +371,9 @@ public class WireConformanceTests
         { "inline-form-action", typeof(Wire.InlineForm) },
         { "bulk-actions", typeof(Wire.BulkProductsCrud) },
         { "bulk-actions-listing", typeof(Wire.BulkBooks) },
+        { "audit-history", typeof(Wire.AuditedPrices) },
+        { "audit-history-dialog", typeof(Wire.AuditedPrices) },
+        { "audit-history-search", typeof(Wire.AuditedPrices) },
         { "bulk-actions-unlabeled", typeof(Wire.UnlabeledBulkBooks) },
         { "wizard-completion-error", typeof(Wire.RefusedSignUpWizard) },
         { "crud-nested-form", typeof(Wire.PurchaseOrdersCrud) },

@@ -1,0 +1,160 @@
+{
+  "fragments" : [ {
+    "action" : "Add",
+    "component" : {
+      "metadata" : {
+        "content" : {
+          "actions" : [ {
+            "id" : "search"
+          }, {
+            "id" : "action-on-row-*"
+          }, {
+            "id" : "action-on-view-*"
+          } ],
+          "children" : [ {
+            "metadata" : {
+              "autoFocusOnSearchText" : true,
+              "columns" : [ {
+                "metadata" : {
+                  "autoWidth" : true,
+                  "dataType" : "dateTime",
+                  "label" : "When",
+                  "resizable" : true,
+                  "stereotype" : "regular",
+                  "type" : "GridColumn",
+                  "weight" : 2.5
+                },
+                "type" : "ClientSide"
+              }, {
+                "metadata" : {
+                  "autoWidth" : true,
+                  "dataType" : "string",
+                  "label" : "Who",
+                  "resizable" : true,
+                  "stereotype" : "regular",
+                  "type" : "GridColumn",
+                  "weight" : 3.0
+                },
+                "type" : "ClientSide"
+              }, {
+                "metadata" : {
+                  "autoWidth" : true,
+                  "dataType" : "string",
+                  "label" : "Action",
+                  "resizable" : true,
+                  "stereotype" : "regular",
+                  "type" : "GridColumn",
+                  "weight" : 3.0
+                },
+                "type" : "ClientSide"
+              }, {
+                "metadata" : {
+                  "autoWidth" : true,
+                  "dataType" : "string",
+                  "label" : "Field",
+                  "resizable" : true,
+                  "stereotype" : "regular",
+                  "type" : "GridColumn",
+                  "weight" : 3.0
+                },
+                "type" : "ClientSide"
+              }, {
+                "metadata" : {
+                  "autoWidth" : true,
+                  "dataType" : "string",
+                  "label" : "Old value",
+                  "resizable" : true,
+                  "stereotype" : "regular",
+                  "type" : "GridColumn",
+                  "weight" : 3.0
+                },
+                "type" : "ClientSide"
+              }, {
+                "metadata" : {
+                  "autoWidth" : true,
+                  "dataType" : "string",
+                  "label" : "New value",
+                  "resizable" : true,
+                  "stereotype" : "regular",
+                  "type" : "GridColumn",
+                  "weight" : 3.0
+                },
+                "type" : "ClientSide"
+              } ],
+              "crudlType" : "table",
+              "filters" : [ {
+                "colspan" : 1,
+                "dataType" : "date",
+                "fieldId" : "dateFrom",
+                "label" : "Date from",
+                "sliderMax" : 100,
+                "stereotype" : "regular",
+                "type" : "FormField"
+              }, {
+                "colspan" : 1,
+                "dataType" : "date",
+                "fieldId" : "dateTo",
+                "label" : "Date to",
+                "sliderMax" : 100,
+                "stereotype" : "regular",
+                "type" : "FormField"
+              }, {
+                "colspan" : 1,
+                "dataType" : "string",
+                "fieldId" : "action",
+                "label" : "Action",
+                "sliderMax" : 100,
+                "stereotype" : "regular",
+                "type" : "FormField"
+              }, {
+                "colspan" : 1,
+                "dataType" : "string",
+                "fieldId" : "field",
+                "label" : "Field",
+                "sliderMax" : 100,
+                "stereotype" : "regular",
+                "type" : "FormField"
+              }, {
+                "colspan" : 1,
+                "dataType" : "string",
+                "fieldId" : "value",
+                "label" : "Value",
+                "sliderMax" : 100,
+                "stereotype" : "regular",
+                "type" : "FormField"
+              } ],
+              "filtersLayout" : "drawer",
+              "gridLayout" : "auto",
+              "groupBy" : "when",
+              "pageSize" : 10,
+              "searchOnEnter" : true,
+              "searchable" : true,
+              "type" : "Crud"
+            },
+            "sizing" : "fill",
+            "style" : "min-width: min(30rem, 100%); display: block;",
+            "type" : "ClientSide"
+          } ],
+          "initialData" : {
+            "_mateuAuditHistory" : true
+          },
+          "route" : "/conformance/audit-history",
+          "style" : "width: 100%;",
+          "triggers" : [ {
+            "actionId" : "search",
+            "times" : 1,
+            "type" : "OnLoad"
+          } ],
+          "type" : "ServerSide"
+        },
+        "headerTitle" : "History",
+        "height" : "70vh",
+        "resizable" : true,
+        "type" : "Dialog",
+        "width" : "80vw"
+      },
+      "type" : "ClientSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

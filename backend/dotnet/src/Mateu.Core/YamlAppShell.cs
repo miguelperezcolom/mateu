@@ -212,42 +212,61 @@ internal static class YamlAppShell
     // ── the header extras ───────────────────────────────────────────────────────────────────
 
     private static AppContextSelectorDto ContextSelector(IDictionary<object, object> s) =>
-        new(Str(s, "fieldName") ?? "", Str(s, "label") ?? Naming.Humanize(Str(s, "fieldName") ?? ""),
-            Maps(s, "options").Select(o => new OptionDto(Str(o, "value") ?? "", Str(o, "label") ?? Str(o, "value") ?? "")).ToList())
+        ContextSelectorOf(Str(s, "fieldName"), Str(s, "label"),
+            Maps(s, "options").Select(o => new OptionDto(Str(o, "value") ?? "", Str(o, "label") ?? Str(o, "value") ?? "")).ToList(),
+            RawSource(s, "optionsSource"));
+
+    /// <summary>A header context picker — what a YAML shell's <c>contextSelectors:</c> entry and a
+    /// code <c>AppShell</c>'s <c>ContextSelectors</c> both lower to.</summary>
+    internal static AppContextSelectorDto ContextSelectorOf(string? fieldName, string? label,
+        IReadOnlyList<OptionDto> options, RestDataSourceDto? optionsSource) =>
+        new(fieldName ?? "", label ?? Naming.Humanize(fieldName ?? ""), options) { OptionsSource = optionsSource };
+
+    private static AppHeaderActionDto HeaderAction(IDictionary<object, object> h, string appRoute) =>
+        HeaderActionOf(Str(h, "actionId"), Str(h, "label"), Str(h, "icon"), Str(h, "route"),
+            Maps(h, "children").Select(c => HeaderAction(c, appRoute)).ToList(), appRoute);
+
+    /// <summary>A header action, its route made absolute like the menu's — shared by YAML and code
+    /// shells.</summary>
+    internal static AppHeaderActionDto HeaderActionOf(string? actionId, string? label, string? icon, string? route,
+        List<AppHeaderActionDto> children, string appRoute) =>
+        new(actionId, label ?? "", icon, children.Count == 0 ? null : children)
         {
-            OptionsSource = RawSource(s, "optionsSource"),
+            Route = Blank(route) is { } r ? Absolute(appRoute, r) : null,
         };
 
-    private static AppHeaderActionDto HeaderAction(IDictionary<object, object> h, string appRoute)
-    {
-        var children = Maps(h, "children").Select(c => HeaderAction(c, appRoute)).ToList();
-        return new AppHeaderActionDto(Str(h, "actionId"), Str(h, "label") ?? "", Str(h, "icon"),
-            children.Count == 0 ? null : children)
-        {
-            Route = Blank(Str(h, "route")) is { } route ? Absolute(appRoute, route) : null,
-        };
-    }
+    private static AppShortcutDto? Shortcut(IDictionary<object, object> s, string appRoute) =>
+        ShortcutOf(Str(s, "key"), Str(s, "route"), Str(s, "actionId"), Str(s, "label"), Str(s, "code"), appRoute);
 
-    private static AppShortcutDto? Shortcut(IDictionary<object, object> s, string appRoute)
+    /// <summary>An app-wide shortcut (YAML <c>shortcuts:</c> / code <c>AppShell.Shortcuts</c>): null
+    /// when there is nothing to press or nowhere to go.</summary>
+    internal static AppShortcutDto? ShortcutOf(string? declaredKey, string? declaredRoute, string? declaredActionId,
+        string? declaredLabel, string? declaredCode, string appRoute)
     {
-        var key = Blank(Str(s, "key"));
-        var code = Blank(Str(s, "code"));
-        var route = Blank(Str(s, "route"));
-        var actionId = Blank(Str(s, "actionId"));
+        var key = Blank(declaredKey);
+        var code = Blank(declaredCode);
+        var route = Blank(declaredRoute);
+        var actionId = Blank(declaredActionId);
         if ((key is null && code is null) || (route is null && actionId is null)) return null;
-        var label = Blank(Str(s, "label"))
+        var label = Blank(declaredLabel)
                     ?? (route is not null ? Naming.Humanize(route.Trim('/').Split('/')[^1]) : Naming.HumanizeConstant(actionId!));
         return new AppShortcutDto(key?.ToLowerInvariant(), label,
             route is null ? null : ReflectionMapper.AbsoluteRoute(appRoute, route), actionId, code);
     }
 
-    private static IdleSessionDto? IdleSessionOf(IDictionary<object, object> root, string appRoute)
+    private static IdleSessionDto? IdleSessionOf(IDictionary<object, object> root, string appRoute) =>
+        IdleSessionOf(int.TryParse(Str(root, "idleTimeoutMinutes"), out var minutes) ? minutes : 0,
+            int.TryParse(Str(root, "idleWarningSeconds"), out var w) ? w : 60,
+            Str(root, "idleSignOutUrl"), appRoute);
+
+    /// <summary>The idle-session warning in seconds (null when off): the warning clamped to
+    /// [5, timeout], no sign-out url = the app's route, else "/". Shared by YAML and code shells.</summary>
+    internal static IdleSessionDto? IdleSessionOf(int minutes, int declaredWarning, string? signOutUrl, string appRoute)
     {
-        if (!int.TryParse(Str(root, "idleTimeoutMinutes"), out var minutes) || minutes <= 0) return null;
+        if (minutes <= 0) return null;
         var timeout = minutes * 60;
-        var declaredWarning = int.TryParse(Str(root, "idleWarningSeconds"), out var w) ? w : 60;
         var warning = Math.Max(5, Math.Min(declaredWarning, timeout));
-        var signOut = Blank(Str(root, "idleSignOutUrl")) ?? (appRoute.Length > 0 ? appRoute : "/");
+        var signOut = Blank(signOutUrl) ?? (appRoute.Length > 0 ? appRoute : "/");
         return new IdleSessionDto(timeout, warning, signOut, ReflectionMapper.KeepAliveActionId);
     }
 
