@@ -266,25 +266,29 @@ class FormLayoutBuilder {
                                           ? routedKey.equals(pair.first().key())
                                           : pair.first().open())
                                   .content(
-                                      tabContent(
-                                          pair,
-                                          httpRequest,
-                                          () ->
-                                              TabFormLayoutBuilder.toFormLayout(
-                                                  new TabFields(
-                                                      pair.first().value(),
-                                                      pair.second(),
-                                                      maxColumns),
-                                                  prefix,
-                                                  instance,
-                                                  baseUrl,
-                                                  route,
-                                                  consumedRoute,
-                                                  initiatorComponentId,
-                                                  httpRequest,
-                                                  forCreationForm,
-                                                  readOnly,
-                                                  level)))
+                                      // a grid opening the tab and named like it would repeat
+                                      // the tab's title
+                                      RepeatedGridLabel.dropped(
+                                          tabContent(
+                                              pair,
+                                              httpRequest,
+                                              () ->
+                                                  TabFormLayoutBuilder.toFormLayout(
+                                                      new TabFields(
+                                                          pair.first().value(),
+                                                          pair.second(),
+                                                          maxColumns),
+                                                      prefix,
+                                                      instance,
+                                                      baseUrl,
+                                                      route,
+                                                      consumedRoute,
+                                                      initiatorComponentId,
+                                                      httpRequest,
+                                                      forCreationForm,
+                                                      readOnly,
+                                                      level)),
+                                          getTabName(pair)))
                                   .build())
                       .toList())
               .build());

@@ -6403,8 +6403,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** oj-flex class of each child of a grid (CSS auto-placement: in order, wrapping to a new row
    *  when the span does not fit). null if the grid has a single track (or it is unknown): it stacks. */
-  function gridColClasses(template, colSpans, count) {
+  function gridColClasses(template, colSpans, count, gap) {
     const weights = gridTrackWeights(template)
+    const gutter = gutterClassOf(gap)
     if (weights.length < 2) return null
     const total = weights.reduce((a, b) => a + b, 0)
     // a track's edges rounded to twelfths (not each share on its own): a full row always adds up to
@@ -6416,10 +6417,23 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const span = Math.max(1, Math.min(weights.length, (colSpans && colSpans[i]) || 1))
       if (cursor + span > weights.length) cursor = 0
       const twelfths = Math.max(1, Math.min(12, edge(cursor + span) - edge(cursor)))
-      classes.push('oj-flex-item oj-sm-12 oj-md-' + twelfths + (twelfths < 12 ? ' oj-sm-padding-2x-end' : ''))
+      classes.push('oj-flex-item oj-sm-12 oj-md-' + twelfths + (twelfths < 12 ? ' ' + gutter : ''))
       cursor = (cursor + span) % weights.length
     }
     return classes
+  }
+
+  /**
+   * The gutter after a grid column, as JET's padding class: the wire's ResponsiveGrid `gap` in steps of
+   * 4px (`2rem` → 8x, what a zoned row of property lists asks for: one column's value used to run into
+   * the next one's label), 2x when the grid names none.
+   */
+  function gutterClassOf(gap) {
+    const m = /^\s*(\d+(?:\.\d+)?)(px|rem|em)?\s*$/.exec(String(gap == null ? '' : gap))
+    if (!m) return 'oj-sm-padding-2x-end'
+    const px = Number(m[1]) * (m[2] === 'rem' || m[2] === 'em' ? 16 : 1)
+    const steps = Math.max(1, Math.min(12, Math.round(px / 4)))
+    return 'oj-sm-padding-' + steps + 'x-end'
   }
 
   /** The MIME type of a drag type: this way the target knows, while dragging (when it still
@@ -9565,7 +9579,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const autoTemplate = m.gridTemplateColumns
           || (m.gridTemplateAreas && String(m.gridTemplateAreas).trim() ? '' : AUTO_FIT_DEFAULT)
         const autoFit = autoFitColClass(autoTemplate)
-        const tracked = gridColClasses(m.gridTemplateColumns, spans, kids.length)
+        const tracked = gridColClasses(m.gridTemplateColumns, spans, kids.length, m.gap)
         // auto-fit tiles keep each child's own width: a panel's colSpan, the KPI band the whole row (a
         // Dashboard with columns() = 0 squeezed its KPI band and every panel into one narrow cell)
         const classes = tracked || (autoFit ? kids.map((_, i) => (spans[i] > 1 ? autoFitColClass(autoTemplate, spans[i]) : autoFit)) : null)

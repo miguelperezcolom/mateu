@@ -1014,8 +1014,10 @@ const styles = themed(() => StyleSheet.create({
   readOnlyEmpty: { color: theme.faint },
   // Property-list rows (@Section(propertyList=true))
   propertyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, paddingVertical: 7, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border },
-  propertyRowLabel: { fontSize: 14, color: theme.faint },
-  propertyRowValue: { flex: 1, fontSize: 14, color: theme.ink, fontWeight: '500', textAlign: 'right' },
+  propertyRowLabel: { fontSize: 14, color: theme.faint, flexShrink: 0 },
+  // flush right on one line; a longer value wraps as a block whose lines start at the same edge
+  // (right-aligned, each wrapped line started somewhere else) — the web renderers' rule
+  propertyRowValue: { flexShrink: 1, marginLeft: 'auto', fontSize: 14, color: theme.ink, fontWeight: '500', textAlign: 'left' },
   // Bulleted list field (@BulletedList)
   bulletedField: { gap: 2, paddingVertical: 2 },
   bulletedFieldRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 2 },
