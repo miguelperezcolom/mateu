@@ -112,3 +112,15 @@ describe('mateu-grid row selection', () => {
         expect(actions).toEqual([])
     })
 })
+
+/**
+ * A grid whose label was dropped (it opens a section or tab named like it: the server leaves the
+ * label empty so "Services" is not printed twice) still has an accessible name, from its field id.
+ */
+describe('mateu-grid accessible name', () => {
+    it('uses the label, else the humanized field id', async () => {
+        const { gridAccessibleName } = await import('./mateu-grid')
+        expect(gridAccessibleName({ label: 'Rooms', fieldId: 'lines' } as never)).toBe('Rooms')
+        expect(gridAccessibleName({ label: '', fieldId: 'saleLines' } as never)).toBe('Sale lines')
+    })
+})
