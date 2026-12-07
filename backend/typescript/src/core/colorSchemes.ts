@@ -10,7 +10,6 @@ export const COLOR_SCHEME_META = "mateu-color-scheme";
 /** The colour schemes an app may open in; "system" follows the device. */
 export type ColorScheme = "light" | "dark" | "system";
 
-const HEAD_OPEN = /<head(\s[^>]*)?>/;
 
 /** "light" / "dark" (any case, trimmed) on the wire; "system", blank or anything else → undefined. */
 export function colorSchemeWireValue(scheme: unknown): "light" | "dark" | undefined {
@@ -23,8 +22,21 @@ export function colorSchemeWireValue(scheme: unknown): "light" | "dark" | undefi
 export function withColorScheme(html: string, scheme: string | undefined): string {
   if (!scheme || html.includes(`name="${COLOR_SCHEME_META}"`)) return html;
   if (scheme !== "light" && scheme !== "dark") return html;
-  const m = HEAD_OPEN.exec(html);
-  if (!m) return html;
-  const end = m.index + m[0].length;
+  const end = headOpenEnd(html);
+  if (end < 0) return html;
   return html.slice(0, end) + `<meta name="${COLOR_SCHEME_META}" content="${scheme}">` + html.slice(end);
+}
+
+/** Index just past the first `<head>` / `<head …>` open tag, or -1 — a plain scan (no regex: a
+ *  backtracking pattern over page input was flagged as a ReDoS risk). */
+function headOpenEnd(html: string): number {
+  for (let at = html.indexOf("<head"); at >= 0; at = html.indexOf("<head", at + 5)) {
+    const next = html.charAt(at + 5);
+    if (next === ">") return at + 6;
+    if (next === " " || next === "\t" || next === "\n" || next === "\r" || next === "\f") {
+      const close = html.indexOf(">", at + 5);
+      return close < 0 ? -1 : close + 1;
+    }
+  }
+  return -1;
 }
