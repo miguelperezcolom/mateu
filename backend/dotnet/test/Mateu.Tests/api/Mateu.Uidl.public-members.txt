@@ -2312,6 +2312,8 @@ Mateu.Uidl.SectionAttribute property System.String Zone { get;set; }
 Mateu.Uidl.SelectedItem ctor(System.Object, System.String)
 Mateu.Uidl.SelectedItem property System.Object Id { get;init; }
 Mateu.Uidl.SelectedItem property System.String Label { get;init; }
+Mateu.Uidl.SelectedRowsAttribute ctor(System.String)
+Mateu.Uidl.SelectedRowsAttribute property System.String Grid { get; }
 Mateu.Uidl.Separator ctor()
 Mateu.Uidl.SeparatorBeforeAttribute ctor()
 Mateu.Uidl.ShortcutAttribute ctor(System.String)
