@@ -15,6 +15,9 @@ import { expressionOutcome } from './rules.mjs'
 import { interpolate } from './core/content.mjs'
 
 /** Menus are drawn three levels deep at most: the trigger's menu, a submenu, a sub-submenu. */
+// Plain code-point order (not the locale's): every port picks the same key.
+const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+
 export const MAX_MENU_DEPTH = 3
 
 const ACTION_SELECTED_SUFFIX = '_selected_items'
@@ -32,7 +35,7 @@ export function selectionOf(state, listingId) {
   }
   const crud = state['crud' + ACTION_SELECTED_SUFFIX]
   if (Array.isArray(crud)) return crud
-  const key = Object.keys(state).filter((k) => k.endsWith(ACTION_SELECTED_SUFFIX) && Array.isArray(state[k])).sort()[0]
+  const key = Object.keys(state).filter((k) => k.endsWith(ACTION_SELECTED_SUFFIX) && Array.isArray(state[k])).sort(byCodePoint)[0]
   return key ? state[key] : []
 }
 

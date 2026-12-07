@@ -65,14 +65,37 @@ export const actionMenuItemsMarkup = (expr, level = 1) => {
       : '')
     + '</template></oj-bind-for-each>'
 }
-export const withActionMenus = (text) => text.replace(/^(\s*)<!-- @action-menu-items (.+?) -->$/gm,
-  (_, indent, expr) => indent + actionMenuItemsMarkup(expr.trim()))
+const OPEN_MARK = '<!-- @action-menu-items '
+const CLOSE_MARK = '<!-- @end-action-menu-items -->'
+const MARK_END = ' -->'
+/** `<indent><!-- @action-menu-items <expr> -->` on one line → [indent, expr]; anything else → null. */
+const actionMenuMarker = (line) => {
+  const body = line.trimStart()
+  if (!body.startsWith(OPEN_MARK) || !body.endsWith(MARK_END)) return null
+  const expr = body.slice(OPEN_MARK.length, body.length - MARK_END.length).trim()
+  return expr ? [line.slice(0, line.length - body.length), expr] : null
+}
+export const withActionMenus = (text) => text.split('\n')
+  .map((line) => {
+    const marker = actionMenuMarker(line)
+    return marker ? marker[0] + actionMenuItemsMarkup(marker[1]) : line
+  })
+  .join('\n')
 /** In a page written by hand (the shell's), an action menu between `<!-- @action-menu-items <expr> -->`
  *  and `<!-- @end-action-menu-items -->`: the markup in between is rewritten (idempotent). */
-export const expandActionMenuBlocks = (html) => html.replace(
-  /^(\s*)<!-- @action-menu-items (.+?) -->\n[\s\S]*?^\s*<!-- @end-action-menu-items -->$/gm,
-  (_, indent, expr) => indent + '<!-- @action-menu-items ' + expr.trim() + ' -->\n' + indent + actionMenuItemsMarkup(expr.trim())
-    + '\n' + indent + '<!-- @end-action-menu-items -->')
+export const expandActionMenuBlocks = (html) => {
+  const lines = html.split('\n')
+  const out = []
+  for (let i = 0; i < lines.length; i++) {
+    const marker = actionMenuMarker(lines[i])
+    const close = marker ? lines.findIndex((l, k) => k > i && l.trim() === CLOSE_MARK) : -1
+    if (close < 0) { out.push(lines[i]); continue }
+    const [indent, expr] = marker
+    out.push(indent + OPEN_MARK + expr + MARK_END, indent + actionMenuItemsMarkup(expr), indent + CLOSE_MARK)
+    i = close
+  }
+  return out.join('\n')
+}
 const shellPage = join(here, '..', 'webApps', 'vbredwoodapp', 'pages', 'shell-page.html')
 const partialSource = withActionMenus(readFileSync(join(here, 'templates', 'atoms.html'), 'utf8').replace(/\n$/, ''))
 
