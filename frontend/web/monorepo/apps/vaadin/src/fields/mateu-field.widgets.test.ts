@@ -617,3 +617,17 @@ describe('mateu-field: accessible name and help', () => {
         expect(root.textContent).toContain('Below')
     })
 })
+
+describe('mateu-field: a @Multiline string', () => {
+    it('is a text area (a text field turned its line breaks into spaces), also when only the flag says so', async () => {
+        const flagOnly = await mount({ multiline: true }, { f: 'a: 1\nb: 2' })
+        expect(flagOnly.root.querySelector('vaadin-text-area')).not.toBeNull()
+        expect(flagOnly.root.querySelector('vaadin-text-field')).toBeNull()
+        document.body.innerHTML = ''
+        const declared = await mount({ multiline: true, stereotype: 'textarea' })
+        expect(declared.root.querySelector('vaadin-text-area')).not.toBeNull()
+        document.body.innerHTML = ''
+        const plain = await mount({})
+        expect(plain.root.querySelector('vaadin-text-area')).toBeNull()
+    })
+})
