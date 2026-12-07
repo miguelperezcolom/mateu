@@ -609,6 +609,12 @@ public sealed class AIAttribute(string sse) : Attribute
     /// renderer's own ("Following", "Siguiendo"). (Java's <c>@AI(followingLabel)</c>.)
     /// Experimental (since 3.0).</summary>
     public string FollowingLabel { get; set; } = "";
+
+    /// <summary>Path (or absolute url) where the agent keeps the user's conversations, e.g.
+    /// "/ai/api/conversations": the chat panel then offers New conversation and a History of the
+    /// user's conversations, and shows an agent's declared state. Empty = none. (Java's
+    /// <c>@AI(conversations)</c>.) Experimental (since 3.1).</summary>
+    public string Conversations { get; set; } = "";
 }
 
 /// <summary>A menu entry on an [App] class: a parameterless method returning the target view instance.</summary>

@@ -56,6 +56,10 @@ class AppMetadata(Wire):
     #: The Follow mode button's text while it is on (@ai(following_label)); None = the renderer's
     #: own (mirrors AppDto.followingLabel).
     following_label: str | None = None
+    #: Where the agent keeps the user's conversations (@ai(conversations), YAML ai.conversations);
+    #: None = none: the chat panel offers no New conversation or History (mirrors
+    #: AppDto.conversationsUrl).
+    conversations_url: str | None = None
     context_selectors: list["AppContextSelector"] = Field(default_factory=list)
     #: Header action buttons next to the context selectors (the app class implements
     #: AppActionsSupplier); an entry with children renders as a dropdown.
