@@ -17,5 +17,7 @@ public class WideBookingsApp {
 
   @Menu WideMultiLineBookingsListing bookings;
 
+  @Menu WideCustomersListing customers;
+
   @Menu ShellProbe e2;
 }

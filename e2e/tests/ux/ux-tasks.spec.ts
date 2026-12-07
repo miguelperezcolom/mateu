@@ -154,6 +154,23 @@ test.describe('ux tasks (any renderer)', () => {
     expect(n!.x - (v!.x + v!.width)).toBeGreaterThanOrEqual(8);
   });
 
+  test('a listing with a long value keeps every column inside its card, headers over their values', async ({ page }) => {
+    // The third report (WideCustomersListing): one long name used to widen its column until the
+    // last column ran off the card with no visible scroll, and the numeric column's header sat left
+    // of its right-aligned values. Now the long value is cut (its tooltip has it all), the last
+    // column is in view and a header ends where its values end.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/wide-bookings-app/customers');
+    const value = page.getByText('465', { exact: true }).filter({ visible: true }).first();
+    await expect(value).toBeVisible({ timeout: 15000 });
+    const last = page.getByText('Market', { exact: true }).filter({ visible: true }).first();
+    const lastBox = await last.boundingBox();
+    expect(lastBox!.x + lastBox!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    const header = page.getByText('Agent id', { exact: true }).filter({ visible: true }).first();
+    const [h, v] = [await header.boundingBox(), await value.boundingBox()];
+    expect(Math.abs((h!.x + h!.width) - (v!.x + v!.width))).toBeLessThanOrEqual(16);
+  });
+
   test('a collection-detail page shows the picked item\'s detail', async ({ page }) => {
     await open(page, '/arch/collection-detail');
     // the items are options (Vaadin), buttons (Redwood), rows… — the user picks one by what it says

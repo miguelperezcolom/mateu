@@ -70,10 +70,11 @@ const cardImage = (src: unknown, alt: string) => {
 
 
 /**
- * The row of the search field and the column chooser, in every way a listing is painted. The box
- * around it clips (overflow: hidden, for its rounded border) and a focused search field's ring is
- * drawn 2px outside the field, so the row keeps 3px of room on every side — one place for all the
- * variants, or the ring is whole in one and cut in the next. The chooser stretches to the row and
+ * The row of the search field and the column chooser, in every way a listing is painted. Its
+ * edges are the TABLE's: the search bar starts where the table starts and the chooser ends where it
+ * ends (a 3px inset to leave room for the focus ring put the bar 3px in from the table — the ring
+ * is drawn INSIDE the bar now, mateu-filter-bar). It keeps 3px above and below — one place for all
+ * the variants. The chooser stretches to the row and
  * takes the search box's own vertical padding (mateu-column-chooser), so it is exactly as tall.
  */
 /**
@@ -82,7 +83,7 @@ const cardImage = (src: unknown, alt: string) => {
  * the Redwood anatomy. The variable is 0 everywhere else (mateu-ux sets it), so nothing moves there.
  */
 const EDGE_GUTTER = 'padding-inline: var(--mateu-edge-header-gutter, 0px); box-sizing: border-box;'
-const FILTER_ROW_STYLE = 'flex-shrink: 0; display: flex; align-items: center; gap: var(--lumo-space-s, 0.5rem); padding: 3px;'
+const FILTER_ROW_STYLE = 'flex-shrink: 0; display: flex; align-items: center; gap: var(--lumo-space-s, 0.5rem); padding-block: 3px;'
 
 /**
  * Whether a listing's search is coming without the user asking: the enclosing component fires
@@ -1834,7 +1835,7 @@ export class MateuTableCrud extends LitElement {
                             .appData="${this.appData}"
                         ></mateu-content-header>
                     </div>
-                    <div style="${FILTER_ROW_STYLE} padding-inline: calc(3px + var(--mateu-edge-header-gutter, 0px)); box-sizing: border-box;">
+                    <div style="${FILTER_ROW_STYLE} padding-inline: var(--mateu-edge-header-gutter, 0px); box-sizing: border-box;">
                         <div style="flex: 1; min-width: 0;">${componentRenderer.get()?.renderFilterBar(this, this.component, this.baseUrl, this.state, this.data, this.appState, this.appData, true)}</div>
                         ${this.renderColumnChooser()}
                     </div>
@@ -1882,7 +1883,7 @@ export class MateuTableCrud extends LitElement {
                     [data-crud-area] vaadin-grid { height: 100%; min-height: 0; }
                 </style>
             <div data-crud-box style="${this.boxStyle()}">
-                <div style="${FILTER_ROW_STYLE} padding-inline: calc(3px + var(--mateu-edge-header-gutter, 0px)); box-sizing: border-box;">
+                <div style="${FILTER_ROW_STYLE} padding-inline: var(--mateu-edge-header-gutter, 0px); box-sizing: border-box;">
                     <div style="flex: 1; min-width: 0;">${componentRenderer.get()?.renderFilterBar(this, this.component, this.baseUrl, this.state, this.data, this.appState, this.appData)}</div>
                     ${this.renderColumnChooser()}
                 </div>

@@ -49,7 +49,7 @@ export function useCellRenderer(ctx: CellContext) {
     return text
   }
   const link = (row: Row, text: string): React.ReactNode =>
-    ctx.opensRow(row) ? <Link as="button" type="button" onClick={() => ctx.openRow(row)} style={{ textAlign: 'start' }}>{text || tx('open')}</Link> : text
+    ctx.opensRow(row) ? <Link as="button" type="button" onClick={() => ctx.openRow(row)} className="mateu-cell-link" style={{ textAlign: 'start' }}>{text || tx('open')}</Link> : text
   const handle = (row: Row, content: React.ReactNode): React.ReactNode => {
     if (!ctx.dragType) return content
     const rowId = String(row['id'] ?? '')
@@ -99,7 +99,9 @@ export function useCellRenderer(ctx: CellContext) {
     const text = number !== value ? String(number) : cellText(value, col.valueLabels, col)
     const shown = col === ctx.linkColumn ? header(row, col, text) : plain(row, col, text)
     const tip = col.tooltipPath ? String(row[col.tooltipPath] ?? '') : ''
-    return tip ? <span title={tip}>{shown}</span> : shown
+    // one line, a long value cut with an ellipsis and whole in the tooltip (the web renderer's rule;
+    // the wrapCellContent look lets it wrap instead)
+    return <span className="mateu-cell-text" title={tip || text || undefined}>{shown}</span>
   }
 }
 

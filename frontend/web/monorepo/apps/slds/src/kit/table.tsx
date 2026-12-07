@@ -70,7 +70,7 @@ export function DataTable({ data = [], columns = [], getRowId, cellPadding, init
             {(columns as P[]).map((col) => {
               const sorted = sort.column === col.id ? sort.direction : undefined
               const header = typeof col.header === 'function' ? col.header() : col.header
-              const style = { width: col.width && col.width !== 'auto' && col.width !== 'grow' ? col.width : undefined, minWidth: col.minWidth }
+              const style = { width: col.width && col.width !== 'auto' && col.width !== 'grow' && col.width !== 'growCollapse' ? col.width : undefined, minWidth: col.minWidth }
               if (!col.sortBy) {
                 return (
                   <th key={col.id} scope="col" className={ALIGN[col.align ?? 'start']} style={style}>
@@ -83,7 +83,9 @@ export function DataTable({ data = [], columns = [], getRowId, cellPadding, init
                   aria-sort={sorted === 'ASC' ? 'ascending' : sorted === 'DESC' ? 'descending' : 'none'}>
                   <button type="button" className="slds-th__action slds-text-link_reset mateu-th-button" onClick={() => toggleSort(col)}>
                     <span className="slds-assistive-text">{st('sortBy')} </span>
-                    <span className="slds-grid slds-grid_vertical-align-center slds-has-flexi-truncate">
+                    {/* an end-aligned column (numbers, money): the arrow goes before the label, so the label
+                        ends where the values end */}
+                    <span className={cx('slds-grid slds-grid_vertical-align-center slds-has-flexi-truncate', col.align === 'end' && 'mateu-th-end')}>
                       <span className="slds-truncate" title={typeof header === 'string' ? header : undefined}>{header}</span>
                       <span className="slds-icon_container">
                         {sorted === 'DESC'
@@ -120,9 +122,12 @@ export function DataTable({ data = [], columns = [], getRowId, cellPadding, init
                 )}
                 {(columns as P[]).map((col) => {
                   const content = col.renderCell ? col.renderCell(r) : String(r?.[col.field ?? col.id] ?? '')
+                  // a text column ('growCollapse') shares the width: max-width 0 keeps its values from
+                  // widening it (they end in an ellipsis), its header's min-width keeps it readable
+                  const style = col.width === 'growCollapse' ? { maxWidth: 0, minWidth: col.minWidth } : undefined
                   return col.rowHeader
-                    ? <th key={col.id} scope="row" className={ALIGN[col.align ?? 'start']}><div className="mateu-cell">{content}</div></th>
-                    : <td key={col.id} className={ALIGN[col.align ?? 'start']}><div className="mateu-cell">{content}</div></td>
+                    ? <th key={col.id} scope="row" className={ALIGN[col.align ?? 'start']} style={style}><div className="mateu-cell">{content}</div></th>
+                    : <td key={col.id} className={ALIGN[col.align ?? 'start']} style={style}><div className="mateu-cell">{content}</div></td>
                 })}
               </tr>
             )

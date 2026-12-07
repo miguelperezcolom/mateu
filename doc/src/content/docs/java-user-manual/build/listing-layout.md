@@ -88,17 +88,20 @@ purposes. `@Weight` / `@ColumnWidth` still override it.
 
 ### Column widths in the table
 
-You can list the columns without giving them widths. Both renderers (Vaadin and Redwood) then size
-them the same way:
+You can list the columns without giving them widths. Every web renderer (Vaadin, Aura, Redwood,
+Primer, Fiori, SLDS) then sizes them the same way:
 
 - **Columns with short values fit their content and do not grow.** These are identifiers, numbers,
   amounts (`money`), dates and times, booleans, statuses, enums (columns with value labels), row
   actions and buttons.
-- **Text columns grow** and share the remaining width. Each one gets a share in proportion to its
-  weight (default 1), so `weight: 2` (or `@Weight(2)`) gets twice as much as a column with weight 1.
-- The table fills the available width. When the columns don't fit, it scrolls horizontally instead
-  of squeezing them. On Redwood, a text column starts at no more than 240px. Longer text is cut
-  with an ellipsis, and the full text shows on hover.
+- **Text columns start from what their header needs** (at least 6rem) and share the remaining
+  width. Each one gets a share in proportion to its weight (default 1), so `weight: 2` (or
+  `@Weight(2)`) gets twice as much as a column with weight 1. Their values do not widen them: a
+  long value is cut with an ellipsis, and the full text shows on hover — so one long name never
+  pushes the last columns off the card.
+- The table fills the available width. When even the starting widths don't fit, it scrolls
+  horizontally instead of squeezing them, and the edge with more columns fades.
+- A numeric column's header ends where its values end.
 - If no column grows, the compact ones share the width between them.
 
 A declared `width` (`@ColumnWidth`) or `flexGrow` replaces this rule for that column, as before.

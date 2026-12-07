@@ -46,7 +46,7 @@ export function LinesTable({ m, first, extra, rows, live, cellOf, linkColumn, ti
     ...first.map((c) => {
       const g = columnGeometry(metaOf(c.fieldId), c.dataType)
       if (g.width === 'auto') return 'auto'
-      if (g.width && g.width !== 'grow') return g.width
+      if (g.width && g.width !== 'grow' && g.width !== 'growCollapse') return g.width
       return g.minWidth ? `minmax(${g.minWidth}, 1fr)` : 'minmax(max-content, 1fr)'
     }),
     ...(actionsOf ? ['min-content'] : []),

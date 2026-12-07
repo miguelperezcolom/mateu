@@ -6212,8 +6212,11 @@ test('listing: sin anchos declarados, las columnas compactas se ajustan y las de
   assert.ok(columnSizingOf({ id: 'n', label: 'Number of guests', dataType: 'integer' }, [{ n: 2 }]).px >= estimateTextPx('Number of guests') + 24)
   // and the total (@Aggregate) too
   assert.ok(columnSizingOf({ id: 'n', label: 'N', dataType: 'number' }, [{ n: 2 }], 'n', '1,234,567.89').px > estimateTextPx('1,234,567.89'))
-  // a long text column grows from at most GROW_MIN_MAX (240px), and it wraps below that
-  assert.equal(columnSizingOf({ id: 'd', label: 'Description', dataType: 'string' }, [{ d: 'x'.repeat(200) }]).def.minWidth, '240px')
+  // a long VALUE does not widen a text column: it starts from its header (here GROW_MIN), the value
+  // is cut with an ellipsis — a long name used to start its column at 240px and push the last ones
+  // off the card
+  assert.equal(columnSizingOf({ id: 'd', label: 'Description', dataType: 'string' }, [{ d: 'x'.repeat(200) }]).def.minWidth,
+    columnSizingOf({ id: 'd', label: 'Description', dataType: 'string' }, []).def.minWidth)
   // row actions: sized to their buttons
   const actions = columnSizingOf({ id: 'a', label: '', dataType: 'actionGroup' }, [{ a: { actions: [{ label: 'Edit' }, { label: 'Delete' }] } }])
   assert.equal(actions.kind, 'fit')

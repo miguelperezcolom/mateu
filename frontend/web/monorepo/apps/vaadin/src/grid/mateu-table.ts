@@ -644,6 +644,14 @@ export class MateuTable extends LitElement {
         :host {
             position: relative;
         }
+        /* A header lines up with its column's values: in an end-aligned (numeric, money) column the
+           sort arrows go BEFORE the label, so the label ends where the values end (after it, the
+           label sat left of right-aligned numbers). vaadin-grid writes the column's text-align on
+           the cell's content inline. */
+        vaadin-grid-cell-content[style*="text-align: end"] > vaadin-grid-sorter {
+            flex-direction: row-reverse;
+        }
+
         .scroll-cue {
             position: absolute;
             inset-block: 0;

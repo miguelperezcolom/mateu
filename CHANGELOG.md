@@ -29,10 +29,18 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   heading is now always in the first column, naming the group column when it is another one
   («Currency: EUR (3)») — libs/mateu `listingGroups` (Vaadin, Aura, the React renderers through the
   React Native copy), Redwood and IntelliJ.
-- A `@Compact` page keeps a narrow gutter against the app's menu (it had none: title and search box
-  sat flush against the sidebar); an edge-to-edge page still has none. A Vaadin/Aura table wider than
-  its page fades at the edge that has more columns (an overlay scrollbar shows nothing until the user
-  scrolls).
+- A `@Compact` page keeps the same gutter as any other page (it had none: title and search box sat
+  flush against the sidebar — `@Compact` condenses the controls, it is not a page width); only an
+  edge-to-edge compact page drops it. A Vaadin/Aura table wider than its page fades at the edge that
+  has more columns (an overlay scrollbar shows nothing until the user scrolls).
+- One long value no longer pushes a listing's last columns off its card: a TEXT column starts from
+  what its header needs and shares the width left (a long value ends in an ellipsis, the whole value
+  in its tooltip) instead of growing to its widest value — Vaadin/Aura (libs `columnSizing`), Primer,
+  Fiori, SLDS (cells are one line now; the `wrapCellContent` look still wraps) and Redwood (the
+  values no longer raise a column's minimum).
+- A numeric column's header ends where its right-aligned values end (its sort arrow goes before the
+  label) — Vaadin/Aura, SLDS and Redwood; and the Vaadin/Aura search bar lines up with the table
+  (it was 3px in, room for a focus ring now drawn inside the bar).
 
 ### Added — navigating datasets in depth, phase 1 (experimental)
 

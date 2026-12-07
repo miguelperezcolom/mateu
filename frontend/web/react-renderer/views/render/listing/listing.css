@@ -4,6 +4,11 @@
 .mateu-no-row-border td, .mateu-no-row-border th { border-block-end-color: transparent !important; }
 .mateu-no-border table { border-color: transparent !important; }
 .mateu-wrap-cells td { white-space: normal; overflow-wrap: anywhere; }
+/* a cell is ONE line: a long value ends in an ellipsis (its tooltip has it all), so a text column
+   never grows past its share and the columns stay inside the card; wrapCellContent lets it wrap */
+.mateu-cell-text { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mateu-cell-text .mateu-cell-link { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.mateu-wrap-cells .mateu-cell-text, .mateu-wrap-cells .mateu-cell-text .mateu-cell-link { white-space: normal; overflow-wrap: anywhere; }
 .mateu-cell-centered { display: block; text-align: center; }
 /* contentHeight: the rows scroll inside the listing */
 .mateu-listing-scroll { overflow: auto; }

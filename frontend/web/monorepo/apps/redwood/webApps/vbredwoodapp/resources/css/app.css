@@ -2760,3 +2760,10 @@ textarea.mateu-multilingual-input { resize: vertical; }
 }
 .mateu-step-up-buttons button[disabled] { cursor: default; opacity: 0.5; }
 .mateu-step-up-dialog :focus-visible { outline: 2px solid var(--oj-core-focus-border-color, #227e9e); outline-offset: 2px; }
+
+/* An end-aligned column (numbers, amounts): its sort arrow goes BEFORE the label, so the label ends
+   where the values end — after it, the arrow's reserved room left the label well left of the
+   right-aligned numbers */
+.oj-table-column-header-cell.oj-helper-text-align-end .oj-table-column-header {
+  flex-direction: row-reverse;
+}

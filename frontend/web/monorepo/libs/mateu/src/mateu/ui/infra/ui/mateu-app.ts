@@ -197,9 +197,9 @@ export class MateuApp extends ComponentElement {
     @state()
     pageCompact = false
 
-    /** An edgeToEdge page: no gutter at all. A @Compact page alone keeps a narrow one (see
-     *  .app-content.compact-gutter) — flush against the menu, its title and search box read as
-     *  part of the sidebar. */
+    /** An edgeToEdge @Compact page: no gutter at all. A @Compact page alone keeps the SAME gutter
+     *  as any other page — @Compact condenses the controls, it is not a page width (flush against
+     *  the menu, its title and search box read as part of the sidebar). */
     @state()
     pageEdge = false
 
@@ -1339,10 +1339,6 @@ export class MateuApp extends ComponentElement {
             width: 100%;
         }
 
-        .app-content.no-padding.compact-gutter {
-            box-sizing: border-box;
-            padding: var(--lumo-space-s, 0.5rem) var(--lumo-space-m, 1rem) 0;
-        }
 
         /* A page that owns the viewport (a message page): no chrome around it — the header bands,
            the menu, the drawer and the shell's FABs are put away (display: none takes them out of

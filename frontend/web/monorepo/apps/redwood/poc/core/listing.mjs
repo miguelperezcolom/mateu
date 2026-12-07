@@ -1407,9 +1407,8 @@ const BUTTON_PAD = 28
 const SLACK = 1.04
 const COMPACT_MIN = 56
 const COMPACT_MAX = 400
-// a growing column never starts narrower than this, nor (from its content) wider than GROW_MIN_MAX
+// a growing column never starts narrower than this
 const GROW_MIN = 120
-const GROW_MIN_MAX = 240
 // an in-cell editor needs room for its input
 const EDITOR_MIN = 128
 
@@ -1461,7 +1460,10 @@ export function columnSizingOf(c, rows, field, footerText) {
     return { kind: 'fit', px, def: { width: px + 'px' } }
   }
   const weight = grow != null ? grow : (typeof c.weight === 'number' && c.weight > 0 ? c.weight : 1)
-  let min = Math.max(GROW_MIN, Math.ceil(header * SLACK + 4), Math.ceil(Math.min(cells * SLACK + 4, GROW_MIN_MAX)))
+  // a text column starts from its HEADER, never from its values (the web renderer's rule,
+  // libs columnSizing.ts): a long value used to push its minimum to 240px, and nine columns ran off
+  // the card — now it is cut with an ellipsis (clipCellRows) and its tooltip has it all
+  let min = Math.max(GROW_MIN, Math.ceil(header * SLACK + 4))
   if (c.editable) min = Math.max(min, 2 * EDITOR_MIN)
   return { kind: 'grow', px: min, def: { minWidth: min + 'px', weight } }
 }

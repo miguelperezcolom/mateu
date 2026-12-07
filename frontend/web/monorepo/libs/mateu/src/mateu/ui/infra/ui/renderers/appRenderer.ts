@@ -906,7 +906,7 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
        `
 }
 
-/** The content area's gutter: a normal page has the shell's, an edgeToEdge page none, a @Compact
- *  page a narrow one (`compact-gutter`). */
+/** The content area's gutter: every page has the shell's — a @Compact one too —; only an edgeToEdge
+ *  @Compact page drops it (its rows run to the edges). */
 const contentPaddingClass = (container: { pageCompact?: boolean, pageEdge?: boolean }): string =>
-    !container.pageCompact ? '' : container.pageEdge ? ' no-padding' : ' no-padding compact-gutter'
+    container.pageCompact && container.pageEdge ? ' no-padding' : ''

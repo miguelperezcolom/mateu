@@ -65,7 +65,7 @@ export function ListingTable({ m, defs: allDefs, rows, live, cellOf, titleId, so
               const g = columnGeometry(metaOf(col.fieldId), col.dataType)
               const dir = sortState.col === col.fieldId ? sortState.dir : undefined
               return (
-                <TableHeaderCell key={col.fieldId} width={g.width === 'grow' ? undefined : g.width} minWidth={g.minWidth}
+                <TableHeaderCell key={col.fieldId} width={g.width === 'grow' || g.width === 'growCollapse' ? undefined : g.width} minWidth={g.minWidth}
                   horizontalAlign={g.centered ? 'Center' : g.align === 'end' ? 'End' : 'Start'}
                   sortIndicator={dir === 'ASC' ? 'Ascending' : dir === 'DESC' ? 'Descending' : 'None'}
                   interactive={col.sortable || undefined}
