@@ -4,8 +4,8 @@ description: One generic Mateu app for iOS and Android that renders any Mateu UI
 ---
 
 **Status:** 🧪 Experimental (`@Experimental`) — the server side and the app are
-shipped: the Mateu app is on the [App Store](https://apps.apple.com/app/mateu/id6829227403) and in
-Google Play's closed test (see [Status](#status)). For users: [the Mateu app](/native/mateu-app/).
+shipped: the Mateu app is on the [App Store](https://apps.apple.com/app/mateu/id6829227403) and
+[Google Play](https://play.google.com/store/apps/details?id=io.mateu.app) (see [Status](#status)). For users: [the Mateu app](/native/mateu-app/).
 
 ## Intent
 
@@ -305,8 +305,8 @@ The plan has four phases (see `design/mobile-app-hub.md` in the repository):
 2. **App MVP** — the list of UIs (add by URL or QR, remove, reorder), opening a UI, per-UI OIDC,
    universal links, the export QR. **Built (experimental)**, in internal builds until the store
    release.
-3. **Store release** — listings, a reviewer demo, privacy labels. **On the App Store; Google Play in
-   its closed test** ([help as a tester](/native/android-testers/)).
+3. **Store release** — listings, a reviewer demo, privacy labels. **On the App Store and Google Play**
+   (Play since 2026-12-06).
 4. **Enterprise** — managed configuration (MDM) with a pushed or locked list of UIs, signed QR codes,
    a domain allow-list; then push notifications through the
    [notification inbox](/ux-patterns/notification-inbox/).
