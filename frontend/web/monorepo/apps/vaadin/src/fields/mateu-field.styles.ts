@@ -69,6 +69,20 @@ export const mateuFieldStyles = css`
             width: 100%;
         }
 
+        /* A single-line plain-text value ends with an ellipsis INSIDE its column. The value is a
+           slotted span: as an inline box it ignored its overflow, and the field's input wrapper (a
+           grid item under Aura, a flex item under Lumo) grew to the text's width — a long value
+           ran on over the next column of a two-column form (the check-in's "Documento" over
+           "N.º Riu Class"). */
+        vaadin-custom-field.mateu-plain-text::part(input-fields) {
+            min-width: 0;
+            max-width: 100%;
+        }
+        vaadin-custom-field.mateu-plain-text > .mateu-plain-text-value {
+            display: block;
+            max-width: 100%;
+        }
+
         /* Tree-select field wrapper (rendered without vaadin-custom-field — see the treeSelect
            branch). Its own label mimics the vaadin field label density. */
         .tree-field {
