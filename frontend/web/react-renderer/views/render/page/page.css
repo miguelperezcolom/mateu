@@ -52,6 +52,7 @@
   max-height: calc(100vh - var(--mateu-page-pinned-top, 0px) - var(--base-size-32));
   overflow-y: auto;
 }
+.mateu-page-toc-key::before { content: attr(data-key); }
 .mateu-page-toc-key {
   margin-inline-start: auto;
   font: var(--text-caption-shorthand, 12px/1.5 sans-serif);

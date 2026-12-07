@@ -23,7 +23,10 @@ export function PageTocAside({ entries, active, onJump }: { entries: TocEntry[];
             onClick={(ev: React.MouseEvent) => { ev.preventDefault(); onJump(i) }}
           >
             {e.title || tx('sectionN', { n: i + 1 })}
-            {i < 9 && <NavList.TrailingVisual><span className="mateu-page-toc-key" aria-hidden="true">{i + 1}</span></NavList.TrailingVisual>}
+            {/* the digit is drawn by CSS (::before), not as text: as text it joined the link's visible
+                text ("General1") and no longer matched its accessible name (axe
+                label-content-name-mismatch); aria-keyshortcuts + the title carry it for everyone */}
+            {i < 9 && <NavList.TrailingVisual><span className="mateu-page-toc-key" data-key={i + 1} aria-hidden="true" /></NavList.TrailingVisual>}
           </NavList.Item>
         ))}
       </NavList>
