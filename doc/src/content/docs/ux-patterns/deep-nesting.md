@@ -29,7 +29,7 @@ public class HotelRecord {
   public HotelConditions conditions = new HotelConditions();
 
   @Toolbar @Action(validationRequired = true)
-  public Message save() { … }
+  public Message save() { return new Message("Saved"); }
 }
 
 public class HotelConditions {
@@ -42,16 +42,18 @@ public class HotelPrices {
   @NotEmpty public String season = "";
 
   @InlineEditing @Stereotype(FieldStereotype.grid)
-  public List<HotelRate> rates = …;
+  public List<HotelRate> rates = new ArrayList<>();
 
   @Toolbar @Action(validationRequired = false) // acts on this level, whatever the rest holds
   public Message applyRate(HttpRequest rq) {
     var picked = rq.getSelectedRows("rates", HotelRate.class); // this level's grid
-    …
+    return new Message(picked.size() + " rates updated");
   }
 
   @Toolbar @Action(validationRequired = false)
-  public Dialog editRates() { … } // a dialog whose tabs hold editable tables
+  public Dialog editRates() { // a dialog whose tabs hold editable tables
+    return Dialog.builder().headerTitle("Rates").build();
+  }
 }
 ```
 
