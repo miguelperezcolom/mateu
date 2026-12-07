@@ -114,7 +114,7 @@ test.describe('ux tasks (any renderer)', () => {
   });
 
   test('a multi-line listing row skips empty pairs and keeps long values inside the row', async ({ page }) => {
-    // @Line(2) on nine columns (MultiLineBookingsListing): the field report on 3.0.19 — "it's not
+    // @Line(2) on six columns (MultiLineBookingsListing): the field report on 3.0.19 — "it's not
     // clear what belongs to each booking". The extra line of a row draws only the pairs that have a
     // value (conformance/client/listing-lines.json) and cuts a long one inside the row.
     await open(page, '/multiline-bookings');

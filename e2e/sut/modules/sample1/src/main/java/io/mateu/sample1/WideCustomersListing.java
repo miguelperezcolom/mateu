@@ -1,7 +1,5 @@
 package io.mateu.sample1;
 
-import io.mateu.uidl.annotations.Trigger;
-import io.mateu.uidl.annotations.TriggerType;
 import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.data.ListingData;
 import io.mateu.uidl.data.Page;
@@ -20,7 +18,6 @@ import java.util.List;
  * tooltip), align each header like its values and line the search bar up with the table.
  */
 @UI("/wide-customers")
-@Trigger(type = TriggerType.OnLoad, actionId = "search")
 public class WideCustomersListing implements Listing<WideCustomersListing.Row>, Searchable {
 
   public record Row(

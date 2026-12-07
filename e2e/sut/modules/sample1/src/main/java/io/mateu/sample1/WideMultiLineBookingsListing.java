@@ -5,8 +5,6 @@ import io.mateu.uidl.annotations.Compact;
 import io.mateu.uidl.annotations.GroupBy;
 import io.mateu.uidl.annotations.Label;
 import io.mateu.uidl.annotations.Line;
-import io.mateu.uidl.annotations.Trigger;
-import io.mateu.uidl.annotations.TriggerType;
 import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.data.ListingData;
 import io.mateu.uidl.data.Page;
@@ -25,7 +23,6 @@ import java.util.List;
  */
 @UI("/multiline-bookings-wide")
 @Compact
-@Trigger(type = TriggerType.OnLoad, actionId = "search")
 public class WideMultiLineBookingsListing
     implements Listing<WideMultiLineBookingsListing.Row> {
 
@@ -36,16 +33,16 @@ public class WideMultiLineBookingsListing
       String status,
       @Line(2) String bookingDate,
       String leadName,
-      @Line(2) String type,
+      String type,
       String service,
       String start,
       String end,
-      @Line(2) String delegation,
+      String delegation,
       @Line(2) String provider,
       @Line(2) String comments,
       @Aggregate BigDecimal purchase,
       @Aggregate BigDecimal sale,
-      @Aggregate BigDecimal margin,
+      BigDecimal margin,
       @GroupBy String currency) {}
 
   static final List<Row> ROWS =

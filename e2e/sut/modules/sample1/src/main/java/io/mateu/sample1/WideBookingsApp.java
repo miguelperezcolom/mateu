@@ -1,6 +1,5 @@
 package io.mateu.sample1;
 
-import io.mateu.sample1.shell.ShellProbe;
 import io.mateu.uidl.annotations.App;
 import io.mateu.uidl.annotations.Menu;
 import io.mateu.uidl.annotations.UI;
@@ -18,6 +17,4 @@ public class WideBookingsApp {
   @Menu WideMultiLineBookingsListing bookings;
 
   @Menu WideCustomersListing customers;
-
-  @Menu ShellProbe e2;
 }
