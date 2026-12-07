@@ -32,4 +32,11 @@ public record AppAiChat(
     String upload,
     String followLabel,
     String followingLabel,
-    String conversations) {}
+    String conversations) {
+
+  /** The chat before saved conversations (3.0.21) — kept for binary compatibility. */
+  public AppAiChat(
+      String sse, String mcp, String upload, String followLabel, String followingLabel) {
+    this(sse, mcp, upload, followLabel, followingLabel, null);
+  }
+}
