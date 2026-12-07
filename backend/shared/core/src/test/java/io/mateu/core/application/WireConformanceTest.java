@@ -1053,6 +1053,64 @@ class WireConformanceTest {
     }
   }
 
+  /**
+   * {@code @FoldoutDetail} on a read-only view: an overview (the sections it names, as property
+   * lists) plus one foldout panel per remaining section with content; empty fields and the sections
+   * they leave empty are left out; panel widths from {@code @Section(panelWidth)} or the content.
+   */
+  @SuppressWarnings("unused")
+  @io.mateu.uidl.annotations.FoldoutDetail(
+      overview = {"Booking", "Amounts"},
+      folded = {"Tracking"})
+  public static class FoldoutBooking {
+    @Section("Booking")
+    public String locator = "QN29HB";
+
+    public String hotel = "MRU01";
+
+    public String partner = "";
+
+    @Section("Holder")
+    public String holder = "Giulia Keller";
+
+    public String phone = null;
+
+    @Section("Payments")
+    public String payment = " ";
+
+    @Section("Amounts")
+    public String total = "306.00 EUR";
+
+    @Section("Stay")
+    public String arrival = "2026-12-01";
+
+    public String departure = "2026-12-05";
+
+    public String room = "101";
+
+    public String board = "BB";
+
+    public String rate = "FLEX";
+
+    @Section(value = "Tracking", panelWidth = io.mateu.uidl.annotations.PanelWidth.WIDE)
+    public String version = "2";
+  }
+
+  /** The record of {@link FoldoutBooking} shown read-only: an editable view's view page. */
+  @UI("/conformance/foldout-detail")
+  @Title("Booking")
+  public static class FoldoutDetailView
+      extends io.mateu.core.infra.declarative.orchestrators.editableview.AutoEditableView<
+          FoldoutBooking> {
+    @Override
+    public FoldoutBooking load(HttpRequest httpRequest) {
+      return new FoldoutBooking();
+    }
+
+    @Override
+    public void persist(FoldoutBooking entity, HttpRequest httpRequest) {}
+  }
+
   /** An app shell's presentation knobs: a split content area, an accent, the Ask button's brand. */
   @SuppressWarnings("unused")
   @UI("/conformance/app-branding")
@@ -3050,6 +3108,7 @@ class WireConformanceTest {
           java.util.Map.entry("crud-hidden-constraints-new", SeatsCrud.class),
           java.util.Map.entry("editable-view", ProfileView.class),
           java.util.Map.entry("editable-view-edit", ProfileView.class),
+          java.util.Map.entry("foldout-detail", FoldoutDetailView.class),
           java.util.Map.entry("view-toolbar-button", ProductsWithViewButton.class),
           java.util.Map.entry("rejected-save", RejectedSaveForm.class),
           java.util.Map.entry("error-boundary", FailingActionPage.class),
@@ -3123,6 +3182,7 @@ class WireConformanceTest {
           "validation-locked",
           "validation-unless",
           "validation-read-only-view",
+          "foldout-detail",
           "stereotypes",
           "multiline-field",
           "lookup",
@@ -3298,6 +3358,7 @@ class WireConformanceTest {
             LockedFieldsForm.class,
             LockedByPermissionForm.class,
             ReadOnlyValidatedView.class,
+            FoldoutDetailView.class,
             Stereotypes.class,
             MultilineFieldForm.class,
             LookupForm.class,
@@ -3563,6 +3624,7 @@ class WireConformanceTest {
           "crud-nested-form",
           "editable-view",
           "editable-view-edit",
+          "foldout-detail",
           "view-toolbar-button");
 
   /**
@@ -3783,6 +3845,7 @@ class WireConformanceTest {
           "crud-nested-form",
           "editable-view",
           "editable-view-edit",
+          "foldout-detail",
           "view-toolbar-button");
 
   static JsonNode withoutMediatedRoute(JsonNode increment) {

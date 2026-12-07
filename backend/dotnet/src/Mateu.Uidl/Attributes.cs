@@ -761,6 +761,12 @@ public sealed class SectionAttribute(string caption) : Attribute
     /// @Section(columns).)</summary>
     public int Columns { get; set; }
 
+    /// <summary>The section's width when it is drawn as a panel beside others (a
+    /// <see cref="FoldoutDetailAttribute">[FoldoutDetail]</see> class's foldout panels).
+    /// <see cref="PanelWidth.Auto"/>, the default, sizes it by its content; the others fix it.
+    /// (Java's @Section(panelWidth).)</summary>
+    public PanelWidth PanelWidth { get; set; } = PanelWidth.Auto;
+
     /// <summary>Inline CSS of the section's content. (Java's @Section(style).)</summary>
     public string Style { get; set; } = "";
 }
@@ -775,6 +781,47 @@ public sealed class ZoneAttribute(string name, string width = "") : Attribute
     public string Name { get; } = name;
     public string Width { get; } = width;
 }
+
+/// <summary>How wide a section is when it is drawn as a panel beside others — a
+/// <see cref="FoldoutDetailAttribute">[FoldoutDetail]</see>'s foldout panels. <c>Auto</c> sizes it by
+/// its content: narrow for a few short fields, medium for a longer form, wide for a list, a table or
+/// a component. (C# analogue of Java's PanelWidth.)</summary>
+public enum PanelWidth
+{
+    Auto,
+    Narrow,
+    Medium,
+    Wide,
+}
+
+/// <summary>Renders the READ-ONLY view of a record of this class (a crud's view page, an editable
+/// view in view mode) as a foldout: an overview with the sections named in <see cref="Overview"/>
+/// (default: the first section with something to show, drawn as a property list) plus one lateral
+/// panel per remaining [Section]. A field with no value (null, blank, an empty collection) is left
+/// out, and so is a section left with nothing to show. Editing and creating keep the regular form.
+/// (C# analogue of Java's @FoldoutDetail.)</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class FoldoutDetailAttribute : Attribute
+{
+    /// <summary>The [Section] captions whose fields make the overview, in this order. Empty = the
+    /// first section with something to show.</summary>
+    public string[] Overview { get; set; } = [];
+
+    /// <summary>Section captions whose panels start folded (closed); every other panel starts open.</summary>
+    public string[] Folded { get; set; } = [];
+
+    /// <summary>Where the overview sits: "vertical" (default, on the left with the panels to its
+    /// right) or "horizontal" (across the top).</summary>
+    public string Orientation { get; set; } = "vertical";
+}
+
+/// <summary>On a <see cref="Crud{T}"/>: the record list and the create/edit form are visible at
+/// the same time — the form opens in a NON-MODAL drawer docked beside the listing (the list stays
+/// usable), the creation form has no Cancel and saving refreshes the listing in place. Implies
+/// <see cref="Crud{T}.EditInDrawer"/>. The port idiom of Java's @SplitCrud (Java splits its crud
+/// mediator's content area; the ports have no mediator).</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class SplitCrudAttribute : Attribute;
 
 /// <summary>Lays the form's section cards out side by side in one horizontal row (equal shares)
 /// instead of stacking them. [Zone] columns take precedence when both are declared.

@@ -165,7 +165,8 @@ Some cases cannot be mirrored member for member, and that is information, not an
   step after its field and the ports number them, so the port fixtures supply the step titles
   through `StepTitle(n)` / `step_title(n)`.
 
-- **An editable view is a mediator in Java too.** `editable-view` and `editable-view-edit` pin the
+- **An editable view is a mediator in Java too.** `editable-view`, `editable-view-edit` and
+  `foldout-detail` (the view page of a `@FoldoutDetail` record) pin the
   content loads of the view and edit pages and leave the mediator protocol out, like the CRUD
   record forms. A `save` is not pinned: Java pushes history from its mediator, .NET navigates and
   Python re-renders in place — the same screen.

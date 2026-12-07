@@ -662,6 +662,33 @@ public class ProfileView : AutoEditableView<Profile>
     public override void Persist(Profile entity) { }
 }
 
+// [FoldoutDetail]: the read view drawn as an overview + foldout panels; empty fields and the
+// sections they leave empty are left out.
+[FoldoutDetail(Overview = ["Booking", "Amounts"], Folded = ["Tracking"])]
+public class FoldoutBooking
+{
+    [Section("Booking")] public string? Locator { get; set; } = "QN29HB";
+    public string? Hotel { get; set; } = "MRU01";
+    public string? Partner { get; set; } = "";
+    [Section("Holder")] public string? Holder { get; set; } = "Giulia Keller";
+    public string? Phone { get; set; }
+    [Section("Payments")] public string? Payment { get; set; } = " ";
+    [Section("Amounts")] public string? Total { get; set; } = "306.00 EUR";
+    [Section("Stay")] public string? Arrival { get; set; } = "2026-12-01";
+    public string? Departure { get; set; } = "2026-12-05";
+    public string? Room { get; set; } = "101";
+    public string? Board { get; set; } = "BB";
+    public string? Rate { get; set; } = "FLEX";
+    [Section("Tracking", PanelWidth = PanelWidth.Wide)] public string? Version { get; set; } = "2";
+}
+
+[UI("conformance/foldout-detail"), Title("Booking")]
+public class FoldoutDetailView : AutoEditableView<FoldoutBooking>
+{
+    public override FoldoutBooking Load() => new();
+    public override void Persist(FoldoutBooking entity) { }
+}
+
 // The Products crud with a [ViewToolbarButton] on its record view.
 [UI("conformance/view-toolbar-button"), Title("Products")]
 public class ViewToolbarProductsCrud : Crud<Product>

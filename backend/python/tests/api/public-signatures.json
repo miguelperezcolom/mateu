@@ -4550,6 +4550,14 @@
     ]
    ]
   },
+  "PanelWidth": {
+   "enum": [
+    "AUTO",
+    "MEDIUM",
+    "NARROW",
+    "WIDE"
+   ]
+  },
   "Password": {
    "class": []
   },
@@ -5709,6 +5717,11 @@
     ],
     [
      "style",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "panel_width",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -7259,6 +7272,25 @@
   "folded_layout": {
    "function": []
   },
+  "foldout_detail": {
+   "function": [
+    [
+     "overview",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "folded",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "orientation",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "form_layout": {
    "function": [
     [
@@ -7857,6 +7889,9 @@
      true
     ]
    ]
+  },
+  "split_crud": {
+   "function": []
   },
   "static_view": {
    "function": []

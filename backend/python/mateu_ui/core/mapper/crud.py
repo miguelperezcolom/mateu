@@ -799,7 +799,10 @@ class CrudMapperMixin(MixinBase):
                     id=action_id, validation_required=False,
                     confirmation_required=marker.confirmation_required,
                 ))
-            toolbar.append(Button(label="Back to list", action_id="cancel-view", button_style="tertiary"))
+            # @split_crud: the list stays beside the record — no way back to it to offer (Java's
+            # ViewToolbarBuilder)
+            if not getattr(crud_type, "__mateu_split_crud__", False):
+                toolbar.append(Button(label="Back to list", action_id="cancel-view", button_style="tertiary"))
             if can_edit:
                 toolbar.append(Button(label="Edit", action_id="edit"))
         elif mode == "edit":
@@ -817,6 +820,10 @@ class CrudMapperMixin(MixinBase):
                 Button(label="Cancel", action_id="cancel-new", button_style="tertiary"),
                 Button(label="Save", action_id=save_action_id, button_style="primary"),
             ]
+            if getattr(crud_type, "__mateu_split_crud__", False):
+                # @split_crud: the creation form has no Cancel — the list beside it is the way
+                # back (Java's CrudFormComponentBuilder)
+                toolbar = toolbar[1:]
         # A create/edit form IS a form page and a record's view is a detail page (Java's crud
         # forms answer pageType "form" / "detail"); the crud's own type (collection) describes its
         # listing, not its records. The type rides the ServerSide envelope only — Java's form Page

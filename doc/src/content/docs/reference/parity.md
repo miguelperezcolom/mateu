@@ -324,8 +324,8 @@ server produces.
 
 #### Envelope members
 
-Members of a type the ports DO emit that a port never sets. A renderer treats an absent member as
-its default, so these are features the ports cannot express, not broken screens. (Members that Java
+Members of a type the ports DO emit that a port never sets: none. Every member Java sets from a
+declaration is set by both ports too. (Members that Java
 itself never emits — `ActionDto.modalStyle`/`modalTitle`, `FormFieldDto.bold`/`rightAligned`/
 `observed`/`badges`, `AppDto.icon`/`welcomeMessage`/`apps`/`home`, `PageDto.status`/`icon`, `CrudlDto.child`/`showCards`/
 `selectionListened`/`hasActionOnSelectedRow`/`multipleRowSelectionEnabled`,
@@ -333,9 +333,6 @@ itself never emits — `ActionDto.modalStyle`/`modalTitle`, `FormFieldDto.bold`/
 `sortingProperty`/`filterable`/`cssClasses` (only the fluent `Grid` sets those, in all three) and
 `FormFieldDto.cssClasses` from a field's `@CssClasses` — are not listed: no server sets them from a
 declaration Java has.)
-
-| DTO | Still Java-only | Why |
-|---|---|---|
 
 Since 3.0 GA the fluent listing (Java `Listing`, .NET/Python `ListingComponent`, YAML
 `type: Listing`) carries every grid option in both ports — listing type, toolbar, size, initial
@@ -348,14 +345,12 @@ A fluent listing's `triggers` are not on the wire in Java either.
 
 #### Authoring
 
-Declarations Java has and the ports do not (beyond the [port idioms](#port-idioms-same-wire-different-declaration)).
-None of them is in the conformance corpus, so the hard gate does not see them:
+Declarations Java has and the ports do not (beyond the [port idioms](#port-idioms-same-wire-different-declaration)):
+none. The last ones — `@WizardLayout` ACCORDION / ACCUMULATIVE, `@FoldoutDetail` with
+`@Section(panelWidth)`, `@SplitCrud`, `WidgetSupplier`, `Auditable` and the .NET `ColspanSupplier` /
+`StereotypeSupplier` — reached both ports in 3.0, each pinned by a conformance case.
 
-- **Rendering modes**: `@FoldoutDetail` with `@Section(panelWidth)` (a whole read-only renderer; use the `Foldout`
-  archetype — `panelWidth` only matters with `@FoldoutDetail`) and `@SplitCrud` (a layout mode; the
-  nearest equivalent is edit-in-drawer).
-
-The 2026-11-10 parity review closed the rest of this list in both ports (page avatar/header/footer
+The 2026-11-10 parity review had closed the rest of this list in both ports (page avatar/header/footer
 and their suppliers, `@Tab(shortcut)`, reflected column options, `@GeneratedValue`/
 `@EditableOnlyWhenCreating`, `@WizardLabels`, island `data`, app FABs and `@Fab(buttonStyle)`,
 `@MappedValue`/`@Status(mappings)`, `@OptionsLayout`, field and class styles, the `@Notice` marker,
@@ -393,6 +388,8 @@ last column says where the review (3.0-alpha.412) did converge, and why.
 | Wizard progress style | `@WizardProgress(WizardProgressStyle.STEPS)` (enum) | `[WizardProgress("steps")]` | `@wizard_progress("steps")` | Idiom (a string where Java has an enum); values `bar` / `steps` / `rail` everywhere. |
 | Wizard layout | `@WizardLayout(WizardLayoutMode.ACCORDION)` (enum) | `[WizardLayout("accordion")]` | `@wizard_layout("accordion")` | Idiom (a string where Java has an enum); values `steps` / `accumulative` / `accordion` everywhere. Java refuses two steps declaring the same field name (they would share one flattened state key); in the ports every step's fields live on the wizard itself, so the clash cannot be written. |
 | Edit in a drawer | override `Crud.editInDrawer()` | override the `EditInDrawer` property | `@edit_in_drawer` class decorator | Idiom. |
+| Foldout detail view | `@FoldoutDetail(overview, folded, orientation)` + `@Section(panelWidth = PanelWidth.WIDE)` | `[FoldoutDetail(Overview = […], Folded = […], Orientation = "vertical")]` + `[Section(PanelWidth = PanelWidth.Wide)]` | `@foldout_detail(overview=[…], folded=[…], orientation="vertical")` + `Section(panel_width=PanelWidth.WIDE)` | Idiom; same `FoldoutLayout` on the record's read view (a crud's view page, an editable view in view mode), pinned by case `foldout-detail`. |
+| Split crud | `@SplitCrud` — the crud mediator's content area is split: list left, form right | `[SplitCrud]` | `@split_crud` | **Different shape, same experience.** Java splits its crud MEDIATOR; the ports have no mediator, so the form opens in a MODELESS edit-in-drawer beside the listing (both usable at once). Everywhere: no Cancel on the creation form, no Back to list on the view, the listing refreshes after a save. Not in the corpus (the wires differ by construction); covered by each port's tests. |
 | Action timeout / idempotency / shortcut | attributes of `@Action(timeoutMillis, idempotent, shortcut)` | `[ActionOptions(...)]`, `[Shortcut("ctrl+s")]` | `@action_options(...)`, `@shortcut("ctrl+s")` | Idiom: the ports have no `@Action` equivalent, so each knob is its own composable attribute / decorator. |
 | Toast variants | `NotificationVariant { success, warning, error, primary, contrast }` | `MessageVariant { Success, Info, Warning, Error, Contrast }` | `MessageVariant` (same as .NET) | Idiom; each maps to the wire's variant string. |
 | Length constraint | Bean Validation `@Size(min, max)` | — (not ported: `[Size]` is the sizing intent) | `Length(min=, max=)` | **Converged (3.0-alpha.412)**: Python's `Size` is now `Length`, because in Java and .NET `Size` is a component's *sizing intent* — the same name meaning two things across ports was a real trap. The old `Size` name was removed for 3.0.0. |
