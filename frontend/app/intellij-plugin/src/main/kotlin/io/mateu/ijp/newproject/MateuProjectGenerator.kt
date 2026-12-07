@@ -142,6 +142,9 @@ object MateuProjectGenerator {
     /** `3.0-alpha.408` → `3.0.0-alpha.408` (what the release job publishes to NuGet). */
     fun nugetVersion(version: String): String = version.replaceFirst(Regex("^(\\d+)\\.(\\d+)(-|$)"), "$1.$2.0$3")
 
+    /** `3.0-beta.58` → `3.0.0-beta.58` (what the release job publishes to npm: scripts/npm-version.sh, the NuGet spelling). */
+    fun npmVersion(version: String): String = nugetVersion(version)
+
     /** `3.0-alpha.408` → `3.0.0a408` (PEP 440, backend/python/scripts/set_version.py). */
     fun pypiVersion(version: String): String {
         val m = Regex("^(\\d+(?:\\.\\d+)*)(?:[-.]?([A-Za-z]+)[-.]?(\\d+)?)?$").matchEntire(version.trim().removePrefix("v").removePrefix("V"))
@@ -344,6 +347,7 @@ object MateuProjectGenerator {
             "version" to o.version,
             "nugetVersion" to nugetVersion(o.version),
             "pypiVersion" to pypiVersion(o.version),
+            "npmVersion" to npmVersion(o.version),
             "renderer" to renderer,
             "rendererArtifactId" to (byId(manifest.path("renderers"), renderer)?.path("artifactId")?.asText() ?: "mateu-vaadin"),
             "runtime" to (r.runtime?.path("id")?.asText() ?: ""),

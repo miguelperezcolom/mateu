@@ -168,7 +168,7 @@ const jobsOf = (workflow) => {
 }
 
 for (const [workflow, idToken, attestations] of [
-    ['buid-and-publish.yml', ['pypi', 'nuget', 'npm', 'provenance'], ['provenance']],
+    ['buid-and-publish.yml', ['pypi', 'nuget', 'npm', 'npm-server', 'provenance'], ['provenance']],
     ['desktop.yml', [], []],
     ['mobile.yml', [], []],
     ['publish-plugins.yml', [], []],
@@ -250,7 +250,7 @@ test('latest-mark moves "Latest" only after the installers, the APK and the chec
 // Central has the release, so a Central refusal that needs a commit never leaves the ports with a
 // number Java does not have.
 test('PyPI, NuGet and npm publish only after the Maven Central deploy succeeded', () => {
-    for (const [job, build] of [['pypi', 'pypi-build'], ['nuget', 'nuget-pack'], ['npm', 'npm-build']]) {
+    for (const [job, build] of [['pypi', 'pypi-build'], ['nuget', 'nuget-pack'], ['npm', 'npm-build'], ['npm-server', 'npm-server-build']]) {
         assert.deepEqual(needsOf('buid-and-publish.yml', job).sort(), ['all', build].sort(), job)
         assert.doesNotMatch(jobBlock('buid-and-publish.yml', job), /\n {4}if: .*always\(\)/, `${job} is skipped when all fails`)
     }
