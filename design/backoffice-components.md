@@ -688,6 +688,23 @@ Found while rebuilding real back-office screens on 3.0.19 (neutral restatement; 
     (pager / URL) still wins over it.
   - **Default colour scheme** — an app declares its default scheme (`light`/`dark`/`system`) used until the
     user flips the toggle; app-wide density is wave 1 §1.
+  - **Record page width, app-wide** — `@PageWidth` (FIXED | FULL_WIDTH | EDGE_TO_EDGE) exists per page,
+    but nothing sets it for the whole app, so list (full) → record (fixed ≈680–900 px column + section
+    index) → list jumps all day. Add an app default (`@App(pageWidth)`, YAML `AppShell.pageWidth`, ports'
+    `[App(PageWidth)]`/`@app(page_width=)`) between the page's own declaration and the inference; default
+    unchanged. FULL_WIDTH record pages lift the reading-column cap and let the form infer 3–4 columns.
+  - **Record page header band** — on a record page the breadcrumb + title + toolbar sit in a white box
+    narrower than the page, over the grey background (looks like an empty strip). Draw it like the
+    listing page header: no separate band, or spanning the full content width. A visual fix; checked by
+    the UX suite on every web renderer.
+- **Wave 1 additions:**
+  - **Multi-line rows — parity/polish only**: `@Line(n)` already exists (`GridColumn.line`: line 1 = the
+    ordinary columns, lines 2+ as «Label: value» pairs spanning the row; libs/mateu `listingLines.ts`,
+    Redwood `core/listing.mjs`). Wave 1 checks every renderer draws it (React renderers, RN, IntelliJ,
+    the ports emit it), secondary lines smaller/muted, optionally a two-row header, and the narrow-screen
+    card list from the same declaration.
+  - Owner priority inside wave 1: **§4** (dense header + child grid + bulk bar — master–detail records such
+    as an invoice with lines) together with B (a record with ~15 actions + a bulk bar for child rows).
 - **Wave 2 (§6/§7) additions:**
   - Strip: two independent per-day states (ring and fill), legend, per-day tooltip, range selection.
   - MatrixGrid: nested shaded sub-rows; a cell MARK (underline/marker colour) independent of the fill;

@@ -60,6 +60,20 @@ internal sealed partial class ReflectionMapper
             {
                 Style = "width: 100%; margin-top: 1rem;",
             };
+        // [WizardLayout]: the step body — the current step alone (default), under a read-only
+        // recap of the completed steps ("accumulative") or as one accordion panel per step
+        // ("accordion"), mirroring Java's Wizard.component(). The ports keep every step's fields
+        // on the wizard itself, so the flattened-state field-name collision Java guards against
+        // cannot happen here.
+        var layoutMode = type.Find<WizardLayoutAttribute>()?.Mode ?? "steps";
+        List<ComponentDto> body = layoutMode switch
+        {
+            "accordion" => [AccordionBody(type, instance, wizard, stepProps, total, current, fields)],
+            "accumulative" => PreviousAnswers(instance, wizard, stepProps, total, current) is { } recap
+                ? [recap, card]
+                : [card],
+            _ => [card],
+        };
         // no Back on the first step: there is nowhere to go back to (Java's WizardButtonBuilder)
         // every wizard button is colour "normal" on the wire, like Java's (ButtonMapper's default)
         // [WizardLabels(Back, Next)] words the built-in buttons (Java's backLabel()/nextLabel())
@@ -135,14 +149,14 @@ internal sealed partial class ReflectionMapper
                     + " padding-left: 1.5rem;",
             };
             var main = Client(new VerticalLayoutMetadataDto(), null,
-                [Client(new VerticalLayoutMetadataDto(), null, [titleText, card, bar]) with { Style = "width: 100%" }]) with
+                [Client(new VerticalLayoutMetadataDto(), null, [titleText, .. body, bar]) with { Style = "width: 100%" }]) with
                 { Style = "flex: 1; min-width: 0;" };
             layout = Client(new HorizontalLayoutMetadataDto(), null, [main, rail]) with
                 { Style = "align-items: flex-start; gap: 2rem; width: 100%;" };
         }
         else
         {
-            layout = Client(new VerticalLayoutMetadataDto(), null, [titleText, progress, card, bar]) with { Style = "width: 100%" };
+            layout = Client(new VerticalLayoutMetadataDto(), null, [titleText, progress, .. body, bar]) with { Style = "width: 100%" };
         }
 
         var initial = new Dictionary<string, object?> { ["__step"] = current };
@@ -189,6 +203,91 @@ internal sealed partial class ReflectionMapper
             Validations = onResult ? [] : MapValidations(type, currentProps),
         };
     }
+
+    /// <summary>[WizardLayout("accordion")]: one panel per step that applies (the result step
+    /// included) — the current one open and editable, completed ones collapsed and read-only,
+    /// upcoming ones disabled and empty so their blank fields do not pollute the state (Java's
+    /// Wizard.accordionBody).</summary>
+    private ComponentDto AccordionBody(Type type, object instance, Wizard? wizard,
+        List<(PropertyInfo p, int step)> stepProps, int total, int current,
+        List<ClientSideComponentDto> currentFields)
+    {
+        var panels = new List<ComponentDto>();
+        for (var i = 1; i <= total; i++)
+        {
+            if (!WizardBranching.Applies(wizard, i, total)) continue;
+            var upcoming = i > current;
+            var props = stepProps.Where(x => x.step == i).Select(x => x.p).ToList();
+            List<ComponentDto> form = upcoming
+                ? []
+                : [SectionCard(null,
+                    i == current ? currentFields : props.Select(p => MapField(p, instance, readOnly: true)).ToList(),
+                    formType: type, props: props,
+                    columnsOverride: FormColumnsInference.FormColumns(type, props))];
+            var panelBody = Client(new DivMetadataDto(), null, form) with { Style = "width: 100%;" };
+            panels.Add(Client(new AccordionPanelMetadataDto(wizard?.StepTitle(i) ?? $"Step {i}")
+            {
+                Active = i == current,
+                Disabled = upcoming,
+            }, null, [panelBody]));
+        }
+        return Client(new AccordionLayoutMetadataDto(), null, panels) with { Style = "width: 100%;" };
+    }
+
+    /// <summary>[WizardLayout("accumulative")]: one compact card recapping every completed step
+    /// that applies as "label: value" lines under the step's title — only the values the user
+    /// filled in; null when there is nothing to recap yet (Java's Wizard.previousAnswersCard).</summary>
+    private ComponentDto? PreviousAnswers(object instance, Wizard? wizard,
+        List<(PropertyInfo p, int step)> stepProps, int total, int current)
+    {
+        var lines = new List<ComponentDto>
+        {
+            Client(new TextMetadataDto(T("Previous answers")) { Container = "h4" }, null, [])
+                with { Style = "margin: 0 0 0.25rem 0;" },
+        };
+        var any = false;
+        for (var i = 1; i < current; i++)
+        {
+            if (!WizardBranching.Applies(wizard, i, total)) continue;
+            var answers = stepProps.Where(x => x.step == i)
+                .Select(x => (label: T(x.p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(x.p.Name)),
+                    value: AnswerText(x.p.GetValue(instance))))
+                .Where(a => !string.IsNullOrWhiteSpace(a.value))
+                .ToList();
+            if (answers.Count == 0) continue;
+            any = true;
+            lines.Add(Client(new TextMetadataDto(wizard?.StepTitle(i) ?? $"Step {i}") { Container = "h5" }, null, [])
+                with
+                {
+                    Style = "margin: 0.5rem 0 0.15rem 0; color: var(--lumo-secondary-text-color);"
+                        + " font-size: var(--lumo-font-size-s);",
+                });
+            foreach (var (label, value) in answers)
+                lines.Add(Client(new HorizontalLayoutMetadataDto { Spacing = false }, null,
+                [
+                    Client(new TextMetadataDto(label + ":") { Container = "span" }, null, []) with
+                    {
+                        Style = "font-weight: 600; min-width: 8rem; color: var(--lumo-secondary-text-color);",
+                    },
+                    Client(new TextMetadataDto(value!) { Container = "span" }, null, []),
+                ]) with { Style = "gap: 0.5rem; align-items: baseline;" });
+        }
+        if (!any) return null;
+        var content = Client(new VerticalLayoutMetadataDto(), null, lines) with { Style = "gap: 0;" };
+        return Client(new CardMetadataDto(content), null, []) with { Style = "width: 100%;" };
+    }
+
+    /// <summary>A recap value as Java's String.valueOf writes it: booleans in lower case, enums by
+    /// name, whole floating-point numbers with ".0"; null for no value.</summary>
+    internal static string? AnswerText(object? value) => value switch
+    {
+        null => null,
+        bool b => b ? "true" : "false",
+        double d when double.IsFinite(d) && d == Math.Floor(d) && Math.Abs(d) < 1e7 => d.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture),
+        float f when float.IsFinite(f) && f == MathF.Floor(f) && Math.Abs(f) < 1e7 => f.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture),
+        IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+        _ => value.ToString(),
+    };
 
     /// <summary>Whether <paramref name="wizard"/> overrides <see cref="Wizard.StreamedCompletion"/>:
     /// its completion is then called over SSE, or the client waits for the whole stream and the

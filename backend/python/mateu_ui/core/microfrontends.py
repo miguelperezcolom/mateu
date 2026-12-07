@@ -249,6 +249,47 @@ def _owns(base: _Url, target: _Url) -> bool:
     return target_path == base_path or target_path.startswith(base_path + "/")
 
 
+#: The settings key listing the configured remotes (Java's ``DefaultRemoteRegistry.REMOTES``).
+REMOTES_KEY = "mateu.remotes"
+
+
+def env_name_of(key: str) -> str:
+    """The environment variable a settings key is read from — Java's ``MateuSettings`` rule (upper
+    case, ``.`` and ``-`` → ``_``): ``mateu.remotes.content.base-url`` →
+    ``MATEU_REMOTES_CONTENT_BASE_URL``."""
+    return key.upper().replace(".", "_").replace("-", "_")
+
+
+def env_setting(key: str) -> str | None:
+    """A setting from its environment twin (blank = none)."""
+    value = os.environ.get(env_name_of(key))
+    return value.strip() if value and value.strip() else None
+
+
+def remotes_from_settings(settings: Callable[[str], str | None] = env_setting) -> list[RemoteDescriptor]:
+    """The remotes the settings declare — Java's ``DefaultRemoteRegistry`` reading ``mateu.remotes``
+    (``content,orders``) and ``mateu.remotes.<id>.base-url`` / ``.timeout-ms`` / ``.identity``; by
+    default from their environment twins (``MATEU_REMOTES``, ``MATEU_REMOTES_CONTENT_BASE_URL``…).
+    Blank ids are skipped and a timeout that is not a number is warned about and ignored; a remote
+    with an unusable base url is still returned — registering it refuses it, with a warning."""
+    ids = settings(REMOTES_KEY)
+    out: list[RemoteDescriptor] = []
+    for raw in (ids or "").split(","):
+        id_ = raw.strip()
+        if not id_:
+            continue
+        prefix = f"{REMOTES_KEY}.{id_}."
+        timeout = settings(prefix + "timeout-ms")
+        timeout_ms = None
+        if timeout and timeout.strip():
+            try:
+                timeout_ms = int(timeout.strip())
+            except ValueError:
+                TRACE.warning("Ignoring %stimeout-ms=%s: not a number", prefix, timeout)
+        out.append(RemoteDescriptor(id_, settings(prefix + "base-url") or "", timeout_ms, settings(prefix + "identity")))
+    return out
+
+
 class DefaultRemoteRegistry(RemoteRegistry):
     """Mateu's own registry: the remotes the :class:`RemoteCatalogSupplier` subclasses return, with
     the ones passed to ``add_mateu(remotes=[...])`` on top (same id = the explicit one wins). A url

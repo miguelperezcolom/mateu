@@ -72,6 +72,12 @@ public class ActionMapper {
     List<Action> fieldActions =
         plumbing ? List.of() : FieldActionCollector.collect(serverSideObject);
 
+    // an audited view's History button (on its listing toolbar) dispatches "history": advertise it,
+    // or the client never sends it (a crud's CrudActionsBuilder already does)
+    if (serverSideObject instanceof io.mateu.uidl.interfaces.Auditable
+        && actions.stream().noneMatch(action -> "history".equals(action.id()))) {
+      actions.add(Action.builder().id("history").build());
+    }
     if (serverSideObject instanceof LookupOptionsSupplier) {
       actions.add(Action.builder().id("search-*").build());
     }
