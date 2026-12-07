@@ -139,7 +139,6 @@ import {
   restOptions,
   HeroSearchListing,
   multilingual,
-  multiline,
   EmbeddedView,
   ListingComponent,
 } from "../../src/index.js";
