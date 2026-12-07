@@ -47,7 +47,6 @@ class MmHome:
     name: str | None = None
 
 
-# The port has no app logo: the Acme fixture's icon comes from @mobile_app(icon=...).
 @app("Acme CRM", mobile_qr=True)
 @mobile_app(
     short_name="CRM",
@@ -67,6 +66,27 @@ class PlainApp:
     @menu_item("Home")
     def home(self) -> "MmHome":
         return MmHome()
+
+
+@app("Branded", accent_color="#d2232a")
+class BrandedApp:
+    @menu_item("Home")
+    def home(self) -> "MmHome":
+        return MmHome()
+
+
+def test_the_app_accent_colour_and_logo_present_it_when_nothing_else_does():
+    # like Java: no @mobile_app colour → the app's accent colour; its logo, else its favicon
+    assert mobile_manifest.manifest(BrandedApp)["themeColor"] == "#d2232a"
+    assert "icon" not in mobile_manifest.manifest(BrandedApp)
+    BrandedApp.__mateu_favicon__ = "/favicon.png"
+    try:
+        assert mobile_manifest.manifest(BrandedApp)["icon"] == "/favicon.png"
+        BrandedApp.__mateu_logo__ = "/images/brand.svg"
+        assert mobile_manifest.manifest(BrandedApp)["icon"] == "/images/brand.svg"
+    finally:
+        del BrandedApp.__mateu_favicon__
+        BrandedApp.__mateu_logo__ = None
 
 
 def test_acme_fixture():

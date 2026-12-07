@@ -116,4 +116,33 @@ public class PartialTests
         Assert.Equal("Acme.Contact", modelView);
         Assert.Null(layout);
     }
+
+    [Fact]
+    public void A_ref_naming_a_class_contributes_its_components()
+    {
+        // Java: PartialRegistry.fromClass — a ComponentTreeSupplier its tree, a Component itself
+        var tree = YamlComponentBuilder.Parse(
+            "type: VerticalLayout\ncontent:\n  - type: Partial\n    ref: " + typeof(ClassPartialTree).FullName
+            + "\n  - type: Partial\n    ref: " + typeof(ClassPartialText).FullName + "\n", Partials());
+
+        Assert.Equal(new[] { "From a supplier", nameof(ClassPartialText) }, ContentOf(tree).Select(Describe));
+    }
+
+    [Fact]
+    public void A_ref_naming_a_class_that_is_no_component_renders_nothing_and_a_dotted_name_is_still_a_file()
+    {
+        Assert.Empty(Partials().FromClass(typeof(PartialTests).FullName)!);
+        Assert.Null(Partials().FromClass("legal-notice"));
+        Assert.Null(Partials().FromClass("No.Such.Type"));
+        Assert.Null(Partials().FromClass("partials/legal-notice.yaml"));
+    }
+}
+
+public class ClassPartialTree : IComponentTreeSupplier
+{
+    public IComponent Component() => new Text("From a supplier");
+}
+
+public sealed record ClassPartialText() : ComponentBase
+{
 }

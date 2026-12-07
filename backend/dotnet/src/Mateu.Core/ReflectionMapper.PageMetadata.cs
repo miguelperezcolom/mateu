@@ -325,6 +325,11 @@ internal sealed partial class ReflectionMapper
                 rules.Add(new RuleDto("true", "SetDataValue", fieldId, "hidden", null,
                     string.IsNullOrWhiteSpace(hidden.Value) ? "true" : hidden.Value, "Continue", null));
         }
+        // fields the form disables for this request, after the declared ones (Java's RuleMapper:
+        // DisabledSupplier → a disabled rule)
+        if (instance is IDisabledSupplier disabledSupplier)
+            foreach (var p in EditableProperties(type).Where(p => disabledSupplier.IsDisabled(p.Name)))
+                rules.Add(new RuleDto("true", "SetDataValue", Naming.CamelCase(p.Name), "disabled", null, "true", "Continue", null));
         if (instance is IRuleSupplier supplier)
             rules.AddRange(supplier.Rules().Select(r => new RuleDto(
                 r.Filter, r.Action, r.FieldName, r.FieldAttribute, r.Value, r.Expression, r.Result, r.ActionId)));
@@ -332,7 +337,11 @@ internal sealed partial class ReflectionMapper
     }
 
     private static List<BannerDto> Banners(Type type, object instance) =>
-        type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+        // the banners the page supplies in code win over its [Banner] methods (Java's
+        // PageMetadataExtractor.getBanners)
+        instance is IBannerSupplier supplier
+            ? (supplier.Banners() ?? []).Select(SyncHandler.BannerOf).ToList()
+            : type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Where(m => m.Find<BannerAttribute>() != null)
             .Select(m =>
             {
@@ -346,7 +355,13 @@ internal sealed partial class ReflectionMapper
             .ToList();
 
     private static List<BadgeDto> Badges(Type type, object instance) =>
-        EditableProperties(type)
+        // the badges the page supplies in code win over [HeaderBadge] properties; a blank one is
+        // skipped (Java's PageMetadataExtractor.getBadges)
+        instance is IHeaderBadgesSupplier supplier
+            ? (supplier.HeaderBadges() ?? []).Where(b => b is not null && !string.IsNullOrWhiteSpace(b.Text))
+                .Select(b => new BadgeDto(b.Text, b.Color ?? "normal") { Primary = b.Primary, Small = b.Small, Pill = b.Pill })
+                .ToList()
+            : EditableProperties(type)
             .Where(p => p.Find<HeaderBadgeAttribute>() != null)
             .Select(p => (text: HeaderBadgeText(p, instance), color: p.Find<HeaderBadgeAttribute>()!.Color))
             .Where(x => !string.IsNullOrWhiteSpace(x.text))

@@ -1,0 +1,189 @@
+{
+  "commands" : [ {
+    "data" : "Field suppliers",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "children" : [ {
+          "cssClasses" : "mateu-section",
+          "metadata" : {
+            "content" : {
+              "children" : [ {
+                "children" : [ {
+                  "children" : [ {
+                    "children" : [ {
+                      "metadata" : {
+                        "colspan" : 1,
+                        "dataType" : "string",
+                        "fieldId" : "name",
+                        "label" : "Guest name",
+                        "optionsColumns" : 1,
+                        "sliderMax" : 100,
+                        "stereotype" : "regular",
+                        "type" : "FormField"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "type" : "FormRow"
+                    },
+                    "type" : "ClientSide"
+                  }, {
+                    "children" : [ {
+                      "metadata" : {
+                        "colspan" : 2,
+                        "dataType" : "string",
+                        "description" : "Shown to housekeeping",
+                        "fieldId" : "notes",
+                        "label" : "Notes",
+                        "optionsColumns" : 1,
+                        "sliderMax" : 100,
+                        "stereotype" : "textarea",
+                        "type" : "FormField"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "type" : "FormRow"
+                    },
+                    "type" : "ClientSide"
+                  }, {
+                    "children" : [ {
+                      "metadata" : {
+                        "colspan" : 1,
+                        "dataType" : "string",
+                        "fieldId" : "code",
+                        "label" : "Code",
+                        "optionsColumns" : 1,
+                        "readOnly" : true,
+                        "sliderMax" : 100,
+                        "stereotype" : "regular",
+                        "style" : "color: red;",
+                        "type" : "FormField"
+                      },
+                      "style" : "color: red;",
+                      "type" : "ClientSide"
+                    }, {
+                      "metadata" : {
+                        "colspan" : 1,
+                        "dataType" : "string",
+                        "fieldId" : "email",
+                        "label" : "Email",
+                        "optionsColumns" : 1,
+                        "required" : true,
+                        "sliderMax" : 100,
+                        "stereotype" : "regular",
+                        "type" : "FormField"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "type" : "FormRow"
+                    },
+                    "type" : "ClientSide"
+                  }, {
+                    "children" : [ {
+                      "metadata" : {
+                        "colspan" : 1,
+                        "dataType" : "string",
+                        "fieldId" : "phone",
+                        "label" : "Phone",
+                        "optionsColumns" : 1,
+                        "sliderMax" : 100,
+                        "stereotype" : "regular",
+                        "type" : "FormField"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "type" : "FormRow"
+                    },
+                    "type" : "ClientSide"
+                  }, {
+                    "children" : [ {
+                      "metadata" : {
+                        "colspan" : 2,
+                        "dataType" : "string",
+                        "fieldId" : "city",
+                        "label" : "City",
+                        "optionsColumns" : 1,
+                        "sliderMax" : 100,
+                        "stereotype" : "regular",
+                        "type" : "FormField"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "type" : "FormRow"
+                    },
+                    "type" : "ClientSide"
+                  } ],
+                  "metadata" : {
+                    "autoResponsive" : true,
+                    "expandColumns" : true,
+                    "maxColumns" : 2,
+                    "type" : "FormLayout"
+                  },
+                  "type" : "ClientSide"
+                } ],
+                "metadata" : {
+                  "type" : "VerticalLayout"
+                },
+                "style" : "width: 100%;",
+                "type" : "ClientSide"
+              } ],
+              "metadata" : {
+                "type" : "Div"
+              },
+              "style" : "flex: 1; min-width: 0; width:100%;",
+              "type" : "ClientSide"
+            },
+            "type" : "Card",
+            "variants" : [ "outlined" ]
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "pageTitle" : "Field suppliers form",
+          "pageType" : "form",
+          "title" : "Field suppliers",
+          "type" : "Page"
+        },
+        "type" : "ClientSide"
+      } ],
+      "initialData" : {
+        "city" : "Palma",
+        "code" : "X1",
+        "email" : "ada@example.com",
+        "name" : "Ada",
+        "notes" : "Quiet room",
+        "phone" : "555",
+        "secret" : "s"
+      },
+      "pageType" : "form",
+      "route" : "_empty",
+      "rules" : [ {
+        "action" : "SetDataValue",
+        "expression" : "true",
+        "fieldAttribute" : "disabled",
+        "fieldName" : "phone",
+        "filter" : "true",
+        "result" : "Continue"
+      } ],
+      "type" : "ServerSide"
+    },
+    "state" : {
+      "city" : "Palma",
+      "code" : "X1",
+      "email" : "ada@example.com",
+      "name" : "Ada",
+      "notes" : "Quiet room",
+      "phone" : "555",
+      "secret" : "s"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}
