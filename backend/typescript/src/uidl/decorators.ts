@@ -63,6 +63,9 @@ export const confirmOnNavigationIfDirty = (): AnyDecorator => marker({ confirmDi
 export const noBreadcrumbs = (): AnyDecorator => marker({ noBreadcrumbs: true });
 export const pageWidth = (value: "fixed" | "fullWidth" | "edgeToEdge"): AnyDecorator => marker({ pageWidth: value });
 export const pageTemplate = (value: string): AnyDecorator => marker({ pageTemplate: value });
+/** What the view model of a route is as a level of the navigation path — "collection" or "record" —
+ * for the trail; a route's `kind:` wins over it (Java's @Level). EXPERIMENTAL. */
+export const level = (kind: "collection" | "record"): AnyDecorator => marker({ level: kind });
 export const style = (value: string): AnyDecorator => marker({ style: value });
 export const cssClasses = (value: string): AnyDecorator => marker({ cssClasses: value });
 export const emits = (name: string): AnyDecorator => marker({ emits: name });
