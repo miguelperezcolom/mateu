@@ -1007,7 +1007,7 @@ test('a Form toolbar reaches the header like a Page one, a ButtonGroup with its 
   assert.deepEqual(pageToolbarOf({ tree, state: {} }).map((b) => b.actionId), ['print', 'dup', 'save'])
 })
 
-test('a ButtonGroup in CONTENT (a Button with children) brings its buttons; it used to show as one inert button', () => {
+test('a ButtonGroup in CONTENT (a Button with children) is a menu button holding its buttons (hierarchical actions)', () => {
   const tree = node({ type: 'VerticalLayout' }, [
     node({ type: 'Text', text: 'Hello' }),
     node({ type: 'Button', label: 'More', children: [
@@ -1016,9 +1016,12 @@ test('a ButtonGroup in CONTENT (a Button with children) brings its buttons; it u
     ] }),
   ])
   const buttons = atomsOf(tree).filter((a) => a.isButtons).flatMap((a) => a.buttons)
-  assert.deepEqual(buttons.map((b) => b.label), ['Export', 'Home'])
-  assert.deepEqual(buttons.map((b) => b.actionId), ['export', 'home'])
-  assert.equal(buttons[1].route, 'home')
+  assert.equal(buttons.length, 1)
+  assert.equal(buttons[0].isMenu, true)
+  assert.equal(buttons[0].label, 'More')
+  assert.deepEqual(buttons[0].menuItems.map((i) => i.label), ['Export', 'Home'])
+  assert.deepEqual(menuChoiceOf(buttons[0].menuItems, '0'), { kind: 'action', actionId: 'export', parameters: {} })
+  assert.deepEqual(menuChoiceOf(buttons[0].menuItems, '1'), { kind: 'navigate', route: '/home' })
 })
 
 test('a SPLIT button in content is ONE button carrying its menu; in a header it lays out primary first', () => {

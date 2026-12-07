@@ -1,6 +1,7 @@
 import { HOST_ID, collectFields } from './tree.mjs'
 import { RICH_TEXT_STEREOTYPES } from './atoms.mjs'
-import { converterOf, dateConverterOf, interpolate } from './content.mjs'
+import { converterOf, dateConverterOf, heldAppScope, interpolate } from './content.mjs'
+import { confirmOfActionIn, selectionOf } from '../actionTree.mjs'
 import { ROW_LINES_FIELD, STATUS_BADGE, findByType, humanizeConstant, isBlank, listingOf, statusTypeOfValue, withoutDefaultSizing } from './listing.mjs'
 import { chromeText, chromeLanguage, moneyText } from '../i18n.mjs'
 import { multilingualTextsOf, multilingualWidgetOf, preferredText } from '../multilingual.mjs'
@@ -1118,11 +1119,18 @@ export function confirmationDefaultsOf(lang) {
  * if it asks for none. Each text falls back to the generic one on its own — as in Vaadin
  * (confirmationTexts.ts): an action that only declares the message brings the rest empty.
  */
-export function confirmationOf(ctx, actionId, lang) {
+export function confirmationOf(ctx, actionId, lang, state) {
   const action = declaredActionOf(ctx, actionId)
-  if (!action || !action.confirmationRequired) return null
-  const texts = action.confirmationTexts || {}
   const defaults = confirmationDefaultsOf(lang)
+  if (!action || !action.confirmationRequired) {
+    // a BUTTON may ask its own question (`confirm`, hierarchical actions: a menu item that confirms
+    // without an Action entry of its own), interpolated with the state and the selected rows
+    const st = state || (ctx && ctx.state) || {}
+    const question = ctx && ctx.tree ? confirmOfActionIn(ctx.tree, actionId,
+      { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(st) }) : null
+    return question ? { ...defaults, message: question } : null
+  }
+  const texts = action.confirmationTexts || {}
   const pick = (value, fallback) => (value != null && String(value).trim() ? String(value) : fallback)
   return {
     title: pick(texts.title, defaults.title),

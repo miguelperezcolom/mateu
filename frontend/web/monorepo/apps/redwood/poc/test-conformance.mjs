@@ -14,6 +14,7 @@ import { rowRouteOf, isExternalRoute } from './core/content.mjs'
 import { kanbanCardsFromRows, kanbanMovedColumns, kanbanMoveParametersOf } from './core/kanban.mjs'
 import { foldoutOpenStates } from './foldouts.mjs'
 import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs'
+import { actionState, menuEntries, overflowSplit, selectionOf } from './actionTree.mjs'
 
 const corpusFile = (name) => fileURLToPath(new URL('../../../../../../conformance/client/' + name, import.meta.url))
 const isMarker = (v, key) => !!v && typeof v === 'object' && v[key] === true
@@ -162,11 +163,34 @@ for (const c of serviceErrors.cases) {
   }
 }
 
+// ── hierarchical actions: enablement, menus, overflow (conformance/client/action-enablement.json) ──
+const actionEnablement = JSON.parse(readFileSync(corpusFile('action-enablement.json'), 'utf8'))
+const menuShape = (entries) => entries.map((e) => {
+  if (e.kind !== 'item') return e.kind === 'heading' ? { kind: e.kind, label: e.label } : { kind: e.kind }
+  const out = { kind: 'item', label: e.label, enabled: e.enabled }
+  if (e.reason) out.reason = e.reason
+  if (e.confirm) out.confirm = e.confirm
+  if (e.children) out.children = menuShape(e.children)
+  return out
+})
+const actionCases = [
+  ...actionEnablement.selectionOf.map((c) => ['selectionOf', c, () => assert.equal(selectionOf(c.state, c.listingId).length, c.expectedCount)]),
+  ...actionEnablement.enablement.map((c) => ['enablement', c, () => assert.deepEqual(actionState(c.button, c.scope), c.expected)]),
+  ...actionEnablement.menus.map((c) => ['menus', c, () => assert.deepEqual(menuShape(menuEntries(c.items, c.scope)), c.expected)]),
+  ...actionEnablement.overflow.map((c) => ['overflow', c, () => {
+    const { inline, overflow } = overflowSplit(c.buttons, c.capacity)
+    assert.deepEqual({ inline: inline.map((b) => b.label), overflow: overflow.map((b) => b.label) }, c.expected)
+  }]),
+]
+for (const [group, c, run] of actionCases) {
+  try { run(); passed++ } catch (e) { failures.push(`action enablement (${group}): ${c.name}: ${e.message}`) }
+}
+
 const total = expressions.cases.length + routeParams.cases.length + routeParams.syncPaths.length
-  + sourceTemplates.cases.length + kanbanOrder.sort.length + kanbanOrder.move.length + foldoutAuto.cases.length + signInFlow.cases.length + serviceErrors.cases.length
+  + sourceTemplates.cases.length + kanbanOrder.sort.length + kanbanOrder.move.length + foldoutAuto.cases.length + signInFlow.cases.length + serviceErrors.cases.length + actionCases.length
 if (failures.length) {
   console.error(failures.map((f) => '  ✗ ' + f).join('\n'))
   console.error(`${failures.length} of ${total} client conformance cases FAILED`)
   process.exit(1)
 }
-console.log(`${passed} client conformance cases OK (expressions, route params, source templates, kanban order, foldout auto-open, sign-in flow, service errors)`)
+console.log(`${passed} client conformance cases OK (expressions, route params, source templates, kanban order, foldout auto-open, sign-in flow, service errors, action enablement)`)

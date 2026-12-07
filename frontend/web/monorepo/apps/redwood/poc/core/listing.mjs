@@ -1,7 +1,8 @@
 import { applyColumnPrefs } from '../prefs.mjs'
 import { walkWithinSurface, findPageLevel } from './tree.mjs'
 import { dragMimeOf } from './atoms.mjs'
-import { buttonRouteOf, clearUiValues, columnPrefsReader, islandContentOf, interpolate, isExternalRoute, rowRouteOf, dataProviderFactory, uiValueOf } from './content.mjs'
+import { actionState, flatActionLeavesOf, selectionOf, selectionRuleOf } from '../actionTree.mjs'
+import { buttonRouteOf, clearUiValues, heldAppScope, columnPrefsReader, islandContentOf, interpolate, isExternalRoute, rowRouteOf, dataProviderFactory, uiValueOf } from './content.mjs'
 import { safeHref, treeDisclosureOf } from './display.mjs'
 import { stableHashOf } from './overviews.mjs'
 import { currentRoutePathOf, urlOfRoute } from '../mount.mjs'
@@ -222,13 +223,14 @@ export function nestedListingAtomOf(node, ctx) {
   // a listing with row selection (a bulk toolbar action: "Delete selected") marks its rows like the
   // page's own listing does — on a table; a card grid has no selection in Redwood
   const selectable = !asCards && !!(md.rowsSelectionEnabled || md.multipleRowSelectionEnabled)
-  const toolbar = (md.toolbar || []).map((b) => (b && b.metadata) || b)
+  const nestedScope = { state, data: {}, ...heldAppScope(), selection: selectionOf(state, key) }
+  const toolbar = flatActionLeavesOf((md.toolbar || []).map((b) => (b && b.metadata) || b), nestedScope)
     .filter((b) => b && b.actionId)
     .map((b) => ({
       actionId: String(b.actionId),
       label: interpolate(String(b.label || b.actionId), state),
       chroming: b.buttonStyle === 'primary' ? 'callToAction' : 'outlined',
-      disabled: !!b.disabled,
+      disabled: !actionState({ ...b, rowsSelectedRequired: false }, nestedScope).enabled,
       // names its listing, so two nested listings with the same toolbar id each send their own
       // selection (withNestedSelection); stripped before the request leaves
       parameters: { [NESTED_LISTING_PARAM]: key },
@@ -671,22 +673,42 @@ export function listingBaseOf(ctx, opts = {}) {
     // a toolbar Button whose actionable is a RouteLink ("New character" → people/new) NAVIGATES, like
     // a content button (content.mjs buttonOf) and the web: its actionId is only the label's echo and
     // the server has nothing behind it (strict mode answers 403). An unresolved route disables it.
-    toolbar: (md.toolbar || []).map((b) => {
-      const route = b.route ? buttonRouteOf(b.route, ctx.state || {}) : null
-      return {
-        actionId: b.actionId,
-        label: b.label,
-        chroming: b.buttonStyle === 'primary' ? 'callToAction' : 'outlined',
-        disabled: !!b.disabled || (!!b.route && route == null),
-        ...(route ? { route } : {}),
-      }
-    }),
+    // Spectra's collection header lays out a FLAT list with its own overflow: a group brings its
+    // visible leaves (actionTree.mjs flatActionLeavesOf); a hidden one (visibleWhen) is not drawn; an
+    // enabledWhen is re-read with every selection change (selectionRuleOf → listSecondaryForSelection)
+    toolbar: listingToolbarOf(md, ctx),
     // QUICK selector of the listing: option filters (e.g. an enum in Filters, like
     // the View of the bookings listing) → oj-sp-filter-chip chips next to the smart search;
     // the filters travel as select FormFields in the metadata (sometimes in the mediator,
     // not in the Crud node — the whole tree is searched)
     filters: filtersOf(ctx),
   }
+}
+
+/**
+ * The main listing's toolbar as its collection header shows it: the visible leaves (a group stands
+ * for its buttons, a split for its primary then the rest), a RouteLink button NAVIGATING (like a
+ * content button and the web: its actionId is only the label's echo, the server has nothing behind
+ * it — strict mode answers 403; an unresolved route disables it), disabled when the server or its
+ * enabledWhen says so — an enabledWhen carries its rule, re-read when the selection changes.
+ */
+export function listingToolbarOf(md, ctx) {
+  const state = (ctx && ctx.state) || {}
+  const scope = { state, data: (ctx && ctx.data) || {}, ...heldAppScope(), selection: selectionOf(state, md && md.id) }
+  return flatActionLeavesOf((md && md.toolbar) || [], scope).map((b) => {
+    const route = b.route ? buttonRouteOf(b.route, state) : null
+    // the selection is the header's (listSecondaryForSelection): not decided here
+    const st = actionState({ ...b, rowsSelectedRequired: false, enabledWhen: undefined }, scope)
+    return {
+      actionId: b.actionId,
+      label: b.label,
+      chroming: b.buttonStyle === 'primary' ? 'callToAction' : 'outlined',
+      disabled: !st.enabled || (!!b.route && route == null),
+      ...(b.rowsSelectedRequired ? { rowsSelectedRequired: true } : {}),
+      ...(selectionRuleOf(b, scope) || {}),
+      ...(route ? { route } : {}),
+    }
+  })
 }
 
 // the footer texts, from the interface catalogue (i18n.mjs)
