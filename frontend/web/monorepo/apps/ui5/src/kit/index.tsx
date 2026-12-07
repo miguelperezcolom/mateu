@@ -582,7 +582,7 @@ type ItemProps = AnyProps & {
   href?: string; inactiveText?: string
 }
 
-function ActionListItem({ onSelect, selected, active, disabled, variant, href, children, ...rest }: ItemProps) {
+function ActionListItem({ onSelect, selected, active, disabled, variant, href, inactiveText, children, ...rest }: ItemProps) {
   const menu = useContext(MenuContext)
   const selection = useContext(ListSelectionContext)
   const text = textOf(children)
@@ -593,8 +593,12 @@ function ActionListItem({ onSelect, selected, active, disabled, variant, href, c
     return (
       // named by its text (ui5 names it by nothing it can see through its slot); a choice among
       // several sits in a check group (ActionList), which draws its own mark and makes it a menuitemradio
-      <MenuItem ref={(el: HTMLElement | null) => menu.register(el, run)} text={text} additionalText={desc || undefined} icon={icon}
-        disabled={disabled || undefined} checked={selection ? !!selected : undefined} accessibleName={(rest['aria-label'] as string | undefined) ?? (text || undefined)} />
+      // an INACTIVE item (hierarchical actions: disabled with a reason) stays in the menu, dimmed,
+      // its reason beside it and in its name
+      <MenuItem ref={(el: HTMLElement | null) => menu.register(el, inactiveText ? () => {} : run)} text={text}
+        additionalText={inactiveText || desc || undefined} icon={icon} tooltip={inactiveText || undefined}
+        disabled={disabled || !!inactiveText || undefined} checked={selection ? !!selected : undefined}
+        accessibleName={(rest['aria-label'] as string | undefined) ?? (inactiveText ? `${text}, ${inactiveText}` : text || undefined)} />
     )
   }
   return (
@@ -610,7 +614,8 @@ function ActionListGroup({ children, title }: AnyProps & { title?: string; selec
   const heading = childrenOfType(children, ActionListGroupHeading)[0]
   const headerText = title ?? textOf(heading?.props.children)
   const items = React.Children.toArray(children).filter((c) => !(React.isValidElement(c) && c.type === ActionListGroupHeading))
-  if (menu) return <>{headerText ? <MenuSeparator /> : null}{items}</>
+  // ui5-menu has no group header: the section's name is a separator + a dimmed, inert line
+  if (menu) return <>{headerText ? <><MenuSeparator /><MenuItem text={headerText} disabled data-mateu-heading="" /></> : null}{items}</>
   return <ListItemGroup headerText={headerText}>{items}</ListItemGroup>
 }
 function ActionListGroupHeading({ children }: AnyProps & { as?: string }) { return <>{children}</> }
@@ -653,11 +658,23 @@ const ActionMenuContext = createContext<ActionMenuState | null>(null)
 
 /** A menu on its opener: a ui5-button (or the element the view anchors it to) and a ui5-menu. */
 export function ActionMenu({ children, open, onOpenChange }: AnyProps & { open?: boolean; onOpenChange?: (o: boolean) => void; anchorRef?: unknown }) {
+  const parentMenu = useContext(MenuContext)
   const [own, setOwn] = useState(false)
   const id = `m${useId().replace(/:/g, '')}`
   const isOpen = open ?? own
   const setOpen = (o: boolean) => { setOwn(o); onOpenChange?.(o) }
+  // a menu INSIDE a menu (a submenu): one ui5-menu-item holding the sub-items — ui5-menu opens it
+  // with → / hover and closes it with ← / Esc itself; its items still run through the root menu
+  if (parentMenu) return <SubMenu>{children}</SubMenu>
   return <ActionMenuContext.Provider value={{ open: isOpen, setOpen, openerId: id }}>{children}</ActionMenuContext.Provider>
+}
+function SubMenu({ children }: AnyProps) {
+  const kids = React.Children.toArray(children).filter(React.isValidElement) as React.ReactElement<Dict>[]
+  const anchor = kids.find((k) => k.type === ActionMenu.Anchor || k.type === ActionMenu.Button)
+  const overlay = kids.find((k) => k.type === ActionMenu.Overlay)
+  const opener = anchor?.props['children'] as React.ReactNode
+  const label = React.isValidElement(opener) ? textOf((opener as React.ReactElement<Dict>).props['children'] as React.ReactNode) : textOf(opener)
+  return <MenuItem text={label} accessibleName={label || undefined}>{overlay?.props['children'] as React.ReactNode}</MenuItem>
 }
 ActionMenu.Button = React.forwardRef<HTMLElement, ButtonProps>(function ActionMenuButton(props, ref) {
   const m = useContext(ActionMenuContext)!

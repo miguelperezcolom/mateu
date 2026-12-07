@@ -1,18 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ActionList, ActionMenu, Banner, Button, ButtonGroup, Heading, IconButton, Label, Link, ProgressBar, Spinner, Stack, Text } from '@kit'
-import { AlertIcon, CheckCircleIcon, InfoIcon, StopIcon, TriangleDownIcon } from '@kit/icons'
+import { Banner, Button, Heading, Label, Link, ProgressBar, Spinner, Stack, Text } from '@kit'
+import { AlertIcon, CheckCircleIcon, InfoIcon, StopIcon } from '@kit/icons'
 import { Blankslate, SkeletonText, UnderlinePanels } from '@kit'
 import { interpolate } from '@rn/core/expressions'
 import { headingLevel, rowJustification } from '@rn/core/uxRules'
 import { shortcutMatches } from '@rn/core/keyShortcuts'
-import { buttonGroupMembers, splitButtonParts } from '@rn/core/buttonGroup'
+import { actionScopeOf } from '@rn/core/actionMenus'
+import { ActionTreeButton, ButtonRow, useActionRunner } from './actions/ActionMenus'
 import { modeForWidth } from '@infra/ui/adaptiveTabsMode.ts'
 import { useController, ViewHost } from '@mr/render/ViewHost'
 import { FieldRenderer } from './FieldRenderer'
 import { PageRenderer } from './PageRenderer'
 import { CrudRenderer } from './CrudRenderer'
-import { useButtonPress } from '@mr/render/useButtonPress'
-import { usePending } from '@mr/render/usePending'
 import { buttonVariantOf, labelVariantOf } from './looks'
 import { IMAGE_STYLE, LAYOUT_STYLE, styleOf } from '@mr/render/styleOf'
 import { Markdown } from '@mr/render/Markdown'
@@ -348,12 +347,17 @@ const CORE: Record<string, Draw> = {
       {kids()}
     </div>
   ),
-  HorizontalLayout: (p) => (
-    <Stack direction="horizontal" wrap="wrap" gap={gapOf(p.m)} align="center"
-      style={{ alignItems: rowAlignOf(p.component, p.m['verticalAlignment']), justifyContent: rowJustification(p.m['justification'] as string | undefined) ?? undefined, ...styleOf(p.component) }}>
-      {stackKids(p, 'row')}
-    </Stack>
-  ),
+  HorizontalLayout: (p) => {
+    // a row of buttons only (a dialog's footer): one bar, the ones that do not fit under "More"
+    const kids = childrenOf(p.component)
+    const buttons = kids.length >= 2 && kids.every((k) => meta(k)['type'] === 'Button') ? kids.map(meta) : null
+    return (
+      <Stack direction="horizontal" wrap={buttons ? 'nowrap' : 'wrap'} gap={gapOf(p.m)} align="center"
+        style={{ alignItems: rowAlignOf(p.component, p.m['verticalAlignment']), justifyContent: rowJustification(p.m['justification'] as string | undefined) ?? undefined, ...styleOf(p.component) }}>
+        {buttons ? <ButtonRow buttons={buttons} state={p.state} data={p.data} /> : stackKids(p, 'row')}
+      </Stack>
+    )
+  },
   FormSection: ({ component, state, data }) => <Box component={component} state={state} data={data} level={2} />,
   Card: ({ component, state, data }) => <Box component={component} state={state} data={data} level={2} />,
   FormSubSection: ({ component, state, data }) => <Box component={component} state={state} data={data} level={3} />,
@@ -508,82 +512,16 @@ function lengthPx(v: string): number {
 
 /**
  * A Button in content: runs its action when somebody claims it (the web's rule), or navigates by
- * `route`. A button with `children` is a SPLIT button when it says `split` (its own action + a ▾
- * menu of the others), else — no action of its own — a dropdown of them (the web's rule: `split`
- * is checked before the group).
+ * `route`. With `children` it is a SPLIT button when it says `split`, else a menu of them
+ * (hierarchical actions: sections, submenus, enabledWhen/visibleWhen, confirm — actions/ActionMenus).
  */
-function ContentButton({ metadata, state, data, id }: { metadata: Dict; state: Dict; data?: unknown; id: string }) {
-  const split = splitButtonParts(metadata)
-  if (split) {
-    return (
-      <ButtonGroup>
-        <SingleButton metadata={split.primary} state={state} data={data} />
-        <ActionMenu>
-          <ActionMenu.Anchor>
-            <IconButton icon={TriangleDownIcon} aria-label={tx('moreNamed', { name: String(metadata['label'] ?? '') }).trim()} variant={buttonVariantOf(metadata) === 'primary' ? 'primary' : 'default'} />
-          </ActionMenu.Anchor>
-          <ActionMenu.Overlay><MenuItems members={split.more} state={state} data={data} /></ActionMenu.Overlay>
-        </ActionMenu>
-      </ButtonGroup>
-    )
-  }
-  const members = buttonGroupMembers(metadata)
-  if (members) {
-    return (
-      <ActionMenu>
-        <ActionMenu.Button variant={buttonVariantOf(metadata)}>{interpolate(String(metadata['label'] ?? ''), { state, data }) || tx('actions')}</ActionMenu.Button>
-        <ActionMenu.Overlay><MenuItems members={members} state={state} data={data} key={id} /></ActionMenu.Overlay>
-      </ActionMenu>
-    )
-  }
-  return <SingleButton metadata={metadata} state={state} data={data} />
-}
-
-function MenuItems({ members, state, data }: { members: Dict[]; state: Dict; data?: unknown }) {
+function ContentButton({ metadata, state, data }: { metadata: Dict; state: Dict; data?: unknown; id: string }) {
   const controller = useController()
-  const press = useButtonPress()
-  return (
-    <ActionList>
-      {members.map((member, i) => {
-        const label = interpolate(String(member['label'] ?? ''), { state, data })
-        const actionId = String(member['actionId'] ?? member['id'] ?? '')
-        const { onPress, disabled } = press(member, { state, data }, () => {
-          if (actionId && controller.claimsButtonAction(actionId)) void controller.runAction(actionId, (member['parameters'] as Dict | undefined) ?? undefined)
-        }, label)
-        return <ActionList.Item key={i} disabled={disabled || member['disabled'] === true} onSelect={onPress}>{label}</ActionList.Item>
-      })}
-    </ActionList>
-  )
-}
-
-const BUTTON_SIZE: Record<string, 'small' | 'medium' | 'large'> = { small: 'small', large: 'large' }
-
-function SingleButton({ metadata, state, data }: { metadata: Dict; state: Dict; data?: unknown }) {
-  const controller = useController()
-  const press = useButtonPress()
-  const actionId = String(metadata['actionId'] ?? metadata['id'] ?? '')
-  const pending = usePending(actionId)
-  const label = interpolate(String(metadata['label'] ?? ''), { state, data })
-  const { onPress, disabled } = press(metadata, { state, data }, () => {
-    if (actionId && controller.claimsButtonAction(actionId)) void controller.runAction(actionId, (metadata['parameters'] as Dict | undefined) ?? undefined)
-  }, label)
-  return (
-    <>
-      {/* `separatorBefore`: a divider ahead of it in its row */}
-      {metadata['separatorBefore'] === true && <span aria-hidden="true" style={{ alignSelf: 'stretch', borderInlineStart: 'var(--borderWidth-thin) solid var(--borderColor-muted)', marginInline: 'var(--base-size-4)' }} />}
-      <Button
-        variant={buttonVariantOf(metadata)}
-        disabled={disabled || metadata['disabled'] === true}
-        loading={pending}
-        onClick={onPress}
-        autoFocus={metadata['autofocus'] === true || undefined}
-        size={BUTTON_SIZE[String(metadata['size'] ?? '').toLowerCase()]}
-        title={metadata['shortcut'] ? String(metadata['shortcut']) : undefined}
-      >
-        {label}
-      </Button>
-    </>
-  )
+  const ctx = { state, data }
+  const onRun = useActionRunner(ctx, (actionId, parameters) => {
+    if (controller.claimsButtonAction(actionId)) void controller.runAction(actionId, parameters)
+  })
+  return <ActionTreeButton button={metadata} ctx={ctx} scope={actionScopeOf(ctx)} onRun={onRun} claimed />
 }
 
 /** How many of the form layout's columns a child takes: the whole row, its declared colspan, or one. */
