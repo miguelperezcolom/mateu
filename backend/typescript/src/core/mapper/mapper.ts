@@ -975,7 +975,7 @@ export class Mapper {
     const children: ComponentDto[] = [];
     if (top.length) {
       const heading = client(meta("Text", { text: title ? this.T(title) : "", container: "h3" }), { style: " flex: 1; margin: 0;" });
-      children.push(client(meta("HorizontalLayout"), { children: [heading, ...top], style: "align-items: center; width: 100%;" }));
+      children.push(client(meta("HorizontalLayout"), { children: [heading, ...top], style: "align-items: center; flex-wrap: wrap; width: 100%;" }));
     } else if (title) {
       children.push(client(meta("Text", { text: this.T(title), container: "h3" }), { style: " flex: 1; margin: 0;" }));
     }
@@ -989,7 +989,7 @@ export class Mapper {
   titleRow(title: string, toolbar: ComponentDto[]): ComponentDto {
     const heading = client(meta("Text", { text: this.T(title), container: "h3" }), { style: " flex: 1; margin: 0;" });
     if (!toolbar.length) return heading;
-    return client(meta("HorizontalLayout", { spacing: true }), { children: [heading, ...toolbar], style: "align-items: center; width: 100%;" });
+    return client(meta("HorizontalLayout", { spacing: true }), { children: [heading, ...toolbar], style: "align-items: center; flex-wrap: wrap; width: 100%;" });
   }
 
   private titledSectionCard(title: string, body: ComponentDto, section: SectionMarker | null, toolbar: ComponentDto[], footer: ComponentDto[]): ComponentDto {
