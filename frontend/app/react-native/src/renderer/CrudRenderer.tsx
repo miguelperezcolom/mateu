@@ -599,7 +599,9 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     stereotype: c.stereotype,
     aggregate: c.aggregate || undefined,
   });
-  const labelColumnId = groupLabelColumnId(groupBy, colDefs.map((c) => c.fieldId));
+  // the table draws its line-1 columns only (mainCols): the heading goes in the first of those
+  const labelColumnId = groupLabelColumnId(groupBy, mainCols.map((c) => c.fieldId));
+  const groupColumnLabel = colDefs.find((c) => c.fieldId === groupBy)?.label;
   const displayRows = interleaveGroupRows(rawRows, groupBy, listing.groups);
   const footers = buildAggregateFooters(colDefs.map(asAggregatable), listing, groupBy);
   /** One-line group band for the cards/list layouts: "value (count) · Col: aggregate · …". */
@@ -995,7 +997,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                     {mainCols.map((col) => (
                       <View key={col.fieldId} style={styles.cell}>
                         <Text style={styles.groupCellText} numberOfLines={1}>
-                          {groupRowCellText(item, asAggregatable(col), labelColumnId)}
+                          {groupRowCellText(item, asAggregatable(col), labelColumnId, groupColumnLabel)}
                         </Text>
                       </View>
                     ))}

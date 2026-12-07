@@ -200,6 +200,9 @@ export class MateuTable extends LitElement {
         this.removeEventListener('action-requested', this._onActionRequested)
         this._resizeObserver?.disconnect()
         this._resizeObserver = undefined
+        this.overflowObserver?.disconnect()
+        this.overflowObserver = undefined
+        this.overflowWatched = undefined
     }
 
     firstUpdated() {
@@ -247,6 +250,29 @@ export class MateuTable extends LitElement {
         this.pagesRequested = []
         this.publishSelectionForDropZones()
         this.alignRowLines()
+        this.watchHorizontalOverflow()
+    }
+
+    private overflowObserver?: MutationObserver
+    private overflowWatched?: HTMLElement
+
+    /** Columns wider than the table scroll sideways inside the grid, and an overlay scrollbar
+     *  (macOS, touch) shows nothing until the user scrolls: the cut-off columns looked like the
+     *  page running off its edge. The grid's own `overflow` attribute says which side has more;
+     *  it is mirrored on the host so a fade marks that edge. */
+    private watchHorizontalOverflow() {
+        const grid = this.grid as HTMLElement | undefined
+        if (!grid || this.overflowWatched === grid) return
+        this.overflowObserver?.disconnect()
+        this.overflowWatched = grid
+        const sync = () => {
+            const sides = (grid.getAttribute('overflow') ?? '').split(' ')
+            this.toggleAttribute('data-overflow-end', sides.includes('end'))
+            this.toggleAttribute('data-overflow-start', sides.includes('start'))
+        }
+        this.overflowObserver = new MutationObserver(sync)
+        this.overflowObserver.observe(grid, { attributes: true, attributeFilter: ['overflow'] })
+        sync()
     }
 
     /** Multi-line rows: the extra lines start under the first DATA column (after the selection
@@ -543,6 +569,7 @@ export class MateuTable extends LitElement {
                 <span slot="empty-state">${emptyStateTemplate(this.emptyStateMessage??this.metadata?.emptyStateMessage)}</span>
                 ${this.metadata?.columns?.find(column => (column.metadata as GridColumn).tooltipPath)?html`<vaadin-tooltip slot="tooltip" .generator="${this.tooltipGenerator}"></vaadin-tooltip>`:nothing}
             </vaadin-grid>
+            <div class="scroll-cue" aria-hidden="true"></div>
             <slot></slot>
        `
     }
@@ -614,6 +641,24 @@ export class MateuTable extends LitElement {
 
     static styles = css`
         ${badge}
+        :host {
+            position: relative;
+        }
+        .scroll-cue {
+            position: absolute;
+            inset-block: 0;
+            inset-inline-end: 0;
+            width: 2.5rem;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.15s;
+            background: linear-gradient(to left, var(--lumo-shade-20pct, rgba(0, 0, 0, 0.12)), transparent);
+            border-start-end-radius: inherit;
+            border-end-end-radius: inherit;
+        }
+        :host([data-overflow-end]) .scroll-cue {
+            opacity: 1;
+        }
         vaadin-grid[data-clickable-rows]::part(row),
         vaadin-grid[data-opens-rows]::part(body-cell) {
             cursor: pointer;
@@ -667,10 +712,13 @@ export class MateuTable extends LitElement {
         .row-lines[data-selected] {
             background-color: var(--lumo-primary-color-10pct, color-mix(in srgb, currentColor 8%, transparent));
         }
+        /* The gaps are TYPOGRAPHIC (em), not layout spacing: a @Compact page shrinks every
+           --lumo-space-* to a pixel or two, which glued «Label:value» together and packed the
+           pairs into one run of text. */
         .row-line {
             display: flex;
             flex-wrap: wrap;
-            column-gap: var(--lumo-space-l, 1.25rem);
+            column-gap: 1.5em;
             row-gap: 0;
             align-items: baseline;
             min-width: 0;
@@ -678,7 +726,7 @@ export class MateuTable extends LitElement {
         .row-line-pair {
             display: inline-flex;
             align-items: baseline;
-            gap: var(--lumo-space-xs, 0.25rem);
+            gap: 0.35em;
             min-width: 0;
             max-width: min(100%, 32rem);
             white-space: nowrap;

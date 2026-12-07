@@ -639,7 +639,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         val rows = extractRows(eff)
         // the page on screen, for the desktop MCP server's screen summary
         ctx.noteListingPage(component.text("id"), listing)
-        model.setEntries(buildEntries(rows, specs, groupBy, listing))
+        model.setEntries(buildEntries(rows, specs, groupBy, listing, allSpecs.firstOrNull { it.id == groupBy }?.label))
         // the listing's own empty message travels in its search answer (ListingData.emptyStateMessage)
         table.emptyText.text = plain(listingEmptyMessage(listing, metadata))
         // `width` / `@ColumnWidth("auto")` (autoWidth) / flexGrow 0 — the desktop ignored them all;
@@ -902,8 +902,10 @@ private fun formatAggregate(value: Double, spec: ColSpec): String {
 
 /**
  * Walks the (group-sorted) page rows inserting a group header wherever the `groupBy` value
- * changes — "value (count)" in the label column (the groupBy column when visible, else the first
- * column), each group's formatted aggregate in aggregated columns — and appends a totals footer
+ * changes — "value (count)" in the FIRST column, named by the group column's label ("Currency: EUR
+ * (3)") when that is another column (a group column at the end of a wide table left the header
+ * looking empty, its text scrolled out of view; mirror of libs/mateu listingGroups.ts) —, each
+ * group's formatted aggregate in aggregated columns — and appends a totals footer
  * when any column has an aggregate AND the listing data carries `aggregates`.
  */
 private fun buildEntries(
@@ -911,11 +913,13 @@ private fun buildEntries(
     specs: List<ColSpec>,
     groupBy: String,
     listing: JsonNode,
+    groupColumnLabel: String? = null,
 ): List<RowEntry> {
     val entries = ArrayList<RowEntry>()
     val groups = listing.arr("groups")
     if (groupBy.isNotBlank() && groups.isNotEmpty()) {
-        val labelColId = if (specs.any { it.id == groupBy }) groupBy else specs.firstOrNull()?.id
+        val labelColId = specs.firstOrNull()?.id
+        val namedBy = groupColumnLabel?.trim()?.takeIf { it.isNotEmpty() && labelColId != groupBy }
         var lastKey: String? = null
         var started = false
         for (row in rows) {
@@ -931,7 +935,8 @@ private fun buildEntries(
                 for (spec in specs) {
                     when {
                         spec.id == labelColId ->
-                            cells[spec.id] = "${summary?.path("value")?.asText(key) ?: key} ($count)"
+                            cells[spec.id] = (namedBy?.let { "$it: " } ?: "") +
+                                "${summary?.path("value")?.asText(key) ?: key} ($count)"
                         spec.aggregate.isNotBlank() && aggregates != null &&
                             aggregates.path(spec.id).isNumber ->
                             cells[spec.id] = formatAggregate(aggregates.path(spec.id).asDouble(), spec)

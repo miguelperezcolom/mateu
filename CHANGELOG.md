@@ -21,6 +21,18 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   Redwood, React Native and IntelliJ run it).
 - Primer, Fiori (UI5), SLDS, React Native and the IntelliJ desktop app now draw `@Line` rows (they
   showed every column on line 1).
+- On a `@Compact` page (Vaadin, Aura) the pairs of line 2 were glued together («Ref. Agency:FBDGXS»,
+  one pair running into the next): their gaps came from the spacing tokens a compact page shrinks to
+  a pixel or two. They are typographic (em) now.
+- A group heading row (`@GroupBy`) looked EMPTY when the group column was not the first one and the
+  table was wider than the page: its only text sat in the group column, scrolled out of view. The
+  heading is now always in the first column, naming the group column when it is another one
+  («Currency: EUR (3)») — libs/mateu `listingGroups` (Vaadin, Aura, the React renderers through the
+  React Native copy), Redwood and IntelliJ.
+- A `@Compact` page keeps a narrow gutter against the app's menu (it had none: title and search box
+  sat flush against the sidebar); an edge-to-edge page still has none. A Vaadin/Aura table wider than
+  its page fades at the edge that has more columns (an overlay scrollbar shows nothing until the user
+  scrolls).
 
 ### Added — navigating datasets in depth, phase 1 (experimental)
 

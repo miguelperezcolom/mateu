@@ -16194,7 +16194,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const groups = (listing && listing.groups) || []
     if (!groupBy || !groups.length) return rows
     const cols = aggregatableColumns(md)
-    const labelCol = cols.some((c) => c.id === groupBy) ? groupBy : (cols[0] && cols[0].id)
+    // the heading goes in the FIRST drawn column (a multi-line listing draws its line-1 columns),
+    // so it reads from the start of the row — a group column at the end of a wide table left the
+    // heading row looking empty, its text scrolled out of view (libs/mateu listingGroups.ts). In
+    // another column than the group's, the heading names it: «Currency: EUR (3)».
+    const drawn = cols.filter((c) => !(Number(c.line) > 1))
+    const labelCol = (drawn[0] || cols[0] || {}).id
+    const groupCol = cols.find((c) => c.id === groupBy)
+    const named = labelCol !== groupBy && groupCol && groupCol.label ? String(groupCol.label).trim() : ''
     const out = []
     let last
     // one key function for the group a row is in AND the rows a group counts: a row with no value is
@@ -16206,11 +16213,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const g = groups.find((x) => String(x.value) === key)
           || { value: key, count: rows.filter((r) => keyOf(r) === key).length, aggregates: {} }
         const groupRow = { _rowNumber: '__mateuGroup:' + i + ':' + key, _group: true, _tone: 'group' }
+        // a date / date-time group reads like its cells (the UI's locale), not as the raw ISO value
+        const typed = groupCol || cols.find((c) => c.id === labelCol) || {}
+        const value = typeof g.value === 'string' && /^(date|dateTime|time)$/.test(typed.dataType || '')
+          ? temporalText(g.value, typed.dataType) : g.value
         for (const c of cols) {
-          // a date / date-time group reads like its cells (the UI's locale), not as the raw ISO value
-          const value = typeof g.value === 'string' && /^(date|dateTime|time)$/.test(c.dataType || '')
-            ? temporalText(g.value, c.dataType) : g.value
-          groupRow[c.id] = c.id === labelCol ? value + ' (' + g.count + ')'
+          groupRow[c.id] = c.id === labelCol ? (named ? named + ': ' : '') + value + ' (' + g.count + ')'
             : c.aggregate ? formatAggregate((g.aggregates || {})[c.id], c) : ''
           // a column that paints its LABEL cell (a date, an amount, an enum — listing.mjs
           // labelCellRows) reads <id>__labelCell: without it the group row was blank there (the

@@ -302,7 +302,9 @@ function ListingBody(p: BodyProps) {
 /** A group header row's label column cell: its text, and on the last column its @GroupAction buttons. */
 export function GroupCell({ row, col, m, labelColumnId, lastColumnId }: { row: Row; col: ColDef; m: Model; labelColumnId?: string; lastColumnId?: string }) {
   const controller = useController()
-  const t = groupRowCellText(row as never, aggregatable(col), labelColumnId)
+  const groupBy = (row as unknown as GroupRow).__mateuGroupBy
+  const groupColumn = m.columnMetas.find((cm) => String(cm['id'] ?? '') === groupBy)
+  const t = groupRowCellText(row as never, aggregatable(col), labelColumnId, groupColumn ? String(groupColumn['label'] ?? '') : undefined)
   const group = (row as unknown as GroupRow).__mateuGroup as unknown as Dict
   const hidden = (group['hiddenActions'] as string[] | undefined) ?? []
   const actions = col.fieldId === lastColumnId ? m.groupActions.filter((a) => !hidden.includes(String(a['actionId'] ?? a['id'] ?? ''))) : []

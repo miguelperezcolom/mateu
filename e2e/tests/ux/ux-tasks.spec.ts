@@ -132,6 +132,28 @@ test.describe('ux tasks (any renderer)', () => {
     expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   });
 
+  test('a wide compact grouped listing keeps its heading in view and its pairs apart', async ({ page }) => {
+    // The real shape behind the second report (WideMultiLineBookingsListing in WideBookingsApp): a
+    // @Compact page — whose spacing tokens shrink to a pixel — wider than the window, grouped by a
+    // column that sits LAST. The group heading reads from the first column, the label of a pair is
+    // apart from its value, and the page keeps a gutter against the menu.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/wide-bookings-app/bookings');
+    const heading = page.getByText('Currency: EUR (3)').filter({ visible: true }).first();
+    await expect(heading).toBeVisible({ timeout: 15000 });
+    const headingBox = await heading.boundingBox();
+    expect(headingBox!.x + headingBox!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    // «Ref. Agency: FBDGXS» — the value starts clearly after the label's colon, not glued to it
+    const label = page.getByText('Ref. Agency:', { exact: true }).filter({ visible: true }).first();
+    const value = page.getByText('FBDGXS', { exact: true }).filter({ visible: true }).first();
+    const [l, v] = [await label.boundingBox(), await value.boundingBox()];
+    expect(v!.x - (l!.x + l!.width)).toBeGreaterThanOrEqual(3);
+    // the next pair of the line stands apart from this one too
+    const next = page.getByText('Conf. Ag.:', { exact: true }).filter({ visible: true }).first();
+    const n = await next.boundingBox();
+    expect(n!.x - (v!.x + v!.width)).toBeGreaterThanOrEqual(8);
+  });
+
   test('a collection-detail page shows the picked item\'s detail', async ({ page }) => {
     await open(page, '/arch/collection-detail');
     // the items are options (Vaadin), buttons (Redwood), rows… — the user picks one by what it says

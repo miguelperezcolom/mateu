@@ -216,7 +216,7 @@ export class MateuPage extends LitElement {
             const edgeToEdge = ((this.component?.metadata as any)?.pageWidth) === 'edgeToEdge'
             this.toggleAttribute('data-edge', edgeToEdge)
             this.dispatchEvent(new CustomEvent('compact-changed', {
-                detail: { compact: !!this.component?.style?.includes('--mateu-compact:1') || edgeToEdge },
+                detail: { compact: !!this.component?.style?.includes('--mateu-compact:1') || edgeToEdge, edge: edgeToEdge },
                 bubbles: true,
                 composed: true,
             }))
