@@ -18,7 +18,7 @@ export const openConfirmDialog = (
 ): void => {
     const { header, message, confirmationText, denialText, destructive } = texts
     const backdrop = document.createElement('div')
-    backdrop.style.cssText = 'position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);padding:1rem;'
+    backdrop.style.cssText = 'position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;background:var(--lumo-shade-30pct,rgba(0,0,0,.35));padding:1rem;'
     const card = document.createElement('div')
     card.style.cssText = 'background:var(--lumo-base-color,#fff);color:var(--lumo-body-text-color,#1a1a1a);'
         + 'border-radius:var(--lumo-border-radius-l,12px);box-shadow:var(--lumo-box-shadow-xl,0 12px 40px rgba(0,0,0,.3));'
