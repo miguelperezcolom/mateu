@@ -209,5 +209,6 @@ public @interface App {
    * the inference. {@code FULL_WIDTH} keeps a back office's record pages as wide as its listings
    * (the form drops the 900px reading column). Since 3.0.22.
    */
+  @Experimental("app-wide page width (3.0.22)")
   PageWidthStyle pageWidth() default PageWidthStyle.AUTO;
 }
