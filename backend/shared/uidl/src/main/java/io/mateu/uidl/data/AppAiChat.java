@@ -32,4 +32,11 @@ public record AppAiChat(
     String upload,
     String followLabel,
     String followingLabel,
-    String conversations) {}
+    String conversations) {
+
+  /** The chat without a conversations endpoint (its shape before conversations existed). */
+  public AppAiChat(
+      String sse, String mcp, String upload, String followLabel, String followingLabel) {
+    this(sse, mcp, upload, followLabel, followingLabel, null);
+  }
+}
