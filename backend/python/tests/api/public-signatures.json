@@ -650,6 +650,96 @@
     ]
    ]
   },
+  "AuditEntry": {
+   "class": [
+    [
+     "when",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "who",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "action",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "field",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "old_value",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "new_value",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "AuditFilters": {
+   "class": [
+    [
+     "date_from",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "date_to",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "action",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "field",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "Auditable": {
+   "class": [],
+   "members": {
+    "history": [
+     [
+      "search_text",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "filters",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "pageable",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "http",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ]
+    ]
+   }
+  },
   "AutoEditableView": {
    "class": [],
    "members": {

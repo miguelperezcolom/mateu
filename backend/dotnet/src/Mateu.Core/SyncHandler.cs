@@ -316,6 +316,12 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             return RenderApp(t0, app.Title, rq, requestBaseUrl);
         }
 
+        // 1b. An IAuditable view's History (and its dialog's own search): answered before the
+        // view's own handlers, which would refuse it or answer the dialog's search with their rows
+        // (Java's AuditActionRunner, checked before a view's action handlers).
+        if (AuditedType(rq) is { } audited)
+            return HandleAudit(audited, rq);
+
         // 2. A Crud (resolved by serverSideType or by route prefix) — list / detail / new / edit + actions.
         if (ResolveCrud(rq) is { } c)
             return HandleCrud(c.Type, c.Element, c.BaseRoute, rq);

@@ -54,7 +54,8 @@ internal sealed partial class SyncHandler
     {
         null => null,
         DateOnly d => d.ToString("yyyy-MM-dd"),
-        DateTime dt => dt.ToString("yyyy-MM-dd"),
+        // a date-time cell travels whole, as Java's Jackson writes a LocalDateTime
+        DateTime dt => dt.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
         Enum e => e.ToString(),
         _ => value,
     };

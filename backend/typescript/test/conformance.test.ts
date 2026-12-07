@@ -17,6 +17,9 @@ export const KNOWN_GAPS = new Map<string, string>([
   ["app-widget-supplier", "the app-shell extras (widgets, code-authored shell, favicon) are not in this port yet"],
   ["app-widgets", "the app-shell extras (widgets, code-authored shell, favicon) are not in this port yet"],
   ["page-favicon", "the app-shell extras (widgets, code-authored shell, favicon) are not in this port yet"],
+  ["audit-history", "the auditable crud (History button + versions dialog) is not in this port yet"],
+  ["audit-history-dialog", "the auditable crud (History button + versions dialog) is not in this port yet"],
+  ["audit-history-search", "the auditable crud (History button + versions dialog) is not in this port yet"],
 ]);
 
 describe("wire conformance corpus", () => {

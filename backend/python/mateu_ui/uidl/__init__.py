@@ -294,6 +294,11 @@ from .method_decorators import (  # noqa: F401
     shortcut,
     wizard_completion_action,
 )
+from .audit_history import (  # noqa: F401
+    AuditEntry,
+    AuditFilters,
+    Auditable,
+)
 from .listing import (  # noqa: F401
     C,
     Creatable,
@@ -539,7 +544,7 @@ __all__ = [
     "auto_save", "confirm_on_navigation_if_dirty", "inline_editing", "toc", "zones", "folded_layout", "form_layout", "LabelsAsideMode", "wizard_progress", "wizard_layout", "page_width", "page_template",
     "plain_text", "emits", "subscribe_to", "SubscriptionSource", "TriggerType", "TriggerSpec", "trigger", "welcome_banner", "rest_listing", "drag_rows", "rest_action", "rest_data",
     "button", "toolbar", "action", "menu_item", "kpi", "fab", "banner", "shortcut", "list_toolbar_button", "view_toolbar_button",
-    "Crud", "HeroSearch", "HeroSearchListing", "Listing", "SearchRequest", "ListingData", "Filterable", "Navigable", "Editable", "Creatable", "Deletable", "Restorable", "SmartSearchPage", "DateRange", "NumberRange", "Pageable", "PageResult", "SortSpec", "Searchable", "SelectedItem", "Selector", "Wizard", "Translator",
+    "Crud", "HeroSearch", "HeroSearchListing", "Listing", "SearchRequest", "ListingData", "Filterable", "Navigable", "Editable", "Creatable", "Deletable", "Restorable", "Auditable", "AuditEntry", "AuditFilters", "SmartSearchPage", "DateRange", "NumberRange", "Pageable", "PageResult", "SortSpec", "Searchable", "SelectedItem", "Selector", "Wizard", "Translator",
     "ComponentTreeSupplier", "Dashboard", "DataManagement", "Foldout", "GanttPage", "ItemOverview", "Welcome", "TodoList",
     "CalendarPage",
     "AppShell", "AppSupplier", "MenuSupplier", "HomeRouteSupplier",

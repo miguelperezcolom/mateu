@@ -31,6 +31,7 @@ from mateu_ui.dtos import (
 from mateu_ui.uidl.markers import ColumnWidth, Line, Priority, Style
 from mateu_ui.uidl.markers import Status as StatusMarker
 from mateu_ui.uidl import (
+    Auditable,
     Restorable,
     Aggregate,
     HiddenInList,
@@ -202,6 +203,9 @@ class CrudMapperMixin(MixinBase):
         exports = self.export_action_ids(cls, instance)
         for i, aid in enumerate(exports):
             toolbar.insert(i, Button(label=FORMATS[aid][1].button_label, action_id=aid))
+        # Auditable: History, ahead of the exports (Java's ListRouteResolver; Crud.history_label)
+        if issubclass(cls, Auditable):
+            toolbar.insert(0, Button(label=history_label(cls, instance), action_id=Auditable.HISTORY_ACTION))
         # @list_toolbar_button methods: BULK list actions — listing toolbar buttons dispatching
         # action-on-row-<method> over the grid's selected rows, LEADING the toolbar (Java's
         # Crud.addButtonsToList + CrudActionsBuilder, run before the built-in buttons).
@@ -262,6 +266,8 @@ class CrudMapperMixin(MixinBase):
             actions.append(Action(id=Restorable.RESTORE_ACTION, validation_required=False))
         for aid in exports:
             actions.append(Action(id=aid, validation_required=False))
+        if issubclass(cls, Auditable):
+            actions.append(Action(id=Auditable.HISTORY_ACTION, validation_required=False))
         if inline:
             actions.append(Action(id="update-row"))
         actions.extend(bulk_actions)
@@ -561,6 +567,13 @@ class CrudMapperMixin(MixinBase):
             cls, "action-on-row-" if bridged else "", bubble=bridged, plain=not bridged)
         toolbar = bulk_buttons + toolbar
         actions[1:1] = bulk_actions
+        if issubclass(cls, Auditable):
+            # the History button (Java's PageListingBuilder / CrudActionsBuilder): on the listing's
+            # toolbar and, for a plain listing, beside the title
+            history = Button(label=history_label(cls, None), action_id=Auditable.HISTORY_ACTION)
+            toolbar.append(history)
+            bulk_buttons = list(bulk_buttons) + [history]
+            actions.append(Action(id=Auditable.HISTORY_ACTION, validation_required=False))
         if issubclass(cls, Selector):
             # The rows of a selector dialog show a Select button (the frontend keys on the
             # "select" action column) and clicking dispatches action-on-row-select.
@@ -568,13 +581,15 @@ class CrudMapperMixin(MixinBase):
                 id="select", label="Select", data_type="action", stereotype="button",
             )))
             actions.append(Action(id="action-on-row-select", validation_required=False))
+        listing_filters = self.listing_filters(filters_type) if filters_type is not None else []
         crud = self.client(
             CrudMetadata(title=routed_tabs.dedupe_title(title) if bridged else None, columns=columns, toolbar=toolbar,
-                         filters_layout="auto" if bridged else "inline",
+                         filters_layout="auto" if bridged else select_filters_layout(
+                             searchable, listing_filters),
                          searchable=searchable,
                          can_edit=editable,
                          rows_selection_enabled=deletable,
-                         filters=self.listing_filters(filters_type) if filters_type is not None else [],
+                         filters=listing_filters,
                          grid_layout=cls().grid_layout(),
                          group_by=self.group_by_of(row_type) if row_type is not None else None,
                          group_actions=self.group_action_buttons(cls),
@@ -988,6 +1003,56 @@ def sortable_type(t) -> bool:
     text, numbers, booleans, enums, dates and times."""
     t = _unwrap_optional(t)
     return t in (str, int, float, bool, Decimal, date, datetime, time) or is_enum(t)
+
+
+def history_label(cls, instance) -> str:
+    """The History button's label: a view's own ``history_label()`` (Java's Crud.historyLabel),
+    else "History"."""
+    own = getattr(instance if instance is not None else cls, "history_label", None)
+    if callable(own):
+        try:
+            label = own() if instance is not None else own(cls())
+        except TypeError:
+            label = None
+        if label:
+            return label
+    return "History"
+
+
+#: Java's FilterLayoutSelector thresholds.
+_FILTERS_INLINE_WEIGHT = 4.0
+_FILTERS_DRAWER_WEIGHT = 8.0
+_FILTERS_DRAWER_COUNT = 6
+
+_DATA_TYPE_WEIGHTS = {
+    "bool": 1.0, "boolean": 1.0, "status": 1.5, "integer": 1.5,
+    "number": 2.0, "date": 2.0, "money": 2.0, "dateTime": 2.5, "dateRange": 2.5,
+}
+
+
+def filter_weight(f) -> float:
+    """Java's FilterLayoutSelector.filterWeight: the WeightEstimator base of the filter's type,
+    ×1.5 for a date range (two pickers) or a list box."""
+    meta = getattr(f, "metadata", f)
+    stereotype = getattr(meta, "stereotype", None)
+    data_type = getattr(meta, "data_type", None)
+    base = _STEREOTYPE_WEIGHTS.get(stereotype or "") or _DATA_TYPE_WEIGHTS.get(data_type or "", 3.0)
+    if data_type == "dateRange" or stereotype == "listBox":
+        return base * 1.5
+    return base
+
+
+def select_filters_layout(searchable: bool, filters: list) -> str:
+    """Java's FilterLayoutSelector.selectLayout: no filters or a light set (≤ 4u) inline, 6+
+    filters or a heavy set (> 8u) in a drawer, else a popover."""
+    if not filters:
+        return "inline"
+    total = sum(filter_weight(f) for f in filters)
+    if total <= _FILTERS_INLINE_WEIGHT:
+        return "inline"
+    if len(filters) >= _FILTERS_DRAWER_COUNT or total > _FILTERS_DRAWER_WEIGHT:
+        return "drawer"
+    return "popover"
 
 
 #: Java's WeightEstimator.PX_PER_UNIT.

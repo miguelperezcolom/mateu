@@ -50,7 +50,7 @@ public static class GroupSummaries
         var counts = new List<(string Value, long Count)>();
         foreach (var row in rows)
         {
-            var value = groupBy.GetValue(row)?.ToString() ?? "null";
+            var value = GroupText(groupBy.GetValue(row));
             var at = counts.FindIndex(c => c.Value == value);
             if (at < 0) counts.Add((value, 1));
             else counts[at] = (value, counts[at].Count + 1);
@@ -81,4 +81,18 @@ public static class GroupSummaries
             return hidden.Count == 0 ? group : group with { HiddenActions = hidden };
         }).ToList();
     }
+
+    /// <summary>The text a group is keyed and labelled by — Java's <c>String.valueOf</c>: a date-time
+    /// as a LocalDateTime prints (<c>2026-11-02T10:30</c>, seconds only when not zero), a date ISO,
+    /// null <c>null</c>.</summary>
+    public static string GroupText(object? value) => value switch
+    {
+        null => "null",
+        DateTime dt => dt.ToString(
+            dt.Millisecond != 0 ? "yyyy-MM-dd'T'HH:mm:ss.fff"
+            : dt.Second != 0 ? "yyyy-MM-dd'T'HH:mm:ss" : "yyyy-MM-dd'T'HH:mm",
+            System.Globalization.CultureInfo.InvariantCulture),
+        DateOnly d => d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+        _ => value.ToString() ?? "null",
+    };
 }
