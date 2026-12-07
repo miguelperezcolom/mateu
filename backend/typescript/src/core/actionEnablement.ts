@@ -108,7 +108,7 @@ export function selectionOf(state: Record<string, unknown>): unknown[] {
   if (Array.isArray(state["crud_selected_items"])) return state["crud_selected_items"] as unknown[];
   for (const key of Object.keys(state)
     .filter((k) => k.endsWith("_selected_items"))
-    .sort()) {
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
     if (Array.isArray(state[key])) return state[key] as unknown[];
   }
   return [];
