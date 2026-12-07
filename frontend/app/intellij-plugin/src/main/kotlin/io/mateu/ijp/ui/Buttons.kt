@@ -8,7 +8,6 @@ import io.mateu.ijp.state.Expressions
 import com.intellij.util.ui.JBUI
 import javax.swing.JButton
 import javax.swing.JComponent
-import javax.swing.JMenuItem
 import javax.swing.JPopupMenu
 
 /**
@@ -17,9 +16,9 @@ import javax.swing.JPopupMenu
  * [AppContext.runAction], passing the button's wire `parameters` (e.g. the conflict dialog's
  * keep-mine/keep-theirs buttons) into the action.
  */
-fun renderButton(ctx: AppContext, metadata: JsonNode): JComponent {
-    if (isSplitButton(metadata)) return renderSplitButton(ctx, metadata)
-    if (isButtonGroup(metadata)) return renderButtonGroup(ctx, metadata)
+fun renderButton(ctx: AppContext, metadata: JsonNode, listingId: String? = null): JComponent {
+    if (isSplitButton(metadata)) return renderSplitButton(ctx, metadata, listingId)
+    if (isButtonGroup(metadata)) return renderButtonGroup(ctx, metadata, listingId)
     val id = metadata.text("id")
     val actionId = metadata.text("actionId", id)
     val template = metadata.text("label", actionId)
@@ -50,8 +49,27 @@ fun renderButton(ctx: AppContext, metadata: JsonNode): JComponent {
     // actionId is only the label's echo, and sending it answered 403.
     val route = metadata.text("route")
     val parameters = ctx.jsonToParams(metadata.path("parameters"))
-    button.addActionListener { ctx.pressButton(actionId, route, parameters) }
+    // §B: shown / enabled by `visibleWhen` / `enabledWhen` (+ `rowsSelectedRequired`) over the live
+    // state and selection, the `disabledReason` as tooltip and accessible description, the
+    // `confirm` question asked before anything is sent.
+    bindActionState(ctx, button, metadata, listingId)
+    button.addActionListener {
+        val question = ActionTree.actionState(metadata, ctx.actionScope(listingId)).confirm
+        ActionMenus.confirmThen(button, question) { ctx.pressButton(actionId, route, parameters) }
+    }
     return button
+}
+
+/** Whether a node's look depends on the state or the selection (it then follows them live). */
+internal fun isLiveAction(metadata: JsonNode): Boolean =
+    listOf("enabledWhen", "visibleWhen", "disabledReason").any { metadata.path(it).isTextual && metadata.path(it).asText().isNotBlank() } ||
+        metadata.bool("rowsSelectedRequired")
+
+/** Applies [metadata]'s §B state to [control] now and, when it depends on the state, on every change. */
+internal fun bindActionState(ctx: AppContext, control: JComponent, metadata: JsonNode, listingId: String?) {
+    val base = control.toolTipText
+    val apply = { ActionMenus.applyState(control, metadata, ctx.actionScope(listingId), base); Unit }
+    if (isLiveAction(metadata)) ctx.registerLiveAction(control, apply) else apply()
 }
 
 /** Client property holding a button label's `${…}` template. */
@@ -161,24 +179,36 @@ const val BUTTON_GROUP_MENU = "mateu.buttonGroupMenu"
 fun isButtonGroup(metadata: JsonNode): Boolean =
     metadata.path("children").let { it.isArray && it.size() > 0 } && metadata.text("actionId").isBlank()
 
-/** The group → a "label ▾" button opening a menu of its buttons, each running its own action. */
-private fun renderButtonGroup(ctx: AppContext, metadata: JsonNode): JComponent {
+/**
+ * The group → a "label ▾" button opening a menu of its items (§B: nested groups as submenus up to
+ * three levels, section headings, separators, disabled items with their reason), each running its
+ * own action or following its route, after its confirmation. The menu is rebuilt each time it opens,
+ * so it reflects the current state and selection.
+ */
+private fun renderButtonGroup(ctx: AppContext, metadata: JsonNode, listingId: String?): JComponent {
     val label = metadata.text("label")
     val trigger = JButton(plain("$label ▾"))
     trigger.accessibleName(label)
-    val menu = JPopupMenu(label)
-    for (child in metadata.path("children")) {
-        val childAction = child.text("actionId", child.text("id"))
-        val item = JMenuItem(plain(child.text("label", childAction)))
-        item.isEnabled = !child.bool("disabled")
-        val parameters = ctx.jsonToParams(child.path("parameters"))
-        item.addActionListener { ctx.runAction(childAction, parameters.ifEmpty { null }) }
-        menu.add(item)
+    val children = metadata.path("children").filter { it.isObject }
+    val build = {
+        ActionMenus.popup(label, children, ctx.actionScope(listingId), ActionMenus.pressing(ctx))
+            .also { trigger.putClientProperty(BUTTON_GROUP_MENU, it) }
     }
-    trigger.putClientProperty(BUTTON_GROUP_MENU, menu)
-    trigger.isEnabled = !metadata.bool("disabled")
-    trigger.addActionListener { menu.show(trigger, 0, trigger.height) }
+    build()
+    bindActionState(ctx, trigger, metadata, listingId)
+    val open = { build().show(trigger, 0, trigger.height) }
+    trigger.addActionListener { open() }
+    opensOnArrowDown(trigger, open)
     return trigger
+}
+
+/** ↓ / Alt+↓ on a focused menu trigger opens its menu (the menu-button keyboard pattern). */
+private fun opensOnArrowDown(trigger: JButton, open: () -> Unit) {
+    trigger.getInputMap(JComponent.WHEN_FOCUSED).put(javax.swing.KeyStroke.getKeyStroke("DOWN"), "mateu.openMenu")
+    trigger.getInputMap(JComponent.WHEN_FOCUSED).put(javax.swing.KeyStroke.getKeyStroke("alt DOWN"), "mateu.openMenu")
+    trigger.actionMap.put("mateu.openMenu", object : javax.swing.AbstractAction() {
+        override fun actionPerformed(e: java.awt.event.ActionEvent?) = open()
+    })
 }
 
 /** Client property of a split button's ▾ holding its menu. */
@@ -196,39 +226,34 @@ fun isSplitButton(metadata: JsonNode): Boolean =
  * actions" that opens a [JPopupMenu] of the rest (also on ↓ / Alt+↓ / Space from the keyboard,
  * since it is a focusable button), each item running its action or following its route.
  */
-private fun renderSplitButton(ctx: AppContext, metadata: JsonNode): JComponent {
+private fun renderSplitButton(ctx: AppContext, metadata: JsonNode, listingId: String?): JComponent {
     val primary = (metadata.deepCopy<JsonNode>() as com.fasterxml.jackson.databind.node.ObjectNode).apply {
         remove("children"); remove("split")
     }
     val panel = javax.swing.JPanel(java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0))
     panel.isOpaque = false
-    panel.add(renderButton(ctx, primary))
+    panel.add(renderButton(ctx, primary, listingId))
     val more = object : JButton("▾") {
         override fun getMaximumSize(): java.awt.Dimension = preferredSize
     }
     more.accessibleName("More actions")
     more.toolTipText = "More actions"
     more.isEnabled = !metadata.bool("disabled")
-    val menu = JPopupMenu("More actions")
-    for (child in metadata.path("children")) {
-        val childAction = child.text("actionId", child.text("id"))
-        val item = JMenuItem(plain(child.text("label", childAction)))
-        val route = child.text("route")
-        item.isEnabled = !child.bool("disabled") && (route.isNotBlank() || childAction.isNotBlank())
-        val parameters = ctx.jsonToParams(child.path("parameters"))
-        item.addActionListener { if (route.isNotBlank()) ctx.openRoute(route) else ctx.runAction(childAction, parameters.ifEmpty { null }) }
-        menu.add(item)
+    val children = metadata.path("children").filter { it.isObject }
+    val build = {
+        ActionMenus.popup("More actions", children, ctx.actionScope(listingId), ActionMenus.pressing(ctx))
+            .also { more.putClientProperty(SPLIT_BUTTON_MENU, it) }
     }
-    more.putClientProperty(SPLIT_BUTTON_MENU, menu)
-    val open = { menu.show(more, 0, more.height) }
+    build()
+    val open = { build().show(more, 0, more.height) }
     more.addActionListener { open() }
-    more.getInputMap(JComponent.WHEN_FOCUSED).put(javax.swing.KeyStroke.getKeyStroke("DOWN"), "mateu.openSplitMenu")
-    more.getInputMap(JComponent.WHEN_FOCUSED).put(javax.swing.KeyStroke.getKeyStroke("alt DOWN"), "mateu.openSplitMenu")
-    more.actionMap.put("mateu.openSplitMenu", object : javax.swing.AbstractAction() {
-        override fun actionPerformed(e: java.awt.event.ActionEvent?) = open()
-    })
+    opensOnArrowDown(more, open)
     panel.add(more)
     panel.accessibleName(metadata.text("label", metadata.text("actionId")))
+    // a hidden split button hides whole
+    if (metadata.path("visibleWhen").isTextual) {
+        ctx.registerLiveAction(panel) { panel.isVisible = ActionTree.hasVisibleContent(metadata, ctx.actionScope(listingId)) }
+    }
     return panel
 }
 
