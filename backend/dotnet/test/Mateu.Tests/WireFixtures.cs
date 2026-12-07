@@ -271,6 +271,77 @@ public class AppInCode : IAppSupplier
     };
 }
 
+/// <summary>A code shell carrying every member a code shell can express (app-in-code-full) —
+/// mirrors the Java AppInCodeFull fixture.</summary>
+[UI("conformance/app-in-code-full"), App("Full app in code")]
+public class AppInCodeFull : IAppSupplier
+{
+    public AppShell GetApp() => new("Full app in code", new List<MenuItemDto>
+    {
+        new("A", "/a", ""),
+        new("B", "/b", ""),
+    })
+    {
+        Subtitle = "Every member",
+        HomeRoute = "/a",
+        HomeBaseUrl = "https://orders.example.com",
+        HomeServerSideType = "com.example.OrdersHome",
+        HomeUriPrefix = "/orders",
+        HomeConsumedRoute = "/orders",
+        Variant = AppVariant.MenuOnLeft,
+        Layout = "SPLIT",
+        Favicon = "/favicon.png",
+        Logo = "/logo.png",
+        DrawerClosed = true,
+        Style = "background: white",
+        CssClasses = "branded",
+        AccentColor = "#00796b",
+        ThemeToggle = true,
+        CommandCenter = true,
+        AccessKeys = true,
+        MobileQr = true,
+        LiveUpdates = true,
+        IdleTimeoutMinutes = 15,
+        IdleWarningSeconds = 30,
+        IdleSignOutUrl = "/bye",
+        Shortcuts = [new AppShortcut("f9", Route: "/a", Label: "Go to A")],
+        HeaderValues = [new HeaderValue("businessDate", "Business date", "2026-12-06")],
+        ContextSelectors = [new AppContextSelector("hotel", "Hotel", [new Option("h1", "Hotel One"), new Option("h2", "Hotel Two")])],
+        HeaderActions = [new AppHeaderAction("refresh", "Refresh", "vaadin:refresh")],
+        Ai = new AppAiChat("/ai/sse", FollowLabel: "Follow", FollowingLabel: "Following"),
+        Widgets = [new Text("Hello widget")],
+    };
+}
+
+/// <summary>Header widgets as [Widget] properties + the shell's presentation on the class
+/// (app-widgets). A [MenuItem] named Home stands in for Java's `@Menu String home` leaf.</summary>
+[UI("conformance/app-widgets"), App("Widgets app"), Logo("/logo.png"), FavIcon("/favicon.png"), DrawerClosed,
+ Style("background: white"), CssClasses("branded")]
+public class WidgetsApp
+{
+    [MenuItem("Home")]
+    public void Home() { }
+
+    [Widget] public Text Greeting { get; } = new("Hello widget");
+}
+
+/// <summary>Header widgets computed per request (app-widget-supplier).</summary>
+[UI("conformance/app-widget-supplier"), App("Supplied widgets app")]
+public class WidgetSupplierApp : IWidgetSupplier
+{
+    [MenuItem("Home")]
+    public void Home() { }
+
+    public IReadOnlyList<IComponent> Widgets() => [new Text("First widget"), new Text("Second widget")];
+}
+
+/// <summary>A page that names the browser tab's icon (page-favicon).</summary>
+[UI("conformance/page-favicon"), Title("Page with its own icon"), FavIcon("/page-icon.png")]
+public class PageFavicon
+{
+    public string Name { get; set; } = "Ada";
+}
+
 // Bean-validation constraints: [Required] sets the wire's required flag. .NET reads no numeric
 // range ([Range] compiles but the mapper ignores it) and the wire has no ValidationDto, so the
 // component-level validations Java derives from the constraints are a documented port gap.

@@ -22,10 +22,15 @@ Mateu.Uidl.AggregateAttribute
 Mateu.Uidl.AggregateFunction
 Mateu.Uidl.Anchor
 Mateu.Uidl.Announce
+Mateu.Uidl.AppAiChat
 Mateu.Uidl.AppAttribute
 Mateu.Uidl.AppContextAttribute
+Mateu.Uidl.AppContextSelector
+Mateu.Uidl.AppGlobalSearchSource
 Mateu.Uidl.AppHeaderAction
 Mateu.Uidl.AppNotification
+Mateu.Uidl.AppNotificationsSource
+Mateu.Uidl.AppShortcut
 Mateu.Uidl.AppShortcutAttribute
 Mateu.Uidl.AppVariant
 Mateu.Uidl.ArchetypeComposers
@@ -320,6 +325,7 @@ Mateu.Uidl.ITranslator
 Mateu.Uidl.IUserProfileSupplier
 Mateu.Uidl.IValueGenerator
 Mateu.Uidl.IVisibilitySupplier
+Mateu.Uidl.IWidgetSupplier
 Mateu.Uidl.Icon
 Mateu.Uidl.IdAttribute
 Mateu.Uidl.Identity
@@ -586,6 +592,7 @@ Mateu.Uidl.VirtualList
 Mateu.Uidl.Welcome
 Mateu.Uidl.WelcomeBannerAttribute
 Mateu.Uidl.WelcomePage
+Mateu.Uidl.WidgetAttribute
 Mateu.Uidl.Wizard
 Mateu.Uidl.WizardDisplay
 Mateu.Uidl.WizardLabelsAttribute

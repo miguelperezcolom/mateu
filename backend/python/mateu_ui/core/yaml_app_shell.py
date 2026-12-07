@@ -519,35 +519,52 @@ def _menu(mapper, raw: Any, mount: str, prefix: str) -> list[MenuItem]:
 
 
 def _selector(mapper, s: dict) -> AppContextSelector:
-    from .mapper.components import _wire_source
     from .yaml_preview import _source
 
-    name = str(s.get("fieldName") or "")
-    label = _text(s.get("label"))
     options = []
     for o in s.get("options") or []:
         if isinstance(o, dict):
             value = o.get("value")
-            options.append(
-                Option(value=str(value), label=mapper.T(str(o.get("label") if o.get("label") is not None else value)))
-            )
+            options.append((value, o.get("label")))
+    return selector_of(
+        mapper, str(s.get("fieldName") or ""), _text(s.get("label")), options, _source(s.get("optionsSource"))
+    )
+
+
+def selector_of(mapper, name: str, label: str | None, options, options_source) -> AppContextSelector:
+    """A header context picker — what a YAML shell's ``contextSelectors:`` entry and a code
+    ``AppShell``'s ``context_selectors`` both lower to. ``options`` = ``(value, label)`` pairs."""
+    from .mapper.components import _wire_source
+
     return AppContextSelector(
         field_name=name,
         label=mapper.T(label) if label else humanize(name),
-        options=options,
-        options_source=_wire_source(_source(s.get("optionsSource"))),
+        options=[
+            Option(value=str(value), label=mapper.T(str(text if text is not None else value)))
+            for value, text in options
+        ],
+        options_source=_wire_source(options_source),
     )
 
 
 def _header_action(mapper, a: dict, mount: str) -> AppHeaderAction:
     children = a.get("children")
-    route = _text(a.get("route"))
-    return AppHeaderAction(
-        action_id=_text(a.get("actionId")),
-        label=mapper.T(str(a.get("label") or "")),
-        icon=_text(a.get("icon")),
-        route=None if route is None else mount + _prepend("", _within_mount(mount, route)),
-        children=[_header_action(mapper, c, mount) for c in children if isinstance(c, dict)]
+    return header_action_of(
+        mapper, _text(a.get("actionId")), str(a.get("label") or ""), _text(a.get("icon")),
+        _text(a.get("route")),
+        [_header_action(mapper, c, mount) for c in children if isinstance(c, dict)]
         if isinstance(children, list)
         else None,
+        mount,
+    )
+
+
+def header_action_of(mapper, action_id, label: str, icon, route, children, mount: str) -> AppHeaderAction:
+    """A header action, its route made absolute like the menu's — shared by YAML and code shells."""
+    return AppHeaderAction(
+        action_id=action_id,
+        label=mapper.T(label or ""),
+        icon=icon,
+        route=None if route is None else mount + _prepend("", _within_mount(mount, route)),
+        children=children,
     )

@@ -559,6 +559,102 @@ class WireConformanceTest {
   }
 
   /**
+   * An app shell composed IN CODE with every presentation and header member a code shell can carry
+   * (the twin of a YAML {@code type: AppShell}): chrome, switches, header extras, widgets, the AI
+   * chat and an explicit home (base url, server-side type, uri prefix, consumed route).
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/app-in-code-full")
+  @Title("Full app in code")
+  public static class AppInCodeFull implements AppSupplier {
+
+    @Override
+    public AppShell getApp(HttpRequest httpRequest) {
+      return AppShell.builder()
+          .title("Full app in code")
+          .subtitle("Every member")
+          .homeRoute("/a")
+          .homeBaseUrl("https://orders.example.com")
+          .homeServerSideType("com.example.OrdersHome")
+          .homeUriPrefix("/orders")
+          .homeConsumedRoute("/orders")
+          .variant(AppVariant.MENU_ON_LEFT)
+          .layout(io.mateu.uidl.fluent.AppLayout.SPLIT)
+          .favicon("/favicon.png")
+          .logo("/logo.png")
+          .drawerClosed(true)
+          .style("background: white")
+          .cssClasses("branded")
+          .accentColor("#00796b")
+          .themeToggle(true)
+          .commandCenter(true)
+          .accessKeys(true)
+          .mobileQr(true)
+          .liveUpdates(true)
+          .idleTimeoutMinutes(15)
+          .idleWarningSeconds(30)
+          .idleSignOutUrl("/bye")
+          .shortcut(io.mateu.uidl.data.AppShortcutEntry.route("f9", "/a", "Go to A"))
+          .headerValue(
+              new io.mateu.uidl.data.HeaderValue("businessDate", "Business date", "2026-12-06"))
+          .contextSelector(
+              new io.mateu.uidl.data.AppContextSelector(
+                  "hotel",
+                  "Hotel",
+                  List.of(new Option("h1", "Hotel One"), new Option("h2", "Hotel Two")),
+                  null))
+          .headerAction(new AppHeaderAction("refresh", "Refresh", "vaadin:refresh"))
+          .ai(new io.mateu.uidl.data.AppAiChat("/ai/sse", null, null, "Follow", "Following"))
+          .widget(new io.mateu.uidl.data.Text("Hello widget"))
+          .menu(List.of(new RouteLink("/a", "A"), new RouteLink("/b", "B")))
+          .build();
+    }
+  }
+
+  /**
+   * An {@code @App} class's header widgets ({@code @Widget} fields) and its presentation from class
+   * declarations: logo, favicon, a closed drawer, the shell's style and CSS classes.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/app-widgets")
+  @Title("Widgets app")
+  @io.mateu.uidl.annotations.Logo("/logo.png")
+  @io.mateu.uidl.annotations.FavIcon("/favicon.png")
+  @io.mateu.uidl.annotations.DrawerClosed
+  @io.mateu.uidl.annotations.Style("background: white")
+  @io.mateu.uidl.annotations.CssClasses("branded")
+  public static class WidgetsApp {
+    @io.mateu.uidl.annotations.Menu public String home = "/home";
+
+    @io.mateu.uidl.annotations.Widget
+    public io.mateu.uidl.data.Text greeting = new io.mateu.uidl.data.Text("Hello widget");
+  }
+
+  /** An app whose header widgets are computed per request ({@code WidgetSupplier}). */
+  @SuppressWarnings("unused")
+  @UI("/conformance/app-widget-supplier")
+  @Title("Supplied widgets app")
+  public static class WidgetSupplierApp implements io.mateu.uidl.interfaces.WidgetSupplier {
+    @io.mateu.uidl.annotations.Menu public String home = "/home";
+
+    @Override
+    public List<Component> widgets(HttpRequest httpRequest) {
+      return List.of(
+          new io.mateu.uidl.data.Text("First widget"),
+          new io.mateu.uidl.data.Text("Second widget"));
+    }
+  }
+
+  /** A page that names the browser tab's icon ({@code @FavIcon} → {@code PageDto.favicon}). */
+  @SuppressWarnings("unused")
+  @UI("/conformance/page-favicon")
+  @Title("Page with its own icon")
+  @io.mateu.uidl.annotations.FavIcon("/page-icon.png")
+  public static class PageFavicon {
+    public String name = "Ada";
+  }
+
+  /**
    * Bean-validation constraints on the wire: {@code @NotEmpty}/{@code @NotNull} set the field's
    * {@code required} flag, and all four constraints also travel as component-level {@code
    * validations} entries carrying the client-side condition and message.
@@ -3014,6 +3110,10 @@ class WireConformanceTest {
           "collection-detail-tree",
           "collection-detail-tree-view",
           "app-in-code",
+          "app-in-code-full",
+          "app-widgets",
+          "app-widget-supplier",
+          "page-favicon",
           "validation",
           "validation-text",
           "validation-locked",
@@ -3182,6 +3282,10 @@ class WireConformanceTest {
             HotelCollection.class,
             CatalogueTree.class,
             AppInCode.class,
+            AppInCodeFull.class,
+            WidgetsApp.class,
+            WidgetSupplierApp.class,
+            PageFavicon.class,
             ValidatedForm.class,
             ValidatedTextForm.class,
             LockedFieldsForm.class,

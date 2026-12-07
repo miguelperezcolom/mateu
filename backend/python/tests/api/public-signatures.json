@@ -199,6 +199,68 @@
     "app_actions": []
    }
   },
+  "AppAiChat": {
+   "class": [
+    [
+     "sse",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "mcp",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "upload",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "follow_label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "following_label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "AppContextSelector": {
+   "class": [
+    [
+     "field_name",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "options",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "options_source",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "AppGlobalSearchSource": {
+   "class": [
+    [
+     "source",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "AppHeaderAction": {
    "class": [
     [
@@ -218,6 +280,11 @@
     ],
     [
      "children",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "route",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -305,6 +372,20 @@
     "to_wire": []
    }
   },
+  "AppNotificationsSource": {
+   "class": [
+    [
+     "source",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "mark_read",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "AppShell": {
    "class": [
     [
@@ -369,6 +450,126 @@
     ],
     [
      "presence",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "home_base_url",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "home_server_side_type",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "home_uri_prefix",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "home_consumed_route",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "page_title",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "layout",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "logo",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "favicon",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "drawer_closed",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "style",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "accent_color",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "widgets",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "theme_toggle",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "command_center",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "chromeless",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "access_keys",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "mobile_qr",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "context_selectors",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "header_actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "notifications",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "global_search",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "ai",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -6407,6 +6608,15 @@
     ]
    ]
   },
+  "Widget": {
+   "class": []
+  },
+  "WidgetSupplier": {
+   "class": [],
+   "members": {
+    "widgets": []
+   }
+  },
   "Wizard": {
    "class": [],
    "members": {
@@ -6884,6 +7094,9 @@
     ]
    ]
   },
+  "drawer_closed": {
+   "function": []
+  },
   "edit_in_drawer": {
    "function": []
   },
@@ -6944,6 +7157,15 @@
     ]
    ]
   },
+  "favicon": {
+   "function": [
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
   "folded_layout": {
    "function": []
   },
@@ -6998,6 +7220,15 @@
      "rows_selected_required",
      "POSITIONAL_OR_KEYWORD",
      true
+    ]
+   ]
+  },
+  "logo": {
+   "function": [
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     false
     ]
    ]
   },

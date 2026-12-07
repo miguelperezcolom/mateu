@@ -381,6 +381,7 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             Level = inline ? 1 : 0,
             Toc = type.Find<TocAttribute>()?.Value,
             PageWidth = PageWidthOf(type, instance),
+            Favicon = AppText(type.Find<FavIconAttribute>()?.Value),
             PageType = PageTypeOf(type),
             Banners = Banners(type, instance),
             Badges = inline ? [] : Badges(type, instance),

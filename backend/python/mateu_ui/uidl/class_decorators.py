@@ -919,6 +919,38 @@ def css_classes(value: str) -> Callable[[type], type]:
     return deco
 
 
+def logo(value: str) -> Callable[[type], type]:
+    """On the ``@app`` class: the app header's logo (a URL) — Java's ``@Logo``."""
+
+    def deco(cls: type) -> type:
+        cls.__mateu_logo__ = value  # type: ignore[attr-defined]
+        return cls
+
+    return deco
+
+
+def favicon(value: str) -> Callable[[type], type]:
+    """The browser tab's icon (a URL): on the ``@app`` class, the app's; on a view class, the
+    page's while it is shown — Java's ``@FavIcon``."""
+
+    def deco(cls: type) -> type:
+        cls.__mateu_favicon__ = value  # type: ignore[attr-defined]
+        return cls
+
+    return deco
+
+
+def drawer_closed(cls: type | None = None):
+    """On the ``@app`` class: the navigation drawer starts closed — Java's ``@DrawerClosed``.
+    Usable bare (``@drawer_closed``) or called (``@drawer_closed()``)."""
+
+    def deco(c: type) -> type:
+        c.__mateu_drawer_closed__ = True  # type: ignore[attr-defined]
+        return c
+
+    return deco(cls) if cls is not None else deco
+
+
 def rule(
     filter: str,  # noqa: A002
     action: str,
