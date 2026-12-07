@@ -14,6 +14,9 @@ import "@infra/ui/mateu-header-values.ts";
 import { requireElement } from "@infra/ui/lazyElements.ts";
 import { dispatchAppHeaderAction } from "@infra/ui/renderers/appHeaderActions.ts";
 import AppHeaderAction from "@mateu/shared/apiClients/dtos/componentmetadata/AppHeaderAction.ts";
+import { actionState, type ActionNode } from "@infra/ui/actionTree.ts";
+import { appHeaderScopeOf, runActionItem } from "@infra/ui/actionBar.ts";
+import { actionMenuTemplate } from "@infra/ui/mateu-action-menu.ts";
 import { shellActionFor } from "@infra/ui/shellFlows.ts";
 import { notify } from "@application/Notifier.ts";
 import { icon } from "@infra/ui/renderers/neutralIcon.ts";
@@ -93,16 +96,36 @@ const renderContextSelectors = (metadata: App, container: MateuApp) => {
     return html`${metadata.offline ? html`<mateu-sync-indicator></mateu-sync-indicator>` : nothing}${liveValues ? html`<mateu-header-values .ids="${(metadata.headerValues ?? []).map(v => v.id)}"></mateu-header-values>` : nothing}${metadata.agentPush ? html`
         <mateu-agent-connect .app="${metadata}" .baseUrl="${container.baseUrl ?? ''}"></mateu-agent-connect>` : nothing}${metadata.notificationsEnabled ? html`
         <mateu-notification-bell .app="${metadata}" .baseUrl="${container.baseUrl ?? ''}"></mateu-notification-bell>` : nothing}${selectors.map(selector => html`
-        <mateu-app-context-picker .selector="${selector}" .app="${metadata}" .baseUrl="${container.baseUrl ?? ''}"></mateu-app-context-picker>`)}${actions.map(action => (action.children?.length ?? 0) > 0 ? html`
-        <details class="mateu-nav-group" style="flex-shrink: 0;">
-            <summary class="app-header-action-btn">${action.label} ▾</summary>
-            <div class="mateu-nav-panel" style="right: 0; left: auto;">
-                ${action.children!.map(child => html`
-                    <button class="mateu-nav-item" @click="${() => runHeaderAction(metadata, container, child)}">${child.label}</button>`)}
-            </div>
-        </details>` : html`
-        <button class="app-header-action-btn" style="flex-shrink: 0;"
-            @click="${() => runHeaderAction(metadata, container, action)}" title="${action.label}">${action.icon ? icon(action.icon) : nothing}${action.label}</button>`)}`
+        <mateu-app-context-picker .selector="${selector}" .app="${metadata}" .baseUrl="${container.baseUrl ?? ''}"></mateu-app-context-picker>`)}${renderHeaderActions(metadata, container, actions)}`
+}
+
+/**
+ * The app header's actions (`AppActionsSupplier`): the action tree over the APP's state — a group
+ * is a menu button (sections, separators, submenus, a disabled item's reason, a confirm: the shared
+ * rules of actionTree.ts), a leaf a button; hidden ones (visibleWhen) are not drawn.
+ */
+const renderHeaderActions = (metadata: App, container: MateuApp, actions: AppHeaderAction[]) => {
+    const scope = appHeaderScopeOf(container.appState as Record<string, unknown>, container.appData as Record<string, unknown>)
+    return actions.map(action => {
+        const own = actionState(action as ActionNode, scope)
+        if (!own.visible) return nothing
+        if ((action.children?.length ?? 0) > 0) {
+            return html`<span class="app-header-action-menu" style="flex-shrink: 0;">${actionMenuTemplate({
+                label: action.label,
+                trigger: 'label',
+                items: action.children as ActionNode[],
+                scope,
+                theme: 'primary',
+                pick: node => runHeaderAction(metadata, container, node as AppHeaderAction),
+            })}</span>`
+        }
+        return html`
+        <button class="app-header-action-btn" style="flex-shrink: 0;${own.enabled ? '' : ' opacity: .55; cursor: default;'}"
+            aria-disabled="${own.enabled ? nothing : 'true'}"
+            aria-description="${own.reason ?? nothing}"
+            @click="${() => runActionItem(action as ActionNode, scope, () => runHeaderAction(metadata, container, action))}"
+            title="${own.reason ?? action.label}">${action.icon ? icon(action.icon) : nothing}${action.label}</button>`
+    })
 }
 
 // DS-neutral top navigation from the app menu items (was a vaadin-menu-bar). A leaf item is a nav

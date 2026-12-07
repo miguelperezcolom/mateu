@@ -55,4 +55,12 @@ import '@vaadin/details'
 {
   const V = (window as any).Vaadin
   if (V) (V.featureFlags ??= {}).masterDetailLayoutComponent = true
+  // Hierarchical actions (design/backoffice-components.md §B5): a disabled button or menu item
+  // stays FOCUSABLE (aria-disabled) so the keyboard and a screen reader still reach it and hear why
+  // it is disabled (its tooltip / description); without the flags Vaadin takes it out of the tab
+  // order and gives it pointer-events: none, so the reason could never be read.
+  if (V) {
+    V.featureFlags.accessibleDisabledMenuItems = true
+    V.featureFlags.accessibleDisabledButtons = true
+  }
 }

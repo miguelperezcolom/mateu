@@ -244,34 +244,73 @@ describe('the toolbar', () => {
         expect(actions().at(-1).actionId).toBe('back')
     })
 
-    it('the overflow menu lists the secondaries that did not fit and runs them', async () => {
+    const moreMenu = async (root: ShadowRoot) => {
+        const menu = root.querySelector('mateu-action-menu') as HTMLElement & { updateComplete: Promise<unknown> }
+        await menu.updateComplete
+        return menu
+    }
+
+    it('the "More" menu lists the buttons that did not fit (primaries keep their place) and runs them', async () => {
         const { el, root, actions } = await mount({ title: 'X', toolbar: [
             { id: 'a', actionId: 'a', label: 'Alpha' }, { id: 'b', actionId: 'b', label: 'Beta' },
+            { id: 'p', actionId: 'p', label: 'Save', buttonStyle: 'primary' },
         ] })
-        ;(el as any)._overflowN = 1
+        // two places: the primary (first, though declared last) and "More"
+        ;(el as any)._fit.capacity = 2
+        el.requestUpdate()
         await el.updateComplete
-        const more = root.querySelector('.overflow-btn') as HTMLButtonElement
-        expect(more.getAttribute('aria-expanded')).toBe('false')
-        more.click()
-        await el.updateComplete
-        const items = Array.from(root.querySelectorAll('.overflow-item')) as HTMLButtonElement[]
-        expect(items.map(i => i.textContent)).toEqual(['Beta'])
-        items[0].click()
+        expect(root.querySelector('[data-action-id="p"]')).not.toBeNull()
+        expect(root.querySelector('[data-action-id="a"]')).toBeNull()
+        const menu = await moreMenu(root)
+        const trigger = menu.shadowRoot!.querySelector('button.trigger') as HTMLButtonElement
+        expect(trigger.getAttribute('aria-haspopup')).toBe('menu')
+        expect(trigger.getAttribute('aria-expanded')).toBe('false')
+        trigger.click()
+        await menu.updateComplete
+        const items = Array.from(menu.shadowRoot!.querySelectorAll('[role="menuitem"]')) as HTMLElement[]
+        expect(items.map(i => i.textContent!.trim())).toEqual(['Alpha', 'Beta'])
+        items[1].click()
         expect(actions().at(-1).actionId).toBe('b')
-        await el.updateComplete
-        expect(root.querySelector('.overflow-menu')).toBeNull()
+        await menu.updateComplete
+        expect(menu.shadowRoot!.querySelector('[role="menu"]')).toBeNull()
     })
 
-    it('a click elsewhere on the page closes the overflow menu', async () => {
-        const { el, root } = await mount({ title: 'X', toolbar: [{ id: 'a', actionId: 'a', label: 'Alpha' }] })
-        ;(el as any)._overflowN = 1
+    it('a click elsewhere on the page closes the "More" menu', async () => {
+        const { el, root } = await mount({ title: 'X', toolbar: [{ id: 'a', actionId: 'a', label: 'Alpha' }, { id: 'b', actionId: 'b', label: 'Beta' }] })
+        ;(el as any)._fit.capacity = 1
+        el.requestUpdate()
         await el.updateComplete
-        ;(root.querySelector('.overflow-btn') as HTMLButtonElement).click()
-        await el.updateComplete
-        expect(root.querySelector('.overflow-menu')).not.toBeNull()
+        const menu = await moreMenu(root)
+        ;(menu.shadowRoot!.querySelector('button.trigger') as HTMLButtonElement).click()
+        await menu.updateComplete
+        expect(menu.shadowRoot!.querySelector('[role="menu"]')).not.toBeNull()
         document.body.click()
+        await menu.updateComplete
+        expect(menu.shadowRoot!.querySelector('[role="menu"]')).toBeNull()
+    })
+
+    it('enabledWhen / visibleWhen read the state; a disabled button says why; confirm asks first', async () => {
+        const { el, root, actions } = await mount({ title: 'X', toolbar: [
+            { id: 'i', actionId: 'invoice', label: 'Invoice', enabledWhen: "state.status == 'OPEN'", disabledReason: 'Only open orders (${state.status})' },
+            { id: 'h', actionId: 'hidden', label: 'Hidden', visibleWhen: 'state.admin' },
+            { id: 'd', actionId: 'drop', label: 'Drop', confirm: 'Drop ${state.name}?' },
+        ] }, { state: { status: 'CLOSED', name: 'X1' } })
+        const invoice = root.querySelector('[data-action-id="i"]') as HTMLButtonElement
+        expect(invoice.disabled).toBe(true)
+        expect(invoice.getAttribute('aria-description')).toBe('Only open orders (CLOSED)')
+        expect(root.querySelector('[data-action-id="h"]')).toBeNull()
+        ;(root.querySelector('[data-action-id="d"]') as HTMLButtonElement).click()
+        const dialog = document.querySelector('[role="alertdialog"]') as HTMLElement
+        expect(dialog.textContent).toContain('Drop X1?')
+        const before = actions().length
+        ;(dialog.querySelector('.mateu-confirm-deny') as HTMLButtonElement).click()
+        expect(actions().length).toBe(before)
+        ;(root.querySelector('[data-action-id="d"]') as HTMLButtonElement).click()
+        ;(document.querySelector('[role="alertdialog"] .mateu-confirm-accept') as HTMLButtonElement).click()
+        expect(actions().at(-1)).toMatchObject({ actionId: 'drop', _confirmed: true })
+        el.state = { status: 'OPEN' }
         await el.updateComplete
-        expect(root.querySelector('.overflow-menu')).toBeNull()
+        expect((root.querySelector('[data-action-id="i"]') as HTMLButtonElement).disabled).toBe(false)
     })
 
     it('a renderer may draw the toolbar buttons with its own widgets', async () => {

@@ -5,19 +5,25 @@ import { html, nothing, TemplateResult } from "lit"
 import Button from "@mateu/shared/apiClients/dtos/componentmetadata/Button"
 import { buttonTheme } from "@infra/ui/mateu-content-header"
 import { chromeText } from '@infra/ui/chromeTexts.ts'
+import type { ToolbarButtonExtra } from '@infra/ui/renderers/ComponentRenderer'
+import "@vaadin/tooltip"
 
 interface VButton { id?: string; actionId?: string; iconOnLeft?: string; iconOnRight?: string; disabled?: boolean }
 
 /** Vaadin adapter toolbar button (mateu-content-header renderToolbarButton hook) — vaadin-button. */
-export const renderVaadinToolbarButton = (button: unknown, label: string, onClick: () => void): TemplateResult => {
+export const renderVaadinToolbarButton = (button: unknown, label: string, onClick: () => void, extra?: ToolbarButtonExtra): TemplateResult => {
     const b = button as VButton
+    // a disabled button says why: tooltip AND accessible description (it stays focusable, see the
+    // accessibleDisabledButtons flag in vaadinElements.ts)
+    const reason = b.disabled ? extra?.reason ?? undefined : undefined
     return html`
         <vaadin-button
                 data-action-id="${b.id || b.actionId}"
                 theme="${buttonTheme(button as Button) || nothing}"
                 @click="${onClick}"
                 ?disabled="${b.disabled}"
-        >${b.iconOnLeft ? html`<vaadin-icon icon="${b.iconOnLeft}"></vaadin-icon>` : nothing}${label}${b.iconOnRight ? html`<vaadin-icon icon="${b.iconOnRight}"></vaadin-icon>` : nothing}</vaadin-button>
+                aria-description="${reason ?? nothing}"
+        >${b.iconOnLeft ? html`<vaadin-icon icon="${b.iconOnLeft}"></vaadin-icon>` : nothing}${label}${b.iconOnRight ? html`<vaadin-icon icon="${b.iconOnRight}"></vaadin-icon>` : nothing}${reason ? html`<vaadin-tooltip slot="tooltip" text="${reason}"></vaadin-tooltip>` : nothing}</vaadin-button>
     `
 }
 

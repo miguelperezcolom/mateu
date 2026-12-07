@@ -31,6 +31,9 @@ import { notify as showToast } from "@application/Notifier.ts";
 import { proxiedFailureOf, restFailureDuration, restFailureText } from "@infra/http/restFailure.ts";
 import {componentRenderer} from "@infra/ui/renderers/ComponentRenderer.ts";
 import { isButtonGroup, toolbarGroupComponent } from "@infra/ui/renderers/buttonRenderer.ts";
+import { actionState, type ActionScope } from "@infra/ui/actionTree.ts";
+import { ActionBarFit, actionScopeOf, barOverflows, columnActionNode, runActionItem } from "@infra/ui/actionBar.ts";
+import { actionMenuTemplate } from "@infra/ui/mateu-action-menu.ts";
 import Button from "@mateu/shared/apiClients/dtos/componentmetadata/Button";
 import GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn";
 import { ListingData } from "@mateu/shared/apiClients/dtos/ListingData.ts";
@@ -152,6 +155,10 @@ export class MateuTableCrud extends LitElement {
 
     @state()
     private availableWidthPx = 1024
+
+    // the toolbar's "More ▾" overflow (actionBar.ts, §B4): as many actions inline as fit
+    private toolbarFit = new ActionBarFit()
+    private toolbarShown = 0
 
     @state()
     private selectedItem: any = null
@@ -1063,6 +1070,8 @@ export class MateuTableCrud extends LitElement {
         // Still nothing is measured on this pass: the new component's own render has not happened
         // yet, so the box below is the outgoing one.
         const componentChanged = _changedProperties.has("component")
+        // (optional: some suites drive updated() over a bare object)
+        this.fitToolbar?.(componentChanged || _changedProperties.has('availableWidthPx'))
         if (componentChanged) {
             this.scheduleMeasure()
         } else {
@@ -1212,7 +1221,25 @@ export class MateuTableCrud extends LitElement {
 
     evalLabel = (raw: string) => interpolate(raw, this.state, this.data)
 
-    handleToolbarButtonClick = (button: Button) => {
+    /**
+     * The toolbar's actions fit the header row: after a render, one more goes into "More ▾" while
+     * the action cluster runs past the row's right edge (it never wraps: nowrap). A new listing or
+     * a new width starts again from everything inline.
+     */
+    private fitToolbar(restart: boolean) {
+        if (restart && this.toolbarFit.reset()) { this.requestUpdate(); return }
+        const cluster = this.renderRoot.querySelector('.crud-actions') as HTMLElement | null
+        const row = cluster?.parentElement
+        if (!cluster || !row || this.toolbarShown <= 1) return
+        const overflowing = barOverflows(cluster.getBoundingClientRect(), row.getBoundingClientRect(), [])
+        if (this.toolbarFit.shrink(overflowing, this.toolbarShown)) this.requestUpdate()
+    }
+
+    /** What this listing's toolbar buttons' expressions see: its state and its selected rows. */
+    toolbarScope = (): ActionScope =>
+        actionScopeOf({ state: this.state, data: this.data, appState: this.appState, appData: this.appData }, this.id)
+
+    handleToolbarButtonClick = (button: Button, confirmed = false) => {
         // A toolbar button carrying a route NAVIGATES on the client (a "New" that goes to a create
         // page, say) instead of running a server action — the same door a rowRoute opens. The
         // `${state.x}` template is resolved against the listing state; a still-unresolved one is left
@@ -1233,7 +1260,8 @@ export class MateuTableCrud extends LitElement {
         this.dispatchEvent(new CustomEvent('action-requested', {
             detail: {
                 actionId: button.actionId,
-                parameters: { crud_selected_items: this.state['crud_selected_items'] ?? [] }
+                parameters: { crud_selected_items: this.state['crud_selected_items'] ?? [] },
+                ...(confirmed ? { _confirmed: true } : {}),
             },
             bubbles: true,
             composed: true
@@ -1281,18 +1309,24 @@ export class MateuTableCrud extends LitElement {
 
         // One crud header toolbar button. Renderers with their own design system
         // provide it through the renderToolbarButton hook; the Vaadin default stays here.
-        const renderToolbarButton = (shown: Button): TemplateResult => {
+        const scope = this.toolbarScope()
+        const press = (button: Button) =>
+            runActionItem(button, scope, confirmed => this.handleToolbarButtonClick(button, confirmed))
+        const renderToolbarButton = (shown: Button): TemplateResult | typeof nothing => {
             // An action that needs selected rows (a bulk Delete) is DISABLED while nothing is
             // selected, instead of answering the click with an error toast — prevent the error
             // rather than report it (Nielsen #5). The server-side gate stays as the backstop.
-            const button = this.needsSelection(shown) ? { ...shown, disabled: true } : shown
+            // Its enabledWhen / visibleWhen (selection, state…) are the shared action-tree rules.
+            const own = actionState(shown, scope)
+            if (!own.visible) return nothing
+            const button = this.needsSelection(shown) || !own.enabled ? { ...shown, disabled: true } : shown
             // a toolbar group (a ButtonGroup) is the renderer's dropdown or split button
             if (isButtonGroup(button)) {
                 return stampButton(button, renderComponent(this, toolbarGroupComponent(button, "listing"), this.baseUrl,
                     this.state ?? {}, this.data ?? {}, this.appState, this.appData))
             }
             const custom = componentRenderer.get()?.renderToolbarButton?.(
-                button, this.evalLabel(button.label), () => this.handleToolbarButtonClick(button))
+                button, this.evalLabel(button.label), () => press(shown), { reason: own.reason })
             if (custom) {
                 return stampButton(button, custom)
             }
@@ -1304,7 +1338,9 @@ export class MateuTableCrud extends LitElement {
                         data-action-id="${button.id || button.actionId}"
                         theme="${buttonTheme(button) || nothing}"
                         ?disabled="${button.disabled}"
-                        @click="${() => this.handleToolbarButtonClick(button)}"
+                        aria-description="${own.reason ?? nothing}"
+                        title="${own.reason ?? nothing}"
+                        @click="${() => press(shown)}"
                 >${this.evalLabel(button.label)}</button>
             `)
         }
@@ -1452,9 +1488,25 @@ export class MateuTableCrud extends LitElement {
                             </button>`)
                     } else if (col.dataType === 'actionGroup' || col.dataType === 'menu') {
                         const actions: any[] = val?.actions ?? []
-                        actions.forEach(action => buttons.push(html`
-                            <button class="crud-btn" theme="tertiary small" title="${action.label || nothing}"
-                                @click="${(e: Event) => dispatchListRowAction(e, 'action-on-row-' + action.methodNameInCrud, item)}">
+                        const nested = actions.some(a => a?.children?.length || a?.section || a?.separatorBefore)
+                        if (nested) {
+                            // a row's ⋮ is a menu button over the same action tree as any toolbar's
+                            buttons.push(html`<span @click="${(e: Event) => e.stopPropagation()}">${actionMenuTemplate({
+                                label: chromeText('rowActions'), trigger: 'kebab', items: actions.map(columnActionNode),
+                                scope: { selection: [] }, testId: 'row-actions',
+                                pick: (node, confirmed, from) => from.dispatchEvent(new CustomEvent('action-requested', {
+                                    detail: { actionId: 'action-on-row-' + node.actionId, parameters: { _clickedRow: item },
+                                        ...(confirmed ? { _confirmed: true } : {}) },
+                                    bubbles: true, composed: true,
+                                })),
+                            })}</span>`)
+                        } else actions.forEach(action => buttons.push(html`
+                            <button class="crud-btn" theme="tertiary small" title="${action.disabledReason || action.label || nothing}"
+                                ?disabled="${!!action.disabled}"
+                                @click="${(e: Event) => { e.stopPropagation(); const el = e.currentTarget as Element
+                                    runActionItem(columnActionNode(action), {}, confirmed => el.dispatchEvent(new CustomEvent('action-requested', {
+                                        detail: { actionId: 'action-on-row-' + action.methodNameInCrud, parameters: { _clickedRow: item },
+                                            ...(confirmed ? { _confirmed: true } : {}) }, bubbles: true, composed: true }))) }}">
                                 ${action.icon ? icon(action.icon) : nothing}
                                 ${action.label ?? nothing}
                             </button>`))
@@ -1870,7 +1922,17 @@ export class MateuTableCrud extends LitElement {
                         </div>
                         ${navButtons.map(button => renderToolbarButton(button))}
                         ${hasDivider ? html`<span class="toolbar-divider"></span>` : nothing}
-                        ${actionButtons.map(button => renderToolbarButton(button))}
+                        ${(() => {
+                            const { inline, overflow } = this.toolbarFit.split(actionButtons, scope)
+                            this.toolbarShown = inline.length + overflow.length
+                            return html`<div class="crud-actions" style="display: inline-flex; flex-wrap: nowrap; align-items: center; gap: var(--lumo-space-s, .5rem);">
+                                ${inline.map(button => renderToolbarButton(button))}
+                                ${overflow.length ? actionMenuTemplate({
+                                    label: chromeText('more'), trigger: 'more', items: overflow, scope, testId: 'listing-more',
+                                    pick: (node, confirmed) => this.handleToolbarButtonClick(node as Button, confirmed),
+                                }) : nothing}
+                            </div>`
+                        })()}
                         <slot></slot>
                     </div>
                 ` : nothing}
