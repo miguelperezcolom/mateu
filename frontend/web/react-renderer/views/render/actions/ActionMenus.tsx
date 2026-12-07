@@ -5,7 +5,7 @@ import { interpolate } from '@rn/core/expressions'
 import { buttonGroupMembers, splitButtonParts } from '@rn/core/buttonGroup'
 import { buttonPressOf } from '@rn/core/buttonRoute'
 import {
-  actionMenuWords, itemConfirmation, menuBlocks, menuEntries, runConfirmed, toolbarCapacity, toolbarLayout, triggerState,
+  actionMenuWords, actionScopeOf, itemConfirmation, menuBlocks, menuEntries, runConfirmed, toolbarCapacity, toolbarLayout, triggerState,
   type ActionNode, type ActionScope, type MenuEntry,
 } from '@rn/core/actionMenus'
 import { useController } from '@mr/render/ViewHost'
@@ -190,19 +190,24 @@ export function ActionTreeButton({ button, ctx, scope, onRun, claimed }: { butto
   return <LeafButton button={button} ctx={ctx} scope={scope} onRun={onRun} claimed={claimed} />
 }
 
-/** How wide the bar may grow: the width of the bar's container's container, times `share`. */
-function useAvailableWidth(share: number): [React.RefObject<HTMLSpanElement | null>, number] {
+/**
+ * How wide the bar may grow, times `share`: its container's width (`parent` — a row of its own),
+ * or its container's container (`grandparent` — a bar that shrinks to its content, like a header's
+ * actions area).
+ */
+function useAvailableWidth(share: number, measure: 'parent' | 'grandparent'): [React.RefObject<HTMLSpanElement | null>, number] {
   const ref = useRef<HTMLSpanElement | null>(null)
   const [width, setWidth] = useState(0)
   useEffect(() => {
-    const host = ref.current?.parentElement?.parentElement ?? ref.current?.parentElement
+    const parent = ref.current?.parentElement
+    const host = measure === 'parent' ? parent : parent?.parentElement ?? parent
     if (!host || typeof ResizeObserver === 'undefined') return undefined
-    const measure = () => setWidth(Math.floor(host.clientWidth * share))
-    measure()
-    const ro = new ResizeObserver(measure)
+    const read = () => setWidth(Math.floor(host.clientWidth * share))
+    read()
+    const ro = new ResizeObserver(read)
     ro.observe(host)
     return () => ro.disconnect()
-  }, [share])
+  }, [share, measure])
   return [ref, width]
 }
 
@@ -210,14 +215,16 @@ function useAvailableWidth(share: number): [React.RefObject<HTMLSpanElement | nu
  * A toolbar of wire Buttons that do not all have to fit: the ones beyond the room it has go into a
  * "More ▾" menu (primaries stay out first — the core's overflowSplit), sections kept.
  */
-export function ActionBar({ buttons, ctx, scope, onRun, share = 1 }: { buttons: Dict[]; ctx: Ctx; scope: ActionScope; onRun: RunNode; share?: number }) {
-  const [ref, width] = useAvailableWidth(share)
+export function ActionBar({ buttons, ctx, scope, onRun, share = 1, measure = 'grandparent', claimed }: {
+  buttons: Dict[]; ctx: Ctx; scope: ActionScope; onRun: RunNode; share?: number; measure?: 'parent' | 'grandparent'; claimed?: boolean
+}) {
+  const [ref, width] = useAvailableWidth(share, measure)
   const labels = buttons.map((b) => interpolate(String(b['label'] ?? b['actionId'] ?? ''), ctx as never))
   const words = menuWords()
   const { inline, more } = toolbarLayout(buttons as unknown as ActionNode[], toolbarCapacity(labels, width), scope, words.more)
   return (
     <span ref={ref} className="mateu-action-bar" style={{ display: 'contents' }}>
-      {inline.map((b, i) => <ActionTreeButton key={i} button={b as unknown as Dict} ctx={ctx} scope={scope} onRun={onRun} />)}
+      {inline.map((b, i) => <ActionTreeButton key={i} button={b as unknown as Dict} ctx={ctx} scope={scope} onRun={onRun} claimed={claimed} />)}
       {more && <ActionMenuButton trigger={more} scope={scope} onRun={onRun} label={words.more} />}
     </span>
   )
@@ -227,4 +234,17 @@ export function ActionBar({ buttons, ctx, scope, onRun, share = 1 }: { buttons: 
 export function RowActionsMenu({ nodes, scope, onRun }: { nodes: ActionNode[]; scope: ActionScope; onRun: RunNode }) {
   if (nodes.length === 0) return null
   return <ActionMenuButton trigger={{ label: tx('rowActions'), children: nodes }} scope={scope} onRun={onRun} icon={KebabHorizontalIcon} ariaLabel={tx('rowActions')} />
+}
+
+/**
+ * A row made only of buttons (a dialog's footer, a form's button row): one bar whose buttons beyond
+ * the room it has go under "More" — the content buttons' rule (an action runs when claimed).
+ */
+export function ButtonRow({ buttons, state, data }: { buttons: Dict[]; state: Dict; data?: unknown }) {
+  const controller = useController()
+  const ctx = { state, data }
+  const onRun = useActionRunner(ctx, (actionId, parameters) => {
+    if (controller.claimsButtonAction(actionId)) void controller.runAction(actionId, parameters)
+  })
+  return <ActionBar buttons={buttons} ctx={ctx} scope={actionScopeOf(ctx)} onRun={onRun} measure="parent" claimed />
 }

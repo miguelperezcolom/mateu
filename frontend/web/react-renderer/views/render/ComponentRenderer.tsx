@@ -6,7 +6,7 @@ import { interpolate } from '@rn/core/expressions'
 import { headingLevel, rowJustification } from '@rn/core/uxRules'
 import { shortcutMatches } from '@rn/core/keyShortcuts'
 import { actionScopeOf } from '@rn/core/actionMenus'
-import { ActionTreeButton, useActionRunner } from './actions/ActionMenus'
+import { ActionTreeButton, ButtonRow, useActionRunner } from './actions/ActionMenus'
 import { modeForWidth } from '@infra/ui/adaptiveTabsMode.ts'
 import { useController, ViewHost } from '@mr/render/ViewHost'
 import { FieldRenderer } from './FieldRenderer'
@@ -347,12 +347,17 @@ const CORE: Record<string, Draw> = {
       {kids()}
     </div>
   ),
-  HorizontalLayout: (p) => (
-    <Stack direction="horizontal" wrap="wrap" gap={gapOf(p.m)} align="center"
-      style={{ alignItems: rowAlignOf(p.component, p.m['verticalAlignment']), justifyContent: rowJustification(p.m['justification'] as string | undefined) ?? undefined, ...styleOf(p.component) }}>
-      {stackKids(p, 'row')}
-    </Stack>
-  ),
+  HorizontalLayout: (p) => {
+    // a row of buttons only (a dialog's footer): one bar, the ones that do not fit under "More"
+    const kids = childrenOf(p.component)
+    const buttons = kids.length >= 2 && kids.every((k) => meta(k)['type'] === 'Button') ? kids.map(meta) : null
+    return (
+      <Stack direction="horizontal" wrap={buttons ? 'nowrap' : 'wrap'} gap={gapOf(p.m)} align="center"
+        style={{ alignItems: rowAlignOf(p.component, p.m['verticalAlignment']), justifyContent: rowJustification(p.m['justification'] as string | undefined) ?? undefined, ...styleOf(p.component) }}>
+        {buttons ? <ButtonRow buttons={buttons} state={p.state} data={p.data} /> : stackKids(p, 'row')}
+      </Stack>
+    )
+  },
   FormSection: ({ component, state, data }) => <Box component={component} state={state} data={data} level={2} />,
   Card: ({ component, state, data }) => <Box component={component} state={state} data={data} level={2} />,
   FormSubSection: ({ component, state, data }) => <Box component={component} state={state} data={data} level={3} />,
