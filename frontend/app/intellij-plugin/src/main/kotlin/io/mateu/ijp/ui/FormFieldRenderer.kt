@@ -97,7 +97,7 @@ fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: 
             font = font.deriveFont(Font.BOLD)
             horizontalAlignment = javax.swing.SwingConstants.RIGHT
             // a value longer than its column (an audit trail) is cut by the label: the whole of it on hover
-            toolTipText = display
+            toolTipText = plainTip(display)
         }, BorderLayout.CENTER)
         return row
     }
