@@ -284,6 +284,7 @@ final class YamlUidlMapperFactory {
         new NamedType(io.mateu.uidl.data.MatrixGrid.class, "MatrixGrid"),
         new NamedType(io.mateu.uidl.data.DropZone.class, "DropZone"),
         new NamedType(ButtonGroup.class, "ButtonGroup"),
+        new NamedType(io.mateu.uidl.data.ActionSection.class, "ActionSection"),
         new NamedType(Calendar.class, "Calendar"),
         new NamedType(CalloutCard.class, "CalloutCard"),
         new NamedType(Checklist.class, "Checklist"),

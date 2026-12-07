@@ -293,10 +293,7 @@ public final class AppMapper {
   }
 
   private static AppHeaderActionDto withAbsoluteRoutes(AppHeaderActionDto action, String appRoute) {
-    return AppHeaderActionDto.builder()
-        .actionId(action.actionId())
-        .label(action.label())
-        .icon(action.icon())
+    return action.toBuilder()
         .route(
             action.route() == null
                 ? null
@@ -318,6 +315,13 @@ public final class AppMapper {
             action.children() == null
                 ? null
                 : action.children().stream().map(AppMapper::mapHeaderAction).toList())
+        .section(blankToNull(action.section()))
+        .separatorBefore(action.separatorBefore())
+        .disabled(action.disabled())
+        .disabledReason(blankToNull(action.disabledReason()))
+        .confirm(blankToNull(action.confirm()))
+        .enabledWhen(blankToNull(action.enabledWhen()))
+        .visibleWhen(blankToNull(action.visibleWhen()))
         .build();
   }
 
@@ -737,5 +741,9 @@ public final class AppMapper {
       return option.route();
     }
     return null;
+  }
+
+  private static String blankToNull(String value) {
+    return value == null || value.isBlank() ? null : value;
   }
 }
