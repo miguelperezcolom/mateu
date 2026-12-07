@@ -3,6 +3,12 @@ title: "Test the Mateu app on Android"
 description: "Help the Mateu app reach Google Play: join the closed test, install the app from Play on your Android phone and keep it for two weeks. Five minutes of your time."
 ---
 
+:::note
+The closed test is over: since 2026-12-06 the Mateu app is on
+[Google Play](https://play.google.com/store/apps/details?id=io.mateu.app) for everyone. Thank you to
+everyone who tested it. This page stays for the record.
+:::
+
 The Mateu app — any Mateu UI on your phone — is already on the App Store. To be published on **Google Play**, a new app must first
 run a **closed test**: at least **12 people** opted in as testers for **14 days in a row**. You can be
 one of them. It takes about five minutes, and the app is the same free app everyone will get.
