@@ -660,7 +660,7 @@ export class MateuTable extends LitElement {
             padding-inline-start: var(--lumo-space-s, 0.5rem);
             border-inline-start: 2px solid var(--lumo-contrast-10pct, var(--vaadin-border-color, rgba(0, 0, 0, 0.1)));
             margin-block-end: var(--lumo-space-xs, 0.25rem);
-            font-size: 0.875em;
+            font-size: var(--lumo-font-size-s, 0.875em);
             line-height: 1.35;
             color: var(--lumo-secondary-text-color, var(--vaadin-text-color-secondary, #5f6b7a));
         }
