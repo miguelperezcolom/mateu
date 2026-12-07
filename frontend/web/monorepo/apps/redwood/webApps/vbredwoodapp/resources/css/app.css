@@ -1019,17 +1019,40 @@ oj-sp-guided-process .oj-sp-guided-process-step-details-footer {
   }
 }
 
-/* MULTI-LINE ROWS (@Line): each cell of the row leaves below it the gap of N lines
-   (mateu-lines-N) and the technical column __rowLines (1px) paints in it, with position absolute
-   relative to the ROW (tr position relative), the extra lines across the whole row.
-   Each line is a single line of text (ellipsis): that way the gap is exact. */
-.mateu-multiline-table { --mateu-row-line-h: 1.375rem; }
+/* MULTI-LINE ROWS (@Line): each cell of a row leaves below it the room of the lines THAT ROW
+   draws (the cellLines block's data-lines: blank pairs and empty lines are already gone, a row
+   with none reserves nothing) and the technical column __rowLines (1px) paints in it, with
+   position absolute relative to the ROW (tr position relative), across the whole row.
+   One block per row (same rules in every renderer, conformance/client/listing-lines.json):
+   - no rule between a row's own lines — the cells' padding IS that room, so the row's bottom
+     border (the boundary between ROWS) runs under its last line, and hover / selection tint
+     the whole block (the cells' background);
+   - lines 2+ are a sub-line: muted, smaller, starting under the first data column with a thin
+     left rule that ties them to the row above;
+   - each line is ONE line of text (that way the room is exact): a pair has a max width and its
+     value is cut with an ellipsis; its whole «Label: value» is the pair's title. */
+.mateu-multiline-table { --mateu-row-line-h: 1.25rem; }
 .mateu-multiline-table .oj-table-body-row { position: relative; }
 .mateu-multiline-table .oj-table-body-row > td { vertical-align: top; }
-.mateu-multiline-table.mateu-lines-1 .oj-table-body-row > td { padding-bottom: calc(var(--mateu-row-line-h) * 1 + 0.5rem); }
-.mateu-multiline-table.mateu-lines-2 .oj-table-body-row > td { padding-bottom: calc(var(--mateu-row-line-h) * 2 + 0.5rem); }
-.mateu-multiline-table.mateu-lines-3 .oj-table-body-row > td { padding-bottom: calc(var(--mateu-row-line-h) * 3 + 0.5rem); }
-.mateu-multiline-table.mateu-lines-4 .oj-table-body-row > td { padding-bottom: calc(var(--mateu-row-line-h) * 4 + 0.5rem); }
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="1"]) > td { padding-bottom: calc(var(--mateu-row-line-h) * 1 + 0.5rem); }
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="2"]) > td { padding-bottom: calc(var(--mateu-row-line-h) * 2 + 0.5rem); }
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="3"]) > td { padding-bottom: calc(var(--mateu-row-line-h) * 3 + 0.5rem); }
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="4"]) > td { padding-bottom: calc(var(--mateu-row-line-h) * 4 + 0.5rem); }
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="5"]) > td,
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="6"]) > td,
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="7"]) > td,
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="8"]) > td { padding-bottom: calc(var(--mateu-row-line-h) * 5 + 0.5rem); }
+/* a browser without :has() reserves the table's widest room on every row (mateu-lines-N) */
+@supports not selector(:has(*)) {
+  .mateu-multiline-table.mateu-lines-1 .oj-table-body-row > td { padding-bottom: calc(var(--mateu-row-line-h) * 1 + 0.5rem); }
+  .mateu-multiline-table.mateu-lines-2 .oj-table-body-row > td { padding-bottom: calc(var(--mateu-row-line-h) * 2 + 0.5rem); }
+  .mateu-multiline-table.mateu-lines-3 .oj-table-body-row > td { padding-bottom: calc(var(--mateu-row-line-h) * 3 + 0.5rem); }
+  .mateu-multiline-table.mateu-lines-4 .oj-table-body-row > td { padding-bottom: calc(var(--mateu-row-line-h) * 4 + 0.5rem); }
+}
+/* the boundary between rows: a clear rule under each row's block (its last line included) */
+.mateu-multiline-table .oj-table-body-row > td {
+  border-bottom: 1px solid var(--oj-core-divider-color, rgba(22, 21, 19, 0.12));
+}
 .mateu-multiline-table td.mateu-row-lines-cell,
 .mateu-multiline-table th.mateu-row-lines-cell {
   position: static;
@@ -1045,21 +1068,47 @@ oj-sp-guided-process .oj-sp-guided-process-step-details-footer {
   /* aligned with the text of the first column (oj-table cell padding) */
   padding: 0 1.0625rem;
   box-sizing: border-box;
+  pointer-events: none;
 }
+.mateu-row-lines[data-lines="0"] { display: none; }
 /* with selection checkboxes the selector column (sticky, 36px) goes on top: the lines
    start after it, aligned with the first data column */
 .mateu-multiline-table.oj-table-multiple-row-selection .mateu-row-lines {
   left: 2.25rem;
 }
 .mateu-row-line {
+  display: flex;
+  align-items: baseline;
+  gap: 1.25rem;
   height: var(--mateu-row-line-h);
   line-height: var(--mateu-row-line-h);
+  padding-inline-start: 0.5rem;
+  border-inline-start: 2px solid var(--oj-core-divider-color, rgba(22, 21, 19, 0.12));
+  font-size: var(--oj-typography-body-xs-font-size, 0.75rem);
+  color: var(--oj-core-text-color-secondary, rgba(22, 21, 19, 0.65));
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 .mateu-row-line-pair {
-  margin-inline-end: 1.5rem;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 18rem;
+  overflow: hidden;
+  /* the tooltip (title) answers the pointer even though the block lets clicks through to the row */
+  pointer-events: auto;
+}
+.mateu-row-line-label {
+  flex: none;
+  color: var(--oj-core-text-color-disabled, rgba(22, 21, 19, 0.5));
+}
+.mateu-row-line-value {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* A HorizontalLayout of inline pieces (isRow): a row that wraps on a narrow screen. The wire

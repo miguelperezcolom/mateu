@@ -113,6 +113,25 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(page.getByText(`Omega ${tag}`).filter({ visible: true })).toHaveCount(0, { timeout: 15000 });
   });
 
+  test('a multi-line listing row skips empty pairs and keeps long values inside the row', async ({ page }) => {
+    // @Line(2) on nine columns (MultiLineBookingsListing): the field report on 3.0.19 — "it's not
+    // clear what belongs to each booking". The extra line of a row draws only the pairs that have a
+    // value (conformance/client/listing-lines.json) and cuts a long one inside the row.
+    await open(page, '/multiline-bookings');
+    await expect(page.getByText('Riu Palace Maspalomas').first()).toBeVisible({ timeout: 15000 });
+    // two of the five bookings have an IATA code, three a voucher: no "Iata:" / "Voucher:" with
+    // nothing after it on the others
+    await expect(page.getByText(/Iata/).filter({ visible: true })).toHaveCount(2);
+    await expect(page.getByText(/Voucher/).filter({ visible: true })).toHaveCount(3);
+    await expect(page.getByText(/Remarks/).filter({ visible: true })).toHaveCount(2);
+    // the long remarks are cut inside the row, never pushed past it, and their whole text is the
+    // pair's tooltip
+    const longPair = page.locator('[title*="written on the booking voucher"]').filter({ visible: true }).first();
+    await expect(longPair).toBeVisible();
+    const box = await longPair.boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  });
+
   test('a collection-detail page shows the picked item\'s detail', async ({ page }) => {
     await open(page, '/arch/collection-detail');
     // the items are options (Vaadin), buttons (Redwood), rows… — the user picks one by what it says

@@ -6,26 +6,31 @@ import { emptyMessageOf, extractListing, pagingOf } from '@rn/renderer/crudListi
 import { initialSortOf, type Dict, type Row } from '@mr/listing/rows'
 import { columnGeometry } from '@mr/views/render/listing/geometry'
 import { aggregatable, BodyProps, GroupCell } from '@mr/views/render/CrudRenderer'
+import { linesOfRow, splitDefs } from '@mr/views/render/listing/lines'
+import { RowLines } from '@mr/views/render/listing/RowLines'
 
 import { tx } from '@mr/i18n/texts'
 /**
  * A table: Fiori's responsive table (ui5-table) — sortable column headers, the multi-selection
  * feature, group header rows (and their actions), the totals under it and growing with "More".
  */
-export function ListingTable({ m, defs, rows, live, cellOf, titleId, sort, onSort, selection, actionsOf, metadata, opensRow, openRow, onMore }: BodyProps & { actionsOf?: (r: Row) => React.ReactNode }) {
+export function ListingTable({ m, defs: allDefs, rows, live, cellOf, titleId, sort, onSort, selection, actionsOf, metadata, opensRow, openRow, onMore }: BodyProps & { actionsOf?: (r: Row) => React.ReactNode }) {
+  const metaOf = (fieldId: string) => m.columnMetas.find((cm) => String(cm['id'] ?? '') === fieldId) ?? {}
+  // @Line: line 1 is the table's columns; lines 2+ are one more cell of the row, spanning from the
+  // first data column to the end on a grid row of its own (as Fiori's own pop-in does)
+  const { first: defs, extra } = splitDefs(allDefs, metaOf)
   const listing = extractListing<ListingData>(live)
   const paging = pagingOf(live)
   const displayRows = interleaveGroupRows(rows, m.groupBy, listing?.groups) as Row[]
   const labelColumnId = groupLabelColumnId(m.groupBy, defs.map((c) => c.fieldId))
   const lastColumnId = defs[defs.length - 1]?.fieldId ?? ''
-  const footers = buildAggregateFooters(defs.map(aggregatable), listing, m.groupBy)
-  const metaOf = (fieldId: string) => m.columnMetas.find((cm) => String(cm['id'] ?? '') === fieldId) ?? {}
+  const footers = buildAggregateFooters(allDefs.map(aggregatable), listing, m.groupBy)
   const sorted = initialSortOf(sort, defs) as { initialSortColumn?: string; initialSortDirection?: 'ASC' | 'DESC' }
   const [sortState, setSortState] = useState<{ col?: string; dir?: 'ASC' | 'DESC' }>({ col: sorted.initialSortColumn, dir: sorted.initialSortDirection })
   const keyOf = (r: Row) => String(isGroupRow(r) ? `g:${(r as unknown as Dict)['_rowNumber']}` : r['__mateuRowKey'])
   const selectedKeys = selection.rows.map((r) => rows.find((x) => String(x['id'] ?? '') === String(r['id'] ?? '') && String(r['id'] ?? '') !== '')).filter(Boolean).map((r) => keyOf(r!)).join(' ')
   const footerText = footers
-    ? defs.filter((c) => footers[c.fieldId] !== undefined).map((c, i) => (i === 0 && !c.aggregate ? footers[c.fieldId] : `${c.label}: ${footers[c.fieldId]}`)).join(' · ')
+    ? allDefs.filter((c) => footers[c.fieldId] !== undefined).map((c, i) => (i === 0 && !c.aggregate ? footers[c.fieldId] : `${c.label}: ${footers[c.fieldId]}`)).join(' · ')
     : ''
   const more = paging.totalElements > rows.length && paging.pageSize > 0
   return (
@@ -81,8 +86,10 @@ export function ListingTable({ m, defs, rows, live, cellOf, titleId, sort, onSor
       >
         {displayRows.map((row) => {
           const group = isGroupRow(row)
+          const lines = group ? [] : linesOfRow(extra, row, metaOf)
           return (
-            <TableRow key={keyOf(row)} rowKey={keyOf(row)} interactive={(!group && opensRow(row)) || undefined} className={group ? 'mateu-group-row' : undefined}>
+            <TableRow key={keyOf(row)} rowKey={keyOf(row)} interactive={(!group && opensRow(row)) || undefined}
+              className={[group ? 'mateu-group-row' : '', lines.length > 0 ? 'mateu-row-has-lines' : ''].filter(Boolean).join(' ') || undefined}>
               {defs.map((col) => {
                 const g = columnGeometry(metaOf(col.fieldId), col.dataType)
                 return (
@@ -92,6 +99,11 @@ export function ListingTable({ m, defs, rows, live, cellOf, titleId, sort, onSor
                 )
               })}
               {actionsOf && <TableCell horizontalAlign="End">{group ? null : actionsOf(row)}</TableCell>}
+              {lines.length > 0 && (
+                <TableCell className="mateu-row-lines-cell" style={{ gridColumn: selection.enabled ? '2 / -1' : '1 / -1', gridRow: 2 }}>
+                  <RowLines lines={lines} />
+                </TableCell>
+              )}
             </TableRow>
           )
         })}

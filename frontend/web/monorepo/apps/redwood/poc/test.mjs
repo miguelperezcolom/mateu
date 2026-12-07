@@ -54,7 +54,7 @@ import { classifyRequestFailure as i18nClassify } from './resilience.mjs'
 import {
   reduceContexts, collectFields, collectActions, collectIslands, mediatorOf, HOST_ID, layoutFieldOf,
   dynFormMetadataOf, actionsOf, summarizeHost, listingOf, onLoadTriggers, findByType,
-  listingPagingOf, targetPageOf, listingSearchStateOf, listingSortOf, ROW_LINES_FIELD, rowLinesSplit, lineOfColumn,
+  listingPagingOf, targetPageOf, listingSearchStateOf, listingSortOf, ROW_LINES_FIELD, rowLinesSplit, rowLinesRows, lineOfColumn,
   ojIconOf, ojIconOrGenericOf, GENERIC_ICON, navTargetOf,
   selectionOfKeySet, selectedRowsOf, withListingSelection,
   overlayOf, eventTriggersOf, shellNavOf, foldoutOf, wizardOf, bannersOf, pageStyleOf,
@@ -493,15 +493,29 @@ test('listing: filas de varias líneas (@Line) — la línea 1 son las columnas,
   assert.equal(last.id, ROW_LINES_FIELD)
   assert.equal(last.template, 'cellLines')
   assert.equal(last.sortable, 'disabled')
-  // each row carries its extra lines precomputed: «Label: value»
-  const row = listing.rows[0]
-  const lines = row[ROW_LINES_FIELD].lines
-  assert.equal(lines.length, 1)
-  assert.equal(lines[0].pairs.length, 1)
-  assert.equal(lines[0].pairs[0].key, moved.id)
-  assert.equal(lines[0].pairs[0].label, moved.label || moved.id)
-  const raw = search.fragments[0].data.crud.page.content[0][moved.id]
-  assert.equal(lines[0].pairs[0].text, raw == null ? '' : String(raw))
+  // each row carries its extra lines precomputed: «Label: value» + its tooltip; a row whose
+  // extra value is blank draws (and reserves) no line at all
+  const content0 = search.fragments[0].data.crud.page.content
+  listing.rows.forEach((row, i) => {
+    const raw = content0[i][moved.id]
+    const text = raw == null ? '' : String(raw).trim()
+    const { lines, count } = row[ROW_LINES_FIELD]
+    assert.equal(count, lines.length)
+    if (text === '') { assert.deepEqual(lines, []); return }
+    assert.equal(lines.length, 1)
+    assert.equal(lines[0].pairs.length, 1)
+    const [pair] = lines[0].pairs
+    assert.equal(pair.key, moved.id)
+    assert.equal(pair.label, moved.label || moved.id)
+    assert.equal(pair.text, text)
+    assert.equal(pair.title, pair.label + ': ' + text)
+    assert.match(pair.valueCls, /^mateu-row-line-value/)
+  })
+  // a blank pair is skipped, a line left empty is dropped, the rest keeps its order
+  const [blanky] = rowLinesRows([{ a: 'x', b: '  ', c: null, d: 0 }],
+    rowLinesSplit([{ id: 'a' }, { id: 'b', label: 'B', line: 2 }, { id: 'c', label: 'C', line: 3 }, { id: 'd', label: 'D', line: 3 }]).extra)
+  assert.deepEqual(blanky[ROW_LINES_FIELD].lines.map((l) => l.pairs.map((p) => p.title)), [['D: 0']])
+  assert.equal(blanky[ROW_LINES_FIELD].count, 1)
   // the column stays sortable on the server by its sortField; the selector does not carry the technical one
   assert.ok(listing.sortFields[moved.id])
   // a status on line 2 carries its badge; a money value, «amount currency»; line 3 goes separately

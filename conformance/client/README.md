@@ -80,6 +80,13 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   or a dot segment. Run by `rowRoute.conformance.test.ts` (libs/mateu, the reference),
   `poc/test-conformance.mjs` (Redwood), `src/core/rowRoutes.conformance.test.ts` (React Native)
   and `RowRoutesConformanceTest.kt` (IntelliJ).
+- `listing-lines.json` — multi-line listing rows (`@Line(n)` → `GridColumn.line`): the «Label: value»
+  pairs each extra line of a row shows — blank values (null, blank string, empty list, a money
+  without amount, a status without message) are not drawn, nor a line left empty — and their text
+  (enum labels, status message, money, lists, ✓/✗). Run by `listingLines.conformance.test.ts`
+  (libs/mateu, the reference), `poc/test-conformance.mjs` (Redwood),
+  `src/core/listingLines.conformance.test.ts` (React Native) and `ListingLinesConformanceTest.kt`
+  (IntelliJ); the React renderers use the libs module.
 - `figma-import.json` — Import from Figma's host-side rules: a Figma URL (or bare key, branch URLs)
   → the file key, which routes file gets the imported pages, the page → route rule and the minimal
   routes.yaml append (before a `# __ROUTES__` marker, else at the end; `expected: null` = an already

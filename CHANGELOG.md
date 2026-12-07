@@ -8,6 +8,20 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Fixed — multi-line listing rows read as one row
+
+- A listing row whose columns run over several lines (`@Line(n)`) read as several rows: a rule
+  between a row's own lines, every `Label:` drawn even with no value, and a long value running out
+  of the row ("it's not clear what belongs to each booking", 3.0.19). Now, in every renderer: a
+  row's lines are one block (the rule is between rows; hover and selection tint the whole block),
+  lines 2+ are a muted, smaller sub-line starting under the first data column, a pair with a blank
+  value is not drawn (nor a line left empty) and a long value is cut with an ellipsis, its whole
+  `Label: value` as the tooltip. Which pairs are shown and their text is pinned by the new client
+  corpus `conformance/client/listing-lines.json` (libs/mateu `listingLines.rowLines`, the reference;
+  Redwood, React Native and IntelliJ run it).
+- Primer, Fiori (UI5), SLDS, React Native and the IntelliJ desktop app now draw `@Line` rows (they
+  showed every column on line 1).
+
 ### Added — navigating datasets in depth, phase 1 (experimental)
 
 - **`display: page | slot`** on a child route (`routes.yaml`, `RouteEntry.display`, .NET

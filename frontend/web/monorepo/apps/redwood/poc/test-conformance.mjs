@@ -11,6 +11,7 @@ import { evaluateExpression } from './rules.mjs'
 import { __setBundleForTests, applyQueryParams, applyRouteParams, matchBundledTemplate, toSyncPath } from './bundle.mjs'
 import { interpolateRestUrl, serviceFieldErrorsOf, serviceMessageOf } from './restSources.mjs'
 import { rowRouteOf, isExternalRoute } from './core/content.mjs'
+import { rowLinesOf, rowLinesSplit } from './core/listing.mjs'
 import { kanbanCardsFromRows, kanbanMovedColumns, kanbanMoveParametersOf } from './core/kanban.mjs'
 import { foldoutOpenStates } from './foldouts.mjs'
 import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs'
@@ -98,6 +99,20 @@ for (const c of rowRoutes.cases) {
   }
 }
 
+// ── a listing row's extra lines, @Line (conformance/client/listing-lines.json) ─────────────────
+const listingLines = JSON.parse(readFileSync(corpusFile('listing-lines.json'), 'utf8'))
+for (const c of listingLines.cases) {
+  try {
+    const lines = rowLinesOf(c.row, rowLinesSplit(c.columns).extra)
+    assert.deepEqual(lines.map((pairs) => pairs.map(({ id, label, text }) => ({ id, label, text }))), c.expected)
+    // every pair carries its whole «Label: value» as the tooltip (the value is cut on screen)
+    lines.flat().forEach((p) => assert.equal(p.title, p.label + ': ' + p.text))
+    passed++
+  } catch (e) {
+    failures.push(`listing lines: ${c.name}: ${e.message}`)
+  }
+}
+
 // ── a live Kanban board's orderField (conformance/client/kanban-order.json) ────────────────────
 const kanbanOrder = JSON.parse(readFileSync(corpusFile('kanban-order.json'), 'utf8'))
 const kanbanBoardOf = (orderField) => ({ columns: kanbanOrder.columns.map((id) => ({ id, title: id })), orderField })
@@ -169,4 +184,4 @@ if (failures.length) {
   console.error(`${failures.length} of ${total} client conformance cases FAILED`)
   process.exit(1)
 }
-console.log(`${passed} client conformance cases OK (expressions, route params, source templates, kanban order, foldout auto-open, sign-in flow, service errors)`)
+console.log(`${passed} client conformance cases OK (expressions, route params, source templates, kanban order, listing lines, foldout auto-open, sign-in flow, service errors)`)

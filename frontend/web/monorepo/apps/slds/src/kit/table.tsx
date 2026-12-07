@@ -135,23 +135,24 @@ export function DataTable({ data = [], columns = [], getRowId, cellPadding, init
 
 // ── the plain table parts (a table the view lays out itself) ─────────────────────────────────────
 
-function TableRoot({ children, 'aria-labelledby': labelledBy, className }: P) {
+function TableRoot({ children, 'aria-labelledby': labelledBy, className, cellPadding }: P) {
   return (
     <div className="mateu-table-wrap">
-      <table className={cx('slds-table', 'slds-table_cell-buffer', 'slds-table_bordered', className)} aria-labelledby={labelledBy}>{children}</table>
+      <table className={cx('slds-table', 'slds-table_cell-buffer', 'slds-table_bordered', cellPadding === 'condensed' && 'mateu-table_condensed', className)} aria-labelledby={labelledBy}>{children}</table>
     </div>
   )
 }
 const Head = ({ children }: P) => <thead>{children}</thead>
-const Body = ({ children }: P) => <tbody>{children}</tbody>
+// a Body may be one record of several rows (a multi-line listing row): its className marks it
+const Body = ({ children, className }: P) => <tbody className={className}>{children}</tbody>
 const Row = ({ children, className }: P) => <tr className={cx('slds-hint-parent', className)}>{children}</tr>
-const Header = ({ children, align, style }: P) => <th scope="col" className={ALIGN[align ?? 'start']} style={style}><div className="slds-truncate">{children}</div></th>
-const Cell = ({ children, align, scope, style }: P) => {
+const Header = ({ children, align, style, className, 'aria-sort': ariaSort }: P) => <th scope="col" className={cx(ALIGN[align ?? 'start'], className)} style={style} aria-sort={ariaSort}><div className="slds-truncate">{children}</div></th>
+const Cell = ({ children, align, scope, style, className }: P) => {
   const span = style?.gridColumn ? 999 : undefined
   const s = style ? { ...style, gridColumn: undefined } : undefined
   return scope === 'row'
-    ? <th scope="row" className={ALIGN[align ?? 'start']} style={s} colSpan={span}>{children}</th>
-    : <td className={ALIGN[align ?? 'start']} style={s} colSpan={span}>{children}</td>
+    ? <th scope="row" className={cx(ALIGN[align ?? 'start'], className)} style={s} colSpan={span}>{children}</th>
+    : <td className={cx(ALIGN[align ?? 'start'], className)} style={s} colSpan={span}>{children}</td>
 }
 const Container = ({ children }: P) => <div className="mateu-table-container">{children}</div>
 const Title = ({ children, as = 'h2', id }: P) => { const Tag = as as 'h2'; return <Tag id={id} className="slds-text-heading_small">{children}</Tag> }
