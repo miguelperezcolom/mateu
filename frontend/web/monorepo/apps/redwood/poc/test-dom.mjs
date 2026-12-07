@@ -22,7 +22,7 @@ import {
   installAnnouncer, announce, focusContent, announceNavigation, resetNavigationState, mountSkipLink,
   trackPressedControls, markPressedControlBusy, clearPressedControlBusy, showFieldErrors, clearFieldErrorMarks,
   clearFieldError, guardGuidedProcess, setLastRetry, takeLastRetry, hasLastRetry, focusIsInChat,
-  applyInputPurpose,
+  applyInputPurpose, silenceNavCollapseIcons,
 } from './a11y.mjs'
 import { setRulesContext, setRulesContexts, applyRulesNow, installRules, setRuleActionSink, rulesDebug } from './rules.mjs'
 import { installCalendars, setCalendarActionSink } from './calendar.mjs'
@@ -1986,6 +1986,32 @@ test('WCAG 1.3.5: a field\'s autocomplete token reaches its native input; the fi
   assert.equal(applyInputPurpose(doc.body), 0, 'idempotent')
   assert.equal(fieldWidgetOf({ fieldId: 'e', dataType: 'string', stereotype: 'email', autocomplete: 'email' }, {}, { value: '' }).autocomplete, 'email')
   assert.equal(fieldWidgetOf({ fieldId: 'e', dataType: 'string', autocomplete: 'email', readOnly: true }, {}, { value: '' }).autocomplete, null)
+})
+
+test('menu tree: the groups\' expand icons leave the accessibility tree (the treeitem says and does it)', () => {
+  const { doc } = makeDom()
+  const list = doc.createElement('oj-navigation-list')
+  list.setAttribute('role', 'tree')
+  const group = doc.createElement('div')
+  group.setAttribute('role', 'presentation')
+  const icon = doc.createElement('a')
+  icon.setAttribute('role', 'button')
+  icon.className = 'oj-component-icon oj-navigationlist-collapse-icon'
+  icon.setAttribute('aria-label', 'Desplegar Reports Monthly')
+  const item = doc.createElement('a')
+  item.setAttribute('role', 'treeitem')
+  item.setAttribute('aria-expanded', 'false')
+  group.appendChild(icon)
+  group.appendChild(item)
+  list.appendChild(group)
+  doc.body.appendChild(list)
+  assert.equal(silenceNavCollapseIcons(list), 1)
+  assert.equal(icon.getAttribute('role'), 'presentation')
+  assert.equal(icon.getAttribute('aria-hidden'), 'true')
+  assert.equal(icon.getAttribute('aria-label'), null, 'no Spanish leftover naming the whole group')
+  assert.equal(item.getAttribute('aria-expanded'), 'false', 'the treeitem keeps saying it')
+  assert.equal(silenceNavCollapseIcons(list), 0, 'idempotent')
+  assert.equal(silenceNavCollapseIcons(null), 0)
 })
 
 test('@FieldAction: buttons after the field host, a press sends _fieldId and the value on screen; gone with the field', async () => {

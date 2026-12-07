@@ -552,6 +552,12 @@ test('@AutoSave also runs from the generic form (not only from display-block inp
   assert.ok(edited.includes('bridge.autoSaveOf('), 'mateuFieldEdited honors @AutoSave')
 })
 
+test('one progress indicator per request: the busy bar stands down for the page loader and the pressed control', () => {
+  const css = webApp('resources/css/app.css')
+  assert.ok(css.includes('body:has(.mateu-content.mateu-navigating) .mateu-busy-bar'), 'no bar over the page loader')
+  assert.ok(css.includes('body:has([data-mateu-pending]) .mateu-busy-bar { display: none; }'), 'no bar over the pulsing control')
+})
+
 test('a Separator draws a visible rule, not an empty spacer', () => {
   const page = webApp('flows/main/pages/main-start-page.html')
   assert.ok(/isSeparator \]\]">\s*<hr class="mateu-separator/.test(page), 'the separator atom is an <hr>')
@@ -746,8 +752,6 @@ test('overlays: dismissing the drawer by id leaves a dialog on top untouched; a 
   assert.equal(overlayVarsOf(onlyDrawer, { inDrawer: true }).modal, false)
 })
 
-console.log(`\n${passed} chain-logic tests OK`)
-
 test('a Dialog that shows more than lines is painted from its content (EntityHeader, Badge, Meter…), not just its texts', () => {
   const open = (content) => reduceContexts(emptyReg(), { fragments: [{ action: 'Add', targetComponentId: '', component: {
     type: 'ClientSide', id: 'dlg', metadata: { type: 'Dialog', title: 'Record' }, children: [node({ type: 'VerticalLayout' }, content)] } }] })
@@ -785,3 +789,13 @@ test('page toolbar: a RouteLink button carries its resolved route (it navigates)
   assert.deepEqual([gone.route, gone.disabled], [undefined, true])
   assert.equal(save.route, undefined)
 })
+
+test('HAMBURGER_SECTIONS: the hamburger is named after what it opens — the Sections panel', () => {
+  // the other renderers name that toggle "Sections"; a "Menu" opening a dialog called Sections
+  // left a screen-reader user (and the cross-renderer UX suite) looking for the wrong control
+  const shell = webApp('pages/shell-page.html')
+  const button = shell.slice(shell.indexOf('<oj-button id="mateuHamburger"'), shell.indexOf('</oj-button>', shell.indexOf('<oj-button id="mateuHamburger"')))
+  assert.match(button, /mateuMenuSections \? \$application\.translations\.appBundle\.sections : \$application\.translations\.appBundle\.menu/)
+})
+
+console.log(`\n${passed} chain-logic tests OK`)
