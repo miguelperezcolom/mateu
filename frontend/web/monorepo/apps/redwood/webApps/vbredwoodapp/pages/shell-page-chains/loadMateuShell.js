@@ -13,21 +13,13 @@ define([
   'use strict';
 
   /**
-    * Names the expand/collapse icons of the menu groups.
-    *
-    * oj-navigation-list generates them internally as EMPTY `<a role="button">`: a screen
-    * reader announces them as "button", without saying of what. It is not our markup and we cannot
-    * change how JET emits them, but we can name them afterwards, taking the text of the group they
-    * belong to — which is what the user needs to hear.
+    * The expand/collapse icons of the menu groups: oj-navigation-list stamps them as EMPTY
+    * `<a role="button">` inside its role=tree, where only treeitems may be; the group's treeitem
+    * already carries aria-expanded and toggles with the keyboard, so the icon leaves the
+    * accessibility tree (bridge.silenceNavCollapseIcons, poc/a11y.mjs).
    */
   const nameCollapseIcons = () => {
-    const list = document.querySelector('#mateuNavList');
-    if (!list) return;
-    list.querySelectorAll('.oj-navigationlist-collapse-icon').forEach((icon) => {
-      const item = icon.closest('li');
-      const label = item ? (item.textContent || '').trim().split('\n')[0].trim() : '';
-      icon.setAttribute('aria-label', label ? `Desplegar ${label}` : 'Desplegar grupo');
-    });
+    bridge.silenceNavCollapseIcons(document.querySelector('#mateuNavList'));
   };
 
   /**
