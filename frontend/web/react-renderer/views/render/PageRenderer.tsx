@@ -8,13 +8,17 @@ import { ComponentRenderer } from './ComponentRenderer'
 import { labelVariantOf } from './looks'
 import { WireIcon } from './catalogue/display/shared'
 import { HeaderButton, HeaderButtons, isCommitButton, splitToolbar, useHeaderPress } from './page/HeaderButtons'
-import { PageStatus, PeerNav, RecordSwitcherControl, useHeaderNavigate } from './page/HeaderExtras'
+import { PageStatus, PeerNav, RecordSwitcherControl, useAutoPeerNav, useHeaderNavigate } from './page/HeaderExtras'
 import { usePageLayout } from './page/PageToc'
 import { PageHeaderMarkup, type HeaderParts } from './page/PageHeaderMarkup'
 import { PageFrame } from './page/PageFrame'
 import { sectionsOf, showsToc } from '@mr/page/toc'
 import './page/page.css'
 import { tx } from '@mr/i18n/texts'
+import { pageTrailCrumbs, trailOf } from '@rn/core/trailCrumbs'
+import { crumbIndexOfLevel, recentOfPage, switchableLevels } from '@rn/core/levelSwitcher'
+import { LevelSwitcher } from './page/LevelSwitcher'
+import { webLevelRecents } from './listing/collections'
 
 export { ActionButton } from './page/HeaderButtons'
 
@@ -98,8 +102,12 @@ function usePageHeader({ metadata, ctx, level, compact, noCrumbs, noHeader, read
   const icon = full ? metadata['icon'] : null
   const status = full ? (metadata['status'] as Dict | null | undefined) : null
   const switcher = noHeader ? null : (metadata['switcher'] as Dict | null | undefined)
-  const peerNav = metadata['peerNav'] as Dict | null | undefined
-  const hasPeers = !!peerNav && !!(peerNav['prevRoute'] || peerNav['nextRoute'])
+  const declaredPeerNav = metadata['peerNav'] as Dict | null | undefined
+  // none declared: the automatic previous / next of a record reached from a collection
+  const auto = useAutoPeerNav(declaredPeerNav, noHeader)
+  const peerNav = declaredPeerNav ?? auto?.peerNav
+  const onPeerSide = declaredPeerNav ? undefined : auto?.onSide
+  const hasPeers = !!onPeerSide || (!!peerNav && !!(peerNav['prevRoute'] || peerNav['nextRoute']))
   const widgets = (metadata['header'] as unknown[] | undefined) ?? []
   const toolbarAll = ((metadata['toolbar'] as Dict[] | undefined) ?? []).filter((b) => b && (b['label'] || (b['children'] as unknown[] | undefined)?.length))
   // the declared @Action buttons a read-only page does not offer
@@ -107,7 +115,27 @@ function usePageHeader({ metadata, ctx, level, compact, noCrumbs, noHeader, read
   // Back reads as a chevron before the title — only where there IS a title area to put it in
   const { back, nav, actions } = splitToolbar([...toolbarAll, ...declared], !noHeader)
   // the trail: a top-level page's own, not inside a micro frontend
-  const crumbs = metadata['noBreadcrumbs'] === true || noCrumbs || level > 0 ? [] : ((metadata['breadcrumbs'] as Dict[] | undefined) ?? [])
+  const declaredCrumbs = (metadata['breadcrumbs'] as Dict[] | undefined) ?? []
+  // declared breadcrumbs win; else the server's trail of the levels navigated (navigation in depth,
+  // the rule of conformance/client/trail-crumbs.json, shared with React Native)
+  const trail = declaredCrumbs.length > 0 || level > 0 ? [] : (trailOf(ctx.data).length ? trailOf(ctx.data) : trailOf(controller.rendered?.data))
+  const trailCrumbList = trail.length === 0 ? [] : pageTrailCrumbs(trail, title, controller.session.chatApp.menu)
+  const crumbs: Dict[] = metadata['noBreadcrumbs'] === true || noCrumbs || level > 0 ? []
+    : declaredCrumbs.length > 0 ? declaredCrumbs
+      : trailCrumbList.map((c) => (c.route ? { text: c.text, link: c.route, label: c.text } : { text: c.text }))
+  // the switcher on a record crumb (navigation in depth §7): crumb ↔ trail level, the menu path in
+  // place of the first level counted; a record page shown is a recent of its level
+  const switchers = new Map<number, number>()
+  if (declaredCrumbs.length === 0 && crumbs.length > 0) {
+    for (const lvl of switchableLevels(trail)) {
+      const at = crumbIndexOfLevel(trail.length, trailCrumbList.length, lvl)
+      if (at >= 0) switchers.set(at, lvl)
+    }
+  }
+  const pageRecent = controller.windowless ? null : recentOfPage(trail, title)
+  useEffect(() => {
+    if (pageRecent) webLevelRecents.note(pageRecent.key, pageRecent.route, pageRecent.label)
+  }, [pageRecent?.key, pageRecent?.route, pageRecent?.label])
   const shownBadges = badges.filter((b) => text(String(b['text'] ?? b['label'] ?? '')).trim())
 
   const hasTitleArea = !!(title || placeholder || back || avatar || icon || shownBadges.length || switcher || (status && status['message']))
@@ -126,13 +154,13 @@ function usePageHeader({ metadata, ctx, level, compact, noCrumbs, noHeader, read
   const rest = actions.filter((a) => !commit.includes(a))
   const otherActions = commit.length > 0 && (hasPeers || rest.length > 0) ? (
     <Stack direction="horizontal" gap="condensed" wrap="wrap" align="center">
-      {hasPeers && <PeerNav peerNav={peerNav!} ctx={ctx} />}
+      {hasPeers && <PeerNav peerNav={peerNav!} ctx={ctx} onSide={onPeerSide} />}
       <HeaderButtons nav={[]} actions={rest} ctx={ctx} />
     </Stack>
   ) : null
   const actionsNode = hasActions && (
     <Stack direction="horizontal" gap="condensed" wrap="wrap" align="center">
-      {hasPeers && <PeerNav peerNav={peerNav!} ctx={ctx} />}
+      {hasPeers && <PeerNav peerNav={peerNav!} ctx={ctx} onSide={onPeerSide} />}
       <HeaderButtons nav={nav} actions={actions} ctx={ctx} />
     </Stack>
   )
@@ -152,7 +180,15 @@ function usePageHeader({ metadata, ctx, level, compact, noCrumbs, noHeader, read
       banner: level === 0 && !controller.windowless,
       nested: level > 0 || controller.windowless,
       label: title || placeholder || undefined,
-      crumbs: crumbs.map((c) => ({ label: text(String(c['label'] ?? c['text'] ?? '')), route: String(c['link'] ?? c['route'] ?? ''), routeLabel: String(c['label'] ?? '') })),
+      crumbs: crumbs.map((c, i) => {
+        const label = text(String(c['label'] ?? c['text'] ?? ''))
+        const switched = switchers.get(i)
+        return {
+          label, route: String(c['link'] ?? c['route'] ?? ''), routeLabel: String(c['label'] ?? ''),
+          switcher: switched === undefined ? undefined
+            : (withLabel: boolean) => <LevelSwitcher trail={trail} index={switched} label={label} withLabel={withLabel} />,
+        }
+      }),
       onCrumb: (route, label) => void navigate(route, label),
       overline: overline,
       back: back ? { label: interpolate(String(back['label'] ?? tx('back')), ctx), onPress: run(back).onPress } : null,

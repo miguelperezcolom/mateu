@@ -125,3 +125,61 @@ export function parentCrumb(trail) {
   }
   return undefined
 }
+
+// ── the server's trail (navigation in depth, phase 2) ─────────────────────────────────────────
+// A screen reached down a nested route table carries `_trail` in its data: one {route, label?, kind}
+// per level of the path the user navigated, outermost first (RouteTrail on the server). The SAME rule
+// as libs/mateu's trailCrumbs, pinned by conformance/client/trail-crumbs.json.
+
+// the title of every page the user saw, by route: what names a level the server could not label
+const seenTitles = new Map()
+
+/** Remembers the title of the page shown at `route` (no-op for an empty one). */
+export function noteSeenTitle(route, title) {
+  const key = crumbRoute(route)
+  const text = crumbText(title)
+  if (key && text) seenTitles.set(key, text)
+}
+
+const lastSegmentOf = (route) => {
+  const segments = crumbRoute(route).split('/').filter(Boolean)
+  const last = segments.length ? segments[segments.length - 1] : ''
+  try { return decodeURIComponent(last) } catch (e) { return last }
+}
+
+/**
+ * The crumbs of a server trail: each level's label, else (the current level) the page's title,
+ * else the title seen at that route, else its id. Every crumb but the last links to its level.
+ * `seen` (route → title) defaults to the titles this session remembered. Pure given `seen`.
+ */
+export function trailCrumbs(trail, page = {}, seen) {
+  const levels = Array.isArray(trail) ? trail.filter((l) => l && typeof l === 'object') : []
+  if (levels.length < 2) return []
+  const seenOf = (route) => {
+    const key = crumbRoute(route)
+    if (seen) {
+      for (const [k, v] of Object.entries(seen)) if (crumbRoute(k) === key && crumbText(v)) return crumbText(v)
+      return ''
+    }
+    return seenTitles.get(key) || ''
+  }
+  return levels.map((level, i) => {
+    const last = i === levels.length - 1
+    const label = crumbText(level.label)
+    const text = label || (last ? crumbText(page.title) : '') || seenOf(level.route) || lastSegmentOf(level.route)
+    return last ? { text } : { text, route: crumbRoute(level.route) }
+  })
+}
+
+/**
+ * The trail as the header draws it: trailCrumbs, with the FIRST level replaced by the menu path to
+ * it when the shell's menu holds exactly that route (the menu-path prefix).
+ */
+export function serverTrail(menu, trail, page = {}) {
+  const crumbs = trailCrumbs(trail, page)
+  if (crumbs.length === 0) return crumbs
+  const first = crumbRoute(trail[0].route)
+  const { crumbs: menuCrumbs, matched, pending } = menuTrail(menu, first)
+  if (!matched || pending || matched !== first || menuCrumbs.length === 0) return crumbs
+  return [...menuCrumbs, ...crumbs.slice(1)]
+}

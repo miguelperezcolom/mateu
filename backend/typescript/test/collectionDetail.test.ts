@@ -72,4 +72,10 @@ describe("CollectionDetail", () => {
     expect(inc["fragments"][0]["state"]["_selectedId"]).toBe("massage");
     expect(JSON.stringify(inc["fragments"][0]["component"])).toContain('"text":"Massage"');
   });
+  test("a route load of ?item= selects it again; selecting keeps the other query parameters", async () => {
+    const load = await sync({ route: "/tests/catalogue?item=royal" });
+    expect(load["fragments"][0]["state"]["_selectedId"]).toBe("royal");
+    const picked = await sync({ route: "/tests/catalogue?tab=a&item=double", actionId: "selectCollectionItem", parameters: { _item: "royal" } });
+    expect(picked["commands"][0]).toEqual({ targetComponentId: "", type: "PushStateToHistory", data: "/tests/catalogue?tab=a&item=royal" });
+  });
 });

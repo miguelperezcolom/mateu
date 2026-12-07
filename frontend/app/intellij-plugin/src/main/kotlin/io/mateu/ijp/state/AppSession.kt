@@ -43,6 +43,9 @@ class AppSession(
     /** The app shell's menu JSON + title, published by the navigator's renderApp — the plugin also
      *  surfaces this as a top-level menu in the IDE menu bar (like the VCS menu). */
     var appMenu: com.fasterxml.jackson.databind.JsonNode? = null
+
+    /** The title of every page shown, by route: names a trail level the server left unnamed. */
+    val seenTitles: io.mateu.ijp.ui.TrailCrumbs.Seen = io.mateu.ijp.ui.TrailCrumbs.Seen()
     var appTitle: String? = null
 
     /** The app shell's @AppContext selectors (AppDto.contextSelectors), published with the menu. */
@@ -51,6 +54,14 @@ class AppSession(
     /** The desktop app (focused mode) shows [contextSelectors] on the main toolbar — app-wide
      *  context, where the web shells put it (the header) — instead of at the top of the menu. */
     var contextSelectorsInToolbar: Boolean = false
+
+    /** The collections rows were opened from (Back restores them; records get automatic
+     *  previous / next from them) — in memory, for as long as this session lives. */
+    val collections = io.mateu.ijp.ui.CollectionMemory()
+
+    /** The recent records of each trail level, for the breadcrumb's level switcher (navigation in
+     *  depth §7) — in memory, for as long as this session lives. */
+    val levelRecents = io.mateu.ijp.ui.LevelSwitcher.Recents()
 
     /** The app's AI chat (App.sseUrl) — published by the app shell, null when it has none. */
     data class Assistant(val sseUrl: String, val uploadUrl: String?, val label: String)

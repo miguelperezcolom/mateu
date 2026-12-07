@@ -18,4 +18,29 @@ object ChromeLanguage {
 
     /** The word of [locale]'s language from a table keyed by language ("en" must be there). */
     fun <T> pick(locale: Locale?, table: Map<String, T>): T = table[of(locale)] ?: table.getValue("en")
+
+    /** The level switcher's words (navigation in depth §7) — the web's chromeTexts keys. */
+    data class SwitcherTexts(
+        /** `switchLevel`: the ▾ button's name, `{label}` = the crumb's text. */
+        private val switchLevel: String,
+        /** `findRecord`: the search box's name and placeholder. */
+        val findRecord: String,
+        /** `recentRecords`: the heading above the recent records. */
+        val recentRecords: String,
+        /** `noRecordMatches`: the list when nothing matches. */
+        val noRecordMatches: String,
+    ) {
+        fun switchLevel(label: String): String = switchLevel.replace("{label}", label)
+    }
+
+    val SWITCHER_TEXTS: Map<String, SwitcherTexts> = mapOf(
+        "en" to SwitcherTexts("Switch {label}", "Find…", "Recent", "No matches"),
+        "es" to SwitcherTexts("Cambiar {label}", "Buscar…", "Recientes", "Sin coincidencias"),
+        "fr" to SwitcherTexts("Changer {label}", "Rechercher…", "Récents", "Aucun résultat"),
+        "de" to SwitcherTexts("{label} wechseln", "Suchen…", "Zuletzt besucht", "Keine Treffer"),
+        "pt" to SwitcherTexts("Trocar {label}", "Procurar…", "Recentes", "Nenhum resultado"),
+        "it" to SwitcherTexts("Cambia {label}", "Cerca…", "Recenti", "Nessun risultato"),
+    )
+
+    fun switcherTexts(locale: Locale?): SwitcherTexts = pick(locale, SWITCHER_TEXTS)
 }

@@ -16,7 +16,7 @@ export function Cards({ rows, defs, cellOf }: { rows: Row[]; defs: ColDef[]; cel
       {rows.map((row) => {
         const src = picture ? pictureUrlOf(row[picture.fieldId]) : undefined
         return (
-          <div key={String(row['__mateuRowKey'])} style={{ border: 'var(--borderWidth-thin) solid var(--borderColor-default)', borderRadius: 'var(--borderRadius-medium)', background: 'var(--bgColor-default)', overflow: 'hidden' }}>
+          <div key={String(row['__mateuRowKey'])} className="mateu-listing-card" style={{ border: 'var(--borderWidth-thin) solid var(--borderColor-default)', borderRadius: 'var(--borderRadius-medium)', background: 'var(--bgColor-default)', overflow: 'hidden' }}>
             {src && <img src={src} alt="" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', display: 'block' }} />}
             <div style={{ padding: 'var(--base-size-16)', display: 'grid', gap: 'var(--base-size-4)' }}>
               {head && <Text weight="semibold">{cellOf(row, head)}</Text>}

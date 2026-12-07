@@ -1,8 +1,10 @@
 import { bodyRepeatsBar } from '../core/barTitle';
 import { uiLocale } from '../core/money';
 import { pagingTexts } from '../core/pagingTexts';
-import React, { useEffect, useState } from 'react';
-import { Alert, FlatList, Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Alert, findNodeHandle, FlatList, Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { collectionKeyOf, pageOfRows, queryAsksMore, rowIdOf, sessionMemory } from '../core/collectionMemory';
+import { pageReplayOf } from '../core/collectionPages';
 import { Image } from './BackendImage';
 import { TouchableOpacity } from '../ui/Touchable';
 import { Text, TextInput } from '../ui/Text';
@@ -192,6 +194,32 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     | undefined;
   // Resolve a catalogue `ref` so the url, itemsPath and proxy flag come from the resolved source.
   const rowsResolved = rowsSource ? (controller.session.sources.resolve(rowsSource as Record<string, unknown>) as typeof rowsSource) : undefined;
+
+  // Back finds the listing as it was left (core/collectionMemory): this listing (its screen's route
+  // and its id — a phone has no URL) was left by opening a row: its search, filters, sort and page
+  // are put back BEFORE the rows are asked for, then (rows in) its scroll and the opened row
+  // focused + highlighted — once per return.
+  const collectionKey = collectionKeyOf(String(controller.currentRoute ?? ''), listingId);
+  const [returning] = useState(() => {
+    const r = sessionMemory.takeReturn(collectionKey);
+    const q = r?.query;
+    if (q && queryAsksMore(q)) {
+      const live = controller.currentComponentState;
+      if (!rowsSource) controller.seedSearchState();
+      applySearchToState(live, String(q['searchText'] ?? ''), (q['filters'] as Record<string, unknown> | undefined) ?? {});
+      const sort = q['sort'] as SortState;
+      live['sort'] = sort ? [{ ...sort, fieldId: sort.field }] : [];
+      live['page'] = Math.max(0, Number(q['page'] ?? 0) || 0);
+    }
+    return r;
+  });
+  // a server listing asks its rows again with the restored query (a REST source's first fetch reads it)
+  const [returnReady, setReturnReady] = useState(() => !returning || !queryAsksMore(returning.query) || !!rowsSource);
+  useEffect(() => {
+    if (returnReady) return;
+    void controller.runAction('search').finally(() => setReturnReady(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // the columns, plus the fields a column reads beside its own (a primary cell's caption and
   // leading picture, a tooltip): not columns, so a row mapped to the columns alone dropped them
   const columnIds = [...new Set([
@@ -280,15 +308,50 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   const listing = extractListing<ListingData>(liveData);
   const { rows: rawRows, totalElements, pageSize, pageNumber, totalPages, hasPrevious, hasNext } = pagingOf(liveData);
 
+  // where the rows scroll (the list's own offset; a listing inside the page's scroll keeps none)
+  const listRef = useRef<{ scrollToOffset?: (p: { offset: number; animated: boolean }) => void; scrollTo?: (p: { y: number; animated: boolean }) => void } | null>(null);
+  const scrollY = useRef(0);
+  const onListScroll = (e: { nativeEvent: { contentOffset: { y: number } } }) => { scrollY.current = e.nativeEvent.contentOffset.y; };
+  // the row a return focuses and highlights (until the rows change by the user's hand)
+  const [returnedId, setReturnedId] = useState<string | null>(null);
+  const returnedRef = useRef<unknown>(null);
+  const pendingReturn = useRef(returning);
+  useEffect(() => {
+    const r = pendingReturn.current;
+    if (!r || !returnReady || rawRows.length === 0) return;
+    pendingReturn.current = null;
+    const opened = rawRows.some((row) => rowIdOf(row as Record<string, unknown>) === r.openedId) ? r.openedId : null;
+    setReturnedId(opened);
+    const frame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (f: () => void) => setTimeout(f, 0);
+    frame(() => {
+      if (!nestedInScroll && r.offset > 0) {
+        const list = listRef.current;
+        if (list?.scrollToOffset) list.scrollToOffset({ offset: r.offset, animated: false });
+        else list?.scrollTo?.({ y: r.offset, animated: false });
+      }
+      // the screen reader lands on the row the user came back from (once it is laid out)
+      setTimeout(() => {
+        try {
+          const node = returnedRef.current ? findNodeHandle(returnedRef.current as never) : null;
+          if (node) AccessibilityInfo.setAccessibilityFocus(node);
+        } catch { /* no focus to move: the highlight still shows it */ }
+      }, 300);
+    });
+  }, [rawRows, returnReady]); // eslint-disable-line react-hooks/exhaustive-deps
+  const isReturnedRow = (row: Record<string, unknown>) => !!returnedId && rowIdOf(row) === returnedId;
+  const returnedRowRef = (row: Record<string, unknown>) => (isReturnedRow(row) ? { ref: returnedRef as never } : {});
+
   const isSelected = (row: Record<string, unknown>) => selectedRows.includes(row);
   const toggleRow = (row: Record<string, unknown>) => syncSelection(toggledSelection(selectedRows, row));
   const allSelected = allRowsSelected(rawRows, selectedRows);
   const toggleAll = () => syncSelection(allSelected ? [] : [...rawRows]);
 
-  const [searchText, setSearchText] = useState('');
+  const [searchText, setSearchText] = useState(() => String(returning?.query?.['searchText'] ?? ''));
   const filters = (metadata['filters'] as FilterFieldMeta[]) ?? [];
   // a filter the route names (a menu entry for one view of the listing, a shared link) starts set
   const [filterValues, setFilterValues] = useState<Record<string, unknown>>(() => {
+    const kept = returning?.query?.['filters'] as Record<string, unknown> | undefined;
+    if (kept && queryAsksMore(returning?.query)) return kept;
     const query = routeQueryOf(controller.currentRoute);
     return Object.fromEntries(filters.filter((f) => f.fieldId && query[f.fieldId] !== undefined).map((f) => [f.fieldId!, query[f.fieldId!]]));
   });
@@ -297,6 +360,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
 
   const doSearch = (values?: Record<string, unknown>, searchTextOverride?: string) => {
     const effectiveSearchText = searchTextOverride ?? searchText;
+    setReturnedId(null);
     // @RestListing: search/filter the client-fetched rows in memory — no server round-trip.
     if (!rowsSource) controller.seedSearchState();
     applySearchToState(controller.currentComponentState, effectiveSearchText, values ?? filterValues);
@@ -318,6 +382,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   // Pagination is a SEARCH with the new page in the component state (the same idiom the web
   // renderer and toggleSort use) — there is no nextPage/prevPage server action.
   const changePage = (delta: number) => {
+    setReturnedId(null);
     if (!rowsSource) controller.seedSearchState();
     const current = Number(controller.currentComponentState['page'] ?? 0);
     controller.currentComponentState['page'] = Math.max(0, current + delta);
@@ -327,9 +392,10 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
 
   // Sorting: header tap cycles ascending → descending → none; state shape is
   // sort=[{field, direction:'ascending'|'descending'}] (Pageable.sort on the wire).
-  const [sortState, setSortState] = useState<SortState>(null);
+  const [sortState, setSortState] = useState<SortState>(() => (returning?.query?.['sort'] as SortState) ?? null);
   const toggleSort = (field: string) => {
     const next = nextSort(sortState, field);
+    setReturnedId(null);
     setSortState(next);
     if (!rowsSource) controller.seedSearchState();
     // `fieldId` too: what a source's url template reads (`${state.sort?.[0]?.fieldId}`)
@@ -374,10 +440,51 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   const buttonPress = useButtonPress();
   const pressButton = (btn: ButtonDto) =>
     buttonPress(btn as Record<string, unknown>, { state }, () => void controller.runAction(buttonActionId(btn)), btn.label ?? '').onPress();
+  // A row is opened: the listing remembers where it was, the row, its page of rows (ids, routes,
+  // labels) and how to ask for another page — Back restores it, the record gets prev / next
+  // (core/collectionMemory, core/collectionPages).
+  const rememberOpening = (row: Record<string, unknown>) => {
+    const scope = { state, data: rowRouteDataOf(data, controller.rendered?.data) };
+    const current = String(controller.currentRoute ?? '');
+    const routing = rowOpen?.kind === 'route' ? { template: rowOpen.template, scope, current } : null;
+    const labelField = colDefs.find((c) => c.identifier)?.fieldId ?? null;
+    const live = controller.currentComponentState;
+    sessionMemory.opened(collectionKey, {
+      page: pageOfRows(rawRows as Record<string, unknown>[], {
+        page: pageNumber,
+        size: Number(live['size'] ?? 0) || pageSize,
+        total: totalElements,
+        routeOf: routing ? (r) => {
+          const p = rowPressOf(rowOpen, r, scope, current);
+          return p?.kind === 'route' ? '/' + p.route.replace(/^\/+/, '') : null;
+        } : null,
+        labelField,
+      }),
+      offset: nestedInScroll ? 0 : scrollY.current,
+      openedId: rowIdOf(row),
+      query: { searchText, filters: filterValues, sort: sortState, page: pageNumber },
+      replay: pageReplayOf({
+        listingId,
+        rowsSource: rowsSource as Record<string, unknown> | undefined,
+        viaProxy: rowsSource ? controller.session.sources.viaProxy(rowsSource as Record<string, unknown>) : false,
+        totalPath: restTotalPath ?? null,
+        pageSize: restPageSize,
+        restState: restState(),
+        columnIds,
+        filters: filters as unknown as Record<string, unknown>[],
+        search: controller.requestShapeOf('search'),
+        restfetch: controller.requestShapeOf('__restfetch__'),
+      }),
+      routing,
+      labelField,
+    });
+    setReturnedId(null);
+  };
   const handleRowPress = (row: Record<string, unknown>) => {
     if (rowOpen) {
       // `./x` resolves under the route on screen; the template reads the listing's scopes too
       const press = rowPressOf(rowOpen, row, { state, data: rowRouteDataOf(data, controller.rendered?.data) }, controller.currentRoute);
+      if (press && press.kind !== 'url') rememberOpening(row);
       if (press?.kind === 'url') {
         openExternal(press.url); // refuses anything but http(s)/mailto/tel
       } else if (press?.kind === 'route') {
@@ -754,6 +861,9 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
         // Cards: one card per row — the mobile-first layout
         <>
           <FlatList
+                ref={listRef as never}
+                onScroll={onListScroll}
+                scrollEventThrottle={64}
                 scrollEnabled={!nestedInScroll}
                 ListHeaderComponent={headerInList ? listHeader : undefined}
                 keyboardShouldPersistTaps="handled"
@@ -768,8 +878,8 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
               ) : (
                 <DraggableRow row={item} drag={rowDrag}>
                 <View style={styles.cardWrap}>
-                <Card mode="outlined" style={styles.cardRow}>
-                <TouchableRipple {...rowA11y(item)} borderless style={styles.cardRipple} onPress={() => handleRowPress(item)}>
+                <Card mode="outlined" style={[styles.cardRow, isReturnedRow(item) && styles.rowSelected]}>
+                <TouchableRipple {...rowA11y(item)} {...returnedRowRef(item)} borderless style={styles.cardRipple} onPress={() => handleRowPress(item)}>
                 <View>
                   {(() => {
                     const picture = cardLayout.picture ? pictureUrlOf(item[cardLayout.picture.fieldId]) : undefined;
@@ -838,6 +948,9 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
         // List: compact single-line rows (first column primary, the rest secondary)
         <>
           <FlatList
+                ref={listRef as never}
+                onScroll={onListScroll}
+                scrollEventThrottle={64}
                 scrollEnabled={!nestedInScroll}
                 ListHeaderComponent={headerInList ? listHeader : undefined}
                 keyboardShouldPersistTaps="handled"
@@ -865,7 +978,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                     // a Material list item: headline, supporting text, and the statuses as chips
                     const model = listRowModel(item, listColumns(colDefs), (v, c) => cellText(v, c.valueLabels, c));
                     return (
-                      <TouchableRipple {...rowA11y(item)} style={[styles.listRow, rowsSelectionEnabled && styles.listRowSelectable, isSelectedListRow(item) && styles.rowSelected]} disabled={!masterDetail && !opensListRow(item)} onPress={() => (masterDetail ? setDetailRow(detailRow === item ? null : item) : handleRowPress(item))} {...(masterDetail ? { accessibilityState: { expanded: detailRow === item } } : isSelectedListRow(item) ? { accessibilityState: { selected: true } } : {})}>
+                      <TouchableRipple {...rowA11y(item)} {...returnedRowRef(item)} style={[styles.listRow, rowsSelectionEnabled && styles.listRowSelectable, (isSelectedListRow(item) || isReturnedRow(item)) && styles.rowSelected]} disabled={!masterDetail && !opensListRow(item)} onPress={() => (masterDetail ? setDetailRow(detailRow === item ? null : item) : handleRowPress(item))} {...(masterDetail ? { accessibilityState: { expanded: detailRow === item } } : isSelectedListRow(item) ? { accessibilityState: { selected: true } } : {})}>
                         <View style={styles.listRowInner}>
                           {!!model.leading && (
                             <Image source={{ uri: model.leading }} style={styles.listLeading} accessibilityIgnoresInvertColors importantForAccessibility="no" accessibilityElementsHidden />
@@ -924,8 +1037,8 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
         </>
       ) : gridLayout === 'tree' ? (
         // Tree: hierarchical rows carrying a self-referential `children` list
-        <ScrollView scrollEnabled={!nestedInScroll}>
-          <TreeRows rows={rawRows} colDefs={colDefs} depth={0} onPress={handleRowPress} opens={(r) => !!rowOpen && opensListRow(r)} selected={isSelectedListRow}
+        <ScrollView ref={listRef as never} onScroll={onListScroll} scrollEventThrottle={64} scrollEnabled={!nestedInScroll}>
+          <TreeRows rows={rawRows} colDefs={colDefs} depth={0} onPress={handleRowPress} opens={(r) => !!rowOpen && opensListRow(r)} selected={(r) => isSelectedListRow(r) || isReturnedRow(r)}
             expandAll={String(state['searchText'] ?? '').trim() !== ''} />
         </ScrollView>
       ) : (
@@ -956,6 +1069,9 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
             {/* Rows: tapping one opens its detail (link action / primary row action).
                 Group header rows (groupBy) are presentation-only — no press, no selection. */}
             <FlatList
+                ref={listRef as never}
+                onScroll={onListScroll}
+                scrollEventThrottle={64}
                 scrollEnabled={!nestedInScroll}
               data={displayRows}
               keyExtractor={(_, i) => String(i)}
@@ -975,7 +1091,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                   </View>
                 ) : (
                   <DraggableRow row={item} drag={rowDrag}>
-                  <View style={styles.tableRow}>
+                  <View style={[styles.tableRow, isReturnedRow(item) && styles.rowSelected]}>
                     {rowsSelectionEnabled && (
                       <SelectBox
                         checked={isSelected(item)}
@@ -984,7 +1100,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                         style={styles.checkboxCell}
                       />
                     )}
-                    <TouchableOpacity {...rowA11y(item)} style={styles.tableRowCells} onPress={() => handleRowPress(item)}>
+                    <TouchableOpacity {...rowA11y(item)} {...returnedRowRef(item)} style={styles.tableRowCells} onPress={() => handleRowPress(item)}>
                     {colDefs.map((col, colIndex) => {
                       const tip = cellTooltipText(item, col.tooltipPath);
                       const tone = cellTone(item[col.fieldId], col);

@@ -42,12 +42,15 @@ Mateu.Core.IRouteEntrySupplier abstract method System.Collections.Generic.IReadO
 Mateu.Core.MateuForbiddenException ctor(System.String)
 Mateu.Core.RouteEntry const field System.String DisplayPage
 Mateu.Core.RouteEntry const field System.String DisplaySlot
+Mateu.Core.RouteEntry const field System.String KindCollection
+Mateu.Core.RouteEntry const field System.String KindRecord
 Mateu.Core.RouteEntry ctor(System.String, System.String, System.String, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>, System.String = null, System.Collections.Generic.IReadOnlyList<Mateu.Core.RouteEntry> = null, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> = null, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> = null, Mateu.Dtos.RestDataSourceDto = null, Mateu.Dtos.RestDataSourceDto = null, Mateu.Uidl.Access = null)
 Mateu.Core.RouteEntry method System.Boolean DeclaresPageDisplay()
 Mateu.Core.RouteEntry method System.Boolean HasParent()
 Mateu.Core.RouteEntry method System.Boolean RestrictsAccess()
 Mateu.Core.RouteEntry method System.Collections.Generic.Dictionary<System.String,System.Object> ResolveParams(System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>)
 Mateu.Core.RouteEntry method System.Collections.Generic.IReadOnlyList<System.String> PathParams()
+Mateu.Core.RouteEntry method System.String LevelKindOrInferred()
 Mateu.Core.RouteEntry property Mateu.Dtos.RestDataSourceDto AppData { get;init; }
 Mateu.Core.RouteEntry property Mateu.Dtos.RestDataSourceDto Data { get;init; }
 Mateu.Core.RouteEntry property Mateu.Uidl.Access Access { get;init; }
@@ -59,9 +62,11 @@ Mateu.Core.RouteEntry property System.Collections.Generic.IReadOnlyList<Mateu.Co
 Mateu.Core.RouteEntry property System.String DefaultChild { get;init; }
 Mateu.Core.RouteEntry property System.String Definition { get;init; }
 Mateu.Core.RouteEntry property System.String Display { get;init; }
+Mateu.Core.RouteEntry property System.String Kind { get;init; }
 Mateu.Core.RouteEntry property System.String Parent { get;init; }
 Mateu.Core.RouteEntry property System.String Route { get;init; }
 Mateu.Core.RouteEntry property System.String Show { get;init; }
+Mateu.Core.RouteEntry property System.String Title { get;init; }
 Mateu.Core.RouteEntry property System.String ViewModel { get;init; }
 Mateu.Core.RouteEntry static method Mateu.Core.RouteEntry Of(System.String, System.String)
 Mateu.Uidl.AIAttribute ctor(System.String)
@@ -1068,7 +1073,9 @@ Mateu.Uidl.GeneralOverview<TRow> abstract method System.Collections.Generic.IRea
 Mateu.Uidl.GeneralOverview<TRow> abstract method TRow Load(System.String)
 Mateu.Uidl.GeneralOverview<TRow> ctor()
 Mateu.Uidl.GeneralOverview<TRow> method Mateu.Uidl.IComponent Component()
+Mateu.Uidl.GeneralOverview<TRow> method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> RecordOptions()
 Mateu.Uidl.GeneralOverview<TRow> property Mateu.Uidl.GeneralOverviewDisplay Display { get; }
+Mateu.Uidl.GeneralOverview<TRow> property System.Boolean SwitcherInTrail { get;set; }
 Mateu.Uidl.GeneralOverview<TRow> property System.Int32 RefreshDebounceMillis { get; }
 Mateu.Uidl.GeneralOverview<TRow> property System.String InfoWidth { get; }
 Mateu.Uidl.GeneralOverview<TRow> property System.String Record { get;set; }
@@ -1244,6 +1251,7 @@ Mateu.Uidl.ICollectionDetail abstract method System.Object CollectionPage()
 Mateu.Uidl.ICollectionDetail abstract method System.Void Select(System.String)
 Mateu.Uidl.ICollectionDetail const field System.String CollectionId
 Mateu.Uidl.ICollectionDetail const field System.String SelectedIdKey
+Mateu.Uidl.ICollectionDetail const field System.String UrlParameter
 Mateu.Uidl.ICollectionDetail static readonly field System.Collections.Generic.IReadOnlyList<System.String> ActionIds
 Mateu.Uidl.IColspanSupplier abstract method System.Int32 Colspan(System.String)
 Mateu.Uidl.ICommandSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Dtos.UICommandDto> Commands()
@@ -1291,6 +1299,10 @@ Mateu.Uidl.IFragmentCacheStore abstract method System.String Get(System.String)
 Mateu.Uidl.IFragmentCacheStore abstract method System.Void Put(System.String, System.String, System.TimeSpan)
 Mateu.Uidl.IGanttPage abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.GanttTask> GanttTasks()
 Mateu.Uidl.IGanttPage abstract method System.Object SelectGanttTask(System.String)
+Mateu.Uidl.IGeneralOverview abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> RecordOptions()
+Mateu.Uidl.IGeneralOverview const field System.String UrlParameter
+Mateu.Uidl.IGeneralOverview property System.Boolean SwitcherInTrail { get;set; }
+Mateu.Uidl.IGeneralOverview property System.String Record { get;set; }
 Mateu.Uidl.IGlobalSearchSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.GlobalSearchResult> GlobalSearch(System.String)
 Mateu.Uidl.IGroupActionVisibility abstract method System.Boolean GroupActionVisible(System.String, System.String)
 Mateu.Uidl.IHeaderBadgesSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Badge> HeaderBadges()
@@ -1497,6 +1509,10 @@ Mateu.Uidl.LedgerLine property System.Boolean Included { get;init; }
 Mateu.Uidl.LedgerLine property System.Double? Amount { get;init; }
 Mateu.Uidl.LedgerLine property System.String Concept { get;init; }
 Mateu.Uidl.LedgerLine property System.String IncludedLabel { get;init; }
+Mateu.Uidl.LevelAttribute ctor(Mateu.Uidl.LevelKind)
+Mateu.Uidl.LevelAttribute property Mateu.Uidl.LevelKind Value { get; }
+Mateu.Uidl.LevelKind enum Collection
+Mateu.Uidl.LevelKind enum Record
 Mateu.Uidl.LineAttribute ctor(System.Int32)
 Mateu.Uidl.LineAttribute property System.Int32 Value { get; }
 Mateu.Uidl.LinkToAttribute ctor(System.String)

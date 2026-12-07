@@ -93,6 +93,34 @@ public sealed record RouteEntry(
     public bool DeclaresPageDisplay() =>
         string.Equals(Display?.Trim(), DisplayPage, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>How this level names itself in the trail (the breadcrumb of the levels navigated):
+    /// literal text, or a template over the <c>route</c> scope (<c>Order ${route.orderId}</c>) the
+    /// server fills. A template reading anything else is left to the client (the title the user saw,
+    /// else the id). Null = the layout's title, else the view model's [Title], else (a collection)
+    /// its segment. (Mirrors Java's RouteEntry.title.) EXPERIMENTAL.</summary>
+    public string? Title { get; init; }
+
+    /// <summary>What this level is: <c>collection</c> or <c>record</c>. Null = inferred (a route whose
+    /// last segment is a <c>:param</c> is a record, any other a collection; a view model's [Level]
+    /// also declares it). (Mirrors Java's RouteEntry.kind.) EXPERIMENTAL.</summary>
+    public string? Kind { get; init; }
+
+    /// <summary><c>kind: collection</c>.</summary>
+    public const string KindCollection = "collection";
+
+    /// <summary><c>kind: record</c>.</summary>
+    public const string KindRecord = "record";
+
+    /// <summary>The declared <c>Kind</c>, else <c>record</c> when the last segment is a path
+    /// parameter, else <c>collection</c>. (Java's RouteEntry.levelKindOrInferred.)</summary>
+    public string LevelKindOrInferred()
+    {
+        if (!string.IsNullOrWhiteSpace(Kind)) return Kind.Trim().ToLowerInvariant();
+        var segments = Route.Split('/');
+        var last = segments.Length == 0 ? "" : segments[^1];
+        return last.StartsWith(':') ? KindRecord : KindCollection;
+    }
+
     public IReadOnlyList<string> PathParams() =>
         Route.Split('/')
             .Where(s => s.StartsWith(':') && s.Length > 1)
