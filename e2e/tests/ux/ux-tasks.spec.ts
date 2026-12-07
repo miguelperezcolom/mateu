@@ -123,4 +123,31 @@ test.describe('ux tasks (any renderer)', () => {
     await item.click();
     await expect(page.getByText('Select an item').filter({ visible: true })).toHaveCount(0, { timeout: 15000 });
   });
+
+  test('a toolbar menu reaches an action three levels down and runs it', async ({ page }) => {
+    // hierarchical actions (design/backoffice-components.md §B): Documents › Print › Formats › A4
+    await open(page, '/hierarchical-actions');
+    const item = (name: string) => page.getByRole('menuitem', { name, exact: true })
+      .or(page.getByRole('button', { name, exact: true }))
+      .filter({ visible: true })
+      .first();
+    await item('Documents').click();
+    await item('Print').click();
+    await item('Formats').click();
+    await item('A4').click();
+    await expect(page.getByText('printA4', { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+  });
+
+  test('a listing toolbar action waits for a selection and says why', async ({ page }) => {
+    await open(page, '/hierarchical-actions-listing');
+    const openButton = page.getByRole('button', { name: 'Open', exact: true }).filter({ visible: true }).first();
+    await expect(page.getByText('Order one').first()).toBeVisible({ timeout: 15000 });
+    await expect(openButton).toBeDisabled();
+    // the reason is readable: as the button's description (a tooltip shows it on pointing)
+    await expect(openButton).toHaveAccessibleDescription(/select/i);
+    await page.getByRole('checkbox').nth(1).check();
+    await expect(openButton).toBeEnabled();
+    await openButton.click();
+    await expect(page.getByText('open O-001', { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+  });
 });

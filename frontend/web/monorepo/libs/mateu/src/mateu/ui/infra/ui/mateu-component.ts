@@ -82,7 +82,7 @@ import { runJs } from '@infra/ui/runJs.ts'
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { dirtyGuard, enclosingOverlay } from '@infra/ui/dirtyGuard.ts'
 import { isConflictDialogAnswer, isLeaveAction } from '@infra/ui/leaveActions.ts'
-import { hasSelection } from '@infra/ui/selectionGate.ts'
+import { hasSelection, SELECTION_CHANGED_EVENT } from '@infra/ui/selectionGate.ts'
 import { humanizeFieldId } from '@infra/ui/humanize.ts'
 import { ISLAND_HOST_STYLE } from '@infra/ui/islandHost.ts'
 import { MESSAGE_PAGE_STYLES } from '@infra/ui/layout/messagePage.ts'
@@ -1389,6 +1389,8 @@ export class MateuComponent extends ComponentElement {
         }
     }
 
+    private readonly _selectionChangedListener = () => this.requestUpdate()
+
     connectedCallback() {
         super.connectedCallback();
         const signal = this.connection.signal
@@ -1398,6 +1400,8 @@ export class MateuComponent extends ComponentElement {
         this.addEventListener('backend-failed-event', this._backendSettledListener, { signal })
         this.addEventListener('backend-cancelled-event', this._backendSettledListener, { signal })
         document.addEventListener('keydown', this._keydownListener, { signal })
+        // a selection changes what the action tree enables (enabledWhen: selectionCount…)
+        this.addEventListener(SELECTION_CHANGED_EVENT, this._selectionChangedListener, { signal })
     }
 
     disconnectedCallback() {
