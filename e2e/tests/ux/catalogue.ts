@@ -17,6 +17,8 @@ export const CATALOGUE: string[] = [
   '/tabs',
   '/accordion',
   '/zones',
+  // long read-only values and a long section toolbar in two zones (the Aura "columns overlap" report)
+  '/zones-dense',
   '/multi-column',
   '/walk-layout',
   '/compact',

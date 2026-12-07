@@ -11,6 +11,13 @@ on:
 # Every job here only reads the repository. The repo's default GITHUB_TOKEN is read-WRITE, and this
 # workflow runs on pull requests (and, via workflow_call, inside the release), so without this block
 # every step — npm/maven install hooks included — would hold a token that can push to the repo.
+# A newer push to the same pull request supersedes the older run: cancel it, or every push of a
+# busy day queues a full run behind the others (2026-12-06: ~50 superseded runs held the runners).
+# Pushes to master/tags and release calls are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-run_tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -569,6 +576,39 @@ jobs:
           # (but FastAPI's own telemetry imports opentelemetry._logs, deprecated in opentelemetry 1.46:
           # a third party's warning, tolerated by its exact text — anything else still fails)
           /tmp/wheelcheck/bin/python -W error -W "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning" -c "import mateu_ui.uidl, mateu_ui.dtos, mateu_ui.core, mateu_ui.fastapi"
+
+  # The TypeScript/Node port (npm `@mateu/server`, preview): the wire types must match the schema
+  # they are generated from, then types, lint, the suite — its wire-conformance runner included (a
+  # case outside KNOWN_GAPS must match the corpus; a listed one that starts matching fails until it
+  # is removed) — and the package build, on the Node versions it supports. The starter runs too.
+  typescript:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['22', '24']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Install
+        run: cd backend/typescript && npm ci --ignore-scripts
+      - name: The wire types match wire-schema.json
+        run: cd backend/typescript && npm run wire:check
+      - name: Types
+        run: cd backend/typescript && npm run typecheck
+      - name: Lint
+        run: cd backend/typescript && npm run lint
+      - name: Tests (incl. the wire conformance corpus)
+        run: cd backend/typescript && npm test
+      - name: Build
+        run: cd backend/typescript && npm run build
+      - name: The starter builds and answers
+        run: cd starters/typescript && npm ci --ignore-scripts --no-audit --no-fund && npm test
 
   # The oldest versions the package's lower bounds admit: a bound nobody installs is a bound
   # nobody tests, and `>=` is a promise.
@@ -1143,6 +1183,7 @@ jobs:
       - e2e
       - python
       - python-lowest-deps
+      - typescript
       - renderer-vb
       - renderer-vaadin-aura
       - backend-tests

@@ -424,6 +424,16 @@ public class Stereotypes
     public string? Notes { get; set; } = "Some longer text";
 }
 
+/// <summary>[Multiline] on an editable string: the multiline flag AND the textarea stereotype.</summary>
+[UI("conformance/multiline-field"), Title("Multiline field")]
+public class MultilineFieldForm
+{
+    public string? Name { get; set; } = "Ada";
+
+    [Multiline]
+    public string? Notes { get; set; } = "line 1\nline 2";
+}
+
 /// <summary>A remote reference field: [Lookup] renders a combobox whose options come from the
 /// field's search-&lt;fieldId&gt; action (stereotype combobox + remoteCoordinates on the wire); the
 /// pre-set value's display label rides in the fragment data as &lt;fieldId&gt;-label, resolved

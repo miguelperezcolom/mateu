@@ -1405,3 +1405,15 @@ test('OrgChart over Spectra\'s hierarchy viewer: the root in focus, a picked per
     setOrgHierarchyProviderFactory(null)
   }
 })
+
+test('a @Multiline string is an oj-text-area: an oj-input-text turned its line breaks into spaces', () => {
+  const flagOnly = fieldWidgetOf({ type: 'FormField', fieldId: 'n', label: 'N', dataType: 'string', multiline: true }, {}, { value: 'a\nb' })
+  assert.equal(flagOnly.isTextArea, true)
+  assert.equal(flagOnly.isText, false)
+  const declared = fieldWidgetOf({ type: 'FormField', fieldId: 'n', label: 'N', dataType: 'string', stereotype: 'textarea', multiline: true }, {}, {})
+  assert.equal(declared.isTextArea, true)
+  // another widget named, or a number: the flag changes nothing
+  assert.equal(fieldWidgetOf({ type: 'FormField', fieldId: 'p', label: 'P', dataType: 'string', stereotype: 'password', multiline: true }, {}, {}).isTextArea, false)
+  assert.equal(fieldWidgetOf({ type: 'FormField', fieldId: 'i', label: 'I', dataType: 'integer', multiline: true }, {}, {}).isTextArea, false)
+  assert.equal(fieldWidgetOf({ type: 'FormField', fieldId: 's', label: 'S', dataType: 'string' }, {}, {}).isTextArea, false)
+})

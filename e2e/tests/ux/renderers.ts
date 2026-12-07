@@ -95,10 +95,7 @@ export const RENDERERS: Record<RendererId, Renderer> = {
   primer: {
     id: 'primer',
     ...common,
-    gaps: {
-      "a two-level menu: the hamburger picks a section, the second-level band reaches its entries":
-        "the second-level band reaches Archive but not its entry Yearly \u2014 the missing second-level menu bar (owner's feedback, 2026-12-04)",
-    },
+    gaps: {},
   },
   ui5: {
     id: 'ui5',
