@@ -39,3 +39,12 @@ test('tabHoldingField finds the tab holding a field at any depth', () => {
   assert.equal(tabHoldingField(tabs, 'nope'), -1);
   assert.equal(tabHoldingField(tabs, null), -1);
 });
+
+test("tabHoldingField looks inside a Card's content (a nested level's sub-form is one)", () => {
+  const card = (child: unknown) => ({ type: 'ClientSide', metadata: { type: 'Card', content: { type: 'ClientSide', children: [child] } }, children: [] });
+  const tabs = [
+    { metadata: { type: 'Tab' }, children: [] },
+    { metadata: { type: 'Tab' }, children: [card(card({ type: 'ClientSide', metadata: { type: 'FormField', fieldId: 'conditions-prices-season' } }))] },
+  ];
+  assert.equal(tabHoldingField(tabs, 'conditions-prices-season'), 1);
+});

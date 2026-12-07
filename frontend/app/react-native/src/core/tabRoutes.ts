@@ -62,14 +62,17 @@ export const tabPathRoute = (pathname: string | undefined | null, ancestors: Key
   return '/' + [...segments.slice(0, start), ...outer, key].join('/');
 };
 
-/** Whether a component tree holds the form field `fieldId` (a FormField's metadata), at any depth. */
+/**
+ * Whether a component tree holds the form field `fieldId` (a FormField's metadata), at any depth —
+ * through `children` AND through metadata records: a Card's content (every sub-form of a nested
+ * level is one) travels as `metadata.content`, not as a child.
+ */
 const holdsField = (node: unknown, fieldId: string, depth = 0): boolean => {
-  if (!node || typeof node !== 'object' || depth > 64) return false;
+  if (!node || typeof node !== 'object' || depth > 96) return false;
+  if (Array.isArray(node)) return node.some((c) => holdsField(c, fieldId, depth + 1));
   const n = node as Record<string, unknown>;
-  const m = (n['metadata'] as Record<string, unknown> | undefined) ?? {};
-  if (m['fieldId'] === fieldId || n['fieldId'] === fieldId) return true;
-  const children = n['children'];
-  return Array.isArray(children) && children.some((c) => holdsField(c, fieldId, depth + 1));
+  if (n['fieldId'] === fieldId && (n['type'] === 'FormField' || n['type'] === undefined)) return true;
+  return Object.values(n).some((v) => v !== null && typeof v === 'object' && holdsField(v, fieldId, depth + 1));
 };
 
 /**
