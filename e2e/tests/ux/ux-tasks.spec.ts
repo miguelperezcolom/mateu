@@ -149,7 +149,7 @@ test.describe('ux tasks (any renderer)', () => {
     const [l, v] = [await label.boundingBox(), await value.boundingBox()];
     expect(v!.x - (l!.x + l!.width)).toBeGreaterThanOrEqual(3);
     // the next pair of the line stands apart from this one too
-    const next = page.getByText('Conf. Ag.:', { exact: true }).filter({ visible: true }).first();
+    const next = page.getByText('Booking date:', { exact: true }).filter({ visible: true }).first();
     const n = await next.boundingBox();
     expect(n!.x - (v!.x + v!.width)).toBeGreaterThanOrEqual(8);
   });

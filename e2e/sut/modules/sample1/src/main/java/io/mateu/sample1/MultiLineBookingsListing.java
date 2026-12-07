@@ -1,7 +1,6 @@
 package io.mateu.sample1;
 
 import io.mateu.uidl.annotations.Line;
-import io.mateu.uidl.annotations.Title;
 import io.mateu.uidl.annotations.Trigger;
 import io.mateu.uidl.annotations.TriggerType;
 import io.mateu.uidl.annotations.UI;
@@ -20,7 +19,6 @@ import java.util.List;
  * blank pairs and cut a long value with an ellipsis (its full text in the tooltip).
  */
 @UI("/multiline-bookings")
-@Title("Multi-line bookings")
 @Trigger(type = TriggerType.OnLoad, actionId = "search")
 public class MultiLineBookingsListing implements Listing<MultiLineBookingsListing.Row> {
 
