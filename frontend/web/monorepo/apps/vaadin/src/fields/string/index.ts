@@ -15,6 +15,7 @@ import { renderSearchableField } from './searchable'
 import { offersItsOptions, renderSelectField } from './select'
 import { renderEmailField, renderPasswordField, renderRichTextField, renderTextField, renderTextareaField } from './text'
 import { renderTreeSelectField } from './treeSelect'
+import { rendersAsTextarea } from '@mateu/ui/infra/ui/textarea'
 
 /**
  * A string field: one render function per stereotype, tried in the order the field used to
@@ -31,7 +32,7 @@ export function renderStringField(host: MateuField, _fieldId: string, value: Fie
     if (host.field.stereotype == 'popover') return renderPopoverField(host, value, label)
     if (host.field.stereotype == 'choice') return renderChoiceField(host, value, label)
     if (host.field.stereotype == 'richText') return renderRichTextField(host, value, label)
-    if (host.field.stereotype == 'textarea') return renderTextareaField(host, value, label)
+    if (rendersAsTextarea(host.field)) return renderTextareaField(host, value, label)
     if (host.field.stereotype == 'email') return renderEmailField(host, value, label)
     if (host.field.stereotype == 'link') return renderLinkField(host, value, label)
     if (host.field.stereotype == 'icon') return renderIconField(host, value, label)

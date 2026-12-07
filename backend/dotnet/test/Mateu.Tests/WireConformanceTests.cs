@@ -283,6 +283,7 @@ public class WireConformanceTests
         { "validation-unless", typeof(LockedByPermissionForm) },
         { "validation-read-only-view", typeof(ReadOnlyValidatedView) },
         { "stereotypes", typeof(Stereotypes) },
+        { "multiline-field", typeof(MultilineFieldForm) },
         { "lookup", typeof(LookupForm) },
         { "tree-select", typeof(TreeSelectForm) },
         { "notice", typeof(NoticePage) },
