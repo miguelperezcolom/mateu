@@ -688,6 +688,23 @@ Found while rebuilding real back-office screens on 3.0.19 (neutral restatement; 
     (pager / URL) still wins over it.
   - **Default colour scheme** — an app declares its default scheme (`light`/`dark`/`system`) used until the
     user flips the toggle; app-wide density is wave 1 §1.
+  - **Record page width, app-wide** — `@PageWidth` (FIXED | FULL_WIDTH | EDGE_TO_EDGE) exists per page,
+    but nothing sets it for the whole app, so list (full) → record (fixed ≈680–900 px column + section
+    index) → list jumps all day. Add an app default (`@App(pageWidth)`, YAML `AppShell.pageWidth`, ports'
+    `[App(PageWidth)]`/`@app(page_width=)`) between the page's own declaration and the inference; default
+    unchanged. FULL_WIDTH record pages lift the reading-column cap and let the form infer 3–4 columns.
+  - **Record page header band** — on a record page the breadcrumb + title + toolbar sit in a white box
+    narrower than the page, over the grey background (looks like an empty strip). Draw it like the
+    listing page header: no separate band, or spanning the full content width. A visual fix; checked by
+    the UX suite on every web renderer.
+- **Wave 1 additions:**
+  - **Multi-line rows** — a listing with 12+ columns lays each row out on 2–3 lines instead of scrolling
+    sideways: a column declares its line (`@Column(line = 2)`, fluent/YAML `GridColumn.line`), or stacks
+    secondary fields under a primary one (`@Stacked("supplier")`), secondary lines smaller/muted. Sort and
+    filter stay per field; the header shows line-1 columns (or a two-row header). On narrow screens the
+    same declaration gives the card list. Lands with §2 (cell rendering), same parity.
+  - Owner priority inside wave 1: **§4** (dense header + child grid + bulk bar — master–detail records such
+    as an invoice with lines) together with B (a record with ~15 actions + a bulk bar for child rows).
 - **Wave 2 (§6/§7) additions:**
   - Strip: two independent per-day states (ring and fill), legend, per-day tooltip, range selection.
   - MatrixGrid: nested shaded sub-rows; a cell MARK (underline/marker colour) independent of the fill;
