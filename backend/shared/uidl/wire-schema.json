@@ -381,6 +381,9 @@
             "$ref" : "#/$defs/AppContextSelectorDto"
           }
         },
+        "conversationsUrl" : {
+          "type" : "string"
+        },
         "cssClasses" : {
           "type" : "string"
         },

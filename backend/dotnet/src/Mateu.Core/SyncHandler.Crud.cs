@@ -381,7 +381,12 @@ internal sealed partial class SyncHandler
         var width = crudType.GetProperty("EditDrawerWidth")?.GetValue(crud) as string ?? "36rem";
         var drawer = new ClientSideComponentDto(
             new DrawerMetadataDto("crud-edit-drawer", mode == "new" ? "New" : "Edit", form)
-                { Width = width, InitialData = initialData is null ? null : WithDrawerHost(initialData, rq) },
+                {
+                    Width = width, InitialData = initialData is null ? null : WithDrawerHost(initialData, rq),
+                    // [SplitCrud]: the list and the form side by side — a modeless drawer leaves the
+                    // listing usable behind it (the port idiom of Java's SPLIT crud mediator)
+                    Modeless = crudType.IsDefined(typeof(SplitCrudAttribute), true),
+                },
             "crud-edit-drawer", [], null, null, null);
         return new UIFragmentDto(Target(rq), drawer, null,
             LookupLabels(element, entity, Activator.CreateInstance(crudType)!), "Add", null);

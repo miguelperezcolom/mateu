@@ -180,7 +180,37 @@ public sealed record AppHeaderAction(
 
     /// <summary>An expression over appState / appData; falsy → not drawn.</summary>
     public string? VisibleWhen { get; init; }
+
+    /// <summary>Where the button goes instead of dispatching (relative to the app, made absolute
+    /// like the menu's); used by a code <c>AppShell</c>'s header actions.</summary>
+    public string? Route { get; init; }
 }
+
+/// <summary>A header context picker declared by a code <c>AppShell</c> (the twin of a YAML shell's
+/// <c>contextSelectors:</c> entry): the value travels in every request's app state under
+/// <see cref="FieldName"/>. (C# analogue of io.mateu.uidl.data.AppContextSelector.)</summary>
+public sealed record AppContextSelector(string FieldName, string? Label = null, IReadOnlyList<Option>? Options = null)
+{
+    /// <summary>Where the picker fetches its options from instead.</summary>
+    public RestDataSource? OptionsSource { get; init; }
+}
+
+/// <summary>An app-wide keyboard shortcut declared by a code <c>AppShell</c> — the twin of
+/// <c>[AppShortcut]</c>. (C# analogue of io.mateu.uidl.data.AppShortcutEntry.)</summary>
+public sealed record AppShortcut(string? Key, string? Route = null, string? ActionId = null, string? Label = null, string? Code = null);
+
+/// <summary>The notification bell of a code <c>AppShell</c> over a REST source. (C# analogue of
+/// io.mateu.uidl.data.AppNotificationsSource.)</summary>
+public sealed record AppNotificationsSource(RestDataSource? Source, RestDataSource? MarkRead = null);
+
+/// <summary>The palette's entity search of a code <c>AppShell</c> over a REST source. (C# analogue
+/// of io.mateu.uidl.data.AppGlobalSearchSource.)</summary>
+public sealed record AppGlobalSearchSource(RestDataSource? Source);
+
+/// <summary>The AI chat panel of a code <c>AppShell</c> — the twin of <c>[AI]</c>. (C# analogue of
+/// io.mateu.uidl.data.AppAiChat.)</summary>
+public sealed record AppAiChat(string? Sse = null, string? Mcp = null, string? Upload = null,
+    string? FollowLabel = null, string? FollowingLabel = null);
 
 /// <summary>Implemented by the [App] class to name the route the app opens on (its home page) — one
 /// of its menu routes, mount-relative, e.g. "home". Without it a [MenuItem] app declares no home and

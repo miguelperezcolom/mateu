@@ -134,6 +134,7 @@ class AppMapperMixin(MixinBase):
         sse_url = getattr(cls, "__mateu_ai_sse__", None)
         follow_label = (getattr(cls, "__mateu_ai_follow_label__", "") or "").strip() or None
         following_label = (getattr(cls, "__mateu_ai_following_label__", "") or "").strip() or None
+        conversations_url = (getattr(cls, "__mateu_ai_conversations__", "") or "").strip() or None
         context_selectors = self.map_context_selectors(cls)
         context_actions = self.map_context_actions(cls)
         # a NotificationsSupplier, or @app(inbox=True): the bell over the server-side InboxStore
@@ -182,6 +183,7 @@ class AppMapperMixin(MixinBase):
             sse_url=sse_url,
             follow_label=follow_label,
             following_label=following_label,
+            conversations_url=conversations_url,
             context_selectors=context_selectors,
             context_actions=context_actions,
             # Notification inbox: the app class implements NotificationsSupplier → the shell
@@ -248,7 +250,118 @@ class AppMapperMixin(MixinBase):
                 context_actions=context_actions,
             ),
         )
-        return ClientSideComponent(metadata=meta, id="ux_main_app", children=[])
+        if shell is not None:
+            meta = self._with_code_shell(meta, shell, mount)
+            meta = meta.model_copy(update={"required_capabilities": self._required_capabilities(
+                cls,
+                sse_url=meta.sse_url,
+                command_center_enabled=meta.command_center_enabled,
+                global_search_enabled=meta.global_search_enabled,
+                notifications_enabled=meta.notifications_enabled,
+                context_selectors=meta.context_selectors,
+                context_actions=meta.context_actions,
+            )})
+        return ClientSideComponent(
+            metadata=meta, id="ux_main_app", children=self._app_widgets(cls, shell),
+            style=meta.style, css_classes=meta.css_classes,
+        )
+
+    # ── the app shell authored IN CODE (AppSupplier → AppShell) beyond title/menu/home ──────
+    def _with_code_shell(self, meta, shell, mount: str):
+        """Every member Java's fluent AppShell carries, lowered through the SAME helpers as a YAML
+        ``type: AppShell`` (selector_of / header_action_of; shortcuts, header values, live updates,
+        presence and the idle warning already read the shell above). A member the shell leaves
+        None keeps what the ``@app`` class says (Java's AppMapper)."""
+        from .components import _wire_source
+        from ..action_registry import to_dto
+        from ..yaml_app_shell import header_action_of, selector_of
+
+        def text(v):
+            return v.strip() if isinstance(v, str) and v.strip() else None
+
+        def header_action(a):
+            return header_action_of(
+                self, text(a.action_id), a.label or "", text(a.icon), text(getattr(a, "route", None)),
+                [header_action(c) for c in a.children] if a.children else None, mount,
+                section=getattr(a, "section", None),
+                separator_before=bool(getattr(a, "separator_before", False)),
+                disabled=bool(getattr(a, "disabled", False)),
+                disabled_reason=getattr(a, "disabled_reason", None),
+                confirm=getattr(a, "confirm", None),
+                enabled_when=getattr(a, "enabled_when", None),
+                visible_when=getattr(a, "visible_when", None),
+            )
+
+        update: dict = {}
+        for name in ("home_base_url", "home_server_side_type", "home_uri_prefix", "home_consumed_route",
+                     "logo", "favicon", "style", "css_classes", "accent_color"):
+            if text(getattr(shell, name, None)) is not None:
+                update[name] = text(getattr(shell, name))
+        if shell.layout is not None:
+            update["layout"] = "SPLIT" if shell.layout.strip().upper() == "SPLIT" else "SINGLE_SLOT"
+        for name in ("drawer_closed", "theme_toggle", "access_keys", "mobile_qr"):
+            if getattr(shell, name, None) is not None:
+                update[name] = bool(getattr(shell, name))
+        if shell.chromeless is not None:
+            update["chromeless"] = bool(shell.chromeless)
+        if shell.command_center is not None or shell.chromeless is not None:
+            update["command_center_enabled"] = bool(shell.command_center) or bool(shell.chromeless)
+        if shell.ai is not None:
+            ai = shell.ai
+            update.update(
+                sse_url=text(ai.sse), mcp_url=text(ai.mcp), upload_url=text(ai.upload),
+                follow_label=text(ai.follow_label), following_label=text(ai.following_label),
+            )
+        # the shell's own entries first, then the ones the app class adds (Java's AppMapper)
+        selectors = [
+            selector_of(
+                self, s.field_name.strip(), text(s.label),
+                [(getattr(o, "value", None), getattr(o, "label", None)) for o in s.options or []],
+                s.options_source,
+            )
+            for s in shell.context_selectors or []
+            if text(s.field_name) is not None
+        ]
+        if selectors:
+            update["context_selectors"] = selectors + list(meta.context_selectors)
+        actions = [header_action(a) for a in shell.header_actions or []]
+        if actions:
+            update["context_actions"] = actions + list(meta.context_actions)
+        if shell.notifications is not None and shell.notifications.source is not None:
+            update.update(
+                notifications_enabled=True,
+                notifications_source=_wire_source(shell.notifications.source),
+                notifications_read_source=_wire_source(shell.notifications.mark_read),
+            )
+        if shell.global_search is not None and shell.global_search.source is not None:
+            update.update(global_search_enabled=True, global_search_source=_wire_source(shell.global_search.source))
+        if shell.actions:
+            update["actions"] = [to_dto(a) for a in shell.actions]
+        return meta.model_copy(update=update) if update else meta
+
+    def _app_widgets(self, cls, shell) -> list:
+        """The app header's widgets (slot ``widgets``): the code shell's, then a WidgetSupplier's —
+        which wins over ``Widget()`` fields, as Java's WidgetSupplier wins over its @Widget fields."""
+        from mateu_ui.uidl import Widget, WidgetSupplier
+
+        from ..reflection import view_fields
+
+        components = list(getattr(shell, "widgets", None) or []) if shell is not None else []
+        if issubclass(cls, WidgetSupplier):
+            components.extend(cls().widgets() or [])
+        else:
+            fields = [f for f in view_fields(cls) if f.has(Widget)]
+            if fields:
+                instance = cls()
+                components.extend(
+                    v for v in (getattr(instance, f.name, None) for f in fields) if v is not None
+                )
+        out = []
+        for w in components:
+            child = self.map_component(w)
+            child.slot = "widgets"
+            out.append(child)
+        return out
 
     # ── E2 patterns: app shortcuts, live header values, idle-session warning ─────
     def _app_shortcuts(self, cls, shell, mount: str) -> list[AppShortcutDto]:
@@ -707,10 +820,26 @@ def _accept_language() -> str | None:
 def _app_presentation(cls) -> dict:
     """What ``@app(layout=, accent_color=, ask_label=, ask_icon=)`` puts on the wire; nothing for
     an app that declares none of it."""
+    # the shell's presentation on the class: @logo, @favicon, @drawer_closed, @style, @css_classes
+    # (Java's @Logo / @FavIcon / @DrawerClosed / @Style / @CssClasses on the app class)
+    def text(name):
+        value = getattr(cls, name, None)
+        return value.strip() if isinstance(value, str) and value.strip() else None
+
+    shown = {
+        k: v for k, v in {
+            "logo": text("__mateu_logo__"),
+            "favicon": text("__mateu_favicon__"),
+            "style": text("__mateu_style__"),
+            "css_classes": text("__mateu_css_classes__"),
+        }.items() if v is not None
+    }
+    if getattr(cls, "__mateu_drawer_closed__", False):
+        shown["drawer_closed"] = True
     declared = getattr(cls, "__mateu_app_presentation__", None)
     if not declared:
-        return {}
-    return {
+        return shown
+    return shown | {
         "layout": declared["layout"],
         "accent_color": declared["accent_color"],
         "ask_label": declared["ask_label"],

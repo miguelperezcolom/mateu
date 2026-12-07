@@ -16,6 +16,11 @@ public record AppMetadataDto(
     public string HomeBaseUrl { get; init; } = "";
 
     public string HomeServerSideType { get; init; } = "";
+
+    /// <summary>The uri prefix the home's content lives under (a remote section's path); absent
+    /// unless the shell names one. (Mirrors io.mateu.dtos.AppDto.homeUriPrefix.)</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? HomeUriPrefix { get; init; }
     public string ServerSideType { get; init; } = "";
     public string RootRoute { get; init; } = "";
 
@@ -42,6 +47,11 @@ public record AppMetadataDto(
     /// <summary>The text of the Follow mode button while it is on ([AI(FollowingLabel)]); null = the
     /// renderer's own. (Mirrors AppDto.followingLabel.)</summary>
     public string? FollowingLabel { get; init; }
+
+    /// <summary>Where the agent keeps the user's conversations ([AI(Conversations)], YAML
+    /// ai.conversations); null = none: the chat panel offers no New conversation or History.
+    /// (Mirrors AppDto.conversationsUrl.)</summary>
+    public string? ConversationsUrl { get; init; }
 
     public IReadOnlyList<AppContextSelectorDto> ContextSelectors { get; init; } = [];
 

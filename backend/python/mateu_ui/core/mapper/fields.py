@@ -8,7 +8,15 @@ from mateu_ui.dtos import FieldActionRecord
 from .. import field_actions
 from .. import multilingual
 from mateu_ui.uidl.markers import Multilingual
-from mateu_ui.uidl.suppliers import ColspanSupplier, ReadOnlySupplier, RequiredSupplier
+from mateu_ui.uidl.suppliers import (
+    ColspanSupplier,
+    DescriptionSupplier,
+    LabelSupplier,
+    ReadOnlySupplier,
+    RequiredSupplier,
+    StereotypeSupplier,
+    StyleSupplier,
+)
 from mateu_ui.uidl.markers import DivStyle as DivStyleMarker, Notice as NoticeMarker, OptionsLayout as OptionsLayoutMarker, Style as StyleMarker
 
 from datetime import (
@@ -432,7 +440,13 @@ class FieldMapperMixin(MixinBase):
                 action_label=self.T(notice.action_label) if notice.action_label else None,
                 action_id=notice.action_id or None,
             ))
-        label = self.T(f.marker(Label).value if f.has(Label) else humanize(f.name))
+        # a LabelSupplier's non-empty answer wins over Label() (Java's FieldMetadataExtractor.getLabel)
+        supplied_label = instance.label(f.name) if isinstance(instance, LabelSupplier) else None
+        label = (
+            supplied_label
+            if supplied_label
+            else self.T(f.marker(Label).value if f.has(Label) else humanize(f.name))
+        )
         required = f.has(Required) or (
             isinstance(instance, RequiredSupplier) and bool(instance.is_required(f.name))
         )
@@ -469,7 +483,20 @@ class FieldMapperMixin(MixinBase):
         )
         plain = f.has(PlainText) or bool(class_flag(instance.__class__, "__mateu_plain_text__", False))
         multiline = f.has(Multiline)
-        stereotype = self.stereotype_of(f, plain, multiline, instance.__class__)
+        # a StereotypeSupplier's answer wins over the field's own (Java's FieldTypeMapper.getStereotype)
+        supplied_stereotype = (
+            instance.stereotype(f.name) if isinstance(instance, StereotypeSupplier) else None
+        )
+        stereotype = (
+            _stereotype_name(supplied_stereotype)
+            if supplied_stereotype
+            else self.stereotype_of(f, plain, multiline, instance.__class__)
+        )
+        # a DescriptionSupplier's / StyleSupplier's non-empty answer wins over Help() / Style()
+        supplied_description = (
+            instance.description(f.name) if isinstance(instance, DescriptionSupplier) else None
+        )
+        supplied_style = instance.style(f.name) if isinstance(instance, StyleSupplier) else None
 
         meta = FormFieldMetadata(
             field_id=field_id,
@@ -491,7 +518,11 @@ class FieldMapperMixin(MixinBase):
             # (> 0) wins over both
             colspan=self._colspan_of(f, instance),
             # Help(): the field's help text (Java's @Help → FormFieldDto.description)
-            description=self.T(f.marker(Help).value) if f.has(Help) else None,
+            description=(
+                supplied_description
+                if supplied_description
+                else (self.T(f.marker(Help).value) if f.has(Help) else None)
+            ),
             slider_min=f.marker(SliderMin).value if f.has(SliderMin) else 0,
             slider_max=f.marker(SliderMax).value if f.has(SliderMax) else 100,
             link=self.link_of(f, instance),
@@ -516,7 +547,7 @@ class FieldMapperMixin(MixinBase):
             # @OptionsLayout → optionsColumns)
             options_columns=f.marker(OptionsLayoutMarker).columns if f.has(OptionsLayoutMarker) else 1,
             # Style(): the field's own CSS — on the field AND its component (Java's @Style)
-            style=f.marker(StyleMarker).value if f.has(StyleMarker) else None,
+            style=supplied_style or (f.marker(StyleMarker).value if f.has(StyleMarker) else None),
             # Autocomplete(): the input's purpose (WCAG 1.3.5); an editable email field infers it
             autocomplete=input_purpose(
                 f.marker(Autocomplete).value if f.has(Autocomplete) else None, stereotype, read_only
@@ -1208,6 +1239,11 @@ def _declared_method(source, method: str, default: str) -> str:
     if source and (method or "").upper() == default:
         return ""
     return method
+
+
+def _stereotype_name(value) -> str:
+    """A supplied stereotype as its wire name: an enum member's value, else the string itself."""
+    return str(getattr(value, "value", value))
 
 
 def section_of(cls, target) -> SectionMarker | None:

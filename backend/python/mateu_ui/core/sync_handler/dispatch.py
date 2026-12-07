@@ -250,6 +250,13 @@ class DispatchMixin(MixinBase):
                     return self._handle_view(t0, rq, None)
                 return self.render_app(t0, rq, request_base_url)
 
+        # 1b. An Auditable view's History (and its dialog's own search): answered before the view's
+        # own handlers, which would refuse it or answer the dialog's search with their rows (Java's
+        # AuditActionRunner, checked before a view's action handlers).
+        audited = self.audited_type(rq)
+        if audited is not None:
+            return self.audit_action(audited, rq)
+
         # 2. A Crud (by serverSideType or route prefix) — list / detail / new / edit + actions.
         c = self.resolve_crud(rq)
         if c is not None:
