@@ -40,6 +40,9 @@ class AppMetadata(Wire):
     #: AppDto.homeBaseUrl; without it the first auto-load fires page-relative).
     home_base_url: str = ""
     home_server_side_type: str = ""
+    #: The uri prefix the home's content lives under (a remote section's path); None unless the
+    #: shell names one (mirrors AppDto.homeUriPrefix).
+    home_uri_prefix: str | None = None
     server_side_type: str = ""
     root_route: str = ""
     #: The number of menu options across the whole (flattened) menu tree (mirrors

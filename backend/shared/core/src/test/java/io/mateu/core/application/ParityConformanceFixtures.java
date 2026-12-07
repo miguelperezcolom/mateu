@@ -384,4 +384,43 @@ public final class ParityConformanceFixtures {
       return "Tonight at 22:00";
     }
   }
+
+  // ── audit-history / audit-history-dialog / audit-history-search ──────────────────────────────
+
+  /**
+   * A read-only listing with an audit trail: the History button on its toolbar, the dialog it opens
+   * (an island over the AUDITED view, its listing grouped by save moment) and that dialog's own
+   * search. The entries are fixed so the three servers answer the same rows.
+   */
+  public record PriceRow(String id, String product) {}
+
+  @UI("/conformance/audit-history")
+  @Title("Prices")
+  public static class AuditedPrices
+      implements Listing<PriceRow>, io.mateu.uidl.interfaces.Auditable {
+    @Override
+    public ListingData<PriceRow> search(SearchRequest request, HttpRequest httpRequest) {
+      return ListingData.from(List.of(new PriceRow("p1", "Coffee")));
+    }
+
+    @Override
+    public ListingData<io.mateu.uidl.data.AuditEntry> history(
+        String searchText,
+        io.mateu.uidl.data.AuditFilters filters,
+        io.mateu.uidl.data.Pageable pageable,
+        HttpRequest httpRequest) {
+      var saved = java.time.LocalDateTime.of(2026, 11, 2, 10, 30);
+      return ListingData.from(
+          List.of(
+              new io.mateu.uidl.data.AuditEntry(saved, "ada", "update", "price", "4.5", "5.0"),
+              new io.mateu.uidl.data.AuditEntry(saved, "ada", "update", "currency", "USD", "EUR"),
+              new io.mateu.uidl.data.AuditEntry(
+                  java.time.LocalDateTime.of(2026, 10, 1, 9, 0),
+                  "bob",
+                  "create",
+                  "price",
+                  null,
+                  "4.5")));
+    }
+  }
 }
