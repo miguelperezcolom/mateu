@@ -341,7 +341,7 @@ class LayoutMapperMixin(MixinBase):
             ))
         overview_ids = {s[0] for s in overview}
         children = [_slotted(_single_or_stack(overview_children), "overview")]
-        infos = []
+        infos: list = []
         for i, title, fields in shown:
             if i in overview_ids:
                 continue
