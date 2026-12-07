@@ -149,7 +149,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     {
         // the request route + the deployment's flags, for the routed tabs deep in the mapping
         using var routed = RoutedTabs.Begin(rq.Route, registry.FeatureFlags, _routes, registry);
-        return StampFragmentCache(WithRouteParams(WithBackLinkBreadcrumbs(WithReferencedRestSources(HandleCore(rq, requestBaseUrl)), rq)),
+        return StampFragmentCache(WithRouteParams(WithBackLinkBreadcrumbs(WithReferencedRestSources(HandleCore(rq, requestBaseUrl)), rq), rq.Route),
             LoadActionNormalised(rq));
     }
 
@@ -159,11 +159,13 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// <summary>The <c>route</c> scope on the wire: the path parameters of EVERY level of the request
     /// route's chain, added under <c>_routeParams</c> to the data of each fragment that draws a view
     /// (Java's RouteParamsData.apply). Every renderer reads <c>${route.x}</c> off it.</summary>
-    private static UIIncrementDto WithRouteParams(UIIncrementDto increment)
+    private UIIncrementDto WithRouteParams(UIIncrementDto increment, string? route)
     {
         if (increment.Fragments is not { Count: > 0 } fragments) return increment;
         var parameters = RoutedTabs.RequestRouteParams();
-        if (parameters.Count == 0) return increment;
+        // the trail of the levels the user navigated travels next to it (Java's RouteTrail)
+        var trail = TrailOf(route);
+        if (parameters.Count == 0 && trail.Count == 0) return increment;
         var changed = false;
         var result = new List<UIFragmentDto>(fragments.Count);
         foreach (var fragment in fragments)
@@ -177,7 +179,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
                 case IReadOnlyDictionary<string, object?> ro: data = ro.ToDictionary(kv => kv.Key, kv => kv.Value); break;
                 default: result.Add(fragment); continue; // not a map: nothing to add a key to
             }
-            data[RouteParamsKey] = new Dictionary<string, object?>(parameters);
+            if (parameters.Count > 0) data[RouteParamsKey] = new Dictionary<string, object?>(parameters);
+            if (trail.Count > 0) data[TrailKey] = trail;
             result.Add(fragment with { Data = data });
             changed = true;
         }
@@ -190,6 +193,10 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // a Document parked by this request is fetched from this mount (DocumentCommands)
         RequestBaseUrl.Value = requestBaseUrl;
         EstablishRequestContext(rq);
+        // the route as the browser sent it, query included (FoldRouteMarkers drops the query): the
+        // selection of CollectionDetail / GeneralOverview lives there (SyncHandler.SelectionInUrl)
+        RequestRouteWithQuery.Value = rq.Route;
+        TrailSiblings.Value = null;
         rq = FoldRouteMarkers(rq);
         rq = GuardYamlAccess(rq);
         // step-up authentication's confirmation: answers for the action that asked for it, no view
@@ -670,6 +677,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         if (instance is ICollectionDetail selecting
             && GetState(rq.ComponentState, ICollectionDetail.SelectedIdKey) is { } stateSelection)
             selecting.Select(StateString(stateSelection));
+        // the URL is the selection: a reload, a shared link or Back/forward load ?item= / ?record=
+        ApplySelectionFromUrl(instance, rq);
         // A nested data object's method (nested-form-action-<field>-<method>).
         if (rq.ActionId?.StartsWith(ReflectionMapper.NestedFormActionPrefix, StringComparison.Ordinal) == true)
             return RunNestedFormAction(type, instance, rq, layoutOverride);
@@ -725,11 +734,13 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             switch (rq.ActionId)
             {
                 case "view":
-                    if (RowIdOf(rq) is { } viewed) collectionDetail.Select(viewed);
-                    return Render(type, instance, rq);
+                    var viewed = RowIdOf(rq);
+                    if (viewed is not null) collectionDetail.Select(viewed);
+                    return WithSelectionInUrl(Render(type, instance, rq), rq, ICollectionDetail.UrlParameter, viewed);
                 case "selectCollectionItem":
-                    collectionDetail.Select(StateString(GetState(rq.Parameters, "_item")));
-                    return Render(type, instance, rq);
+                    var picked = StateString(GetState(rq.Parameters, "_item"));
+                    collectionDetail.Select(picked);
+                    return WithSelectionInUrl(Render(type, instance, rq), rq, ICollectionDetail.UrlParameter, picked);
                 case "filterCollection":
                     return Render(type, instance, rq);
                 case "search":
@@ -751,6 +762,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
                     StateString(GetState(rq.Parameters, "_item")));
                 return Render(type, instance, rq);
             }
+            if (rq.ActionId == "switchRecord" && instance is IGeneralOverview overview)
+                return WithSelectionInUrl(Render(type, instance, rq), rq, IGeneralOverview.UrlParameter, overview.Record);
             if (rq.ActionId is "filterCollection" or "switchRecord")
                 return Render(type, instance, rq);
             // A TodoList row click ACTS on the row instead of selecting it: the archetype finds

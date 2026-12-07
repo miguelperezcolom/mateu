@@ -136,3 +136,6 @@
   border-radius: var(--sapElement_BorderCornerRadius, 0.75rem);
   box-shadow: var(--sapContent_Shadow1);
 }
+
+/* the breadcrumbs, then a record crumb's level switcher (a ui5-breadcrumbs item holds text only) */
+.mateu-object-header__crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }

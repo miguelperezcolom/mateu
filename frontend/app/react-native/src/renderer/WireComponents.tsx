@@ -204,7 +204,8 @@ export function BreadcrumbRenderer({ metadata }: { metadata: Dict }) {
   );
 }
 
-export function BreadcrumbsRenderer({ metadata }: { metadata: Dict }) {
+/** `after(i)`: what follows crumb `i` (the current one is `crumbs.length`) — a trail level's switcher. */
+export function BreadcrumbsRenderer({ metadata, after }: { metadata: Dict; after?: (index: number) => React.ReactNode }) {
   const crumbs = (metadata['breadcrumbs'] as Dict[]) ?? [];
   const current = str(metadata['currentItemText']);
   return (
@@ -212,10 +213,12 @@ export function BreadcrumbsRenderer({ metadata }: { metadata: Dict }) {
       {crumbs.map((c, i) => (
         <View key={i} style={styles.row}>
           <BreadcrumbRenderer metadata={c} />
+          {after?.(i)}
           <MIcon name="chevron-right" size={16} />
         </View>
       ))}
       {!!current && <Text style={styles.crumbCurrent}>{current}</Text>}
+      {!!current && after?.(crumbs.length)}
     </View>
   );
 }

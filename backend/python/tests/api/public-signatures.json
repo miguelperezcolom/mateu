@@ -3200,6 +3200,12 @@
     ]
    ]
   },
+  "LevelKind": {
+   "enum": [
+    "COLLECTION",
+    "RECORD"
+   ]
+  },
   "Line": {
    "class": [
     [
@@ -7401,6 +7407,15 @@
      "title_",
      "POSITIONAL_OR_KEYWORD",
      true
+    ]
+   ]
+  },
+  "level": {
+   "function": [
+    [
+     "kind",
+     "POSITIONAL_OR_KEYWORD",
+     false
     ]
    ]
   },

@@ -1,0 +1,17 @@
+/* The level switcher on a record crumb (LevelSwitcher.tsx), in the contract tokens every kit defines. */
+.mateu-level-switcher { display: inline-flex; align-items: center; vertical-align: middle; margin-inline-start: var(--base-size-2, 2px); }
+.mateu-level-switcher__panel { display: grid; gap: var(--base-size-4, 4px); padding: var(--base-size-8, 8px); min-width: 16rem; }
+.mateu-level-switcher__list { list-style: none; margin: 0; padding: 0; max-height: 18rem; overflow-y: auto; }
+.mateu-level-switcher__option {
+  display: flex; align-items: center; gap: var(--base-size-4, 4px);
+  padding: var(--base-size-6, 6px) var(--base-size-8, 8px); border-radius: var(--borderRadius-medium, 6px); cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mateu-level-switcher__option:hover, .mateu-level-switcher__option.is-active { background: var(--bgColor-neutral-muted, rgba(0, 0, 0, .06)); }
+.mateu-level-switcher__option.is-current { font-weight: var(--base-text-weight-semibold, 600); }
+.mateu-level-switcher__check { display: inline-block; width: 1.1em; flex: none; }
+.mateu-level-switcher__group {
+  padding: var(--base-size-8, 8px) var(--base-size-8, 8px) var(--base-size-2, 2px);
+  font-size: var(--text-body-size-small, 12px); font-weight: var(--base-text-weight-semibold, 600); color: var(--fgColor-muted);
+}
+.mateu-level-switcher__empty { padding: var(--base-size-8, 8px); color: var(--fgColor-muted); }

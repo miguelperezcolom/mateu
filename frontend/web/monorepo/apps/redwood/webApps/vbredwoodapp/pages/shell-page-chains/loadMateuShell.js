@@ -73,6 +73,8 @@ define([
       bridge.installPlanningRange();
       // «I want to…» (ActionPanel): open with its shortcut, show more, hide empty ones, close on pick
       bridge.installActionPanels();
+      // the breadcrumb's level switcher: the ▾ of a record crumb opens the other records of that level
+      bridge.installLevelSwitchers();
       // dashboard with reorderable tiles (ResponsiveGrid.reorderable): drag or Alt+←/→; the
       // order is saved and the content page re-projects the host
       bridge.setTileReorderSink((scope) => Actions.fireEvent(window.__mateuShellContext || context, {

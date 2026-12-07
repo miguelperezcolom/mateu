@@ -1,6 +1,8 @@
 import MenuOption from "@mateu/shared/apiClients/dtos/componentmetadata/MenuOption";
 import { menuEntryFor, menuTrail, normRoute, plainText, TrailCrumb, type SelectionSource } from "./navTree";
 import { chromeLanguage, chromeText } from '@infra/ui/chromeTexts.ts'
+import { levelKeyOf } from './levelSwitcher.ts'
+import { noteRecent } from './levelRecents.ts'
 
 /**
  * The automatic breadcrumb trail: where a page sits, worked out from what the shell already has —
@@ -16,7 +18,10 @@ import { chromeLanguage, chromeText } from '@infra/ui/chromeTexts.ts'
  * <p>It is pure — the menu, the path and the page in, the crumbs out — so both renderers can share it
  * and it can be tested without a DOM.
  */
-export type Crumb = TrailCrumb
+export interface Crumb extends TrailCrumb {
+    /** The index of the server's trail level this crumb draws (a trail crumb only): the level switcher's. */
+    level?: number
+}
 
 export interface PageInfo {
     /** The page's title, possibly with markup. */
@@ -36,8 +41,69 @@ const plain = plainText
  */
 export { menuTrail, menuEntryFor }
 
-/** Titles of records seen at their own route, so the «Editar» page can name the record it edits. */
+/**
+ * Titles of pages seen at their own route, so the «Editar» page can name the record it edits and a
+ * level of the server's trail with no cheap label (a deep link) is named as the user saw it.
+ */
 const recordTitles = new Map<string, string>()
+
+/** Remembers the title of the page shown at `route` (normalised), for the trails drawn later. */
+export function noteRouteTitle(route: string | undefined, title: string | undefined): void {
+    const text = plain(title)
+    if (route === undefined || !text) return
+    recordTitles.set(norm(route), text)
+}
+
+/** One level of the server's trail (`_trail` in a view fragment's data). */
+export interface TrailLevel {
+    /** The level's concrete, mount-relative route. */
+    route: string
+    /** Its name; absent when the server could not name it cheaply. */
+    label?: string
+    /** `collection` | `record`. */
+    kind?: string
+    /** Records of this level the server named itself (a GeneralOverview's switcher, §7). */
+    siblings?: { route: string, label?: string | null }[]
+}
+
+/** The server's trail out of a fragment's data, or undefined when it has none. */
+export function trailOf(data: unknown): TrailLevel[] | undefined {
+    const trail = (data as { _trail?: unknown } | undefined)?._trail
+    if (!Array.isArray(trail) || trail.length === 0) return undefined
+    const levels = trail.filter((level): level is TrailLevel =>
+        !!level && typeof level === 'object' && typeof (level as TrailLevel).route === 'string')
+    return levels.length > 0 ? levels : undefined
+}
+
+const lastSegment = (route: string): string => {
+    const segments = norm(route).split('/').filter(Boolean)
+    const last = segments[segments.length - 1] ?? ''
+    try {
+        return decodeURIComponent(last)
+    } catch {
+        return last
+    }
+}
+
+/**
+ * The crumbs of the server's trail (conformance/client/trail-crumbs.json, the reference): each
+ * level's label; for the current level without one, the page's title; else the title seen at that
+ * route (`seen`); else its id. Every crumb but the last links to its level. Fewer than two levels
+ * draw nothing.
+ */
+export function trailCrumbs(trail: TrailLevel[] | undefined, pageTitle?: string,
+                            seen: (route: string) => string | undefined = route => recordTitles.get(norm(route))): Crumb[] {
+    if (!trail || trail.length < 2) return []
+    return trail.map((level, index) => {
+        const last = index === trail.length - 1
+        const label = plain(level.label)
+        const text = label
+            || (last ? plain(pageTitle) : '')
+            || seen(level.route)
+            || lastSegment(level.route)
+        return last ? { text } : { text, route: level.route }
+    })
+}
 
 /**
  * The whole automatic trail for a page at `path`. Empty when the menu does not know the route (a
@@ -135,6 +201,35 @@ export function navigateLikeMenu(route: string): boolean {
     if (!option) return false
     shellNavigator(option, route)
     return true
+}
+
+/**
+ * The breadcrumb of a page whose answer carried the server's trail: {@link trailCrumbs}, with the
+ * menu path to the first level in place of its crumb when the shell's menu holds that exact route
+ * (the menu-path prefix stays). Remembers the page's title for the trails drawn later.
+ */
+export function shellRouteTrail(trail: TrailLevel[], path: string, page: PageInfo): Crumb[] {
+    if (shellNoBreadcrumbs || trail.length === 0) return []
+    const current = trail[trail.length - 1]
+    const pageTitle = plain(page.title)
+    noteRouteTitle(current.route, plain(current.label) || pageTitle)
+    // a record level shown: one of the recent records of its level (the switcher lists them)
+    const last = trail.length - 1
+    if (last > 0 && (current.kind === 'record' || (current.siblings?.length ?? 0) > 0)) {
+        noteRecent(levelKeyOf(trail, last), current.route, plain(current.label) || pageTitle || null)
+    }
+    const crumbs: Crumb[] = trailCrumbs(trail, pageTitle).map((crumb, level) => ({ ...crumb, level }))
+    if (crumbs.length === 0) return crumbs
+    // The URL may carry the mount's path in front of the mount-relative trail: the menu speaks it.
+    const here = norm(path)
+    const leaf = norm(current.route)
+    const mount = here.endsWith(leaf) ? here.slice(0, here.length - leaf.length) : ''
+    const first = norm(mount + norm(trail[0].route))
+    const menu = menuTrail(shellMenu, first, shellSource?.())
+    if (menu.matched !== undefined && !menu.pending && norm(menu.matched) === first && menu.crumbs.length > 0) {
+        return [...menu.crumbs, ...crumbs.slice(1)]
+    }
+    return crumbs
 }
 
 export function shellTrail(path: string, page: PageInfo): Crumb[] {

@@ -196,18 +196,110 @@ function deepestPageLevel(chain: [RouteEntry, string][]): number {
 /** The reserved data key the `route` scope travels under (Java's RouteParamsData.KEY). */
 export const ROUTE_PARAMS_KEY = "_routeParams";
 
-/** The increment with the `route` scope under `_routeParams` in the data of each fragment that
- * draws a view (Java's RouteParamsData.apply). */
-export function withRouteParams(inc: Json, routes: RouteRegistry | undefined, route: string | null | undefined): Json {
+/** The reserved data key the trail travels under (Java's RouteTrail.KEY). */
+export const TRAIL_KEY = "_trail";
+
+/** One level of the trail: its concrete path, its name when the server can tell it, its kind. */
+export interface TrailLevel {
+  route: string;
+  label?: string;
+  kind: "collection" | "record";
+}
+
+const ROUTE_PLACEHOLDER = /\$\{\s*route\.([A-Za-z_$][A-Za-z0-9_$]*)\s*}/g;
+
+/** `template` with its `${route.x}` placeholders filled from `params`; undefined when there is no
+ * template, a placeholder reads another scope, or a route value is missing (Java's
+ * RouteTrail.labelOf). */
+export function trailLabel(template: string | null | undefined, params: Json): string | undefined {
+  if (!template || !template.trim()) return undefined;
+  let missing = false;
+  const filled = template.replace(ROUTE_PLACEHOLDER, (_m, name: string) => {
+    const value = params[name];
+    if (value === null || value === undefined) {
+      missing = true;
+      return "";
+    }
+    return String(value);
+  });
+  if (missing) return undefined;
+  const label = filled.trim();
+  return !label || label.includes("${") ? undefined : label;
+}
+
+/** A collection named by its last segment: `sales-orders` → Sales orders (Java's
+ * RouteTrail.segmentLabel). */
+export function segmentLabel(route: string): string | undefined {
+  const trimmed = norm(route);
+  const last = trimmed.slice(trimmed.lastIndexOf("/") + 1);
+  if (!last || last.startsWith(":")) return undefined;
+  return humanizeConstant(last.replace(/[-_]/g, " "));
+}
+
+/** The declared `kind:`, else the view model's `@level`, else a route ending in a `:param` is a
+ * record and any other a collection. */
+function levelKindOf(registry: MateuRegistry | undefined, entry: RouteEntry): "collection" | "record" {
+  if (entry.kind) return entry.kind;
+  const cls = registry?.byTypeName(entry.viewModel);
+  const declared = cls ? classMarker<string>(cls, "level") : undefined;
+  if (declared === "collection" || declared === "record") return declared;
+  const segments = norm(entry.route).split("/");
+  return (segments[segments.length - 1] ?? "").startsWith(":") ? "record" : "collection";
+}
+
+/** The route's title, else its layout's title, else its view model's static title (an app's
+ * `@app("…")` title included). */
+function trailTitleOf(routes: RouteRegistry, registry: MateuRegistry | undefined, entry: RouteEntry): string | undefined {
+  if (entry.title && entry.title.trim()) return entry.title;
+  const layoutTitle = routes.definitionTitleOf(entry.layout);
+  if (layoutTitle !== undefined) return layoutTitle;
+  const title = staticTitleOf(registry, entry.viewModel);
+  if (title !== undefined) return title;
+  const cls = registry?.byTypeName(entry.viewModel);
+  const appTitle = cls ? classMarker<{ title?: string }>(cls, "app")?.title : undefined;
+  return appTitle && appTitle.trim() ? appTitle : undefined;
+}
+
+/** The trail of `route`: one `{route, label, kind}` per level of its chain (Java's RouteTrail.of) —
+ * a chain of two levels or more, answered exactly by its leaf, not under an `@app({ backLink:
+ * "parent" })` ancestor; the mount root is no level. Empty otherwise. */
+export function trailOf(routes: RouteRegistry | undefined, registry: MateuRegistry | undefined, route: string | null | undefined): TrailLevel[] {
+  if (!routes || route === null || route === undefined) return [];
+  const chain = chainLinks(routes, route);
+  if (chain.length < 2) return [];
+  const requested = "/" + norm(route.split(/[?#]/)[0]);
+  if (requested !== chain[chain.length - 1]![1]) return [];
+  if (insideBackLinkApp(routes, registry, route)) return [];
+  const trail: TrailLevel[] = [];
+  const params: Json = {};
+  for (const [entry, path] of chain) {
+    Object.assign(params, routes.match(path)?.pathParams ?? {});
+    if (!norm(entry.route)) continue; // the mount root is the app, not a level
+    const kind = levelKindOf(registry, entry);
+    let label = trailLabel(trailTitleOf(routes, registry, entry), params);
+    if (label === undefined && kind === "collection") label = segmentLabel(entry.route);
+    trail.push(label !== undefined ? { route: path, label, kind } : { route: path, kind });
+  }
+  return trail.length < 2 ? [] : trail;
+}
+
+/** The increment with the `route` scope under `_routeParams` — and the trail under `_trail` — in
+ * the data of each fragment that draws a view (Java's RouteParamsData.apply). */
+export function withRouteParams(inc: Json, routes: RouteRegistry | undefined, route: string | null | undefined, registry?: MateuRegistry): Json {
   const fragments = inc["fragments"] as Json[] | undefined;
   if (!fragments?.length) return inc;
   const params = chainParams(routes, route);
-  if (!Object.keys(params).length) return inc;
+  // the trail of the levels the user navigated travels next to it (Java's RouteTrail)
+  const trail = trailOf(routes, registry, route);
+  if (!Object.keys(params).length && !trail.length) return inc;
   for (const f of fragments) {
     if (!f || !f["component"]) continue;
     const data = f["data"];
     if (data !== undefined && data !== null && (typeof data !== "object" || Array.isArray(data))) continue;
-    f["data"] = { ...((data as Json) ?? {}), [ROUTE_PARAMS_KEY]: { ...params } };
+    const out: Json = { ...((data as Json) ?? {}) };
+    if (Object.keys(params).length) out[ROUTE_PARAMS_KEY] = { ...params };
+    if (trail.length) out[TRAIL_KEY] = trail.map((l) => ({ ...l }));
+    f["data"] = out;
   }
   return inc;
 }
