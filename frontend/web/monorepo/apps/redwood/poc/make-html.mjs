@@ -67,6 +67,13 @@ export const actionMenuItemsMarkup = (expr, level = 1) => {
 }
 export const withActionMenus = (text) => text.replace(/^(\s*)<!-- @action-menu-items (.+?) -->$/gm,
   (_, indent, expr) => indent + actionMenuItemsMarkup(expr.trim()))
+/** In a page written by hand (the shell's), an action menu between `<!-- @action-menu-items <expr> -->`
+ *  and `<!-- @end-action-menu-items -->`: the markup in between is rewritten (idempotent). */
+export const expandActionMenuBlocks = (html) => html.replace(
+  /^(\s*)<!-- @action-menu-items (.+?) -->\n[\s\S]*?^\s*<!-- @end-action-menu-items -->$/gm,
+  (_, indent, expr) => indent + '<!-- @action-menu-items ' + expr.trim() + ' -->\n' + indent + actionMenuItemsMarkup(expr.trim())
+    + '\n' + indent + '<!-- @end-action-menu-items -->')
+const shellPage = join(here, '..', 'webApps', 'vbredwoodapp', 'pages', 'shell-page.html')
 const partialSource = withActionMenus(readFileSync(join(here, 'templates', 'atoms.html'), 'utf8').replace(/\n$/, ''))
 
 /** Every atom's ROOT element (a direct child of a top-level `oj-bind-if` of the template) carries
@@ -221,11 +228,15 @@ export const expand = (html) => {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const before = readFileSync(page, 'utf8')
   const { html, count } = expand(before)
+  const shellBefore = readFileSync(shellPage, 'utf8')
+  const shellHtml = expandActionMenuBlocks(shellBefore)
   if (process.argv.includes('--check')) {
+    if (shellHtml !== shellBefore) { console.error('shell-page.html no está al día: ejecuta npm run bridge'); process.exit(1) }
     if (html !== before) { console.error('main-start-page.html no está al día: ejecuta npm run bridge'); process.exit(1) }
     console.log(`átomos al día (${count} superficies)`)
   } else {
     writeFileSync(page, html)
+    if (shellHtml !== shellBefore) writeFileSync(shellPage, shellHtml)
     console.log(`expandidos ${count} bloques de átomos en main-start-page.html`)
   }
 }

@@ -7489,6 +7489,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the shell: icons and the navigation menu.
 
   /** Shell NAVIGATION projection: top-level items + groups with their children.
@@ -7732,13 +7733,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       })),
       // a YAML header action may NAVIGATE (AppHeaderActionDto.route) instead of dispatching:
       // headerActionRouteOf tells the click chain where to go
-      headerActions: (shell.headerActions || []).map((a) => ({
-        actionId: a.actionId,
-        label: a.label,
-        route: a.route || '',
-        hasChildren: !!(a.children && a.children.length),
-        children: (a.children || []).map((c) => ({ actionId: c.actionId, label: c.label, route: c.route || '' })),
-      })),
+      headerActions: headerActionsOf(shell.headerActions, { appState: reg.appState || {}, appData: reg.appData || {} }),
       serverSideType: shell.serverSideType,
       // no declared home (server sentinel) → the menu's first screen IN DEPTH:
       // with sections (HAMBURGER_SECTIONS) the first level is groups and the section's home is its
@@ -7747,6 +7742,34 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         ? ((menuTree.find((node) => node.home) || {}).home || '')
         : shell.homeRoute,
     }
+  }
+
+  /**
+   * The app header's actions (AppHeaderActionDto) as the shell draws them: hidden ones (visibleWhen)
+   * dropped, each disabled with its reason (disabled / enabledWhen over appState and appData — no page
+   * state, no selection), its question (`confirm`); one with children is a JET menu button whose
+   * oj-menu nests submenus, sections and dividers (actionTree.mjs) — a pick resolves through
+   * actionMenuChoiceOf to the action (or route) and its question.
+   */
+  function headerActionsOf(actions, app = {}) {
+    const scope = { state: {}, data: {}, appState: app.appState || {}, appData: app.appData || {}, selection: [] }
+    return (actions || []).filter((a) => a && hasVisibleAction(a, scope)).map((a) => {
+      const st = actionState(a, scope)
+      const kids = (a.children || []).filter(Boolean)
+      return {
+        actionId: a.actionId,
+        label: a.label,
+        route: a.route || '',
+        hasChildren: kids.length > 0,
+        disabled: !st.enabled,
+        reason: st.reason || '',
+        confirm: st.confirm || '',
+        // the raw tree, for headerActionRouteOf
+        children: kids.map(function plain(c) { return { actionId: c.actionId, label: c.label, route: c.route || '', children: (c.children || []).filter(Boolean).map(plain) } }),
+        menuItems: kids.length ? actionMenuItemsOf(menuEntries(kids, scope), (e) => (e.node && (e.node.actionId || e.node.route)
+          ? { kind: 'header', actionId: e.node.actionId || '', route: e.node.route || '' } : null)) : [],
+      }
+    })
   }
 
   /**
@@ -12175,7 +12198,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (collection && tree) openTreeRowsOnNewSearch(String((ctx.state || {}).search || ''), null)
     const content = withCurrentRow(tree ? treeRowsOf(page.content || [], tableColumns, TREE_KEY + (crudNode.id || 'crud') + ':') : keyedRows(page.content || []),
       currentRowTestOf(ctx, crudNode, md))
-    const cellRows = labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || [])
+    const cellRows = rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || [])
     const footers = aggregateFootersOf(md, loaded) || {}
     // the columns sized by the DEFAULT rule (they declare no width/flexGrow): id → their compact
     // width (fit) — finishColumnSizing lets them grow when no other column does
@@ -12195,6 +12218,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // action-on-row-<method> with the row's id (Listing.handleActionOnRow)
       if (c.dataType === 'actionGroup') {
         def.template = 'cellRowActions'
+        // the cell reads its projection (rowActionCellRows: enablement, reasons, a ⋮ menu)
+        def.field = c.id + ROW_ACTIONS_CELL_SUFFIX
         def.headerText = ''
         def.sortable = 'disabled'
       }
@@ -12566,7 +12591,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const out = {}
     for (const key of Object.keys(row)) {
       const value = row[key]
-      if (key.endsWith(UUID_CELL_SUFFIX) || key.endsWith(CLIP_CELL_SUFFIX) || key.endsWith(LABEL_CELL_SUFFIX)) {
+      if (key.endsWith(UUID_CELL_SUFFIX) || key.endsWith(CLIP_CELL_SUFFIX) || key.endsWith(LABEL_CELL_SUFFIX) || key.endsWith(ROW_ACTIONS_CELL_SUFFIX)) {
         continue
       }
       if (value && typeof value === 'object' && !Array.isArray(value) && 'badgeClass' in value) {
@@ -12634,6 +12659,66 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
   const UUID_CELL_SUFFIX = '__uuidCell'
+
+  /** The projected row-actions cell of an actionGroup column (rowActionCellRows), beside the raw value. */
+  const ROW_ACTIONS_CELL_SUFFIX = '__actionsCell'
+
+  /** A ColumnAction (row data: methodNameInCrud, label, disabled, disabledReason, confirm, section,
+   *  separatorBefore, children) as an action-tree node: its method is its actionId. */
+  const rowActionNodeOf = (a) => ({
+    label: (a && (a.label || a.methodNameInCrud)) || '',
+    actionId: a && a.methodNameInCrud ? String(a.methodNameInCrud) : undefined,
+    disabled: !!(a && a.disabled),
+    disabledReason: a && a.disabledReason,
+    confirm: a && a.confirm,
+    section: a && a.section,
+    separatorBefore: !!(a && a.separatorBefore),
+    children: a && Array.isArray(a.children) ? a.children.filter(Boolean).map(rowActionNodeOf) : undefined,
+  })
+
+  /**
+   * A row's actions (ColumnActionGroup) as its cell draws them: plain buttons while they are a flat
+   * list (what Redwood always drew), each disabled with its reason (tooltip and accessible
+   * description) and its question (`confirm`); once they use the action tree — a submenu, a section,
+   * a separator — one JET menu button (⋮) with the menu model (actionTree.mjs). Enablement stays the
+   * server's, per row (`disabled`); the texts may name the row (`${state.code}`).
+   */
+  function rowActionsCellOf(group, row) {
+    const actions = ((group && group.actions) || []).filter(Boolean)
+    const nodes = actions.map(rowActionNodeOf)
+    const scope = { state: row || {} }
+    const asMenu = actions.some((a) => (Array.isArray(a.children) && a.children.length) || (a.section && String(a.section).trim()) || a.separatorBefore)
+    return {
+      asMenu,
+      asButtons: !asMenu,
+      moreLabel: chromeText('moreActions'),
+      actions: asMenu ? [] : nodes.map((n) => {
+        const st = actionState(n, scope)
+        return { methodNameInCrud: n.actionId || '', label: n.label, disabled: !st.enabled, reason: st.reason || '', confirm: st.confirm || '' }
+      }),
+      menuItems: asMenu ? actionMenuItemsOf(menuEntries(nodes, scope), (e) => (e.node && e.node.actionId ? { kind: 'rowAction', methodName: e.node.actionId } : null)) : [],
+    }
+  }
+
+  /** Rows whose actionGroup cells carry their projection (rowActionsCellOf) under ROW_ACTIONS_CELL_SUFFIX. */
+  function rowActionCellRows(rows, columns) {
+    const ids = (columns || []).map((col) => col.metadata || col).filter((c) => c && c.dataType === 'actionGroup').map((c) => c.id)
+    if (!ids.length) return rows
+    return (rows || []).map((row) => {
+      if (!row || typeof row !== 'object') return row
+      const out = { ...row }
+      for (const id of ids) out[id + ROW_ACTIONS_CELL_SUFFIX] = rowActionsCellOf(row[id], row)
+      return out
+    })
+  }
+
+  /** What a pick in a row's ⋮ menu runs: the row action's method and its question, or null. */
+  function rowActionChoiceOf(rows, rowKey, columnId, value) {
+    const row = (rows || []).find((r) => r && String(r._rowNumber) === String(rowKey))
+    const cell = row && columnId ? row[columnId + ROW_ACTIONS_CELL_SUFFIX] : null
+    const pick = cell ? actionMenuChoiceOf(cell.menuItems, value) : null
+    return pick && pick.kind === 'rowAction' ? { methodName: pick.methodName, confirm: pick.confirm || '', rowId: row.id == null ? '' : String(row.id) } : null
+  }
 
   /** "…-<last block>" of a canonical UUID; any other value, as is. */
   function abbreviateUuid(value) {
@@ -12938,8 +13023,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             .filter((p) => p.text !== ''),
         })).filter((l) => l.pairs.length),
         pairs: pairs.map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row[c.id]) })),
-        actions: actionCols.flatMap((c) => ((row[c.id] && row[c.id].actions) || [])
-          .map((a) => ({ key: c.id + ':' + a.methodNameInCrud, methodNameInCrud: a.methodNameInCrud, label: a.label || a.methodNameInCrud }))),
+        // a card draws plain buttons: a submenu's actions are laid out flat
+        actions: actionCols.flatMap((c) => flatActionLeavesOf(((row[c.id] && row[c.id].actions) || []).filter(Boolean).map(rowActionNodeOf))
+          .filter((a) => a.actionId)
+          .map((a) => ({ key: c.id + ':' + a.actionId, methodNameInCrud: a.actionId, label: a.label }))),
       }
       card.hasImage = !!card.image
       card.hasBadges = card.badges.length > 0
@@ -14488,6 +14575,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): forms: list actions, the modal row editor, field widgets, validation, confirmation, lookups.
 
   // ── ROW EDITOR of a form list (@DetailFormCustomisation position = modal) ──
@@ -15601,11 +15689,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * if it asks for none. Each text falls back to the generic one on its own — as in Vaadin
    * (confirmationTexts.ts): an action that only declares the message brings the rest empty.
    */
-  function confirmationOf(ctx, actionId, lang) {
+  function confirmationOf(ctx, actionId, lang, state) {
     const action = declaredActionOf(ctx, actionId)
-    if (!action || !action.confirmationRequired) return null
-    const texts = action.confirmationTexts || {}
     const defaults = confirmationDefaultsOf(lang)
+    if (!action || !action.confirmationRequired) {
+      // a BUTTON may ask its own question (`confirm`, hierarchical actions: a menu item that confirms
+      // without an Action entry of its own), interpolated with the state and the selected rows
+      const st = state || (ctx && ctx.state) || {}
+      const question = ctx && ctx.tree ? confirmOfActionIn(ctx.tree, actionId,
+        { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(st) }) : null
+      return question ? { ...defaults, message: question } : null
+    }
+    const texts = action.confirmationTexts || {}
     const pick = (value, fallback) => (value != null && String(value).trim() ? String(value) : fallback)
     return {
       title: pick(texts.title, defaults.title),
@@ -43214,6 +43309,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     overlayTransportOf,
     confirmationOf,
     awaitConfirmation,
+    confirmationDefaultsOf,
+    rowActionChoiceOf,
+    actionMenuChoiceOf,
+    listingToolbarOf,
     answerConfirmation,
     returnedConfirmDialogsOf,
     selectPlaceholder,

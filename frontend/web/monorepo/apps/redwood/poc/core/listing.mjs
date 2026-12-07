@@ -1,7 +1,7 @@
 import { applyColumnPrefs } from '../prefs.mjs'
 import { walkWithinSurface, findPageLevel } from './tree.mjs'
 import { dragMimeOf } from './atoms.mjs'
-import { actionState, flatActionLeavesOf, selectionOf, selectionRuleOf } from '../actionTree.mjs'
+import { actionMenuChoiceOf, actionMenuItemsOf, actionState, flatActionLeavesOf, menuEntries, selectionOf, selectionRuleOf } from '../actionTree.mjs'
 import { buttonRouteOf, clearUiValues, heldAppScope, columnPrefsReader, islandContentOf, interpolate, isExternalRoute, rowRouteOf, dataProviderFactory, uiValueOf } from './content.mjs'
 import { safeHref, treeDisclosureOf } from './display.mjs'
 import { stableHashOf } from './overviews.mjs'
@@ -484,7 +484,7 @@ export function listingBaseOf(ctx, opts = {}) {
   if (collection && tree) openTreeRowsOnNewSearch(String((ctx.state || {}).search || ''), null)
   const content = withCurrentRow(tree ? treeRowsOf(page.content || [], tableColumns, TREE_KEY + (crudNode.id || 'crud') + ':') : keyedRows(page.content || []),
     currentRowTestOf(ctx, crudNode, md))
-  const cellRows = labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || [])
+  const cellRows = rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || [])
   const footers = aggregateFootersOf(md, loaded) || {}
   // the columns sized by the DEFAULT rule (they declare no width/flexGrow): id → their compact
   // width (fit) — finishColumnSizing lets them grow when no other column does
@@ -504,6 +504,8 @@ export function listingBaseOf(ctx, opts = {}) {
     // action-on-row-<method> with the row's id (Listing.handleActionOnRow)
     if (c.dataType === 'actionGroup') {
       def.template = 'cellRowActions'
+      // the cell reads its projection (rowActionCellRows: enablement, reasons, a ⋮ menu)
+      def.field = c.id + ROW_ACTIONS_CELL_SUFFIX
       def.headerText = ''
       def.sortable = 'disabled'
     }
@@ -875,7 +877,7 @@ export function rowAsArrived(row) {
   const out = {}
   for (const key of Object.keys(row)) {
     const value = row[key]
-    if (key.endsWith(UUID_CELL_SUFFIX) || key.endsWith(CLIP_CELL_SUFFIX) || key.endsWith(LABEL_CELL_SUFFIX)) {
+    if (key.endsWith(UUID_CELL_SUFFIX) || key.endsWith(CLIP_CELL_SUFFIX) || key.endsWith(LABEL_CELL_SUFFIX) || key.endsWith(ROW_ACTIONS_CELL_SUFFIX)) {
       continue
     }
     if (value && typeof value === 'object' && !Array.isArray(value) && 'badgeClass' in value) {
@@ -943,6 +945,66 @@ export const STATUS_BADGE = {
 }
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const UUID_CELL_SUFFIX = '__uuidCell'
+
+/** The projected row-actions cell of an actionGroup column (rowActionCellRows), beside the raw value. */
+export const ROW_ACTIONS_CELL_SUFFIX = '__actionsCell'
+
+/** A ColumnAction (row data: methodNameInCrud, label, disabled, disabledReason, confirm, section,
+ *  separatorBefore, children) as an action-tree node: its method is its actionId. */
+const rowActionNodeOf = (a) => ({
+  label: (a && (a.label || a.methodNameInCrud)) || '',
+  actionId: a && a.methodNameInCrud ? String(a.methodNameInCrud) : undefined,
+  disabled: !!(a && a.disabled),
+  disabledReason: a && a.disabledReason,
+  confirm: a && a.confirm,
+  section: a && a.section,
+  separatorBefore: !!(a && a.separatorBefore),
+  children: a && Array.isArray(a.children) ? a.children.filter(Boolean).map(rowActionNodeOf) : undefined,
+})
+
+/**
+ * A row's actions (ColumnActionGroup) as its cell draws them: plain buttons while they are a flat
+ * list (what Redwood always drew), each disabled with its reason (tooltip and accessible
+ * description) and its question (`confirm`); once they use the action tree — a submenu, a section,
+ * a separator — one JET menu button (⋮) with the menu model (actionTree.mjs). Enablement stays the
+ * server's, per row (`disabled`); the texts may name the row (`${state.code}`).
+ */
+export function rowActionsCellOf(group, row) {
+  const actions = ((group && group.actions) || []).filter(Boolean)
+  const nodes = actions.map(rowActionNodeOf)
+  const scope = { state: row || {} }
+  const asMenu = actions.some((a) => (Array.isArray(a.children) && a.children.length) || (a.section && String(a.section).trim()) || a.separatorBefore)
+  return {
+    asMenu,
+    asButtons: !asMenu,
+    moreLabel: chromeText('moreActions'),
+    actions: asMenu ? [] : nodes.map((n) => {
+      const st = actionState(n, scope)
+      return { methodNameInCrud: n.actionId || '', label: n.label, disabled: !st.enabled, reason: st.reason || '', confirm: st.confirm || '' }
+    }),
+    menuItems: asMenu ? actionMenuItemsOf(menuEntries(nodes, scope), (e) => (e.node && e.node.actionId ? { kind: 'rowAction', methodName: e.node.actionId } : null)) : [],
+  }
+}
+
+/** Rows whose actionGroup cells carry their projection (rowActionsCellOf) under ROW_ACTIONS_CELL_SUFFIX. */
+export function rowActionCellRows(rows, columns) {
+  const ids = (columns || []).map((col) => col.metadata || col).filter((c) => c && c.dataType === 'actionGroup').map((c) => c.id)
+  if (!ids.length) return rows
+  return (rows || []).map((row) => {
+    if (!row || typeof row !== 'object') return row
+    const out = { ...row }
+    for (const id of ids) out[id + ROW_ACTIONS_CELL_SUFFIX] = rowActionsCellOf(row[id], row)
+    return out
+  })
+}
+
+/** What a pick in a row's ⋮ menu runs: the row action's method and its question, or null. */
+export function rowActionChoiceOf(rows, rowKey, columnId, value) {
+  const row = (rows || []).find((r) => r && String(r._rowNumber) === String(rowKey))
+  const cell = row && columnId ? row[columnId + ROW_ACTIONS_CELL_SUFFIX] : null
+  const pick = cell ? actionMenuChoiceOf(cell.menuItems, value) : null
+  return pick && pick.kind === 'rowAction' ? { methodName: pick.methodName, confirm: pick.confirm || '', rowId: row.id == null ? '' : String(row.id) } : null
+}
 
 /** "…-<last block>" of a canonical UUID; any other value, as is. */
 export function abbreviateUuid(value) {
@@ -1247,8 +1309,10 @@ export function listingCardsOf(rows, columns) {
           .filter((p) => p.text !== ''),
       })).filter((l) => l.pairs.length),
       pairs: pairs.map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row[c.id]) })),
-      actions: actionCols.flatMap((c) => ((row[c.id] && row[c.id].actions) || [])
-        .map((a) => ({ key: c.id + ':' + a.methodNameInCrud, methodNameInCrud: a.methodNameInCrud, label: a.label || a.methodNameInCrud }))),
+      // a card draws plain buttons: a submenu's actions are laid out flat
+      actions: actionCols.flatMap((c) => flatActionLeavesOf(((row[c.id] && row[c.id].actions) || []).filter(Boolean).map(rowActionNodeOf))
+        .filter((a) => a.actionId)
+        .map((a) => ({ key: c.id + ':' + a.actionId, methodNameInCrud: a.actionId, label: a.label }))),
     }
     card.hasImage = !!card.image
     card.hasBadges = card.badges.length > 0
