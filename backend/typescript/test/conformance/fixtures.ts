@@ -2,6 +2,7 @@
 // fixtures (same routes, fields, declarations). Class names match the other ports' (the page's
 // `pageTitle` is the class name humanized).
 import {
+  multiline,
   banner,
   date,
   disabled,
@@ -328,6 +329,14 @@ class Stereotypes {
   @stereotype("stars") rating = 4;
   @password() secret = "hunter2";
   @stereotype("textarea") notes = "Some longer text";
+}
+
+/** multiline() on an editable string: the multiline flag AND the textarea stereotype. */
+@ui("/conformance/multiline-field")
+@title("Multiline field")
+class MultilineFieldForm {
+  name = "Ada";
+  @multiline() notes = "line 1\nline 2";
 }
 
 @ui("/conformance/app-in-code")
@@ -1464,6 +1473,7 @@ const cases: Record<string, Function> = {
   "validation-unless": LockedByPermissionForm,
   "validation-read-only-view": ReadOnlyValidatedView,
   stereotypes: Stereotypes,
+  "multiline-field": MultilineFieldForm,
   "app-in-code": AppInCode,
   "card-menu": CardMenuApp,
   "app-extras": ExtrasApp,
