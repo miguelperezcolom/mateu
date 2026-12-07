@@ -76,8 +76,7 @@
   border-bottom: var(--borderWidth-thin) solid var(--borderColor-muted); vertical-align: middle;
 }
 /* a header wraps between words, never inside one: its column's floor (gridColumnWidth.ts) fits its longest word */
-.mateu-grid-field th { overflow-wrap: normal; word-break: normal; hyphens: manual; }
-.mateu-grid-field th { background: var(--bgColor-muted); font-weight: var(--base-text-weight-semibold); color: var(--fgColor-muted); }
+.mateu-grid-field th { overflow-wrap: normal; word-break: normal; hyphens: manual; background: var(--bgColor-muted); font-weight: var(--base-text-weight-semibold); color: var(--fgColor-muted); }
 .mateu-grid-field tbody tr:last-child td { border-bottom: 0; }
 .mateu-grid-field tr.clickable { cursor: pointer; }
 .mateu-grid-field tr.clickable:hover td { background: var(--bgColor-muted); }

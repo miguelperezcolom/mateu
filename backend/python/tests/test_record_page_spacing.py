@@ -50,42 +50,36 @@ class TabbedRecord:
 MODULE = sys.modules[__name__]
 
 
-def component_tree(view_cls) -> dict:
-    handler = SyncHandler(MateuRegistry(MODULE))
-    inc = handler.handle(RunActionRq(server_side_type=type_name(view_cls)))
-    return inc.model_dump(by_alias=True, mode="json")["fragments"][0]["component"]
-
-
-def walk(node):
-    if not isinstance(node, dict):
-        return
-    yield node
-    meta = node.get("metadata")
-    if isinstance(meta, dict) and isinstance(meta.get("content"), dict):
-        yield from walk(meta["content"])
-    for child in node.get("children") or []:
-        yield from walk(child)
-
-
-def metadata_of(root, meta_type: str) -> list[dict]:
-    return [
-        c["metadata"]
-        for c in walk(root)
-        if isinstance(c.get("metadata"), dict) and c["metadata"].get("type") == meta_type
-    ]
+def metadata_of(view_cls, meta_type: str) -> list[dict]:
+    """Every metadata of ``meta_type`` in the view's first answer (card contents included)."""
+    inc = SyncHandler(MateuRegistry(MODULE)).handle(RunActionRq(server_side_type=type_name(view_cls)))
+    pending = [inc.model_dump(by_alias=True, mode="json")["fragments"][0]["component"]]
+    found = []
+    while pending:
+        node = pending.pop()
+        if not isinstance(node, dict):
+            continue
+        pending.extend(node.get("children") or [])
+        meta = node.get("metadata")
+        if isinstance(meta, dict):
+            if meta.get("type") == meta_type:
+                found.append(meta)
+            pending.append(meta.get("content"))
+    return found
 
 
 def label_of(field_id: str, view=SectionedRecord) -> str:
     return next(
         m.get("label", "")
-        for m in metadata_of(component_tree(view), "FormField")
+        for m in metadata_of(view, "FormField")
         if m["fieldId"] == field_id
     )
 
 
 def test_zoned_columns_keep_a_gutter():
-    grids = metadata_of(component_tree(ZonedRecord), "ResponsiveGrid")
-    assert grids and grids[0]["gap"] == "2rem"
+    grids = metadata_of(ZonedRecord, "ResponsiveGrid")
+    assert grids
+    assert grids[0]["gap"] == "2rem"
 
 
 def test_a_grid_opening_a_section_named_like_it_drops_its_label():

@@ -1505,12 +1505,12 @@ export const ZONE_GAP = "2rem";
  * and a tab strip met before any field stops the search (mirrors Java's RepeatedGridLabel).
  */
 export function dropRepeatedGridLabel(fields: ComponentDto[], title: string | null | undefined): ComponentDto[] {
-  if (!title || !title.trim()) return fields;
+  if (!title?.trim()) return fields;
   for (let i = 0; i < fields.length; i++) {
-    const m = ((fields[i] as Json)["metadata"] ?? {}) as Json;
+    const m = ((fields[i] as Json)?.["metadata"] ?? {}) as Json;
     if (m["type"] === "TabLayout") return fields;
     if (m["type"] !== "FormField") continue;
-    if (m["stereotype"] !== "grid" || String(m["label"] ?? "").trim().toLowerCase() !== title.trim().toLowerCase()) return fields;
+    if (m["stereotype"] !== "grid" || (typeof m["label"] === "string" ? m["label"] : "").trim().toLowerCase() !== title.trim().toLowerCase()) return fields;
     const out = [...fields];
     out[i] = { ...(fields[i] as Json), metadata: { ...m, label: "" } } as ComponentDto;
     return out;

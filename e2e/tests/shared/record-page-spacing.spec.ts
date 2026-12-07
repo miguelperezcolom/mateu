@@ -32,7 +32,7 @@ test('zoned columns keep a gutter of at least 24px', async ({ page }) => {
         const row = cards.filter((r) => Math.abs(r.top - cards[0].top) < 4).sort((a, b) => a.left - b.left);
         return row.slice(1).map((r, i) => r.left - row[i].right);
     });
-    expect(gaps.length).toBe(3);
+    expect(gaps).toHaveLength(3);
     for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(24);
 });
 

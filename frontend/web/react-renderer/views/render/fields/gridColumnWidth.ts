@@ -10,7 +10,7 @@ export const READ_ONLY_CELL_MAX_CH = 24
 /** Characters of a text, the wide ones (capitals, m, w, @) counted a quarter wider. */
 const widthCh = (text: string): number => {
   let w = 0
-  for (const ch of text) w += /[A-Z@MWmw]/.test(ch) ? 1.25 : 1
+  for (const ch of text) w += /[A-Z@mw]/.test(ch) ? 1.25 : 1
   return w
 }
 

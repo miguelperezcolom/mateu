@@ -213,7 +213,7 @@ export function readOnlyColumnWidth(label: unknown, values: unknown[] = []): str
 /** A text's width in `ch`: capitals and wide letters count 1.25, the rest 1. */
 export function textWidthCh(text: string): number {
     let width = 0
-    for (const c of text) width += /[A-Z@MWmw]/.test(c) ? 1.25 : 1
+    for (const c of text) width += /[A-Z@mw]/.test(c) ? 1.25 : 1
     return width
 }
 

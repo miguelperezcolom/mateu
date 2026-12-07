@@ -62,15 +62,19 @@ export function renderPropertyRowField(host: MateuField, _fieldId: string, value
         v = shownReadOnlyValue(host.field, v)
         const { isBool, checked, isMoney, display } = displayedValue(v, host.field?.dataType, host.field?.stereotype,
             lookupLabel !== undefined && lookupLabel !== '' ? undefined : host.field?.options)
+        const valueStyle = PROPERTY_VALUE_STYLE + (isMoney ? ' font-variant-numeric: tabular-nums;' : '')
         const valueBody = isBool
             ? html`<vaadin-icon icon="${checked ? 'vaadin:check' : 'vaadin:minus'}" role="img" aria-label="${chromeText(checked ? 'yes' : 'no')}" style="height: var(--lumo-icon-size-s, 1rem); width: var(--lumo-icon-size-s, 1rem);"></vaadin-icon>`
-            : html`<span style="${PROPERTY_VALUE_STYLE}${isMoney ? ' font-variant-numeric: tabular-nums;' : ''}">${display}</span>`
+            : html`<span style="${valueStyle}">${display}</span>`
         const showLabel = labelText && labelText != 'null'
+        const labelBody = showLabel
+            ? html`<span style="color: var(--lumo-secondary-text-color, #888); white-space: nowrap; flex-shrink: 0;">${labelText}</span>`
+            : nothing
         return html`<div
                 id="${host.field.fieldId}"
                 data-colspan="${host.field?.colspan}"
                 style="display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; width: 100%; padding: 0.4rem 0; border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.08)); font-size: var(--lumo-font-size-s, .875rem); ${host.field?.style}"
-        >${showLabel ? html`<span style="color: var(--lumo-secondary-text-color, #888); white-space: nowrap; flex-shrink: 0;">${labelText}</span>` : nothing}${valueBody}</div>`
+        >${labelBody}${valueBody}</div>`
 }
 
 export function renderBulletedListField(host: MateuField, _fieldId: string, value: FieldValue, label: FieldLabel, _labelText: string): TemplateResult {
