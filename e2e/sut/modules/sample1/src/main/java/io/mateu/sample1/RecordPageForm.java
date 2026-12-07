@@ -2,8 +2,6 @@ package io.mateu.sample1;
 
 import io.mateu.uidl.annotations.*;
 import java.util.List;
-import lombok.Getter;
-import lombok.Setter;
 
 /**
  * A booking's record page shaped like a back-office view (the "record page spacing" report,
@@ -16,20 +14,16 @@ import lombok.Setter;
 @UI("/record-page")
 @Title("Booking 1411569")
 @ReadOnly
-@Toc
 @Zones({
   @Zone(name = "booking", width = "34%"),
   @Zone(name = "sale", width = "22%"),
   @Zone(name = "customer", width = "22%"),
   @Zone(name = "suppliers", width = "22%")
 })
-@Getter
-@Setter
 public class RecordPageForm {
 
   @Section(value = "Booking", zone = "booking", propertyList = true)
-  @Label("Locator / Ref.")
-  String locatorRef = "1411569 / FBDGXS";
+  String locator = "1411569 / FBDGXS";
 
   String agency = "TUI Holland (B2B ONLINE)";
 
@@ -82,7 +76,7 @@ public class RecordPageForm {
               "EUR 0.00"));
 
   @Tab("Booking")
-  String locator = "1411569";
+  String bookingLocator = "1411569";
 
   @Tab("Booking")
   String bookingStatus = "OK";
