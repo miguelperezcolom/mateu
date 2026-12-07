@@ -79,6 +79,9 @@ class AppMetadata(Wire):
     access_keys: bool = False
     #: @app(theme_toggle=True): a light/dark switch on the app header. Mirrors AppDto.themeToggle.
     theme_toggle: bool = False
+    #: @app(default_color_scheme=...): the scheme the app opens in until the user flips the theme
+    #: toggle — "light" / "dark"; None = follow the device. Mirrors AppDto.defaultColorScheme.
+    default_color_scheme: str | None = None
     #: @app(mobile_qr=True) (experimental): the "Open on mobile" header action — a dialog with the
     #: QR that adds this UI to the Mateu mobile app. Mirrors AppDto.mobileQr.
     mobile_qr: bool = False

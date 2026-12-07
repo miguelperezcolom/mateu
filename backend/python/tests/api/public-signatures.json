@@ -371,6 +371,11 @@
      "presence",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "default_color_scheme",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -803,6 +808,13 @@
      "POSITIONAL_OR_KEYWORD",
      true
     ]
+   ]
+  },
+  "ColorScheme": {
+   "enum": [
+    "DARK",
+    "LIGHT",
+    "SYSTEM"
    ]
   },
   "Colspan": {
@@ -4104,6 +4116,12 @@
     ]
    ]
   },
+  "PageSizeSupplier": {
+   "class": [],
+   "members": {
+    "page_size": []
+   }
+  },
   "PageType": {
    "enum": [
     "COLLECTION",
@@ -6569,6 +6587,11 @@
      "presence",
      "KEYWORD_ONLY",
      true
+    ],
+    [
+     "default_color_scheme",
+     "KEYWORD_ONLY",
+     true
     ]
    ]
   },
@@ -7063,6 +7086,15 @@
    "function": [
     [
      "value",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
+  "page_size": {
+   "function": [
+    [
+     "rows",
      "POSITIONAL_OR_KEYWORD",
      false
     ]

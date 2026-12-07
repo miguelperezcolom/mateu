@@ -384,6 +384,9 @@
         "cssClasses" : {
           "type" : "string"
         },
+        "defaultColorScheme" : {
+          "type" : "string"
+        },
         "drawerClosed" : {
           "type" : "boolean"
         },

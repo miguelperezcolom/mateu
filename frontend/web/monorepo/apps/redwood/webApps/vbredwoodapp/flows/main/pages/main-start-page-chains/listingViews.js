@@ -82,15 +82,16 @@ define([
       // a filter renamed or removed since the view was saved: dropped, and the user is told
       const listing = context.$application.variables.mateuListing || {};
       const columnIds = (listing.allColumns || listing.columns || []).map((c) => c && c.field).filter(Boolean);
-      const { values, dropped } = bridge.reconcileView(view, bridge.viewKeysOf(listing.filters),
+      const { values, dropped } = bridge.reconcileView(view, bridge.viewKeysOf(bridge.allListingFiltersOf(listing)),
         columnIds.length ? columnIds : undefined);
       if (dropped.length) await toast(context, bridge.chromeText('savedViewStale', { name: view.name, fields: dropped.join(', ') }));
       // its layout: the columns are this route's prefs (read when the listing is drawn), the sort
-      // travels in the URL like a shared link's (the page size is the listing's own here)
+      // travels in the URL like a shared link's, and so does the page size the view picked
       const layout = bridge.layoutOf(values);
       bridge.writeColumnPrefs(scope, { order: layout.columnOrder, hidden: layout.hiddenColumns });
       const { searchText, ...filters } = bridge.conditionsOf(values);
-      await navigateTo(context, bridge.listingUrlOf(scope, filters, searchText, { sort: layout.sort }));
+      await navigateTo(context, bridge.listingUrlOf(scope, filters, searchText,
+        { sort: layout.sort, size: layout.pageSize, defaultSize: listing.declaredPageSize }));
     }
 
     /** The dialog's Save: the current conditions under that name, then a toast saying so. */
@@ -122,7 +123,9 @@ define([
   const currentValues = ({ $application }) => {
     const prefs = bridge.readColumnPrefs(bridge.listingScope()) || {};
     return bridge.currentViewValues($application.variables.mateuFilterValues, $application.variables.mateuLastSearchText,
-      { sort: $application.variables.mateuListingSort || [], columnOrder: prefs.order, hiddenColumns: prefs.hidden });
+      { sort: $application.variables.mateuListingSort || [], columnOrder: prefs.order, hiddenColumns: prefs.hidden,
+        pageSize: bridge.listingSearchSizeOf($application.variables.mateuListing) },
+      ($application.variables.mateuListing || {}).declaredPageSize || 10);
   };
   // the views button's label is re-evaluated (it names the view on)
   const viewsChanged = ({ $page }) => { $page.variables.mateuViewsVersion = ($page.variables.mateuViewsVersion || 0) + 1; };

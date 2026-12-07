@@ -475,6 +475,8 @@ export function expandAppShell(shell: FluentNode): UIIncrement {
                     logo: shell.logo,
                     favicon: shell.favicon,
                     themeToggle: flag('themeToggle'),
+                    // 'light' | 'dark'; 'system' (or nothing) = the device decides
+                    defaultColorScheme: shell.defaultColorScheme === 'light' || shell.defaultColorScheme === 'dark' ? shell.defaultColorScheme : undefined,
                     // the header switches a shell authors (AppMapper: chromeless implies the command center)
                     commandCenterEnabled: flag('commandCenter') || flag('chromeless'),
                     chromeless: flag('chromeless'),

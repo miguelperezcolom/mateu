@@ -208,6 +208,9 @@
     }, {
       "name" : "presence",
       "type" : "boolean"
+    }, {
+      "name" : "defaultColorScheme",
+      "type" : "system | light | dark"
     } ]
   }, {
     "type" : "AppState",

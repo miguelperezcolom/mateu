@@ -132,6 +132,7 @@ export interface AppDto {
   contextActions?: Array<AppHeaderActionDto>;
   contextSelectors?: Array<AppContextSelectorDto>;
   cssClasses?: string;
+  defaultColorScheme?: string;
   drawerClosed?: boolean;
   fabs?: Array<FabDto>;
   favicon?: string;

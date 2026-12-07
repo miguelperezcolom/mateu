@@ -1,5 +1,6 @@
 package io.mateu.core.infra.declarative.orchestrators.crud;
 
+import io.mateu.uidl.annotations.Internal;
 import io.mateu.uidl.interfaces.PageSizeSupplier;
 
 /**
@@ -7,6 +8,7 @@ import io.mateu.uidl.interfaces.PageSizeSupplier;
  * listing it bridges to (a capability listing), on the crud itself, else on the class describing
  * it. 0 = none declared (the renderer's default).
  */
+@Internal
 public final class CrudPageSize {
 
   private CrudPageSize() {}

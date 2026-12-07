@@ -681,7 +681,7 @@ public class BulkBooks : IListing<Book>
 }
 
 // A read-only listing that declares a search box and a filters type — nothing else.
-[UI("conformance/listing-filters"), Title("Books")]
+[UI("conformance/listing-filters"), Title("Books"), PageSize(50)]
 public class FilteredBooks : IListing<Book>, Mateu.Uidl.ISearchable, IFilterable<BookFilters>
 {
     public ListingData<Book> Search(SearchRequest request) => ListingData.From(Books.All());
@@ -894,7 +894,7 @@ public class ActionExtrasPage
 /// <summary>An app shell's presentation knobs (app-branding). A [MenuItem] named Home stands in for
 /// Java's `@Menu String home` leaf.</summary>
 [UI("conformance/app-branding"), App("Branded app", Layout = "SPLIT", AccentColor = "#00796b",
-    AskLabel = "Ask Mateu", AskIcon = "vaadin:question")]
+    AskLabel = "Ask Mateu", AskIcon = "vaadin:question", DefaultColorScheme = ColorScheme.Dark)]
 public class BrandedApp
 {
     [MenuItem("Home")]

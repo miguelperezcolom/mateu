@@ -53,6 +53,7 @@ import { sortDirectionOf } from '@infra/ui/sortDirection.ts';
 import { isListingOwnLoad } from '@infra/http/localRequests.ts';
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { showsPreSearch } from '@infra/ui/listingPreSearch.ts'
+import { defaultPageSize, effectivePageSize, pageSizeOptions, pageSizeUrlParam } from '@infra/ui/listingControls.ts'
 import { listingEmptyMessage } from '@infra/ui/listingEmptyMessage.ts'
 import { formatMoneyValue } from '@infra/ui/moneyFormat.ts'
 import { renderComponent } from '@infra/ui/renderers/renderComponent.ts'
@@ -674,7 +675,7 @@ export class MateuTableCrud extends LitElement {
 
     /** This listing's query keys (bare; prefixed in the URL when another listing owns the bare ones). */
     private _ownKeys(metadata: Crud): string[] {
-        return [...this._filterIds(metadata), 'page', 'sort']
+        return [...this._filterIds(metadata), 'page', 'sort', 'size']
     }
 
     /** Path + this listing's own params: what it compares to tell its URL moved (not another listing's). */
@@ -698,6 +699,10 @@ export class MateuTableCrud extends LitElement {
 
         const page = this.state.page as number | undefined
         if (page && page > 0) values.page = String(page)
+
+        // the size only when it is not the listing's default: a link at the default stays clean
+        const size = pageSizeUrlParam(this.state.size, metadata.pageSize)
+        if (size !== null) values.size = size
 
         const sort = this.state.sort as Array<{fieldId: string, direction: string}> | undefined
         if (sort && sort.length > 0) {
@@ -780,6 +785,13 @@ export class MateuTableCrud extends LitElement {
             }
         }
 
+        // a size the URL names (all digits, clamped): the user's, over the declared default
+        const sizeParam = params.get('size')
+        if (sizeParam !== null && /^\d+$/.test(sizeParam) && Number(sizeParam) > 0) {
+            result.size = effectivePageSize({ url: sizeParam, declared: metadata.pageSize })
+            this._sizePicked = true
+        }
+
         const sortParam = params.get('sort')
         if (sortParam) {
             const sort = sortParam.split(',')
@@ -808,6 +820,40 @@ export class MateuTableCrud extends LitElement {
         this.handleSearchRequested(undefined)
     }
 
+    /** The user picked a page size in the pager: it wins over the declared default (page 0). */
+    pageSizeChanged = (e: CustomEvent) => {
+        const size = Number(e.detail?.size)
+        if (!(size > 0)) return
+        this._sizePicked = true
+        this.state = { ...this.state, size, page: 0 }
+        this.handleSearchRequested(undefined)
+    }
+
+    /** The sizes the pager's picker offers (the standard ones + the declared default + the current). */
+    pageSizeOptions(): number[] {
+        const metadata = (this.component as ClientSideComponent | undefined)?.metadata as Crud | undefined
+        return pageSizeOptions(metadata?.pageSize, this.currentPageSize())
+    }
+
+    /** The size this listing asks for now (listingControls.effectivePageSize). */
+    currentPageSize(): number {
+        const metadata = (this.component as ClientSideComponent | undefined)?.metadata as Crud | undefined
+        return effectivePageSize(this._pageSizeInputs(metadata))
+    }
+
+    /** What listingControls.effectivePageSize weighs: the pick, the URL, the declaration, the answer. */
+    private _pageSizeInputs(metadata: Crud | undefined) {
+        return {
+            asked: this.state?.size,
+            url: this._urlParams().get('size'),
+            declared: metadata?.pageSize,
+            served: (this.data?.[this.id] as { page?: { pageSize?: number } } | undefined)?.page?.pageSize,
+        }
+    }
+
+    /** The user chose this listing's size (the picker, the URL): an external-REST listing pages by it. */
+    private _sizePicked = false
+
     /**
      * The page size every search of this listing asks for. The pager numbers its pages with the
      * size the listing was served at, so a request for "page 2" without a size is a request for a
@@ -817,12 +863,10 @@ export class MateuTableCrud extends LitElement {
      * init key), so it is taken from the listing's declaration first and never left out.
      */
     private _pageSizeOf(metadata: Crud | undefined): number | undefined {
-        const declared = Number(metadata?.pageSize)
-        if (declared > 0) return declared
-        const asked = Number(this.state?.size)
-        if (asked > 0) return asked
-        const served = Number((this.data?.[this.id] as any)?.page?.pageSize)
-        return served > 0 ? served : undefined
+        // the user's pick (state) > the URL's size > the declared default > the served size > 10
+        // (listingControls.ts, corpus listing-controls.json); nothing at all says: the server's
+        const inputs = this._pageSizeInputs(metadata)
+        return Object.values(inputs).some(v => v != null && v !== '') ? effectivePageSize(inputs) : undefined
     }
 
     handleSearchRequested = (callback: (() => void) | undefined) => {
@@ -946,7 +990,10 @@ export class MateuTableCrud extends LitElement {
                     ? rows
                     : sortExternalRows(filterExternalRows(rows, columnIds, metadata.filters, this.state),
                         (this.state as { sort?: { fieldId?: string; direction?: string }[] } | undefined)?.sort)
-                const size = metadata.pageSize && metadata.pageSize > 0 ? metadata.pageSize : (filtered.length || 1)
+                // the user's size (picker / URL), else the declared one, else every row on one page
+                const picked = Number(this.state?.size)
+                const size = this._sizePicked && picked > 0 ? picked
+                    : metadata.pageSize && metadata.pageSize > 0 ? metadata.pageSize : (filtered.length || 1)
                 const content = serverAnswered ? filtered : filtered.slice(page * size, page * size + size)
                 const totalElements = serverAnswered ? (total as number) : filtered.length
                 const listing = { page: { totalElements, pageSize: size, pageNumber: page, content } }
@@ -1138,6 +1185,7 @@ export class MateuTableCrud extends LitElement {
                 }
                 const urlHasNonDefault = this.state.page !== defaultPage
                     || (this.state.sort?.length > 0)
+                    || (this.state.size != null && this.state.size !== defaultPageSize(metadata.pageSize))
                     || [...this._filterIds(metadata)].some(id => this.state[id] != null)
                 // An external-REST listing (@RestListing) fetches its rows CLIENT-SIDE on mount —
                 // there is no server OnLoad trigger for declarative listings.

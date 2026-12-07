@@ -83,6 +83,7 @@ internal static class YamlAppShell
             FollowLabel = ai is null ? null : Blank(Str(ai, "followLabel")),
             FollowingLabel = ai is null ? null : Blank(Str(ai, "followingLabel")),
             ThemeToggle = Bool(root, "themeToggle"),
+            DefaultColorScheme = ColorSchemes.FromText(Str(root, "defaultColorScheme")),
             CommandCenterEnabled = Bool(root, "commandCenter") || chromeless,
             Chromeless = chromeless,
             AccessKeys = Bool(root, "accessKeys"),

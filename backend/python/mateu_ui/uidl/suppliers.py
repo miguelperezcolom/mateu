@@ -314,6 +314,9 @@ class AppShell:
     back_link: str | None = None
     #: Record presence (twin of ``@app(presence)``); None = the decorator (EXPERIMENTAL).
     presence: bool | None = None
+    #: The scheme the app opens in (twin of ``@app(default_color_scheme)``: ``"light"`` /
+    #: ``"dark"`` / ``ColorScheme``); None = the decorator decides.
+    default_color_scheme: str | None = None
 
 
 class MenuSupplier:

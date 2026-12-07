@@ -23,6 +23,7 @@ from mateu_ui.core import MateuRegistry, RunActionRq, SyncHandler, type_name  # 
 from mateu_ui.core.errors import error_increment, new_correlation_id  # noqa: E402
 from mateu_ui.core.rest_source_registry import RestSourceRegistry  # noqa: E402
 from mateu_ui.uidl import Section, Timestamp, kpi, overline, subtitle, title, ui  # noqa: E402
+from mateu_ui.uidl import ColorScheme, page_size  # noqa: E402
 from typing import Annotated  # noqa: E402
 from datetime import date, datetime  # noqa: E402
 from enum import Enum  # noqa: E402
@@ -948,6 +949,7 @@ BOOKS = [Book("b1", "El Quijote", 863), Book("b2", "Rayuela", 600)]
 
 @ui("/conformance/listing-filters")
 @title("Books")
+@page_size(50)
 class FilteredBooks(Listing[Book], Searchable, Filterable[BookFilters]):
     def search(self, request, http=None):
         return list(BOOKS)
@@ -1240,7 +1242,8 @@ class ActionExtrasPage:
 
 
 @ui("/conformance/app-branding")
-@app("Branded app", layout="SPLIT", accent_color="#00796b", ask_label="Ask Mateu", ask_icon="vaadin:question")
+@app("Branded app", layout="SPLIT", accent_color="#00796b", ask_label="Ask Mateu", ask_icon="vaadin:question",
+     default_color_scheme=ColorScheme.DARK)
 class BrandedApp:
     """An app shell's presentation knobs: a split content area, an accent, the Ask button's brand."""
 

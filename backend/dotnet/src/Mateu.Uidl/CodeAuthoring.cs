@@ -177,4 +177,8 @@ public sealed record AppShell(string? Title = null, IReadOnlyList<MenuItemDto>? 
     /// <summary>The way back up from this app — the twin of <c>[App(BackLink)]</c>; null = the
     /// attribute decides.</summary>
     public Mateu.Uidl.BackLink? BackLink { get; init; }
+
+    /// <summary>The colour scheme the app opens in — the twin of <c>[App(DefaultColorScheme)]</c>;
+    /// null = the attribute decides.</summary>
+    public Mateu.Uidl.ColorScheme? DefaultColorScheme { get; init; }
 }

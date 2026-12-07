@@ -32,6 +32,8 @@ const CORE_PIECES = [...readFileSync(join(here, 'reduceContexts.mjs'), 'utf8')
 // chat.mjs is self-contained (only the SSE transport of the AI chat); it goes at the end of the shared scope.
 export const MODULES = [
   'i18n.mjs', 'oracleCdn.mjs', 'surfaces.mjs', 'prefs.mjs', 'navTree.mjs', 'calendar.mjs', 'richtext.mjs', 'links.mjs',
+  // listingControls.mjs (page size + quick filters, pure) before the core pieces that use it
+  'listingControls.mjs',
   ...CORE_PIECES,
   'breadcrumbs.mjs', 'clientLog.mjs', 'polling.mjs', 'hostHeaders.mjs', 'authStore.mjs', 'resilience.mjs', 'signIn.mjs', 'wireVersion.mjs', 'versionSkew.mjs', 'a11y.mjs', 'viewport.mjs', 'elements.mjs', 'foldouts.mjs',
   'osNotify.mjs', 'tasks.mjs', 'inbox.mjs', 'notify.mjs', 'files.mjs', 'fileUploads.mjs', 'inputs.mjs', 'rules.mjs', 'historyIndex.mjs', 'shellFlows.mjs', 'drawers.mjs', 'planning.mjs', 'actionPanels.mjs', 'recordMerge.mjs', 'presence.mjs', 'appExtras.mjs',
@@ -423,6 +425,14 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     listingQueryOf,
     listingUrlOf,
     listingUrlPagingOf,
+    // the listing's page size (picker, URL, saved view) and its quick filters (listingControls.mjs)
+    navigationPagingOf,
+    pickListingPageSize,
+    listingSearchSizeOf,
+    quickFilterValueOf,
+    withQuickFilterEdit,
+    filterValuesAfterSmartChange,
+    allListingFiltersOf,
     smartFiltersOf,
     filterStateOfSmartFilters,
     fieldListOf,

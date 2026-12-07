@@ -42,4 +42,15 @@ class ChromeLanguageTest : TestCase() {
             if (lang != "en") assertFalse("$lang still English", NoticeTexts.markAllRead(l) == "Mark all read")
         }
     }
+
+    fun testTheListingControlsSpeakEveryLanguage() {
+        assertEquals(ChromeLanguage.LANGUAGES.toSet(), ListingTexts.TABLE.keys)
+        for (lang in ChromeLanguage.LANGUAGES) {
+            val t = ListingTexts.of(tag(lang))
+            assertTrue("$lang: blank", t.search.isNotBlank() && t.rowsPerPage.isNotBlank())
+            if (lang != "en") assertFalse("$lang still English", t.rowsPerPage == "Rows per page")
+        }
+        assertEquals("Buscar", ListingTexts.of(tag("es-ES")).search)
+        assertEquals("Search", ListingTexts.of(tag("ja")).search)
+    }
 }

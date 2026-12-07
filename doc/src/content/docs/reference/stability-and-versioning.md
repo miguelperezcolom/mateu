@@ -199,7 +199,7 @@ same concepts.
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators` | 4 | 2 | 0 | 0 | 2 |
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.calendar` | 1 | 1 | 0 | 0 | 0 |
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.collectiondetail` | 1 | 1 | 0 | 0 | 0 |
-| `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.crud` | 15 | 4 | 0 | 0 | 11 |
+| `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.crud` | 16 | 4 | 0 | 0 | 12 |
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.crud.actionhandlers` | 14 | 0 | 0 | 0 | 14 |
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.crud.routeresolvers` | 9 | 0 | 0 | 0 | 9 |
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.dashboard` | 3 | 1 | 0 | 0 | 2 |
@@ -218,19 +218,19 @@ same concepts.
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.wizard` | 2 | 2 | 0 | 0 | 0 |
 | `mateu-dtos` | `io.mateu.dtos` | 263 | 263 | 0 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl` | 9 | 5 | 3 | 0 | 1 |
-| `mateu-uidl` | `io.mateu.uidl.annotations` | 178 | 163 | 15 | 0 | 0 |
+| `mateu-uidl` | `io.mateu.uidl.annotations` | 179 | 164 | 15 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.audit` | 3 | 0 | 3 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.data` | 342 | 265 | 77 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.di` | 2 | 2 | 0 | 0 | 0 |
-| `mateu-uidl` | `io.mateu.uidl.fluent` | 32 | 31 | 1 | 0 | 0 |
-| `mateu-uidl` | `io.mateu.uidl.interfaces` | 116 | 91 | 18 | 0 | 7 |
+| `mateu-uidl` | `io.mateu.uidl.fluent` | 33 | 32 | 1 | 0 | 0 |
+| `mateu-uidl` | `io.mateu.uidl.interfaces` | 117 | 92 | 18 | 0 | 7 |
 | `mateu-uidl` | `io.mateu.uidl.layout` | 2 | 0 | 0 | 0 | 2 |
 | `mateu-uidl` | `io.mateu.uidl.offline` | 15 | 0 | 15 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.push` | 3 | 0 | 3 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.reflection` | 3 | 0 | 0 | 0 | 3 |
 | `mateu-uidl` | `io.mateu.uidl.remote` | 10 | 0 | 10 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.security` | 11 | 6 | 5 | 0 | 0 |
-| **Total** | | **1061** | **850** | **150** | **0** | **61** |
+| **Total** | | **1065** | **853** | **150** | **0** | **62** |
 
 **Experimental types** (the whole type and its members):
 
@@ -258,7 +258,7 @@ same concepts.
 - `io.mateu.core.infra.declarative.orchestrators.wizard.Wizard`: `beforeStepNavigate`, `display`, `stepSkippable`
 - `io.mateu.uidl.annotations.AI`: `followLabel`, `followingLabel`
 - `io.mateu.uidl.annotations.Action`: `offline`
-- `io.mateu.uidl.annotations.App`: `accessKeys`, `idleSignOutUrl`, `idleTimeoutMinutes`, `idleWarningSeconds`, `inbox`, `liveUpdates`, `mobileQr`, `osNotifications`, `presence`
+- `io.mateu.uidl.annotations.App`: `accessKeys`, `defaultColorScheme`, `idleSignOutUrl`, `idleTimeoutMinutes`, `idleWarningSeconds`, `inbox`, `liveUpdates`, `mobileQr`, `osNotifications`, `presence`
 - `io.mateu.uidl.annotations.Button`: `groupPrimary`
 - `io.mateu.uidl.annotations.FileUpload`: `INLINE`, `maxBytes`, `multiple`, `storage`
 - `io.mateu.uidl.annotations.Menu`: `display`, `image`

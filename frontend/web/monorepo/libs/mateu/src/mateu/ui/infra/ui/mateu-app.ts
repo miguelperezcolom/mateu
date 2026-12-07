@@ -36,6 +36,7 @@ import type {MateuChat} from "@infra/ui/mateu-chat.ts";
 import {dirtyGuard} from "@infra/ui/dirtyGuard.ts";
 import { searchGlobally } from "@infra/ui/appSources.ts";
 import { safeLocalStorage } from '@infra/safeStorage.ts'
+import { afterToggle, appliedScheme, COLOR_SCHEME_META, schemeOf, THEME_STORAGE_KEY } from '@infra/ui/colorScheme.ts'
 import { runJs } from '@infra/ui/runJs.ts'
 import { runDeclaredFlow } from '@infra/ui/flowRunner.ts'
 import { dispatchAppHeaderAction, findComponent } from '@infra/ui/renderers/appHeaderActions.ts'
@@ -264,11 +265,48 @@ export class MateuApp extends ComponentElement {
     @state()
     chatOpen: boolean = false
 
+    /** What colorScheme.ts reads: the stored choice, the app default (the page's meta) and the device. */
+    private colorSchemeInputs() {
+        const meta = document.querySelector(`meta[name="${COLOR_SCHEME_META}"]`)
+        return {
+            stored: safeLocalStorage.get(THEME_STORAGE_KEY),
+            appDefault: meta?.getAttribute('content') ?? undefined,
+            deviceDark: !!window.matchMedia?.('(prefers-color-scheme: dark)').matches,
+        }
+    }
+
+    /**
+     * The app's default scheme (AppDto.defaultColorScheme) where mateu-theme.js reads it — the
+     * page's <meta name="mateu-color-scheme">, which a served page already carries and a page from a
+     * CDN does not — then the scheme repainted by the one rule (colorScheme.ts). The default is
+     * never written to storage: only the user's own toggle is. mateu-theme.js's device listener
+     * re-reads the meta, so a device change repaints only while nothing but the device decides.
+     */
+    private applyAppColorScheme(app: App | undefined) {
+        if (!app || app.variant === 'MEDIATOR') return
+        const wanted = schemeOf(app.defaultColorScheme)
+        let meta = document.querySelector(`meta[name="${COLOR_SCHEME_META}"]`)
+        if (wanted) {
+            if (!meta) {
+                meta = document.createElement('meta')
+                meta.setAttribute('name', COLOR_SCHEME_META)
+                document.head.appendChild(meta)
+            }
+            meta.setAttribute('content', wanted)
+        } else {
+            meta?.remove()
+        }
+        const theme = appliedScheme(this.colorSchemeInputs())
+        if (document.documentElement.getAttribute('theme') !== theme) document.documentElement.setAttribute('theme', theme)
+        this.isDark = theme === 'dark'
+    }
+
     toggleTheme = () => {
-        this.isDark = !this.isDark
-        const theme = this.isDark ? 'dark' : 'light'
+        // the opposite of what is APPLIED (stored > app default > device), stored as the user's choice
+        const theme = afterToggle(this.colorSchemeInputs())
+        this.isDark = theme === 'dark'
         document.documentElement.setAttribute('theme', theme)
-        safeLocalStorage.set('mateu-theme', theme)
+        safeLocalStorage.set(THEME_STORAGE_KEY, theme)
     }
 
     showHideIa = () => {
@@ -991,7 +1029,9 @@ export class MateuApp extends ComponentElement {
     protected willUpdate(changed: PropertyValues) {
         super.willUpdate(changed)
         if (changed.has('component')) {
-            applyUiLanguage(((this.component as ClientSideComponent | undefined)?.metadata as App | undefined)?.locale)
+            const app = (this.component as ClientSideComponent | undefined)?.metadata as App | undefined
+            applyUiLanguage(app?.locale)
+            this.applyAppColorScheme(app)
         }
     }
 

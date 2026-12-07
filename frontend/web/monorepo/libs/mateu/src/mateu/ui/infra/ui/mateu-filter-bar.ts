@@ -27,6 +27,7 @@ import { notify } from '@application/Notifier.ts'
 import { announce } from '@infra/a11y/announcer.ts'
 import { icon } from '@infra/ui/renderers/neutralIcon.ts'
 import { mayTakeFocusOnItsOwn } from '@infra/a11y/initialFocus.ts'
+import { splitQuickFilters } from '@infra/ui/listingControls.ts'
 
 /**
  * Smart-search filter bar, after the Redwood Smart Search pattern: ONE search field hosting both
@@ -109,6 +110,16 @@ export class MateuFilterBar extends LitElement {
         return ((this.metadata?.filters ?? []) as unknown as FormField[]).filter(f => !f.readOnly)
     }
 
+    /** The QUICK filters (mainFilter): inline fields above the grid, never in the panel or the chips. */
+    private get quickFilters(): FormField[] {
+        return splitQuickFilters(this.filters).inline
+    }
+
+    /** The filters the "Filter by" panel offers (and the chips show): every one but the quick ones. */
+    private get panelFilters(): FormField[] {
+        return splitQuickFilters(this.filters).panel
+    }
+
     private get scopeFilters(): FormField[] {
         return ((this.metadata?.filters ?? []) as unknown as FormField[]).filter(f => f.readOnly)
     }
@@ -124,7 +135,7 @@ export class MateuFilterBar extends LitElement {
     }
 
     private openPanel = () => {
-        if (this.panelOpened || this.filters.length === 0) return
+        if (this.panelOpened || this.panelFilters.length === 0) return
         this.panelOpened = true
         this.panelSession++
         this.attachOutsideClick((e: Event) => {
@@ -516,6 +527,106 @@ export class MateuFilterBar extends LitElement {
             </div>`
     }
 
+    // ── quick filters (mainFilter) ───────────────────────────────────────────
+    // Inline fields above the grid, in declaration order, and ONE Search button after them (the
+    // listing's search, page 0). A value is written as it changes (value-changed, like the panel's
+    // widgets) and searched by the button — or by Enter in a text field. Rule: listingControls.ts.
+
+    private quickValue(key: string): string {
+        const value = this.state[key]
+        return value === undefined || value === null ? '' : String(value)
+    }
+
+    private quickInputType(field: FormField): string {
+        if (field.stereotype === 'numberRange' || this.isNumericFilter(field)) return 'number'
+        if (field.dataType === 'date' || field.stereotype === 'dateRange') {
+            return field.dataType === 'dateTime' ? 'datetime-local' : 'date'
+        }
+        if (field.dataType === 'dateTime') return 'datetime-local'
+        if (field.dataType === 'time') return 'time'
+        return 'text'
+    }
+
+    private quickEnter = (e: KeyboardEvent, commit: () => void) => {
+        if (e.key !== 'Enter') return
+        e.preventDefault()
+        commit()
+        this.requestSearch()
+    }
+
+    private renderQuickInput(field: FormField, key: string, placeholder: string, ariaLabel: string): TemplateResult {
+        const type = this.quickInputType(field)
+        const commit = (input: HTMLInputElement) => {
+            const raw = input.value
+            const value = raw === '' ? undefined
+                : type === 'number' && !this.isRangeFilter(field) ? Number(raw) : raw
+            if (this.quickValue(key) !== (value === undefined ? '' : String(value))) this.emitValueChanged(key, value)
+        }
+        return html`
+            <input class="quick-input" type="${type}" data-filter-key="${key}"
+                   placeholder="${placeholder}" aria-label="${ariaLabel}"
+                   .value="${this.quickValue(key)}"
+                   @change="${(e: Event) => commit(e.target as HTMLInputElement)}"
+                   @keydown="${(e: KeyboardEvent) => this.quickEnter(e, () => commit(e.target as HTMLInputElement))}"/>`
+    }
+
+    private renderQuickSelect(field: FormField, label: string): TemplateResult {
+        const multi = this.isMultiFilter(field)
+        const current = multi ? (this.multiValues(field)[0] ?? '') : this.quickValue(field.fieldId)
+        const options: { value: string, label: string }[] = this.isBooleanFilter(field) && !this.hasOptions(field)
+            ? [{ value: 'true', label: chromeText('yes') }, { value: 'false', label: chromeText('no') }]
+            : (field.options ?? []).map(option => ({ value: option.value, label: option.label ?? option.value }))
+        const pick = (raw: string) => {
+            const value = raw === '' ? undefined
+                : multi ? [raw]
+                : this.isBooleanFilter(field) && !this.hasOptions(field) ? raw === 'true'
+                : raw
+            this.emitValueChanged(field.fieldId, value)
+        }
+        return html`
+            <select class="quick-input" data-filter-key="${field.fieldId}" aria-label="${label}"
+                    @change="${(e: Event) => pick((e.target as HTMLSelectElement).value)}">
+                <option value="" ?selected="${current === ''}">${chromeText('anyValue')}</option>
+                ${options.map(option => html`
+                    <option value="${option.value}" ?selected="${String(current) === option.value}">${option.label}</option>`)}
+            </select>`
+    }
+
+    private renderQuickField(field: FormField): TemplateResult {
+        const label = this.labelOf(field)
+        const control = this.isRangeFilter(field)
+            ? html`
+                <span class="quick-range">
+                    ${this.renderQuickInput(field, `${field.fieldId}_from`, chromeText('rangeFrom'), `${label} — ${chromeText('rangeFrom')}`)}
+                    <span class="range-separator" aria-hidden="true">–</span>
+                    ${this.renderQuickInput(field, `${field.fieldId}_to`, chromeText('rangeTo'), `${label} — ${chromeText('rangeTo')}`)}
+                </span>`
+            : this.hasOptions(field) || this.isBooleanFilter(field)
+                ? this.renderQuickSelect(field, label)
+                : this.renderQuickInput(field, field.fieldId, field.placeholder || '', label)
+        return html`
+            <div class="quick-field" data-quick-filter="${field.fieldId}">
+                <span class="quick-label" aria-hidden="true">${label}</span>
+                ${control}
+            </div>`
+    }
+
+    private renderQuickFilters(): TemplateResult | typeof nothing {
+        const quick = this.quickFilters
+        if (quick.length === 0) return nothing
+        return html`
+            <div class="quick-filters" role="group" aria-label="${chromeText('quickFilters')}">
+                ${quick.map(field => this.renderQuickField(field))}
+                <button class="apply-button quick-search" data-testid="quick-filters-search"
+                        @click="${() => {
+                            // a value typed but not yet committed (no change event yet) counts too
+                            this.renderRoot.querySelectorAll<HTMLInputElement>('input.quick-input')
+                                .forEach(input => input.dispatchEvent(new Event('change')))
+                            this.requestSearch()
+                        }}">${chromeText('search')}</button>
+            </div>`
+    }
+
     private renderViewsPanel(): TemplateResult | typeof nothing {
         if (!this.viewsOpened) return nothing
         const views = listSavedViews(this.viewsScope)
@@ -564,7 +675,7 @@ export class MateuFilterBar extends LitElement {
     }
 
     private renderPanel(): TemplateResult | typeof nothing {
-        if (!this.panelOpened || this.filters.length === 0) return nothing
+        if (!this.panelOpened || this.panelFilters.length === 0) return nothing
         if (this.activeFilter) {
             const field = this.activeFilter
             return html`
@@ -581,7 +692,7 @@ export class MateuFilterBar extends LitElement {
         return html`
             <div class="panel">
                 <div class="panel-caption">${chromeText('filterBy')}</div>
-                ${this.filters.map(field => this.panelRow(html`
+                ${this.panelFilters.map(field => this.panelRow(html`
                     ${this.labelOf(field)}
                     ${this.isSet(field)
                         ? html`<span class="current-value">${this.conditionDisplay(field)}</span>`
@@ -604,7 +715,8 @@ export class MateuFilterBar extends LitElement {
         if (ids) {
             chips.push({ fieldId: IDS_PARAM, label: ids.label, display: ids.display })
         }
-        this.filters.forEach(field => {
+        // a quick filter draws no chip: its value is on screen in its own field
+        this.panelFilters.forEach(field => {
             if (this.isSet(field)) {
                 chips.push({
                     fieldId: field.fieldId,
@@ -615,11 +727,12 @@ export class MateuFilterBar extends LitElement {
         })
         // A listing with nothing to search (its source takes no text) and no filter to set: the bar
         // was still drawn — a search box with no input that took no typing — so draw none at all.
-        if (this.metadata?.searchable === false && this.filters.length === 0
+        if (this.metadata?.searchable === false && this.panelFilters.length === 0
             && this.scopeFilters.length === 0 && chips.length === 0) {
-            return html`<slot></slot>`
+            return html`${this.renderQuickFilters()}<slot></slot>`
         }
         return html`
+            ${this.renderQuickFilters()}
             <div class="smart-search">
                 <div class="bar"
                      @click="${(e: Event) => {
@@ -905,6 +1018,51 @@ export class MateuFilterBar extends LitElement {
             border-radius: var(--lumo-border-radius-s, 4px);
             padding: 0.35rem 0.5rem;
             outline: none;
+        }
+        .quick-filters {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: var(--lumo-space-s, 0.5rem) var(--lumo-space-m, 1rem);
+            padding: var(--lumo-space-xs, 0.25rem) 0;
+        }
+        .quick-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+            min-width: 0;
+        }
+        .quick-label {
+            font-size: var(--lumo-font-size-s, 0.875rem);
+            font-weight: 500;
+            color: var(--lumo-secondary-text-color, rgba(0, 0, 0, 0.65));
+        }
+        .quick-range {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .quick-input {
+            font: inherit;
+            font-size: var(--lumo-font-size-m, 1rem);
+            color: var(--lumo-body-text-color, #1a1a1a);
+            /* drawn like the renderer's text fields (Lumo's filled look, Aura's outlined one) */
+            background: var(--vaadin-input-field-background, var(--lumo-contrast-10pct, rgba(0, 0, 0, 0.06)));
+            border: var(--vaadin-input-field-border-width, 0px) solid var(--vaadin-input-field-border-color, transparent);
+            border-radius: var(--lumo-border-radius-m, 0.25rem);
+            min-height: var(--lumo-size-m, 2.25rem);
+            padding: 0 0.6rem;
+            box-sizing: border-box;
+            min-width: 8rem;
+            max-width: 16rem;
+            outline: none;
+        }
+        .quick-input:focus-visible {
+            box-shadow: 0 0 0 2px var(--lumo-primary-color-50pct, rgba(0, 100, 200, 0.5));
+        }
+        .quick-search {
+            min-height: var(--lumo-size-m, 2.25rem);
+            font-weight: 600;
         }
         .apply-button {
             font: inherit;

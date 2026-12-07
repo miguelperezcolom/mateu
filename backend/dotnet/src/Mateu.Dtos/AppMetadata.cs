@@ -84,6 +84,12 @@ public record AppMetadataDto(
     /// AppDto.themeToggle.)</summary>
     public bool ThemeToggle { get; init; }
 
+    /// <summary>The colour scheme the app opens in until the user flips the theme toggle
+    /// ([App(DefaultColorScheme)], YAML <c>defaultColorScheme</c>): "light" or "dark"; null = follow
+    /// the device. (Mirrors io.mateu.dtos.AppDto.defaultColorScheme.)</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? DefaultColorScheme { get; init; }
+
     /// <summary>App-wide keyboard shortcuts and quick-launch codes ([AppShortcut]). (Mirrors
     /// io.mateu.dtos.AppDto.shortcuts.)</summary>
     public IReadOnlyList<AppShortcutDto> Shortcuts { get; init; } = [];

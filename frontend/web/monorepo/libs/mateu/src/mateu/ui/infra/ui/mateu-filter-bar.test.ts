@@ -331,5 +331,60 @@ describe('mateu-filter-bar (smart search)', () => {
         expect($(bar, 'input.free-text')).toBeNull()
         bar.remove()
     })
+    describe('quick filters (mainFilter, corpus listing-controls.json)', () => {
+        const QUICK = [
+            { fieldId: 'status', label: 'Status', dataType: 'string', mainFilter: true, options: [{ value: 'OPEN', label: 'Open' }, { value: 'CLOSED', label: 'Closed' }] },
+            { fieldId: 'city', label: 'City', dataType: 'string' },
+            { fieldId: 'code', label: 'Code', dataType: 'string', mainFilter: true },
+            { fieldId: 'arrival', label: 'Arrival', dataType: 'date', stereotype: 'dateRange', mainFilter: true },
+        ]
+        const quickIds = (bar: MateuFilterBar) => $$(bar, '.quick-field').map(f => f.dataset.quickFilter)
+
+        it('are drawn inline in declaration order, with one Search button', async () => {
+            const bar = await mount({}, { filters: QUICK })
+            expect(quickIds(bar)).toEqual(['status', 'code', 'arrival'])
+            expect($$(bar, '.quick-search')).toHaveLength(1)
+            // a range quick filter is two inputs, <id>_from and <id>_to
+            expect($$(bar, '[data-quick-filter="arrival"] input').map(i => i.dataset.filterKey)).toEqual(['arrival_from', 'arrival_to'])
+        })
+
+        it('are not offered in the panel and draw no chip', async () => {
+            const bar = await mount({ status: 'OPEN', city: 'Palma', code: 'X1' }, { filters: QUICK })
+            await openPanel(bar)
+            expect($$(bar, '.panel-row').map(r => r.textContent!.trim().split(/\s+/)[0])).toEqual(['City', 'Clear'])
+            expect(chips(bar)).toEqual(['City: Palma'])
+        })
+
+        it('Enter in a quick text field writes the value and searches', async () => {
+            const bar = await mount({}, { filters: QUICK })
+            const input = $(bar, 'input[data-filter-key="code"]') as HTMLInputElement
+            input.value = 'AB'
+            input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+            expect(events).toEqual([
+                { type: 'value-changed', detail: { fieldId: 'code', value: 'AB' } },
+                { type: 'search-requested', detail: {} },
+            ])
+        })
+
+        it('a pick is written, the Search button searches', async () => {
+            const bar = await mount({}, { filters: QUICK })
+            const select = $(bar, 'select[data-filter-key="status"]') as HTMLSelectElement
+            select.value = 'CLOSED'
+            select.dispatchEvent(new Event('change'))
+            ;($(bar, '.quick-search') as HTMLButtonElement).click()
+            expect(events).toEqual([
+                { type: 'value-changed', detail: { fieldId: 'status', value: 'CLOSED' } },
+                { type: 'search-requested', detail: {} },
+            ])
+        })
+
+        it('clear-all clears them too', async () => {
+            const bar = await mount({ city: 'Palma', status: 'OPEN' }, { filters: QUICK })
+            await openPanel(bar)
+            await pickRow(bar, 'Clear filters')
+            const reset = events.find(e => e.type === 'filter-reset-requested')!
+            expect(reset.detail.fieldIds).toEqual(expect.arrayContaining(['status', 'code', 'arrival_from', 'arrival_to', 'city']))
+        })
+    })
 })
 

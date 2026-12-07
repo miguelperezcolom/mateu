@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { AnchoredOverlay, Button, Checkbox, CheckboxGroup, FormControl, Select, Stack, TextInput } from '@kit'
 import { FilterIcon } from '@kit/icons'
 import { isBlankFilterValue } from '@rn/renderer/crudListing'
+import { valuesOf } from '@rn/core/listingControls'
 import { NUMERIC, multiValues, optionsOf, type Dict } from '@mr/listing/rows'
 import { tx } from '@mr/i18n/texts'
 
@@ -46,7 +47,26 @@ export function FilterPanel({ filters, values, onApply, active }: { filters: Dic
   )
 }
 
-function FilterControl({ filter, values, set }: { filter: Dict; values: Dict; set: (k: string, v: unknown) => void }) {
+/**
+ * The quick filters (`@MainFilter`): inline fields above the rows, in declaration order, and one
+ * Search button (Enter in a text field searches too). They are not in the Filter panel and draw no
+ * token — their value is on screen in their own field; a range is its two inputs.
+ */
+export function QuickFilters({ filters, values, set, onSearch }: { filters: Dict[]; values: Dict; set: (k: string, v: unknown) => void; onSearch: () => void }) {
+  if (filters.length === 0) return null
+  return (
+    <form className="mateu-listing-quick-filters" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 'var(--stack-gap-condensed)' }}
+      onSubmit={(e) => { e.preventDefault(); onSearch() }}>
+      {filters.map((f) => <FilterControl key={String(f['fieldId'])} filter={f} values={values} set={set} />)}
+      <Button type="submit">{tx('search')}</Button>
+    </form>
+  )
+}
+
+/** How many of these filters hold a value (the Filter button's count reads the panel's only). */
+export const activeIn = (filters: Dict[], values: Dict) => Object.values(valuesOf(filters, values)).filter((v) => !isBlankFilterValue(v) && !(Array.isArray(v) && v.length === 0)).length
+
+export function FilterControl({ filter, values, set }: { filter: Dict; values: Dict; set: (k: string, v: unknown) => void }) {
   const fieldId = String(filter['fieldId'])
   const label = String(filter['label'] ?? fieldId)
   const stereotype = String(filter['stereotype'] ?? '')

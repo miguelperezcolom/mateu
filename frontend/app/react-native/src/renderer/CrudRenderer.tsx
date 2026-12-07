@@ -67,6 +67,7 @@ import {
   type SortState,
 } from './crudListing';
 import { flattenColumnGroups } from './columnGroups';
+import { splitFilters, valuesOf } from '../core/listingControls';
 
 interface FilterFieldMeta {
   fieldId: string;
@@ -293,7 +294,10 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     return Object.fromEntries(filters.filter((f) => f.fieldId && query[f.fieldId] !== undefined).map((f) => [f.fieldId!, query[f.fieldId!]]));
   });
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const activeFilters = activeFilterCount(filterValues);
+  // quick filters (mainFilter): inline above the rows with their own Search; the panel and its count
+  // hold the rest (conformance/client/listing-controls.json)
+  const { inline: quickFilters, panel: panelFilters } = splitFilters(filters as unknown as Record<string, unknown>[]) as unknown as { inline: FilterFieldMeta[]; panel: FilterFieldMeta[] };
+  const activeFilters = activeFilterCount(valuesOf(panelFilters as never, filterValues));
 
   const doSearch = (values?: Record<string, unknown>, searchTextOverride?: string) => {
     const effectiveSearchText = searchTextOverride ?? searchText;
@@ -649,7 +653,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
         <View style={styles.columnsBar}>
           {/* Filterable without Searchable: no search bar to hang the Filters toggle on, so it sits
               here — the filters (ranges, multi-selects) used to be unreachable */}
-          {filters.length > 0 && (
+          {panelFilters.length > 0 && (
             <PaperButton
               mode={filtersOpen || activeFilters > 0 ? 'contained-tonal' : 'text'}
               compact
@@ -692,7 +696,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
             returnKeyType="search"
             onClearIconPress={() => doSearch(undefined, '')}
           />
-          {filters.length > 0 && (
+          {panelFilters.length > 0 && (
             <View>
               <IconButton
                 icon="filter-variant"
@@ -714,9 +718,18 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
         </View>
       )}
 
-      {filtersOpen && filters.length > 0 && (
+      {quickFilters.length > 0 && (
+        <QuickFilters
+          filters={quickFilters}
+          values={filterValues}
+          onChange={setFilterValues}
+          onSearch={() => doSearch()}
+        />
+      )}
+
+      {filtersOpen && panelFilters.length > 0 && (
         <FilterPanel
-          filters={filters}
+          filters={panelFilters}
           values={filterValues}
           onChange={setFilterValues}
           onApply={() => { setFiltersOpen(false); doSearch(); }}
@@ -1236,10 +1249,47 @@ function FilterPanel({ filters, values, onChange, onApply, onClear }: {
   onApply: () => void;
   onClear: () => void;
 }) {
+  return (
+    <View style={styles.filterPanel}>
+      <FilterFields filters={filters} values={values} onChange={onChange} />
+      <View style={styles.filterButtons}>
+        <MateuButton label="Clear filters" buttonStyle="tertiary" onPress={onClear} />
+        <MateuButton label="Apply" buttonStyle="primary" onPress={onApply} />
+      </View>
+    </View>
+  );
+}
+
+/** The quick filters (`@MainFilter`): inline fields above the rows, stacked on a phone, and one
+ *  Search button — never in the panel, never a chip; a range is its two inputs. */
+function QuickFilters({ filters, values, onChange, onSearch }: {
+  filters: FilterFieldMeta[];
+  values: Record<string, unknown>;
+  onChange: (values: Record<string, unknown>) => void;
+  onSearch: () => void;
+}) {
+  return (
+    <View style={styles.quickFilters}>
+      <FilterFields filters={filters} values={values} onChange={onChange} onSubmit={onSearch} />
+      <View style={styles.filterButtons}>
+        <MateuButton label={pagingTexts(uiLocale()).search} buttonStyle="primary" onPress={onSearch} />
+      </View>
+    </View>
+  );
+}
+
+/** One widget per filter, writing the crud's state keys into the local filter-values map. */
+function FilterFields({ filters, values, onChange, onSubmit }: {
+  filters: FilterFieldMeta[];
+  values: Record<string, unknown>;
+  onChange: (values: Record<string, unknown>) => void;
+  /** The keyboard's Search key in a text input (the quick filters search on it). */
+  onSubmit?: () => void;
+}) {
   const set = (key: string, value: unknown) => onChange({ ...values, [key]: value });
 
   return (
-    <View style={styles.filterPanel}>
+    <>
       {filters.map((f) => {
         const stereotype = f.stereotype ?? '';
         if (stereotype === 'dateRange' || stereotype === 'numberRange') {
@@ -1276,6 +1326,7 @@ function FilterPanel({ filters, values, onChange, onApply, onClear }: {
                       placeholder="From"
                       keyboardType="decimal-pad"
                       autoCapitalize="none"
+                      onSubmitEditing={onSubmit}
                     />
                     <TextInput
                       style={[styles.searchInput, styles.filterRangeInput]}
@@ -1284,6 +1335,7 @@ function FilterPanel({ filters, values, onChange, onApply, onClear }: {
                       placeholder="To"
                       keyboardType="decimal-pad"
                       autoCapitalize="none"
+                      onSubmitEditing={onSubmit}
                     />
                   </>
                 )}
@@ -1328,11 +1380,7 @@ function FilterPanel({ filters, values, onChange, onApply, onClear }: {
           />
         );
       })}
-      <View style={styles.filterButtons}>
-        <MateuButton label="Clear filters" buttonStyle="tertiary" onPress={onClear} />
-        <MateuButton label="Apply" buttonStyle="primary" onPress={onApply} />
-      </View>
-    </View>
+    </>
   );
 }
 
@@ -1388,6 +1436,7 @@ const styles = themed(() => StyleSheet.create({
   btnDisabled: { opacity: 0.4 },
   filterPanel: { marginHorizontal: 16, marginBottom: 12, padding: 16, borderRadius: theme.radiusMd, backgroundColor: theme.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border },
   filterItem: { marginBottom: 12 },
+  quickFilters: { marginHorizontal: 16, marginBottom: 12 },
   filterLabel: { fontSize: 12, color: theme.muted, marginBottom: 4, fontWeight: '500' },
   filterRangeRow: { flexDirection: 'row', gap: 8 },
   filterRangeInput: { flex: 1 },

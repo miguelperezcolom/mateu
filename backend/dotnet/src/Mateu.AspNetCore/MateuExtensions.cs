@@ -527,7 +527,10 @@ public static partial class MateuExtensions
         var mobileApp = MobileManifest.AppTypeOf(registry, baseUrl)?.GetCustomAttribute<MobileAppAttribute>();
         var publicBaseOption = app.Services.GetService<MateuOptions>()?.PublicBasePath;
         // the ways to sign in the web clients offer (<meta name="mateu-auth">), then the PWA's head
-        string PwaHead(string html, string publicBase) => Pwa.Served(SignInProviders.Head(html, signIn, mobileApp), publicBase + prefix,
+        // the app's default colour scheme (<meta name="mateu-color-scheme">), ahead of the theme script
+        var colorScheme = ColorSchemes.Of(MobileManifest.AppTypeOf(registry, baseUrl),
+            MobileManifest.AppTypeOf(registry, baseUrl) is null ? app.Services.GetService<SyncHandler>()?.MountShell(baseUrl) : null);
+        string PwaHead(string html, string publicBase) => Pwa.Served(SignInProviders.Head(ColorSchemes.Head(html, colorScheme), signIn, mobileApp), publicBase + prefix,
             MobileManifest.Derive(MobileManifest.AppTypeOf(registry, baseUrl),
                 app.Services.GetService<SyncHandler>()?.MountShell(baseUrl)), versionSkew?.BuildId, pwaOption, publicBase);
         app.Use(async (ctx, next) =>

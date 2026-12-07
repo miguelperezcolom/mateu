@@ -19,6 +19,7 @@ import {
   smartFilterSuggestionsOf, smartFilterValueOf, filterStateOfSmartFilters, suggestionFiltersProviderOf,
   smartFilterDropdownRowsOf, suggestionsProviderOf, smartFiltersOf, setMetadataProviderFactory, IDS_PARAM,
   pageSwitcherOf, switcherPickOf, pageKpisOf, welcomeOf,
+  listingOf, listingSearchSizeOf, navigationPagingOf, quickFilterValueOf, withQuickFilterEdit, filterValuesAfterSmartChange, allListingFiltersOf,
   planningActionOf, ganttTaskIdAt, formatAggregate, aggregateFootersOf, groupedRows, rowToneOf, labelCellRows, LABEL_CELL_SUFFIX,
 } from './reduceContexts.mjs'
 import { chromeText, setChromeLanguage, moneyText } from './i18n.mjs'
@@ -395,7 +396,8 @@ test('a listing search keeps the text and filters when paging; the sort travels 
   const st = listingSearchStateOf({ mode: 'x', sort: [{ field: 'stale' }] }, { searchText: 'ada', page: 2, size: 50, filters: { status: 'OPEN', nights_from: 2 } })
   assert.deepEqual(st, { mode: 'x', searchText: 'ada', page: 2, size: 50, status: 'OPEN', nights_from: 2 })
   const sorted = listingSearchStateOf({}, { sort: [{ field: 'name', direction: 'descending', extra: 1 }] })
-  assert.deepEqual(sorted, { searchText: '', page: 0, size: 20, sort: [{ field: 'name', direction: 'descending' }] })
+  // no size asked: the listing-controls fallback (10)
+  assert.deepEqual(sorted, { searchText: '', page: 0, size: 10, sort: [{ field: 'name', direction: 'descending' }] })
   assert.deepEqual(listingSortOf({ header: 'code__uuidCell', direction: 'descending' }, { code: 'bookingCode' }), [{ field: 'bookingCode', direction: 'descending' }])
   assert.deepEqual(listingSortOf({ header: 'name', direction: 'weird' }), [{ field: 'name', direction: 'ascending' }])
   assert.deepEqual(listingSortOf({}), [])
@@ -1014,6 +1016,83 @@ test('money cells: a price column reads "89.50" in the UI locale, an Amount in i
     assert.equal(moneyText(null), '')
     assert.equal(moneyText('n/a'), 'n/a')
   } finally { setChromeLanguage('') }
+})
+
+// ── listing controls: the page size and the quick filters (listingControls.mjs) ─────────────────
+const controlsCtx = (md, page) => ({
+  tree: { type: 'ServerSide', id: '_list', children: [{ metadata: { type: 'Crud', title: 'Bookings', ...md } }] },
+  state: {},
+  data: page ? { crud: { page } } : {},
+})
+const BOOKING_QUICK = [
+  { fieldId: 'status', label: 'Status', mainFilter: true, options: [{ value: 'OPEN', label: 'Open' }] },
+  { fieldId: 'city', label: 'City' },
+  { fieldId: 'code', label: 'Code', mainFilter: true, dataType: 'string' },
+  { fieldId: 'arrival', label: 'Arrival', mainFilter: true, stereotype: 'dateRange', dataType: 'date' },
+  { fieldId: 'vip', label: 'VIP', mainFilter: true, dataType: 'bool' },
+  { fieldId: 'nights', label: 'Nights', mainFilter: true, dataType: 'integer' },
+]
+
+test('page size: the declared default is asked for and offered; the user\'s pick (URL, picker) wins', () => {
+  navigationPagingOf('')
+  const declared = listingOf(controlsCtx({ pageSize: 100 }, { content: [], pageNumber: 0, pageSize: 100, totalElements: 250 }))
+  assert.equal(declared.pageSize, 100)
+  assert.equal(listingSearchSizeOf(declared), 100)
+  assert.deepEqual(declared.paging.sizeOptions.map((o) => o.value), [10, 20, 50, 100])
+  assert.equal(declared.paging.sizeValue, 100)
+  assert.ok(declared.paging.shown && declared.paging.sizePicker)
+  // a link naming ?size=50 is the user's pick, for the listing it lands on
+  assert.deepEqual(navigationPagingOf('page=1&size=50'), { page: 1, sort: [], size: 50 })
+  assert.equal(listingSearchSizeOf(declared), 50)
+  assert.equal(listingOf(controlsCtx({ pageSize: 100 })).pageSize, 50)
+  // a navigation naming no size forgets the pick
+  navigationPagingOf('page=2')
+  assert.equal(listingSearchSizeOf(declared), 100)
+  // nothing declared, nothing picked: the size the answer was served at, else 10
+  assert.equal(listingOf(controlsCtx({}, { content: [], pageSize: 30 })).pageSize, 30)
+  assert.equal(listingOf(controlsCtx({})).pageSize, 10)
+  // a short listing at its default size draws no pager at all
+  const short = listingOf(controlsCtx({}, { content: [{ id: 1 }], pageNumber: 0, pageSize: 10, totalElements: 1 }))
+  assert.equal(short.paging.shown, false)
+  // the picker and the quick filters' chrome text are the interface's (six languages)
+  assert.equal(chromeText('rowsPerPage', null, 'es'), 'Filas por página')
+  assert.equal(chromeText('quickFiltersSearch', null, 'de'), 'Suchen')
+})
+
+test('quick filters: drawn inline (a range = two inputs), kept out of the smart search panel and its chips', () => {
+  const listing = listingOf(controlsCtx({ filters: BOOKING_QUICK }))
+  assert.deepEqual(listing.filters.map((f) => f.fieldId), ['city'])
+  assert.deepEqual(listing.quickFilterDescriptors.map((f) => f.fieldId), ['status', 'code', 'arrival', 'vip', 'nights'])
+  assert.deepEqual(allListingFiltersOf(listing).map((f) => f.fieldId), ['city', 'status', 'code', 'arrival', 'vip', 'nights'])
+  assert.equal(listing.hasQuickFilters, true)
+  const inputs = listing.quickFilters
+  assert.deepEqual(inputs.map((i) => i.key), ['status', 'code', 'arrival_from', 'arrival_to', 'vip', 'nights'])
+  const kinds = (i) => ['quickText', 'quickNumber', 'quickDate', 'quickDateTime', 'quickSelect', 'quickMulti'].filter((k) => i[k])
+  assert.deepEqual(inputs.map(kinds), [['quickSelect'], ['quickText'], ['quickDate'], ['quickDate'], ['quickSelect'], ['quickNumber']])
+  assert.deepEqual(inputs[4].options.map((o) => o.value), ['true', 'false'])
+  assert.match(inputs[2].caption, /^Arrival · /)
+  // what each input shows: numbers as numbers (the URL brings strings), unset as null
+  assert.equal(quickFilterValueOf({ nights: '3' }, inputs[5]), 3)
+  assert.equal(quickFilterValueOf({}, inputs[1]), null)
+  assert.equal(quickFilterValueOf({ status: 'OPEN' }, inputs[0]), 'OPEN')
+  // an edit: a blank value leaves the map
+  assert.deepEqual(withQuickFilterEdit({ code: 'A1', city: 'Palma' }, 'code', ''), { city: 'Palma' })
+  assert.deepEqual(withQuickFilterEdit({}, 'arrival_from', '2026-01-01'), { arrival_from: '2026-01-01' })
+  // a quick filter draws no chip in the smart search
+  assert.deepEqual(smartFilterValueOf(listing.filters, { code: 'A1', city: 'Palma' }, '').map((c) => c.filter), ['city'])
+  // a chip removed in the bar keeps the quick filters; the bar's clear-all clears them too
+  const before = { code: 'A1', city: 'Palma', arrival_from: '2026-01-01' }
+  assert.deepEqual(filterValuesAfterSmartChange(listing, before, '', { values: {}, searchText: '' }, 0),
+    {}, 'clear-all (two or more conditions → none)')
+  assert.deepEqual(filterValuesAfterSmartChange(listing, { code: 'A1', city: 'Palma' }, 'x', { values: { city: 'Palma' }, searchText: '' }, 1),
+    { city: 'Palma', code: 'A1' })
+  // without quick filters the listing draws none
+  assert.equal(listingOf(controlsCtx({ filters: [{ fieldId: 'city' }] })).hasQuickFilters, false)
+  // the page carries the row (four listing bodies), its Search button and its Enter
+  const html = webApp('flows/main/pages/main-start-page.html')
+  assert.equal(html.split('mateu-quick-filters"').length - 1, html.split('<!-- @listing-body ').length - 1)
+  assert.ok(html.includes('$listeners.quickFiltersSearch') && html.includes('$listeners.quickFilterKeydown'))
+  assert.ok(html.includes('$listeners.mateuListingPageSize'))
 })
 
 for (const { name, fn } of queue) {

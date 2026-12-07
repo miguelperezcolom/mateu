@@ -7,6 +7,7 @@ import { resolve, relative as relativePath, sep } from "node:path";
 import { gzipSync } from "node:zlib";
 import { ZipFile } from "./zip.js";
 import { trimLeadingSlashes, trimTrailingSlashes } from "../core/paths.js";
+import { withColorScheme } from "../core/colorSchemes.js";
 
 export const ENV_VAR = "MATEU_UI";
 export const JAR_PREFIX = "static/";
@@ -100,9 +101,10 @@ export function mountUi(html: string, baseUrl: string, debug = false): string {
 }
 
 /** The renderer's page aimed at `baseUrl` (the mount, "" for the root) and titled. */
-export function renderIndex(template: string, baseUrl: string, title: string, debug = false): string {
+export function renderIndex(template: string, baseUrl: string, title: string, debug = false, colorScheme?: string): string {
   const html = template.split(FAVICON_MARKER).join(DEFAULT_FAVICON).split(TITLE_MARKER).join(title);
-  return withoutMarkers(mountUi(html, baseUrl, debug));
+  // the app's default colour scheme, ahead of the early theme script (no flash of the other one)
+  return withColorScheme(withoutMarkers(mountUi(html, baseUrl, debug)), colorScheme);
 }
 
 export function isAsset(path: string | undefined): boolean {
