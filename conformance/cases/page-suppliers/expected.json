@@ -1,0 +1,117 @@
+{
+  "commands" : [ {
+    "data" : "Booking 42",
+    "type" : "SetWindowTitle"
+  }, {
+    "data" : {
+      "text" : "Booking loaded"
+    },
+    "type" : "Announce"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "actions" : [ {
+        "id" : "refresh"
+      }, {
+        "id" : "save"
+      } ],
+      "children" : [ {
+        "children" : [ {
+          "cssClasses" : "mateu-section",
+          "metadata" : {
+            "content" : {
+              "children" : [ {
+                "children" : [ {
+                  "children" : [ {
+                    "children" : [ {
+                      "metadata" : {
+                        "colspan" : 1,
+                        "dataType" : "string",
+                        "fieldId" : "name",
+                        "label" : "Name",
+                        "optionsColumns" : 1,
+                        "sliderMax" : 100,
+                        "stereotype" : "regular",
+                        "type" : "FormField"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "type" : "FormRow"
+                    },
+                    "type" : "ClientSide"
+                  } ],
+                  "metadata" : {
+                    "autoResponsive" : true,
+                    "expandColumns" : true,
+                    "maxColumns" : 1,
+                    "type" : "FormLayout"
+                  },
+                  "type" : "ClientSide"
+                } ],
+                "metadata" : {
+                  "type" : "VerticalLayout"
+                },
+                "style" : "width: 100%;",
+                "type" : "ClientSide"
+              } ],
+              "metadata" : {
+                "type" : "Div"
+              },
+              "style" : "flex: 1; min-width: 0; width:100%;",
+              "type" : "ClientSide"
+            },
+            "type" : "Card",
+            "variants" : [ "outlined" ]
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "badges" : [ {
+            "color" : "normal",
+            "text" : "VIP",
+            "type" : "Badge"
+          } ],
+          "banners" : [ {
+            "description" : "Two rooms short",
+            "hasCloseButton" : true,
+            "theme" : "WARNING",
+            "timeoutSeconds" : 30,
+            "title" : "Overbooked"
+          } ],
+          "buttons" : [ {
+            "actionId" : "save",
+            "buttonStyle" : "primary",
+            "label" : "Save",
+            "type" : "Button"
+          } ],
+          "pageTitle" : "Booking 42 — Hotel",
+          "pageType" : "form",
+          "pageWidth" : "fullWidth",
+          "subtitle" : "Arrives today",
+          "title" : "Booking 42",
+          "toolbar" : [ {
+            "actionId" : "refresh",
+            "buttonStyle" : "primary",
+            "label" : "Refresh",
+            "type" : "Button"
+          } ],
+          "type" : "Page"
+        },
+        "type" : "ClientSide"
+      } ],
+      "initialData" : {
+        "name" : "Ada"
+      },
+      "pageType" : "form",
+      "pageWidth" : "fullWidth",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    },
+    "state" : {
+      "name" : "Ada"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

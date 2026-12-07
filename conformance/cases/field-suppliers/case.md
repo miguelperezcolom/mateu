@@ -1,0 +1,3 @@
+# field-suppliers
+
+Pins the FIELD supplier interfaces, each answering per field name and request: `LabelSupplier` (a non-empty label wins over `@Label`), `DescriptionSupplier` (the help text), `StyleSupplier` (the field metadata's style — not the component's), `StereotypeSupplier` (a stereotype chosen at runtime, here `textarea`, which also widens the field), `ColspanSupplier` (> 0 wins), `DisabledSupplier` (a client `disabled` rule, like `@Disabled`), `RequiredSupplier`, `ReadOnlySupplier` and `VisibilitySupplier` (the hidden field leaves the layout but keeps its state). Java's interfaces take `(memberName, HttpRequest)`; .NET's `I*Supplier` take the member name; Python's take the field name (the request is in a ContextVar).

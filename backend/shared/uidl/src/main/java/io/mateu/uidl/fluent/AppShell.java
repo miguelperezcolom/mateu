@@ -98,7 +98,7 @@ public record AppShell(
         io.mateu.uidl.data.AppGlobalSearchSource globalSearch,
     /**
      * The AI assistant chat — the data twin of {@code @AI} (YAML {@code ai: {sse, mcp, upload,
-     * followLabel, followingLabel}}). Null: the class.
+     * followLabel, followingLabel, conversations}}). Null: the class.
      */
     @Experimental("AI chat panel and MCP wiring") io.mateu.uidl.data.AppAiChat ai,
     /** Record presence — the twin of {@code @App(presence)} (YAML {@code presence: true}). */

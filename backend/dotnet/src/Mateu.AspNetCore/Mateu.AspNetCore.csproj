@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <PackageId>Mateu.AspNetCore</PackageId>
-    <Description>Mateu for ASP.NET Core: AddMateu()/MapMateu() — DI, identity and the POST /mateu/v3/sync endpoint that serves any Mateu renderer.</Description>
+    <Description>Mateu for ASP.NET Core — declare C# classes, get the UI: forms, CRUD screens, menus, wizards and the app shell derived from your model, no frontend code. AddMateu()/MapMateu() serve them to any Mateu renderer (web, mobile, desktop). Docs: https://mateu.io/csharp-user-manual/</Description>
     <IsPackable>true</IsPackable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- Public API docs are welcome but not yet complete: a missing XML comment must not fail the build. -->

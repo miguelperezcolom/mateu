@@ -203,6 +203,11 @@ public class OnboardingWizard extends Wizard { … }
 Both non-default modes render previously entered data read-only; steps should use distinct field
 names (the wizard state is a single flat map across steps).
 
+In C# and Python the mode is a string: `[WizardLayout("accordion")]` / `[WizardLayout("accumulative")]`
+on the `Wizard` class, `@wizard_layout("accordion")` / `@wizard_layout("accumulative")` on a Python
+`Wizard`. A step that does not apply (branching) has no panel and is left out of the recap, in all
+three.
+
 ## Drafts, skipping and finishing early (the transactional guided process)
 
 Four affordances turn a wizard into a process the user can leave and come back to — the

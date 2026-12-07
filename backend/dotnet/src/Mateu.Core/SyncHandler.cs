@@ -316,6 +316,12 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             return RenderApp(t0, app.Title, rq, requestBaseUrl);
         }
 
+        // 1b. An IAuditable view's History (and its dialog's own search): answered before the
+        // view's own handlers, which would refuse it or answer the dialog's search with their rows
+        // (Java's AuditActionRunner, checked before a view's action handlers).
+        if (AuditedType(rq) is { } audited)
+            return HandleAudit(audited, rq);
+
         // 2. A Crud (resolved by serverSideType or by route prefix) — list / detail / new / edit + actions.
         if (ResolveCrud(rq) is { } c)
             return HandleCrud(c.Type, c.Element, c.BaseRoute, rq);
@@ -1019,8 +1025,16 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // (Java's CollectionDetail.data: data["collection"], next to the form's own data)
         if (instance is ICollectionDetail collectionDetail)
             (data ??= new Dictionary<string, object?>())[ICollectionDetail.CollectionId] = collectionDetail.CollectionPage();
-        return FragmentResponse(_mapper.TitleOf(type, instance), view, rq,
+        var response = FragmentResponse(_mapper.TitleOf(type, instance), view, rq,
             data, emitWindowTitle: namesWindow && !embedded);
+        // the commands the page answers with every render, after its window title (Java's
+        // CommandMapper: CommandSupplier.commands)
+        if (instance is ICommandSupplier commandSupplier)
+            response = response with
+            {
+                Commands = [.. response.Commands, .. (commandSupplier.Commands() ?? []).Select(c => c with { TargetComponentId = Target(rq) })],
+            };
+        return response;
     }
 
     /// <summary>The row a listing's row-open action carries: <c>id</c>, else <c>_clickedRow.id</c>,
