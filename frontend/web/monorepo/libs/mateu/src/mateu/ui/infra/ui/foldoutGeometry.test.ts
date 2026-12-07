@@ -95,8 +95,8 @@ describe('foldout geometry (Vaadin, as Redwood)', () => {
     it('a read-only column is never narrower than the longest word of its header', () => {
         const col = fitColumnToWidth({ metadata: { type: 'GridColumn', id: 'description', label: 'Description', autoWidth: true } }, [])
         // 11 letters, one capital, header weight → 13ch
-        expect(col.metadata.width).toBe('calc(13ch + 2rem)')
-        expect(col.metadata.autoWidth).toBe(false)
+        expect((col.metadata as { width?: string }).width).toBe('calc(13ch + 2rem)')
+        expect((col.metadata as { autoWidth?: boolean }).autoWidth).toBe(false)
         // a header of several words only needs its longest word: it wraps between words
         expect(readOnlyColumnWidth('Conf. Prov')).toBe(readOnlyColumnWidth('Conf.'))
     })
@@ -104,9 +104,9 @@ describe('foldout geometry (Vaadin, as Redwood)', () => {
     it('a read-only column makes room for its values, up to a cap (longer ones are cut with an ellipsis)', () => {
         const rows = [{ description: 'HOTEL ARBES/Prague', start: '2026-12-14' }, { description: 'x' }]
         const description = fitColumnToWidth({ metadata: { type: 'GridColumn', id: 'description', label: 'Description' } }, rows)
-        expect(description.metadata.width).toBe(`calc(${Math.ceil(textWidthCh('HOTEL ARBES/Prague'))}ch + 2rem)`)
+        expect((description.metadata as { width?: string }).width).toBe(`calc(${Math.ceil(textWidthCh('HOTEL ARBES/Prague'))}ch + 2rem)`)
         const start = fitColumnToWidth({ metadata: { type: 'GridColumn', id: 'start', label: 'Start' } }, rows)
-        expect(start.metadata.width).toBe('calc(10ch + 2rem)')
+        expect((start.metadata as { width?: string }).width).toBe('calc(10ch + 2rem)')
         const long = readOnlyColumnWidth('Notes', ['a very long free text note that goes on and on and on'])
         expect(long).toBe(`calc(${READ_ONLY_CELL_MAX_CH}ch + 2rem)`)
         // objects (badges, nested rows) and booleans do not size the column

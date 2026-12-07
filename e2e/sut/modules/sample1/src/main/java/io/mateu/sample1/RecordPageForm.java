@@ -10,7 +10,8 @@ import lombok.Setter;
  * 2026-12): four zones of property-list sections with long right-aligned values, a section holding
  * one read-only grid of many columns with long headers, and tabs whose single grid is named like
  * the tab. Zone columns must keep a gutter, headers must not break inside words and a grid named
- * like its section or tab must not repeat the title.
+ * like its section or tab must not repeat the title. (A field with no {@code @Section} stays in
+ * the section of the field above it.)
  */
 @UI("/record-page")
 @Title("Booking 1411569")
@@ -30,51 +31,36 @@ public class RecordPageForm {
   @Label("Locator / Ref.")
   String locatorRef = "1411569 / FBDGXS";
 
-  @Section(value = "Booking", zone = "booking", propertyList = true)
   String agency = "TUI Holland (B2B ONLINE)";
 
-  @Section(value = "Booking", zone = "booking", propertyList = true)
-  @Label("Lead name")
-  String holder = "Dierikx + 1";
+  String leadName = "Dierikx + 1";
 
-  @Section(value = "Booking", zone = "booking", propertyList = true)
-  @Label("Status")
-  String warnings = "1st warning: -, Last warning: -, Voucher: -";
+  String status = "1st warning: -, Last warning: -, Voucher: -";
 
-  @Section(value = "Booking", zone = "booking", propertyList = true)
   String audit = "IKABRTOVA (06/12/2026 18:48:12), IKABRTOVA (06/12/2026 18:48:12)";
 
   @Section(value = "Sale", zone = "sale", propertyList = true)
   @Label("RRP")
   String rrp = "--";
 
-  @Section(value = "Sale", zone = "sale", propertyList = true)
   String commission = "0.00";
 
-  @Section(value = "Sale", zone = "sale", propertyList = true)
   String net = "147.00";
 
-  @Section(value = "Sale", zone = "sale", propertyList = true)
   String margin = "147.00";
 
   @Section(value = "Customer", zone = "customer", propertyList = true)
   String payment = "0.00";
 
-  @Section(value = "Customer", zone = "customer", propertyList = true)
   String pending = "147.00";
 
-  @Section(value = "Customer", zone = "customer", propertyList = true)
-  @Label("Pending refund")
   String pendingRefund = "0.00";
 
   @Section(value = "Suppliers", zone = "suppliers", propertyList = true)
   String paid = "0.00";
 
-  @Section(value = "Suppliers", zone = "suppliers", propertyList = true)
-  @Label("Pending reclaim")
   String pendingReclaim = "0.00";
 
-  @Section(value = "Suppliers", zone = "suppliers", propertyList = true)
   String currency = "EUR";
 
   @Section("Services")
@@ -95,16 +81,12 @@ public class RecordPageForm {
               "EUR 147.00",
               "EUR 0.00"));
 
-  @Section("Services")
   @Tab("Booking")
   String locator = "1411569";
 
-  @Section("Services")
   @Tab("Booking")
-  @Label("Booking status")
-  String status = "OK";
+  String bookingStatus = "OK";
 
-  @Section("Services")
   @Tab("Passengers")
   List<PassengerRow> passengers =
       List.of(new PassengerRow("Dierikx", "Jan", 41), new PassengerRow("Dierikx", "Anna", 39));
@@ -114,10 +96,10 @@ public class RecordPageForm {
       String type,
       String description,
       String detail,
-      @Label("Start") String from,
-      @Label("End") String to,
+      String start,
+      String end,
       String status,
-      @Label("Mgmt") boolean management,
+      boolean mgmt,
       String delegation,
       String provider,
       @Label("Conf. Prov") boolean confirmedByProvider,
