@@ -253,6 +253,15 @@ export class MateuViewController {
    *  save asked to focus — the first invalid one — once it is drawn. */
   private fieldFocus: Record<string, () => void> = {};
   private focusRequest: string | null = null;
+  /** The field a rejected save asked to REVEAL (A3): every tab strip holding it selects the tab it
+   *  sits in as it draws (outermost first), so the field is drawn and can take the focus. `seq`
+   *  tells one refusal from the next (the same field refused twice is revealed twice). */
+  revealRequest: { fieldId: string; seq: number } | null = null;
+
+  private requestFocus(fieldId: string | null): void {
+    this.focusRequest = fieldId;
+    this.revealRequest = fieldId ? { fieldId, seq: (this.revealRequest?.seq ?? 0) + 1 } : null;
+  }
 
   registerFieldFocus(fieldId: string, focus: () => void): void {
     if (!fieldId) return;
@@ -519,7 +528,7 @@ export class MateuViewController {
         this.fieldErrors = errors;
         // the focus goes to the first rejected field (the web's focusFirstInvalidField), drawn anew
         // by the publish below
-        this.focusRequest = Object.keys(errors)[0] ?? null;
+        this.requestFocus(Object.keys(errors)[0] ?? null);
         // the version bump remounts the field tree — render against the EDITED state
         this.publish({ ...this.view, state: { ...this.currentComponentState }, version: this.view.version + 1 });
         // the message is under each field, by its label: a summary here could only name the fields
@@ -1094,7 +1103,7 @@ export class MateuViewController {
       return true;
     }
     this.fieldErrors = errors;
-    this.focusRequest = Object.keys(errors)[0] ?? null;
+    this.requestFocus(Object.keys(errors)[0] ?? null);
     this.publish({ ...this.view, state: { ...this.currentComponentState }, version: this.view.version + 1 });
     const summary = ['Check the marked fields.', ...unplaced].join('\n');
     this.session.notify('There are validation errors', summary, 'warning');
