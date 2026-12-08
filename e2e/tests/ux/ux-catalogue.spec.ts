@@ -27,6 +27,9 @@ for (const route of CATALOGUE) {
       });
       await context.addInitScript((t) => { try { localStorage.setItem('mateu-theme', t); } catch { /* storage refused */ } }, view.theme);
       const page = await context.newPage();
+      // UX_FAKE_NOW=<ISO date> runs the screens as if the browser's today were another day: a
+      // screen whose findings change with it depends on the date (the calendar did, v3.0.20)
+      if (process.env.UX_FAKE_NOW) await page.clock.setSystemTime(new Date(process.env.UX_FAKE_NOW));
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(e.message.slice(0, 120)));
       covered.push(`${route}|${view.theme}|${view.width}|`);
