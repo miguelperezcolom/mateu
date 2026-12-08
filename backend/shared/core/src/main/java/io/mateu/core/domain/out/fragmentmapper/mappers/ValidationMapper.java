@@ -86,10 +86,19 @@ public class ValidationMapper {
           || !isFillable(field, instance, httpRequest)) {
         continue;
       }
-      if (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Inline.class)) {
+      // a nested form's fields (an @Inline one's, or a sub-form card's, at any depth — a tab inside
+      // a tab) are the page's fields as `<field>-<nested>`: validated with the page
+      if (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Inline.class)
+          || io.mateu.core.domain.out.componentmapper.NestedPrefixes.isNestedForm(field)) {
         var nested = nestedValue(field, instance);
         if (nested != null && !(nested instanceof ValidationSupplier) && depth < 8) {
-          addFieldValidations(nested, prefix + field.getName() + "-", httpRequest, into, depth + 1);
+          addFieldValidations(
+              nested,
+              io.mateu.core.domain.out.componentmapper.NestedPrefixes.child(
+                  prefix, field.getName()),
+              httpRequest,
+              into,
+              depth + 1);
         }
         continue;
       }

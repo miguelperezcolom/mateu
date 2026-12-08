@@ -373,8 +373,8 @@ internal sealed partial class ReflectionMapper
         // Only a tab explicitly marked [Tab(Open=true)] carries active on the wire; with none opened
         // the renderer defaults to the first tab (Java parity: the corpus emits no active by default).
         // a tab whose Show flag is off is not offered at all, its fields with it (Java's
-        // FormLayoutBuilder + FeatureFlagGate); the tab the URL names (its Key as the route's last
-        // segment) is the open one
+        // FormLayoutBuilder + FeatureFlagGate); the tab the URL names (its Key after the keys of the
+        // tabs holding this form, TabPaths) is the open one
         groups = groups.Where(g => RoutedTabs.Shows(g.Show)).ToList();
         var routedKey = RoutedTabs.RoutedTabKey(groups.Select(g => g.Key));
         var columns = FormColumns(type);
@@ -382,15 +382,20 @@ internal sealed partial class ReflectionMapper
         {
             var label = T(g.Name);
             var count = g.Props.Count(p => p.Find<SubresourceAttribute>() is not null);
-            var fields = new List<ClientSideComponentDto>();
-            foreach (var p in g.Props)
+            // the strips inside this tab name it as their ancestor (a nested tab path in the URL)
+            var fields = TabPaths.Within(g.Key, () =>
             {
-                if (p.Find<SubresourceAttribute>() is not null || (IsOrchestratorType(p.PropertyType) && !IsEmbeddedView(p.PropertyType)))
-                    fields.Add(MapOrchestratorField(p, instance, columns, (label, count, g.Props.Count)));
-                else
-                    // MapFields: a [SeparatorBefore] inside a tab paints its divider too
-                    fields.AddRange(MapFields([p], instance, readOnly));
-            }
+                var mapped = new List<ClientSideComponentDto>();
+                foreach (var p in g.Props)
+                {
+                    if (p.Find<SubresourceAttribute>() is not null || (IsOrchestratorType(p.PropertyType) && !IsEmbeddedView(p.PropertyType)))
+                        mapped.Add(MapOrchestratorField(p, instance, columns, (label, count, g.Props.Count)));
+                    else
+                        // MapFields: a [SeparatorBefore] inside a tab paints its divider too
+                        mapped.AddRange(MapFields([p], instance, readOnly));
+                }
+                return mapped;
+            });
             // a grid opening the tab and named like it would repeat the tab's title
             fields = RepeatedGridLabel.Dropped(fields, label);
             return (ComponentDto)Client(

@@ -1182,47 +1182,69 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         return ActionResult(result, rq);
     }
 
-    /// <summary>Runs <c>nested-form-action-&lt;field&gt;-&lt;method&gt;</c>: the method of the nested
-    /// data object the view's <c>field</c> holds (hydrated from the state, or a fresh one), with the
-    /// same guard as any action — a field that is no nested form, a method that is no declared
-    /// action or a malformed id is refused (Java's RunMethodActionRunner nested-form branch).
-    /// Returning the nested object (or the view) re-renders the view.</summary>
+    /// <summary>Runs <c>nested-form-action-&lt;field&gt;(-&lt;field&gt;)*-&lt;method&gt;</c>: the
+    /// method of the nested data object at the end of the path of fields (a sub-tab's action bar:
+    /// <c>nested-form-action-conditions-prices-applyRate</c>), each level hydrated from the
+    /// flattened state (or a fresh one), with the same guard as any action — a path whose first
+    /// segment names no nested form, a method that is no declared action or a malformed id is
+    /// refused (Java's RunMethodActionRunner nested-form branch). Segments split on <c>-</c>, empty
+    /// ones dropped (the old <c>conditions--prices-x</c> spelling still works). Returning any level
+    /// (or the view) re-renders the view.</summary>
     private UIIncrementDto RunNestedFormAction(Type type, object instance, RunActionRqDto rq, IComponent? layoutOverride)
     {
         var actionId = rq.ActionId!;
-        var rest = actionId[ReflectionMapper.NestedFormActionPrefix.Length..];
-        var dash = rest.IndexOf('-');
-        if (dash <= 0 || dash == rest.Length - 1) throw ActionGuard.NoSuchAction(actionId);
-        var fieldName = rest[..dash];
-        var methodId = rest[(dash + 1)..];
-        var property = ReflectionMapper.EditableProperties(type)
-            .FirstOrDefault(p => Naming.CamelCase(p.Name) == fieldName && _mapper.IsNestedFormProperty(p));
-        if (property is null || !ActionGuard.Authorized(property.Find<EyesOnlyAttribute>()))
-            throw ActionGuard.NoSuchAction(actionId);
-        var nested = property.GetValue(instance) ?? Activator.CreateInstance(property.PropertyType)!;
-        if (property.CanWrite) property.SetValue(instance, nested);
-        var nestedType = nested.GetType();
+        var segments = actionId[ReflectionMapper.NestedFormActionPrefix.Length..]
+            .Split('-').Where(s => s.Length > 0).ToList();
+        if (segments.Count < 2) throw ActionGuard.NoSuchAction(actionId);
+        var levels = new List<object> { instance };
+        var current = instance;
+        var consumed = 0;
+        do
+        {
+            var property = NestedFormProperty(current.GetType(), segments[consumed]);
+            // a prefixed id naming no nested form of the view is a crafted request
+            if (property is null || !ActionGuard.Authorized(property.Find<EyesOnlyAttribute>()))
+                throw ActionGuard.NoSuchAction(actionId);
+            var nested = property.GetValue(current) ?? Activator.CreateInstance(property.PropertyType)!;
+            if (property.CanWrite) property.SetValue(current, nested);
+            current = nested;
+            levels.Add(nested);
+            consumed++;
+        } while (consumed < segments.Count - 1
+                 && NestedFormProperty(current.GetType(), segments[consumed]) is not null
+                 && !DeclaresMethod(current.GetType(), string.Join("-", segments.Skip(consumed))));
+        var methodId = string.Join("-", segments.Skip(consumed));
+        // the level's own grids are read under its path first (conditions-prices-rates_selected_items)
+        var levelPath = string.Join("-", segments.Take(consumed)) + "-";
+        var nestedType = current.GetType();
+        UIIncrementDto Answer(object? answer) => levels.Any(l => ReferenceEquals(l, answer))
+            ? Render(type, instance, rq, layoutOverride)
+            : ActionResult(answer, rq);
         // a field action of the nested object's own fields
         if (methodId.StartsWith(FieldActionIds.Prefix, StringComparison.Ordinal))
-        {
-            var answer = InvokeFieldAction(nestedType, nested, methodId, actionId, rq);
-            return ReferenceEquals(answer, nested) || ReferenceEquals(answer, instance)
-                ? Render(type, instance, rq, layoutOverride)
-                : ActionResult(answer, rq);
-        }
-        var method = ActionGuard.ResolveAction(nestedType, nested, methodId, null);
+            return Answer(InvokeFieldAction(nestedType, current, methodId, actionId, rq));
+        var method = ActionGuard.ResolveAction(nestedType, current, methodId, null);
         if (method is null) throw ActionGuard.NoSuchAction(actionId);
-        ActionGuard.EnsureMayInvoke(nestedType, method, actionId, nested, rq);
+        ActionGuard.EnsureMayInvoke(nestedType, method, actionId, current, rq);
         // advertised validationRequired (a [Button]/[Toolbar] with no [Action]): the server checks too
         if (method.Find<ActionAttribute>() is null
             && (method.Find<ButtonAttribute>() != null || method.Find<ToolbarAttribute>() != null)
             && _mapper.Violations(type, instance) is { Count: > 0 } broken)
             throw new UserFacingException(ReflectionMapper.ValidationTitle, string.Join("\n", broken));
-        var result = method.Invoke(nested, BuildArguments(method, rq));
-        if (ReferenceEquals(result, nested) || ReferenceEquals(result, instance))
-            return Render(type, instance, rq, layoutOverride);
-        return ActionResult(result, rq);
+        return Answer(method.Invoke(current, BuildArguments(method, rq, levelPath)));
     }
+
+    /// <summary>The nested-form property of <paramref name="type"/> named <paramref name="fieldName"/>
+    /// (camelCase), or null.</summary>
+    private PropertyInfo? NestedFormProperty(Type type, string fieldName) =>
+        ReflectionMapper.EditableProperties(type)
+            .FirstOrDefault(p => Naming.CamelCase(p.Name) == fieldName && _mapper.IsNestedFormProperty(p));
+
+    /// <summary>Whether <paramref name="type"/> declares a public method whose camelCase name is
+    /// <paramref name="methodId"/> (a method name may itself be followed by nothing else).</summary>
+    private static bool DeclaresMethod(Type type, string methodId) =>
+        type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            .Any(m => !m.IsSpecialName && Naming.CamelCase(m.Name) == methodId);
 
     /// <summary>What an action's result answers (shared by view and nested-object actions).</summary>
     private UIIncrementDto ActionResult(object? result, RunActionRqDto rq)
@@ -1247,7 +1269,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// Without _clickedRow, the row is read from the action's loose parameters — what the
     /// renderers send when a row is OPENED — taking only those named like a property of the
     /// parameter's type (mirrors Java's HttpRequest.getClickedRow).</summary>
-    private static object?[] BuildArguments(MethodInfo method, RunActionRqDto rq)
+    private static object?[] BuildArguments(MethodInfo method, RunActionRqDto rq, string levelPath = "")
     {
         var parameters = method.GetParameters();
         if (parameters.Length == 0) return [];
@@ -1263,6 +1285,11 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             if (p.ParameterType == typeof(RunActionRqDto)) return rq;
             // a [FieldAction] method is told which field, what it held and where it came from
             if (p.ParameterType == typeof(FieldActionEvent)) return FieldActionIds.EventOf(rq);
+            // a grid's selected rows ([SelectedRows("rates")]): the level's own grid first
+            // (<path>-rates_selected_items), then by its bare name (Java's getSelectedRows)
+            if (p.GetCustomAttribute<SelectedRowsAttribute>() is { } selection
+                && SelectedRowElementType(p.ParameterType) is { } selectedType)
+                return SelectedRows(selectedType, SelectionOf(rq, levelPath, selection.Grid));
             if (clickedRow is { } row && p.ParameterType is { IsClass: true } t && t != typeof(string))
             {
                 var entity = Activator.CreateInstance(t)!;
@@ -1279,6 +1306,16 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             }
             return null;
         }).ToArray();
+    }
+
+    /// <summary>The selection of the grid <paramref name="grid"/>: under the level's path first,
+    /// then under its bare name; null when neither carries an array.</summary>
+    private static JsonElement? SelectionOf(RunActionRqDto rq, string levelPath, string grid)
+    {
+        foreach (var key in new[] { levelPath + grid + "_selected_items", grid + "_selected_items" })
+            if (key.Length > 0 && GetState(rq.ComponentState, key) is JsonElement { ValueKind: JsonValueKind.Array } el)
+                return el;
+        return null;
     }
 
     /// <summary>The action's parameters that are columns of <paramref name="rowType"/> (never the

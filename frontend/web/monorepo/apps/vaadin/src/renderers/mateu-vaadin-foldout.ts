@@ -114,6 +114,14 @@ export class MateuVaadinFoldout extends LitElement {
         }
     }
 
+    /** A rejected save reveals the folded panel holding its first invalid field (revealInvalid.ts). */
+    mateuReveal(child: Element) {
+        const match = /^panel-(\d+)$/.exec(child.getAttribute('slot') ?? '')
+        if (!match) return
+        const index = Number(match[1])
+        if (this._open[index] === false) this._toggle(index)
+    }
+
     private _toggle(index: number) {
         const next = [...this._open]
         next[index] = !(next[index] ?? true)
