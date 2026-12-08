@@ -1,5 +1,5 @@
 // Web-standard handler: `(Request) => Promise<Response>` — Hono, Bun, Deno, workers, Next route handlers.
-import { isStreamedBody, type MateuHttp } from "../http/server.js";
+import { isStreamedBody, type MateuHttp, type MateuHttpResponse } from "../http/server.js";
 
 /** A streamed body as a web ReadableStream; cancelling it (the client went away) ends the iterator. */
 export function toReadableStream(body: AsyncIterable<string>): ReadableStream<Uint8Array> {
@@ -31,7 +31,12 @@ export function mateuFetchHandler(mateu: MateuHttp, options: AdapterOptions<Requ
       body,
       principal: options.identity ? ((await options.identity(request)) ?? null) : null,
     });
-    const responseBody = out.status === 204 || out.status === 304 ? null : isStreamedBody(out.body) ? toReadableStream(out.body) : typeof out.body === "string" ? out.body : Buffer.from(out.body);
-    return new Response(responseBody, { status: out.status, headers: out.headers });
+    return new Response(responseBodyOf(out), { status: out.status, headers: out.headers });
   };
+}
+
+function responseBodyOf(out: MateuHttpResponse): BodyInit | null {
+  if (out.status === 204 || out.status === 304) return null;
+  if (isStreamedBody(out.body)) return toReadableStream(out.body);
+  return typeof out.body === "string" ? out.body : Buffer.from(out.body);
 }

@@ -38,7 +38,9 @@ export function mateuFastify(mateu: MateuHttp, options: AdapterOptions<FastifyLi
         body: (req.body ?? undefined) as Buffer | undefined,
         principal: options.identity ? ((await options.identity(req)) ?? null) : null,
       });
-      const body = isStreamedBody(out.body) ? Readable.from(out.body, { objectMode: false }) : typeof out.body === "string" ? out.body : Buffer.from(out.body);
+      let body: Readable | string | Buffer;
+      if (isStreamedBody(out.body)) body = Readable.from(out.body, { objectMode: false });
+      else body = typeof out.body === "string" ? out.body : Buffer.from(out.body);
       return reply.code(out.status).headers(out.headers).send(body);
     };
     const base = mateu.baseUrl;

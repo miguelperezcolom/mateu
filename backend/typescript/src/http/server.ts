@@ -79,6 +79,9 @@ export function isStreamedBody(body: MateuHttpResponse["body"]): body is AsyncIt
   return typeof body === "object" && body !== null && Symbol.asyncIterator in body;
 }
 
+// the optional OpenTelemetry API, looked for once when the module loads (never required)
+void observability.loadOpenTelemetry();
+
 /** The open-ended live-updates stream: an empty heartbeat this often, closing after `maxSeconds`. */
 export const LIVE_UPDATES = { heartbeatSeconds: 20, maxSeconds: 300 };
 
@@ -187,7 +190,6 @@ export class MateuHttp {
       .filter(Boolean);
     this.corsOrigins = options.corsOrigins ?? fromEnv;
     this.renderer = page.configuredRenderer(options.ui);
-    void observability.loadOpenTelemetry();
     if (options.progressReattachGraceSeconds !== undefined) progress.configureProgress({ graceSeconds: options.progressReattachGraceSeconds });
   }
 

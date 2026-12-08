@@ -108,9 +108,12 @@ export function progressGraceSeconds(): number {
 }
 
 /** The server clock the ETA is computed on (ms); a test may replace it. */
-export let clockMs: () => number = () => performance.now();
-export function setProgressClock(clock: (() => number) | undefined): void {
-  clockMs = clock ?? (() => performance.now());
+let clock: () => number = () => performance.now();
+export function clockMs(): number {
+  return clock();
+}
+export function setProgressClock(replacement: (() => number) | undefined): void {
+  clock = replacement ?? (() => performance.now());
 }
 
 // ── the task table ───────────────────────────────────────────────────────────────────────────
@@ -133,10 +136,16 @@ export function resetProgress(): void {
   tasksTable.clear();
 }
 
+/** Code-point order (Python's `sorted`), never the locale's: the hash must not depend on it. */
+function byCodePoint(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
 /** The caller, hashed: the name and every grant (null = the anonymous caller). */
 export function ownerOf(identity: CallerIdentity | null | undefined): string {
   const parts = identity
-    ? [String(identity.name ?? "None"), ...(["roles", "groups", "scopes", "permissions"] as const).map((d) => [...(identity[d] ?? [])].sort().join(","))]
+    ? [String(identity.name ?? "None"), ...(["roles", "groups", "scopes", "permissions"] as const).map((d) => [...(identity[d] ?? [])].sort(byCodePoint).join(","))]
     : ["None", "", "", "", ""];
   return createHash("sha256").update(parts.join("\u0001"), "utf8").digest("hex");
 }
@@ -428,7 +437,9 @@ export class HotTask {
   }
 
   /** A cancel arrived: the work checks between two updates. */
-  wake(): void {}
+  wake(): void {
+    // nothing to wake: the pump checks `cancelled` between two updates of the work
+  }
 
   dispose(): void {
     if (this.timer) clearTimeout(this.timer);
