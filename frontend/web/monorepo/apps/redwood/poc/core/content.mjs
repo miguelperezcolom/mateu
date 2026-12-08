@@ -2722,9 +2722,12 @@ export function islandContentOf(ctx, opts = {}) {
   // HOISTING of the nested island: a block whose content is the island (card "Documento")
   // becomes an isNestedBlock block — the markup paints it at BLOCK level because
   // at greater depth VB's CSP evaluator stops resolving the template's bindings
+  // …remembering WHERE the island sat among the block's other atoms (nestedAt): a block that holds
+  // more than the island — a record's tab strips with the island in the shown sub-tab — keeps them
+  // around it (they were dropped: the Conditions strip vanished and the island took the whole block)
   const hoisted = blocks.map((block) => (
     block.items.some((a) => a.isNested)
-      ? { ...block, isNestedBlock: true, items: block.items.filter((a) => !a.isNested) }
+      ? { ...block, isNestedBlock: true, nestedAt: block.items.findIndex((a) => a.isNested), items: block.items.filter((a) => !a.isNested) }
       : block
   ))
   const hasDisplay = hoisted.some((b) => b.items.some((a) => !a.isButtons) || b.isNestedBlock)
@@ -3125,6 +3128,10 @@ export function subresourceLayoutOf(crud, ctx, page, grid, surfaceKey) {
  *  too) so the dispatcher routes their actions to the nested context. Reason:
  *  reading $application.variables INSIDE a nested template does not re-bind the inner
  *  contexts in VB's CSP evaluator — the data must flow through $current. */
+// what of a block holding the island is more than the island's own card frame (its title): a tab
+// strip, a field, a button row, another block of content
+const keptAroundTheIsland = (a) => !!a && !(a.isText || a.isHeading)
+
 export function mergeNestedContent(islandBlocks, nestedBlocks) {
   if (!islandBlocks) return islandBlocks
   const nestedAtoms = (nestedBlocks || []).reduce((out, block) => out.concat(block.items), [])
@@ -3136,11 +3143,15 @@ export function mergeNestedContent(islandBlocks, nestedBlocks) {
       if (a.facts) marked.facts = a.facts.map((f) => (f.hasAction ? { ...f, fromNested: true } : f))
       return marked
     })
-  return islandBlocks.map((block) => (
-    block.isNestedBlock
-      ? { ...block, isNestedBlock: false, isCard: true, isPlain: false, items: nestedAtoms }
-      : block
-  ))
+  return islandBlocks.map((block) => {
+    if (!block.isNestedBlock) return block
+    const { nestedAt, ...rest } = block
+    // a block holding only the island (its card): the island's atoms, as a card
+    if (!(block.items || []).some(keptAroundTheIsland)) return { ...rest, isNestedBlock: false, isCard: true, isPlain: false, items: nestedAtoms }
+    // a block holding more (tab strips, fields…): the island's atoms where it sat, the rest kept
+    const at = nestedAt >= 0 ? nestedAt : block.items.length
+    return { ...rest, isNestedBlock: false, isCard: true, isPlain: false, items: [...block.items.slice(0, at), ...nestedAtoms, ...block.items.slice(at)] }
+  })
 }
 
 /** Display content of the HOST (standalone detail pages: /encasa/:id, /checkout/:id,

@@ -786,6 +786,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     uiValueOf,
     openTreeRowsOnNewSearch,
     reprojectedContentOf,
+    pageIslandBlocksOf,
     revealedTabsVarsOf,
     menuChoiceOf,
     dispatchOf,

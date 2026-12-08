@@ -13,14 +13,28 @@ import { HOST_ID, hostContentOf, entityHeaderOf, withSubresources, islandContent
  * @param {object} vars  the application variables the chains read (mateuRegistry, mateuHostTitle,
  *                       mateuActiveTabs, mateuHostContent, mateuIsland, mateuIslandId, mateuNestedId)
  */
-export function reprojectedContentOf(vars) {
+/**
+ * The page's embedded island (the one the island dance loaded: `mateuIslandId`) projected for the
+ * host content to merge in its slot — with what was typed in it (`islandDraft`) over its state, so a
+ * re-projection (another tab chosen, a panel folded) keeps showing it. Null without one. Without
+ * this a re-projection dropped the island: back on its tab the slot was empty.
+ */
+export function pageIslandBlocksOf(vars, islandDraft) {
+  const contexts = (vars && vars.mateuRegistry && vars.mateuRegistry.contexts) || {}
+  const ctx = vars && vars.mateuIslandId ? contexts[vars.mateuIslandId] : null
+  if (!ctx || !ctx.tree) return null
+  const draft = islandDraft && typeof islandDraft === 'object' ? islandDraft : {}
+  return islandContentOf(Object.keys(draft).length ? { ...ctx, state: { ...(ctx.state || {}), ...draft } } : ctx)
+}
+
+export function reprojectedContentOf(vars, islandDraft) {
   const reg = vars && vars.mateuRegistry
   const contexts = (reg && reg.contexts) || {}
   const host = contexts[HOST_ID]
   let hostContent = null
   const shown = Array.isArray(vars.mateuHostContent) ? vars.mateuHostContent : []
   if (host && shown.length && !wizardOf(host)) {
-    const projected = hostContentOf(host, null, {
+    const projected = hostContentOf(host, pageIslandBlocksOf(vars, islandDraft), {
       title: vars.mateuHostTitle || '',
       activeTabs: vars.mateuActiveTabs,
       // the header band already paints the host's EntityHeader: without this it came back in the content

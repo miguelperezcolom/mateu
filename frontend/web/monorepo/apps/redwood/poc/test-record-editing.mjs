@@ -14,6 +14,8 @@ import {
   surfaceFieldEditOf, BOUND_APPLY, BOUND_CANCEL,
 } from './shellFlows.mjs'
 import { outboundActionOf } from './actionPlan.mjs'
+import { hostContentOf } from './reduceContexts.mjs'
+import { pageIslandBlocksOf } from './reproject.mjs'
 
 let passed = 0
 const test = (name, fn) => {
@@ -231,6 +233,58 @@ test('an edit inside a host-save island is an unsaved change of the PAGE', () =>
   const plain = withIslands(pageReg(), { p: { ...level, id: 'p', outbound: { route: '/p' } } })
   assert.equal(fieldEditLeavesUnsavedChanges(plain, { islandId: 'p' }), false)
   assert.equal(surfaceFieldEditOf(plain, 'p', 'released', 5).marksDirty, false)
+})
+
+// ── the island in a sub-tab of the record (HotelConditions › Offers, @Inline(participatesInHostSave)) ──
+
+// the record as the server sends it: a card with the outer strip, Conditions holding the inner strip
+// whose Offers tab holds the orchestrator island (a ServerSide wrapping a MEDIATOR App)
+const offersIsland = () => ({
+  type: 'ServerSide', id: '_conditions-offers', serverSideType: 'HotelOffersView',
+  initialData: { _embeddedMediator: true, _inline: true, _hostSave: 'conditions-offers' }, actions: [], triggers: [],
+  children: [node({ type: 'App', variant: 'MEDIATOR',
+    homeRoute: '/backoffice/hotel-offers?_embeddedMediator=1&_inline=1&_hostSave=conditions-offers',
+    homeServerSideType: 'HotelOffersView' }, [], '_conditions-offers_app')],
+})
+const recordTree = () => hostTree([node({ type: 'Card' }, [node({ type: 'VerticalLayout' }, [
+  node({ type: 'TabLayout' }, [
+    node({ type: 'Tab', label: 'General' }, [node({ type: 'FormLayout' }, [field('name', 'string')])]),
+    node({ type: 'Tab', label: 'Conditions', active: true }, [node({ type: 'TabLayout' }, [
+      node({ type: 'Tab', label: 'Prices' }, [node({ type: 'FormLayout' }, [field('conditions-prices-season', 'string')])]),
+      node({ type: 'Tab', label: 'Offers', active: true }, [node({ type: 'CustomField' }, [offersIsland()])]),
+    ], 'conditions-_tabs')]),
+  ], '_tabs'),
+])], 'card-1')])
+const offersCtx = () => ({ id: '_conditions-offers', kind: 'island', state: { headline: 'Early booking' }, data: {},
+  tree: { type: 'ServerSide', id: '_conditions-offers', actions: [], triggers: [], children: [
+    node({ type: 'Form' }, [node({ type: 'FormLayout' }, [field('id', 'string'), field('headline', 'string')])]),
+  ] } })
+
+test('an island in the shown sub-tab sits INSIDE its panel: both tab strips stay on screen', () => {
+  const host = { id: HOST_ID, tree: recordTree(), state: {}, data: {} }
+  const vars = { mateuRegistry: { contexts: { [HOST_ID]: host, '_conditions-offers': offersCtx() }, stack: [] }, mateuIslandId: '_conditions-offers' }
+  const atoms = hostContentOf(host, pageIslandBlocksOf(vars, { headline: 'Spring offer' })).flatMap((b) => b.items)
+  const strips = atoms.filter((a) => a.isTabs)
+  assert.deepEqual(strips.map((s) => s.tabs.map((t) => t.label)), [['General', 'Conditions'], ['Prices', 'Offers']],
+    'the Conditions strip is drawn (it used to be dropped with everything else the island\'s block held)')
+  const form = atoms.find((a) => a.isFormLayout && a.fromNested)
+  assert.ok(form, 'the island\'s form is merged, routed to the island')
+  assert.equal(form.fields.find((f) => f.fieldId === 'headline').value, 'Spring offer', 'what was typed in it is shown again')
+  assert.ok(atoms.indexOf(form) > atoms.indexOf(strips[1]), 'after the strip that holds it')
+  // another sub-tab: the island is not on screen, the strips are
+  const bar = strips[1]
+  const prices = hostContentOf(host, pageIslandBlocksOf(vars), { activeTabs: { [bar.stripKey]: bar.tabs[0].id } }).flatMap((b) => b.items)
+  assert.equal(prices.filter((a) => a.isTabs).length, 2)
+  assert.ok(!prices.some((a) => a.fromNested))
+  assert.ok(prices.some((a) => a.isFormLayout && a.fields.some((f) => f.fieldId === 'conditions-prices-season')))
+  assert.equal(pageIslandBlocksOf({ mateuRegistry: { contexts: {} } }), null)
+})
+
+test('the record\'s Save posts the island typed in a sub-tab no longer shown (its key from its seed)', () => {
+  const reg = withIslands(pageReg(), { '_conditions-offers': { ...offersCtx(), outbound: { route: '/backoffice/hotel-offers' } } })
+  const seed = JSON.stringify(offersIsland().initialData)
+  const plan = outboundActionOf(reg, 'save', { island: { id: '_conditions-offers', draft: { headline: 'Spring offer' }, seed } })
+  assert.equal(plan.componentState._islands['conditions-offers'].headline, 'Spring offer')
 })
 
 console.log(`\n${passed} record-editing tests OK`)
