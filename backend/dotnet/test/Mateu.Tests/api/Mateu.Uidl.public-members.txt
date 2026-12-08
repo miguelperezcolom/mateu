@@ -1679,32 +1679,102 @@ Mateu.Uidl.MateuEnvironment ctor(System.String, System.Collections.Generic.IRead
 Mateu.Uidl.MateuEnvironment property System.Collections.Generic.IReadOnlyDictionary<System.String,Mateu.Uidl.SourceOverride> Sources { get;init; }
 Mateu.Uidl.MateuEnvironment property System.String Name { get;init; }
 Mateu.Uidl.MatrixCell ctor(System.String)
+Mateu.Uidl.MatrixCell property System.Boolean Disabled { get;init; }
 Mateu.Uidl.MatrixCell property System.Boolean Link { get;init; }
+Mateu.Uidl.MatrixCell property System.Boolean Past { get;init; }
+Mateu.Uidl.MatrixCell property System.String Icon { get;init; }
+Mateu.Uidl.MatrixCell property System.String Mark { get;init; }
 Mateu.Uidl.MatrixCell property System.String Tone { get;init; }
+Mateu.Uidl.MatrixCell property System.String Tooltip { get;init; }
 Mateu.Uidl.MatrixCell property System.String Value { get;init; }
+Mateu.Uidl.MatrixCell static method Mateu.Uidl.MatrixCell None()
 Mateu.Uidl.MatrixCell static method Mateu.Uidl.MatrixCell Of(System.Object)
 Mateu.Uidl.MatrixColumn ctor(System.String, System.String)
+Mateu.Uidl.MatrixColumn property Mateu.Uidl.MatrixEditor Editor { get;init; }
+Mateu.Uidl.MatrixColumn property System.Boolean Past { get;init; }
 Mateu.Uidl.MatrixColumn property System.String Group { get;init; }
 Mateu.Uidl.MatrixColumn property System.String Id { get;init; }
 Mateu.Uidl.MatrixColumn property System.String Label { get;init; }
 Mateu.Uidl.MatrixColumn property System.String Tone { get;init; }
+Mateu.Uidl.MatrixEditMode enum Batch
+Mateu.Uidl.MatrixEditMode enum Immediate
+Mateu.Uidl.MatrixEditor ctor(System.String)
+Mateu.Uidl.MatrixEditor property System.Double? Max { get;init; }
+Mateu.Uidl.MatrixEditor property System.Double? Min { get;init; }
+Mateu.Uidl.MatrixEditor property System.Double? Step { get;init; }
+Mateu.Uidl.MatrixEditor property System.String Type { get;init; }
+Mateu.Uidl.MatrixEditor static method Mateu.Uidl.MatrixEditor Integer()
+Mateu.Uidl.MatrixEditor static method Mateu.Uidl.MatrixEditor Integer(System.Int32?, System.Int32?)
+Mateu.Uidl.MatrixEditor static method Mateu.Uidl.MatrixEditor Number()
+Mateu.Uidl.MatrixEditor static method Mateu.Uidl.MatrixEditor Text()
+Mateu.Uidl.MatrixEdits static method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixEdits+Edit> EditsOf(System.Object)
+Mateu.Uidl.MatrixEdits static method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixEdits+Edit> From(Mateu.Dtos.RunActionRqDto, System.String)
+Mateu.Uidl.MatrixEdits static method System.String StateKey(System.String)
+Mateu.Uidl.MatrixEdits+Edit ctor(System.String, System.String, System.String)
+Mateu.Uidl.MatrixEdits+Edit property System.String ColumnId { get;init; }
+Mateu.Uidl.MatrixEdits+Edit property System.String RowId { get;init; }
+Mateu.Uidl.MatrixEdits+Edit property System.String Value { get;init; }
 Mateu.Uidl.MatrixGrid ctor()
+Mateu.Uidl.MatrixGrid property Mateu.Uidl.MatrixEditMode EditMode { get;init; }
+Mateu.Uidl.MatrixGrid property Mateu.Uidl.MatrixSelectionMode Selection { get;init; }
+Mateu.Uidl.MatrixGrid property System.Boolean RowFilter { get;init; }
+Mateu.Uidl.MatrixGrid property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixColumn> AttributeColumns { get;init; }
 Mateu.Uidl.MatrixGrid property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixColumn> Columns { get;init; }
+Mateu.Uidl.MatrixGrid property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixLegendItem> Legend { get;init; }
 Mateu.Uidl.MatrixGrid property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixSection> Sections { get;init; }
+Mateu.Uidl.MatrixGrid property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixSelectionAction> SelectionActions { get;init; }
+Mateu.Uidl.MatrixGrid property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixToneRule> ToneRules { get;init; }
+Mateu.Uidl.MatrixGrid property System.String AddColumnActionId { get;init; }
+Mateu.Uidl.MatrixGrid property System.String AddColumnLabel { get;init; }
 Mateu.Uidl.MatrixGrid property System.String CellActionId { get;init; }
 Mateu.Uidl.MatrixGrid property System.String EditActionId { get;init; }
 Mateu.Uidl.MatrixGrid property System.String RowHeaderLabel { get;init; }
+Mateu.Uidl.MatrixGrid property System.String SelectionActionId { get;init; }
+Mateu.Uidl.MatrixGrid static method Mateu.Uidl.MatrixGrid MonthDayStrip(System.String, System.DateOnly, System.DateOnly, System.Func<System.DateOnly,Mateu.Uidl.MatrixCell>, System.Globalization.CultureInfo = null)
+Mateu.Uidl.MatrixGrid static method System.String DayColumnId(System.Int32)
+Mateu.Uidl.MatrixGrid static method System.String MonthRowId(System.Int32, System.Int32)
+Mateu.Uidl.MatrixLegendItem ctor(System.String, System.String, Mateu.Uidl.MatrixLegendKind = Fill)
+Mateu.Uidl.MatrixLegendItem property Mateu.Uidl.MatrixLegendKind Kind { get;init; }
+Mateu.Uidl.MatrixLegendItem property System.String Label { get;init; }
+Mateu.Uidl.MatrixLegendItem property System.String Tone { get;init; }
+Mateu.Uidl.MatrixLegendItem static method Mateu.Uidl.MatrixLegendItem Fill(System.String, System.String)
+Mateu.Uidl.MatrixLegendItem static method Mateu.Uidl.MatrixLegendItem Mark(System.String, System.String)
+Mateu.Uidl.MatrixLegendKind enum Fill
+Mateu.Uidl.MatrixLegendKind enum Mark
 Mateu.Uidl.MatrixRow ctor(System.String, System.String)
+Mateu.Uidl.MatrixRow property Mateu.Uidl.MatrixEditor Editor { get;init; }
+Mateu.Uidl.MatrixRow property System.Boolean Collapsed { get;init; }
 Mateu.Uidl.MatrixRow property System.Boolean Editable { get;init; }
 Mateu.Uidl.MatrixRow property System.Boolean Emphasis { get;init; }
+Mateu.Uidl.MatrixRow property System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> Attributes { get;init; }
 Mateu.Uidl.MatrixRow property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixCell> Cells { get;init; }
+Mateu.Uidl.MatrixRow property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixRow> Children { get;init; }
 Mateu.Uidl.MatrixRow property System.String Id { get;init; }
 Mateu.Uidl.MatrixRow property System.String Label { get;init; }
 Mateu.Uidl.MatrixSection ctor()
 Mateu.Uidl.MatrixSection property System.Boolean Collapsed { get;init; }
 Mateu.Uidl.MatrixSection property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixRow> Rows { get;init; }
+Mateu.Uidl.MatrixSection property System.String Header { get;init; }
 Mateu.Uidl.MatrixSection property System.String Id { get;init; }
 Mateu.Uidl.MatrixSection property System.String Title { get;init; }
+Mateu.Uidl.MatrixSelection static method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixSelection+Cell> CellsOf(System.Object)
+Mateu.Uidl.MatrixSelection static method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixSelection+Cell> From(Mateu.Dtos.RunActionRqDto, System.String)
+Mateu.Uidl.MatrixSelection static method System.Collections.Generic.IReadOnlyList<System.DateOnly> Dates(Mateu.Dtos.RunActionRqDto, System.String)
+Mateu.Uidl.MatrixSelection static method System.String StateKey(System.String)
+Mateu.Uidl.MatrixSelection+Cell ctor(System.String, System.String)
+Mateu.Uidl.MatrixSelection+Cell property System.String ColumnId { get;init; }
+Mateu.Uidl.MatrixSelection+Cell property System.String RowId { get;init; }
+Mateu.Uidl.MatrixSelectionAction ctor(System.String, System.String)
+Mateu.Uidl.MatrixSelectionAction property System.String ActionId { get;init; }
+Mateu.Uidl.MatrixSelectionAction property System.String Icon { get;init; }
+Mateu.Uidl.MatrixSelectionAction property System.String Label { get;init; }
+Mateu.Uidl.MatrixSelectionMode enum Cell
+Mateu.Uidl.MatrixSelectionMode enum None
+Mateu.Uidl.MatrixSelectionMode enum Range
+Mateu.Uidl.MatrixSelectionMode enum RowRange
+Mateu.Uidl.MatrixToneRule ctor(System.String, System.String)
+Mateu.Uidl.MatrixToneRule property System.String Tone { get;init; }
+Mateu.Uidl.MatrixToneRule property System.String When { get;init; }
 Mateu.Uidl.MenuBar ctor()
 Mateu.Uidl.MenuBar property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MenuOption> Options { get;init; }
 Mateu.Uidl.MenuDisplay const field System.String Cards
