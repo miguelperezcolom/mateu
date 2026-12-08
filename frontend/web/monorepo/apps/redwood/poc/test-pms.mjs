@@ -15,8 +15,8 @@ import { installStickyHeader, treeRowMarksOf, treeKeyMoveOf, currentRowIndexOf }
 import { planningNudged, planningNudgeOf, planningPendingOf, planningPendingChanged, planningApplyOf, planningPendingText, planningBlockAtContext, planningKeyNudge } from './planning.mjs'
 import { actionPanelAtomOf, shortcutHintOf } from './reduceContexts.mjs'
 import { shortcutMatches, parseShortcut } from './actionPanels.mjs'
-import { matrixSpecOf, matrixAtomOf, matrixSectionKey } from './reduceContexts.mjs'
-import { matrixCellParams, matrixEditChanged } from './matrix.mjs'
+import { matrixSpecOf, matrixAtomOf, matrixSectionKey, matrixDisplayRows, matrixFilteredData } from './reduceContexts.mjs'
+import { matrixCellParams, matrixEditChanged, matrixSelectionFromRanges, matrixStateWriteOf } from './matrix.mjs'
 import { coverageProblems, wireTypesOf } from './parity-check.mjs'
 import { coverageTable } from './coverage.mjs'
 import { mapAtomOf, mapHeightOf } from './reduceContexts.mjs'
@@ -1084,6 +1084,138 @@ test('MatrixGrid: la plantilla usa oj-data-grid con cell.editable/cell.class-nam
   assert.match(shell, /bridge\.installMatrixGrids\(\)/)
   assert.match(shell, /bridge\.setMatrixActionSink\(runPageAction\)/)
   assert.match(webApp('resources/js/mateu-bridge.js'), /new RowDataGridProvider\.RowDataGridProvider\(flat/)
+})
+
+// ── wave 2: the MatrixGrid drawing contract on oj-data-grid ──────────────────────────────────
+const mx2Wire = {
+  type: 'MatrixGrid', rowHeaderLabel: 'Month', selection: 'rowRange', editMode: 'batch',
+  selectionActionId: 'selected', selectionActions: [{ actionId: 'block', label: 'Block', icon: 'vaadin:lock' }],
+  toneRules: [{ when: 'value < 0', tone: 'danger' }],
+  legend: [{ label: 'Closed', tone: 'neutral', kind: 'fill' }, { label: 'Today', tone: 'info', kind: 'mark' }],
+  rowFilter: true, attributeColumns: [{ id: 'code', label: 'Code' }],
+  addColumnActionId: 'addDay',
+  columns: [
+    { id: 'd1', label: '1', past: true },
+    { id: 'd2', label: '2', editor: { type: 'integer', min: 0, max: 9 } },
+    { id: 'd3', label: '3' },
+  ],
+  sections: [
+    { id: 'year', title: '2027', header: '3 blocked', collapsed: false, rows: [
+      { id: 'jan', label: 'January', editable: true, attributes: { code: 'J1' },
+        cells: [mxCell('1'), mxCell('2', { mark: 'info', icon: 'vaadin:lock', tooltip: 'Blocked' }), mxCell('-3')],
+        children: [{ id: 'jan-a', label: 'Allotment A', editable: true, attributes: { code: 'A' },
+          cells: [mxCell('4'), mxCell('5'), mxCell('6')] }] },
+      { id: 'feb', label: 'February', editable: true, attributes: { code: 'F2' },
+        cells: [mxCell('7'), mxCell('8'), mxCell('', { disabled: true })] },
+    ] },
+  ],
+}
+
+test('MatrixGrid wave 2: the cell look (fill, mark ring, icon, tooltip, disabled, past) and its accessible name', () => {
+  const spec = matrixSpecOf(mx2Wire, 'year-grid')
+  const jan = spec.data[0].children[0]
+  assert.equal(spec.data[0].label, '2027 — 3 blocked', 'the section header text sits on the section line')
+  assert.match(jan.c1.cls, /mateu-matrix-mark mateu-matrix-mark-info/)
+  assert.equal(jan.c1.iconClass, 'oj-ux-ico-lock')
+  assert.equal(jan.c1.tooltip, 'Blocked')
+  assert.match(jan.c1.label, /^January, 2: 2, Blocked/)
+  assert.match(jan.c0.cls, /mateu-matrix-past/)
+  assert.equal(jan.c0.editable, false, 'a past column is not edited')
+  assert.match(jan.c2.cls, /mateu-matrix-danger/, 'a tone rule colours the value')
+  const feb = spec.data[0].children[1]
+  assert.equal(feb.c2.disabled, true)
+  assert.equal(feb.c2.v, '')
+  assert.match(feb.c2.cls, /mateu-matrix-disabled/)
+  // the sub-row, shaded, under its parent (expanded), with the attribute column as a row-header level
+  assert.equal(jan.children[0].c0.child, true)
+  assert.match(jan.children[0].c0.cls, /mateu-matrix-child/)
+  assert.ok(spec.expanded.includes('year/jan'))
+  assert.equal(jan.a0, 'J1')
+  assert.deepEqual(spec.rowHeaderKeys, ['label', 'a0'])
+  assert.deepEqual(spec.rowHeaderLabels, ['Month', 'Code'])
+  // editors: the column's bounds
+  assert.equal(jan.c1.numeric, true)
+  assert.equal(jan.c1.min, 0)
+  assert.equal(jan.c1.max, 9)
+  assert.equal(jan.c2.numeric, false)
+})
+
+test('MatrixGrid wave 2: batch edits from state are shown changed; the selection is read back from state', () => {
+  const state = { 'year-grid_edits': { jan: { d3: '-9' } }, 'year-grid_selection': [{ rowId: 'feb', columnIds: ['d1', 'd2'] }] }
+  const a = matrixAtomOf(mx2Wire, 'year-grid', (x) => x, state)
+  const jan = a.spec.data[0].children[0]
+  assert.equal(jan.c2.v, '-9')
+  assert.equal(jan.c2.original, '-3')
+  assert.match(jan.c2.cls, /mateu-matrix-changed/)
+  assert.match(jan.c2.label, /changed$/)
+  assert.equal(a.editMode, 'batch')
+  assert.equal(a.cellSelectionMode, 'multiple')
+  assert.equal(a.selectionBarHidden, false)
+  assert.equal(a.selectionCountText, '2 selected')
+  // JET's ranges: one per contiguous run in a row, by display index and key
+  assert.deepEqual(a.initialSelection, [{ startIndex: { row: 3, column: 0 }, endIndex: { row: 3, column: 1 },
+    startKey: { row: 'year/feb', column: 'c0' }, endKey: { row: 'year/feb', column: 'c1' } }])
+  assert.deepEqual(a.selectionActions.map((x) => [x.actionId, x.label, x.iconClass]), [['block', 'Block', 'oj-ux-ico-lock']])
+  assert.equal(a.hasFilter, true)
+  assert.equal(a.filterLabel, 'Filter rows')
+  assert.equal(a.addColumnLabel, 'Add column')
+  assert.deepEqual(a.legendItems.map((l) => l.swatchClass), ['mateu-matrix-swatch mateu-matrix-neutral',
+    'mateu-matrix-swatch mateu-matrix-ring mateu-matrix-mark mateu-matrix-mark-info'])
+  // no selection → the bar is hidden; selection none → no bar, JET's selection off
+  assert.equal(matrixAtomOf(mx2Wire, 'year-grid').selectionBarHidden, true)
+  const none = matrixAtomOf({ ...mx2Wire, selection: null }, 'g')
+  assert.equal(none.cellSelectionMode, 'none')
+  assert.equal(none.hasSelectionBar, false)
+})
+
+test('MatrixGrid wave 2: JET ranges → the model per mode (rowRange in reading order, disabled cells dropped)', () => {
+  const spec = matrixSpecOf(mx2Wire, 'year-grid')
+  const shown = matrixDisplayRows(spec.data, (k) => spec.expanded.includes(k))
+  assert.deepEqual(shown.map((r) => r.key), ['§year', 'year/jan', 'year/jan/jan-a', 'year/feb'])
+  const range = { startIndex: { row: 1, column: 2 }, endIndex: { row: 3, column: 2 },
+    startKey: { row: 'year/jan', column: 'c2' }, endKey: { row: 'year/feb', column: 'c2' } }
+  const keys = (cells) => [...cells].map((k) => k.replace('\u0000', ':')).sort()
+  assert.deepEqual(keys(matrixSelectionFromRanges(spec, shown, [range], 'range').cells), ['jan-a:d3', 'jan:d3'])
+  assert.deepEqual(keys(matrixSelectionFromRanges(spec, shown, [range], 'rowRange').cells),
+    ['feb:d1', 'feb:d2', 'jan-a:d1', 'jan-a:d2', 'jan-a:d3', 'jan:d3'])
+  assert.deepEqual(keys(matrixSelectionFromRanges(spec, shown, [range], 'cell').cells), ['jan:d3'])
+  // the filter keeps a row by label or attribute, with its parent section
+  assert.deepEqual(matrixDisplayRows(matrixFilteredData(spec, 'f2'), () => true).map((r) => r.key), ['§year', 'year/feb'])
+  assert.deepEqual(matrixDisplayRows(matrixFilteredData(spec, 'allot'), () => true).map((r) => r.key), ['§year', 'year/jan', 'year/jan/jan-a'])
+  assert.equal(matrixFilteredData(spec, ''), spec.data)
+})
+
+test('MatrixGrid wave 2: the state entry lands in the owner; a selection never dirties, a batch edit follows the one rule', () => {
+  const tracked = { confirmOnNavigationIfDirty: true }
+  const reg = { contexts: { __root__: { state: {}, tree: tracked }, isle: { state: {}, tree: {} }, drawer: { state: {}, tree: tracked } }, stack: [] }
+  let r = matrixStateWriteOf(reg, { key: 'g_selection', value: [{ rowId: 'a', columnIds: ['x'] }], dirty: false })
+  assert.deepEqual(r.reg.contexts.__root__.state.g_selection, [{ rowId: 'a', columnIds: ['x'] }])
+  assert.equal(r.pageDirty, false)
+  r = matrixStateWriteOf(reg, { key: 'g_edits', value: { a: { x: '1' } }, dirty: true })
+  assert.equal(r.pageDirty, true, 'the host tracks unsaved changes')
+  r = matrixStateWriteOf(reg, { surfaceId: 'isle', key: 'g_edits', value: {}, dirty: true })
+  assert.deepEqual(r.reg.contexts.isle.state, { g_edits: {} })
+  assert.equal(r.pageDirty, false, 'an island that does not track them marks nothing')
+  r = matrixStateWriteOf({ ...reg, stack: ['drawer'] }, { key: 'g_edits', value: { a: {} }, dirty: true })
+  assert.equal(r.reg.contexts.drawer.dirty, true, 'a drawer keeps its own scope')
+  assert.equal(r.pageDirty, false)
+})
+
+test('MatrixGrid wave 2: the template draws the bars, editors and legend; the shell wires the state chain', () => {
+  const page = webApp('flows/main/pages/main-start-page.html')
+  assert.match(page, /selection-mode\.cell="\[\[ \$current\.data\.cellSelectionMode \]\]"/)
+  assert.match(page, /role="toolbar" :aria-label="\[\[ \$current\.data\.selectionBarLabel \]\]"/)
+  assert.match(page, /data-mx-clear="true"/)
+  assert.match(page, /<oj-input-number[^>]*min="\[\[ cell\.item\.data\.data\.min \]\]"/)
+  assert.match(page, /data-mx-filter="true"/)
+  assert.match(page, /class="mateu-matrix-legend" role="list"/)
+  assert.match(page, /:aria-label="\[\[ cell\.item\.data\.data\.label \]\]"/)
+  assert.match(webApp('pages/shell-page-chains/loadMateuShell.js'), /bridge\.setMatrixStateSink\(/)
+  assert.match(webApp('flows/main/pages/main-start-page.json'), /"application:mateuMatrixState"[\s\S]*?"chain": "matrixStateChanged"/)
+  assert.match(webApp('app-flow.json'), /"mateuMatrixState"/)
+  assert.match(webApp('flows/main/pages/main-start-page-chains/matrixStateChanged.js'), /bridge\.matrixStateWriteOf\(/)
+  assert.match(webApp('resources/js/mateu-bridge.js'), /rowHeader: spec\.rowHeaderKeys/)
+  assert.match(webApp('resources/css/app.css'), /\.mateu-matrix \.mateu-matrix-mark-info \{ box-shadow: inset 0 0 0 2px/)
 })
 
 // ── #11 parity.md tells the truth ─────────────────────────────────────────────────────────────

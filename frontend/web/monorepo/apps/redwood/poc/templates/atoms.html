@@ -346,33 +346,86 @@
                         :data-map-spec="[[ $current.data.mapSpec ]]" :style="[[ $current.data.mapStyle ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isMatrix ]]">
-                      <!-- MatrixGrid: JET's oj-data-grid (collapsible sections, date headers, in-cell
-                           editing); collapsing/editing/linking is handled by installMatrixGrids -->
-                      <oj-data-grid class="mateu-matrix oj-sm-margin-2x-bottom" :id="[[ $current.data.gridId ]]"
-                        :style="[[ $current.data.gridStyle ]]" aria-label="Matrix"
-                        :data-matrix-id="[[ $current.data.matrixId ]]"
-                        :data-cell-action="[[ $current.data.cellActionId ]]"
-                        :data-edit-action="[[ $current.data.editActionId ]]"
-                        data="[[ $current.data.provider ]]" edit-mode="cellNavigation"
-                        cell.class-name="[[ $current.data.cellClassName ]]"
-                        cell.editable="[[ $current.data.cellEditable ]]"
-                        header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                        header.row.style="width:14rem" header.column.style="width:6.5rem"
-                        header.row.class-name="oj-helper-justify-content-flex-start">
-                        <template slot="cellTemplate" data-oj-as="cell">
-                          <oj-bind-if test="[[ cell.mode === 'edit' ]]">
-                            <oj-input-text class="oj-form-control-full-width" value="[[ cell.item.data.data.v ]]"
-                              :data-mx-row="[[ cell.item.data.data.rowId ]]" :data-mx-col="[[ cell.item.data.data.columnId ]]"
-                              :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
-                          </oj-bind-if>
-                          <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                            <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
-                              :data-mx-col="[[ cell.item.data.data.columnId ]]"
-                              :data-mx-link="[[ '' + cell.item.data.data.link ]]"
-                              :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span>
-                          </oj-bind-if>
-                        </template>
-                      </oj-data-grid>
+                      <!-- MatrixGrid: JET's oj-data-grid (collapsible sections and sub-rows, date headers,
+                           frozen attribute columns, native cell selection, in-cell editing); collapsing,
+                           selection, editing, paste, the row filter and the bars are handled by
+                           installMatrixGrids (poc/matrix.mjs) -->
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]">
+                        <oj-bind-if test="[[ $current.data.hasTopBar ]]">
+                          <div class="mateu-matrix-topbar">
+                            <oj-bind-if test="[[ $current.data.hasFilter ]]">
+                              <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
+                              <oj-button class="mateu-matrix-addcol" chroming="outlined"
+                                :data-mx-add-column="[[ $current.data.addColumnActionId ]]"><span slot="startIcon" class="oj-ux-ico-plus"></span><oj-bind-text value="[[ $current.data.addColumnLabel ]]"></oj-bind-text></oj-button>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <oj-bind-if test="[[ $current.data.hasSelectionBar ]]">
+                          <div class="mateu-matrix-selbar" role="toolbar" :aria-label="[[ $current.data.selectionBarLabel ]]"
+                            data-mx-selbar="true" :hidden="[[ $current.data.selectionBarHidden ]]">
+                            <span class="mateu-matrix-selcount" data-mx-selcount="true" aria-live="polite"><oj-bind-text value="[[ $current.data.selectionCountText ]]"></oj-bind-text></span>
+                            <oj-bind-for-each data="[[ $current.data.selectionActions ]]">
+                              <template>
+                                <oj-button chroming="outlined" :data-mx-sel-action="[[ $current.data.actionId ]]"><oj-bind-if test="[[ $current.data.hasIcon ]]"><span slot="startIcon" :class="[[ $current.data.iconClass ]]"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
+                              </template>
+                            </oj-bind-for-each>
+                            <oj-button chroming="borderless" data-mx-clear="true"><oj-bind-text value="[[ $current.data.clearSelectionLabel ]]"></oj-bind-text></oj-button>
+                          </div>
+                        </oj-bind-if>
+                        <oj-data-grid class="mateu-matrix" :id="[[ $current.data.gridId ]]"
+                          :style="[[ $current.data.gridStyle ]]" aria-label="Matrix"
+                          :data-matrix-id="[[ $current.data.matrixId ]]"
+                          :data-matrix-state="[[ $current.data.stateId ]]"
+                          :data-cell-action="[[ $current.data.cellActionId ]]"
+                          :data-edit-action="[[ $current.data.editActionId ]]"
+                          :data-edit-mode="[[ $current.data.editMode ]]"
+                          :data-selection="[[ $current.data.selectionMode ]]"
+                          data="[[ $current.data.provider ]]" edit-mode="cellNavigation"
+                          selection-mode.cell="[[ $current.data.cellSelectionMode ]]" selection-mode.row="none"
+                          selection="[[ $current.data.initialSelection ]]"
+                          cell.class-name="[[ $current.data.cellClassName ]]"
+                          cell.editable="[[ $current.data.cellEditable ]]"
+                          header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
+                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.class-name="oj-helper-justify-content-flex-start">
+                          <template slot="cellTemplate" data-oj-as="cell">
+                            <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
+                              <oj-input-number class="oj-form-control-full-width" value="[[ cell.item.data.data.num ]]"
+                                min="[[ cell.item.data.data.min ]]" max="[[ cell.item.data.data.max ]]" step="[[ cell.item.data.data.step ]]"
+                                :aria-label="[[ cell.item.data.data.label ]]" data-mx-edit="true" data-mx-numeric="true"
+                                :data-mx-row="[[ cell.item.data.data.rowId ]]" :data-mx-col="[[ cell.item.data.data.columnId ]]"
+                                :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-number>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ cell.mode === 'edit' && !cell.item.data.data.numeric ]]">
+                              <oj-input-text class="oj-form-control-full-width" value="[[ cell.item.data.data.v ]]"
+                                :aria-label="[[ cell.item.data.data.label ]]" data-mx-edit="true" data-mx-numeric="false"
+                                :data-mx-row="[[ cell.item.data.data.rowId ]]" :data-mx-col="[[ cell.item.data.data.columnId ]]"
+                                :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
+                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                                :data-mx-col="[[ cell.item.data.data.columnId ]]"
+                                :data-mx-link="[[ '' + cell.item.data.data.link ]]"
+                                :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
+                                :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :title="[[ cell.item.data.data.tooltip ]]"
+                                :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
+                            </oj-bind-if>
+                          </template>
+                        </oj-data-grid>
+                        <oj-bind-if test="[[ $current.data.hasLegend ]]">
+                          <ul class="mateu-matrix-legend" role="list" :aria-label="[[ $current.data.legendLabel ]]">
+                            <oj-bind-for-each data="[[ $current.data.legendItems ]]">
+                              <template>
+                                <li class="mateu-matrix-legend-item"><span :class="[[ $current.data.swatchClass ]]" aria-hidden="true"></span><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></li>
+                              </template>
+                            </oj-bind-for-each>
+                          </ul>
+                        </oj-bind-if>
+                      </div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isRecordMerge ]]">
                       <!-- compare & merge (RecordMerge): native radios in a table (one group per field, a

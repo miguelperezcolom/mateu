@@ -1050,6 +1050,19 @@
         }
       ]
     },
+    "application:mateuMatrixState": {
+      "chains": [
+        {
+          "chain": "matrixStateChanged",
+          "parameters": {
+            "surfaceId": "{{ $event.surfaceId }}",
+            "key": "{{ $event.key }}",
+            "value": "{{ $event.value }}",
+            "dirty": "{{ $event.dirty }}"
+          }
+        }
+      ]
+    },
     "application:mateuTilesReordered": {
       "chains": [
         {

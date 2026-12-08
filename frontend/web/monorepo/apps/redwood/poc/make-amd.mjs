@@ -34,6 +34,8 @@ export const MODULES = [
   'i18n.mjs', 'oracleCdn.mjs', 'surfaces.mjs', 'prefs.mjs', 'navTree.mjs', 'calendar.mjs', 'richtext.mjs', 'links.mjs',
   // listingControls.mjs (page size + quick filters, pure) before the core pieces that use it
   'listingControls.mjs',
+  // the MatrixGrid's pure selection/editing model (core/atoms.mjs builds its spec with it)
+  'matrixModel.mjs',
   ...CORE_PIECES,
   // navigation in depth: the sideways rule (1:1 with libs/mateu sideways.ts), the level switcher's
   // rule (1:1 with levelSwitcher.ts) and the collection memory
@@ -115,12 +117,13 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     const expanded = new KeySet.KeySetImpl(spec.expanded);
     const flat = new FlattenedTreeDataProviderView(tree, { expanded });
     const provider = new RowDataGridProvider.RowDataGridProvider(flat, {
-      columns: { rowHeader: ['label'], databody: spec.columnKeys },
+      // the row header: the label, then the attributeColumns (frozen levels a0..aN)
+      columns: { rowHeader: spec.rowHeaderKeys || ['label'], databody: spec.columnKeys },
       columnHeaders: { column: spec.columnHeaders },
-      headerLabels: spec.rowHeaderLabel ? { row: [spec.rowHeaderLabel] } : undefined,
+      headerLabels: spec.rowHeaderLabels ? { row: spec.rowHeaderLabels } : (spec.rowHeaderLabel ? { row: [spec.rowHeaderLabel] } : undefined),
       expandedObservable: flat.getExpandedObservable(),
     });
-    provider.__mateu = { flat, expanded };
+    provider.__mateu = { flat, expanded, spec };
     return provider;
   });
   // la lista de la campana: un ArrayDataProvider para el oj-list-view del popup
@@ -332,6 +335,9 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     installToc,
     resetToc,
     setMatrixActionSink,
+    // MatrixGrid state (<id>_selection seed, <id>_edits dirty) → the owning context (matrixStateChanged chain)
+    setMatrixStateSink,
+    matrixStateWriteOf,
     setMapActionSink,
     actionPanelAtomOf,
     shortcutMatches,

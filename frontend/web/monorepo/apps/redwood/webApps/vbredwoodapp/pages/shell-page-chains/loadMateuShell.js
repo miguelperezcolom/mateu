@@ -92,6 +92,11 @@ define([
       // @Toc: the sticky sections index — click / Ctrl+Alt+N jump, the section in view highlighted
       bridge.installToc();
       bridge.setMatrixActionSink(runPageAction);
+      // a MatrixGrid's selection (<id>_selection, a seed) and batch edits (<id>_edits, dirty) go to the
+      // context that owns the grid (the content page's matrixStateChanged chain)
+      bridge.setMatrixStateSink((surfaceId, key, value, dirty) => Actions.fireEvent(window.__mateuShellContext || context, {
+        name: 'application:mateuMatrixState', payload: { surfaceId: surfaceId || '', key, value, dirty: !!dirty },
+      }));
       // Map: JET has no street map → Leaflet (cdnjs) + OSM tiles; a marker launches its action
       bridge.installMaps();
       bridge.setMapActionSink(runPageAction);
