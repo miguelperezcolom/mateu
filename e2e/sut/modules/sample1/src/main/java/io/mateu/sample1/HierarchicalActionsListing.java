@@ -4,6 +4,7 @@ import io.mateu.uidl.annotations.ActionSelection;
 import io.mateu.uidl.annotations.Label;
 import io.mateu.uidl.annotations.ListToolbarButton;
 import io.mateu.uidl.annotations.Title;
+import io.mateu.uidl.annotations.Toolbar;
 import io.mateu.uidl.annotations.Trigger;
 import io.mateu.uidl.annotations.TriggerType;
 import io.mateu.uidl.annotations.UI;
@@ -83,18 +84,23 @@ public class HierarchicalActionsListing implements Listing<HierarchicalActionsLi
     return true;
   }
 
+  // reflection does not keep declaration order: without `order` the header's primary (the first
+  // button) was Open on one JVM and Archive on another
+  @Toolbar(order = 1)
   @ListToolbarButton(selection = ActionSelection.ONE)
   @Label("Open")
   public Message openSelected(List<Row> selection) {
     return new Message("open " + selection.get(0).id());
   }
 
+  @Toolbar(order = 2)
   @ListToolbarButton(selection = ActionSelection.MANY, confirm = "Archive ${selectionCount} orders?")
   @Label("Archive")
   public Message archiveSelected(List<Row> selection) {
     return new Message(selection.size() + " archived");
   }
 
+  @Toolbar(order = 3)
   @ListToolbarButton(rowsSelectedRequired = false, selection = ActionSelection.NONE)
   @Label("Import")
   public Message importOrders() {
