@@ -44,6 +44,9 @@ import { ComponentRenderer } from './ComponentRenderer';
 import { showsPreSearch } from './patternGaps';
 import { cellText } from './cellText';
 import { useButtonPress } from './useButtonPress';
+import { ActionToolbar } from './ToolbarButton';
+import { RowActionsButton } from './RowActionsButton';
+import { actionScopeOf } from '../core/actionMenus';
 import { rowOpenLabel, rowOpenOf, rowPressOf, rowRouteFields } from '../core/rowOpen';
 import { carriesListingRows, isSelectedRow, ownListingData, rowOpens, treeChildrenOf, withoutChildren } from '../core/datasetTree';
 import { openExternal } from './openExternal';
@@ -56,6 +59,7 @@ import {
   extractListing,
   cellTone,
   firstRowAction as firstRowActionOf,
+  actionColumnIdsOf,
   cardLayoutOf,
   isImageColumn,
   lineColumnOf,
@@ -430,6 +434,8 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   // primary — e.g. "Check-in").
   const rowOpen = rowOpenOf(metadata['rowRoute'], columns.map((c) => (c.metadata ?? {}) as Record<string, unknown>));
   const firstRowAction = (row: Record<string, unknown>): string => firstRowActionOf(columns, row);
+  // the row-action columns: each row's ⋮ (a sheet of its ColumnActions)
+  const actionColumnIds = actionColumnIdsOf(columns);
   // the row on screen that is the selected one: the page's `_selectedId` (a collection-detail
   // page), else — rows opened by rowRoute — the row whose route is the one on screen
   const isSelectedListRow = (row: Record<string, unknown>) => isSelectedRow(row, {
@@ -762,23 +768,18 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
               {showMove && (
                 <MateuButton label={moveToLabel(selectedRows.length)} icon="folder-move-outline" onPress={() => setMoveOpen(true)} />
               )}
-              {toolbar.map((btn, i) => {
-                // RN-01: the wire carries the action in `actionId` — reading `id` alone made every
-                // crud toolbar button (New, Delete, bulk actions) dispatch nothing.
-                const id = buttonActionId(btn);
-                // A destructive action (color "error", e.g. Delete) is marked as such, not styled
-                // like its harmless neighbours (HIG/Material: destructive actions are distinguishable).
-                return (
-                  <MateuButton
-                    key={i}
-                    label={btn.label ?? id}
-                    buttonStyle={btn.buttonStyle}
-                    color={btn.color}
-                    disabled={!!btn.disabled}
-                    onPress={() => pressButton(btn)}
-                  />
-                );
-              })}
+              {/* RN-01: the wire carries the action in `actionId`. A destructive action (color
+                  "error", e.g. Delete) is painted as such. Groups open as sheets, a bulk action is
+                  enabled by THIS listing's selection, what does not fit goes into "More". */}
+              {toolbar.length > 0 && (
+                <ActionToolbar
+                  style={styles.toolbarButtons}
+                  buttons={toolbar as unknown as Record<string, unknown>[]}
+                  ctx={{ state, data, appState: controller.session.appState }}
+                  scope={actionScopeOf({ state, data, appState: controller.session.appState }, listingId, selectedRows)}
+                  runAction={(id, parameters) => void controller.runAction(id, parameters)}
+                />
+              )}
             </View>
           )}
         </View>
@@ -975,6 +976,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                 {editableCols.length > 0 && (
                   <IconButton icon="pencil-outline" accessibilityLabel="Edit row" style={styles.editPencilCard} onPress={() => setEditingRow(item)} />
                 )}
+                <RowActionsButton row={item} actionColumnIds={actionColumnIds} state={state} style={[styles.rowMenuCard, editableCols.length > 0 && styles.rowMenuCardShifted]} />
                 </View>
                 </DraggableRow>
               )
@@ -1053,6 +1055,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                   {editableCols.length > 0 && (
                     <IconButton icon="pencil-outline" accessibilityLabel="Edit row" style={styles.editPencilList} onPress={() => setEditingRow(item)} />
                   )}
+                  <RowActionsButton row={item} actionColumnIds={actionColumnIds} state={state} style={styles.rowMenuList} />
                 </View>
                 </DraggableRow>
                 {/* masterDetail on a phone: the pressed row's detail opens under it (the pane beside
@@ -1179,6 +1182,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                     {editableCols.length > 0 && (
                       <IconButton icon="pencil-outline" accessibilityLabel="Edit row" style={styles.editPencilCell} onPress={() => setEditingRow(item)} />
                     )}
+                    <RowActionsButton row={item} actionColumnIds={actionColumnIds} state={state} style={styles.rowMenuCell} />
                   </View>
                   </DraggableRow>
                 )
@@ -1545,6 +1549,7 @@ const styles = themed(() => StyleSheet.create({
   title: { color: theme.ink, fontWeight: '600' },
   subtitle: { color: theme.muted, marginTop: 4 },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 14, gap: 8 },
+  toolbarButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, flexGrow: 1, flexShrink: 1 },
   searchBar: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 8, paddingTop: 8, paddingBottom: 12, gap: 0 },
   searchIcon: { marginHorizontal: 0 },
   searchInput: { flex: 1, backgroundColor: theme.scheme === 'dark' ? '#2A2C31' : '#E9EBF0', borderRadius: theme.radiusPill, elevation: 0, minHeight: 48 },
@@ -1634,6 +1639,10 @@ const styles = themed(() => StyleSheet.create({
   editHeaderCell: { width: 44 },
   editPencilCell: { width: 44, alignItems: 'center', justifyContent: 'center' },
   editPencilCard: { position: 'absolute', top: 14, right: 22, zIndex: 2, margin: 0 },
+  rowMenuCard: { position: 'absolute', top: 14, right: 22, zIndex: 2 },
+  rowMenuCardShifted: { right: 66 },
+  rowMenuList: { alignSelf: 'center' },
+  rowMenuCell: { width: 48, alignItems: 'center', justifyContent: 'center' },
   editPencilList: { alignSelf: 'center', margin: 0 },
   mdDetail: { paddingHorizontal: 16, paddingVertical: 12, gap: 8, backgroundColor: theme.background, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.divider },
   mdDetailRow: { gap: 2 },

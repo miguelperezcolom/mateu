@@ -2781,6 +2781,19 @@ textarea.mateu-multilingual-input { resize: vertical; }
 .mateu-step-up-buttons button[disabled] { cursor: default; opacity: 0.5; }
 .mateu-step-up-dialog :focus-visible { outline: 2px solid var(--oj-core-focus-border-color, #227e9e); outline-offset: 2px; }
 
+/* Hierarchical actions: a menu SECTION heading (actionTree.mjs `section`) is a disabled oj-option —
+   the legacy oj-menu has no group heading — drawn as a quiet caption, not as a greyed action */
+oj-option.mateu-menu-heading,
+oj-option.mateu-menu-heading.oj-disabled {
+  font-size: var(--oj-typography-body-xs-font-size, 0.75rem);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--oj-core-text-color-secondary);
+  opacity: 1;
+  cursor: default;
+}
+
 /* The listing's page-size picker: wide enough for its inside label ("Rows per page", "Filas por
    página"…) — in the pager's flex-initial cell it shrank to the number and cut the label. */
 .mateu-listing-page-size {

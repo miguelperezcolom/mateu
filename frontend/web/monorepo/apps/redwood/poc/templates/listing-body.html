@@ -2123,15 +2123,30 @@
       <!-- per-row ACTIONS (ColumnActionGroup): the cell value brings actions[];
            the "cell" alias keeps the row's context inside the for-each -->
       <template slot="cellRowActions" data-oj-as="cell">
+        <!-- a flat list: one button each, disabled with its reason (listing.mjs rowActionsCellOf) -->
         <oj-bind-for-each data="[[ (cell.data && cell.data.actions) || [] ]]">
           <template>
             <oj-button chroming="outlined" class="oj-button-sm oj-sm-margin-1x-end"
+              disabled="[[ !!$current.data.disabled ]]"
+              :data-mateu-hover="[[ $current.data.reason ]]"
+              :aria-description="[[ $current.data.reason ]]"
               :data-method="[[ $current.data.methodNameInCrud ]]"
+              :data-confirm="[[ $current.data.confirm ]]"
               :data-row-id="[[ cell.row.id ]]"
               :data-row-key="[[ cell.key ]]"
               on-oj-action="[[ $listeners.rowActionClicked ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
           </template>
         </oj-bind-for-each>
+        <!-- an action TREE (submenus, sections, separators): the row's ⋮, a JET menu button -->
+        <oj-bind-if test="[[ !!(cell.data && cell.data.asMenu) ]]">
+          <oj-menu-button chroming="borderless" display="icons" class="oj-button-sm"
+            :data-row-id="[[ cell.row.id ]]" :data-row-key="[[ cell.key ]]" :data-column="[[ cell.columnKey ]]">
+            <span slot="startIcon" class="oj-ux-ico-overflow-v"></span><oj-bind-text value="[[ cell.data.moreLabel ]]"></oj-bind-text>
+            <oj-menu slot="menu" :data-row-key="[[ cell.key ]]" :data-column="[[ cell.columnKey ]]" on-oj-menu-action="[[ $listeners.rowActionMenuChosen ]]">
+              <!-- @action-menu-items cell.data.menuItems -->
+            </oj-menu>
+          </oj-menu-button>
+        </oj-bind-if>
       </template>
     </oj-table>
     </oj-bind-if>

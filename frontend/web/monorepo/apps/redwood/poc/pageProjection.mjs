@@ -5,7 +5,7 @@ import {
   pageSwitcherOf, pageHeaderNodeOf, pageHeaderExtrasOf, headerTimestampOf, contextualInfoOf, factActionsJsonOf,
   drawerOverlayOf, dialogOverlayOf, dataManagementPageOf, collectionDetailPageOf, itemOverviewPageHeaderOf,
   templatedCollectionDetailOf, templatedMultimediaOf, templatedGuidedProcessOf, templatedHeroSearchOf, withFormActions,
-  templatedMessageOf, appPageWidthFor,
+  templatedMessageOf, selectedRowsOf, appPageWidthFor,
 } from './reduceContexts.mjs'
 import { parentCrumb } from './breadcrumbs.mjs'
 import { currentRoutePathOf, urlOfRoute } from './mount.mjs'
@@ -13,6 +13,7 @@ import { automaticPeerNavOf, recordShown } from './collectionMemory.mjs'
 import { chromeText } from './i18n.mjs'
 import { noteLevelVisit, withLevelSwitchers } from './levelSwitcherPanel.mjs'
 import { withoutOverlays } from './shellFlows.mjs'
+import { actionState, ruleHoldsFor } from './actionTree.mjs'
 
 // THE PAGE PROJECTION — what the two big page chains (shell onMateuNavigate: a navigation;
 // content runMateuAction: an action's answer) assign to the VB variables once the registry is
@@ -162,7 +163,8 @@ export function listHeaderVarsOf(listingSummary, selection = null) {
     mateuListPrimary: primaryToolbar
       ? listPrimaryForSelection({ label: primaryToolbar.label,
         ...(primaryToolbar.disabled ? { inert: true } : {}),
-        ...((primaryToolbar.rowsSelectedRequired || required.indexOf(primaryToolbar.actionId) >= 0) ? { needsSelection: true } : {}) }, selection)
+        ...((primaryToolbar.rowsSelectedRequired || required.indexOf(primaryToolbar.actionId) >= 0) ? { needsSelection: true } : {}),
+        ...(primaryToolbar.rule ? { rule: primaryToolbar.rule, ruleScope: primaryToolbar.ruleScope } : {}) }, selection)
       : { label: '', display: 'off' },
     mateuListPrimaryId: primaryToolbar ? primaryToolbar.actionId : '',
     // a primary that NAVIGATES (a RouteLink button): listPrimary goes there instead of running the id
@@ -171,6 +173,8 @@ export function listHeaderVarsOf(listingSummary, selection = null) {
       id: b.actionId, value: b.actionId, label: b.label,
       ...(b.disabled ? { inert: true } : {}),
       ...((b.rowsSelectedRequired || required.indexOf(b.actionId) >= 0) ? { needsSelection: true } : {}),
+      // an enabledWhen (actionTree.mjs) is re-read with the selected rows
+      ...(b.rule ? { rule: b.rule, ruleScope: b.ruleScope } : {}),
     })), selection),
   }
 }
@@ -181,20 +185,36 @@ export function hasSelectedRows(selection) {
 }
 
 /** The listing header's primary action for a selection (the same rule as the secondary ones). */
-export function listPrimaryForSelection(primary, selection) {
+export function listPrimaryForSelection(primary, selection, rows) {
   if (!primary || primary.display === 'off') return primary
-  const { display, ...rest } = primary
-  return (primary.inert || (primary.needsSelection && !hasSelectedRows(selection))) ? { ...rest, display: 'disabled' } : rest
+  return withSelectionDisplay(primary, hasSelectedRows(selection), selectedRowsOf(rows || [], selection))
+}
+
+/**
+ * An action of the listing header for the checked rows: disabled when it is inert, needs rows and
+ * none is checked, or its enabledWhen does not hold — then with its `reason` (the rule's
+ * disabledReason, else "select some rows"), which Spectra's action objects cannot show:
+ * a11y.mjs installActionReasons gives it to the drawn button as its description and tooltip.
+ */
+function withSelectionDisplay(item, any, picked) {
+  const { display, reason, ...rest } = item
+  if (item.inert) return { ...rest, display: 'disabled' }
+  if (item.needsSelection && !any) return { ...rest, display: 'disabled', reason: chromeText('selectRowsFirst') }
+  if (!ruleHoldsFor(item, picked)) {
+    const why = actionState(item.rule, { ...(item.ruleScope || {}), selection: picked }).reason
+    return { ...rest, display: 'disabled', ...(why ? { reason: why } : {}) }
+  }
+  return rest
 }
 
 /** The listing header's secondary actions with their `display` for a selection: an inert one is
- *  always disabled, one that needs rows is disabled until a row is checked. */
-export function listSecondaryForSelection(items, selection) {
+ *  always disabled, one that needs rows is disabled until a row is checked, one with an enabledWhen
+ *  (`selectionCount == 1`, `selection[0].status === 'OPEN'`…) while it does not hold for the
+ *  checked `rows` (actionTree.mjs ruleHoldsFor). */
+export function listSecondaryForSelection(items, selection, rows) {
   const any = hasSelectedRows(selection)
-  return (items || []).map((item) => {
-    const { display, ...rest } = item
-    return (item.inert || (item.needsSelection && !any)) ? { ...rest, display: 'disabled' } : rest
-  })
+  const picked = selectedRowsOf(rows || [], selection)
+  return (items || []).map((item) => withSelectionDisplay(item, any, picked))
 }
 
 /**

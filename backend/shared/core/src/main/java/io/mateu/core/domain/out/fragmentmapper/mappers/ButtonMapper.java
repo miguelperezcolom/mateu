@@ -40,6 +40,11 @@ public class ButtonMapper {
             .separatorBefore(button.separatorBefore())
             .route(routeOf(button))
             .rowsSelectedRequired(button.rowsSelectedRequired())
+            .section(blankToNull(button.section()))
+            .enabledWhen(blankToNull(button.enabledWhen()))
+            .visibleWhen(blankToNull(button.visibleWhen()))
+            .disabledReason(blankToNull(button.disabledReason()))
+            .confirm(blankToNull(button.confirm()))
             .build(),
         button.id() != null ? button.id() : UUID.randomUUID().toString(),
         List.of(),
@@ -70,23 +75,84 @@ public class ButtonMapper {
    * route, look — with {@code split} set. {@code member} maps each button the way its surface does.
    */
   public static ButtonDto groupToDto(ButtonGroup group, Function<Button, ButtonDto> member) {
-    var children =
-        (group.buttons() != null ? group.buttons() : List.<Button>of())
-            .stream().filter(java.util.Objects::nonNull).map(member).toList();
+    var children = new java.util.ArrayList<ButtonDto>();
+    (group.buttons() != null ? group.buttons() : List.<Button>of())
+        .stream().filter(java.util.Objects::nonNull).map(member).forEach(children::add);
+    addItems(group.items(), null, member, children);
+    ButtonDto dto;
     if (group.primary() != null) {
-      return member.apply(group.primary()).toBuilder()
-          .children(children)
-          .split(true)
-          .separatorBefore(group.separatorBefore() || group.primary().separatorBefore())
-          .build();
+      dto =
+          member.apply(group.primary()).toBuilder()
+              .children(children)
+              .split(true)
+              .separatorBefore(group.separatorBefore() || group.primary().separatorBefore())
+              .build();
+    } else {
+      dto =
+          ButtonDto.builder()
+              .label(group.label())
+              .iconOnLeft(group.iconOnLeft())
+              .iconOnRight(group.iconOnRight())
+              .separatorBefore(group.separatorBefore())
+              .children(children)
+              .build();
     }
-    return ButtonDto.builder()
-        .label(group.label())
-        .iconOnLeft(group.iconOnLeft())
-        .iconOnRight(group.iconOnRight())
-        .separatorBefore(group.separatorBefore())
-        .children(children)
-        .build();
+    var builder = dto.toBuilder();
+    if (blankToNull(group.section()) != null) builder.section(group.section());
+    if (blankToNull(group.visibleWhen()) != null) builder.visibleWhen(group.visibleWhen());
+    if (blankToNull(group.enabledWhen()) != null) builder.enabledWhen(group.enabledWhen());
+    if (blankToNull(group.disabledReason()) != null) builder.disabledReason(group.disabledReason());
+    return builder.build();
+  }
+
+  /**
+   * A group's {@code items} as wire children: a button as its surface maps it, a nested group as a
+   * submenu, an {@link ActionSection}'s items with its label as {@code section}, a {@link
+   * MenuSeparator} as {@code separatorBefore} on the next item.
+   */
+  private static void addItems(
+      List<? extends io.mateu.uidl.fluent.UserTrigger> items,
+      String section,
+      Function<Button, ButtonDto> member,
+      List<ButtonDto> out) {
+    if (items == null) {
+      return;
+    }
+    boolean separator = false;
+    for (var item : items) {
+      ButtonDto dto = null;
+      if (item instanceof io.mateu.uidl.data.MenuSeparator) {
+        separator = true;
+        continue;
+      }
+      if (item instanceof io.mateu.uidl.data.ActionSection actionSection) {
+        var nested = new java.util.ArrayList<ButtonDto>();
+        addItems(actionSection.items(), blankToNull(actionSection.label()), member, nested);
+        if (separator && !nested.isEmpty()) {
+          nested.set(0, nested.get(0).toBuilder().separatorBefore(true).build());
+          separator = false;
+        }
+        out.addAll(nested);
+        continue;
+      }
+      if (item instanceof ButtonGroup nestedGroup) {
+        dto = groupToDto(nestedGroup, member);
+      } else if (item instanceof Button button) {
+        dto = member.apply(button);
+      }
+      if (dto == null) {
+        continue;
+      }
+      var builder = dto.toBuilder();
+      if (section != null && dto.section() == null) builder.section(section);
+      if (separator) builder.separatorBefore(true);
+      separator = false;
+      out.add(builder.build());
+    }
+  }
+
+  private static String blankToNull(String value) {
+    return value == null || value.isBlank() ? null : value;
   }
 
   /**

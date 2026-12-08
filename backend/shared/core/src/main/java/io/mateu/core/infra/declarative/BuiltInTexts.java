@@ -56,7 +56,12 @@ public final class BuiltInTexts {
               Map.entry("1 record deleted", "1 registro eliminado"),
               Map.entry("{0} records deleted", "{0} registros eliminados"),
               Map.entry("1 record restored", "1 registro restaurado"),
-              Map.entry("{0} records restored", "{0} registros restaurados")),
+              Map.entry("{0} records restored", "{0} registros restaurados"),
+              // hierarchical actions: the default reasons and the server refusal
+              Map.entry("Select one row", "Selecciona una fila"),
+              Map.entry("Select at least one row", "Selecciona al menos una fila"),
+              Map.entry("Clear the selection first", "Primero quita la selección"),
+              Map.entry("This action is not available.", "Esta acción no está disponible.")),
           "fr",
           Map.ofEntries(
               Map.entry("New", "Nouveau"),
@@ -78,7 +83,12 @@ public final class BuiltInTexts {
               Map.entry("1 record deleted", "1 enregistrement supprimé"),
               Map.entry("{0} records deleted", "{0} enregistrements supprimés"),
               Map.entry("1 record restored", "1 enregistrement restauré"),
-              Map.entry("{0} records restored", "{0} enregistrements restaurés")),
+              Map.entry("{0} records restored", "{0} enregistrements restaurés"),
+              // hierarchical actions: the default reasons and the server refusal
+              Map.entry("Select one row", "Sélectionnez une ligne"),
+              Map.entry("Select at least one row", "Sélectionnez au moins une ligne"),
+              Map.entry("Clear the selection first", "Effacez d'abord la sélection"),
+              Map.entry("This action is not available.", "Cette action n'est pas disponible.")),
           "de",
           Map.ofEntries(
               Map.entry("New", "Neu"),
@@ -100,7 +110,12 @@ public final class BuiltInTexts {
               Map.entry("1 record deleted", "1 Datensatz gelöscht"),
               Map.entry("{0} records deleted", "{0} Datensätze gelöscht"),
               Map.entry("1 record restored", "1 Datensatz wiederhergestellt"),
-              Map.entry("{0} records restored", "{0} Datensätze wiederhergestellt")),
+              Map.entry("{0} records restored", "{0} Datensätze wiederhergestellt"),
+              // hierarchical actions: the default reasons and the server refusal
+              Map.entry("Select one row", "Wählen Sie eine Zeile aus"),
+              Map.entry("Select at least one row", "Wählen Sie mindestens eine Zeile aus"),
+              Map.entry("Clear the selection first", "Heben Sie zuerst die Auswahl auf"),
+              Map.entry("This action is not available.", "Diese Aktion ist nicht verfügbar.")),
           "pt",
           Map.ofEntries(
               Map.entry("New", "Novo"),
@@ -122,7 +137,12 @@ public final class BuiltInTexts {
               Map.entry("1 record deleted", "1 registro excluído"),
               Map.entry("{0} records deleted", "{0} registros excluídos"),
               Map.entry("1 record restored", "1 registro restaurado"),
-              Map.entry("{0} records restored", "{0} registros restaurados")),
+              Map.entry("{0} records restored", "{0} registros restaurados"),
+              // hierarchical actions: the default reasons and the server refusal
+              Map.entry("Select one row", "Selecione uma linha"),
+              Map.entry("Select at least one row", "Selecione pelo menos uma linha"),
+              Map.entry("Clear the selection first", "Limpe a seleção primeiro"),
+              Map.entry("This action is not available.", "Esta ação não está disponível.")),
           "it",
           Map.ofEntries(
               Map.entry("New", "Nuovo"),
@@ -144,7 +164,12 @@ public final class BuiltInTexts {
               Map.entry("1 record deleted", "1 record eliminato"),
               Map.entry("{0} records deleted", "{0} record eliminati"),
               Map.entry("1 record restored", "1 record ripristinato"),
-              Map.entry("{0} records restored", "{0} record ripristinati")));
+              Map.entry("{0} records restored", "{0} record ripristinati"),
+              // hierarchical actions: the default reasons and the server refusal
+              Map.entry("Select one row", "Seleziona una riga"),
+              Map.entry("Select at least one row", "Seleziona almeno una riga"),
+              Map.entry("Clear the selection first", "Prima annulla la selezione"),
+              Map.entry("This action is not available.", "Questa azione non è disponibile.")));
 
   public static String translate(String text, HttpRequest httpRequest) {
     if (text == null || text.isBlank()) {

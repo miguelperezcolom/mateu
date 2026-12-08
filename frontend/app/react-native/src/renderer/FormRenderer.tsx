@@ -12,7 +12,7 @@ import { MateuButton, StatusChip } from '../ui/controls';
 import { badgeLook } from '../ui/looks';
 import { buttonA11y } from '../a11y/a11y';
 import { useButtonPress } from './useButtonPress';
-import { ToolbarButton } from './ToolbarButton';
+import { ActionToolbar } from './ToolbarButton';
 import { PeerArrows } from './PeerArrows';
 import { useAutoPeers } from './useAutoPeers';
 import { FIT_CONTENT, InsideVerticalScroll, useBarTitle, useEmbeddedChrome, useFitsContent } from './ScrollContext';
@@ -99,14 +99,10 @@ export function FormRenderer({ component, metadata, state }: Props) {
             </View>
           )}
           {(toolbar.length > 0 || (!readOnly && declared.length > 0)) && (
-            <View style={styles.actionBar}>
-              {(readOnly ? toolbar : actions).map((a, i) => (
-                // Only a button the server marks primary looks primary: a row of equally loud
-                // buttons has no hierarchy (Refactoring UI, "not every button is primary"). A
-                // ButtonGroup is one trigger opening its buttons as a menu.
-                <ToolbarButton key={i} button={a as Record<string, unknown>} ctx={{ state }} runAction={(id, parameters) => void controller.runAction(id, parameters)} />
-              ))}
-            </View>
+            // Only a button the server marks primary looks primary: a row of equally loud buttons has
+            // no hierarchy (Refactoring UI, "not every button is primary"). A ButtonGroup is one
+            // trigger opening its buttons as a sheet; what does not fit goes into "More".
+            <ActionToolbar style={styles.actionBar} buttons={(readOnly ? toolbar : actions) as Record<string, unknown>[]} ctx={{ state, appState: controller.session.appState }} runAction={(id, parameters) => void controller.runAction(id, parameters)} />
           )}
         </View>
       )}
@@ -120,11 +116,7 @@ export function FormRenderer({ component, metadata, state }: Props) {
       </ScrollView>
 
       {!readOnly && buttons.length > 0 && (
-        <View style={styles.bottomBar}>
-          {buttons.map((btn, i) => (
-            <ToolbarButton key={i} button={btn as Record<string, unknown>} ctx={{ state }} runAction={(id, parameters) => void controller.runAction(id, parameters)} />
-          ))}
-        </View>
+        <ActionToolbar style={styles.bottomBar} buttons={buttons as Record<string, unknown>[]} ctx={{ state, appState: controller.session.appState }} runAction={(id, parameters) => void controller.runAction(id, parameters)} />
       )}
     </View>
   );

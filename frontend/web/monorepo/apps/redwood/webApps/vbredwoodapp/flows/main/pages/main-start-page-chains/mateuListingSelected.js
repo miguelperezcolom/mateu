@@ -33,10 +33,11 @@ define([
       const value = (event && event.detail && event.detail.value) || {};
       $application.variables.mateuListingSelection = bridge.selectionOfKeySet(value.row);
       // an action that needs rows (Delete…) comes on with the first checked row, off with the last
+      // (an enabledWhen over the selection — selectionCount, selection[0].status — reads the checked rows)
       $application.variables.mateuListSecondary = bridge.listSecondaryForSelection(
-        $application.variables.mateuListSecondary, $application.variables.mateuListingSelection);
+        $application.variables.mateuListSecondary, $application.variables.mateuListingSelection, $application.variables.mateuListingRows);
       $application.variables.mateuListPrimary = bridge.listPrimaryForSelection(
-        $application.variables.mateuListPrimary, $application.variables.mateuListingSelection);
+        $application.variables.mateuListPrimary, $application.variables.mateuListingSelection, $application.variables.mateuListingRows);
       // the drop zones offer to move what is checked now (dnd.mjs)
       bridge.refreshDropSelectionSoon();
     }

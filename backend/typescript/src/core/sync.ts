@@ -7,6 +7,7 @@ import type { AccessGate } from "../uidl/decorators.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, Message, PageBanner, PageBanners, UICommand, UserFacingException } from "../uidl/messages.js";
 import { Component } from "../uidl/components.js";
+import { ensureEnabled } from "./actionEnablement.js";
 import { consoleLogger, type Logger } from "./errors.js";
 import { isNestedFormField, Mapper, NESTED_ACTION_PREFIX, triggeredActionIds, type Translator } from "./mapper/mapper.js";
 import { isTreeSupplier, mapView, type MapViewOptions } from "./mapper/view.js";
@@ -351,6 +352,7 @@ export class SyncHandler {
     if (!this.mapper.authorized(markers["eyesOnly"] as AccessGate) || !this.mapper.authorized(markers["disabledUnless"] as AccessGate)) {
       throw new MateuForbiddenException(`action '${actionId}' denied`);
     }
+    ensureEnabled(instance, markers, actionId, rq);
     if (markers["button"] !== undefined || markers["toolbar"] !== undefined) {
       const broken = formViolations(this.mapper, type, instance);
       if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
@@ -389,6 +391,7 @@ export class SyncHandler {
     const name = Object.getOwnPropertyNames(Object.getPrototypeOf(nested)).find((n) => camelCase(n) === methodId) ?? methodId;
     const markers = methodMarkers(nestedType, name) ?? {};
     if (!this.mapper.authorized(markers["eyesOnly"] as AccessGate) || !this.mapper.authorized(markers["disabledUnless"] as AccessGate)) throw new MateuForbiddenException("denied");
+    ensureEnabled(nested, markers, methodId, rq);
     if (markers["button"] !== undefined || markers["toolbar"] !== undefined) {
       const broken = formViolations(this.mapper, type, instance);
       if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);

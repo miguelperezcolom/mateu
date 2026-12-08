@@ -16,6 +16,7 @@ import { landingOf, sidewaysOf } from './core/sideways.mjs'
 import { kanbanCardsFromRows, kanbanMovedColumns, kanbanMoveParametersOf } from './core/kanban.mjs'
 import { foldoutOpenStates } from './foldouts.mjs'
 import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs'
+import { actionState, menuEntries, overflowSplit, selectionOf } from './actionTree.mjs'
 import { effectivePageSize, pageSizeOptionsOf, pageSizeUrlParamOf, quickFiltersSplitOf, LISTING_PAGE_SIZE_FALLBACK, LISTING_PAGE_SIZE_MAX, STANDARD_PAGE_SIZES } from './listingControls.mjs'
 import { filterDescriptorOf, filterChipsOf } from './core/listing.mjs'
 import { trailCrumbs } from './breadcrumbs.mjs'
@@ -236,6 +237,29 @@ for (const c of serviceErrors.cases) {
   }
 }
 
+// ── hierarchical actions: enablement, menus, overflow (conformance/client/action-enablement.json) ──
+const actionEnablement = JSON.parse(readFileSync(corpusFile('action-enablement.json'), 'utf8'))
+const menuShape = (entries) => entries.map((e) => {
+  if (e.kind !== 'item') return e.kind === 'heading' ? { kind: e.kind, label: e.label } : { kind: e.kind }
+  const out = { kind: 'item', label: e.label, enabled: e.enabled }
+  if (e.reason) out.reason = e.reason
+  if (e.confirm) out.confirm = e.confirm
+  if (e.children) out.children = menuShape(e.children)
+  return out
+})
+const actionCases = [
+  ...actionEnablement.selectionOf.map((c) => ['selectionOf', c, () => assert.equal(selectionOf(c.state, c.listingId).length, c.expectedCount)]),
+  ...actionEnablement.enablement.map((c) => ['enablement', c, () => assert.deepEqual(actionState(c.button, c.scope), c.expected)]),
+  ...actionEnablement.menus.map((c) => ['menus', c, () => assert.deepEqual(menuShape(menuEntries(c.items, c.scope)), c.expected)]),
+  ...actionEnablement.overflow.map((c) => ['overflow', c, () => {
+    const { inline, overflow } = overflowSplit(c.buttons, c.capacity)
+    assert.deepEqual({ inline: inline.map((b) => b.label), overflow: overflow.map((b) => b.label) }, c.expected)
+  }]),
+]
+for (const [group, c, run] of actionCases) {
+  try { run(); passed++ } catch (e) { failures.push(`action enablement (${group}): ${c.name}: ${e.message}`) }
+}
+
 // ── page size + quick filters of a listing (conformance/client/listing-controls.json) ────────────
 const listingControls = JSON.parse(readFileSync(corpusFile('listing-controls.json'), 'utf8'))
 const lcPage = listingControls.pageSize
@@ -296,10 +320,10 @@ for (const c of listingControls.quickFilters.cases) {
 
 const total = expressions.cases.length + routeParams.cases.length + routeParams.syncPaths.length
   + sourceTemplates.cases.length + rowRoutes.cases.length + sideways.sideways.length + sideways.landings.length + kanbanOrder.sort.length + kanbanOrder.move.length + foldoutAuto.cases.length + signInFlow.cases.length + serviceErrors.cases.length
-  + levelSwitcherCount + lcCount
+  + levelSwitcherCount + actionCases.length + lcCount
 if (failures.length) {
   console.error(failures.map((f) => '  ✗ ' + f).join('\n'))
   console.error(`${failures.length} of ${total} client conformance cases FAILED`)
   process.exit(1)
 }
-console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls)`)
+console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls, action enablement)`)

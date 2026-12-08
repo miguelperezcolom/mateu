@@ -1,10 +1,13 @@
-import { SELECTION_CHANGED_EVENT, withSelectionGate } from "@infra/ui/selectionGate";
+import { SELECTION_CHANGED_EVENT } from "@infra/ui/selectionGate";
+import { actionState, type ActionScope } from "@infra/ui/actionTree.ts";
+import { ActionBarFit, actionScopeOf, runActionItem } from "@infra/ui/actionBar.ts";
+import { actionMenuTemplate } from "@infra/ui/mateu-action-menu.ts";
 import { URL_CHANGED_EVENT } from './urlChanges.ts'
 import { automaticPeersOf, AutomaticPeers, followSideways } from './sidewaysNavigation.ts'
 import { switchableLevels } from './levelSwitcher.ts'
 import './mateu-level-switcher.ts'
 import type { SidewaysStep } from './sideways.ts'
-import { customElement, property, state } from "lit/decorators.js";
+import { customElement, property } from "lit/decorators.js";
 import { stampButton } from "@infra/ui/renderers/nodeIdStamp.ts";
 import { css, html, LitElement, nothing, TemplateResult } from "lit";
 import { safeHtml } from "./safeHtml";
@@ -120,26 +123,14 @@ export class MateuContentHeader extends LitElement {
     @property()
     appData: ComponentData = {}
 
-    // "…" overflow for secondary actions: primaries stay inline; secondaries stay inline as long
-    // as they FIT — only the ones that don't fit collapse into this menu (measured, not a count).
-    @state()
-    private _overflowOpen = false
-
-    // How many trailing secondary buttons are moved into the "…" menu (measured to fit the header).
-    @state()
-    private _overflowN = 0
-    private _secCount = 0
+    // "More ▾" overflow (actionBar.ts, §B4): the buttons stay inline as long as they FIT — measured,
+    // not a count; when they don't, the primaries keep their place and the rest go into the menu.
+    private _fit = new ActionBarFit()
+    private _shownCount = 0
     private _ro?: ResizeObserver
-
-    private _onDocClick = (e: Event) => {
-        if (!e.composedPath().includes(this)) {
-            this._overflowOpen = false
-        }
-    }
 
     connectedCallback() {
         super.connectedCallback()
-        document.addEventListener('click', this._onDocClick)
         // Re-fit the toolbar whenever the header (or window) is resized. The ResizeObserver catches
         // container-driven size changes; the window listener is a robust fallback.
         this._ro = new ResizeObserver(() => this._resetOverflow())
@@ -163,7 +154,6 @@ export class MateuContentHeader extends LitElement {
     disconnectedCallback() {
         this._offShellMenu?.()
         this._offShellMenu = undefined
-        document.removeEventListener('click', this._onDocClick)
         document.removeEventListener(SELECTION_CHANGED_EVENT, this._onSelectionChanged)
         window.removeEventListener('resize', this._resetOverflow)
         window.removeEventListener(URL_CHANGED_EVENT, this._onUrlChanged)
@@ -177,22 +167,23 @@ export class MateuContentHeader extends LitElement {
 
     /** Show everything inline again, then let updated() shrink to fit — the expand path on resize. */
     private _resetOverflow = () => {
-        if (this._overflowN !== 0) this._overflowN = 0
-        else this.requestUpdate()
+        this._fit.reset()
+        this.requestUpdate()
     }
 
     /** After each render, move one more secondary into the "…" menu while the action cluster still
      *  overflows the header (wrapped to a new line or past the right edge). Monotonic → converges. */
     protected updated(changed: Map<PropertyKey, unknown>) {
         if (changed.has('metadata') || changed.has('state') || changed.has('data')) this._followPageTitle()
-        if (changed.has('_overflowOpen') && this._overflowOpen) this._placeOverflowMenu()
-        if (changed.has('metadata') || changed.has('data')) { this._resetOverflow(); return }
+        if (changed.has('metadata') || changed.has('data')) {
+            if (this._fit.reset()) { this.requestUpdate(); return }
+        }
         // Inside a dialog the header is as wide as its content, and moving a button into the menu
         // narrows the dialog, which "overflows" again: every secondary ended in "…". There the
         // actions wrap instead of collapsing.
-        if (this._inDialog()) { if (this._overflowN !== 0) this._overflowN = 0; return }
+        if (this._inDialog()) { if (this._fit.reset()) this.requestUpdate(); return }
         const cluster = this.renderRoot.querySelector('.actions-cluster') as HTMLElement | null
-        if (!cluster || this._secCount === 0) return
+        if (!cluster || this._shownCount <= 1) return
         const row = cluster.closest('.form-header, .no-header-row') as HTMLElement | null
         if (!row) return
         // the flex item of the row holding the cluster (the row itself in the no-header layout)
@@ -203,7 +194,7 @@ export class MateuContentHeader extends LitElement {
             : [...row.children].filter((c) => c !== item).map((c) => c.getBoundingClientRect())
         const overflowing = actionsOverflow(
             item.getBoundingClientRect(), siblings, cluster.getBoundingClientRect(), row.getBoundingClientRect())
-        if (overflowing && this._overflowN < this._secCount) this._overflowN += 1
+        if (this._fit.shrink(overflowing, this._shownCount)) this.requestUpdate()
     }
 
     /** Whether this header is drawn inside a dialog (crossing shadow roots on the way up). */
@@ -238,17 +229,7 @@ export class MateuContentHeader extends LitElement {
         return false
     }
 
-    /** The "…" menu opens toward the side it fits: anchored right by default, flipped to the left
-     *  edge when that would take it past the viewport's left border. */
-    private _placeOverflowMenu() {
-        const menu = this.renderRoot.querySelector('.overflow-menu') as HTMLElement | null
-        if (!menu) return
-        menu.classList.remove('flip')
-        if (menu.getBoundingClientRect().left < 0) menu.classList.add('flip')
-    }
-
-    handleButtonClick = (button: Button, event?: Event) => {
-        this._overflowOpen = false
+    handleButtonClick = (button: Button, confirmed = false, event?: Event) => {
         // A header button (a back chevron, a "New") carrying a route NAVIGATES on the client instead
         // of running a server action — so a pure-DSL page reaches its sibling screens with no view
         // model behind it. The `${state.x}` template is resolved against the page state.
@@ -265,6 +246,7 @@ export class MateuContentHeader extends LitElement {
         const origin = pressedControl(event)
         this.dispatchEvent(new CustomEvent('action-requested', {
             detail: { actionId: button.actionId, parameters: { crud_selected_items: this.listingSelection() },
+                ...(confirmed ? { _confirmed: true } : {}),
                 ...(origin ? { _originElement: origin } : {}) },
             bubbles: true,
             composed: true
@@ -327,7 +309,7 @@ export class MateuContentHeader extends LitElement {
                 data-action-id="${button.id || button.actionId}"
                 title="${label}"
                 aria-label="${label}"
-                @click="${(e: Event) => this.handleButtonClick(button, e)}">
+                @click="${(e: Event) => this.handleButtonClick(button, false, e)}">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor"
                       stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -336,26 +318,38 @@ export class MateuContentHeader extends LitElement {
     }
 
     /**
-     * A ROUTED plain listing renders its toolbar HERE, so the bulk buttons' selection guard has to
-     * live here too: disabled while the sibling listing has no selected row (prevent the error
-     * instead of answering the click with a toast). The guard rides on the button.
+     * What this header's buttons' expressions see (enabledWhen / visibleWhen / disabledReason /
+     * confirm): the page's state, the app's, and the selected rows — those of the sibling listing a
+     * ROUTED plain listing renders its toolbar here for (its bulk buttons enable with its selection),
+     * else the page's own (`selectionOf`).
      */
-    private gated = (button: Button): Button =>
-        button.rowsSelectedRequired ? withSelectionGate(button, this.listingSelection()) : button
+    private actionScope = (): ActionScope => {
+        const scope = actionScopeOf({ state: this.state, data: this.data, appState: this.appState, appData: this.appData })
+        const listing = this.listingSelection()
+        return listing.length ? { ...scope, selection: listing } : scope
+    }
 
-    renderBtn = (shown: Button) => {
+    /** Runs a header button: enabled, its `confirm` answered, then its route or its action. */
+    private pressBtn = (button: Button, scope: ActionScope, event?: Event) =>
+        runActionItem(button, scope, confirmed => this.handleButtonClick(button, confirmed, event))
+
+    renderBtn = (shown: Button, scope: ActionScope = this.actionScope()) => {
         if ((this.data ?? {})[shown.actionId + '.hidden']) return nothing
-        const button = this.gated(shown)
+        const own = actionState(shown, scope)
+        if (!own.visible) return nothing
+        const button = own.enabled ? shown : { ...shown, disabled: true }
         // a toolbar group (@Toolbar(group) / a ButtonGroup) is the renderer's dropdown or split button
         if (isButtonGroup(button)) {
+            const state = scope.selection && (scope.selection as unknown[]).length
+                ? { ...(this.state ?? {}), crud_selected_items: scope.selection } : (this.state ?? {})
             return stampButton(button, renderComponent(this, toolbarGroupComponent(button, 'header'), this.baseUrl,
-                this.state ?? {}, this.data ?? {}, this.appState ?? {}, this.appData ?? {}))
+                state, this.data ?? {}, this.appState ?? {}, this.appData ?? {}))
         }
         const label = this.evalLabel(button.label)
         // Renderers with their own design system provide the button through
         // the renderToolbarButton hook; the Vaadin default stays here.
         const custom = componentRenderer.get()?.renderToolbarButton?.(
-            button, label, (e?: Event) => this.handleButtonClick(button, e))
+            button, label, (e?: Event) => this.pressBtn(shown, scope, e), { reason: own.reason })
         if (custom) {
             return stampButton(button, custom)
         }
@@ -364,43 +358,33 @@ export class MateuContentHeader extends LitElement {
         return stampButton(button, html`
         <button class="mtb ${neutralButtonClass(button)}"
                 data-action-id="${button.id || button.actionId}"
-                @click="${(e: Event) => this.handleButtonClick(button, e)}"
+                @click="${(e: Event) => this.pressBtn(shown, scope, e)}"
                 ?disabled="${button.disabled}"
+                aria-description="${own.reason ?? nothing}"
+                title="${own.reason ?? nothing}"
         >${label}</button>
     `)
     }
 
-    // Action cluster with the "…" overflow: primaries always inline; secondaries stay inline while
-    // they FIT the header and only the trailing ones that don't fit collapse into the menu. The
-    // split (_overflowN) is measured in updated(); here we just render it.
+    // Action cluster with the "More ▾" overflow (actionBar.ts): as many buttons inline as FIT the
+    // header (primaries first), the rest in a menu of the same tree. The capacity is measured in
+    // updated(); here we just render the split.
     renderActions = (actionButtons: Button[]) => {
+        const scope = this.actionScope()
         const visible = actionButtons.filter(b => !(this.data ?? {})[b.actionId + '.hidden'])
-        const primaries = visible.filter(b => b.buttonStyle === 'primary')
-        const secondaries = visible.filter(b => b.buttonStyle !== 'primary')
-        this._secCount = secondaries.length
-        const n = Math.max(0, Math.min(this._overflowN, secondaries.length))
-        const inline = secondaries.slice(0, secondaries.length - n)
-        const menu = secondaries.slice(secondaries.length - n)
+        const { inline, overflow } = this._fit.split(visible, scope)
+        this._shownCount = inline.length + overflow.length
         return html`
             <div class="actions-cluster">
-                ${primaries.map(this.renderBtn)}
-                ${inline.map(this.renderBtn)}
-                ${menu.length ? html`
-                    <div class="overflow-wrap">
-                        <button class="mtb overflow-btn" title="${chromeText('moreActions')}" aria-label="${chromeText('moreActions')}" aria-haspopup="true"
-                                aria-expanded="${this._overflowOpen}"
-                                @click="${(e: Event) => { e.stopPropagation(); this._overflowOpen = !this._overflowOpen }}">⋯</button>
-                        ${this._overflowOpen ? html`
-                            <div class="overflow-menu">
-                                ${menu.flatMap(b => isButtonGroup(b) ? [...(b.split ? [{ ...b, children: [] } as Button] : []), ...b.children] : [b]).map(this.gated).map(b => html`
-                                    <button class="overflow-item" ?disabled="${b.disabled}"
-                                            data-action-id="${b.actionId}"
-                                            @click="${(e: Event) => this.handleButtonClick(b, e)}">${this.evalLabel(b.label)}</button>
-                                `)}
-                            </div>
-                        ` : nothing}
-                    </div>
-                ` : nothing}
+                ${inline.map(b => this.renderBtn(b, scope))}
+                ${overflow.length ? actionMenuTemplate({
+                    label: chromeText('more'),
+                    trigger: 'more',
+                    items: overflow,
+                    scope,
+                    testId: 'header-more',
+                    pick: (node, confirmed) => this.handleButtonClick(node as Button, confirmed),
+                }) : nothing}
             </div>
         `
     }
@@ -643,7 +627,7 @@ export class MateuContentHeader extends LitElement {
                 <div style="display: flex; gap: var(--lumo-space-m, 1rem); align-items: center;" class="no-header-row">
                     ${metadata?.header?.map((component: Component) => renderComponent(this, component, this.baseUrl, this.state ?? {}, this.data ?? {}, this.appState, this.appData))}
                     ${peerNav ? this.renderPeerNav(peerNav) : nothing}
-                    ${navButtons.map(this.renderBtn)}
+                    ${navButtons.map(b => this.renderBtn(b))}
                     ${divider}
                     ${this.renderActions(actionButtons)}
                 </div>
@@ -688,7 +672,7 @@ export class MateuContentHeader extends LitElement {
                         `) : nothing}
                         ${metadata?.header?.map((component: Component) => renderComponent(this, component, this.baseUrl, this.state ?? {}, this.data ?? {}, this.appState, this.appData))}
                         ${peerNav ? this.renderPeerNav(peerNav) : nothing}
-                        ${navButtons.map(this.renderBtn)}
+                        ${navButtons.map(b => this.renderBtn(b))}
                         ${divider}
                         ${this.renderActions(actionButtons)}
                     </div>
@@ -842,52 +826,6 @@ export class MateuContentHeader extends LitElement {
             align-items: center;
             flex-wrap: nowrap;
             gap: var(--lumo-space-xs, .25rem);
-        }
-
-        /* "…" overflow menu for secondary header actions */
-        .overflow-wrap {
-            position: relative;
-            display: inline-block;
-        }
-        .overflow-btn {
-            font-weight: 700;
-            line-height: 1;
-        }
-        .overflow-menu {
-            position: absolute;
-            right: 0;
-            top: calc(100% + .25rem);
-            background: var(--lumo-base-color, #fff);
-            border: 1px solid var(--lumo-contrast-20pct, rgba(0, 0, 0, .15));
-            border-radius: var(--lumo-border-radius-m, 6px);
-            box-shadow: var(--lumo-box-shadow-m, 0 4px 16px rgba(0, 0, 0, .18));
-            padding: .25rem;
-            min-width: 13rem;
-            display: flex;
-            flex-direction: column;
-            z-index: 30;
-        }
-        .overflow-menu.flip {
-            right: auto;
-            left: 0;
-        }
-        .overflow-item {
-            text-align: left;
-            border: none;
-            background: transparent;
-            font: inherit;
-            padding: .5rem .75rem;
-            border-radius: var(--lumo-border-radius-s, 4px);
-            cursor: pointer;
-            white-space: nowrap;
-            color: var(--lumo-body-text-color, #1a1a1a);
-        }
-        .overflow-item:hover:not(:disabled) {
-            background: var(--lumo-contrast-5pct, rgba(0, 0, 0, .04));
-        }
-        .overflow-item:disabled {
-            opacity: .5;
-            cursor: default;
         }
 
         .toolbar-divider {

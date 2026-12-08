@@ -1,6 +1,7 @@
 // Turns a view class + instance into the Mateu component tree — the TypeScript analogue of Java's
 // reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
 // so the normalised wire is identical (held by the conformance corpus).
+import { lookMembers, lookOf } from "../actionEnablement.js";
 import {
   badge as subresourceBadge,
   context as subresourceContext,
@@ -540,6 +541,7 @@ export class Mapper {
         shortcut: (m.markers["shortcut"] as string) ?? ((m.markers["action"] as Json | undefined)?.["shortcut"] as string),
         buttonStyle: style && style !== "none" ? style : undefined,
         disabled: !this.authorized(m.markers["disabledUnless"] as AccessGate) || undefined,
+        ...lookMembers(lookOf(m.markers)),
       }),
     );
   }
@@ -1176,13 +1178,14 @@ export class Mapper {
 
   mapButton(m: MethodInfo): Json {
     const marker = m.markers["button"];
-    const label = typeof marker === "string" ? marker : (m.markers["label"] as string) ?? humanize(m.name);
+    const label = typeof marker === "string" ? marker : (((marker as Json | undefined)?.["label"] as string | undefined) ?? (m.markers["label"] as string) ?? humanize(m.name));
     return {
       type: "Button",
       label: this.T(label),
       actionId: camelCase(m.name),
       shortcut: (m.markers["shortcut"] as string) ?? (m.markers["action"] as Json | undefined)?.["shortcut"],
       disabled: !this.authorized(m.markers["disabledUnless"] as AccessGate) || undefined,
+      ...lookMembers(lookOf(m.markers)),
     };
   }
 
@@ -1200,6 +1203,7 @@ export class Mapper {
       separatorBefore: look["separatorBefore"] || undefined,
       shortcut: (m.markers["shortcut"] as string) ?? (m.markers["action"] as Json | undefined)?.["shortcut"],
       disabled: !this.authorized(m.markers["disabledUnless"] as AccessGate) || undefined,
+      ...lookMembers(lookOf(m.markers)),
     };
   }
 
