@@ -59,3 +59,10 @@ routes:
   # path follows the record: /backoffice/hotel/42/conditions/prices.
   - route: backoffice/hotel/:id
     viewModel: io.mateu.sample1.backoffice.HotelRecord
+
+  # The detail page of design/backoffice-components.md §4 (tests/shared/bulk-bar.spec.ts): a dense
+  # read-only header over a grid of lines with its bulk bar; and a listing that asks for one.
+  - route: backoffice/order/:id
+    viewModel: io.mateu.sample1.backoffice.OrderRecord
+  - route: backoffice/order-lines
+    viewModel: io.mateu.sample1.backoffice.OrderLines

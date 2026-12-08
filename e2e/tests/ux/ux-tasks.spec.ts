@@ -270,6 +270,49 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(page.getByText('open O-001').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
   });
 
+  test('confirm two lines of an order from the bulk bar', async ({ page }) => {
+    // design/backoffice-components.md §4: a dense header over the lines; the grid's bulk bar shows
+    // only while lines are selected and acts on them
+    test.setTimeout(90000);
+    await open(page, '/backoffice/order/A-1001');
+    // the dense header: each value is read with its label
+    await expect(page.getByText('Northwind Traders').first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Sales rep', { exact: true }).first()).toBeVisible();
+    const confirm = page.getByRole('button', { name: 'Confirm lines', exact: true }).filter({ visible: true });
+    await expect(page.getByText('Desk').first()).toBeVisible();
+    // no selection, no bar
+    await expect(confirm).toHaveCount(0);
+    const rows = page.getByRole('checkbox').filter({ visible: true });
+    const pick = async (n: number) => {
+      const box = rows.nth(n);
+      await box.check({ timeout: 3000 }).catch(() => box.dispatchEvent('click'));
+      await expect(box).toBeChecked();
+    };
+    // the first checkbox selects them all: lines L1 and L3
+    await pick(1);
+    await pick(3);
+    await expect(page.getByText(/2 selected/).filter({ visible: true }).first()).toBeVisible({ timeout: 10000 });
+    await confirm.first().click();
+    await expect(page.getByText('Confirmed L1, L3').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+  });
+
+  test('a listing that asks for a bulk bar shows its action once rows are selected', async ({ page }) => {
+    await open(page, '/backoffice/order-lines');
+    await expect(page.getByText('Desk').first()).toBeVisible({ timeout: 15000 });
+    const archive = page.getByRole('button', { name: 'Archive', exact: true }).filter({ visible: true });
+    await expect(archive).toHaveCount(0);
+    const box = page.getByRole('checkbox').filter({ visible: true }).nth(1);
+    await box.check({ timeout: 3000 }).catch(() => box.dispatchEvent('click'));
+    await expect(page.getByText(/1 selected/).filter({ visible: true }).first()).toBeVisible({ timeout: 10000 });
+    await archive.first().click();
+    await expect(page.getByText('1 lines archived').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+    // Clear selection empties it and the bar goes
+    const box2 = page.getByRole('checkbox').filter({ visible: true }).nth(2);
+    await box2.check({ timeout: 3000 }).catch(() => box2.dispatchEvent('click'));
+    await page.getByRole('button', { name: 'Clear selection' }).filter({ visible: true }).first().click();
+    await expect(archive).toHaveCount(0, { timeout: 10000 });
+  });
+
   // 3.0.22 (owner decision): a record opened from a listing keeps the listing's header — the title
   // and actions stay put going list → record — and its body is never wider than its header.
   test('a record opened from its listing keeps the listing\'s header edges', async ({ page }) => {
