@@ -26,13 +26,13 @@ dependency tree — do not edit by hand.
   clsx@2.1.1  (MIT)
   color2k@2.2.0  (MIT)
   deepmerge@4.3.1  (MIT)
-  dompurify@3.5.0  ((MPL-2.0 OR Apache-2.0))
+  dompurify@3.5.1  ((MPL-2.0 OR Apache-2.0))
   focus-visible@5.2.1  (W3C)
   history@5.3.0  (MIT)
   hsluv@1.0.1  (MIT)
   lodash.isempty@4.4.0  (MIT)
   lodash.isobject@3.0.2  (MIT)
-  marked@18.2.1  (MIT)
+  marked@18.4.1  (MIT)
   nanoid@6.0.2  (MIT)
   react@19.3.1  (MIT)
   react-dom@19.3.1  (MIT)
@@ -453,7 +453,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-dompurify@3.5.0
+dompurify@3.5.1
 Licence: (MPL-2.0 OR Apache-2.0)
 Source: https://github.com/cure53/DOMPurify
 
@@ -1193,7 +1193,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-marked@18.2.1
+marked@18.4.1
 Licence: MIT
 Source: https://marked.js.org
 

@@ -32,9 +32,9 @@ dependency tree — do not edit by hand.
   @zxing/library@0.21.3  (MIT)
   @zxing/text-encoding@0.9.0  ((Unlicense OR Apache-2.0))
   clsx@2.1.1  (MIT)
-  dompurify@3.5.0  ((MPL-2.0 OR Apache-2.0))
+  dompurify@3.5.1  ((MPL-2.0 OR Apache-2.0))
   lit-html@2.8.0  (BSD-3-Clause)
-  marked@18.2.1  (MIT)
+  marked@18.4.1  (MIT)
   nanoid@6.0.2  (MIT)
   react@19.3.1  (MIT)
   react-dom@19.3.1  (MIT)
@@ -1356,7 +1356,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-dompurify@3.5.0
+dompurify@3.5.1
 Licence: (MPL-2.0 OR Apache-2.0)
 Source: https://github.com/cure53/DOMPurify
 
@@ -1775,7 +1775,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-marked@18.2.1
+marked@18.4.1
 Licence: MIT
 Source: https://marked.js.org
 

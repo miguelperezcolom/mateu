@@ -1,35 +1,35 @@
 
-import{S as e,T as t,a as n,i as r,k as i,o as a,x as o}from"./vendor-lit.js";import{wt as s}from"./mateu-vaadin.js";var c=(e,t)=>{let n=[];for(let r of e.sections??[]){let e=!!r.title,i=e&&t.has(r.id);if(e&&n.push({kind:`section`,id:r.id,title:r.title,collapsed:i}),!i)for(let t of r.rows??[])n.push({kind:`row`,row:t,sectionId:r.id,indented:e})}return n},l=e=>new Set((e.sections??[]).filter(e=>e.title&&e.collapsed).map(e=>e.id)),u=e=>{let t=e.columns??[];if(!t.some(e=>e.group))return[];let n=[];for(let e of t){let t=e.group??``,r=n[n.length-1];r&&r.label===t?r.span++:n.push({label:t,span:1})}return n},d=new Set([`info`,`success`,`warning`,`danger`,`neutral`]),f=(e,t)=>e&&d.has(e)?e:t&&d.has(t)?t:``,p=class extends o{constructor(...e){super(...e),this.collapsed=new Set}willUpdate(e){e.has(`grid`)&&this.grid&&!this.seenGrid&&(this.collapsed=l(this.grid)),e.has(`grid`)&&(this.seenGrid=this.grid,this.editing=void 0)}toggle(e){let t=new Set(this.collapsed);t.has(e)?t.delete(e):t.add(e),this.collapsed=t}dispatch(e,t,n,r){let i=this.grid?.columns?.[n];this.dispatchEvent(new CustomEvent(`action-requested`,{detail:{actionId:e,parameters:{_rowId:t,_columnId:i?.id,_value:r}},bubbles:!0,composed:!0}))}commit(e,t,n){if(!this.editing)return;this.editing=void 0;let r=e.cells?.[t]?.value??``;n.value!==r&&this.grid?.editActionId&&this.dispatch(this.grid.editActionId,e.id,t,n.value)}renderCell(n,r){let i=this.grid,a=n.cells?.[r]??{},o=i.columns?.[r],s=f(a.tone,o?.tone),c=!!(n.editable&&i.editActionId),l=`${n.label??``}, ${o?.label??``}: ${a.value??``}`;if(this.editing&&this.editing.rowId===n.id&&this.editing.columnIndex===r)return t`<td class="cell ${s} editing"><input aria-label="${l}" .value="${a.value??``}"
-                @keydown="${e=>{e.key===`Enter`&&this.commit(n,r,e.target),e.key===`Escape`&&(this.editing=void 0)}}"
-                @blur="${e=>this.commit(n,r,e.target)}" /></td>`;let u=()=>{this.editing={rowId:n.id,columnIndex:r}};return a.link&&i.cellActionId?t`<td class="cell ${s}"><button class="link" type="button" aria-label="${l}"
-                @click="${()=>this.dispatch(i.cellActionId,n.id,r,a.value??``)}">${a.value}</button></td>`:t`<td class="cell ${s} ${c?`editable`:``}" tabindex="${c?`0`:e}"
-            aria-label="${c?l:e}"
-            @dblclick="${c?u:e}"
-            @keydown="${c?e=>{(e.key===`Enter`||e.key===`F2`)&&(e.preventDefault(),u())}:e}">${a.value}</td>`}updated(e){let t=this.renderRoot.querySelector(`td.editing input`);t&&(t.focus(),e.has(`editing`)&&t.select())}render(){let n=this.grid;if(!n)return e;let r=n.columns??[],i=u(n);return t`
+import{A as e,C as t,E as n,S as r,a as i,i as a,o}from"./vendor-lit.js";import{wt as s}from"./mateu-vaadin.js";var c=(e,t)=>{let n=[];for(let r of e.sections??[]){let e=!!r.title,i=e&&t.has(r.id);if(e&&n.push({kind:`section`,id:r.id,title:r.title,collapsed:i}),!i)for(let t of r.rows??[])n.push({kind:`row`,row:t,sectionId:r.id,indented:e})}return n},l=e=>new Set((e.sections??[]).filter(e=>e.title&&e.collapsed).map(e=>e.id)),u=e=>{let t=e.columns??[];if(!t.some(e=>e.group))return[];let n=[];for(let e of t){let t=e.group??``,r=n[n.length-1];r&&r.label===t?r.span++:n.push({label:t,span:1})}return n},d=new Set([`info`,`success`,`warning`,`danger`,`neutral`]),f=(e,t)=>e&&d.has(e)?e:t&&d.has(t)?t:``,p=class extends r{constructor(...e){super(...e),this.collapsed=new Set}willUpdate(e){e.has(`grid`)&&this.grid&&!this.seenGrid&&(this.collapsed=l(this.grid)),e.has(`grid`)&&(this.seenGrid=this.grid,this.editing=void 0)}toggle(e){let t=new Set(this.collapsed);t.has(e)?t.delete(e):t.add(e),this.collapsed=t}dispatch(e,t,n,r){let i=this.grid?.columns?.[n];this.dispatchEvent(new CustomEvent(`action-requested`,{detail:{actionId:e,parameters:{_rowId:t,_columnId:i?.id,_value:r}},bubbles:!0,composed:!0}))}commit(e,t,n){if(!this.editing)return;this.editing=void 0;let r=e.cells?.[t]?.value??``;n.value!==r&&this.grid?.editActionId&&this.dispatch(this.grid.editActionId,e.id,t,n.value)}renderCell(e,r){let i=this.grid,a=e.cells?.[r]??{},o=i.columns?.[r],s=f(a.tone,o?.tone),c=!!(e.editable&&i.editActionId),l=`${e.label??``}, ${o?.label??``}: ${a.value??``}`;if(this.editing&&this.editing.rowId===e.id&&this.editing.columnIndex===r)return n`<td class="cell ${s} editing"><input aria-label="${l}" .value="${a.value??``}"
+                @keydown="${t=>{t.key===`Enter`&&this.commit(e,r,t.target),t.key===`Escape`&&(this.editing=void 0)}}"
+                @blur="${t=>this.commit(e,r,t.target)}" /></td>`;let u=()=>{this.editing={rowId:e.id,columnIndex:r}};return a.link&&i.cellActionId?n`<td class="cell ${s}"><button class="link" type="button" aria-label="${l}"
+                @click="${()=>this.dispatch(i.cellActionId,e.id,r,a.value??``)}">${a.value}</button></td>`:n`<td class="cell ${s} ${c?`editable`:``}" tabindex="${c?`0`:t}"
+            aria-label="${c?l:t}"
+            @dblclick="${c?u:t}"
+            @keydown="${c?e=>{(e.key===`Enter`||e.key===`F2`)&&(e.preventDefault(),u())}:t}">${a.value}</td>`}updated(e){let t=this.renderRoot.querySelector(`td.editing input`);t&&(t.focus(),e.has(`editing`)&&t.select())}render(){let e=this.grid;if(!e)return t;let r=e.columns??[],i=u(e);return n`
             <div class="scroller">
                 <table>
                     <thead>
-                        ${i.length?t`<tr>
-                            <th class="corner" rowspan="2">${n.rowHeaderLabel??``}</th>
-                            ${i.map(e=>t`<th class="group" colspan="${e.span}">${e.label}</th>`)}
-                        </tr>`:e}
+                        ${i.length?n`<tr>
+                            <th class="corner" rowspan="2">${e.rowHeaderLabel??``}</th>
+                            ${i.map(e=>n`<th class="group" colspan="${e.span}">${e.label}</th>`)}
+                        </tr>`:t}
                         <tr>
-                            ${i.length?e:t`<th class="corner">${n.rowHeaderLabel??``}</th>`}
-                            ${r.map(e=>t`<th class="col ${f(null,e.tone)}" scope="col">${e.label??e.id}</th>`)}
+                            ${i.length?t:n`<th class="corner">${e.rowHeaderLabel??``}</th>`}
+                            ${r.map(e=>n`<th class="col ${f(null,e.tone)}" scope="col">${e.label??e.id}</th>`)}
                         </tr>
                     </thead>
                     <tbody>
-                        ${c(n,this.collapsed).map(e=>e.kind===`section`?t`<tr class="section"><th scope="rowgroup" class="rowhead">
+                        ${c(e,this.collapsed).map(e=>e.kind===`section`?n`<tr class="section"><th scope="rowgroup" class="rowhead">
                                     <button type="button" class="toggle" aria-expanded="${e.collapsed?`false`:`true`}"
                                             @click="${()=>this.toggle(e.id)}"><span class="chevron" aria-hidden="true">${e.collapsed?`▸`:`▾`}</span>${e.title}</button>
-                                </th>${r.map(()=>t`<td class="cell section-cell"></td>`)}</tr>`:t`<tr class="${e.row.emphasis?`emphasis`:``}">
+                                </th>${r.map(()=>n`<td class="cell section-cell"></td>`)}</tr>`:n`<tr class="${e.row.emphasis?`emphasis`:``}">
                                     <th scope="row" class="rowhead ${e.indented?`indented`:``}">${e.row.label}</th>
                                     ${r.map((t,n)=>this.renderCell(e.row,n))}
                                 </tr>`)}
                     </tbody>
                 </table>
             </div>
-        `}static{this.styles=i`
+        `}static{this.styles=e`
         :host { display: block; max-width: 100%; }
         .scroller { overflow: auto; max-height: 36rem; border: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); border-radius: var(--lumo-border-radius-m, 6px); }
         table { border-collapse: separate; border-spacing: 0; font-size: var(--lumo-font-size-s, 0.875rem); color: var(--lumo-body-text-color, #1a1a1a); }
@@ -54,4 +54,4 @@ import{S as e,T as t,a as n,i as r,k as i,o as a,x as o}from"./vendor-lit.js";im
         .warning { background-color: rgba(220, 140, 0, 0.16); }
         .danger { background-color: rgba(200, 40, 30, 0.10); color: #b3261e; }
         .neutral { background-color: var(--lumo-contrast-5pct, rgba(0,0,0,.04)); }
-    `}};s([n({attribute:!1})],p.prototype,`grid`,void 0),s([r()],p.prototype,`collapsed`,void 0),s([r()],p.prototype,`editing`,void 0),p=s([a(`mateu-matrix-grid`)],p);export{p as MateuMatrixGrid,u as columnGroupsOf,l as initiallyCollapsed,c as matrixLinesOf,f as toneOf};
+    `}};s([i({attribute:!1})],p.prototype,`grid`,void 0),s([a()],p.prototype,`collapsed`,void 0),s([a()],p.prototype,`editing`,void 0),p=s([o(`mateu-matrix-grid`)],p);export{p as MateuMatrixGrid,u as columnGroupsOf,l as initiallyCollapsed,c as matrixLinesOf,f as toneOf};

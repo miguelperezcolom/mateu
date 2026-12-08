@@ -1,5 +1,5 @@
 
-import{F as e,L as t,N as n,P as r,z as i}from"./vendor-vaadin.js";import{A as a,T as o,x as s}from"./vendor-lit.js";import{renderMarkdownToElement as c}from"./markdown-helpers.js";var l=a`
+import{E as e,S as t,j as n}from"./vendor-lit.js";import{F as r,L as i,N as a,P as o,z as s}from"./vendor-vaadin.js";import{renderMarkdownToElement as c}from"./markdown-helpers.js";var l=n`
   @layer vaadin.base {
     vaadin-markdown {
       line-height: 1.6;
@@ -182,7 +182,7 @@ import{F as e,L as t,N as n,P as r,z as i}from"./vendor-vaadin.js";import{A as a
       }
     }
   }
-`,u=class extends n(e(t(r(s)))){static get is(){return`vaadin-markdown`}static get styles(){return a`
+`,u=class extends a(r(i(o(t)))){static get is(){return`vaadin-markdown`}static get styles(){return n`
       :host {
         display: block;
       }
@@ -190,4 +190,4 @@ import{F as e,L as t,N as n,P as r,z as i}from"./vendor-vaadin.js";import{A as a
       :host([hidden]) {
         display: none !important;
       }
-    `}get slotStyles(){return[l]}static get properties(){return{content:{type:String,sync:!0},lineBreaks:{type:Boolean,value:!1,sync:!0}}}render(){return o`<slot></slot>`}updated(e){super.updated(e),(e.has(`content`)||e.has(`lineBreaks`))&&c(this,this.content,{lineBreaks:this.lineBreaks})}};i(u);
+    `}get slotStyles(){return[l]}static get properties(){return{content:{type:String,sync:!0},lineBreaks:{type:Boolean,value:!1,sync:!0}}}render(){return e`<slot></slot>`}updated(e){super.updated(e),(e.has(`content`)||e.has(`lineBreaks`))&&c(this,this.content,{lineBreaks:this.lineBreaks})}};s(u);
