@@ -115,6 +115,11 @@ function UnderlinePanelsRoot({ children, 'aria-label': ariaLabel, value, onChang
   const id = useId()
   const [own, setOwn] = useState<string>(() => String(tabs[0]?.props.value ?? ''))
   const current = value ?? own
+  // the panels shown so far stay MOUNTED (hidden): an island in a tab left behind (an embedded
+  // editor taking part in the record's Save) must keep what was typed — unmounted, it started again
+  // and the record's Save had nothing of it to post
+  const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set([current]))
+  if (!shown.has(current)) setShown(new Set([...shown, current]))
   const select = (v: string) => {
     setOwn(v)
     onChange?.({ value: v })
@@ -153,7 +158,7 @@ function UnderlinePanelsRoot({ children, 'aria-label': ariaLabel, value, onChang
         const on = String(p.props.value) === current
         return (
           <div key={i} id={`${id}-panel-${ti}`} className={cx('slds-tabs_default__content', on ? 'slds-show' : 'slds-hide')} role="tabpanel" aria-labelledby={`${id}-tab-${ti}`} tabIndex={0}>
-            {on ? p.props.children : null}
+            {on || shown.has(String(p.props.value)) ? p.props.children : null}
           </div>
         )
       })}
