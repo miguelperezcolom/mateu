@@ -1,4 +1,4 @@
-import{i as e,n as t,t as n}from"./decorate-D1ynBJn5.js";import{a as r,d as i,t as a}from"./lit-DSH4rRgP.js";import{r as o}from"./chromeTexts-DaD0R154.js";import{_ as s,cn as c}from"./index-Cbtmwiec.js";var l=class extends a{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await s()}finally{this.stopping=!1}}}render(){return r`
+import{i as e,n as t,t as n}from"./decorate-D1ynBJn5.js";import{a as r,d as i,t as a}from"./lit-DSH4rRgP.js";import{r as o}from"./chromeTexts-DaD0R154.js";import{_ as s,cn as c}from"./index-D2q4tFFu.js";var l=class extends a{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await s()}finally{this.stopping=!1}}}render(){return r`
             <div class="notice" role="status">
                 <span class="dot" aria-hidden="true"></span>
                 <span class="text">${o(`agentOperating`)}</span>
