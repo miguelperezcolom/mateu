@@ -46,7 +46,13 @@ export function isPwaEndpoint(path: string | undefined): boolean {
 
 /** The scope of a UI at `baseUrl`: "/" for the root UI, "/crm" otherwise. */
 export function scopeOf(baseUrl: string | undefined): string {
-  return "/" + (baseUrl ?? "").trim().replace(/^\/+|\/+$/g, "");
+  let v = (baseUrl ?? "").trim();
+  let start = 0;
+  let end = v.length;
+  while (start < end && v[start] === "/") start++;
+  while (end > start && v[end - 1] === "/") end--;
+  v = v.slice(start, end);
+  return "/" + v;
 }
 
 /** The folder of the files of a served UI: /mateu/v3/pwa/, /crm/mateu/v3/pwa/. */

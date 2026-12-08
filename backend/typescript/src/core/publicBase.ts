@@ -21,7 +21,9 @@ export function normalizePublicBase(value: string | undefined | null): string {
   if (value === undefined || value === null) return "";
   let v = value.trim();
   if (v.includes(",")) v = v.split(",", 1)[0]!.trim(); // chained proxies: the first is the client's
-  v = v.replace(/\/+$/, "");
+  let end = v.length;
+  while (end > 0 && v[end - 1] === "/") end--;
+  v = v.slice(0, end);
   if (!v) return "";
   if (!v.startsWith("/")) v = "/" + v;
   return PLAIN_PATH.test(v) ? v : "";
