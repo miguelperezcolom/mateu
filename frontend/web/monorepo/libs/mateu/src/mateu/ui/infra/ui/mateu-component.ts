@@ -87,8 +87,19 @@ import { humanizeFieldId } from '@infra/ui/humanize.ts'
 import { trapFocus, type FocusTrap } from '@infra/a11y/focusTrap.ts'
 import { ISLAND_HOST_STYLE } from '@infra/ui/islandHost.ts'
 import { MESSAGE_PAGE_STYLES } from '@infra/ui/layout/messagePage.ts'
+import { revealHiddenAncestors } from "@infra/a11y/revealInvalid.ts";
 
 let _pendingInitiatorComponent: MateuComponent | null = null
+
+/** `fieldId` is a field of a list field's row editor: some dash-separated prefix of it names a list in the state. */
+export const isListEditorField = (fieldId: string, state: Record<string, unknown> | undefined): boolean => {
+    if (!fieldId.includes('-')) return false
+    const parts = fieldId.split('-')
+    for (let i = 1; i < parts.length; i++) {
+        if (Array.isArray(state?.[parts.slice(0, i).join('-')])) return true
+    }
+    return false
+}
 
 @customElement('mateu-component')
 export class MateuComponent extends ComponentElement {
@@ -251,9 +262,17 @@ export class MateuComponent extends ComponentElement {
         }
     }
 
+    /**
+     * Whether a validation is not this check's: an action naming its fields checks only those; any
+     * other check leaves out the row editor of a list field (`<list>-<field>`, validated by that
+     * editor's own save). A nested FORM's fields (`conditions-prices-season`, an @Inline or a tab
+     * holding a sub-form, at any depth) are the page's and are checked with it — the server
+     * re-checks the same (ServerConstraintCheck), and skipping them sent a doomed save whose
+     * refusal named no field to reveal (design/backoffice-components.md A3).
+     */
     skipValidation = (fieldsToValidate: string[] | undefined, validation: Validation) => {
-        return (fieldsToValidate && validation.fieldId && !fieldsToValidate.includes(validation.fieldId))
-            || (!fieldsToValidate && validation.fieldId && validation.fieldId.includes('-'))
+        if (fieldsToValidate) return !!validation.fieldId && !fieldsToValidate.includes(validation.fieldId)
+        return !!validation.fieldId && isListEditorField(validation.fieldId, this.state)
     }
 
     /** The fields a client-side rule made required at the last validation (see checkValidations). */
@@ -1309,8 +1328,17 @@ export class MateuComponent extends ComponentElement {
         const attempt = (remaining: number) => requestAnimationFrame(() => {
             const control = this.findFirstInvalid(this.renderRoot as ParentNode)
             if (control) {
-                control.focus?.()
-                control.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+                // a field in a hidden tab (at any depth) or a collapsed panel cannot take the
+                // focus: open everything on the way first, then focus once it shows
+                const focus = () => {
+                    control.focus?.()
+                    control.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+                }
+                if (revealHiddenAncestors(control) > 0) {
+                    requestAnimationFrame(() => requestAnimationFrame(focus))
+                } else {
+                    focus()
+                }
                 return
             }
             if (remaining > 0) attempt(remaining - 1)

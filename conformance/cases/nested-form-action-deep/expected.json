@@ -1,0 +1,10 @@
+{
+  "messages" : [ {
+    "duration" : 5000,
+    "persistence" : "toast",
+    "position" : "middle",
+    "text" : "Applied [NRF] in Low",
+    "variant" : "success"
+  } ],
+  "wireVersion" : "3.0"
+}

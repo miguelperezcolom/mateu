@@ -521,6 +521,7 @@ Mateu.Uidl.SearchRequestExtensions
 Mateu.Uidl.SearchableAttribute
 Mateu.Uidl.SectionAttribute
 Mateu.Uidl.SelectedItem
+Mateu.Uidl.SelectedRowsAttribute
 Mateu.Uidl.Separator
 Mateu.Uidl.SeparatorBeforeAttribute
 Mateu.Uidl.ShortcutAttribute

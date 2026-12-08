@@ -80,6 +80,15 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   or a dot segment. Run by `rowRoute.conformance.test.ts` (libs/mateu, the reference),
   `poc/test-conformance.mjs` (Redwood), `src/core/rowRoutes.conformance.test.ts` (React Native)
   and `RowRoutesConformanceTest.kt` (IntelliJ).
+- `tab-paths.json` — tab strips whose tabs are URLs (`@Tab(key)` → `routeKey`), at any depth: the
+  keys are a SUFFIX of the record level (`/hotels/42/conditions/prices`), and a strip knows the keys
+  of the tabs holding it (`ancestors`). `selected` = which tab a strip opens from a path (-1 = its
+  `active` tab, else the first); `paths` = the URL selecting a key pushes (deeper keys of another
+  branch are dropped). Run by `tabPaths.conformance.test.ts` (libs/mateu, the reference),
+  `poc/test-conformance.mjs` (Redwood), `src/core/tabRoutes.conformance.test.ts` (React Native and
+  the React web renderers), `TabPathsConformanceTest.kt` (IntelliJ), and the servers that mark
+  `active` from the URL: Java `TabPathsCorpusTest`, .NET `TabPathsCorpusTests`, Python
+  `test_tab_paths.py` (`selected` only).
 - `listing-lines.json` — multi-line listing rows (`@Line(n)` → `GridColumn.line`): the «Label: value»
   pairs each extra line of a row shows — blank values (null, blank string, empty list, a money
   without amount, a status without message) are not drawn, nor a line left empty — and their text

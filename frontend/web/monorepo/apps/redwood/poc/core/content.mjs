@@ -657,6 +657,9 @@ export function islandContentOf(ctx, opts = {}) {
   const scoped = (key) => (keyScope ? keyScope + '|' + key : key)
   let tabScope = keyScope
   const stripsPerScope = {}
+  // the route keys (@Tab(key)) of the tabs holding the strip being visited, outermost first: a nested
+  // strip pushes its key AFTER them (tabPathRoute) — /hotels/42/conditions/offers
+  let tabAncestors = []
   let tabBars = 0
   const state = ctx.state || {}
   // `${data.x}` (this component's data), `${appState.x}` / `${appData.x}` (the app's, kept by the
@@ -1470,7 +1473,13 @@ export function islandContentOf(ctx, opts = {}) {
       // a single visible tab is not a choice: its content without a strip (it keeps its route
       // key, so nothing moves when a flag shows the others again)
       if (tabs.length === 1) {
-        for (const child of tabs[0].children || []) visit(child, container)
+        const outerAncestors = tabAncestors
+        if (tabs[0].metadata.routeKey) tabAncestors = tabAncestors.concat([tabs[0].metadata.routeKey])
+        try {
+          for (const child of tabs[0].children || []) visit(child, container)
+        } finally {
+          tabAncestors = outerAncestors
+        }
         return
       }
       // each strip with ITS key and ITS ids (the top-level one keeps 'tab-N'): with shared ids
@@ -1489,6 +1498,8 @@ export function islandContentOf(ctx, opts = {}) {
         barId: keyScope ? 'mateuContentTabs-' + keyScope.replace(/[^a-zA-Z0-9_-]/g, '_') + '-' + tabBars++
           : tabBars++ ? 'mateuContentTabs-' + (tabBars - 1) : 'mateuContentTabs',
         stripKey,
+        // the keys of the tabs holding this strip (outermost first): its URL goes after them
+        ancestors: tabAncestors.slice(),
         selectedId: ids[current],
         // its variant (bordered / filled…): app.css .mateu-tabs-<variant>
         variantClass: m.variant ? 'mateu-tabs-' + String(m.variant).toLowerCase().replace(/[^a-z-]/g, '') : '',
@@ -1505,11 +1516,14 @@ export function islandContentOf(ctx, opts = {}) {
         })),
       }, container)
       const outerScope = tabScope
+      const outerAncestors = tabAncestors
       tabScope = ids[current]
+      if (tabs[current].metadata.routeKey) tabAncestors = tabAncestors.concat([tabs[current].metadata.routeKey])
       try {
         for (const child of tabs[current].children || []) visit(child, container)
       } finally {
         tabScope = outerScope
+        tabAncestors = outerAncestors
       }
       return
     }
@@ -1805,6 +1819,10 @@ export function islandContentOf(ctx, opts = {}) {
       // the page of ANOTHER surface painted in its hole (an Explorer example island, a MicroFrontend):
       // nobody else draws its header, its banners or its buttons — the host's header is the host's
       const surfacePage = !!opts.surface && !embeddedPageSeen
+      // a Page INSIDE the page: a nested level of a record (an @Inline type's own page — Hotel ›
+      // Conditions › Prices) — its toolbar is that level's action bar, painted where the level is
+      // (nested-form-action-conditions-prices-applyRate), never the screen header's (A6)
+      const nestedLevel = embeddedPageSeen && !opts.surface
       embeddedPageSeen = true
       const withHeader = chrome !== 'NONE' && chrome !== 'COMPACT'
       if (surfacePage && withHeader) islandPageHeaderOf(node).forEach((a) => atom(a, container))
@@ -1814,7 +1832,7 @@ export function islandContentOf(ctx, opts = {}) {
       }
       const toolbar = chrome === 'NONE' ? [] : (m.toolbar || []).filter((b) => b && b.actionId)
       // a surface's toolbar is ITS own (fromPageToolbar is the host's, projected to the header band)
-      if (toolbar.length) atom({ isButtons: true, ...(surfacePage ? {} : { fromPageToolbar: true }), buttons: toolbar.map(buttonOf) }, container)
+      if (toolbar.length) atom({ isButtons: true, ...(surfacePage || nestedLevel ? {} : { fromPageToolbar: true }), buttons: toolbar.map(buttonOf) }, container)
       if (surfacePage) {
         // its banners, under its header: a closeable one gets its ✕ and a timed one goes by itself
         // (notify.mjs installBannerDismissal); one the user (or its timeout) dismissed stays dismissed

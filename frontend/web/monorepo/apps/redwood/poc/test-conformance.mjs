@@ -18,6 +18,7 @@ import { foldoutOpenStates } from './foldouts.mjs'
 import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs'
 import { effectivePageSize, pageSizeOptionsOf, pageSizeUrlParamOf, quickFiltersSplitOf, LISTING_PAGE_SIZE_FALLBACK, LISTING_PAGE_SIZE_MAX, STANDARD_PAGE_SIZES } from './listingControls.mjs'
 import { filterDescriptorOf, filterChipsOf } from './core/listing.mjs'
+import { tabPathIndex, tabPathRoute } from './core/reducer.mjs'
 import { trailCrumbs } from './breadcrumbs.mjs'
 import { levelKeyOf, siblingsOf, switchableLevels, switcherEntries, switchTarget, withRecent } from './core/levelSwitcher.mjs'
 
@@ -294,12 +295,32 @@ for (const c of listingControls.quickFilters.cases) {
   }
 }
 
+// ── tab strips whose tabs are URLs, at any depth (conformance/client/tab-paths.json) ────────────
+const tabPaths = JSON.parse(readFileSync(corpusFile('tab-paths.json'), 'utf8'))
+for (const c of tabPaths.selected) {
+  try {
+    assert.equal(tabPathIndex(c.path, c.ancestors, c.keys), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`tab paths (selected): ${c.name}: ${e.message}`)
+  }
+}
+for (const c of tabPaths.paths) {
+  try {
+    assert.equal(tabPathRoute(c.path, c.ancestors, c.keys, c.key), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`tab paths (path): ${c.name}: ${e.message}`)
+  }
+}
+
 const total = expressions.cases.length + routeParams.cases.length + routeParams.syncPaths.length
   + sourceTemplates.cases.length + rowRoutes.cases.length + sideways.sideways.length + sideways.landings.length + kanbanOrder.sort.length + kanbanOrder.move.length + foldoutAuto.cases.length + signInFlow.cases.length + serviceErrors.cases.length
   + levelSwitcherCount + lcCount
+  + tabPaths.selected.length + tabPaths.paths.length
 if (failures.length) {
   console.error(failures.map((f) => '  ✗ ' + f).join('\n'))
   console.error(`${failures.length} of ${total} client conformance cases FAILED`)
   process.exit(1)
 }
-console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls)`)
+console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls, tab paths)`)

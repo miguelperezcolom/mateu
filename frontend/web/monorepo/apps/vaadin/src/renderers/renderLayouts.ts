@@ -29,7 +29,7 @@ import "@vaadin/accordion";
 import "@vaadin/scroller";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
 import "@infra/ui/mateu-adaptive-tabs.ts";
-import { announceTabRoute, tabIndexFromPath } from "@infra/ui/tabRoutes.ts";
+import { announceTabRoute, enclosingTabKeys, tabPathIndex, withinTabKey } from "@infra/ui/tabRoutes.ts";
 import { currentTabScope, tabDomId, tabStripKey, withinTab } from "@infra/ui/tabIds.ts";
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 export const renderFormLayout = (container: LitElement, component: ClientSideComponent, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData) => {
@@ -297,13 +297,15 @@ export const renderTabLayout = (container: LitElement, component: ClientSideComp
     // A single visible tab is not a choice: draw its content without the strip. It keeps its route
     // key (the URL that opens it), so nothing moves when a flag shows the others again.
     if (tabs.length === 1) {
-        return renderTab(container, tabs[0], baseUrl, state, data, appState, appData)
+        return withinTabKey((tabs[0].metadata as Tab).routeKey, () => renderTab(container, tabs[0], baseUrl, state, data, appState, appData))
     }
 
-    // Initial selection: the tab the URL names (its @Tab(key) as the last path segment), else the
-    // tab flagged active (open=true), else the first tab.
+    // Initial selection: the tab the URL names (its @Tab(key) after the keys of the tabs holding
+    // this strip — /hotels/42/conditions/prices opens Conditions here and Prices in the strip it
+    // holds), else the tab flagged active (open=true), else the first tab.
     const routeKeys = tabs.map(child => (child.metadata as Tab).routeKey)
-    const routedIndex = typeof window !== 'undefined' ? tabIndexFromPath(window.location.pathname, routeKeys) : -1
+    const ancestors = enclosingTabKeys()
+    const routedIndex = typeof window !== 'undefined' ? tabPathIndex(window.location.pathname, ancestors, routeKeys) : -1
     const activeIndex = routedIndex >= 0 ? routedIndex : Math.max(
         0,
         tabs.findIndex(child => (child.metadata as Tab).active))
@@ -322,7 +324,7 @@ export const renderTabLayout = (container: LitElement, component: ClientSideComp
             const tabsElement = e.target as Tabs & { __mateuTabsSettled?: boolean }
             if (!tabsElement.__mateuTabsSettled) return
             const index = e.detail?.value
-            if (typeof index === 'number' && index >= 0) announceTabRoute(tabsElement, routeKeys, index)
+            if (typeof index === 'number' && index >= 0) announceTabRoute(tabsElement, routeKeys, index, ancestors)
         }
         : undefined
 
@@ -367,7 +369,7 @@ export const renderTabLayout = (container: LitElement, component: ClientSideComp
 
                 ${component.children?.map((child, index) => html`
                     <div slot="panel-${index}" data-node-id="${nodeIdAttr(child)}" style="padding: var(--lumo-space-m) 0; align-self: stretch; min-width: 0;">
-                        ${withinTab(tabIds[index], () => (child as ClientSideComponent).children?.map(grandChild => renderComponent(container, grandChild, baseUrl, state, data, appState, appData)))}
+                        ${withinTab(tabIds[index], () => withinTabKey(routeKeys[index], () => (child as ClientSideComponent).children?.map(grandChild => renderComponent(container, grandChild, baseUrl, state, data, appState, appData))))}
                     </div>`)}
             </mateu-adaptive-tabs>
                 `
@@ -400,7 +402,7 @@ export const renderTabLayout = (container: LitElement, component: ClientSideComp
                 })}
             </vaadin-tabs>
 
-            ${component.children?.map((child, index) => withinTab(tabIds[index], () => renderTab(container, child as ClientSideComponent, baseUrl, state, data, appState, appData, tabIds[index])))}
+            ${component.children?.map((child, index) => withinTab(tabIds[index], () => withinTabKey(routeKeys[index], () => renderTab(container, child as ClientSideComponent, baseUrl, state, data, appState, appData, tabIds[index]))))}
         </vaadin-tabsheet>
             `
 }

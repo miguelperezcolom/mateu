@@ -258,6 +258,7 @@ export default defineConfig({
 										{ slug: 'ux-patterns/column-chooser' },
 										{ slug: 'ux-patterns/inline-crud-editing', label: 'Inline Editing in Listings' },
 										{ slug: 'ux-patterns/editable-table', label: 'Editable Table' },
+										{ slug: 'ux-patterns/deep-nesting', label: 'Deep Nesting' },
 										{ slug: 'ux-patterns/drag-to-a-destination', label: 'Drag Rows to a Destination' },
 										{ slug: 'ux-patterns/guided-import' },
 										{ slug: 'ux-patterns/kanban' },

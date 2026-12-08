@@ -208,6 +208,25 @@ test.describe('ux tasks (any renderer)', () => {
     await item.click();
     await expect(page.getByText('Select an item').filter({ visible: true })).toHaveCount(0, { timeout: 15000 });
   });
+  test('a deep record: the URL opens a sub-tab, its own button acts, a refused save leads to the field', async ({ page }) => {
+    // design/backoffice-components.md A3/A4/A6: the reference screen (HotelRecord)
+    test.setTimeout(90000);
+    const tab = (name: string) => page.getByRole('tab', { name, exact: true })
+      .or(page.getByRole('link', { name, exact: true }))
+      .or(page.getByRole('button', { name, exact: true }))
+      .first();
+    await open(page, '/backoffice/hotel/42/conditions/prices');
+    // the sub-tab's own action bar is on screen: Conditions › Prices are open
+    await expect(button(page, 'Apply rate')).toBeVisible({ timeout: 15000 });
+    await button(page, 'Apply rate').click();
+    await expect(page.getByText(/Applied no rate to 2 rates/).first()).toBeVisible({ timeout: 15000 });
+    // from another tab, a refused save opens Conditions › Prices and focuses Season
+    await tab('General').click();
+    await expect(button(page, 'Apply rate').filter({ visible: true })).toHaveCount(0, { timeout: 15000 });
+    await button(page, 'Save').click();
+    await expect(button(page, 'Apply rate')).toBeVisible({ timeout: 15000 });
+    await expect(field(page, 'Season')).toBeFocused({ timeout: 10000 });
+  });
 
   // 3.0.22 (owner decision): a record opened from a listing keeps the listing's header — the title
   // and actions stay put going list → record — and its body is never wider than its header.
