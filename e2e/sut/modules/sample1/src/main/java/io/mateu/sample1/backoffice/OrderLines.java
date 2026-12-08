@@ -1,6 +1,7 @@
 package io.mateu.sample1.backoffice;
 
 import io.mateu.uidl.annotations.ActionSelection;
+import io.mateu.uidl.annotations.Label;
 import io.mateu.uidl.annotations.ListToolbarButton;
 import io.mateu.uidl.annotations.Title;
 import io.mateu.uidl.data.ListingData;
@@ -28,6 +29,7 @@ public class OrderLines implements Listing<OrderLine> {
   }
 
   @ListToolbarButton(selection = ActionSelection.MANY)
+  @Label("Archive")
   public Message archive(List<OrderLine> selection) {
     return new Message(selection.size() + " lines archived");
   }

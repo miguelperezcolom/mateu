@@ -54,7 +54,9 @@ test.describe('dense header and bulk bar', () => {
     await page.goto('/backoffice/order/A-1001');
     await pick(page, 1);
     await pick(page, 2);
-    await button(page, /^More/).click();
+    // a menu button: a vaadin-menu-bar root reads as a menuitem (as in hierarchical-actions.spec.ts)
+    await page.getByRole('menuitem', { name: /^More/ }).or(page.getByRole('button', { name: /^More/ }))
+      .filter({ visible: true }).first().click();
     const split = page.getByRole('menuitem', { name: /Split line/ }).filter({ visible: true }).first();
     await expect(split).toBeVisible();
     await expect(split).toBeDisabled();
@@ -62,7 +64,9 @@ test.describe('dense header and bulk bar', () => {
     await button(page, 'Clear selection').click();
     await expect(page.getByRole('button', { name: 'Confirm lines' }).filter({ visible: true })).toHaveCount(0);
     await pick(page, 2);
-    await button(page, /^More/).click();
+    // a menu button: a vaadin-menu-bar root reads as a menuitem (as in hierarchical-actions.spec.ts)
+    await page.getByRole('menuitem', { name: /^More/ }).or(page.getByRole('button', { name: /^More/ }))
+      .filter({ visible: true }).first().click();
     await page.getByRole('menuitem', { name: /Split line/ }).filter({ visible: true }).first().click();
     await expect(toast(page, 'Split L2')).toBeVisible();
   });
@@ -73,7 +77,9 @@ test.describe('dense header and bulk bar', () => {
     await pick(page, 2);
     await button(page, 'Cancel lines').click();
     await expect(toast(page, 'Cancel 2 lines?')).toBeVisible();
-    await page.getByRole('dialog').filter({ visible: true }).getByRole('button', { name: /confirm|ok|yes|cancel lines/i }).first().click();
+    // the confirmation is an alertdialog (as in hierarchical-actions.spec.ts)
+    await page.getByRole('alertdialog').or(page.getByRole('dialog')).filter({ visible: true })
+      .getByRole('button', { name: /confirm|ok|yes|cancel lines/i }).first().click();
     await expect(toast(page, 'Cancelled 2 lines')).toBeVisible();
   });
 

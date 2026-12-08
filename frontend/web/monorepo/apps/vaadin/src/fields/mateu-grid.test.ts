@@ -124,3 +124,71 @@ describe('mateu-grid accessible name', () => {
         expect(gridAccessibleName({ label: '', fieldId: 'saleLines' } as never)).toBe('Sale lines')
     })
 })
+
+/**
+ * A grid field's BULK BAR (design/backoffice-components.md §4): a read-only grid with bulkActions
+ * selects rows (checkbox column), and the bar above it shows only while rows are selected, acts
+ * with the action ids it was given and "Clear selection" empties the selection.
+ */
+describe('mateu-grid bulk bar', () => {
+    const LINES = [{ sku: 'L1' }, { sku: 'L2' }, { sku: 'L3' }]
+    const bulkActions = [
+        { actionId: 'confirmLines', label: 'Confirm lines', rowsSelectedRequired: true, enabledWhen: 'selectionCount >= 1' },
+    ]
+    const mount = async (field: Record<string, unknown> = {}) => {
+        const g = document.createElement('mateu-grid') as MateuGrid
+        g.id = 'lines'
+        g.field = { fieldId: 'lines', dataType: 'array', stereotype: 'grid', columns: [], readOnly: true, bulkActions, ...field } as never
+        g.state = { lines: LINES }
+        g.data = {}
+        const actions: any[] = []
+        g.addEventListener('action-requested', (e) => actions.push((e as CustomEvent).detail))
+        document.body.appendChild(g)
+        await g.updateComplete
+        return { g, actions }
+    }
+    const bar = (g: MateuGrid) => g.shadowRoot!.querySelector('mateu-bulk-bar') as HTMLElement & { updateComplete: Promise<unknown> }
+    const select = async (g: MateuGrid, rows: unknown[]) => {
+        const grid = g.shadowRoot!.querySelector('vaadin-grid')!
+        grid.dispatchEvent(new CustomEvent('selected-items-changed', { detail: { value: rows } }))
+        await g.updateComplete
+        await bar(g).updateComplete
+    }
+
+    afterEach(() => { document.body.innerHTML = '' })
+
+    it('a read-only grid with bulk actions selects rows; one without does not', async () => {
+        const { g } = await mount()
+        expect(g.shadowRoot!.querySelector('vaadin-grid-selection-column')).not.toBeNull()
+        document.body.innerHTML = ''
+        const { g: plain } = await mount({ bulkActions: undefined })
+        expect(plain.shadowRoot!.querySelector('vaadin-grid-selection-column')).toBeNull()
+        expect(plain.shadowRoot!.querySelector('mateu-bulk-bar')).toBeNull()
+    })
+
+    it('shows the bar with the count once rows are selected, and runs an action on them', async () => {
+        const { g, actions } = await mount()
+        await bar(g).updateComplete
+        expect(bar(g).hasAttribute('hidden')).toBe(true)
+        let changes = 0
+        document.addEventListener('mateu-selection-changed', () => changes++, { once: true })
+        await select(g, [LINES[0], LINES[2]])
+        expect(changes).toBe(1)
+        expect(g.state['lines_selected_items']).toEqual([LINES[0], LINES[2]])
+        expect(bar(g).hasAttribute('hidden')).toBe(false)
+        expect(bar(g).shadowRoot!.querySelector('.count')!.textContent).toBe('2 selected')
+        ;(bar(g).shadowRoot!.querySelector('[data-action-id="confirmLines"]') as HTMLElement).click()
+        expect(actions.map(a => a.actionId)).toEqual(['confirmLines'])
+    })
+
+    it('Clear selection empties it and the bar goes', async () => {
+        const { g } = await mount()
+        await select(g, [LINES[1]])
+        ;(bar(g).shadowRoot!.querySelector('[data-action-id="bulk-clear-selection"]') as HTMLElement).click()
+        await g.updateComplete
+        await bar(g).updateComplete
+        expect(g.state['lines_selected_items']).toEqual([])
+        expect(g.selectedItems).toEqual([])
+        expect(bar(g).hasAttribute('hidden')).toBe(true)
+    })
+})

@@ -153,6 +153,35 @@ describe('mateu-field branches', () => {
     })
 })
 
+describe('mateu-field: a property cell (@Section(dense = true))', () => {
+    it('reads the label above the value, as plain text with no input', async () => {
+        const { root } = await mount({ fieldId: 'customer', propertyCell: true, readOnly: true, label: 'Customer' },
+            { customer: 'Northwind Traders' })
+        const cell = root.querySelector('.mateu-property-cell')!
+        expect(cell).not.toBeNull()
+        expect(root.querySelector('vaadin-text-field, input')).toBeNull()
+        const label = cell.querySelector('.mateu-property-cell-label')!
+        const value = cell.querySelector('.mateu-property-cell-value')!
+        expect(label.textContent).toBe('Customer')
+        expect(value.textContent).toBe('Northwind Traders')
+        // the label comes first (above: the cell is a column) and names the cell
+        expect(label.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        expect(cell.getAttribute('aria-labelledby')).toBe(label.id)
+    })
+
+    it('formats money, shows a dash for nothing and a check for a boolean', async () => {
+        const money = await mount({ dataType: 'money', propertyCell: true, readOnly: true, label: 'Total' },
+            { f: { value: 1234.5, locale: 'en-US', currency: 'USD' } })
+        expect(money.root.textContent).toContain('$1,234.50')
+        document.body.innerHTML = ''
+        const empty = await mount({ propertyCell: true, readOnly: true, label: 'Notes' }, {})
+        expect(empty.root.querySelector('.mateu-property-cell-value')!.textContent).toBe('—')
+        document.body.innerHTML = ''
+        const bool = await mount({ dataType: 'bool', propertyCell: true, readOnly: true, label: 'Paid' }, { f: true })
+        expect(bool.root.querySelector('vaadin-icon')!.getAttribute('icon')).toBe('vaadin:check')
+    })
+})
+
 describe('mateu-field: a plain string field with options', () => {
     it('is a select of them, not a text field showing the raw value (the GeneralOverview switcher)', async () => {
         const options = [{ value: 'r1', label: 'Requisition 204' }, { value: 'r2', label: 'Requisition 205' }]

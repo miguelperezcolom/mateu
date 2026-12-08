@@ -28,6 +28,16 @@ import {nanoid} from "nanoid";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types"
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import { humanizeFieldId } from '@infra/ui/humanize.ts'
+import '@infra/ui/mateu-bulk-bar.ts'
+import { actionScopeOf } from '@infra/ui/actionBar.ts'
+import { pressButton } from '@infra/ui/renderers/buttonRenderer.ts'
+import { interpolate } from '@infra/ui/interpolation.ts'
+import { SELECTION_CHANGED_EVENT } from '@infra/ui/selectionGate.ts'
+import type Button from '@mateu/shared/apiClients/dtos/componentmetadata/Button.ts'
+
+/** A grid field with a bulk bar (`bulkActions`) selects rows — read-only too (§4). */
+export const gridHasBulkBar = (field: { bulkActions?: unknown[] } | undefined): boolean =>
+    Array.isArray(field?.bulkActions) && field!.bulkActions!.length > 0
 
 /**
  * The grid's name for assistive technology: its label, or — when the label is hidden (a grid opening
@@ -342,6 +352,7 @@ export class MateuGrid extends MetadataDrivenElement {
         return html`<vaadin-vertical-layout style="width: 100%;">
             <!-- The field label is rendered by the surrounding mateu-field wrapper; rendering it
                  here too would duplicate it (e.g. "Guests / Guests"). -->
+            ${gridHasBulkBar(this.field) ? this.renderBulkBar() : nothing}
             <vaadin-grid
                     ?clickable="${!!this.field?.onItemSelectionActionId}"
                     .cellPartNameGenerator="${ifDefined(this.field?.onItemSelectionActionId ? this.hoverCellPartNameGenerator : undefined)}"
@@ -355,8 +366,13 @@ export class MateuGrid extends MetadataDrivenElement {
                     .selectedItems="${selectedItems}"
                     item-id-path="${this.field?.itemIdPath}"
                     @selected-items-changed="${(e: GridSelectedItemsChangedEvent<any>) => {
+                        const before = this.state[this.id + '_selected_items']
                         this.selectedItems = e.detail.value;
                         this.state[this.id + '_selected_items'] = this.selectedItems
+                        // the bulk bar (and any selection-gated button) follows the selection
+                        if ((before?.length ?? 0) !== (this.selectedItems?.length ?? 0) || before !== this.selectedItems) {
+                            this.dispatchEvent(new CustomEvent(SELECTION_CHANGED_EVENT, { bubbles: true, composed: true }))
+                        }
                     }}"
                     @item-toggle="${this.handleItemToggle}"
                     @click="${ifDefined(this.field?.onItemSelectionActionId ? (e: MouseEvent) => {
@@ -398,7 +414,7 @@ export class MateuGrid extends MetadataDrivenElement {
                     ?all-rows-visible=${layout.allRowsVisible}
             >
                 <span slot="empty-state">${this.field?.label ? `No ${this.field.label.toLowerCase()} added yet.` : 'No items added yet.'}</span>
-                ${(this.field?.readOnly || this.field?.inlineEditing)?nothing:html`
+                ${((this.field?.readOnly || this.field?.inlineEditing) && !gridHasBulkBar(this.field))?nothing:html`
                     <vaadin-grid-selection-column drag-select></vaadin-grid-selection-column>
                 `}
                 ${this.field?.detailPath && !this.field?.useButtonForDetail ? detailIndicatorColumn() : nothing}
@@ -482,6 +498,32 @@ export class MateuGrid extends MetadataDrivenElement {
                     </vaadin-horizontal-layout>
                 `}
         </vaadin-vertical-layout>`;
+    }
+
+    /**
+     * The grid's bulk bar (design/backoffice-components.md §4): its actions see THIS grid's
+     * selection (`<fieldId>_selected_items`), run with the component state (the server reads the
+     * selection there) and "Clear selection" empties it and puts the focus back on the grid.
+     */
+    private renderBulkBar(): TemplateResult {
+        const fieldId = this.field?.fieldId ?? this.id
+        const scope = actionScopeOf({ state: this.state, data: this.data, appState: this.appState, appData: this.appData }, fieldId)
+        return html`<mateu-bulk-bar
+                style="width: 100%;"
+                .buttons="${this.field?.bulkActions ?? []}"
+                .scope="${scope}"
+                .evalLabel="${(raw: string) => interpolate(raw, this.state, this.data)}"
+                .press="${(button: Button, confirmed: boolean, from: HTMLElement) => pressButton(from, button, confirmed)}"
+                .clear="${() => this.clearSelection()}"
+                .returnFocus="${() => (this.renderRoot.querySelector('vaadin-grid') as HTMLElement | null)?.focus()}"
+        ></mateu-bulk-bar>`
+    }
+
+    /** Empties this grid's selection (the bulk bar's "Clear selection"). */
+    clearSelection() {
+        this.selectedItems = []
+        this.state[this.id + '_selected_items'] = []
+        this.dispatchEvent(new CustomEvent(SELECTION_CHANGED_EVENT, { bubbles: true, composed: true }))
     }
 
     static styles = css`
