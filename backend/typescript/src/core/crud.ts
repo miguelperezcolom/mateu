@@ -3,6 +3,7 @@
 // map_crud / map_listing / map_entity_form and handle_crud / handle_listing.
 import { lookMembers, lookOf } from "./actionEnablement.js";
 import * as observability from "./observability.js";
+import * as idempotency from "./idempotency.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
@@ -702,6 +703,9 @@ export class CrudHandler {
     if (refused) throw new MateuForbiddenException(`Forbidden: ${aid || mode} on ${crudType.name}`);
     // the record the route names: measured as ":id" (observability), whatever it looks like
     if (id !== undefined) observability.recordSegment(id);
+    // a BUILT-IN write passed the crud's write gates: a repeated Idempotency-Key may now be answered
+    // from memory (a custom action claims it later, when it is about to run)
+    if (persists || aid === "update-row" || aid === "delete") idempotency.checkpoint();
     if (persists) return this.crudSave(crud, element, id, rq, baseRoute);
     if (aid === "delete" && id === undefined) {
       const selected = ((rq.componentState?.["crud_selected_items"] as Json[]) ?? []).filter((i) => i && i["id"] !== undefined).map((i) => String(i["id"]));
@@ -836,17 +840,20 @@ export class CrudHandler {
       const state = { ...(rq.componentState ?? {}) };
       delete state["id"];
       await withOverride({ crudMode: "edit" }, async () => this.handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, state, "edit")));
+      idempotency.checkpoint(); // the capability is declared: the write may replay
       const savedId = await view["save"]!(editor);
       return this.navigate(savedId !== undefined && savedId !== null ? `${baseRoute}/${savedId}` : baseRoute, "Saved", rq);
     }
     if (caps.creatable && aid === "create") {
       const form = (await view["creationForm"]!()) as object;
       await withOverride({ crudMode: "new" }, async () => this.handler.bindState(form, withoutHiddenInputs(form.constructor as Function, rq.componentState ?? {}, "new")));
+      idempotency.checkpoint(); // the capability is declared: the write may replay
       await view["create"]!(form);
       return this.navigateAfterCreate(baseRoute, rq);
     }
     if (caps.deletable && aid === "delete") {
       const ids = ((rq.componentState?.["crud_selected_items"] as Json[]) ?? []).filter((i) => i && i["id"] !== undefined).map((i) => String(i["id"]));
+      idempotency.checkpoint(); // the capability is declared: the write may replay
       await view["deleteAllById"]!(ids);
       const refreshed = await this.listingSearch(view, rq);
       return { ...refreshed, messages: [{ variant: "success", position: "middle", title: "", text: "Deleted", duration: 3000 }] };

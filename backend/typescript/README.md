@@ -136,8 +136,27 @@ npm run wire        # regenerate src/dtos/wire.ts from backend/shared/uidl/wire-
   off); `auditListeners: [{ onAction(event) {…} }]` hear every request once it ended (who, route,
   action, view, record ids, outcome — never values).
 
+## Offline queue, uploads, presence
+
+- **Idempotency keys**: a sync request carrying `Idempotency-Key` runs once per caller, view, action
+  and key; a repeat replays the first answer (joining a run still in flight). The key is claimed only
+  where the action is about to run, after its checks, so a refused request is never answered from
+  memory. In memory, per process: in-flight runs never evicted ("Too many pending requests" when
+  full), finished answers LRU + TTL (`MATEU_IDEMPOTENCY_MAX_ENTRIES` 2000, `…_TTL_SECONDS` 24 h,
+  `…_MAX_ENTRIES_PER_CALLER` 100, `…_JOIN_SECONDS` 60); the same key with another request →
+  "Idempotency key reused". `@actionOptions({ offline: "queue" })` → `ActionDto.offline`.
+- **Uploads** (EXPERIMENTAL): implement `FileStorage` and pass `fileStorages: [store]`; a
+  `@fileUpload({ accept, maxBytes, multiple, storage })` field then carries `uploadUrl` /
+  `uploadTicket` (HMAC-signed, caller-bound, 8 h; `uploadsSecret` / `MATEU_UPLOADS_SECRET`, which a
+  multi-instance deployment must set) / `uploadDirect`, and its value is a `mateu-file:` reference.
+  `POST /mateu/v3/upload` takes the raw bytes — node:http, Express and `fetch`/Hono stream them into
+  the store (Fastify's body parser buffers them, under its own `bodyLimit`) — and `…/upload/target`
+  hands out a store's pre-signed target.
+- **Presence** (EXPERIMENTAL, `@app({ presence: true })`): the `_presence` action and the changes
+  pushed on `_live-updates`; `presenceStore` replaces the bounded in-memory store.
+
 ## Not in v1 yet
 
 Most archetypes beyond what the corpus exercises (GeneralOverview, Foldout, CalendarPage, TodoList…), the static bundle
-exporter, MCP + authoring + live push, micro frontends, offline queue / idempotency keys, uploads,
-presence, PWA / mobile manifest, the public test harness. See [`reference/parity.md`](../../doc/src/content/docs/reference/parity.md).
+exporter, MCP + authoring + live push, micro frontends, the offline sync protocol
+(`conformance/offline/sync.json`), PWA / mobile manifest, the public test harness. See [`reference/parity.md`](../../doc/src/content/docs/reference/parity.md).

@@ -8,6 +8,7 @@ interface FastifyLikeRequest {
   url: string;
   headers: Record<string, string | string[] | undefined>;
   body?: unknown;
+  ip?: string;
 }
 interface FastifyLikeReply {
   code(status: number): FastifyLikeReply;
@@ -36,6 +37,7 @@ export function mateuFastify(mateu: MateuHttp, options: AdapterOptions<FastifyLi
         path: req.url,
         headers: req.headers,
         body: (req.body ?? undefined) as Buffer | undefined,
+        remoteAddress: req.ip ?? null,
         principal: options.identity ? ((await options.identity(req)) ?? null) : null,
       });
       let body: Readable | string | Buffer;
