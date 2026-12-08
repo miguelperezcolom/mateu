@@ -87,7 +87,7 @@ import{S as e,T as t,a as n,i as r,k as i,o as a,x as o}from"./vendor-lit.js";im
         tr.emphasis td, tr.emphasis th { font-weight: 700; }
         tr.section th, tr.section td { background-color: var(--lumo-contrast-5pct, #f5f5f5); }
         tr.child th, tr.child td { background-image: linear-gradient(var(--lumo-contrast-5pct, rgba(0,0,0,.04)), var(--lumo-contrast-5pct, rgba(0,0,0,.04))); }
-        .toggle { font: inherit; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; display: inline-flex; gap: 0.4rem; }
+        .toggle { font: inherit; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 24px; }
         .row-toggle { font-weight: inherit; }
         .chevron { width: 1em; }
         .link { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; color: var(--lumo-primary-text-color, #0b6bcb); text-decoration: underline; }
@@ -95,7 +95,7 @@ import{S as e,T as t,a as n,i as r,k as i,o as a,x as o}from"./vendor-lit.js";im
         td.editable { cursor: text; box-shadow: inset 0 -2px 0 var(--lumo-contrast-20pct, rgba(0,0,0,.2)); }
         td.editing input { width: 4.5rem; font: inherit; text-align: end; }
         td.editing input[aria-invalid="true"] { outline: 2px solid var(--lumo-error-color, #c62828); }
-        td.past, th.past { color: var(--lumo-disabled-text-color, rgba(0,0,0,.4)); }
+        td.past, th.past { color: var(--lumo-secondary-text-color, rgba(0,0,0,.69)); background-color: var(--lumo-contrast-5pct, rgba(0,0,0,.04)); }
         td.disabled { background-color: var(--lumo-contrast-10pct, rgba(0,0,0,.08)); }
         td.changed .value { font-style: italic; }
         td.changed::after { content: '•'; margin-inline-start: 0.2rem; color: var(--lumo-primary-color, #0b6bcb); }

@@ -1,4 +1,4 @@
-import type { Page, TestInfo } from '@playwright/test';
+import type { Locator, Page, TestInfo } from '@playwright/test';
 import { test } from '@playwright/test';
 // @ts-ignore — a plain .mjs helper shared with the vb-* probes
 import { gotoVbReady } from '../../vb-ready.mjs';
@@ -22,6 +22,12 @@ export interface Renderer {
    * still listed, never silently green. A gap that gets fixed is removed here.
    */
   gaps: Record<string, string>;
+  /**
+   * A MatrixGrid data cell by its accessible name ("<row>, <column>: <value>…"). Default: the
+   * `gridcell` of that name. Redwood draws the matrix with JET's oj-data-grid, an ARIA
+   * `application` that renders only the cells in view and names each cell's content instead.
+   */
+  matrixCell?(page: Page, name: string | RegExp): Promise<Locator>;
 }
 
 /**
@@ -88,6 +94,19 @@ export const RENDERERS: Record<RendererId, Renderer> = {
     open: async (page, url) => {
       await gotoVbReady(page, url, { timeout: 45000 });
       await settle(page, 8000);
+    },
+    matrixCell: async (page, name) => {
+      const grid = page.locator('oj-data-grid').first();
+      const cell = grid.locator('.oj-datagrid-cell').filter({ has: page.getByLabel(name) }).first();
+      // the grid renders the columns in view (and a few more): scroll right until the cell exists
+      for (let i = 0; i < 12 && (await cell.count()) === 0; i++) {
+        await grid.evaluate((g) => {
+          const body = g.querySelector('.oj-datagrid-databody') as HTMLElement | null;
+          if (body) body.scrollLeft += Math.max(200, body.clientWidth * 0.6);
+        });
+        await page.waitForTimeout(300);
+      }
+      return cell;
     },
   },
   primer: {
