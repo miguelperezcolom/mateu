@@ -16,7 +16,7 @@ type Json = Record<string, unknown>;
 
 export const MEDIATED = new Set([
   "wizard-labels", "crud-generated-new", "crud-generated-edit", "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new",
-  "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "crud", "crud-grouped", "listing-navigable", "wizard", "wizard-step-2",
+  "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "crud", "crud-grouped", "listing-navigable", "wizard", "wizard-step-2", "wizard-accordion", "wizard-accumulative",
   "crud-new", "crud-edit", "crud-view", "editable-view", "editable-view-edit", "view-toolbar-button", "bulk-actions", "crud-nested-form",
   "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
 ]);

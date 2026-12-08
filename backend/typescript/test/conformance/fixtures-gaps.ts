@@ -115,6 +115,7 @@ class FieldSuppliersForm
 }
 
 export const gapCases: Record<string, Function> = {
+
   "page-suppliers": PageSuppliersPage,
   "page-title": PageTitlePage,
   "field-suppliers": FieldSuppliersForm,

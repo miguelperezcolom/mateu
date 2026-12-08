@@ -90,6 +90,7 @@ import {
   step,
   wizardCompletionAction,
   wizardLabels,
+  wizardLayout,
   noBreadcrumbs,
   breadcrumbs,
   pageAvatar,
@@ -1081,6 +1082,16 @@ class SignUpWizard extends Wizard {
   }
 }
 
+@ui("/conformance/wizard-accordion")
+@title("Sign up")
+@wizardLayout("accordion")
+class AccordionSignUpWizard extends SignUpWizard {}
+
+@ui("/conformance/wizard-accumulative")
+@title("Sign up")
+@wizardLayout("accumulative")
+class AccumulativeSignUpWizard extends SignUpWizard {}
+
 @ui("/conformance/wizard-completion-error")
 @title("Sign up")
 class RefusedSignUpWizard extends SignUpWizard {
@@ -1595,6 +1606,8 @@ const cases: Record<string, Function> = {
   wizard: SignUpWizard,
   "wizard-step-2": SignUpWizard,
   "wizard-completion-error": RefusedSignUpWizard,
+  "wizard-accordion": AccordionSignUpWizard,
+  "wizard-accumulative": AccumulativeSignUpWizard,
   "wizard-labels": LabelledWizard,
   "page-no-breadcrumbs": PageNoBreadcrumbs,
   "page-breadcrumbs": PageBreadcrumbs,

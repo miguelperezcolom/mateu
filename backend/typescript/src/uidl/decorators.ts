@@ -407,6 +407,9 @@ export const wizardCompletionAction = (label = "Finish", options: { availableFro
 /** The wording of the built-in Back / Next buttons. */
 export const wizardLabels = (labels: { back?: string; next?: string }): AnyDecorator => marker({ wizardLabels: labels });
 /** The progress indicator: a bar (default), step bullets, or a sticky right-hand rail. */
+/** How a Wizard is laid out: one step at a time (default), the current step under a read-only
+ *  "Previous answers" recap (`accumulative`), or one panel per step (`accordion`). */
+export const wizardLayout = (mode: "steps" | "accumulative" | "accordion"): AnyDecorator => marker({ wizardLayout: mode });
 export const wizardProgress = (style: "bar" | "steps" | "rail"): AnyDecorator => marker({ wizardProgress: style });
 
 // ── Page pieces, listing values, class rules ─────────────────────────────────────────────────
