@@ -1,6 +1,6 @@
 // Node's own http server: `createServer(createMateuRequestListener(mateu)).listen(8080)`.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import type { MateuHttp, MateuHttpRequest, MateuHttpResponse } from "../http/server.js";
+import { isStreamedBody, type MateuHttp, type MateuHttpRequest, type MateuHttpResponse } from "../http/server.js";
 import type { AdapterOptions } from "./common.js";
 
 export type { AdapterOptions, IdentityResolver } from "./common.js";
@@ -11,10 +11,38 @@ export async function readBody(req: IncomingMessage): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-export function writeResponse(res: ServerResponse, out: MateuHttpResponse): void {
+export async function writeResponse(res: ServerResponse, out: MateuHttpResponse): Promise<void> {
   res.statusCode = out.status;
   for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, v);
-  res.end(out.body);
+  if (!isStreamedBody(out.body)) {
+    res.end(out.body);
+    return;
+  }
+  await writeStream(res, out.body);
+}
+
+/** Writes a streamed body event by event; the client going away ends it (its iterator's return()). */
+export async function writeStream(res: ServerResponse, body: AsyncIterable<string>): Promise<void> {
+  const it = body[Symbol.asyncIterator]();
+  let closed = false;
+  res.once("close", () => {
+    if (res.writableFinished) return;
+    closed = true;
+    void it.return?.();
+  });
+  res.flushHeaders();
+  try {
+    for (;;) {
+      const n = await it.next();
+      if (n.done || closed) break;
+      res.write(n.value);
+    }
+  } finally {
+    if (!closed) {
+      await it.return?.();
+      res.end();
+    }
+  }
 }
 
 export function toMateuRequest(req: IncomingMessage, body: Buffer | string | object | undefined): MateuHttpRequest {
@@ -30,7 +58,7 @@ export function createMateuRequestListener(mateu: MateuHttp, options: AdapterOpt
       rq.principal = options.identity ? ((await options.identity(req)) ?? null) : null;
       const out = await mateu.handle(rq);
       if (out.status === 404 && next) return next();
-      writeResponse(res, out);
+      await writeResponse(res, out);
     } catch (error) {
       res.statusCode = 500;
       res.end();

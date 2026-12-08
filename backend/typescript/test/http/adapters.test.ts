@@ -10,7 +10,7 @@ import { mateuExpress } from "../../src/adapters/express.js";
 import { mateuFastify } from "../../src/adapters/fastify.js";
 import { mateuHono } from "../../src/adapters/hono.js";
 import { mateuFetchHandler } from "../../src/adapters/fetch.js";
-import { HelloForm, SYNC_BODY } from "./fixture.js";
+import { HelloForm, SYNC_BODY, TASK_BODY } from "./fixture.js";
 
 const quiet = { error: () => {}, warn: () => {} };
 const mateu = () => new MateuHttp([HelloForm], { logger: quiet });
@@ -37,6 +37,14 @@ function contract(name: string, start: () => Promise<Caller>) {
       expect(res.status).toBe(200);
       expect(res.headers.get("x-mateu-build")).toMatch(/^[0-9a-f]{16}$/);
       expect((await res.json()).wireVersion).toBe("3.0");
+    });
+    test("a LongTask streams its progress as many SSE events", async () => {
+      const call = await start();
+      const res = await call("/mateu/v3/sse/hello", { method: "POST", headers: { "content-type": "application/json" }, body: TASK_BODY });
+      expect(res.headers.get("content-type")).toContain("text/event-stream");
+      const events = (await res.text()).split("\n\n").filter((e) => e.startsWith("data: ")).map((e) => JSON.parse(e.slice(6)));
+      const states = events.flatMap((e) => e.commands.filter((c: { type: string }) => c.type === "Progress").map((c: { data: { state: string } }) => c.data.state));
+      expect(states).toEqual(["running", "running", "running", "running", "done"]);
     });
     test("CORS is off by default", async () => {
       const call = await start();

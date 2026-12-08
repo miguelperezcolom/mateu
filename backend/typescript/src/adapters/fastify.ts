@@ -1,5 +1,6 @@
 // Fastify: `await app.register(mateuFastify(mateu, { identity: (req) => req.user }))`.
-import type { MateuHttp } from "../http/server.js";
+import { Readable } from "node:stream";
+import { isStreamedBody, type MateuHttp } from "../http/server.js";
 import type { AdapterOptions } from "./common.js";
 
 interface FastifyLikeRequest {
@@ -37,7 +38,8 @@ export function mateuFastify(mateu: MateuHttp, options: AdapterOptions<FastifyLi
         body: (req.body ?? undefined) as Buffer | undefined,
         principal: options.identity ? ((await options.identity(req)) ?? null) : null,
       });
-      return reply.code(out.status).headers(out.headers).send(typeof out.body === "string" ? out.body : Buffer.from(out.body));
+      const body = isStreamedBody(out.body) ? Readable.from(out.body, { objectMode: false }) : typeof out.body === "string" ? out.body : Buffer.from(out.body);
+      return reply.code(out.status).headers(out.headers).send(body);
     };
     const base = mateu.baseUrl;
     app.route({ method: ["POST", "OPTIONS"], url: `${base}/mateu/v3/*`, handler });

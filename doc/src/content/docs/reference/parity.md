@@ -425,9 +425,11 @@ dashboard and welcome archetypes and the long tail of fluent components; routed 
 authored in code, feature flags, back-link chains and `@subresource` sub-listings; `specs/ui` (mounts,
 `routes.yaml`, YAML pages with actions/triggers/partials/business components, field types, page
 templates, `type: AppShell` shells), the REST source catalogue with environments and the
-`__restfetch__` / `_appsource` proxy. It matches all 142 cases of the conformance corpus. Not yet: the
-bundle exporter, MCP, micro frontends, offline queue, uploads, presence, observability, PWA / mobile
-manifest and the test harness.
+`__restfetch__` / `_appsource` proxy; long-running `LongTask`s with progress, ETA (corpus
+`progress/eta.json`), cancel and reattach over SSE; live header values and the idle keep-alive; the
+OpenTelemetry span and metrics (optional `@opentelemetry/api`) and audit listeners. It matches all
+142 cases of the conformance corpus. Not yet: the bundle exporter, MCP, micro frontends, offline
+queue, uploads, presence, PWA / mobile manifest and the test harness.
 
 ## Renderers
 

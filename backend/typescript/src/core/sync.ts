@@ -15,7 +15,12 @@ import { recordTitle } from "./mapper/titles.js";
 import { camelCase } from "./naming.js";
 import { methodMarkers, viewFields, type FieldInfo } from "./reflection.js";
 import { MateuRegistry, normalizeRoute, typeName } from "./registry.js";
-import { withOverride, type RunActionRq } from "./request.js";
+import { currentRequest, withOverride, type RunActionRq } from "./request.js";
+import * as progress from "./progress.js";
+import * as observability from "./observability.js";
+import { LongTaskRun } from "../uidl/progress.js";
+import { LiveHeaderValues, type KeepAliveHandler } from "../uidl/live.js";
+import { describe as describeError } from "./errors.js";
 import type { FeatureFlags } from "../uidl/routes.js";
 import { withBackLinkBreadcrumbs, withRouteParams } from "./routedTabs.js";
 import { describeViolations, formViolations, VALIDATION_TITLE } from "./validation.js";
@@ -149,10 +154,29 @@ export class SyncHandler {
   }
 
   private async handleInner(rq: RunActionRq): Promise<Increment> {
+    // the running tasks of this caller (LongTask): cancel, list, the state of one (sync endpoint)
+    const identity = currentRequest().identity ?? null;
+    if (rq.actionId === progress.CANCEL_ACTION) return progress.cancel(stringOrUndefined(rq.parameters?.["taskId"]), identity);
+    if (rq.actionId === progress.TASKS_ACTION) return progress.listTasks(rq.parameters?.["taskIds"], identity);
+    if (rq.actionId === progress.RESUME_ACTION) return progress.snapshot(stringOrUndefined(rq.parameters?.["taskId"]), identity);
+    // the idle warning's keep-alive and the live-updates stream are app-level (Java's
+    // KeepAliveActionRunner / LiveUpdatesActionRunner; the stream itself is the SSE endpoint's)
+    if (rq.actionId === "_keep-alive") {
+      const app = this.registry.resolve(rq.serverSideType, undefined) ?? this.registry.appType;
+      const proto = (app as { prototype?: { keepAlive?: unknown } } | undefined)?.prototype;
+      if (app && typeof proto?.keepAlive === "function") (new (app as new () => KeepAliveHandler)()).keepAlive();
+      return increment();
+    }
+    if (rq.actionId === "_live-updates") {
+      return increment({ commands: Object.entries(LiveHeaderValues.current()).map(([id, value]) => ({ targetComponentId: "ux_main", type: "UpdateHeaderValue", data: { id, value } })) });
+    }
     const routed = await this.ext.before(rq);
     if (routed) return routed;
     const type = this.registry.resolve(rq.serverSideType, rq.route);
-    if (!type) return this.error(`Route not found: ${rq.route ?? ""}`);
+    if (!type) {
+      observability.notFound();
+      return this.error(`Route not found: ${rq.route ?? ""}`);
+    }
     return this.handleView(type, rq);
   }
 
@@ -473,12 +497,63 @@ export class SyncHandler {
     return this.mapResult(result, rq);
   }
 
+  /**
+   * A LongTask an action returned: the first increment (the task, running) when the SSE endpoint is
+   * collecting the rest of the stream, else the whole task run to the end. `thenAnswer` is what the
+   * stream leads to once the task is over (unless it reported an error).
+   */
+  async longTask(run: LongTaskRun, rq?: RunActionRq, thenAnswer?: () => Promise<Increment>): Promise<Increment> {
+    const ctx = currentRequest();
+    let increments = progress.stream(
+      run,
+      ctx.identity ?? null,
+      (item) => this.mapResult(item, rq),
+      (error) => describeError(error, rq?.actionId ?? null, undefined, undefined, this.logger),
+    );
+    if (thenAnswer) increments = progress.followedBy(increments, thenAnswer);
+    const finish = (inc: Increment) => this.finishIncrement(inc, rq);
+    const holder = ctx.pendingStreams;
+    if (!holder) return finish(await progress.drain(increments));
+    const first = await increments.next();
+    holder.push(
+      (async function* () {
+        try {
+          for (;;) {
+            const n = await increments.next();
+            if (n.done) return;
+            yield finish(n.value);
+          }
+        } finally {
+          await increments.return(undefined);
+        }
+      })(),
+    );
+    return first.done ? increment() : finish(first.value as Increment);
+  }
+
+  /**
+   * What else a `_live-updates` stream of this request listens to (record presence): pushes its
+   * increments through `push`; answers the unsubscribe.
+   */
+  liveSubscriptions: (rq: RunActionRq, ctx: import("./request.js").RequestContext, push: (inc: Increment) => void) => (() => void) | undefined = () => undefined;
+  /** Run on every heartbeat of a `_live-updates` stream (presence sweeps silent tabs). */
+  liveHeartbeat?: () => void;
+
+  /** What `handle` does to every answer (wire messages, the initiator) — for streamed ones too. */
+  finishIncrement(answer: Increment, rq?: RunActionRq): Increment {
+    const out = { ...increment(), ...answer };
+    const messages = out["messages"] as Json[] | undefined;
+    if (messages) out["messages"] = messages.map(wireMessage);
+    return aimedAtTheInitiator(out, rq?.initiatorComponentId ?? "");
+  }
+
   async mapResult(result: unknown, rq?: RunActionRq): Promise<Increment> {
     if (result === null || result === undefined) return increment();
     const target = this.target(rq);
     const ext = await this.ext.result(result, rq);
     if (ext) return ext;
     if (result instanceof Message) return increment({ messages: [result.toWire()] });
+    if (result instanceof LongTaskRun) return this.longTask(result, rq);
     if (result instanceof PageBanners) {
       const inc = result.banners.length ? await this.mapResult(result.banners, rq) : increment();
       return { ...inc, appendBanners: result.appending || undefined };
@@ -508,6 +583,10 @@ export class SyncHandler {
     }
     return increment();
   }
+}
+
+function stringOrUndefined(v: unknown): string | undefined {
+  return v === undefined || v === null ? undefined : String(v);
 }
 
 /** A message as the wire carries it (Java's MessageMapper): an error is sticky, the rest a toast;

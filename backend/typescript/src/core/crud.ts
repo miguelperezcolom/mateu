@@ -2,6 +2,7 @@
 // edit) — Java's ListRouteResolver / PageListingBuilder / CrudFormComponentBuilder, the ports'
 // map_crud / map_listing / map_entity_form and handle_crud / handle_listing.
 import { lookMembers, lookOf } from "./actionEnablement.js";
+import * as observability from "./observability.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
@@ -699,14 +700,18 @@ export class CrudHandler {
       (aid === "" && mode === "new" && !mayCreate) ||
       (aid === "" && mode === "edit" && !mayEdit);
     if (refused) throw new MateuForbiddenException(`Forbidden: ${aid || mode} on ${crudType.name}`);
+    // the record the route names: measured as ":id" (observability), whatever it looks like
+    if (id !== undefined) observability.recordSegment(id);
     if (persists) return this.crudSave(crud, element, id, rq, baseRoute);
     if (aid === "delete" && id === undefined) {
       const selected = ((rq.componentState?.["crud_selected_items"] as Json[]) ?? []).filter((i) => i && i["id"] !== undefined).map((i) => String(i["id"]));
+      observability.recordIds(selected);
       for (const rowId of selected) await crud.delete(rowId);
       const refreshed = await this.crudSearch(crud, element, rq);
       return { ...refreshed, messages: [{ variant: "success", position: "middle", title: "", text: "Deleted", duration: 3000 }] };
     }
     if (aid === "delete") {
+      observability.recordId(id);
       await crud.delete(id!);
       return this.navigate(baseRoute, "Deleted", rq);
     }
@@ -799,6 +804,7 @@ export class CrudHandler {
     if (missing.length) return this.handler.error("Please fill: " + missing.join(", "));
     if (broken.length) return this.handler.error(broken.join("; "));
     await crud.save(entity);
+    observability.recordId(id ?? crud.idOf(entity));
     if (id === undefined && crud.display().create !== "off" && crud.display().create !== "disabled") return this.navigateAfterCreate(baseRoute, rq);
     return this.navigate(baseRoute, "Saved", rq);
   }
