@@ -204,6 +204,7 @@ html, body { background: var(--slds-g-color-surface-1, #f3f3f3); }
 .mateu-th-button { width: 100%; border: 0; background: transparent; text-align: inherit; cursor: pointer; }
 .mateu-table_condensed td, .mateu-table_condensed th { padding-block: .25rem; }
 .mateu-cell { min-width: 0; }
+.mateu-th-end { flex-direction: row-reverse; }
 .mateu-row_group th, .mateu-row_group td { background: var(--slds-g-color-surface-container-2, #f3f3f3); }
 .mateu-pagination { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: .75rem; }
 .mateu-pagination__gap { pointer-events: none; }

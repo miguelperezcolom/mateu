@@ -9,7 +9,9 @@ import { test, expect } from '@playwright/test';
  * ColumnActionGroup column.
  */
 
-test.use({ viewport: { width: 1920, height: 1080 } });
+// eleven text columns overflow a laptop-sized window: they start from their headers (a long value
+// does not widen its column), so at 1920px they would all fit and there would be nothing to scroll
+test.use({ viewport: { width: 1024, height: 768 } });
 
 test('the row actions column is within the viewport without scrolling', async ({ page }) => {
     await page.goto('/wide-row-actions');
@@ -29,7 +31,7 @@ test('the row actions column is within the viewport without scrolling', async ({
     // and still, with no scroll at all, the action is inside the grid and inside the viewport
     const box = (await claim.boundingBox())!;
     const gridBox = (await grid.boundingBox())!;
-    expect(box.x + box.width).toBeLessThanOrEqual(Math.min(1920, gridBox.x + gridBox.width) + 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(Math.min(1024, gridBox.x + gridBox.width) + 1);
     expect(box.x).toBeGreaterThanOrEqual(gridBox.x);
 
     // it works where it is

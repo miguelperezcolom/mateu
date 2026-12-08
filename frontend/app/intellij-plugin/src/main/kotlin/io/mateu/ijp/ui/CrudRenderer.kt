@@ -92,15 +92,24 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
             tones = StatusTones.tonesOf(cm),
             // an enum column's labels (IN_HOUSE → "In house"); the row keeps the raw value
             valueLabels = StatusTones.valueLabelsOf(cm),
+            // @Line(n): n > 1 = drawn under the row as a «Label: value» pair (ListingLines)
+            line = cm.path("line").takeIf { it.isNumber }?.asInt() ?: 1,
         )
     }
     // The action id used to open a row's detail: the first link column (e.g. the id column's "view").
     val rowLinkActionId = allSpecs.firstOrNull { it.kind == ColKind.LINK }?.actionId ?: ""
     // Row actions live in the right-click context menu (the IDE way) — no button column in the table.
     val actionSpecs = allSpecs.filter { it.kind == ColKind.ACTIONS }
-    val specs = allSpecs.filterNot { it.kind == ColKind.ACTIONS }
+    // @Line: the table's columns are line 1; the columns of the other lines are drawn under each
+    // row, spanning it (LinesTable below). The cards/list layout keeps every column on its card.
+    val tableDrawsLines = ListingLines.isMultiLine(allSpecs.filterNot { it.kind == ColKind.ACTIONS }.map { it.line }) &&
+        !ListingCards.isCardLayout(metadata.text("gridLayout"))
+    val isTableColumn = { s: ColSpec -> s.kind != ColKind.ACTIONS && (!tableDrawsLines || ListingLines.lineOf(s.line) == 1) }
+    val specs = allSpecs.filter(isTableColumn)
+    val lineColumns = if (!tableDrawsLines) emptyList() else allSpecs.filterNot { it.kind == ColKind.ACTIONS }
+        .map { ListingLines.Column(it.id, it.label, it.line, it.valueLabels) }
     // each shown column's wire metadata (width / autoWidth / flexGrow), by model index like specs
-    val specColumns = metadata.leafColumns().map { c -> c.path("metadata").takeIf { it.isObject } ?: c }.filterIndexed { i, _ -> allSpecs[i].kind != ColKind.ACTIONS }
+    val specColumns = metadata.leafColumns().map { c -> c.path("metadata").takeIf { it.isObject } ?: c }.filterIndexed { i, _ -> isTableColumn(allSpecs[i]) }
 
     // @RestListing: the rows are fetched WHOLE (the plugin does not honour totalPath, and a source
     // answered from its SAMPLE cannot honour `${'$'}{state.page}` either), so search, filters, sort and
@@ -124,20 +133,21 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     // background through a dedicated renderer, bypassing the per-column renderers/editors.
     val syntheticRenderer = SyntheticRowRenderer()
     val numberRenderer = NumberCellRenderer(money = false)
-    val table = object : JBTable(model) {
+    val table = object : LinesTable(model, lineColumns, { modelRow -> model.rowAt(modelRow) }) {
         override fun getCellRenderer(row: Int, column: Int): TableCellRenderer {
             val m = getModel() as? CrudTableModel
             if (m != null && m.isSynthetic(convertRowIndexToModel(row))) return syntheticRenderer
             val own = super.getCellRenderer(row, column)
             // a numeric VALUE in a column typed as text: right-aligned and formatted (IJ-07)
             if (m != null && own !is NumberCellRenderer &&
-                m.isNumberAt(convertRowIndexToModel(row), convertColumnIndexToModel(column))) return numberRenderer
-            return own
+                m.isNumberAt(convertRowIndexToModel(row), convertColumnIndexToModel(column))) return withLinesDescription(numberRenderer, column)
+            return withLinesDescription(own, column)
         }
 
         // A column with a tooltipPath shows that field of the row on hover (multi-line as HTML);
         // the rest keep the default (the renderer's own tooltip, if any).
         override fun getToolTipText(e: MouseEvent): String? {
+            linesToolTipAt(e.point)?.let { return it }
             val viewRow = rowAtPoint(e.point)
             val viewCol = columnAtPoint(e.point)
             if (viewRow >= 0 && viewCol >= 0) {
@@ -232,6 +242,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
                 // "https://ima…" text): a thumbnail, and rows tall enough to see it
                 column.cellRenderer = ImageCellRenderer(ctx.session.baseUrl)
                 table.rowHeight = maxOf(table.rowHeight, JBUI.scale(ImageCellRenderer.THUMB + 8))
+                table.refreshLineHeights()
             } else if (isNumericColumn(spec.dataType, spec.stereotype) && !spec.editable) {
                 column.cellRenderer = NumberCellRenderer(spec.dataType == "money" || spec.stereotype == "money")
             }
@@ -696,7 +707,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         val rows = extractRows(eff)
         // the page on screen, for the desktop MCP server's screen summary
         ctx.noteListingPage(component.text("id"), listing)
-        model.setEntries(buildEntries(rows, specs, groupBy, listing))
+        model.setEntries(buildEntries(rows, specs, groupBy, listing, allSpecs.firstOrNull { it.id == groupBy }?.label))
         // the listing's own empty message travels in its search answer (ListingData.emptyStateMessage)
         table.emptyText.text = plain(listingEmptyMessage(listing, metadata))
         // `width` / `@ColumnWidth("auto")` (autoWidth) / flexGrow 0 — the desktop ignored them all;
@@ -964,6 +975,7 @@ private data class ColSpec(
     val tooltipPath: String = "",
     val tones: Map<String, String> = emptyMap(),
     val valueLabels: Map<String, String> = emptyMap(),
+    val line: Int = 1,
 ) {
     /** What the whole-row-open rule reads of this column (RowOpen.isDisplayColumn). */
     fun rowOpenColumn() = RowOpen.Column(dataType = dataType, stereotype = stereotype, actionId = actionId, editable = editable)
@@ -1005,8 +1017,10 @@ private fun formatAggregate(value: Double, spec: ColSpec): String {
 
 /**
  * Walks the (group-sorted) page rows inserting a group header wherever the `groupBy` value
- * changes — "value (count)" in the label column (the groupBy column when visible, else the first
- * column), each group's formatted aggregate in aggregated columns — and appends a totals footer
+ * changes — "value (count)" in the FIRST column, named by the group column's label ("Currency: EUR
+ * (3)") when that is another column (a group column at the end of a wide table left the header
+ * looking empty, its text scrolled out of view; mirror of libs/mateu listingGroups.ts) —, each
+ * group's formatted aggregate in aggregated columns — and appends a totals footer
  * when any column has an aggregate AND the listing data carries `aggregates`.
  */
 private fun buildEntries(
@@ -1014,11 +1028,13 @@ private fun buildEntries(
     specs: List<ColSpec>,
     groupBy: String,
     listing: JsonNode,
+    groupColumnLabel: String? = null,
 ): List<RowEntry> {
     val entries = ArrayList<RowEntry>()
     val groups = listing.arr("groups")
     if (groupBy.isNotBlank() && groups.isNotEmpty()) {
-        val labelColId = if (specs.any { it.id == groupBy }) groupBy else specs.firstOrNull()?.id
+        val labelColId = specs.firstOrNull()?.id
+        val namedBy = groupColumnLabel?.trim()?.takeIf { it.isNotEmpty() && labelColId != groupBy }
         var lastKey: String? = null
         var started = false
         for (row in rows) {
@@ -1034,7 +1050,8 @@ private fun buildEntries(
                 for (spec in specs) {
                     when {
                         spec.id == labelColId ->
-                            cells[spec.id] = "${summary?.path("value")?.asText(key) ?: key} ($count)"
+                            cells[spec.id] = (namedBy?.let { "$it: " } ?: "") +
+                                "${summary?.path("value")?.asText(key) ?: key} ($count)"
                         spec.aggregate.isNotBlank() && aggregates != null &&
                             aggregates.path(spec.id).isNumber ->
                             cells[spec.id] = formatAggregate(aggregates.path(spec.id).asDouble(), spec)
@@ -1538,7 +1555,8 @@ internal class RowsScrollPane(private val table: javax.swing.JTable) : ContentHe
     override fun getPreferredSize(): java.awt.Dimension {
         val p = super.getPreferredSize()
         val header = table.tableHeader?.preferredSize?.height ?: 0
-        val rows = maxOf(table.rowCount, 1) * table.rowHeight
+        // rows may differ in height (a row's @Line extra lines make it taller)
+        val rows = if (table.rowCount == 0) table.rowHeight else (0 until table.rowCount).sumOf { table.getRowHeight(it) }
         val i = insets
         val hsb = p.height - (viewport?.preferredSize?.height ?: 0) - (columnHeader?.preferredSize?.height ?: 0) - i.top - i.bottom
         return java.awt.Dimension(p.width, header + rows + i.top + i.bottom + hsb.coerceAtLeast(0))

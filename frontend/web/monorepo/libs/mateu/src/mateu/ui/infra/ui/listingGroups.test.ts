@@ -104,10 +104,11 @@ describe('isGroupRow', () => {
 })
 
 describe('groupLabelColumnId', () => {
-    it('prefers the groupBy column when visible, else the first column', () => {
-        expect(groupLabelColumnId('cat', ['name', 'cat', 'amount'])).toBe('cat')
+    it('is always the first column, so the heading reads from the start of the row', () => {
+        expect(groupLabelColumnId('cat', ['name', 'cat', 'amount'])).toBe('name')
+        expect(groupLabelColumnId('cat', ['cat', 'name'])).toBe('cat')
         expect(groupLabelColumnId('hidden', ['name', 'amount'])).toBe('name')
-        expect(groupLabelColumnId(undefined, ['name', 'amount'])).toBe('name')
+        expect(groupLabelColumnId(undefined, [undefined, 'name', 'amount'])).toBe('name')
     })
 })
 
@@ -116,6 +117,13 @@ describe('groupRowCellText', () => {
 
     it('shows the group value + count in the label column', () => {
         expect(groupRowCellText(marker, { id: 'cat' }, 'cat')).toBe('A (12)')
+        expect(groupRowCellText(marker, { id: 'cat' }, 'cat', 'Category')).toBe('A (12)')
+    })
+
+    it('names the group column when the heading sits in another column', () => {
+        expect(groupRowCellText(marker, { id: 'name' }, 'name', 'Category')).toBe('Category: A (12)')
+        expect(groupRowCellText(marker, { id: 'name' }, 'name', '  ')).toBe('A (12)')
+        expect(groupRowCellText(marker, { id: 'name' }, 'name')).toBe('A (12)')
     })
 
     it('shows the formatted group aggregate in aggregated columns and nothing elsewhere', () => {

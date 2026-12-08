@@ -70,7 +70,7 @@ export function DataTable({ data = [], columns = [], getRowId, cellPadding, init
             {(columns as P[]).map((col) => {
               const sorted = sort.column === col.id ? sort.direction : undefined
               const header = typeof col.header === 'function' ? col.header() : col.header
-              const style = { width: col.width && col.width !== 'auto' && col.width !== 'grow' ? col.width : undefined, minWidth: col.minWidth }
+              const style = { width: col.width && col.width !== 'auto' && col.width !== 'grow' && col.width !== 'growCollapse' ? col.width : undefined, minWidth: col.minWidth }
               if (!col.sortBy) {
                 return (
                   <th key={col.id} scope="col" className={ALIGN[col.align ?? 'start']} style={style}>
@@ -83,7 +83,9 @@ export function DataTable({ data = [], columns = [], getRowId, cellPadding, init
                   aria-sort={sorted === 'ASC' ? 'ascending' : sorted === 'DESC' ? 'descending' : 'none'}>
                   <button type="button" className="slds-th__action slds-text-link_reset mateu-th-button" onClick={() => toggleSort(col)}>
                     <span className="slds-assistive-text">{st('sortBy')} </span>
-                    <span className="slds-grid slds-grid_vertical-align-center slds-has-flexi-truncate">
+                    {/* an end-aligned column (numbers, money): the arrow goes before the label, so the label
+                        ends where the values end */}
+                    <span className={cx('slds-grid slds-grid_vertical-align-center slds-has-flexi-truncate', col.align === 'end' && 'mateu-th-end')}>
                       <span className="slds-truncate" title={typeof header === 'string' ? header : undefined}>{header}</span>
                       <span className="slds-icon_container">
                         {sorted === 'DESC'
@@ -120,9 +122,12 @@ export function DataTable({ data = [], columns = [], getRowId, cellPadding, init
                 )}
                 {(columns as P[]).map((col) => {
                   const content = col.renderCell ? col.renderCell(r) : String(r?.[col.field ?? col.id] ?? '')
+                  // a text column ('growCollapse') shares the width: max-width 0 keeps its values from
+                  // widening it (they end in an ellipsis), its header's min-width keeps it readable
+                  const style = col.width === 'growCollapse' ? { maxWidth: 0, minWidth: col.minWidth } : undefined
                   return col.rowHeader
-                    ? <th key={col.id} scope="row" className={ALIGN[col.align ?? 'start']}><div className="mateu-cell">{content}</div></th>
-                    : <td key={col.id} className={ALIGN[col.align ?? 'start']}><div className="mateu-cell">{content}</div></td>
+                    ? <th key={col.id} scope="row" className={ALIGN[col.align ?? 'start']} style={style}><div className="mateu-cell">{content}</div></th>
+                    : <td key={col.id} className={ALIGN[col.align ?? 'start']} style={style}><div className="mateu-cell">{content}</div></td>
                 })}
               </tr>
             )
@@ -135,23 +140,24 @@ export function DataTable({ data = [], columns = [], getRowId, cellPadding, init
 
 // ── the plain table parts (a table the view lays out itself) ─────────────────────────────────────
 
-function TableRoot({ children, 'aria-labelledby': labelledBy, className }: P) {
+function TableRoot({ children, 'aria-labelledby': labelledBy, className, cellPadding }: P) {
   return (
     <div className="mateu-table-wrap">
-      <table className={cx('slds-table', 'slds-table_cell-buffer', 'slds-table_bordered', className)} aria-labelledby={labelledBy}>{children}</table>
+      <table className={cx('slds-table', 'slds-table_cell-buffer', 'slds-table_bordered', cellPadding === 'condensed' && 'mateu-table_condensed', className)} aria-labelledby={labelledBy}>{children}</table>
     </div>
   )
 }
 const Head = ({ children }: P) => <thead>{children}</thead>
-const Body = ({ children }: P) => <tbody>{children}</tbody>
+// a Body may be one record of several rows (a multi-line listing row): its className marks it
+const Body = ({ children, className }: P) => <tbody className={className}>{children}</tbody>
 const Row = ({ children, className }: P) => <tr className={cx('slds-hint-parent', className)}>{children}</tr>
-const Header = ({ children, align, style }: P) => <th scope="col" className={ALIGN[align ?? 'start']} style={style}><div className="slds-truncate">{children}</div></th>
-const Cell = ({ children, align, scope, style }: P) => {
+const Header = ({ children, align, style, className, 'aria-sort': ariaSort }: P) => <th scope="col" className={cx(ALIGN[align ?? 'start'], className)} style={style} aria-sort={ariaSort}><div className="slds-truncate">{children}</div></th>
+const Cell = ({ children, align, scope, style, className }: P) => {
   const span = style?.gridColumn ? 999 : undefined
   const s = style ? { ...style, gridColumn: undefined } : undefined
   return scope === 'row'
-    ? <th scope="row" className={ALIGN[align ?? 'start']} style={s} colSpan={span}>{children}</th>
-    : <td className={ALIGN[align ?? 'start']} style={s} colSpan={span}>{children}</td>
+    ? <th scope="row" className={cx(ALIGN[align ?? 'start'], className)} style={s} colSpan={span}>{children}</th>
+    : <td className={cx(ALIGN[align ?? 'start'], className)} style={s} colSpan={span}>{children}</td>
 }
 const Container = ({ children }: P) => <div className="mateu-table-container">{children}</div>
 const Title = ({ children, as = 'h2', id }: P) => { const Tag = as as 'h2'; return <Tag id={id} className="slds-text-heading_small">{children}</Tag> }
