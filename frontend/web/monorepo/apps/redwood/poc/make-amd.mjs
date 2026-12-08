@@ -32,6 +32,8 @@ const CORE_PIECES = [...readFileSync(join(here, 'reduceContexts.mjs'), 'utf8')
 // chat.mjs is self-contained (only the SSE transport of the AI chat); it goes at the end of the shared scope.
 export const MODULES = [
   'i18n.mjs', 'oracleCdn.mjs', 'surfaces.mjs', 'prefs.mjs', 'navTree.mjs', 'calendar.mjs', 'richtext.mjs', 'links.mjs',
+  // listingControls.mjs (page size + quick filters, pure) before the core pieces that use it
+  'listingControls.mjs',
   ...CORE_PIECES,
   // navigation in depth: the sideways rule (1:1 with libs/mateu sideways.ts), the level switcher's
   // rule (1:1 with levelSwitcher.ts) and the collection memory
@@ -437,6 +439,14 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     listingQueryOf,
     listingUrlOf,
     listingUrlPagingOf,
+    // the listing's page size (picker, URL, saved view) and its quick filters (listingControls.mjs)
+    navigationPagingOf,
+    pickListingPageSize,
+    listingSearchSizeOf,
+    quickFilterValueOf,
+    withQuickFilterEdit,
+    filterValuesAfterSmartChange,
+    allListingFiltersOf,
     smartFiltersOf,
     filterStateOfSmartFilters,
     fieldListOf,

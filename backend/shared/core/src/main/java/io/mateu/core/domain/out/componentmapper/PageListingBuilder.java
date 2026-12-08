@@ -64,6 +64,8 @@ public class PageListingBuilder {
                     instance.getClass(), io.mateu.uidl.annotations.Compact.class))
             .rowsSelectionEnabled(
                 isRowSelectionEnabled(instance) || isMultiValuedSelector(instance, httpRequest))
+            // @PageSize / PageSizeSupplier: the listing's DEFAULT page size
+            .pageSize(io.mateu.uidl.interfaces.PageSizeSupplier.of(instance))
             .groupBy(
                 io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec.of(
                         getRowClass(instance))

@@ -1119,7 +1119,8 @@ class WireConformanceTest {
       layout = io.mateu.uidl.fluent.AppLayout.SPLIT,
       accentColor = "#00796b",
       askLabel = "Ask Mateu",
-      askIcon = "vaadin:question")
+      askIcon = "vaadin:question",
+      defaultColorScheme = io.mateu.uidl.fluent.ColorScheme.dark)
   public static class BrandedApp {
     @io.mateu.uidl.annotations.Menu public String home = "/home";
   }
@@ -2518,6 +2519,7 @@ class WireConformanceTest {
   /** A read-only listing that declares a search box and a filters type — nothing else. */
   @UI("/conformance/listing-filters")
   @Title("Books")
+  @io.mateu.uidl.annotations.PageSize(50)
   public static class FilteredBooks
       implements io.mateu.uidl.interfaces.Listing<Book>,
           io.mateu.uidl.interfaces.Searchable,

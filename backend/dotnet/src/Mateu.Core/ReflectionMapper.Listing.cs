@@ -134,6 +134,19 @@ internal sealed partial class ReflectionMapper
     /// <summary>The [FieldType] ids already warned about as unknown (once per process).</summary>
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> KnownUnknownTypes = new();
 
+    /// <summary>The page size a listing's metadata carries: its declared default
+    /// (<see cref="DeclaredPageSize"/>), else the renderer's 10.</summary>
+    private static int PageSizeOf(Type viewType, object? instance) =>
+        DeclaredPageSize(viewType, instance) is > 0 and var declared ? declared : 10;
+
+    /// <summary>The DEFAULT page size a listing declares: its IPageSizeSupplier answer (when above
+    /// 0), else its class's [PageSize], else 0 — none declared (Java's PageSizeSupplier.of).</summary>
+    internal static int DeclaredPageSize(Type viewType, object? instance)
+    {
+        if (instance is IPageSizeSupplier supplier && supplier.PageSize() is > 0 and var supplied) return supplied;
+        return viewType.Find<PageSizeAttribute>() is { Value: > 0 } declared ? declared.Value : 0;
+    }
+
     internal ServerSideComponentDto MapListing(Type viewType, Type filters, Type row, string route)
     {
         var title = viewType.Find<TitleAttribute>()?.Value ?? Naming.Humanize(viewType.Name);
@@ -195,6 +208,8 @@ internal sealed partial class ReflectionMapper
         var crud = Client(new CrudMetadataDto(hero is null ? RoutedTabs.DedupeTitle(title) : null, columns, toolbar)
         {
             CanEdit = false,
+            // [PageSize] / IPageSizeSupplier: the listing's DEFAULT page size
+            PageSize = PageSizeOf(viewType, instance),
             FiltersLayout = hero is null ? "auto" : "inline",
             Filters = MapListingFilters(filters),
             GridLayout = gridLayout,
@@ -411,6 +426,8 @@ internal sealed partial class ReflectionMapper
             // [Compact] on the crud/listing: dense rows (Java: Listing.compact)
             Compact = viewType.Find<CompactAttribute>() != null,
             RowsSelectionEnabled = canDelete,
+            // [PageSize] / IPageSizeSupplier: the listing's DEFAULT page size
+            PageSize = PageSizeOf(viewType, crud),
         }, "crud", []) with { Sizing = "fill", Style = ListingBoxStyle };
         var pageChildren = new List<ComponentDto>();
         if (hero is not null)
@@ -530,6 +547,8 @@ internal sealed partial class ReflectionMapper
             // [Compact] on the crud/listing: dense rows (Java: Listing.compact)
             Compact = viewType.Find<CompactAttribute>() != null,
             RowsSelectionEnabled = profile.CanDelete,
+            // [PageSize] / IPageSizeSupplier: the listing's DEFAULT page size
+            PageSize = PageSizeOf(viewType, instance),
         }, "crud", []) with { Sizing = "fill", Style = ListingBoxStyle };
         var compact = viewType.Find<CompactAttribute>() != null;
         var page = bridged

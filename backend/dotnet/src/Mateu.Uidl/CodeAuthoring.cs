@@ -264,4 +264,7 @@ public sealed record AppShell(string? Title = null, IReadOnlyList<MenuItemDto>? 
     public Mateu.Uidl.AppAiChat? Ai { get; init; }
     /// <summary>Record presence — the twin of <c>[App(Presence)]</c>.</summary>
     public bool? Presence { get; init; }
+    /// <summary>The colour scheme the app opens in — the twin of <c>[App(DefaultColorScheme)]</c>;
+    /// null = the attribute decides.</summary>
+    public Mateu.Uidl.ColorScheme? DefaultColorScheme { get; init; }
 }

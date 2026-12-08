@@ -486,6 +486,9 @@ class AppShell:
     global_search: "AppGlobalSearchSource | None" = None
     #: The AI chat panel (twin of ``@app(ai=)`` / ``@ai``).
     ai: "AppAiChat | None" = None
+    #: The scheme the app opens in (twin of ``@app(default_color_scheme)``: ``"light"`` /
+    #: ``"dark"`` / ``ColorScheme``); None = the decorator decides.
+    default_color_scheme: str | None = None
 
 
 @dataclass(frozen=True)

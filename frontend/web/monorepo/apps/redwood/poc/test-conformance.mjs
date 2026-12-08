@@ -16,6 +16,8 @@ import { landingOf, sidewaysOf } from './core/sideways.mjs'
 import { kanbanCardsFromRows, kanbanMovedColumns, kanbanMoveParametersOf } from './core/kanban.mjs'
 import { foldoutOpenStates } from './foldouts.mjs'
 import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs'
+import { effectivePageSize, pageSizeOptionsOf, pageSizeUrlParamOf, quickFiltersSplitOf, LISTING_PAGE_SIZE_FALLBACK, LISTING_PAGE_SIZE_MAX, STANDARD_PAGE_SIZES } from './listingControls.mjs'
+import { filterDescriptorOf, filterChipsOf } from './core/listing.mjs'
 import { trailCrumbs } from './breadcrumbs.mjs'
 import { levelKeyOf, siblingsOf, switchableLevels, switcherEntries, switchTarget, withRecent } from './core/levelSwitcher.mjs'
 
@@ -234,12 +236,70 @@ for (const c of serviceErrors.cases) {
   }
 }
 
+// ── page size + quick filters of a listing (conformance/client/listing-controls.json) ────────────
+const listingControls = JSON.parse(readFileSync(corpusFile('listing-controls.json'), 'utf8'))
+const lcPage = listingControls.pageSize
+const lcCount = 1 + lcPage.effective.length + lcPage.options.length + lcPage.urlParam.length + 2 * listingControls.quickFilters.cases.length
+try {
+  assert.equal(LISTING_PAGE_SIZE_FALLBACK, lcPage.fallback)
+  assert.equal(LISTING_PAGE_SIZE_MAX, lcPage.max)
+  assert.deepEqual(STANDARD_PAGE_SIZES, lcPage.standardOptions)
+  passed++
+} catch (e) {
+  failures.push(`listing controls: constants: ${e.message}`)
+}
+for (const c of lcPage.effective) {
+  try {
+    assert.equal(effectivePageSize({ asked: c.asked, url: c.url, declared: c.declared, served: c.served, max: lcPage.max }), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`page size: ${c.name}: ${e.message}`)
+  }
+}
+for (const c of lcPage.options) {
+  try {
+    assert.deepEqual(pageSizeOptionsOf({ declared: c.declared, current: c.current, max: lcPage.max }), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`page size options ${JSON.stringify(c)}: ${e.message}`)
+  }
+}
+for (const c of lcPage.urlParam) {
+  try {
+    assert.equal(pageSizeUrlParamOf(c.size, c.declared), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`page size url param ${JSON.stringify(c)}: ${e.message}`)
+  }
+}
+const idsOf = (list) => list.map((f) => f.fieldId)
+for (const c of listingControls.quickFilters.cases) {
+  // the corpus's wire FormFields as they are, and as the projected descriptors the bar draws from
+  for (const shape of ['wire', 'descriptor']) {
+    try {
+      const filters = shape === 'wire' ? c.filters : c.filters.map((f) => filterDescriptorOf(f))
+      const split = quickFiltersSplitOf(filters, c.state)
+      assert.deepEqual(idsOf(split.inline), c.inline, 'inline')
+      assert.deepEqual(idsOf(split.panel), c.panel, 'panel')
+      assert.deepEqual(idsOf(split.chips), c.chips, 'chips')
+      if (c.inlineKeys) assert.deepEqual(split.inlineKeys, c.inlineKeys, 'inlineKeys')
+      // the chips the bar really draws (filterChipsOf over the panel's descriptors) agree
+      if (shape === 'descriptor') {
+        assert.deepEqual(filterChipsOf(split.panel, c.state).filter((x) => x.applied).map((x) => x.fieldId), c.chips, 'drawn chips')
+      }
+      passed++
+    } catch (e) {
+      failures.push(`quick filters (${shape}): ${c.name}: ${e.message}`)
+    }
+  }
+}
+
 const total = expressions.cases.length + routeParams.cases.length + routeParams.syncPaths.length
   + sourceTemplates.cases.length + rowRoutes.cases.length + sideways.sideways.length + sideways.landings.length + kanbanOrder.sort.length + kanbanOrder.move.length + foldoutAuto.cases.length + signInFlow.cases.length + serviceErrors.cases.length
-  + levelSwitcherCount
+  + levelSwitcherCount + lcCount
 if (failures.length) {
   console.error(failures.map((f) => '  ✗ ' + f).join('\n'))
   console.error(`${failures.length} of ${total} client conformance cases FAILED`)
   process.exit(1)
 }
-console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher)`)
+console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls)`)

@@ -6,12 +6,13 @@ import { rowOpenOf, rowPressOf } from '@rn/core/rowOpen'
 import { isSelectedRow, rowOpens, withoutChildren } from '@rn/core/datasetTree'
 import { groupRowCellText, type AggregatableColumn, type GroupRow } from '@rn/core/listingGroups'
 import { flattenColumnGroups } from '@rn/renderer/columnGroups'
-import { activeFilterCount, columnDefsOf, emptyMessageOf, firstRowAction, pagingOf, type ColDef } from '@rn/renderer/crudListing'
+import { columnDefsOf, emptyMessageOf, firstRowAction, pagingOf, type ColDef } from '@rn/renderer/crudListing'
 import { publishDragSelection } from '@infra/ui/dragAndDrop.ts'
 import { useController } from '@mr/render/ViewHost'
 import { ComponentRenderer } from './ComponentRenderer'
 import { ROW_ACTION_TYPES, rowKeyOf, withoutRowKey, type Dict, type Row } from '@mr/listing/rows'
-import { filterTokens } from './listing/filters'
+import { activeIn, filterTokens } from './listing/filters'
+import { splitFilters } from '@rn/core/listingControls'
 import { RowActions, useCellRenderer } from './listing/cells'
 import { Cards, List, MasterDetail, TreeListing } from './listing/layouts'
 import { DetailsTable } from './listing/DetailsTable'
@@ -174,7 +175,7 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
             />
           </div>
         )}
-        <ListingPager m={m} paging={paging} loaded={dataRows.length} onPage={listing.toPage} />
+        <ListingPager m={m} paging={paging} loaded={dataRows.length} onPage={listing.toPage} onSize={listing.setPageSize} />
       </ListingFrame>
       {m.footer.map((f, i) => <ComponentRenderer key={`f${i}`} component={f} state={state} data={data} />)}
     </>
@@ -325,12 +326,14 @@ export function useDebounced<A extends unknown[]>(fn: (...args: A) => void, ms: 
   }
 }
 
-/** The applied filters as removable tokens, and Clear filters. */
+/** The applied filters as removable tokens, and Clear filters (which clears the quick filters too —
+ *  those draw no token: their value is in their own field). */
 function AppliedFilters({ m, listing }: { m: Model; listing: Listing }) {
-  if (activeFilterCount(listing.filterValues) === 0) return null
+  const { panel } = splitFilters(m.filters)
+  if (activeIn(panel, listing.filterValues) === 0) return null
   return (
     <Stack direction="horizontal" gap="condensed" wrap="wrap" style={{ gridArea: 'filter', marginBottom: 'var(--base-size-8)' }}>
-      {filterTokens(m.filters, listing.filterValues).map((t) => (
+      {filterTokens(panel, listing.filterValues).map((t) => (
         <Token key={t.key} text={t.text} onRemove={() => listing.setFilters(t.without)} />
       ))}
       <Button variant="invisible" size="small" onClick={() => listing.setFilters({})}>{tx('clearFilters')}</Button>

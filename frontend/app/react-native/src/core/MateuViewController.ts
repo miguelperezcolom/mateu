@@ -5,7 +5,7 @@ import { evaluateExpression, interpolate, interpolateUrl } from './expressions.t
 import { applyClientRules, ruleRequiredErrorsOf } from './clientRules.ts';
 import { isStaleScreenError } from './buildSkew.ts';
 import { isLeaveAction } from './leaveActions.ts';
-import { actionFlagsOf, actionTargetOf, appHomeOf, nestedAppChromeOf, type NestedAppChrome, buttonActionClaimed, floatingIntentOf, notificationToastOf, valueChangeActionsOf, type ValueChangeTrigger, fieldErrorsOf, namedEventOf, orchestratorOf, ownsAction, seedSearchDefaults, seedSearchFromRoute, subscriptionParameters, toastOf, triggerPlanOf, onlyFields, claimOnLoad } from './componentContext.ts';
+import { actionFlagsOf, actionTargetOf, appHomeOf, nestedAppChromeOf, type NestedAppChrome, buttonActionClaimed, floatingIntentOf, notificationToastOf, valueChangeActionsOf, type ValueChangeTrigger, fieldErrorsOf, namedEventOf, orchestratorOf, ownsAction, seedSearchDefaults, seedSearchFromRoute, routeQueryOf, subscriptionParameters, toastOf, triggerPlanOf, onlyFields, claimOnLoad } from './componentContext.ts';
 import { evalCondition } from './legacyCondition.ts';
 import { asArray, detailLabel, errorText, getByPath, isErrorAnswer, str, trimSlashes } from './viewWire.ts';
 import { MateuSession, type NavTarget } from './MateuSession.ts';
@@ -30,6 +30,7 @@ import { connectivity } from './connectivity.ts';
 import { actionIdInWords, actionShortcutsOf } from './keyShortcuts.ts';
 import { ANONYMOUS_OWNER, newIdempotencyKey, OUTBOX_TEXTS, outboxRecoveryTexts, shouldQueue, type QueuedRequest } from './offlineQueue.ts';
 import type { ToastAction } from './componentContext.ts';
+import { declaredPageSizeIn, effectivePageSize } from './listingControls.ts';
 
 /** The action whose answer an increment is (a streamed task's Retry runs it again). */
 export interface IncrementOrigin {
@@ -961,6 +962,8 @@ export class MateuViewController {
   // ── action bubbling / validation ────────────────────────────────────────────────────
 
   private captureComponentContext(sscNode: Json): void {
+    // a listing's declared default page size (CrudlDto.pageSize): what its first search asks for
+    this.declaredPageSize = declaredPageSizeIn(sscNode);
     const flags = actionFlagsOf(sscNode['actions']);
     this.currentComponentActions = flags.ids;
     this.currentActionDefs = asArray(sscNode['actions']) as ShellAction[];
@@ -1497,8 +1500,17 @@ export class MateuViewController {
     }
   }
 
+  /** The page size the screen's listing declares (null = none): seeded before the 10 default. */
+  private declaredPageSize: number | null = null;
+
   seedSearchState(): void {
-    seedSearchFromRoute(this.currentComponentState, this.currentRoute);
+    const s = this.currentComponentState;
+    // conformance/client/listing-controls.json: the user's pick (state `size`) > the route's
+    // `size` > the declared default > 10 — written before the route's raw text is copied in
+    if (s['size'] === undefined) {
+      s['size'] = effectivePageSize({ url: routeQueryOf(this.currentRoute)['size'], declared: this.declaredPageSize });
+    }
+    seedSearchFromRoute(s, this.currentRoute);
   }
 
   /** A message's / a finished task's action: a route navigates, an action id runs here. */

@@ -439,9 +439,38 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     val next = pagerButton(com.intellij.icons.AllIcons.General.ChevronRight, "Next page") {
         if (isRestListing) stepRestPage(1) else ctx.runAction("nextPage", null)
     }
+    // The page size: the listing's declared default (CrudlDto.pageSize) unless the user picked one
+    // (this picker, a saved view) — ListingControls, the listing-controls corpus.
+    val declaredPageSize = metadata.path("pageSize").asInt(0)
+    val listingTexts = ListingTexts.of()
+    val pickedSize = { (ctx.currentComponentState["size"] as? Number)?.toInt() }
+    // a REST listing without a declared size shows its rows whole unless the user picks one
+    val restSize = { pickedSize()?.takeIf { it > 0 }?.coerceAtMost(ListingControls.MAX) ?: restPageSize }
+    if (!isRestListing && declaredPageSize > 0) ctx.currentComponentState.putIfAbsent("size", declaredPageSize)
+    var syncingSizes = false
+    val sizePicker = com.intellij.openapi.ui.ComboBox<Int>()
+    val refreshSizes = { current: Int? ->
+        syncingSizes = true
+        val options = ListingControls.sizeOptions(declaredPageSize, current)
+        sizePicker.model = javax.swing.DefaultComboBoxModel(options.toTypedArray())
+        sizePicker.selectedItem = current?.takeIf { it in options }
+            ?: ListingControls.effectivePageSize(pickedSize(), null, declaredPageSize).takeIf { it in options }
+        syncingSizes = false
+    }
+    refreshSizes(if (isRestListing) restSize().takeIf { it > 0 } else ListingControls.effectivePageSize(pickedSize(), null, declaredPageSize))
+    sizePicker.addActionListener {
+        if (syncingSizes) return@addActionListener
+        val picked = sizePicker.selectedItem as? Int ?: return@addActionListener
+        ctx.currentComponentState["size"] = picked
+        ctx.currentComponentState["page"] = 0
+        if (isRestListing) refreshRest() else ctx.runAction("search", null)
+    }
+    val sizeCaption = JBLabel(plain(listingTexts.rowsPerPage)).apply { foreground = ToneColors.secondaryText() }
+    sizeCaption.labelling(sizePicker)
     val pager = JPanel(FlushFlowLayout(JBUI.scale(JBGap))).apply {
         isOpaque = false
         add(prev); add(pageInfo); add(next)
+        add(sizeCaption); add(sizePicker)
     }
 
     val center = JPanel(BorderLayout(0, JBUI.scale(4)))
@@ -462,19 +491,24 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         searchField.textEditor.accessibleName(searchName)
 
         var filterBar: FilterBar? = null
+        // quick filters (mainFilter): inline beside the search box, out of the "Filter by" panel
+        var quickBar: FilterBar? = null
         // a saved view's sort and page size, taken by the next search (a plain search resets them)
         var viewLayout: Map<String, Any?>? = null
         val doSearch = {
             searchField.addCurrentTextToHistory()
             ctx.currentComponentState["searchText"] = searchField.text
             ctx.currentComponentState["page"] = 0
-            ctx.currentComponentState["size"] = viewLayout?.let { SavedViews.pageSizeOf(it) } ?: 10
+            // a saved view's size, else the user's pick, else the listing's declared default
+            ctx.currentComponentState["size"] = viewLayout?.let { SavedViews.pageSizeOf(it) }
+                ?: ListingControls.effectivePageSize(pickedSize(), null, declaredPageSize)
             ctx.currentComponentState["sort"] = viewLayout?.let { SavedViews.sortOf(it) } ?: emptyList<Any>()
             viewLayout = null
             filterBar?.collectInto(ctx.currentComponentState)
+            quickBar?.collectInto(ctx.currentComponentState)
             if (isRestListing) {
-                // the size the listing is served at, not the server listings' default
-                if (restServerPaged) ctx.currentComponentState["size"] = restPageSize
+                // the size the listing is served at (or the user's pick), not the server listings' default
+                if (restServerPaged) ctx.currentComponentState["size"] = restSize()
                 refreshRest()
             } else ctx.runAction("search", null)
         }
@@ -487,9 +521,20 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         val north = verticalPanel(0)
         north.addStacked(searchBar, 2)
         val filtersMeta = metadata.arr("filters")
-        if (filtersMeta.isNotEmpty()) {
-            val bar = FilterBar(ctx, filtersMeta) { doSearch() }
+        val split = ListingControls.split(filtersMeta, ctx.currentComponentState)
+        if (split.inline.isNotEmpty()) {
+            val quick = FilterBar(ctx, split.inline, inline = true, searchLabel = listingTexts.search) { doSearch() }
+            quickBar = quick
+            quick.applyValues(ctx.currentComponentState)
+            searchBar.add(quick.panel)
+        }
+        if (split.panel.isNotEmpty()) {
+            val bar = FilterBar(ctx, split.panel) { doSearch() }
             filterBar = bar
+            // the bar's clear-all clears the quick filters too
+            bar.alsoClear = { quickBar?.clear() }
+            // the widgets show what the state already filters by (its values are collected again on every search)
+            bar.applyValues(ctx.currentComponentState)
             searchBar.add(bar.toggle)
             north.addStacked(bar.panel, 2)
         }
@@ -506,6 +551,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
             if (dropped.isNotEmpty() && !quiet) tell(SavedViews.staleText(MoneyValues.uiLocale(), view.name, dropped), "warning")
             searchField.text = values["searchText"]?.toString() ?: ""
             filterBar?.applyValues(values.filterKeys { it !in SavedViews.LAYOUT_KEYS })
+            quickBar?.applyValues(values.filterKeys { it !in SavedViews.LAYOUT_KEYS })
             viewLayout = values
             doSearch()
         }
@@ -567,8 +613,9 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
                             val values = LinkedHashMap<String, Any?>()
                             if (searchField.text.isNotBlank()) values["searchText"] = searchField.text
                             filterBar?.collectInto(values)
+                            quickBar?.collectInto(values)
                             // and the sort / page size the listing is showing
-                            values.putAll(SavedViews.layoutValues(ctx.currentComponentState["sort"], ctx.currentComponentState["size"], 10))
+                            values.putAll(SavedViews.layoutValues(ctx.currentComponentState["sort"], ctx.currentComponentState["size"], ListingControls.defaultPageSize(declaredPageSize)))
                             if (viewsServer != null) onServer { it.save(viewScope, name, values) }
                             else SavedViews.save(viewScope, name, values)
                         }
@@ -727,6 +774,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
             ctx.session.collections.takeReturn(collectionKey())?.let { restoreReturn(it) }
         }
         pageInfo.text = pagerText(pageNumber, totalPages, total)
+        if (sizePicker.selectedItem != pageSize) refreshSizes(pageSize)
         prev.isEnabled = pageNumber > 0
         next.isEnabled = pageNumber + 1 < totalPages
     }
@@ -765,11 +813,11 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         val pageSize = restPageSize
         val totalPath = ctx.session.sources.serverTotalPath(rowsSource)
         showRestPage = {
-            val p = RestListing.page(restRowsAll, columnIds, filtersMeta, ctx.currentComponentState, pageSize)
+            val p = RestListing.page(restRowsAll, columnIds, filtersMeta, ctx.currentComponentState, restSize())
             applyData(restEnvelope(mapper, p.content, p.totalElements.toLong(), p.pageSize, p.pageNumber))
         }
         // the pager numbers its pages with the size the listing is served at: every request names it
-        if (totalPath != null && pageSize > 0) ctx.currentComponentState.putIfAbsent("size", pageSize)
+        if (totalPath != null && pageSize > 0) ctx.currentComponentState.putIfAbsent("size", restSize())
         // a REST answer → the listing's rows (its own fields) and the server's total, when it pages
         val rowsOfAnswer = { json: JsonNode ->
             val arr = RestFetch.valueAtPath(json, rowsResolved.text("itemsPath"))
@@ -843,7 +891,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
                             // the server paged: these rows ARE the page, and the total is its answer
                             val page = (ctx.currentComponentState["page"] as? Number)?.toInt() ?: 0
                             applyData(restEnvelope(mapper, rows, total ?: rows.size.toLong(),
-                                pageSize.takeIf { it > 0 } ?: rows.size.coerceAtLeast(1), page))
+                                restSize().takeIf { it > 0 } ?: rows.size.coerceAtLeast(1), page))
                         } else {
                             showRestPage()
                         }

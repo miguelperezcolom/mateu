@@ -30,6 +30,7 @@ from mateu_ui.dtos import (
 )
 from mateu_ui.uidl.markers import ColumnWidth, Line, Priority, Style
 from mateu_ui.uidl.markers import Status as StatusMarker
+from mateu_ui.uidl.page_size import PageSizeSupplier, declared_page_size
 from mateu_ui.uidl import (
     Auditable,
     Restorable,
@@ -228,6 +229,11 @@ class CrudMapperMixin(MixinBase):
                 compact=bool(class_flag(cls, "__mateu_compact__", False)),
                 # a full Crud has all the capabilities: delete needs row selection
                 rows_selection_enabled=True,
+                # @page_size / PageSizeSupplier: the listing's DEFAULT page size
+                page_size=declared_page_size(
+                    instance if instance is not None
+                    else cls() if issubclass(cls, PageSizeSupplier) else cls
+                ) or 10,
             ),
             "crud",
             [],
@@ -599,7 +605,9 @@ class CrudMapperMixin(MixinBase):
                          rows_source=self._rest_listing(cls),
                          drag_type=self.drag_type_of(cls),
                          # @compact on the listing: dense rows (Java: Listing.compact)
-                         compact=bool(class_flag(cls, "__mateu_compact__", False))),
+                         compact=bool(class_flag(cls, "__mateu_compact__", False)),
+                         # @page_size / PageSizeSupplier: the listing's DEFAULT page size
+                         page_size=declared_page_size(cls()) or 10),
             "crud",
             [],
         )

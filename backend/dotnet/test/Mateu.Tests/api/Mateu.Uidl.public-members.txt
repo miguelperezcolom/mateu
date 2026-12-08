@@ -3,6 +3,7 @@ Mateu.Core.AppShell property Mateu.Uidl.AppAiChat Ai { get;init; }
 Mateu.Core.AppShell property Mateu.Uidl.AppGlobalSearchSource GlobalSearch { get;init; }
 Mateu.Core.AppShell property Mateu.Uidl.AppNotificationsSource Notifications { get;init; }
 Mateu.Core.AppShell property Mateu.Uidl.BackLink? BackLink { get;init; }
+Mateu.Core.AppShell property Mateu.Uidl.ColorScheme? DefaultColorScheme { get;init; }
 Mateu.Core.AppShell property System.Boolean? AccessKeys { get;init; }
 Mateu.Core.AppShell property System.Boolean? Chromeless { get;init; }
 Mateu.Core.AppShell property System.Boolean? CommandCenter { get;init; }
@@ -185,6 +186,7 @@ Mateu.Uidl.AppAiChat property System.String Sse { get;init; }
 Mateu.Uidl.AppAiChat property System.String Upload { get;init; }
 Mateu.Uidl.AppAttribute ctor(System.String)
 Mateu.Uidl.AppAttribute property Mateu.Uidl.BackLink BackLink { get;set; }
+Mateu.Uidl.AppAttribute property Mateu.Uidl.ColorScheme DefaultColorScheme { get;set; }
 Mateu.Uidl.AppAttribute property System.Boolean AccessKeys { get;set; }
 Mateu.Uidl.AppAttribute property System.Boolean Chromeless { get;set; }
 Mateu.Uidl.AppAttribute property System.Boolean CommandCenter { get;set; }
@@ -507,6 +509,9 @@ Mateu.Uidl.CollectionDetail<TRow> virtual method System.String ListLabel(System.
 Mateu.Uidl.CollectionDetailPage ctor()
 Mateu.Uidl.CollectionDetailPage property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.IComponent> List { get;init; }
 Mateu.Uidl.CollectionDetailPage property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.IComponent> NoSelection { get;init; }
+Mateu.Uidl.ColorScheme enum Dark
+Mateu.Uidl.ColorScheme enum Light
+Mateu.Uidl.ColorScheme enum System
 Mateu.Uidl.ColspanAttribute ctor(System.Int32)
 Mateu.Uidl.ColspanAttribute property System.Int32 Value { get; }
 Mateu.Uidl.ColumnMapping ctor()
@@ -1340,6 +1345,7 @@ Mateu.Uidl.IOfflineDatasetSupplier abstract method System.Collections.Generic.IR
 Mateu.Uidl.IOfflineManifestSupplier abstract method Mateu.Uidl.OfflineManifest Offline()
 Mateu.Uidl.IOptionsSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> Options(System.String)
 Mateu.Uidl.IOverlineSupplier abstract method System.String Overline()
+Mateu.Uidl.IPageSizeSupplier abstract method System.Int32 PageSize()
 Mateu.Uidl.IPageTitleSupplier abstract method System.String PageTitle()
 Mateu.Uidl.IPageWidthSupplier abstract method Mateu.Uidl.PageWidthStyle? PageWidth()
 Mateu.Uidl.IPeerNavigationSupplier abstract method Mateu.Uidl.PeerNav Peers()
@@ -2022,6 +2028,8 @@ Mateu.Uidl.PageFab property System.String Label { get;init; }
 Mateu.Uidl.PageResult<T> ctor(System.Collections.Generic.IReadOnlyList<T>, System.Int64)
 Mateu.Uidl.PageResult<T> property System.Collections.Generic.IReadOnlyList<T> Content { get;init; }
 Mateu.Uidl.PageResult<T> property System.Int64 TotalElements { get;init; }
+Mateu.Uidl.PageSizeAttribute ctor(System.Int32)
+Mateu.Uidl.PageSizeAttribute property System.Int32 Value { get; }
 Mateu.Uidl.PageTemplateAttribute ctor(Mateu.Uidl.PageType)
 Mateu.Uidl.PageTemplateAttribute property Mateu.Uidl.PageType Value { get; }
 Mateu.Uidl.PageTitleAttribute ctor(System.String)

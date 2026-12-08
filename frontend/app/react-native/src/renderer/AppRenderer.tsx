@@ -86,6 +86,8 @@ export interface AppMeta extends ShellExtrasMeta, AgentPushMeta {
   themeToggle?: boolean;
   /** @App(accentColor): the brand accent — the renderer's Material primary when it is a hex colour. */
   accentColor?: string | null;
+  /** @App(defaultColorScheme): 'light' | 'dark' the app opens in until the user chooses (null = the device). */
+  defaultColorScheme?: 'light' | 'dark' | null;
   fabs?: { id?: string; label?: string; actionId?: string; icon?: string }[];
   homeRoute?: string;
   homeConsumedRoute?: string;
@@ -1039,9 +1041,11 @@ export function AppRenderer({ component, appMeta }: { component: Record<string, 
   const [menuVisit, setMenuVisit] = useState(0);
   // themeToggle = true on @App: a light/dark switch for the whole renderer (src/ui/MateuTheme.tsx);
   // the app's accent colour (@App(accentColor)) becomes the Material primary
-  const { dark, setSchemeOverride, setAccent } = useThemeControl();
+  const { dark, setSchemeOverride, setAppDefault, setAccent } = useThemeControl();
   const navTheme = navigationTheme();
   React.useEffect(() => setAccent(appMeta.accentColor), [appMeta.accentColor, setAccent]);
+  // @App(defaultColorScheme): the scheme the app opens in while the user has not toggled
+  React.useEffect(() => setAppDefault(appMeta.defaultColorScheme), [appMeta.defaultColorScheme, setAppDefault]);
 
   const { session, appState } = useAppContext();
   // OS-level notifications are the app's choice (core/osNotifications.ts)

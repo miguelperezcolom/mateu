@@ -555,8 +555,10 @@ test('plantilla: los widgets nuevos están en cada superficie de átomos y en la
   const page = webApp('flows/main/pages/main-start-page.html')
   const surfaces = (page.match(/<!-- @atoms /g) || []).length
   // (a field's oj-checkboxset opens a line of its own; the Checklist atom's one does not)
+  // the listing's quick filters (one copy per listing body) draw a multi-select of their own
+  const quickFilterRows = page.split('mateu-quick-filters"').length - 1
   for (const tag of ['<oj-radioset', '<oj-select-many', '<oj-checkboxset\n', '<mateu-capture-field', '<oj-slider', '<mateu-rich-text-field', '<mateu-color-field'])
-    assert.equal(page.split(tag).length - 1, surfaces + FIELD_COPIES_OUTSIDE_ATOMS, tag)
+    assert.equal(page.split(tag).length - 1, surfaces + FIELD_COPIES_OUTSIDE_ATOMS + (tag === '<oj-select-many' ? quickFilterRows : 0), tag)
   // each copy keeps ITS change listener
   assert.match(page, /<oj-select-many[^>]*\n[^]*?on-value-changed="\[\[ \$listeners\.mateuRowFieldChanged \]\]"/)
   const imports = JSON.parse(webApp('flows/main/pages/main-start-page.json')).imports.components

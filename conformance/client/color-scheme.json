@@ -1,0 +1,21 @@
+{
+  "description": "The colour scheme a page is painted in: the user's own choice (the theme toggle, kept per origin in localStorage['mateu-theme'] — on a phone the app's own storage) > the app's DEFAULT scheme (@App(defaultColorScheme) / YAML defaultColorScheme → AppDto.defaultColorScheme, and on a served page <meta name=\"mateu-color-scheme\"> read by the early theme script before the first paint) > the device's preference. Run by libs/mateu (the reference, colorScheme.ts — Vaadin/Aura, and mateu-theme.js keeps the same rule), the React web renderers' shell (react-renderer/shell/colorScheme.ts), React Native (src/ui/colorSchemeChoice.ts) and IntelliJ (ui/ColorSchemeChoice.kt, which only REPORTS: the IDE's theme is the user's). Redwood and SLDS are light only and run none of it.",
+  "rules": [
+    "a stored choice counts only when it is 'light' or 'dark'; anything else is no choice",
+    "an app default counts only when it is 'light' or 'dark' ('system', null or anything else = none)",
+    "applied = stored choice, else app default, else 'dark' when the device prefers dark, else 'light'",
+    "followsDevice = no stored choice and no app default: only then does a change of the device's preference repaint the page",
+    "flipping the toggle stores the opposite of what is applied (the app default is never written to storage)"
+  ],
+  "cases": [
+    { "name": "nothing: the device, dark", "deviceDark": true, "applied": "dark", "followsDevice": true, "afterToggle": "light" },
+    { "name": "nothing: the device, light", "deviceDark": false, "applied": "light", "followsDevice": true, "afterToggle": "dark" },
+    { "name": "the app default wins over the device", "appDefault": "light", "deviceDark": true, "applied": "light", "followsDevice": false, "afterToggle": "dark" },
+    { "name": "a dark app default on a light device", "appDefault": "dark", "deviceDark": false, "applied": "dark", "followsDevice": false, "afterToggle": "light" },
+    { "name": "the user's choice wins over the app default", "stored": "dark", "appDefault": "light", "deviceDark": false, "applied": "dark", "followsDevice": false, "afterToggle": "light" },
+    { "name": "the user's light choice wins over a dark default", "stored": "light", "appDefault": "dark", "deviceDark": true, "applied": "light", "followsDevice": false, "afterToggle": "dark" },
+    { "name": "an unreadable stored value is no choice", "stored": "blue", "appDefault": "dark", "deviceDark": false, "applied": "dark", "followsDevice": false, "afterToggle": "light" },
+    { "name": "'system' as the app default is the device", "appDefault": "system", "deviceDark": true, "applied": "dark", "followsDevice": true, "afterToggle": "light" },
+    { "name": "an unknown app default is ignored", "appDefault": "sepia", "deviceDark": false, "applied": "light", "followsDevice": true, "afterToggle": "dark" }
+  ]
+}

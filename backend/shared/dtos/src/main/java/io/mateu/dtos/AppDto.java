@@ -207,7 +207,13 @@ public record AppDto(
      * server}) and the caller signed in. False = the renderer keeps them in the browser.
      * Experimental.
      */
-    boolean savedViewsOnServer)
+    boolean savedViewsOnServer,
+    /**
+     * The colour scheme the app opens in until the user flips the theme toggle
+     * ({@code @App(defaultColorScheme)}, YAML {@code defaultColorScheme}): {@code "light"} or
+     * {@code "dark"}; null = follow the device. The user's stored choice always wins.
+     */
+    String defaultColorScheme)
     implements ComponentMetadataDto {
 
   public AppDto {

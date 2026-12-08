@@ -122,6 +122,7 @@ public final class AppMapper {
                     && io.mateu.core.application.push.Push.available())
             .presence(AppShellExtrasMapper.presence(app))
             .savedViewsOnServer(io.mateu.core.infra.savedviews.SavedViews.onServer(httpRequest))
+            .defaultColorScheme(getDefaultColorScheme(app))
             .user(signedInUser(httpRequest))
             .offline(
                 io.mateu.core.infra.offline.OfflineActionRunner.anyHeldBy(
@@ -473,6 +474,24 @@ public final class AppMapper {
   private static List<ActionDto> mapShellActions(AppShell app) {
     if (app.actions() == null || app.actions().isEmpty()) return List.of();
     return app.actions().stream().map(ActionDtoMapper::mapAction).toList();
+  }
+
+  /**
+   * The scheme the app opens in until the user flips the toggle: the shell's own value, else
+   * {@code @App(defaultColorScheme)}; {@code "light"} / {@code "dark"}, null for the device's.
+   */
+  static String getDefaultColorScheme(AppShell app) {
+    var scheme = app.defaultColorScheme();
+    if (scheme == null && app.serverSideType() != null) {
+      var appClass = forName(app.serverSideType());
+      if (appClass != null
+          && MetaAnnotations.isPresent(appClass, io.mateu.uidl.annotations.App.class)) {
+        scheme =
+            MetaAnnotations.find(appClass, io.mateu.uidl.annotations.App.class)
+                .defaultColorScheme();
+      }
+    }
+    return io.mateu.core.infra.ColorSchemes.wireValue(scheme);
   }
 
   private static boolean getThemeToggle(AppShell app) {

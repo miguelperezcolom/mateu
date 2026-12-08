@@ -191,6 +191,8 @@ public final class IndexPage {
     html = PublicBase.rewrite(html, spec.publicBase());
     html = mountUi(html, spec.path(), spec.debug(), spec.publicBase());
     var source = spec.uiId() == null ? null : MobileManifest.sourceOf(spec.uiId());
+    // the app's default colour scheme, ahead of the early theme script (no flash of the other one)
+    html = ColorSchemes.head(html, source == null ? null : source.colorScheme());
     // the ways to sign in the web clients offer (<meta name="mateu-auth">), then the
     // installable-app
     // head (manifest, theme colour, worker), last: it hashes the final page

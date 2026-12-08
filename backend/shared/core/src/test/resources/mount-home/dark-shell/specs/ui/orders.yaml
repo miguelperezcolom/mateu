@@ -1,0 +1,8 @@
+type: Listing
+title: Orders
+pageSize: 30
+rowsSource:
+  url: https://example.test/api/orders
+columns:
+  - {type: GridColumn, id: id, label: Id, identifier: true}
+  - {type: GridColumn, id: customer, label: Customer}

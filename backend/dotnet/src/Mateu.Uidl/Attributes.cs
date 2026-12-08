@@ -444,6 +444,11 @@ public sealed class AppAttribute(string title) : Attribute
     /// Opt-in. (C# analogue of Java's @App(themeToggle=true).)</summary>
     public bool ThemeToggle { get; set; }
 
+    /// <summary>The colour scheme the app opens in until the user flips the theme toggle:
+    /// <see cref="ColorScheme.System"/> (the default) follows the device. The user's stored choice
+    /// always wins. (C# analogue of Java's @App(defaultColorScheme).)</summary>
+    public ColorScheme DefaultColorScheme { get; set; } = ColorScheme.System;
+
     /// <summary>LIVE UPDATES: every browser keeps one event stream open (shared by its tabs) through
     /// which the server pushes header-value changes (<see cref="LiveHeaderValues.Publish"/>) to every
     /// session. Opt-in. (C# analogue of Java's @App(liveUpdates).) EXPERIMENTAL.</summary>

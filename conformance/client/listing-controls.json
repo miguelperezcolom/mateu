@@ -1,0 +1,89 @@
+{
+  "description": "Two listing controls every renderer draws the same way: the PAGE SIZE a search asks for (the listing's declared default — CrudlDto.pageSize, from @PageSize / PageSizeSupplier / fluent+YAML pageSize — versus the user's own pick in the pager, the URL ?size= or a saved view) and the QUICK FILTERS (FormFieldDto.mainFilter on CrudlDto.filters: drawn as inline fields above the grid with a Search button, beside the smart search bar, and kept out of the 'Filter by' panel and the chips). Run by libs/mateu (the reference, listingControls.ts — Vaadin/Aura), Redwood (poc/listingControls.mjs), React Native (src/core/listingControls.ts — also the React web renderers Primer/UI5/SLDS) and IntelliJ (ui/ListingControls.kt).",
+  "pageSize": {
+    "rules": [
+      "the size a search asks for = the user's pick (the listing's state `size`, set by the pager's size picker or a saved view) > the URL's `size` param of this listing > the declared default (CrudlDto.pageSize) > the size the last answer was served at (page.pageSize) > 10",
+      "a candidate counts only when it is a positive integer; a URL value counts only when it is all digits; anything above `max` is clamped to `max` (the server's mateu.listing.max-page-size default)",
+      "the URL carries `size` only when the size differs from the listing's default (declared, else 10): a link to a listing at its default size stays clean",
+      "the picker offers `standardOptions` + the declared default + the current size, each once, ascending, none above `max`"
+    ],
+    "fallback": 10,
+    "max": 500,
+    "standardOptions": [10, 20, 50, 100],
+    "effective": [
+      { "name": "nothing declared, nothing picked", "expected": 10 },
+      { "name": "the declared default", "declared": 100, "expected": 100 },
+      { "name": "the user's pick wins over the declared default", "declared": 100, "asked": 25, "expected": 25 },
+      { "name": "the URL wins over the declared default", "declared": 100, "url": "50", "expected": 50 },
+      { "name": "the state (the latest pick) wins over the URL", "declared": 100, "asked": 25, "url": "50", "expected": 25 },
+      { "name": "an unreadable URL value is ignored", "declared": 100, "url": "abc", "expected": 100 },
+      { "name": "a zero URL value is ignored", "declared": 100, "url": "0", "expected": 100 },
+      { "name": "a fractional URL value is ignored", "declared": 100, "url": "12.5", "expected": 100 },
+      { "name": "a URL value above the maximum is clamped", "url": "1000", "expected": 500 },
+      { "name": "a pick above the maximum is clamped", "asked": 900, "expected": 500 },
+      { "name": "a negative pick is no pick", "asked": -5, "declared": 30, "expected": 30 },
+      { "name": "the size the answer was served at, when nothing else says", "served": 30, "expected": 30 },
+      { "name": "the declared default wins over the served size", "declared": 100, "served": 30, "expected": 100 },
+      { "name": "zeroes everywhere", "asked": 0, "declared": 0, "served": 0, "expected": 10 }
+    ],
+    "options": [
+      { "expected": [10, 20, 50, 100] },
+      { "declared": 100, "expected": [10, 20, 50, 100] },
+      { "declared": 30, "expected": [10, 20, 30, 50, 100] },
+      { "declared": 250, "expected": [10, 20, 50, 100, 250] },
+      { "declared": 100, "current": 25, "expected": [10, 20, 25, 50, 100] },
+      { "declared": 2000, "current": 0, "expected": [10, 20, 50, 100] }
+    ],
+    "urlParam": [
+      { "size": 100, "declared": 100, "expected": null },
+      { "size": 50, "declared": 100, "expected": "50" },
+      { "size": 10, "expected": null },
+      { "size": 20, "expected": "20" },
+      { "size": 10, "declared": 100, "expected": "10" }
+    ]
+  },
+  "quickFilters": {
+    "rules": [
+      "a filter with mainFilter true is a QUICK filter: an inline field above the grid, in declaration order, with one Search button after them that runs the listing's search (page 0); Enter in a quick text field searches too",
+      "a quick filter is not offered in the 'Filter by' panel and draws no chip — its value is on screen in its own field",
+      "every other filter keeps its place in the panel / chips, also in declaration order",
+      "clearing the filters (the bar's clear-all) clears the quick filters too",
+      "a range filter (stereotype dateRange / numberRange) as a quick filter is two inline inputs, `<id>_from` and `<id>_to`"
+    ],
+    "cases": [
+      {
+        "name": "no main filters: everything in the panel",
+        "filters": [{ "fieldId": "status" }, { "fieldId": "city" }],
+        "state": { "status": "open" },
+        "inline": [],
+        "panel": ["status", "city"],
+        "chips": ["status"]
+      },
+      {
+        "name": "main filters are inline, the rest in the panel",
+        "filters": [{ "fieldId": "status", "mainFilter": true }, { "fieldId": "city" }, { "fieldId": "code", "mainFilter": true }],
+        "state": { "status": "open", "city": "Palma", "code": "" },
+        "inline": ["status", "code"],
+        "panel": ["city"],
+        "chips": ["city"]
+      },
+      {
+        "name": "only main filters: an empty panel and no chips",
+        "filters": [{ "fieldId": "status", "mainFilter": true }],
+        "state": { "status": "open" },
+        "inline": ["status"],
+        "panel": [],
+        "chips": []
+      },
+      {
+        "name": "a range quick filter reads its two keys",
+        "filters": [{ "fieldId": "arrival", "mainFilter": true, "stereotype": "dateRange" }, { "fieldId": "nights", "stereotype": "numberRange" }],
+        "state": { "arrival_from": "2026-01-01", "nights_from": 2 },
+        "inline": ["arrival"],
+        "inlineKeys": ["arrival_from", "arrival_to"],
+        "panel": ["nights"],
+        "chips": ["nights"]
+      }
+    ]
+  }
+}
