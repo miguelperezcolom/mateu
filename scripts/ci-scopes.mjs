@@ -93,7 +93,10 @@ export const RULES = [
   [/^[^/]+\.md$/, []],
 ]
 
-const matches = (rule, file) => (typeof rule === 'string' ? file.startsWith(rule) : rule.test(file))
+const matches = (rule, file) => {
+  if (rule instanceof RegExp) return rule.test(file)
+  return file.startsWith(rule)
+}
 
 /** The groups one changed file affects. */
 export const groupsOf = (file) => {
@@ -121,8 +124,9 @@ const main = () => {
     why = `event ${process.env.EVENT || 'unknown'}: everything runs`
   } else {
     try {
-      // the PR's merge commit against its first parent (the base it was merged onto)
-      const files = execFileSync('git', ['diff', '--name-only', 'HEAD^1', 'HEAD'], { encoding: 'utf8' })
+      // the PR's merge commit against its first parent (the base it was merged onto); git by its
+      // absolute path (the runner's), not whatever PATH names
+      const files = execFileSync('/usr/bin/git', ['diff', '--name-only', 'HEAD^1', 'HEAD'], { encoding: 'utf8' })
         .split('\n').filter(Boolean)
       scopes = scopesFor(files)
       why = `${files.length} changed file(s)`
