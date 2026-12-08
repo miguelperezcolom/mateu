@@ -87,7 +87,8 @@ test.describe('Shell header (/shell)', () => {
     const problems = watchConsole(page);
     await page.goto('/shell/probe');
     await page.getByText('Export').first().click();
-    await page.getByRole('button', { name: 'As PDF' }).click();
+    // the dropdown's children are menu items (vaadin-menu-bar) — or buttons on a neutral menu
+    await page.getByRole('menuitem', { name: 'As PDF' }).or(page.getByRole('button', { name: 'As PDF' })).first().click();
     await expect(toast(page, 'exported pdf')).toBeVisible();
     expect(problems).toEqual([]);
   });

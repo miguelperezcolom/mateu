@@ -1198,6 +1198,42 @@ public class RtInlineTrap
     [Inline] public RtNatGateways? Nat { get; set; }
 }
 
+/// <summary>Deep nesting (nested-tab-keys, nested-form-action-deep): a record whose tab holds
+/// sub-tabs whose level has its own action bar and a grid. /conformance/nested/hotel/42/conditions/prices
+/// opens Conditions AND Prices; the level's action runs on it with its own grid's selection.</summary>
+[Title("Hotel")]
+public class NtHotel
+{
+    public string? Id { get; set; }
+    [Tab("General", Key = "general")] public string? Name { get; set; } = "Hotel 42";
+    [Tab("Conditions", Key = "conditions")] public NtConditions Conditions { get; set; } = new();
+}
+
+public class NtConditions
+{
+    [Tab("Prices", Key = "prices")] public NtPrices Prices { get; set; } = new();
+    [Tab("Offers", Key = "offers")] public string? Offers { get; set; } = "none";
+}
+
+public class NtPrices
+{
+    public string? Season { get; set; } = "High";
+    public List<NtRate> Rates { get; set; } = [new() { Code = "BAR", Price = 120 }];
+
+    [Toolbar]
+    public Message ApplyRate([SelectedRows("rates")] List<NtRate> selected)
+    {
+        var picked = selected.Select(r => r.Code).ToList();
+        return new Message($"Applied [{string.Join(", ", picked)}] in {Season}");
+    }
+}
+
+public class NtRate
+{
+    public string? Code { get; set; }
+    public int Price { get; set; }
+}
+
 /// <summary>The routed-tabs chains, authored in code (Java's RoutedTabsRoutes).</summary>
 public class RoutedTabsRoutes : IRouteEntrySupplier
 {
@@ -1224,6 +1260,7 @@ public class RoutedTabsRoutes : IRouteEntrySupplier
         RouteEntry.Of("conformance/rt/net/:id", typeof(RtVcnDetail).FullName!),
         RouteEntry.Of("conformance/rt/only/:id", typeof(RtOnlySubnets).FullName!),
         RouteEntry.Of("conformance/rt/trap", typeof(RtInlineTrap).FullName!),
+        RouteEntry.Of("conformance/nested/hotel/:id", typeof(NtHotel).FullName!),
     ];
 }
 
@@ -1463,6 +1500,52 @@ public class ButtonGroupsPage : IComponentTreeSupplier
     };
 
     public string? Style => null;
+}
+
+// Hierarchical actions (design §B): nested groups, a section, a separator, enabledWhen +
+// disabledReason, visibleWhen, confirm, and a split button whose secondary item carries a section.
+[UI("conformance/action-tree")]
+public class ActionTreePage : IComponentTreeSupplier
+{
+    public IComponent Component() => new Form
+    {
+        Title = "Orders",
+        Toolbar =
+        [
+            Button.Group("Documents",
+                new Button("Invoice", "invoice")
+                {
+                    EnabledWhen = "state.status == 'OPEN'", DisabledReason = "Only open orders can be invoiced",
+                },
+                Button.Group("Print", new Button("Labels", "printLabels"), new Button("Delivery note", "printNote")),
+                new ActionSection("Export",
+                    new Button("CSV", "exportCsv"),
+                    new Button("PDF", "exportPdf") { Confirm = "Export ${state.code} as PDF?" }),
+                Button.Separator(),
+                new Button("Archive", "archive") { VisibleWhen = "appState.role === 'admin'" }),
+            new Button("Delete", "delete")
+            {
+                EnabledWhen = "selectionCount >= 1", DisabledReason = "Select at least one row",
+                Confirm = "Delete ${selectionCount} rows?",
+            },
+        ],
+        Content =
+        [
+            Button.Split(new Button("Save", "save"), new ActionSection("Close", new Button("Save and close", "saveAndClose"))),
+        ],
+    };
+
+    public string? Style => null;
+
+    public Message Invoice() => new("invoice");
+    public Message PrintLabels() => new("printLabels");
+    public Message PrintNote() => new("printNote");
+    public Message ExportCsv() => new("exportCsv");
+    public Message ExportPdf() => new("exportPdf");
+    public Message Archive() => new("archive");
+    public Message Delete() => new("delete");
+    public Message Save() => new("save");
+    public Message SaveAndClose() => new("saveAndClose");
 }
 
 // The generic fluent building blocks ported from Java (M-A5), in one component tree.

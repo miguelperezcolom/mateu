@@ -16,6 +16,16 @@
       "type": "number",
       "defaultValue": 0
     },
+    "mateuHeaderConfirm": {
+      "type": "any",
+      "defaultValue": {
+        "title": "",
+        "message": "",
+        "confirmText": "",
+        "denyText": ""
+      },
+      "description": "the question a header action asks before it runs (AppHeaderActionDto.confirm)"
+    },
     "mateuContextDrawerOpen": {
       "type": "boolean",
       "defaultValue": false,
@@ -98,7 +108,8 @@
         {
           "parameters": {
             "actionId": "{{ $current.data.actionId }}",
-            "route": "{{ $current.data.route }}"
+            "route": "{{ $current.data.route }}",
+            "confirm": "{{ $current.data.confirm }}"
           },
           "chain": "runMateuHeaderAction"
         }
@@ -108,10 +119,26 @@
       "chains": [
         {
           "parameters": {
-            "actionId": "{{ $event.detail.selectedValue }}"
+            "menuItems": "{{ $current.data.menuItems }}",
+            "value": "{{ $event.detail.selectedValue }}"
           },
           "chain": "runMateuHeaderAction"
         }
+      ]
+    },
+    "headerConfirmAccept": {
+      "chains": [
+        { "chain": "mateuHeaderConfirmAnswered", "parameters": { "confirmed": true, "closing": false } }
+      ]
+    },
+    "headerConfirmDeny": {
+      "chains": [
+        { "chain": "mateuHeaderConfirmAnswered", "parameters": { "confirmed": false, "closing": false } }
+      ]
+    },
+    "headerConfirmClosed": {
+      "chains": [
+        { "chain": "mateuHeaderConfirmAnswered", "parameters": { "confirmed": false, "closing": true } }
       ]
     },
     "application:spShowToast": {

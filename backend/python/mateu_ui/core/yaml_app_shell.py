@@ -569,10 +569,17 @@ def _header_action(mapper, a: dict, mount: str) -> AppHeaderAction:
         if isinstance(children, list)
         else None,
         mount,
+        section=_text(a.get("section")),
+        separator_before=bool(a.get("separatorBefore", False)),
+        disabled=bool(a.get("disabled", False)),
+        disabled_reason=_text(a.get("disabledReason")),
+        confirm=_text(a.get("confirm")),
+        enabled_when=_text(a.get("enabledWhen")),
+        visible_when=_text(a.get("visibleWhen")),
     )
 
 
-def header_action_of(mapper, action_id, label: str, icon, route, children, mount: str) -> AppHeaderAction:
+def header_action_of(mapper, action_id, label: str, icon, route, children, mount: str, **extras) -> AppHeaderAction:
     """A header action, its route made absolute like the menu's — shared by YAML and code shells."""
     return AppHeaderAction(
         action_id=action_id,
@@ -580,4 +587,5 @@ def header_action_of(mapper, action_id, label: str, icon, route, children, mount
         icon=icon,
         route=None if route is None else mount + _prepend("", _within_mount(mount, route)),
         children=children,
+        **extras,
     )

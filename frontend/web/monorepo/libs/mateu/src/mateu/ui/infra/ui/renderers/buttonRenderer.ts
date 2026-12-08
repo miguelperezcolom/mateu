@@ -9,8 +9,15 @@ import { icon } from "@infra/ui/renderers/neutralIcon.ts";
 import { leaveToRoute } from "@infra/ui/rowRoute.ts";
 import { chromeText } from "@infra/ui/chromeTexts.ts";
 
-export const handleButtonClick = (event: Event, button: Button) => {
-    const el = event.currentTarget as HTMLElement
+export const handleButtonClick = (event: Event, button: Button) =>
+    pressButton(event.currentTarget as HTMLElement, button)
+
+/**
+ * What pressing a button does, from its element `el` (the one carrying `data-route` /
+ * `data-action-id`): follow its route or dispatch its action. `confirmed` = its `confirm` question
+ * was already asked (actionBar.ts runActionItem), so the action's own confirmation is not asked again.
+ */
+export const pressButton = (el: HTMLElement, button: Button, confirmed = false) => {
     // A button carrying a route NAVIGATES on the client (the button form of a menu link), rather
     // than running a server action. The template was interpolated at render (data-route); an
     // unresolved one is left off — and the button disabled — so we never navigate to a literal
@@ -27,8 +34,9 @@ export const handleButtonClick = (event: Event, button: Button) => {
     }
     el.dispatchEvent(new CustomEvent('action-requested', {
         detail: {
-            actionId: el.dataset.actionId,
-            parameters: button.parameters
+            actionId: el.dataset.actionId ?? button.actionId,
+            parameters: button.parameters,
+            ...(confirmed ? { _confirmed: true } : {}),
         },
         bubbles: true,
         composed: true
@@ -110,7 +118,7 @@ export const isSplitButton = (metadata: Button | undefined): boolean =>
 
 /** What picking a member of a group's menu does: follow its route, or dispatch its action from
  * `el` — exactly what pressing it as a lone button would do. */
-export const runGroupMember = (el: HTMLElement, child: Button, state?: ComponentState, data?: ComponentData) => {
+export const runGroupMember = (el: HTMLElement, child: Button, state?: ComponentState, data?: ComponentData, confirmed = false) => {
     const route = resolvedRoute(child, state, data)
     if (route) {
         leaveToRoute(el, route)
@@ -118,7 +126,7 @@ export const runGroupMember = (el: HTMLElement, child: Button, state?: Component
     }
     if (child.route) return
     el.dispatchEvent(new CustomEvent('action-requested', {
-        detail: { actionId: child.actionId, parameters: child.parameters },
+        detail: { actionId: child.actionId, parameters: child.parameters, ...(confirmed ? { _confirmed: true } : {}) },
         bubbles: true,
         composed: true,
     }))

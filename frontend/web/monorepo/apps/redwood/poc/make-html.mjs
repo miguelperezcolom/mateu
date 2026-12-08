@@ -43,7 +43,61 @@ export const withCellAtoms = (atoms, flags = CELL_ATOM_FLAGS) => {
     .map((l) => l.trim()).filter(Boolean).join('\n')
   return lines.map((l) => (/^\s*<!-- @cell-atoms -->$/.test(l) ? compact : l)).join('\n')
 }
-const partialSource = readFileSync(join(here, 'templates', 'atoms.html'), 'utf8').replace(/\n$/, '')
+/**
+ * An ACTION MENU's items (actionTree.mjs actionMenuItemsOf) as JET legacy oj-menu markup: a divider
+ * is an empty oj-option, a heading a disabled row, an item with a submenu an oj-option holding its
+ * label and a nested oj-menu — three levels at most (menuEntries never nests deeper). VB cannot
+ * recurse into a template, so each level is written out; a template asks for it with the marker
+ * `<!-- @action-menu-items <data expression> -->`, replaced here before the copies are made.
+ */
+export const actionMenuItemsMarkup = (expr, level = 1) => {
+  const option = (inner) => '<oj-option :value="[[ $current.data.value ]]" disabled="[[ !!$current.data.disabled ]]"'
+    + ' :title="[[ $current.data.reason ]]" :aria-description="[[ $current.data.reason ]]">' + inner + '</oj-option>'
+  const label = '<oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text>'
+  return '<oj-bind-for-each data="[[ ' + expr + ' ]]"><template>'
+    + '<oj-bind-if test="[[ $current.data.isSeparator ]]"><oj-option></oj-option></oj-bind-if>'
+    + '<oj-bind-if test="[[ $current.data.isHeading ]]"><oj-option disabled="true" class="mateu-menu-heading">' + label + '</oj-option></oj-bind-if>'
+    + '<oj-bind-if test="[[ $current.data.isItem && !$current.data.hasSubmenu ]]">' + option(label) + '</oj-bind-if>'
+    + (level < 3
+      ? '<oj-bind-if test="[[ $current.data.isItem && $current.data.hasSubmenu ]]">'
+        + option('<span>' + label + '</span><oj-menu>' + actionMenuItemsMarkup('$current.data.submenu', level + 1) + '</oj-menu>')
+        + '</oj-bind-if>'
+      : '')
+    + '</template></oj-bind-for-each>'
+}
+const OPEN_MARK = '<!-- @action-menu-items '
+const CLOSE_MARK = '<!-- @end-action-menu-items -->'
+const MARK_END = ' -->'
+/** `<indent><!-- @action-menu-items <expr> -->` on one line → [indent, expr]; anything else → null. */
+const actionMenuMarker = (line) => {
+  const body = line.trimStart()
+  if (!body.startsWith(OPEN_MARK) || !body.endsWith(MARK_END)) return null
+  const expr = body.slice(OPEN_MARK.length, body.length - MARK_END.length).trim()
+  return expr ? [line.slice(0, line.length - body.length), expr] : null
+}
+export const withActionMenus = (text) => text.split('\n')
+  .map((line) => {
+    const marker = actionMenuMarker(line)
+    return marker ? marker[0] + actionMenuItemsMarkup(marker[1]) : line
+  })
+  .join('\n')
+/** In a page written by hand (the shell's), an action menu between `<!-- @action-menu-items <expr> -->`
+ *  and `<!-- @end-action-menu-items -->`: the markup in between is rewritten (idempotent). */
+export const expandActionMenuBlocks = (html) => {
+  const lines = html.split('\n')
+  const out = []
+  for (let i = 0; i < lines.length; i++) {
+    const marker = actionMenuMarker(lines[i])
+    const close = marker ? lines.findIndex((l, k) => k > i && l.trim() === CLOSE_MARK) : -1
+    if (close < 0) { out.push(lines[i]); continue }
+    const [indent, expr] = marker
+    out.push(indent + OPEN_MARK + expr + MARK_END, indent + actionMenuItemsMarkup(expr), indent + CLOSE_MARK)
+    i = close
+  }
+  return out.join('\n')
+}
+const shellPage = join(here, '..', 'webApps', 'vbredwoodapp', 'pages', 'shell-page.html')
+const partialSource = withActionMenus(readFileSync(join(here, 'templates', 'atoms.html'), 'utf8').replace(/\n$/, ''))
 
 /** Every atom's ROOT element (a direct child of a top-level `oj-bind-if` of the template) carries
  *  the surface it belongs to — an inline island's, a MicroFrontend's — as `data-mateu-surface-id`, so
@@ -95,7 +149,7 @@ const drawerBodyPartial = readFileSync(join(here, 'templates', 'drawer-body.html
 // page stands aside while a collection detail is on), so the copies keep the SAME ids (the chains
 // address #mateuTable). Between `<!-- @listing-body <where> -->` and `<!-- @end-listing-body -->`,
 // expanded first like the drawer body (it brings its own @atoms markers).
-const listingBodyPartial = readFileSync(join(here, 'templates', 'listing-body.html'), 'utf8').replace(/\n$/, '')
+const listingBodyPartial = withActionMenus(readFileSync(join(here, 'templates', 'listing-body.html'), 'utf8').replace(/\n$/, ''))
 
 /** Expands the @listing-body markers (the partial is unindented: it takes the marker's indentation). */
 export const expandListingBodies = (html) => {
@@ -197,11 +251,15 @@ export const expand = (html) => {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const before = readFileSync(page, 'utf8')
   const { html, count } = expand(before)
+  const shellBefore = readFileSync(shellPage, 'utf8')
+  const shellHtml = expandActionMenuBlocks(shellBefore)
   if (process.argv.includes('--check')) {
+    if (shellHtml !== shellBefore) { console.error('shell-page.html no está al día: ejecuta npm run bridge'); process.exit(1) }
     if (html !== before) { console.error('main-start-page.html no está al día: ejecuta npm run bridge'); process.exit(1) }
     console.log(`átomos al día (${count} superficies)`)
   } else {
     writeFileSync(page, html)
+    if (shellHtml !== shellBefore) writeFileSync(shellPage, shellHtml)
     console.log(`expandidos ${count} bloques de átomos en main-start-page.html`)
   }
 }

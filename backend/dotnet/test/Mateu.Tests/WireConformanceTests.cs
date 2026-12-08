@@ -327,6 +327,8 @@ public class WireConformanceTests
         { "crud-view", typeof(ProductsCrud) },
         { "generic-components", typeof(Wire.GenericComponentsPage) },
         { "button-groups", typeof(Wire.ButtonGroupsPage) },
+        { "action-tree", typeof(Wire.ActionTreePage) },
+        { "action-tree-refused", typeof(Wire.ActionTreePage) },
         { "field-actions", typeof(Wire.FieldActionsForm) },
         { "field-action-run", typeof(Wire.FieldActionsForm) },
         { "multilingual-field", typeof(Wire.MultilingualFieldForm) },
@@ -399,6 +401,8 @@ public class WireConformanceTests
         { "subresource-inline-trap", typeof(Wire.RtInlineTrap) },
         { "subresource-listing", typeof(Wire.RtSubnets) },
         { "subresource-search", typeof(Wire.RtSubnets) },
+        { "nested-tab-keys", typeof(Wire.NtHotel) },
+        { "nested-form-action-deep", typeof(Wire.NtHotel) },
         // the parity cases of 3.0 GA (ParityFixtures.cs, Java's ParityConformanceFixtures)
         { "page-decorations", typeof(Wire.PageDecorationsPage) },
         { "page-decorations-supplied", typeof(Wire.SuppliedDecorationsPage) },

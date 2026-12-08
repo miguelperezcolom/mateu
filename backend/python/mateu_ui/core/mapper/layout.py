@@ -449,7 +449,7 @@ class LayoutMapperMixin(MixinBase):
         # a tab whose `show` flag is off is not offered at all, its fields with it (Java's
         # FormLayoutBuilder + FeatureFlagGate)
         groups = [g for g in groups if routed_tabs.shows(g["show"])]
-        # the tab the URL names (its key as the route's last segment) is the open one
+        # the tab the URL names (its key after the keys of the tabs holding this form) is open
         routed_key = routed_tabs.routed_tab_key([g["key"] for g in groups])
         # A tab is marked active ONLY when it declares @Tab(open=True); the renderer defaults to
         # the first tab otherwise, so Java does not emit active on the default-selected tab.
@@ -459,15 +459,17 @@ class LayoutMapperMixin(MixinBase):
             label = self.T(g["name"])
             count = sum(1 for f in g["fields"] if subresources.is_subresource(f))
             mapped = []
-            for f in g["fields"]:
-                if subresources.is_subresource(f) or subresources.is_orchestrator(f.type):
-                    # a sub-listing: an island in the tab (Java's EmbeddedOrchestratorFieldBuilder)
-                    mapped.append(self.map_orchestrator_field(
-                        f, instance, max_columns, (label, count, len(g["fields"]))
-                    ))
-                else:
-                    # map_fields: a SeparatorBefore() inside a tab paints its divider too
-                    mapped.extend(self.map_fields([f], instance, read_only))
+            # the strips inside this tab name it as their ancestor (a nested tab path in the URL)
+            with routed_tabs.within_tab(g["key"]):
+                for f in g["fields"]:
+                    if subresources.is_subresource(f) or subresources.is_orchestrator(f.type):
+                        # a sub-listing: an island in the tab (Java's EmbeddedOrchestratorFieldBuilder)
+                        mapped.append(self.map_orchestrator_field(
+                            f, instance, max_columns, (label, count, len(g["fields"]))
+                        ))
+                    else:
+                        # map_fields: a SeparatorBefore() inside a tab paints its divider too
+                        mapped.extend(self.map_fields([f], instance, read_only))
             # a grid opening the tab and named like it would repeat the tab's title
             mapped = drop_repeated_grid_label(mapped, label)
             form_layout = self.client(

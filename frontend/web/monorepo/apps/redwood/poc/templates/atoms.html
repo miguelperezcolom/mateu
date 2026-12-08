@@ -776,10 +776,11 @@
                       <div class="oj-flex oj-sm-margin-2x-top" :class="[[ $current.data.fullWidth ? 'mateu-buttons-full' : ($current.data.barClass || 'oj-sm-justify-content-flex-end') ]]">
                         <oj-bind-for-each data="[[ $current.data.buttons ]]">
                           <template>
-                            <oj-bind-if test="[[ !$current.data.isSplit ]]">
+                            <oj-bind-if test="[[ !$current.data.isSplit && !$current.data.isMenu ]]">
                             <oj-button class="oj-sm-margin-1x-start" :class="[[ $current.data.buttonClass ]]" chroming="[[ $current.data.chroming ]]"
                               disabled="[[ !!$current.data.disabled ]]"
                               :data-mateu-hover="[[ $current.data.tooltip ]]"
+                              :aria-description="[[ $current.data.reason ]]"
                               :data-action-id="[[ $current.data.actionId ]]"
                               on-oj-action="[[ $listeners.{{blockAction}} ]]"><oj-bind-if test="[[ !!$current.data.iconLeftClass ]]"><span slot="startIcon" :class="[[ $current.data.iconLeftClass ]]"></span></oj-bind-if><oj-bind-if test="[[ !!$current.data.iconRightClass ]]"><span slot="endIcon" :class="[[ $current.data.iconRightClass ]]"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
                             </oj-bind-if>
@@ -793,14 +794,22 @@
                                 <oj-menu-button class="mateu-split-more" chroming="[[ $current.data.chroming ]]" display="icons" disabled="[[ !!$current.data.disabled ]]"
                                   :title="[[ $current.data.moreLabel ]]"><oj-bind-text value="[[ $current.data.moreLabel ]]"></oj-bind-text>
                                   <oj-menu slot="menu" on-oj-menu-action="[[ $listeners.{{menuAction}} ]]">
-                                    <oj-bind-for-each data="[[ $current.data.menuItems ]]">
-                                      <template>
-                                        <oj-option :value="[[ $current.data.value ]]" disabled="[[ $current.data.disabled ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option>
-                                      </template>
-                                    </oj-bind-for-each>
+                                    <!-- @action-menu-items $current.data.menuItems -->
                                   </oj-menu>
                                 </oj-menu-button>
                               </span>
+                            </oj-bind-if>
+                            <!-- a GROUP (a Button with children, no action of its own): a JET menu button whose
+                                 oj-menu nests its submenus, sections and dividers (actionTree.mjs) -->
+                            <oj-bind-if test="[[ !!$current.data.isMenu ]]">
+                              <oj-menu-button class="oj-sm-margin-1x-start" :class="[[ $current.data.buttonClass ]]" chroming="[[ $current.data.chroming ]]"
+                                disabled="[[ !!$current.data.disabled ]]"
+                                :data-mateu-hover="[[ $current.data.tooltip ]]"
+                                :aria-description="[[ $current.data.reason ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text>
+                                <oj-menu slot="menu" on-oj-menu-action="[[ $listeners.{{menuAction}} ]]">
+                                  <!-- @action-menu-items $current.data.menuItems -->
+                                </oj-menu>
+                              </oj-menu-button>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -1127,7 +1136,7 @@
                          form). The atom brings the data provider ready-made: there are several per
                          page and one variable per table cannot be declared in advance. -->
                     <oj-bind-if test="[[ $current.data.isGrid ]]">
-                      <div :data-row-select-action="[[ $current.data.selectActionId || null ]]"
+                      <div :data-row-select-action="[[ $current.data.selectActionId || null ]]" :data-row-select-field="[[ $current.data.fieldId || null ]]"
                         :data-row-select-shortcut="[[ $current.data.selectShortcut || null ]]" :data-row-select-rows="[[ $current.data.selectRows || null ]]"
                         :class="[[ ($current.data.gridClass || 'oj-sm-margin-4x-bottom') + ($current.data.selectActionId ? ' mateu-grid-selectable' : '') ]]">
                         <!-- a listing's / a grid field's title (Listing.title: it was not drawn) -->

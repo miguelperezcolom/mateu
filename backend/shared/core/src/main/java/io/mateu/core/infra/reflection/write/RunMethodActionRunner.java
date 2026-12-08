@@ -61,15 +61,24 @@ public class RunMethodActionRunner implements ActionRunner {
         // fail with an index error — a 500 and an ERROR log per request)
         throw new MateuForbiddenException("not a nested form action: " + command.actionId());
       }
-      var fieldId = fieldAndMethod.substring(0, fieldAndMethod.indexOf('-'));
-      methodName = fieldAndMethod.substring(fieldId.length() + 1);
-      var field = getFieldByName(instance.getClass(), fieldId);
-      if (field == null) {
-        // a prefixed id naming no field of the view is a crafted request: it used to fall back to
-        // the VIEW's method of that name, skipping the server-side constraint check below
-        throw new MateuForbiddenException("nested form field not found: " + fieldId);
-      }
-      {
+      // `<field>(-<field>)*-<method>`: the path of nested forms down to the one whose method runs
+      // (a sub-tab's action bar: nested-form-action-conditions-prices-applyRate). Each segment is
+      // a field while the next one is still to come; what is left is the method (which may itself
+      // hold dashes: fieldaction-<field>-<method>).
+      var segments =
+          java.util.Arrays.stream(fieldAndMethod.split("-")).filter(s -> !s.isEmpty()).toList();
+      int consumed = 0;
+      do {
+        var fieldId = segments.get(consumed);
+        var field = getFieldByName(instance.getClass(), fieldId);
+        if (field == null) {
+          if (consumed == 0) {
+            // a prefixed id naming no field of the view is a crafted request: it used to fall back
+            // to the VIEW's method of that name, skipping the server-side constraint check below
+            throw new MateuForbiddenException("nested form field not found: " + fieldId);
+          }
+          break;
+        }
         // The nested form is part of the view (a sub-object it renders), never a dependency the
         // container injected: an @Autowired service reached this way would expose its methods.
         if (!isNestedFormField(field)) {
@@ -81,6 +90,20 @@ public class RunMethodActionRunner implements ActionRunner {
           nestedForm = getValueOrNewInstance(field, instance, command.httpRequest());
         }
         instance = nestedForm;
+        consumed++;
+      } while (consumed < segments.size() - 1
+          && getFieldByName(instance.getClass(), segments.get(consumed)) != null
+          && getMethod(
+                  instance.getClass(),
+                  String.join("-", segments.subList(consumed, segments.size())))
+              == null);
+      methodName = String.join("-", segments.subList(consumed, segments.size()));
+      if (command.httpRequest() != null) {
+        command
+            .httpRequest()
+            .setAttribute(
+                HttpRequest.NESTED_FORM_PATH,
+                String.join("-", segments.subList(0, consumed)) + "-");
       }
     }
     var fieldAction = methodName.startsWith(FieldActionsReader.PREFIX);

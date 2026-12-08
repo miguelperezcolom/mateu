@@ -5,7 +5,7 @@ import { jsonSafe } from '@infra/http/jsonTemplate.ts'
 import { UnknownRestSourceError, viaProxy } from '@infra/http/restSourceCatalogue.ts'
 import { ExternalRestError, fieldErrorTarget } from '@infra/http/serviceMessage.ts'
 import { fieldErrorsFrom } from '@infra/http/restFailure.ts'
-import {css, html, nothing, PropertyValues, render, TemplateResult, unsafeCSS} from "lit";
+import {css, html, nothing, PropertyValues, TemplateResult, unsafeCSS} from "lit";
 import {badge} from '@infra/ui/badgeStyles.ts';
 import { linkStyles } from "@infra/ui/linkStyles.ts";
 import './mateu-map'
@@ -76,19 +76,30 @@ import {inAppRoute} from "@infra/ui/shellFlows.ts";
 import type UICommand from "@mateu/shared/apiClients/dtos/UICommand.ts";
 import {applySizing, SizableHost} from "@infra/ui/sizing.ts";
 import { confirmationDialogTexts } from '@infra/ui/confirmationTexts.ts'
+import { openConfirmDialog } from '@infra/ui/confirmDialog.ts'
 import { fabStyles } from '@infra/ui/layout/fabRail.ts'
 import { safeNavigate } from '@infra/ui/safeNavigate.ts'
 import { runJs } from '@infra/ui/runJs.ts'
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { dirtyGuard, enclosingOverlay } from '@infra/ui/dirtyGuard.ts'
 import { isConflictDialogAnswer, isLeaveAction } from '@infra/ui/leaveActions.ts'
-import { hasSelection } from '@infra/ui/selectionGate.ts'
+import { hasSelection, SELECTION_CHANGED_EVENT } from '@infra/ui/selectionGate.ts'
 import { humanizeFieldId } from '@infra/ui/humanize.ts'
-import { trapFocus, type FocusTrap } from '@infra/a11y/focusTrap.ts'
 import { ISLAND_HOST_STYLE } from '@infra/ui/islandHost.ts'
 import { MESSAGE_PAGE_STYLES } from '@infra/ui/layout/messagePage.ts'
+import { revealHiddenAncestors } from "@infra/a11y/revealInvalid.ts";
 
 let _pendingInitiatorComponent: MateuComponent | null = null
+
+/** `fieldId` is a field of a list field's row editor: some dash-separated prefix of it names a list in the state. */
+export const isListEditorField = (fieldId: string, state: Record<string, unknown> | undefined): boolean => {
+    if (!fieldId.includes('-')) return false
+    const parts = fieldId.split('-')
+    for (let i = 1; i < parts.length; i++) {
+        if (Array.isArray(state?.[parts.slice(0, i).join('-')])) return true
+    }
+    return false
+}
 
 @customElement('mateu-component')
 export class MateuComponent extends ComponentElement {
@@ -251,9 +262,17 @@ export class MateuComponent extends ComponentElement {
         }
     }
 
+    /**
+     * Whether a validation is not this check's: an action naming its fields checks only those; any
+     * other check leaves out the row editor of a list field (`<list>-<field>`, validated by that
+     * editor's own save). A nested FORM's fields (`conditions-prices-season`, an @Inline or a tab
+     * holding a sub-form, at any depth) are the page's and are checked with it — the server
+     * re-checks the same (ServerConstraintCheck), and skipping them sent a doomed save whose
+     * refusal named no field to reveal (design/backoffice-components.md A3).
+     */
     skipValidation = (fieldsToValidate: string[] | undefined, validation: Validation) => {
-        return (fieldsToValidate && validation.fieldId && !fieldsToValidate.includes(validation.fieldId))
-            || (!fieldsToValidate && validation.fieldId && validation.fieldId.includes('-'))
+        if (fieldsToValidate) return !!validation.fieldId && !fieldsToValidate.includes(validation.fieldId)
+        return !!validation.fieldId && isListEditorField(validation.fieldId, this.state)
     }
 
     /** The fields a client-side rule made required at the last validation (see checkValidations). */
@@ -572,6 +591,8 @@ export class MateuComponent extends ComponentElement {
             serverNamed?: boolean
             // the leave question (unsaved changes) was already asked for this action
             _leaveChecked?: boolean
+            /** an action-tree item already asked its own `confirm` (actionBar.ts runActionItem) */
+            _confirmed?: boolean
         }
         // The control the user pressed, so the busy state can be shown ON it. An action that
         // bubbles up to an ancestor component carries the original control in the detail —
@@ -650,7 +671,8 @@ export class MateuComponent extends ComponentElement {
                     ...detail,
                     initiatorComponentId: this.id
                 }
-                if (action && action.confirmationRequired) {
+                // an action-tree item that declared its own `confirm` already asked (actionBar.ts)
+                if (action && action.confirmationRequired && !detail._confirmed) {
                     this.callAfterConfirmation(action, () => this.requestActionCallToServerOrBubble(finalDetail, serverSideComponent, action, origin))
                 } else {
                     this.requestActionCallToServerOrBubble(finalDetail, serverSideComponent, action, origin)
@@ -958,52 +980,9 @@ export class MateuComponent extends ComponentElement {
     }
 
     callAfterConfirmation = (action: Action, callback: Function) => {
-        const { header, message, confirmationText, denialText, destructive } = confirmationDialogTexts(action)
-
-        // DS-neutral confirm modal (was a vaadin-confirm-dialog).
-        const backdrop = document.createElement('div')
-        backdrop.style.cssText = 'position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);padding:1rem;'
-        const card = document.createElement('div')
-        card.style.cssText = 'background:var(--lumo-base-color,#fff);color:var(--lumo-body-text-color,#1a1a1a);'
-            + 'border-radius:var(--lumo-border-radius-l,12px);box-shadow:var(--lumo-box-shadow-xl,0 12px 40px rgba(0,0,0,.3));'
-            + 'padding:1.2rem;max-width:min(90vw,26rem);'
         // The modal lives in <body>: it goes away with this component (a navigation while it is
         // open), and so do its listeners.
-        // An ALERT DIALOG (WAI-ARIA APG): named by its title, described by its message, modal, and it
-        // owns the focus while open — it used to be an unnamed div that left the focus on the page
-        // behind it, so a keyboard user's next Tab went past the question (UX review W-V-CONFIRM).
-        const titleId = 'mateu-confirm-title-' + Math.random().toString(36).slice(2, 8)
-        card.setAttribute('role', 'alertdialog')
-        card.setAttribute('aria-modal', 'true')
-        card.setAttribute('aria-labelledby', titleId)
-        card.setAttribute('aria-describedby', titleId + '-msg')
-        const modal = new AbortController()
-        let trap: FocusTrap | undefined
-        const close = () => {
-            modal.abort()
-            trap?.release()
-            if (backdrop.parentElement) backdrop.parentElement.removeChild(backdrop)
-        }
-        this.connection.signal.addEventListener('abort', close, { signal: modal.signal })
-        const btn = 'font:inherit;font-weight:600;padding:.45rem 1rem;border-radius:var(--lumo-border-radius-m,6px);cursor:pointer;'
-        render(html`
-            <h3 id="${titleId}" style="margin:0 0 var(--lumo-space-s,.5rem);">${header}</h3>
-            <div id="${titleId}-msg" style="margin-bottom:var(--lumo-space-l,1.5rem);">${message}</div>
-            <div style="display:flex;justify-content:flex-end;gap:var(--lumo-space-s,.5rem);">
-                <button class="mateu-confirm-deny" style="${btn}border:1px solid var(--lumo-contrast-30pct,rgba(0,0,0,.25));background:var(--lumo-base-color,#fff);color:var(--lumo-body-text-color,#1a1a1a);"
-                        @click="${() => close()}">${denialText}</button>
-                <button class="mateu-confirm-accept" style="${btn}border:none;background:${destructive ? 'var(--lumo-error-color,#c62828)' : 'var(--lumo-primary-color,#1676f3)'};color:${destructive ? 'var(--lumo-error-contrast-color,#fff)' : 'var(--lumo-primary-contrast-color,#fff)'};"
-                        @click="${() => { close(); callback() }}">${confirmationText}</button>
-            </div>
-        `, card)
-        backdrop.appendChild(card)
-        backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close() }, { signal: modal.signal })
-        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close() }, { signal: modal.signal })
-        document.body.appendChild(backdrop)
-        // a destructive question starts on the SAFE answer: Enter must not delete by accident
-        trap = trapFocus(card, {
-            initialFocus: () => card.querySelector<HTMLElement>(destructive ? '.mateu-confirm-deny' : '.mateu-confirm-accept'),
-        })
+        openConfirmDialog(confirmationDialogTexts(action), () => callback(), this.connection.signal)
     }
 
     /**
@@ -1309,8 +1288,17 @@ export class MateuComponent extends ComponentElement {
         const attempt = (remaining: number) => requestAnimationFrame(() => {
             const control = this.findFirstInvalid(this.renderRoot as ParentNode)
             if (control) {
-                control.focus?.()
-                control.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+                // a field in a hidden tab (at any depth) or a collapsed panel cannot take the
+                // focus: open everything on the way first, then focus once it shows
+                const focus = () => {
+                    control.focus?.()
+                    control.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+                }
+                if (revealHiddenAncestors(control) > 0) {
+                    requestAnimationFrame(() => requestAnimationFrame(focus))
+                } else {
+                    focus()
+                }
                 return
             }
             if (remaining > 0) attempt(remaining - 1)
@@ -1446,6 +1434,8 @@ export class MateuComponent extends ComponentElement {
         }
     }
 
+    private readonly _selectionChangedListener = () => this.requestUpdate()
+
     connectedCallback() {
         super.connectedCallback();
         const signal = this.connection.signal
@@ -1455,6 +1445,8 @@ export class MateuComponent extends ComponentElement {
         this.addEventListener('backend-failed-event', this._backendSettledListener, { signal })
         this.addEventListener('backend-cancelled-event', this._backendSettledListener, { signal })
         document.addEventListener('keydown', this._keydownListener, { signal })
+        // a selection changes what the action tree enables (enabledWhen: selectionCount…)
+        this.addEventListener(SELECTION_CHANGED_EVENT, this._selectionChangedListener, { signal })
     }
 
     disconnectedCallback() {

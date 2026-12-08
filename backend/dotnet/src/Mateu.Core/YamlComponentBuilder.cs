@@ -481,30 +481,63 @@ internal static class YamlComponentBuilder
     };
 
     private static Button FormButton(IDictionary<object, object> b) =>
-        Str(b, "type") == "ButtonGroup" ? GroupOf(b, FormButton) : new(Str(b, "label") ?? "", ActionIdOf(b))
+        Str(b, "type") == "ButtonGroup" ? GroupOf(b, FormButton) : TreeMembers(new(Str(b, "label") ?? "", ActionIdOf(b))
         {
             ButtonStyle = Str(b, "buttonStyle"),
             Disabled = Bool(b, "disabled"),
             Route = RouteLinkOf(b),
-        };
+        }, b);
 
     private static Button ContentYamlButton(IDictionary<object, object> map) =>
-        new(Str(map, "label") ?? "", ActionIdOf(map))
+        Str(map, "type") == "ButtonGroup" ? GroupOf(map, ContentYamlButton) : TreeMembers(new(Str(map, "label") ?? "", ActionIdOf(map))
         {
             Primary = Str(map, "buttonStyle") == "primary",
             Disabled = Bool(map, "disabled"),
             Route = RouteLinkOf(map),
-        };
+        }, map);
 
-    /// <summary>A YAML <c>type: ButtonGroup</c>: its <c>buttons:</c>, behind a dropdown labelled
-    /// <c>label</c>, or — with a <c>primary:</c> — a SPLIT button (that button, the rest behind ▾).</summary>
+    /// <summary>The hierarchical-action keys of a YAML button or group (design §B contract):
+    /// <c>section</c>, <c>separatorBefore</c>, <c>enabledWhen</c>, <c>visibleWhen</c>,
+    /// <c>disabledReason</c>, <c>confirm</c>.</summary>
+    private static Button TreeMembers(Button b, IDictionary<object, object> map) => b with
+    {
+        Section = Str(map, "section") ?? b.Section,
+        SeparatorBefore = Bool(map, "separatorBefore") || b.SeparatorBefore,
+        EnabledWhen = Str(map, "enabledWhen"),
+        VisibleWhen = Str(map, "visibleWhen"),
+        DisabledReason = Str(map, "disabledReason"),
+        Confirm = Str(map, "confirm"),
+    };
+
+    /// <summary>A YAML <c>type: ButtonGroup</c>: its <c>buttons:</c> then its <c>items:</c> (Button |
+    /// ButtonGroup | ActionSection | MenuSeparator), behind a dropdown labelled <c>label</c>, or — with
+    /// a <c>primary:</c> — a SPLIT button (that button, the rest behind ▾).</summary>
     private static Button GroupOf(IDictionary<object, object> map, Func<IDictionary<object, object>, Button> button)
     {
-        var members = Maps(map, "buttons").Select(button).ToArray();
-        return map.TryGetValue("primary", out var p) && p is IDictionary<object, object> primary
+        var members = Maps(map, "buttons").Select(m => (IActionItem)button(m))
+            .Concat(Maps(map, "items").Select(i => ItemOf(i, button))).ToArray();
+        var group = map.TryGetValue("primary", out var p) && p is IDictionary<object, object> primary
             ? Button.Split(button(primary), members)
             : Button.Group(Str(map, "label") ?? "", members);
+        return group with
+        {
+            Section = Str(map, "section"),
+            SeparatorBefore = Bool(map, "separatorBefore") || group.SeparatorBefore,
+            VisibleWhen = Str(map, "visibleWhen") ?? group.VisibleWhen,
+            EnabledWhen = Str(map, "enabledWhen") ?? group.EnabledWhen,
+            DisabledReason = Str(map, "disabledReason") ?? group.DisabledReason,
+        };
     }
+
+    private static IActionItem ItemOf(IDictionary<object, object> item, Func<IDictionary<object, object>, Button> button) =>
+        Str(item, "type") switch
+        {
+            "MenuSeparator" => Button.Separator(),
+            "ActionSection" => new ActionSection(Str(item, "label") ?? "",
+                Maps(item, "items").Select(i => ItemOf(i, button)).ToArray()),
+            "ButtonGroup" => GroupOf(item, button),
+            _ => button(item),
+        };
 
     // ── page templates ─────────────────────────────────────────────────────────────────────
 

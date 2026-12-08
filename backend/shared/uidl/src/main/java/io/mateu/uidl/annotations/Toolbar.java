@@ -36,7 +36,8 @@ public @interface Toolbar {
 
   /**
    * Buttons sharing a non-blank group are collapsed into ONE dropdown button labelled with the
-   * group name. Blank (the default): a button of its own.
+   * group name. Blank (the default): a button of its own. A {@code /} nests: {@code
+   * "Documents/Print"} puts the button in the submenu "Print" of the group "Documents".
    */
   String group() default "";
 
@@ -54,4 +55,35 @@ public @interface Toolbar {
 
   /** Position among its siblings, ascending — reflection does not keep declaration order. */
   int order() default 0;
+
+  /** The heading of the section this button belongs to inside its group's menu. Blank: none. */
+  @Experimental("hierarchical actions (since 3.0.22)")
+  String section() default "";
+
+  /**
+   * An expression (scope {@code state}, {@code data}, {@code appState}, {@code appData}, {@code
+   * selection}, {@code selectionCount}): falsy, the button is disabled. Re-checked by the server
+   * before the method runs. Blank: always enabled.
+   */
+  @Experimental("hierarchical actions (since 3.0.22)")
+  String enabledWhen() default "";
+
+  /** An expression, same scope as {@link #enabledWhen()}: falsy, the button is not drawn. */
+  @Experimental("hierarchical actions (since 3.0.22)")
+  String visibleWhen() default "";
+
+  /**
+   * Why the button is disabled ({@code ${…}} interpolated): tooltip, accessible description and the
+   * server's answer when the action is refused.
+   */
+  @Experimental("hierarchical actions (since 3.0.22)")
+  String disabledReason() default "";
+
+  /** The rows the action needs selected, compiled into {@link #enabledWhen()}. */
+  @Experimental("hierarchical actions (since 3.0.22)")
+  ActionSelection selection() default ActionSelection.ANY;
+
+  /** A question ({@code ${…}} interpolated) the user confirms before the action is sent. */
+  @Experimental("hierarchical actions (since 3.0.22)")
+  String confirm() default "";
 }

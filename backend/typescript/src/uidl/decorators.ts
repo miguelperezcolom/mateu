@@ -318,17 +318,35 @@ export const action = (options: ActionOptions = {}): AnyDecorator => marker({ ac
 export const actionOptions = (options: ActionOptions): AnyDecorator => marker({ actionOptions: options });
 
 /** A BULK button on a listing's toolbar, run over the selected rows (`request.selectedRows`). */
-export const listToolbarButton = (label?: string, options: { confirmationRequired?: boolean; rowsSelectedRequired?: boolean } = {}): AnyDecorator =>
-  marker({ listToolbarButton: { label, confirmationRequired: options.confirmationRequired ?? false, rowsSelectedRequired: options.rowsSelectedRequired ?? true } });
+export const listToolbarButton = (label?: string, options: { confirmationRequired?: boolean; rowsSelectedRequired?: boolean } & ActionLookOptions = {}): AnyDecorator =>
+  marker({ listToolbarButton: { ...options, label, confirmationRequired: options.confirmationRequired ?? false, rowsSelectedRequired: options.rowsSelectedRequired ?? true } });
 
 /** A button on a crud's record VIEW page, run on the record shown. */
 export const viewToolbarButton = (label?: string, options: { confirmationRequired?: boolean } = {}): AnyDecorator =>
   marker({ viewToolbarButton: { label, confirmationRequired: options.confirmationRequired ?? true } });
 
-/** A button under the form (its label = the method's name humanized, unless given). */
-export const button = (label?: string): AnyDecorator => marker({ button: label ?? true });
+/** The hierarchical-action members of a declarative button (design/backoffice-components.md §B). */
+export interface ActionLookOptions {
+  /** The heading of the section the button sits under inside its menu. */
+  section?: string;
+  /** A client expression (`state`, `data`, `appState`, `appData`, `selection`, `selectionCount`);
+   *  falsy → disabled. The server re-checks it before the method runs. */
+  enabledWhen?: string;
+  /** A client expression; falsy → not drawn. */
+  visibleWhen?: string;
+  /** The `${…}` text shown while disabled; also the server's refusal. */
+  disabledReason?: string;
+  /** The `${…}` question asked (OK/Cancel) before dispatching. */
+  confirm?: string;
+  /** The rows the button needs, compiled into `enabledWhen` by the server. */
+  selection?: "any" | "none" | "one" | "many";
+}
 
-export interface ToolbarOptions {
+/** A button under the form (its label = the method's name humanized, unless given). */
+export const button = (label?: string, options?: ActionLookOptions): AnyDecorator =>
+  marker({ button: options && Object.keys(options).length ? { ...options, label } : (label ?? true) });
+
+export interface ToolbarOptions extends ActionLookOptions {
   label?: string;
   buttonStyle?: string;
   color?: string;
