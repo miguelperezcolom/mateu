@@ -896,6 +896,84 @@ class WireConformanceTest {
   }
 
   /**
+   * A master–detail record (design/backoffice-components.md §4): a DENSE read-only header (four
+   * property cells per row, label above value) over a read-only grid of lines whose
+   * {@code @Button(forGrid)} methods form its bulk bar — plain, one asking for confirmation, and a
+   * menu with a ONE-row action. A bulk action is not validated and receives the grid's selected
+   * rows.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/dense-header-bulk-bar")
+  @Title("Order A-1001")
+  public static class DenseHeaderOrder {
+    @Section(value = "Order", dense = true)
+    public String number = "A-1001";
+
+    public String customer = "Northwind";
+    public String status = "OPEN";
+    public String currency = "EUR";
+    public String warehouse = "Madrid";
+
+    @io.mateu.uidl.annotations.Label("Sales rep")
+    public String salesRep = "Ana";
+
+    @Section("Lines")
+    @io.mateu.uidl.annotations.ReadOnly
+    public List<OrderLine> lines =
+        new ArrayList<>(
+            List.of(
+                new OrderLine("L1", "Desk", 2),
+                new OrderLine("L2", "Chair", 4),
+                new OrderLine("L3", "Lamp", 1)));
+
+    @io.mateu.uidl.annotations.Button(
+        forGrid = "lines",
+        order = 1,
+        selection = io.mateu.uidl.annotations.ActionSelection.MANY)
+    public Message confirmLines(List<OrderLine> picked) {
+      return Message.success(
+          "Confirmed " + String.join(", ", picked.stream().map(l -> l.sku).toList()));
+    }
+
+    @io.mateu.uidl.annotations.Button(
+        forGrid = "lines",
+        order = 2,
+        selection = io.mateu.uidl.annotations.ActionSelection.MANY,
+        confirm = "Cancel ${selectionCount} lines?")
+    public Message cancelLines(List<OrderLine> picked) {
+      return Message.success("Cancelled " + picked.size() + " lines");
+    }
+
+    @io.mateu.uidl.annotations.Button(
+        forGrid = "lines",
+        group = "More",
+        order = 3,
+        selection = io.mateu.uidl.annotations.ActionSelection.ONE)
+    public Message splitLine(List<OrderLine> picked) {
+      return Message.success("Split " + picked.get(0).sku);
+    }
+
+    @io.mateu.uidl.annotations.Button(forGrid = "lines", group = "More", order = 4)
+    public Message duplicateLines(List<OrderLine> picked) {
+      return Message.success("Duplicated " + picked.size() + " lines");
+    }
+
+    public static class OrderLine {
+      public String sku = "";
+      public String product = "";
+      public int quantity = 0;
+
+      public OrderLine() {}
+
+      public OrderLine(String sku, String product, int quantity) {
+        this.sku = sku;
+        this.product = product;
+        this.quantity = quantity;
+      }
+    }
+  }
+
+  /**
    * Hierarchical actions (design/backoffice-components.md §B): a group nesting a submenu, a named
    * section, a separator, enablement with a reason, visibility, confirmation and a split button
    * whose secondary item carries a section. Fluent, for the same ordering reason as {@link
@@ -2720,6 +2798,32 @@ class WireConformanceTest {
   }
 
   /**
+   * A listing that asks for a BULK BAR (design/backoffice-components.md §4): its toolbar actions
+   * that need a selection are drawn above the rows while some are selected, not in the toolbar. One
+   * action only, for the method-order reason of {@link BulkBooks}.
+   */
+  @UI("/conformance/bulk-bar-listing")
+  @Title("Books")
+  public static class BulkBarBooks implements io.mateu.uidl.interfaces.Listing<Book> {
+    @Override
+    public io.mateu.uidl.data.ListingData<Book> search(
+        io.mateu.uidl.data.SearchRequest request, HttpRequest httpRequest) {
+      return books();
+    }
+
+    @Override
+    public boolean bulkBar() {
+      return true;
+    }
+
+    @io.mateu.uidl.annotations.ListToolbarButton(
+        selection = io.mateu.uidl.annotations.ActionSelection.MANY)
+    public Message archive(List<Book> selection) {
+      return Message.success(selection.size() + " archived");
+    }
+  }
+
+  /**
    * A plain listing whose bulk method declares no {@code @Label}: Java labels the button with the
    * bare method name (not humanised), in the listing's toolbar and in the page header's.
    */
@@ -3260,6 +3364,8 @@ class WireConformanceTest {
           java.util.Map.entry("crud-search", ProductsCrud.class),
           java.util.Map.entry("action-effects", ActionEffectsPage.class),
           java.util.Map.entry("action-tree-refused", ActionTreePage.class),
+          java.util.Map.entry("dense-header-bulk-bar-action", DenseHeaderOrder.class),
+          java.util.Map.entry("dense-header-bulk-bar-refused", DenseHeaderOrder.class),
           java.util.Map.entry("collection-detail-tree-view", CatalogueTree.class),
           java.util.Map.entry("drawer", DrawerPage.class),
           java.util.Map.entry("dialog-placement", DialogPlacementPage.class),
@@ -3389,6 +3495,10 @@ class WireConformanceTest {
           "button-groups",
           "action-tree",
           "action-tree-refused",
+          "dense-header-bulk-bar",
+          "dense-header-bulk-bar-action",
+          "dense-header-bulk-bar-refused",
+          "bulk-bar-listing",
           "triggers",
           "field-help",
           "field-hints",
@@ -3563,6 +3673,8 @@ class WireConformanceTest {
             GenericComponentsPage.class,
             ButtonGroupsPage.class,
             ActionTreePage.class,
+            DenseHeaderOrder.class,
+            BulkBarBooks.class,
             TriggersForm.class,
             FieldHelpForm.class,
             FieldActionsForm.class,

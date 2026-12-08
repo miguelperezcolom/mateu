@@ -23,6 +23,9 @@ import lombok.Builder;
  * @param autocomplete The HTML autocomplete token naming the input's purpose (WCAG 1.3.5), e.g.
  *     {@code email}, {@code given-name}; null when undeclared
  * @param fieldActions The field's own actions (buttons drawn with it); null when it has none
+ * @param propertyCell A dense header's cell: read-only, label above the plain-text value
+ * @param bulkActions A grid field's bulk bar: the actions on its selected rows, drawn above the
+ *     grid while rows are selected; null when it has none
  */
 @Builder
 public record FormFieldDto(
@@ -70,7 +73,13 @@ public record FormFieldDto(
     boolean propertyRow,
     NavLinkDto link,
     String autocomplete,
-    List<FieldActionDto> fieldActions)
+    List<FieldActionDto> fieldActions,
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+        boolean propertyCell,
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        List<ButtonDto> bulkActions)
     implements ComponentMetadataDto {
 
   public FormFieldDto {

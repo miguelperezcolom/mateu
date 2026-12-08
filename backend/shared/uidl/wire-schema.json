@@ -1797,6 +1797,9 @@
         "autoFocusOnSearchText" : {
           "type" : "boolean"
         },
+        "bulkBar" : {
+          "type" : "boolean"
+        },
         "canEdit" : {
           "type" : "boolean"
         },
@@ -2713,6 +2716,12 @@
         "bold" : {
           "type" : "boolean"
         },
+        "bulkActions" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/ButtonDto"
+          }
+        },
         "colspan" : {
           "type" : "integer"
         },
@@ -2799,6 +2808,9 @@
         },
         "placeholder" : {
           "type" : "string"
+        },
+        "propertyCell" : {
+          "type" : "boolean"
         },
         "propertyRow" : {
           "type" : "boolean"

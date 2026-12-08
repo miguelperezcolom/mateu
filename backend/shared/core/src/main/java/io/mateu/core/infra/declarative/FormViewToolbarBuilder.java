@@ -68,6 +68,12 @@ public final class FormViewToolbarBuilder {
     var buttons = new ArrayList<UserTrigger>();
     getAllMethods(instance.getClass()).stream()
         .filter(method -> MetaAnnotations.isPresent(method, io.mateu.uidl.annotations.Button.class))
+        // a bulk-bar button (@Button(forGrid)) is drawn above its grid, never in the button row
+        .filter(
+            method ->
+                MetaAnnotations.find(method, io.mateu.uidl.annotations.Button.class)
+                    .forGrid()
+                    .isBlank())
         .filter(
             method ->
                 !MetaAnnotations.isPresent(method, Hidden.class)

@@ -88,6 +88,15 @@ public final class ActionEnablement {
    * first {@code *_selected_items} list by sorted key, else none — the clients' rule with no
    * listing id (conformance/client/action-enablement.json {@code selectionOf}).
    */
+  public static List<?> selectionOf(Map<String, Object> state, String listingId) {
+    if (state != null
+        && listingId != null
+        && state.get(listingId + SELECTED_SUFFIX) instanceof List<?> own) {
+      return own;
+    }
+    return selectionOf(state);
+  }
+
   public static List<?> selectionOf(Map<String, Object> state) {
     if (state == null) {
       return List.of();
@@ -109,6 +118,16 @@ public final class ActionEnablement {
    * Nothing to check (blank, client-only, outside the subset, failing to evaluate): passes.
    */
   public static void check(String enabledWhen, String disabledReason, HttpRequest rq) {
+    check(enabledWhen, disabledReason, rq, null);
+  }
+
+  /**
+   * {@link #check(String, String, HttpRequest)} for a button acting on ONE listing or grid ({@code
+   * listingId}, e.g. a bulk bar's grid): {@code selection} is that grid's selected rows first (the
+   * clients' {@code selectionOf(state, listingId)}).
+   */
+  public static void check(
+      String enabledWhen, String disabledReason, HttpRequest rq, String listingId) {
     if (enabledWhen == null || enabledWhen.isBlank() || rq == null) {
       return;
     }
@@ -118,7 +137,7 @@ public final class ActionEnablement {
     var rqDto = rq.runActionRq();
     Map<String, Object> state = rqDto != null ? rqDto.componentState() : Map.of();
     Map<String, Object> appState = rqDto != null ? rqDto.appState() : Map.of();
-    var roots = rootsOf(state, appState);
+    var roots = rootsOf(state, appState, listingId);
     Object value;
     try {
       value = ProxyExpression.evaluate(enabledWhen, state, Map.of(), key -> null, roots);
@@ -135,8 +154,8 @@ public final class ActionEnablement {
   }
 
   private static Map<String, Object> rootsOf(
-      Map<String, Object> state, Map<String, Object> appState) {
-    var selection = selectionOf(state);
+      Map<String, Object> state, Map<String, Object> appState, String listingId) {
+    var selection = selectionOf(state, listingId);
     var roots = new HashMap<String, Object>();
     roots.put("appState", appState != null ? appState : Map.of());
     roots.put("selection", selection);
@@ -300,7 +319,23 @@ public final class ActionEnablement {
       return;
     }
     var compiled = compile(d.selection(), d.enabledWhen(), d.disabledReason(), rq);
-    check(compiled.enabledWhen(), compiled.disabledReason(), rq);
+    check(compiled.enabledWhen(), compiled.disabledReason(), rq, bulkBarGridOf(element, rq));
+  }
+
+  /**
+   * The grid a bulk-bar button ({@code @Button(forGrid)}) acts on, as its state key reads (under
+   * the nested form it lives in); null for any other button.
+   */
+  private static String bulkBarGridOf(java.lang.reflect.AnnotatedElement element, HttpRequest rq) {
+    var button =
+        io.mateu.core.infra.reflection.MetaAnnotations.find(
+            element, io.mateu.uidl.annotations.Button.class);
+    if (button == null || button.forGrid().isBlank()) {
+      return null;
+    }
+    var path =
+        rq != null && rq.getAttribute(HttpRequest.NESTED_FORM_PATH) instanceof String p ? p : "";
+    return path + button.forGrid().trim();
   }
 
   private static String blankToNull(String value) {

@@ -1,0 +1,11 @@
+{
+  "messages" : [ {
+    "duration" : 0,
+    "persistence" : "sticky",
+    "position" : "middle",
+    "text" : "Select one row",
+    "title" : "Error",
+    "variant" : "error"
+  } ],
+  "wireVersion" : "3.0"
+}

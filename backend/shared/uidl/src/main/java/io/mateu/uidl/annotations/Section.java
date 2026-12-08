@@ -86,4 +86,13 @@ public @interface Section {
    */
   @Experimental("section affordances (since 3.0)")
   String viewMoreAction() default "";
+
+  /**
+   * A DENSE read-only header: every data field of the section becomes a property CELL (label above
+   * value, small label, plain-text value) laid out in {@link #columns()} columns (4 when unset) —
+   * the header of a master–detail record (an invoice above its lines). Component-holding and grid
+   * fields stay as they are. Wins over {@link #propertyList()}.
+   */
+  @Experimental("dense header (since 3.0.23)")
+  boolean dense() default false;
 }

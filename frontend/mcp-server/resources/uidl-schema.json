@@ -4323,6 +4323,15 @@
             "$ref" : "#/$defs/FormFieldAction"
           }
         },
+        "propertyCell" : {
+          "type" : "boolean"
+        },
+        "bulkActions" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/UserTrigger"
+          }
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -5865,6 +5874,9 @@
         },
         "dragType" : {
           "type" : "string"
+        },
+        "bulkBar" : {
+          "type" : "boolean"
         },
         "note" : {
           "type" : "string",

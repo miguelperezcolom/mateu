@@ -70,7 +70,12 @@ public record CrudlDto(
     // the row field whose value (success | warning | danger | info | neutral) tones the row
     String rowStatusField,
     // rows can be dragged onto a DropZone accepting this type (@DragRows)
-    String dragType)
+    String dragType,
+    // the toolbar actions that need a selection are drawn in a bulk bar shown while rows are
+    // selected
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+        boolean bulkBar)
     implements ComponentMetadataDto {
 
   public CrudlDto {

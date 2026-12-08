@@ -99,6 +99,7 @@ public class GridColumnBuilder {
         .onItemSelectionActionId(getOnItemSelectionActionId(field, prefix, readOnly))
         .rowSelectionShortcut(getRowSelectionShortcut(field))
         .fieldActions(FieldActionsReader.buttonsOf(field, prefix))
+        .bulkActions(bulkActionsOf(field, prefix, instance, httpRequest))
         .formPosition(getFormPosition(field))
         .formStyle(getFormStyle(field))
         .formTheme(getFormTheme(field))
@@ -124,6 +125,16 @@ public class GridColumnBuilder {
           : "nested-form-action-" + prefix + method;
     }
     return readOnly ? null : getFieldId(field, prefix, readOnly) + "_selected";
+  }
+
+  /**
+   * The grid's BULK BAR (design/backoffice-components.md §4): the {@code @Button(forGrid = <this
+   * field>)} methods of the form that declares it; null when it has none.
+   */
+  private static java.util.List<io.mateu.uidl.fluent.UserTrigger> bulkActionsOf(
+      Field field, String prefix, Object instance, HttpRequest httpRequest) {
+    var actions = PageButtonsBuilder.getGridActions(instance, field.getName(), prefix, httpRequest);
+    return actions.isEmpty() ? null : actions;
   }
 
   /**

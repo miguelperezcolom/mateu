@@ -303,7 +303,7 @@ final class SectionFormRenderer {
    * options" accordion panel underneath.
    */
   private static Component buildSectionBody(Section section, Ctx ctx) {
-    if (section.propertyList()) {
+    if (section.propertyList() || section.dense()) {
       return buildFormLayout(section, ctx);
     }
     var sectionFields = ctx.fieldsPerSection().get(section);
@@ -401,6 +401,10 @@ final class SectionFormRenderer {
   }
 
   private static Component buildFormLayout(Section section, Ctx ctx) {
+    if (section.dense()) {
+      var columns = section.columns() > 0 ? section.columns() : DENSE_COLUMNS;
+      return asPropertyGrid(toFormLayout(ctx.fieldsPerSection().get(section), columns, ctx));
+    }
     if (section.propertyList()) {
       return asPropertyList(toFormLayout(ctx.fieldsPerSection().get(section), 1, ctx));
     }
@@ -444,6 +448,42 @@ final class SectionFormRenderer {
           .build();
     }
     return component;
+  }
+
+  /** A dense header's columns when {@code @Section(columns)} leaves them unset. */
+  static final int DENSE_COLUMNS = 4;
+
+  /**
+   * {@code @Section(dense=true)}: the section's form layout keeps its columns (4 unless declared)
+   * and every data field becomes a read-only property CELL — label above the plain-text value
+   * ({@code FormField.propertyCell}), never aside, whatever the inference says. Component-holding
+   * and grid fields are left untouched, like a property list.
+   */
+  private static Component asPropertyGrid(Component component) {
+    if (component instanceof FormField field) {
+      if (field.dataType() != FieldDataType.component
+          && field.stereotype() != FieldStereotype.grid) {
+        return field.toBuilder().propertyCell(true).readOnly(true).build();
+      }
+      return field;
+    }
+    if (component instanceof VerticalLayout layout && layout.content() != null) {
+      return layout.toBuilder().content(asPropertyGrid(layout.content())).build();
+    }
+    if (component instanceof FormLayout layout && layout.content() != null) {
+      return layout.toBuilder()
+          .labelsAside(false)
+          .content(asPropertyGrid(layout.content()))
+          .build();
+    }
+    if (component instanceof FormRow row && row.content() != null) {
+      return row.toBuilder().content(asPropertyGrid(row.content())).build();
+    }
+    return component;
+  }
+
+  private static List<Component> asPropertyGrid(List<Component> content) {
+    return content.stream().map(SectionFormRenderer::asPropertyGrid).toList();
   }
 
   private static List<Component> asPropertyList(List<Component> content) {
