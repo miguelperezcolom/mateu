@@ -250,6 +250,33 @@ export function matrixShapeOf(spec, displayRows) {
 
 const matrixCellDataOf = (ctx) => (ctx && ctx.data && ctx.data.data) || (ctx && ctx.item && ctx.item.data && ctx.item.data.data)
 
+/** What a matrix asks its flattened view for when JET asks for an unmeasured size: everything. */
+export const matrixFetchAll = 100000
+
+/**
+ * Did oj-data-grid measure itself before asking? A grid laid out while detached (re-rendered as the
+ * page projects twice on load) measures a viewport of 0 rows of 0 px and asks for NaN rows/columns —
+ * then for more, forever, and the page hangs. Such a fetch is not answered: the grid is refreshed
+ * once it is on the page with a size (matrixRefreshWhenLaidOut), and measures again.
+ */
+export function matrixFetchMeasured(params) {
+  if (!params) return true
+  const ok = (n) => n == null || (Number.isFinite(n) && n >= 0)
+  return ok(params.rowCount) && ok(params.columnCount)
+}
+
+/**
+ * Is this provider still feeding a grid on the page? A grid re-rendered while it was being laid out
+ * (the page projected twice on load) is DETACHED with its first fetch in flight: it measured its
+ * viewport as 0 rows of 0 px — NaN — and asks for more rows forever, starving the page. Its provider
+ * then answers nothing more (a promise that never settles), which ends that loop.
+ */
+export function matrixProviderInUse(provider, doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc || !doc.querySelectorAll) return true
+  for (const g of doc.querySelectorAll('oj-data-grid')) if (g.data === provider) return true
+  return false
+}
+
 export function matrixAtomOf(m, id, interp = (x) => x, state = {}) {
   const spec = matrixSpecOf({ ...m, rowHeaderLabel: interp(m.rowHeaderLabel || '') }, id, state)
   const expanded = new Set(spec.expanded)

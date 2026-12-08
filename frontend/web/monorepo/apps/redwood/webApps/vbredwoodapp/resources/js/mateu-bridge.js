@@ -6699,6 +6699,33 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   const matrixCellDataOf = (ctx) => (ctx && ctx.data && ctx.data.data) || (ctx && ctx.item && ctx.item.data && ctx.item.data.data)
 
+  /** What a matrix asks its flattened view for when JET asks for an unmeasured size: everything. */
+  const matrixFetchAll = 100000
+
+  /**
+   * Did oj-data-grid measure itself before asking? A grid laid out while detached (re-rendered as the
+   * page projects twice on load) measures a viewport of 0 rows of 0 px and asks for NaN rows/columns —
+   * then for more, forever, and the page hangs. Such a fetch is not answered: the grid is refreshed
+   * once it is on the page with a size (matrixRefreshWhenLaidOut), and measures again.
+   */
+  function matrixFetchMeasured(params) {
+    if (!params) return true
+    const ok = (n) => n == null || (Number.isFinite(n) && n >= 0)
+    return ok(params.rowCount) && ok(params.columnCount)
+  }
+
+  /**
+   * Is this provider still feeding a grid on the page? A grid re-rendered while it was being laid out
+   * (the page projected twice on load) is DETACHED with its first fetch in flight: it measured its
+   * viewport as 0 rows of 0 px — NaN — and asks for more rows forever, starving the page. Its provider
+   * then answers nothing more (a promise that never settles), which ends that loop.
+   */
+  function matrixProviderInUse(provider, doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || !doc.querySelectorAll) return true
+    for (const g of doc.querySelectorAll('oj-data-grid')) if (g.data === provider) return true
+    return false
+  }
+
   function matrixAtomOf(m, id, interp = (x) => x, state = {}) {
     const spec = matrixSpecOf({ ...m, rowHeaderLabel: interp(m.rowHeaderLabel || '') }, id, state)
     const expanded = new Set(spec.expanded)
@@ -29903,20 +29930,74 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         cell ? cell.v : link.textContent), surfaceAtomOf(grid))
     }, true)
 
-    // a disabled cell is announced as such: aria-disabled on JET's gridcell (the template only reaches its content)
-    doc.addEventListener('focusin', (e) => {
-      const grid = gridOf(e.target)
-      if (grid) syncMatrixCells(grid)
-    }, true)
-  }
-
-  /** aria-disabled on the rendered gridcells of disabled cells. */
-  function syncMatrixCells(grid) {
-    for (const span of grid.querySelectorAll('.mateu-matrix-value[data-mx-disabled="true"]')) {
-      const cell = matrixGridCellOf(span)
-      if (cell) cell.setAttribute('aria-disabled', 'true')
+    // what JET renders by itself (the row headers' disclosure icons) is named after each render of a
+    // grid: watched per grid, synced once per frame (a disabled cell's aria-disabled is the template's)
+    const win = doc.defaultView
+    if (win && typeof win.MutationObserver === 'function' && typeof win.requestAnimationFrame === 'function') {
+      const watched = new WeakSet()
+      const watch = (grid) => {
+        if (watched.has(grid)) return
+        watched.add(grid)
+        let pending = false
+        const sync = () => { pending = false; syncMatrixDisclosures(grid) }
+        const schedule = () => { if (!pending) { pending = true; win.requestAnimationFrame(sync) } }
+        new win.MutationObserver(schedule).observe(grid, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
+        schedule()
+      }
+      const scan = (node) => {
+        if (!node || node.nodeType !== 1) return
+        if (node.matches && node.matches('oj-data-grid.mateu-matrix')) watch(node)
+        else if (node.querySelectorAll && node.firstElementChild) for (const g of node.querySelectorAll('oj-data-grid.mateu-matrix')) watch(g)
+      }
+      new win.MutationObserver((records) => {
+        for (const r of records) for (const n of r.addedNodes) scan(n)
+      }).observe(doc.body || doc.documentElement, { childList: true, subtree: true })
+      scan(doc.body)
     }
   }
+
+  /**
+   * JET's disclosure icon of a section or a parent row is a bare div ("Collapse" as its title): it is
+   * exposed as the toggle it is — a button named after its row, with aria-expanded — so a sub-row
+   * group can be found, folded and announced (JET's click on it still does the folding).
+   */
+  function syncMatrixDisclosures(grid) {
+    for (const icon of grid.querySelectorAll('.oj-datagrid-disclosure-icon')) {
+      const header = icon.parentElement
+      const content = header && header.querySelector('.oj-datagrid-header-cell-content')
+      const name = content ? String(content.textContent || '').trim() : ''
+      const expanded = !!icon.querySelector('.oj-datagrid-expanded-icon')
+      if (icon.getAttribute('role') !== 'button') icon.setAttribute('role', 'button')
+      if (name && icon.getAttribute('aria-label') !== name) icon.setAttribute('aria-label', name)
+      if (icon.getAttribute('aria-expanded') !== String(expanded)) icon.setAttribute('aria-expanded', String(expanded))
+    }
+  }
+
+  /**
+   * Refreshes the grid that holds `provider` once it is on the page with a size (JET measures again on
+   * refresh): the answer to a grid that measured itself while detached. Polls a few frames; a grid
+   * that never gets a size (a closed tab) is left alone, and refreshes are capped per provider.
+   */
+  function matrixRefreshWhenLaidOut(provider, win = typeof window !== 'undefined' ? window : null) {
+    const st = provider && provider.__mateu
+    if (!st || !win || st.refreshing || (st.refreshes || 0) >= 3) return
+    st.refreshing = true
+    let frames = 0
+    const tick = () => {
+      const doc = win.document
+      const grid = doc ? [...doc.querySelectorAll('oj-data-grid')].find((g) => g.data === provider) : null
+      if (grid && grid.isConnected && grid.offsetWidth > 0 && grid.offsetHeight > 0 && typeof grid.refresh === 'function') {
+        st.refreshing = false
+        st.refreshes = (st.refreshes || 0) + 1
+        grid.refresh()
+        return
+      }
+      if (++frames > 600) { st.refreshing = false; return }
+      win.requestAnimationFrame(tick)
+    }
+    win.requestAnimationFrame(tick)
+  }
+
 
 
 
@@ -45291,6 +45372,29 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       headerLabels: spec.rowHeaderLabels ? { row: spec.rowHeaderLabels } : (spec.rowHeaderLabel ? { row: [spec.rowHeaderLabel] } : undefined),
       expandedObservable: flat.getExpandedObservable(),
     });
+    // guards against oj-data-grid's own measurements: a grid laid out while detached (re-rendered
+    // as the page projects twice) asks for NaN rows and then for more forever — it hung the page.
+    // Such a fetch is not answered and the grid is refreshed once it is on the page with a size
+    // (matrixFetchMeasured / matrixRefreshWhenLaidOut); a provider no grid holds answers nothing
+    // (matrixProviderInUse); and a flattened view fetched twice at once expands its tree twice
+    // (every row repeated), so its fetches go one at a time.
+    let flatQueue = Promise.resolve();
+    const flatFetch = flat.fetchByOffset.bind(flat);
+    flat.fetchByOffset = (params) => {
+      const p = params && !(params.size > 0) ? { ...params, size: matrixFetchAll } : params;
+      const run = flatQueue.then(() => flatFetch(p));
+      flatQueue = run.catch(() => {});
+      return run;
+    };
+    const gridFetch = provider.fetchByOffset.bind(provider);
+    provider.fetchByOffset = (params) => {
+      if (!matrixProviderInUse(provider)) return new Promise(() => {});
+      if (!matrixFetchMeasured(params)) {
+        matrixRefreshWhenLaidOut(provider);
+        return new Promise(() => {});
+      }
+      return gridFetch(params);
+    };
     provider.__mateu = { flat, expanded, spec };
     return provider;
   });

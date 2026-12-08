@@ -13,8 +13,8 @@ import { installFieldActions, applyFieldActions, setFieldActionContexts, setFiel
 import { installKeys, setShortcutContext, setKeysActionSink, setAccessKeysEnabled } from './keys.mjs'
 import { shortcutMatches, installActionPanels } from './actionPanels.mjs'
 import { installDragAndDrop, setDropSink, setDragSelectionReader, refreshDropSelection, dragSelectionIdsOf, installTileReorder, setTileReorderSink, paintedTileOrder, installKanbans, setKanbanMoveSink } from './dnd.mjs'
-import { installMatrixGrids, setMatrixActionSink, setMatrixStateSink } from './matrix.mjs'
-import { panelExpanded, matrixSectionKey, matrixSpecOf } from './reduceContexts.mjs'
+import { installMatrixGrids, setMatrixActionSink, setMatrixStateSink, syncMatrixDisclosures, matrixRefreshWhenLaidOut } from './matrix.mjs'
+import { panelExpanded, matrixSectionKey, matrixSpecOf, matrixFetchMeasured, matrixProviderInUse } from './reduceContexts.mjs'
 import { installPlanningRange, setPlanningRangeSink, installPlanningTools, refreshPlanningTools } from './planning.mjs'
 import { installHover } from './hover.mjs'
 import { installMaps, setMapActionSink } from './map.mjs'
@@ -449,6 +449,54 @@ test('matrix wave 2: JET selection → the model (rowRange), the Selection bar, 
   fire(grid, 'ojBeforeEditEnd', { detail: {} })
   assert.deepEqual(writes[4], ['g_edits', { a: { d1: '5' }, b: { d1: '6' } }, true])
   assert.doesNotMatch(spec.data[0].c1.cls, /mateu-matrix-changed/)
+})
+
+test('matrix wave 2: JET\'s disclosure icon of a parent row is a button named after the row, with aria-expanded', () => {
+  const { el } = makeDom()
+  const grid = el('oj-data-grid', { class: 'mateu-matrix' })
+  const header = el('div', { class: 'oj-datagrid-header-cell' })
+  const icon = el('div', { class: 'oj-datagrid-icon-container oj-datagrid-disclosure-icon', title: 'Collapse' })
+  const state = el('div', { class: 'oj-component-icon oj-datagrid-expanded-icon' })
+  icon.appendChild(state)
+  header.appendChild(icon)
+  header.appendChild(el('div', { class: 'oj-datagrid-header-cell-content', text: 'Single room' }))
+  grid.appendChild(header)
+  syncMatrixDisclosures(grid)
+  assert.equal(icon.getAttribute('role'), 'button')
+  assert.equal(icon.getAttribute('aria-label'), 'Single room')
+  assert.equal(icon.getAttribute('aria-expanded'), 'true')
+  state.setAttribute('class', 'oj-component-icon oj-datagrid-collapsed-icon')
+  syncMatrixDisclosures(grid)
+  assert.equal(icon.getAttribute('aria-expanded'), 'false')
+})
+
+test('matrix: a grid that measured itself while detached (NaN rows) is not answered but refreshed once laid out — it hung the page', () => {
+  // oj-data-grid re-rendered as the page projects twice measures 0 rows of 0 px and asks for NaN
+  // rows, then for more forever: that fetch must not be answered
+  assert.equal(matrixFetchMeasured({ rowOffset: 0, rowCount: NaN, columnCount: NaN }), false)
+  assert.equal(matrixFetchMeasured({ rowOffset: 0, rowCount: 7, columnCount: 17 }), true)
+  assert.equal(matrixFetchMeasured({ rowOffset: 9, rowCount: 0, columnCount: 5 }), true)
+  const { doc, win, el } = makeDom()
+  const frames = []
+  win.requestAnimationFrame = (fn) => { frames.push(fn); return frames.length }
+  const provider = { __mateu: {} }
+  const grid = el('oj-data-grid', { class: 'mateu-matrix' })
+  grid.data = provider
+  let refreshed = 0
+  grid.refresh = () => { refreshed++ }
+  // detached: nobody holds the provider on the page → its fetches stop; nothing to refresh yet
+  assert.equal(matrixProviderInUse(provider, doc), false)
+  matrixRefreshWhenLaidOut(provider, win)
+  frames.shift()()
+  assert.equal(refreshed, 0)
+  // on the page with a size: refreshed once (JET measures again)
+  doc.body.appendChild(grid)
+  Object.defineProperty(grid, 'offsetWidth', { value: 800 })
+  Object.defineProperty(grid, 'offsetHeight', { value: 400 })
+  assert.equal(matrixProviderInUse(provider, doc), true)
+  frames.shift()()
+  assert.equal(refreshed, 1)
+  assert.equal(frames.length, 0)
 })
 
 // ── tape chart ───────────────────────────────────────────────────────────────────────────────

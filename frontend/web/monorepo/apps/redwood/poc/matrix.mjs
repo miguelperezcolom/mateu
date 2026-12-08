@@ -430,17 +430,71 @@ export function installMatrixGrids(doc = typeof document !== 'undefined' ? docum
       cell ? cell.v : link.textContent), surfaceAtomOf(grid))
   }, true)
 
-  // a disabled cell is announced as such: aria-disabled on JET's gridcell (the template only reaches its content)
-  doc.addEventListener('focusin', (e) => {
-    const grid = gridOf(e.target)
-    if (grid) syncMatrixCells(grid)
-  }, true)
-}
-
-/** aria-disabled on the rendered gridcells of disabled cells. */
-export function syncMatrixCells(grid) {
-  for (const span of grid.querySelectorAll('.mateu-matrix-value[data-mx-disabled="true"]')) {
-    const cell = matrixGridCellOf(span)
-    if (cell) cell.setAttribute('aria-disabled', 'true')
+  // what JET renders by itself (the row headers' disclosure icons) is named after each render of a
+  // grid: watched per grid, synced once per frame (a disabled cell's aria-disabled is the template's)
+  const win = doc.defaultView
+  if (win && typeof win.MutationObserver === 'function' && typeof win.requestAnimationFrame === 'function') {
+    const watched = new WeakSet()
+    const watch = (grid) => {
+      if (watched.has(grid)) return
+      watched.add(grid)
+      let pending = false
+      const sync = () => { pending = false; syncMatrixDisclosures(grid) }
+      const schedule = () => { if (!pending) { pending = true; win.requestAnimationFrame(sync) } }
+      new win.MutationObserver(schedule).observe(grid, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
+      schedule()
+    }
+    const scan = (node) => {
+      if (!node || node.nodeType !== 1) return
+      if (node.matches && node.matches('oj-data-grid.mateu-matrix')) watch(node)
+      else if (node.querySelectorAll && node.firstElementChild) for (const g of node.querySelectorAll('oj-data-grid.mateu-matrix')) watch(g)
+    }
+    new win.MutationObserver((records) => {
+      for (const r of records) for (const n of r.addedNodes) scan(n)
+    }).observe(doc.body || doc.documentElement, { childList: true, subtree: true })
+    scan(doc.body)
   }
 }
+
+/**
+ * JET's disclosure icon of a section or a parent row is a bare div ("Collapse" as its title): it is
+ * exposed as the toggle it is — a button named after its row, with aria-expanded — so a sub-row
+ * group can be found, folded and announced (JET's click on it still does the folding).
+ */
+export function syncMatrixDisclosures(grid) {
+  for (const icon of grid.querySelectorAll('.oj-datagrid-disclosure-icon')) {
+    const header = icon.parentElement
+    const content = header && header.querySelector('.oj-datagrid-header-cell-content')
+    const name = content ? String(content.textContent || '').trim() : ''
+    const expanded = !!icon.querySelector('.oj-datagrid-expanded-icon')
+    if (icon.getAttribute('role') !== 'button') icon.setAttribute('role', 'button')
+    if (name && icon.getAttribute('aria-label') !== name) icon.setAttribute('aria-label', name)
+    if (icon.getAttribute('aria-expanded') !== String(expanded)) icon.setAttribute('aria-expanded', String(expanded))
+  }
+}
+
+/**
+ * Refreshes the grid that holds `provider` once it is on the page with a size (JET measures again on
+ * refresh): the answer to a grid that measured itself while detached. Polls a few frames; a grid
+ * that never gets a size (a closed tab) is left alone, and refreshes are capped per provider.
+ */
+export function matrixRefreshWhenLaidOut(provider, win = typeof window !== 'undefined' ? window : null) {
+  const st = provider && provider.__mateu
+  if (!st || !win || st.refreshing || (st.refreshes || 0) >= 3) return
+  st.refreshing = true
+  let frames = 0
+  const tick = () => {
+    const doc = win.document
+    const grid = doc ? [...doc.querySelectorAll('oj-data-grid')].find((g) => g.data === provider) : null
+    if (grid && grid.isConnected && grid.offsetWidth > 0 && grid.offsetHeight > 0 && typeof grid.refresh === 'function') {
+      st.refreshing = false
+      st.refreshes = (st.refreshes || 0) + 1
+      grid.refresh()
+      return
+    }
+    if (++frames > 600) { st.refreshing = false; return }
+    win.requestAnimationFrame(tick)
+  }
+  win.requestAnimationFrame(tick)
+}
+

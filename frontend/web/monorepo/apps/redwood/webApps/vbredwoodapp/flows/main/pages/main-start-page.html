@@ -1377,7 +1377,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -1428,11 +1429,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -4747,7 +4749,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -4798,11 +4801,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -7406,7 +7410,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -7457,11 +7462,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -10098,7 +10104,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -10149,11 +10156,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -12757,7 +12765,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -12808,11 +12817,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -15477,7 +15487,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -15528,11 +15539,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -18190,7 +18202,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -18241,11 +18254,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -20855,7 +20869,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -20906,11 +20921,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -23531,7 +23547,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -23582,11 +23599,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -26229,7 +26247,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -26280,11 +26299,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -28899,7 +28919,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <div class="mateu-matrix-topbar">
                               <oj-bind-if test="[[ $current.data.hasFilter ]]">
                                 <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                  label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                  label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                  :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                               </oj-bind-if>
                               <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                                 <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -28950,11 +28971,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                               </oj-bind-if>
                               <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                                <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                                <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                   :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                   :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                   :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                   :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                  :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                   :title="[[ cell.item.data.data.tooltip ]]"
                                   :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                               </oj-bind-if>
@@ -31587,7 +31609,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <div class="mateu-matrix-topbar">
                               <oj-bind-if test="[[ $current.data.hasFilter ]]">
                                 <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                  label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                  label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                  :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                               </oj-bind-if>
                               <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                                 <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -31638,11 +31661,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                               </oj-bind-if>
                               <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                                <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                                <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                   :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                   :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                   :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                   :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                  :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                   :title="[[ cell.item.data.data.tooltip ]]"
                                   :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                               </oj-bind-if>
@@ -34262,7 +34286,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <div class="mateu-matrix-topbar">
                                   <oj-bind-if test="[[ $current.data.hasFilter ]]">
                                     <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                      label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                      label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                      :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                                   </oj-bind-if>
                                   <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                                     <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -34313,11 +34338,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                       :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                                   </oj-bind-if>
                                   <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                                    <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                                    <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                       :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                       :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                       :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                       :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                      :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                       :title="[[ cell.item.data.data.tooltip ]]"
                                       :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                                   </oj-bind-if>
@@ -37273,7 +37299,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   <div class="mateu-matrix-topbar">
                                     <oj-bind-if test="[[ $current.data.hasFilter ]]">
                                       <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                        label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                        label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                        :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                                     </oj-bind-if>
                                     <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                                       <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -37324,11 +37351,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                         :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                                     </oj-bind-if>
                                     <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                                      <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                                      <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                         :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                         :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                         :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                         :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                        :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                         :title="[[ cell.item.data.data.tooltip ]]"
                                         :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                                     </oj-bind-if>
@@ -39948,7 +39976,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   <div class="mateu-matrix-topbar">
                                     <oj-bind-if test="[[ $current.data.hasFilter ]]">
                                       <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                        label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                        label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                        :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                                     </oj-bind-if>
                                     <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                                       <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -39999,11 +40028,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                         :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                                     </oj-bind-if>
                                     <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                                      <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                                      <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                         :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                         :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                         :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                         :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                        :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                         :title="[[ cell.item.data.data.tooltip ]]"
                                         :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                                     </oj-bind-if>
@@ -42633,7 +42663,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -42684,11 +42715,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -45313,7 +45345,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   <div class="mateu-matrix-topbar">
                                     <oj-bind-if test="[[ $current.data.hasFilter ]]">
                                       <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                        label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                        label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                        :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                                     </oj-bind-if>
                                     <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                                       <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -45364,11 +45397,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                         :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                                     </oj-bind-if>
                                     <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                                      <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                                      <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                         :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                         :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                         :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                         :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                        :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                         :title="[[ cell.item.data.data.tooltip ]]"
                                         :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                                     </oj-bind-if>
@@ -48319,7 +48353,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <div class="mateu-matrix-topbar">
                               <oj-bind-if test="[[ $current.data.hasFilter ]]">
                                 <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                  label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                  label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                  :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                               </oj-bind-if>
                               <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                                 <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -48370,11 +48405,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                               </oj-bind-if>
                               <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                                <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                                <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                   :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                   :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                   :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                   :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                  :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                   :title="[[ cell.item.data.data.tooltip ]]"
                                   :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                               </oj-bind-if>
@@ -50983,7 +51019,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -51034,11 +51071,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -53672,7 +53710,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <div class="mateu-matrix-topbar">
                       <oj-bind-if test="[[ $current.data.hasFilter ]]">
                         <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                          label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                          label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                          :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                       </oj-bind-if>
                       <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                         <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -53723,11 +53762,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                       </oj-bind-if>
                       <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                        <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                        <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                           :data-mx-col="[[ cell.item.data.data.columnId ]]"
                           :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                           :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                           :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                          :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                           :title="[[ cell.item.data.data.tooltip ]]"
                           :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                       </oj-bind-if>
@@ -56347,7 +56387,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <div class="mateu-matrix-topbar">
                       <oj-bind-if test="[[ $current.data.hasFilter ]]">
                         <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                          label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                          label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                          :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                       </oj-bind-if>
                       <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                         <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -56398,11 +56439,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                       </oj-bind-if>
                       <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                        <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                        <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                           :data-mx-col="[[ cell.item.data.data.columnId ]]"
                           :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                           :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                           :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                          :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                           :title="[[ cell.item.data.data.tooltip ]]"
                           :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                       </oj-bind-if>
@@ -59036,7 +59078,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -59087,11 +59130,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -62138,7 +62182,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <div class="mateu-matrix-topbar">
                                 <oj-bind-if test="[[ $current.data.hasFilter ]]">
                                   <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                    label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                    label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                    :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                                 </oj-bind-if>
                                 <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                                   <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -62189,11 +62234,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                                 </oj-bind-if>
                                 <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                                  <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                                  <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                     :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                     :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                     :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                     :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                    :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                     :title="[[ cell.item.data.data.tooltip ]]"
                                     :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                                 </oj-bind-if>
@@ -65262,7 +65308,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <div class="mateu-matrix-topbar">
                                 <oj-bind-if test="[[ $current.data.hasFilter ]]">
                                   <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                    label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                    label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                    :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                                 </oj-bind-if>
                                 <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                                   <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -65313,11 +65360,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                                 </oj-bind-if>
                                 <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                                  <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                                  <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                     :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                     :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                     :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                     :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                    :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                     :title="[[ cell.item.data.data.tooltip ]]"
                                     :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                                 </oj-bind-if>
@@ -68372,7 +68420,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <div class="mateu-matrix-topbar">
                                 <oj-bind-if test="[[ $current.data.hasFilter ]]">
                                   <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                    label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                    label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                    :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                                 </oj-bind-if>
                                 <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                                   <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -68423,11 +68472,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                                 </oj-bind-if>
                                 <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                                  <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                                  <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                     :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                     :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                     :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                     :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                    :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                     :title="[[ cell.item.data.data.tooltip ]]"
                                     :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                                 </oj-bind-if>
@@ -71461,7 +71511,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -71512,11 +71563,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -74118,7 +74170,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -74169,11 +74222,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -77689,7 +77743,8 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -77740,11 +77795,12 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -80346,7 +80402,8 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -80397,11 +80454,12 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -83082,7 +83140,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -83133,11 +83192,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -85741,7 +85801,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -85792,11 +85853,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -88414,7 +88476,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -88465,11 +88528,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -91073,7 +91137,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -91124,11 +91189,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -93804,7 +93870,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <div class="mateu-matrix-topbar">
                                   <oj-bind-if test="[[ $current.data.hasFilter ]]">
                                     <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                      label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                      label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                      :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                                   </oj-bind-if>
                                   <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                                     <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -93855,11 +93922,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                       :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                                   </oj-bind-if>
                                   <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                                    <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                                    <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                       :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                       :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                       :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                       :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                      :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                       :title="[[ cell.item.data.data.tooltip ]]"
                                       :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                                   </oj-bind-if>
@@ -96824,7 +96892,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <div class="mateu-matrix-topbar">
                           <oj-bind-if test="[[ $current.data.hasFilter ]]">
                             <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                              label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                              label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                              :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                           </oj-bind-if>
                           <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                             <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -96875,11 +96944,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                           </oj-bind-if>
                           <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                            <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                            <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                               :data-mx-col="[[ cell.item.data.data.columnId ]]"
                               :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                               :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                               :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                              :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                               :title="[[ cell.item.data.data.tooltip ]]"
                               :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                           </oj-bind-if>
@@ -99501,7 +99571,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <div class="mateu-matrix-topbar">
                           <oj-bind-if test="[[ $current.data.hasFilter ]]">
                             <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                              label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                              label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                              :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                           </oj-bind-if>
                           <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                             <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -99552,11 +99623,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                           </oj-bind-if>
                           <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                            <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                            <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                               :data-mx-col="[[ cell.item.data.data.columnId ]]"
                               :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                               :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                               :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                              :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                               :title="[[ cell.item.data.data.tooltip ]]"
                               :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                           </oj-bind-if>
@@ -102160,7 +102232,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -102211,11 +102284,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -104819,7 +104893,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -104870,11 +104945,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
@@ -107491,7 +107567,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
                               <oj-input-text class="mateu-matrix-filter" data-mx-filter="true" clear-icon="conditional"
-                                label-hint="[[ $current.data.filterLabel ]]" label-edge="inside"></oj-input-text>
+                                label-hint="[[ $current.data.filterLabel ]]" label-edge="none"
+                                :placeholder="[[ $current.data.filterLabel ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasAddColumn ]]">
                               <oj-button class="mateu-matrix-addcol" chroming="outlined"
@@ -107542,11 +107619,12 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 :data-mx-value="[[ cell.item.data.data.v ]]"></oj-input-text>
                             </oj-bind-if>
                             <oj-bind-if test="[[ cell.mode !== 'edit' ]]">
-                              <span class="mateu-matrix-value" :data-mx-row="[[ cell.item.data.data.rowId ]]"
+                              <span class="mateu-matrix-value" role="group" :data-mx-row="[[ cell.item.data.data.rowId ]]"
                                 :data-mx-col="[[ cell.item.data.data.columnId ]]"
                                 :data-mx-link="[[ '' + cell.item.data.data.link ]]"
                                 :data-mx-editable="[[ '' + cell.item.data.data.editable ]]"
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
+                                :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
                                 :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
                             </oj-bind-if>

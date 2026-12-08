@@ -123,6 +123,29 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
       headerLabels: spec.rowHeaderLabels ? { row: spec.rowHeaderLabels } : (spec.rowHeaderLabel ? { row: [spec.rowHeaderLabel] } : undefined),
       expandedObservable: flat.getExpandedObservable(),
     });
+    // guards against oj-data-grid's own measurements: a grid laid out while detached (re-rendered
+    // as the page projects twice) asks for NaN rows and then for more forever — it hung the page.
+    // Such a fetch is not answered and the grid is refreshed once it is on the page with a size
+    // (matrixFetchMeasured / matrixRefreshWhenLaidOut); a provider no grid holds answers nothing
+    // (matrixProviderInUse); and a flattened view fetched twice at once expands its tree twice
+    // (every row repeated), so its fetches go one at a time.
+    let flatQueue = Promise.resolve();
+    const flatFetch = flat.fetchByOffset.bind(flat);
+    flat.fetchByOffset = (params) => {
+      const p = params && !(params.size > 0) ? { ...params, size: matrixFetchAll } : params;
+      const run = flatQueue.then(() => flatFetch(p));
+      flatQueue = run.catch(() => {});
+      return run;
+    };
+    const gridFetch = provider.fetchByOffset.bind(provider);
+    provider.fetchByOffset = (params) => {
+      if (!matrixProviderInUse(provider)) return new Promise(() => {});
+      if (!matrixFetchMeasured(params)) {
+        matrixRefreshWhenLaidOut(provider);
+        return new Promise(() => {});
+      }
+      return gridFetch(params);
+    };
     provider.__mateu = { flat, expanded, spec };
     return provider;
   });
