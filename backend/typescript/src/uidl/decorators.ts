@@ -88,6 +88,14 @@ export const pageTemplate = (value: string): AnyDecorator => marker({ pageTempla
 /** What the view model of a route is as a level of the navigation path — "collection" or "record" —
  * for the trail; a route's `kind:` wins over it (Java's @Level). EXPERIMENTAL. */
 export const level = (kind: "collection" | "record"): AnyDecorator => marker({ level: kind });
+/** The app shell's logo (on an `@app` class). */
+export const logo = (value: string): AnyDecorator => marker({ logo: value });
+/** The browser tab's icon: of the whole app on an `@app` class, of the page on a view. */
+export const favicon = (value: string): AnyDecorator => marker({ favicon: value });
+/** The app shell's drawer starts closed (on an `@app` class). */
+export const drawerClosed = (): AnyDecorator => marker({ drawerClosed: true });
+/** A component field shown in the app header's `widgets` slot (on an `@app` class). */
+export const widget = (): AnyDecorator => marker({ widget: true });
 export const style = (value: string): AnyDecorator => marker({ style: value });
 export const cssClasses = (value: string): AnyDecorator => marker({ cssClasses: value });
 export const emits = (name: string): AnyDecorator => marker({ emits: name });

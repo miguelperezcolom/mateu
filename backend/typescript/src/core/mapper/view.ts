@@ -248,6 +248,7 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
     fabs,
     pageType,
     pageWidth: treeSupplier ? undefined : pageWidth,
+    favicon: classMarker<string>(cls, "favicon"),
     timestamp: mapper.timestampOf(cls, instance),
     overline: mapper.optT(typeof headerSupplier.overline === "function" ? headerSupplier.overline() : classMarker<string>(cls, "overline")),
     titlePlaceholder: mapper.optT(typeof headerSupplier.titlePlaceholder === "function" ? headerSupplier.titlePlaceholder() : classMarker<string>(cls, "titlePlaceholder")),
