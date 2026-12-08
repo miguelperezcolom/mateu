@@ -24,7 +24,7 @@ import {
 } from './reduceContexts.mjs'
 import { chromeText, setChromeLanguage, moneyText } from './i18n.mjs'
 import * as prefs from './prefs.mjs'
-import { syncDensity, toggleDensity, appDensity, DENSITY_STORAGE_KEY } from './density.mjs'
+import { syncDensity, toggleDensity, appDensity, applyDensity, densityOf, afterDensityToggle, DENSITY_STORAGE_KEY } from './density.mjs'
 import { readFileSync as readPageFile } from 'node:fs'
 const webApp = (rel) => readPageFile(new URL('../webApps/vbredwoodapp/' + rel, import.meta.url), 'utf8')
 import { createChatProgress, classifyChatPayload, projectChatScreen, chatTurnOf, chatTurnTextOf, chatToolStepsOf, formatToolDuration, withAttachments, createSseParser } from './chat.mjs'
@@ -1214,6 +1214,56 @@ test('app density: compact on the root, the switch only when offered, a stored c
   // the switch is in the shell header, labelled by the chrome text
   const shell = webApp('pages/shell-page.html')
   assert.ok(shell.includes('id="mateuDensityToggle"') && shell.includes('appBundle.compactView'))
+})
+
+test('app density: the switch is heard by delegation, other tabs are followed, the table on screen re-densifies', () => {
+  assert.equal(densityOf('compact'), 'compact')
+  assert.equal(densityOf('dense'), undefined, 'an unknown value is no choice')
+  assert.equal(afterDensityToggle('compact', null), 'default')
+  assert.equal(afterDensityToggle(undefined, 'default'), 'compact')
+  assert.equal(applyDensity('compact', null), 'compact', 'no document: only the state')
+  assert.equal(applyDensity('default', {}), 'default', 'a document without a root')
+  const listeners = {}
+  const winListeners = {}
+  const attrs = new Map()
+  const tables = [{ display: 'list', getAttribute: () => null }, { display: 'grid', getAttribute: () => 'grid' }]
+  const doc = {
+    documentElement: { setAttribute: (k, v) => attrs.set(k, v), removeAttribute: (k) => attrs.delete(k) },
+    getElementById: () => null, // the header is not stamped yet
+    addEventListener: (type, fn) => { listeners[type] = fn },
+    querySelectorAll: (sel) => (sel === '#mateuTable' ? tables : []),
+    defaultView: { addEventListener: (type, fn) => { winListeners[type] = fn } },
+  }
+  // storage that refuses: the choice applies for this page only
+  globalThis.localStorage = { getItem() { throw new Error('denied') }, setItem() { throw new Error('denied') } }
+  try {
+    assert.equal(toggleDensity(doc), appDensity(), 'without a shell offering the switch, nothing changes')
+    assert.equal(syncDensity({ densityToggle: true }, doc), 'default')
+    listeners.ojAction({ target: { closest: (sel) => (sel === '#mateuDensityToggle' ? {} : null) } })
+    assert.equal(appDensity(), 'compact', 'a click on the header switch flips it')
+    assert.equal(attrs.get('data-mateu-density'), 'compact')
+    assert.deepEqual(tables.map((t) => t.display), ['grid', 'grid'])
+    listeners.ojAction({ target: { closest: () => null } })
+    assert.equal(appDensity(), 'compact', 'another button does nothing')
+    listeners.ojAction({ target: null })
+    winListeners.storage({ key: DENSITY_STORAGE_KEY, newValue: 'default' })
+    assert.equal(appDensity(), 'default', 'another tab switched back')
+    winListeners.storage({ key: 'other', newValue: 'compact' })
+    assert.equal(appDensity(), 'default', 'another key is not ours')
+    assert.equal(toggleDensity(doc), 'compact')
+    assert.deepEqual(tables.map((t) => t.display), ['grid', 'grid'])
+    assert.equal(toggleDensity(doc), 'default')
+    assert.deepEqual(tables.map((t) => t.display), ['list', 'grid'], 'each table back to its own density')
+    syncDensity({}, doc)
+    winListeners.storage({ key: DENSITY_STORAGE_KEY, newValue: 'compact' })
+    assert.equal(appDensity(), 'default', 'an app without the switch ignores other tabs')
+  } finally {
+    syncDensity(null, doc)
+    delete globalThis.localStorage
+  }
+  // no localStorage at all
+  assert.equal(syncDensity({ density: 'compact', densityToggle: true }, doc), 'compact')
+  syncDensity(null, doc)
 })
 
 for (const { name, fn } of queue) {

@@ -37,7 +37,7 @@ import {dirtyGuard} from "@infra/ui/dirtyGuard.ts";
 import { searchGlobally } from "@infra/ui/appSources.ts";
 import { safeLocalStorage } from '@infra/safeStorage.ts'
 import { afterToggle, appliedScheme, COLOR_SCHEME_META, schemeOf, THEME_STORAGE_KEY } from '@infra/ui/colorScheme.ts'
-import { afterDensityToggle, applyDensity, DENSITY_STORAGE_KEY, effectiveDensity } from '@infra/ui/density.ts'
+import { applyDensity, DENSITY_STORAGE_KEY, effectiveDensity } from '@infra/ui/density.ts'
 import { runJs } from '@infra/ui/runJs.ts'
 import { runDeclaredFlow } from '@infra/ui/flowRunner.ts'
 import { dispatchAppHeaderAction, findComponent } from '@infra/ui/renderers/appHeaderActions.ts'
@@ -326,8 +326,9 @@ export class MateuApp extends ComponentElement {
     }
 
     toggleDensity = () => {
-        const app = (this.component as ClientSideComponent | undefined)?.metadata as App | undefined
-        const density = afterDensityToggle(app?.density, safeLocalStorage.get(DENSITY_STORAGE_KEY))
+        // the opposite of what is APPLIED — afterDensityToggle over the stored choice while storage
+        // works; when it does not (private mode) the switch must still go both ways
+        const density = this.isCompact ? 'default' : 'compact'
         safeLocalStorage.set(DENSITY_STORAGE_KEY, density)
         applyDensity(density)
         this.isCompact = density === 'compact'

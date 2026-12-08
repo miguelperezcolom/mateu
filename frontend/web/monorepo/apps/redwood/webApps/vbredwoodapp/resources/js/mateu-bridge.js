@@ -28336,7 +28336,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** The user flipped the switch: stores the choice (shared by every web renderer) and applies it. */
   function toggleDensity(doc = typeof document !== 'undefined' ? document : null) {
     if (!densityShell || densityShell.densityToggle !== true) return appliedDensity
-    const next = afterDensityToggle(densityShell.density, storedDensity())
+    // the opposite of what is APPLIED (equal to afterDensityToggle while storage works; in private mode
+    // nothing is stored, and the switch must still go both ways)
+    const next = appliedDensity === 'compact' ? 'default' : 'compact'
     const s = densityStorage()
     try { if (s) s.setItem(DENSITY_STORAGE_KEY, next) } catch (e) { /* private mode: applied for this page only */ }
     applyDensity(next, doc)
