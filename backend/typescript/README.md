@@ -115,7 +115,18 @@ npm run wire        # regenerate src/dtos/wire.ts from backend/shared/uidl/wire-
 
 ## Not in v1 yet
 
-Most archetypes beyond what the corpus exercises (GeneralOverview, Foldout, CalendarPage, TodoList…), the static bundle
-exporter, MCP + authoring + live push, micro frontends, offline queue / idempotency keys, uploads,
-presence, observability, PWA / mobile manifest, the public test harness, long-running SSE streams
-(a streamed action answers one event). See [`reference/parity.md`](../../doc/src/content/docs/reference/parity.md).
+Archetypes beyond what the corpus exercises (Foldout, GeneralOverview, CalendarPage, TodoList…), MCP +
+authoring + live push, micro frontends, offline queue / idempotency keys, uploads, presence,
+observability, PWA / mobile manifest, the public test harness, long-running SSE streams (a streamed
+action answers one event). The static bundle exporter is Java-only (neither .NET nor Python has one).
+See [`reference/parity.md`](../../doc/src/content/docs/reference/parity.md).
+
+Since the parity round of 2026-12: the page and field supplier interfaces (`title()`, `subtitle()`,
+`pageTitle()`, `banners()`, `headerBadges()`, `toolbar()`, `buttons()`, `pageWidth()`, `commands()`;
+`labelOf`, `descriptionOf`, `styleOf`, `stereotypeOf`, `colspanOf`, `isDisabled`, `isRequired`,
+`isReadOnly`, `isHidden`) and `@pageTitle`; `@wizardLayout("accordion" | "accumulative")`; every
+member of a code `AppShell` (home target, presentation, header switches, idle warning, shortcuts,
+header values, context selectors, header actions, AI chat, widgets); `@logo` / `@favicon` /
+`@drawerClosed` / `@widget` and a `widgets()` supplier on an `@app` class; `@favicon` on a page; the
+audit trail (`history(...)` → History button + dialog); the filters-layout rule (inline / popover /
+drawer).

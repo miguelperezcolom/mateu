@@ -2,7 +2,32 @@
 // extras, wizard layouts, the auditable crud). Same semantics and class names as the Java, .NET
 // and Python fixtures.
 import * as fl from "../../src/index.js";
-import { PageBanner, UICommand, pageTitle, pageWidth, subtitle, title, ui } from "../../src/index.js";
+import {
+  AppHeaderAction,
+  AuditEntry,
+  Listing,
+  ListingData,
+  type Auditable,
+  AppVariant,
+  PageBanner,
+  UICommand,
+  app,
+  cssClasses,
+  drawerClosed,
+  favicon,
+  logo,
+  menuItem,
+  pageTitle,
+  pageWidth,
+  style,
+  subtitle,
+  title,
+  ui,
+  widget,
+  type AppShell,
+  type AppSupplier,
+  type WidgetSupplier,
+} from "../../src/index.js";
 import type {
   BannerSupplier,
   ButtonsSupplier,
@@ -114,7 +139,125 @@ class FieldSuppliersForm
   }
 }
 
+@ui("/conformance/app-in-code-full")
+@app("Full app in code")
+class AppInCodeFull implements AppSupplier {
+  getApp(): AppShell {
+    return {
+      title: "Full app in code",
+      subtitle: "Every member",
+      homeRoute: "/a",
+      homeBaseUrl: "https://orders.example.com",
+      homeServerSideType: "com.example.OrdersHome",
+      homeUriPrefix: "/orders",
+      homeConsumedRoute: "/orders",
+      variant: AppVariant.MENU_ON_LEFT,
+      layout: "SPLIT",
+      favicon: "/favicon.png",
+      logo: "/logo.png",
+      drawerClosed: true,
+      style: "background: white",
+      cssClasses: "branded",
+      accentColor: "#00796b",
+      themeToggle: true,
+      commandCenter: true,
+      accessKeys: true,
+      mobileQr: true,
+      liveUpdates: true,
+      idleTimeoutMinutes: 15,
+      idleWarningSeconds: 30,
+      idleSignOutUrl: "/bye",
+      shortcuts: [{ key: "f9", route: "/a", label: "Go to A" }],
+      headerValues: [{ id: "businessDate", label: "Business date", value: "2026-12-06" }],
+      contextSelectors: [
+        {
+          fieldName: "hotel",
+          label: "Hotel",
+          options: [
+            { value: "h1", label: "Hotel One" },
+            { value: "h2", label: "Hotel Two" },
+          ],
+        },
+      ],
+      headerActions: [new AppHeaderAction("refresh", "Refresh", "vaadin:refresh")],
+      ai: { sse: "/ai/sse", followLabel: "Follow", followingLabel: "Following" },
+      widgets: [new fl.Text({ text: "Hello widget" })],
+      menu: [
+        { label: "A", route: "/a" },
+        { label: "B", route: "/b" },
+      ],
+    };
+  }
+}
+
+@ui("/conformance/app-widgets")
+@app("Widgets app")
+@logo("/logo.png")
+@favicon("/favicon.png")
+@drawerClosed()
+@style("background: white")
+@cssClasses("branded")
+class WidgetsApp {
+  @widget() greeting = new fl.Text({ text: "Hello widget" });
+
+  @menuItem("Home")
+  home(): void {}
+}
+
+@ui("/conformance/app-widget-supplier")
+@app("Supplied widgets app")
+class WidgetSupplierApp implements WidgetSupplier {
+  widgets() {
+    return [new fl.Text({ text: "First widget" }), new fl.Text({ text: "Second widget" })];
+  }
+
+  @menuItem("Home")
+  home(): void {}
+}
+
+@ui("/conformance/page-favicon")
+@title("Page with its own icon")
+@favicon("/page-icon.png")
+class PageFavicon {
+  name = "Ada";
+}
+
+class PriceRow {
+  id = "";
+  product = "";
+  constructor(id = "", product = "") {
+    this.id = id;
+    this.product = product;
+  }
+}
+
+@ui("/conformance/audit-history")
+@title("Prices")
+class AuditedPrices extends Listing(PriceRow) implements Auditable {
+  search() {
+    const rows = [new PriceRow("p1", "Coffee")];
+    return new ListingData(rows, rows.length, rows.length);
+  }
+
+  history() {
+    const saved = new Date(2026, 10, 2, 10, 30);
+    const rows = [
+      new AuditEntry(saved, "ada", "update", "price", "4.5", "5.0"),
+      new AuditEntry(saved, "ada", "update", "currency", "USD", "EUR"),
+      new AuditEntry(new Date(2026, 9, 1, 9, 0), "bob", "create", "price", null, "4.5"),
+    ];
+    return new ListingData(rows, rows.length, rows.length);
+  }
+}
+
 export const gapCases: Record<string, Function> = {
+  "audit-history": AuditedPrices,
+  "audit-history-dialog": AuditedPrices,
+  "audit-history-search": AuditedPrices,
+  "app-in-code-full": AppInCodeFull,
+  "app-widgets": WidgetsApp,
+  "app-widget-supplier": WidgetSupplierApp,
+  "page-favicon": PageFavicon,
 
   "page-suppliers": PageSuppliersPage,
   "page-title": PageTitlePage,

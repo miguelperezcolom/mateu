@@ -10,6 +10,7 @@ export * from "./uidl/archetypes.js";
 export * from "./uidl/editableViews.js";
 export * from "./uidl/routes.js";
 export * from "./uidl/suppliers.js";
+export * from "./uidl/audit.js";
 export { SyncHandler, type ActionRequest, type Increment } from "./core/sync.js";
 export { MateuRegistry, typeName } from "./core/registry.js";
 export type { ComponentTreeSupplier } from "./core/mapper/view.js";

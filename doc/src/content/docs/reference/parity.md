@@ -425,9 +425,20 @@ dashboard and welcome archetypes and the long tail of fluent components; routed 
 authored in code, feature flags, back-link chains and `@subresource` sub-listings; `specs/ui` (mounts,
 `routes.yaml`, YAML pages with actions/triggers/partials/business components, field types, page
 templates, `type: AppShell` shells), the REST source catalogue with environments and the
-`__restfetch__` / `_appsource` proxy. It matches all 142 cases of the conformance corpus. Not yet: the
-bundle exporter, MCP, micro frontends, offline queue, uploads, presence, observability, PWA / mobile
-manifest and the test harness.
+`__restfetch__` / `_appsource` proxy; the page and field suppliers (`@pageTitle` too), the wizard's
+accordion / accumulative layouts, every member of a code `AppShell`, header widgets (`@widget` fields
+or a `widgets()` supplier), `@logo` / `@favicon` / `@drawerClosed`, and the audit trail (a view
+answering `history(...)`). It matches the conformance corpus but for `foldout-detail`. Not yet: MCP,
+micro frontends, offline queue, uploads, presence, observability, PWA / mobile manifest and the test
+harness (the bundle exporter is Java-only).
+
+Port idiom (TypeScript): a supplier is a METHOD the view declares, found on the instance (the
+interfaces in `suppliers.ts` are for the compiler only), with no request argument
+(`currentRequest()` carries it). Field suppliers answer through `…Of(fieldName)` — `labelOf`,
+`descriptionOf`, `styleOf`, `stereotypeOf`, `colspanOf` — and `isDisabled` / `isRequired` /
+`isReadOnly` / `isHidden`, because a bare `label(field)` would collide with a lookup's
+`label(field, id)` and `style()` with a component tree's. `Auditable` likewise: a view is audited by
+declaring `history(searchText, filters, pageable)`.
 
 ## Renderers
 
