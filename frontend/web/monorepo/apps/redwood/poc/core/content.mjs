@@ -1,6 +1,6 @@
 import { calendarAtomOf, calendarPageToolbarOf } from '../calendar.mjs'
 import { evaluateExpression } from '../rules.mjs'
-import { actionMenuItemsOf, actionState, hasVisibleAction, menuEntries, selectionOf } from '../actionTree.mjs'
+import { actionMenuItemsOf, actionState, bulkBarOf, hasVisibleAction, menuEntries, selectionOf } from '../actionTree.mjs'
 import { recordMergeAtomOf } from '../recordMerge.mjs'
 import { readTileOrder, orderedTileIndices, tileKeyOf, tileScopeOf } from '../prefs.mjs'
 import { elementModuleUrl, elementAttributeValue } from '../elements.mjs'
@@ -1374,6 +1374,8 @@ export function islandContentOf(ctx, opts = {}) {
       // labelsAside (a declared single column of short labels, LabelsAsideInference): the labels go
       // to the START of each field, in a 10rem column — Redwood's own label-edge="start"
       for (const l of layouts) { l.labelEdge = m.labelsAside ? 'start' : 'inside'; l.labelWidth = m.labelsAside ? '10rem' : '33%' }
+      // a dense header (@Section(dense = true)): property CELLS, the label above each value
+      for (const l of layouts) if (l.fields.length && l.fields.every((f) => f.propertyCell)) { l.labelEdge = 'top'; l.denseCells = true }
       // @Compact on an ISLAND (the page's own density class is the host container's: an embedded
       // compact form never got it): its form layouts carry the density class themselves
       if (islandCompact) for (const l of layouts) l.densityClass = 'mateu-density-compact'
@@ -1414,7 +1416,12 @@ export function islandContentOf(ctx, opts = {}) {
           }
           return out
         }
-        const shown = labelCellRows(statusBadgeRows(rows, leafCols), leafCols).map((row, i) => (rowEditable
+        // a BULK BAR (FormFieldDto.bulkActions): the rows are checked (multiple selection, read-only
+        // too) and the bar over the table acts on them — each row keyed by its position
+        const bulkActions = Array.isArray(m.bulkActions) ? m.bulkActions.filter(Boolean) : []
+        const shown = labelCellRows(statusBadgeRows(rows, leafCols), leafCols).map((row, i) => (bulkActions.length && !rowEditable
+          ? { ...row, _rowNumber: row._rowNumber == null ? i : row._rowNumber }
+          : rowEditable
           ? {
             ...dashEmpty(row),
             _rowNumber: row._rowNumber == null ? i : row._rowNumber,
@@ -1435,6 +1442,10 @@ export function islandContentOf(ctx, opts = {}) {
           rowEditable,
           addActionId: rowEditable ? fieldId + '_add' : '',
           addLabel: chromeText('add'),
+          ...(bulkActions.length ? {
+            selectionMode: { row: 'multiple' },
+            bulkBar: bulkBarOf(bulkActions, { scope: { ...actionScope, selection: [] }, rows, fieldId, label: interp }),
+          } : {}),
           // @OnRowSelected: a click on a row (or its shortcut + the row's number) runs the action with
           // the row in _clickedRow (tables.mjs installRowSelection reads these off the grid's root)
           ...(m.onItemSelectionActionId ? {
@@ -2766,6 +2777,8 @@ export function withFormActions(blocks, actions, { tree } = {}) {
     for (const atom of flatAtoms(block.items)) {
       if (atom && (atom.isButtons || atom.isHero || atom.isPopover)) for (const b of atom.buttons || []) drawn[b.actionId] = true
       if (atom && atom.isRow) for (const b of atom.items || []) if (b.isButton) drawn[b.actionId] = true
+      // a grid's bulk bar draws its actions (and its menus' items)
+      if (atom && atom.bulkBar) for (const id of atom.bulkBar.actionIds || []) drawn[id] = true
     }
   }
   const inTabs = tabOnlyActionIdsOf(tree)

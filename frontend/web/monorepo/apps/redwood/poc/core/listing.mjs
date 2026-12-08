@@ -1,7 +1,7 @@
 import { applyColumnPrefs } from '../prefs.mjs'
 import { walkWithinSurface, findPageLevel } from './tree.mjs'
 import { dragMimeOf } from './atoms.mjs'
-import { actionMenuChoiceOf, actionMenuItemsOf, actionState, flatActionLeavesOf, menuEntries, selectionOf, selectionRuleOf } from '../actionTree.mjs'
+import { actionMenuChoiceOf, actionMenuItemsOf, actionState, bulkBarOf, flatActionLeavesOf, isSelectionAction, menuEntries, selectionOf, selectionRuleOf } from '../actionTree.mjs'
 import { buttonRouteOf, clearUiValues, heldAppScope, columnPrefsReader, islandContentOf, interpolate, isExternalRoute, rowRouteOf, dataProviderFactory, uiValueOf } from './content.mjs'
 import { safeHref, treeDisclosureOf } from './display.mjs'
 import { stableHashOf } from './overviews.mjs'
@@ -601,6 +601,12 @@ export function listingBaseOf(ctx, opts = {}) {
   const pageSize = effectivePageSize({ asked: pickedListingPageSize(), declared: md.pageSize, served: page.pageSize })
   // QUICK FILTERS (mainFilter): inline fields above the table, out of the smart search's panel
   const filterSplit = quickFiltersSplitOf(filtersOf(ctx))
+  const listingRows = groupedRows(toneRows(rowLinesRows(cellRows, lines.extra), md.rowStatusField), md, loaded)
+  // a BULK BAR (CrudlDto.bulkBar, design/backoffice-components.md §4): the toolbar actions that need
+  // checked rows leave the header for a toolbar over the table, shown while rows are checked
+  const bulkActions = md.bulkBar ? (md.toolbar || []).filter(isSelectionAction) : []
+  const selecting = !!(md.rowsSelectionEnabled || bulkActions.length)
+  const state0 = (ctx && ctx.state) || {}
   return {
     // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
     // table footer with the range and the controls; precomputed (VB CSP)
@@ -661,8 +667,13 @@ export function listingBaseOf(ctx, opts = {}) {
     // row SELECTION (Listing.rowsSelectionEnabled): checkboxes in the table, and the toolbar
     // actions receive the checked rows in crud_selected_items — the same contract as Vaadin
     // (HttpRequest.getSelectedRows reads it from the componentState). The mode is PRECOMPUTED (VB CSP).
-    rowsSelectionEnabled: !!md.rowsSelectionEnabled,
-    selectionMode: { row: md.rowsSelectionEnabled ? 'multiple' : 'none' },
+    rowsSelectionEnabled: selecting,
+    selectionMode: { row: selecting ? 'multiple' : 'none' },
+    bulkBar: bulkActions.length ? bulkBarOf(bulkActions, {
+      scope: { state: state0, data: (ctx && ctx.data) || {}, ...heldAppScope(), selection: [] },
+      rows: listingRows.filter((r) => r && r._rowNumber != null).map(rowAsArrived), forTable: 'mateuTable', lang: opts.lang,
+      label: (t) => interpolate(String(t || ''), state0, { data: (ctx && ctx.data) || {} }),
+    }) : null,
     // the actions that make no sense without a selection (Action.rowsSelectedRequired: Delete…)
     // (the declared actions of the ServerSide host, not the buttons)
     // + the toolbar buttons that carry the guard THEMSELVES (Button.rowsSelectedRequired, every
@@ -672,7 +683,7 @@ export function listingBaseOf(ctx, opts = {}) {
       .concat((md.toolbar || []).filter((b) => b && b.rowsSelectedRequired).map((b) => b.actionId)),
     // @RowStatus: each row carries its tone (_tone) — tables.mjs paints it on the oj-table's tr;
     // @GroupBy: interleaved group rows (value (n) + subtotals), presentation only
-    rows: groupedRows(toneRows(rowLinesRows(cellRows, lines.extra), md.rowStatusField), md, loaded),
+    rows: listingRows,
     // @Aggregate: the totals of the filtered set, per column (oj-table footer)
     totals: aggregateFootersOf(md, loaded),
     hasTotals: !!aggregateFootersOf(md, loaded),
@@ -691,7 +702,7 @@ export function listingBaseOf(ctx, opts = {}) {
     // Spectra's collection header lays out a FLAT list with its own overflow: a group brings its
     // visible leaves (actionTree.mjs flatActionLeavesOf); a hidden one (visibleWhen) is not drawn; an
     // enabledWhen is re-read with every selection change (selectionRuleOf → listSecondaryForSelection)
-    toolbar: listingToolbarOf(md, ctx),
+    toolbar: listingToolbarOf(bulkActions.length ? { ...md, toolbar: (md.toolbar || []).filter((b) => !bulkActions.includes(b)) } : md, ctx),
     // QUICK selector of the listing: option filters (e.g. an enum in Filters, like
     // the View of the bookings listing) → oj-sp-filter-chip chips next to the smart search;
     // the filters travel as select FormFields in the metadata (sometimes in the mediator,

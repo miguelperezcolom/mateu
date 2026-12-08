@@ -12,7 +12,8 @@
 // disabled with a reason.
 
 import { expressionOutcome } from './rules.mjs'
-import { interpolate } from './core/content.mjs'
+import { buttonLookOf, interpolate } from './core/content.mjs'
+import { chromeText } from './i18n.mjs'
 
 /** Menus are drawn three levels deep at most: the trigger's menu, a submenu, a sub-submenu. */
 // Plain code-point order (not the locale's): every port picks the same key.
@@ -255,4 +256,118 @@ export function selectionRuleOf(b, scope = {}) {
 export function ruleHoldsFor(item, rows) {
   if (!item || !item.rule) return true
   return actionState(item.rule, { ...(item.ruleScope || {}), selection: Array.isArray(rows) ? rows : [] }).enabled
+}
+
+// ── The BULK BAR (design/backoffice-components.md §4) ─────────────────────────────────────────
+// A grid field's `bulkActions` / a listing's selection actions (CrudlDto.bulkBar), drawn in a
+// toolbar over the table while rows are checked. The bar is projected ONCE, with what does not
+// depend on the selection; what does (enabledWhen, rowsSelectedRequired) rides each control as
+// `bulkRule` and tables.mjs re-reads it with the checked rows (no re-projection: a new oj-table
+// would lose its checks).
+
+/** What a bulk action's control carries for the bar to re-read with the selection (JSON), or '':
+ *  only a rule that depends on what is checked. */
+export function bulkRuleOf(node) {
+  const n = node || {}
+  const rule = {}
+  if (n.enabledWhen && String(n.enabledWhen).trim()) rule.enabledWhen = String(n.enabledWhen)
+  if (n.rowsSelectedRequired) rule.rowsSelectedRequired = true
+  if (!Object.keys(rule).length) return ''
+  if (n.disabledReason) rule.disabledReason = String(n.disabledReason)
+  if (n.disabled) rule.disabled = true
+  return JSON.stringify(rule)
+}
+
+/** Whether a toolbar action belongs in a listing's bulk bar: it needs checked rows (a group: when
+ *  every action in it does). */
+export function isSelectionAction(node) {
+  if (!node) return false
+  const kids = childrenOfAction(node)
+  if (!node.actionId && !node.route && kids.length) return kids.every(isSelectionAction)
+  return !!node.rowsSelectedRequired || /\bselection(Count)?\b/.test(String(node.enabledWhen || ''))
+}
+
+const withoutSelectionRules = (node) => {
+  const kids = childrenOfAction(node)
+  return { ...node, enabledWhen: undefined, rowsSelectedRequired: false, __bulkRule: bulkRuleOf(node),
+    ...(kids.length ? { children: kids.map(withoutSelectionRules) } : {}) }
+}
+const withBulkRules = (items, entries) => {
+  (items || []).forEach((item, i) => {
+    const e = (entries || [])[i]
+    if (!e || e.kind !== 'item') return
+    item.bulkRule = (e.node && e.node.__bulkRule) || ''
+    if (item.hasSubmenu) withBulkRules(item.submenu, e.children)
+  })
+  return items
+}
+
+/** How many of a bulk bar's actions stay inline before «More ▾» takes the rest (B4). */
+export const BULK_BAR_CAPACITY = 4
+
+/**
+ * A bulk bar's projection: its actions (an oj-button each, a group an oj-menu-button with its menu,
+ * beyond BULK_BAR_CAPACITY a «More actions» menu), each carrying its selection rule (`bulkRule`);
+ * the count text («{count} selected»), the clear label, the bar's accessible name and the rows the
+ * checks are resolved against (JSON). `scope` = what the rules see besides the selection.
+ */
+export function bulkBarOf(buttons, { scope = {}, rows = [], fieldId = '', forTable = '', lang, label = (t) => t } = {}) {
+  const shown = (buttons || []).filter((b) => hasVisibleAction(b, scope)).map(withoutSelectionRules)
+  const { inline, overflow } = overflowSplit(shown, BULK_BAR_CAPACITY, scope)
+  const targetOf = (e) => {
+    const c = e.node || {}
+    return c.actionId ? { kind: 'action', actionId: c.actionId, parameters: c.parameters || {} } : null
+  }
+  const menuOf = (children) => {
+    const entries = menuEntries(children, scope).map(function labelled(e) {
+      return e.kind === 'item' ? { ...e, label: label(e.label || '') || e.actionId || '', children: e.children && e.children.map(labelled) } : e
+    })
+    return withBulkRules(actionMenuItemsOf(entries, targetOf), entries)
+  }
+  const controlOf = (b) => {
+    const st = actionState(b, scope)
+    const kids = childrenOfAction(b)
+    if (!b.actionId && kids.length) {
+      return { isMenu: true, label: label(b.label || '') || chromeText('moreActions', null, lang), disabled: !st.enabled,
+        reason: st.reason || '', bulkRule: '', ...buttonLookOf(b), menuItems: menuOf(kids) }
+    }
+    return { isMenu: false, actionId: b.actionId, label: label(b.label || '') || b.actionId, disabled: !st.enabled,
+      reason: st.reason || '', bulkRule: b.__bulkRule || '', parameters: b.parameters || {}, ...buttonLookOf(b) }
+  }
+  const controls = inline.map(controlOf)
+  if (overflow.length) {
+    controls.push({ isMenu: true, label: chromeText('moreActions', null, lang), disabled: false, reason: '', bulkRule: '',
+      ...buttonLookOf({}), chroming: 'borderless', menuItems: menuOf(overflow) })
+  }
+  const leafIds = []
+  const collect = (b) => { const kids = childrenOfAction(b); if (b.actionId) leafIds.push(b.actionId); kids.forEach(collect) }
+  ;(buttons || []).forEach(collect)
+  return {
+    buttons: controls.map((c, i) => ({ ...c, key: String(i) })),
+    actionIds: leafIds,
+    countText: chromeText('bulkSelected', null, lang),
+    clearLabel: chromeText('bulkClear', null, lang),
+    barLabel: chromeText('bulkBarLabel', null, lang),
+    rows: JSON.stringify((rows || []).map((r, i) => (r && typeof r === 'object' && r._rowNumber == null ? { ...r, _rowNumber: i } : r))),
+    fieldId,
+    forTable,
+  }
+}
+
+/** The grid field whose bulk bar holds `actionId` (FormFieldDto.bulkActions, at any depth of `root`),
+ *  or '': what that action's selection rules and confirm text read is THAT grid's selection. */
+export function bulkFieldOfAction(root, actionId) {
+  if (!root || !actionId) return ''
+  const seen = new Set()
+  let found = ''
+  const holds = (nodes) => (nodes || []).some((n) => n && (n.actionId === actionId || holds(n.children)))
+  const walk = (node, depth) => {
+    if (found || !node || typeof node !== 'object' || depth > 60 || seen.has(node)) return
+    seen.add(node)
+    if (Array.isArray(node)) { for (const x of node) walk(x, depth + 1); return }
+    if (Array.isArray(node.bulkActions) && holds(node.bulkActions)) { found = String(node.fieldId || node.id || ''); return }
+    for (const k of Object.keys(node)) { const v = node[k]; if (v && typeof v === 'object') walk(v, depth + 1) }
+  }
+  walk(root, 0)
+  return found
 }

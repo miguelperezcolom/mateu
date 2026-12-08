@@ -1138,10 +1138,18 @@
                     <oj-bind-if test="[[ $current.data.isGrid ]]">
                       <div :data-row-select-action="[[ $current.data.selectActionId || null ]]" :data-row-select-field="[[ $current.data.fieldId || null ]]"
                         :data-row-select-shortcut="[[ $current.data.selectShortcut || null ]]" :data-row-select-rows="[[ $current.data.selectRows || null ]]"
+                        :data-bulk-host="[[ $current.data.bulkBar ? 'true' : null ]]"
                         :class="[[ ($current.data.gridClass || 'oj-sm-margin-4x-bottom') + ($current.data.selectActionId ? ' mateu-grid-selectable' : '') ]]">
                         <!-- a listing's / a grid field's title (Listing.title: it was not drawn) -->
                         <oj-bind-if test="[[ !!$current.data.label ]]">
                           <h3 class="oj-typography-subheading-xs oj-sm-margin-2x-bottom"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></h3>
+                        </oj-bind-if>
+                        <!-- BULK BAR (design/backoffice-components.md §4): Spectra has none — Redwood's "table with
+                             selection" puts the actions on the checked rows in a toolbar over the table. Painted
+                             hidden; tables.mjs installBulkBars shows it while rows are checked, writes the count and
+                             re-reads each action's rule (data-bulk-rule) with the checked rows -->
+                        <oj-bind-if test="[[ !!$current.data.bulkBar ]]">
+                          <!-- @bulk-bar $current.data.bulkBar -->
                         </oj-bind-if>
                         <oj-table class="oj-sm-12" display="list"
                           data="[[ $current.data.adp ]]"

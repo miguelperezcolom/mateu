@@ -52,7 +52,8 @@ export const withCellAtoms = (atoms, flags = CELL_ATOM_FLAGS) => {
  */
 export const actionMenuItemsMarkup = (expr, level = 1) => {
   const option = (inner) => '<oj-option :value="[[ $current.data.value ]]" disabled="[[ !!$current.data.disabled ]]"'
-    + ' :title="[[ $current.data.reason ]]" :aria-description="[[ $current.data.reason ]]">' + inner + '</oj-option>'
+    + ' :title="[[ $current.data.reason ]]" :aria-description="[[ $current.data.reason ]]"'
+    + ' :data-bulk-rule="[[ $current.data.bulkRule || null ]]">' + inner + '</oj-option>'
   const label = '<oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text>'
   return '<oj-bind-for-each data="[[ ' + expr + ' ]]"><template>'
     + '<oj-bind-if test="[[ $current.data.isSeparator ]]"><oj-option></oj-option></oj-bind-if>'
@@ -96,8 +97,39 @@ export const expandActionMenuBlocks = (html) => {
   }
   return out.join('\n')
 }
+/**
+ * A BULK BAR (design/backoffice-components.md §4; actionTree.mjs bulkBarOf): an oj-toolbar over a
+ * table, painted HIDDEN — tables.mjs installBulkBars shows it while rows are checked, writes the
+ * count and re-reads each control's data-bulk-rule. `<!-- @bulk-bar <expr> [<blockAction> <menuAction>] -->`
+ * on one line; the listeners default to the copies' placeholders.
+ */
+export const bulkBarMarkup = (expr, blockAction = '{{blockAction}}', menuAction = '{{menuAction}}') => {
+  const b = (k) => '[[ ' + expr + '.' + k + ' ]]'
+  const look = ' :class="[[ $current.data.buttonClass ]]" chroming="[[ $current.data.chroming ]]"'
+    + ' disabled="[[ !!$current.data.disabled ]]" :data-bulk-rule="[[ $current.data.bulkRule || null ]]"'
+    + ' :title="[[ $current.data.reason || null ]]" :aria-description="[[ $current.data.reason || null ]]"'
+  const label = '<oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text>'
+  return '<div class="mateu-bulk-bar oj-sm-margin-2x-bottom" hidden :data-bulk-field="' + b('fieldId') + '"'
+    + ' :data-bulk-for="[[ ' + expr + '.forTable || null ]]" :data-count-text="' + b('countText') + '" :data-bulk-rows="' + b('rows') + '">'
+    + '<oj-toolbar class="mateu-bulk-toolbar" chroming="borderless" :aria-label="' + b('barLabel') + '">'
+    + '<span class="mateu-bulk-count oj-typography-body-md oj-typography-bold" role="status"></span>'
+    + '<oj-bind-for-each data="' + b('buttons') + '"><template>'
+    + '<oj-bind-if test="[[ !$current.data.isMenu ]]"><oj-button' + look
+    + ' :data-action-id="[[ $current.data.actionId ]]" on-oj-action="[[ $listeners.' + blockAction + ' ]]">' + label + '</oj-button></oj-bind-if>'
+    + '<oj-bind-if test="[[ !!$current.data.isMenu ]]"><oj-menu-button' + look + '>' + label
+    + '<oj-menu slot="menu" on-oj-menu-action="[[ $listeners.' + menuAction + ' ]]">' + actionMenuItemsMarkup('$current.data.menuItems') + '</oj-menu>'
+    + '</oj-menu-button></oj-bind-if>'
+    + '</template></oj-bind-for-each>'
+    + '<oj-button class="mateu-bulk-clear" chroming="borderless"><span slot="startIcon" class="oj-ux-ico-close"></span>'
+    + '<oj-bind-text value="' + b('clearLabel') + '"></oj-bind-text></oj-button>'
+    + '</oj-toolbar></div>'
+}
+export const withBulkBars = (text) => text.split('\n').map((line) => {
+  const m = /^(\s*)<!-- @bulk-bar (\S+)(?: (\S+) (\S+))? -->$/.exec(line)
+  return m ? m[1] + bulkBarMarkup(m[2], m[3], m[4]) : line
+}).join('\n')
 const shellPage = join(here, '..', 'webApps', 'vbredwoodapp', 'pages', 'shell-page.html')
-const partialSource = withActionMenus(readFileSync(join(here, 'templates', 'atoms.html'), 'utf8').replace(/\n$/, ''))
+const partialSource = withActionMenus(withBulkBars(readFileSync(join(here, 'templates', 'atoms.html'), 'utf8').replace(/\n$/, '')))
 
 /** Every atom's ROOT element (a direct child of a top-level `oj-bind-if` of the template) carries
  *  the surface it belongs to — an inline island's, a MicroFrontend's — as `data-mateu-surface-id`, so
@@ -149,7 +181,7 @@ const drawerBodyPartial = readFileSync(join(here, 'templates', 'drawer-body.html
 // page stands aside while a collection detail is on), so the copies keep the SAME ids (the chains
 // address #mateuTable). Between `<!-- @listing-body <where> -->` and `<!-- @end-listing-body -->`,
 // expanded first like the drawer body (it brings its own @atoms markers).
-const listingBodyPartial = withActionMenus(readFileSync(join(here, 'templates', 'listing-body.html'), 'utf8').replace(/\n$/, ''))
+const listingBodyPartial = withActionMenus(withBulkBars(readFileSync(join(here, 'templates', 'listing-body.html'), 'utf8').replace(/\n$/, '')))
 
 /** Expands the @listing-body markers (the partial is unindented: it takes the marker's indentation). */
 export const expandListingBodies = (html) => {

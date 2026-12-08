@@ -2019,6 +2019,11 @@
         </oj-bind-for-each>
       </div>
     </oj-bind-if>
+    <!-- BULK BAR (CrudlDto.bulkBar, design/backoffice-components.md §4): the toolbar actions that need checked
+         rows, over the table while rows are checked (tables.mjs installBulkBars) — instead of the header -->
+    <oj-bind-if test="[[ !!$application.variables.mateuListing.bulkBar ]]">
+      <!-- @bulk-bar $application.variables.mateuListing.bulkBar hostBlockAction hostMenuAction -->
+    </oj-bind-if>
     <oj-bind-if test="[[ !$application.variables.mateuListing.cardLayout ]]">
     <oj-table id="mateuTable" :class="[[ $application.variables.mateuListing.tableClass || 'oj-sm-12' ]]"
       display="[[ $application.variables.mateuListing.display ]]"

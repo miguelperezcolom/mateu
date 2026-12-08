@@ -1,7 +1,8 @@
 import { HOST_ID, collectFields } from './tree.mjs'
 import { RICH_TEXT_STEREOTYPES } from './atoms.mjs'
 import { converterOf, dateConverterOf, heldAppScope, interpolate } from './content.mjs'
-import { confirmOfActionIn, selectionOf } from '../actionTree.mjs'
+import { bulkFieldOfAction, confirmOfActionIn, selectionOf } from '../actionTree.mjs'
+import { withGridFieldSelections } from '../tables.mjs'
 import { ROW_LINES_FIELD, STATUS_BADGE, findByType, humanizeConstant, isBlank, listingOf, statusTypeOfValue, withoutDefaultSizing } from './listing.mjs'
 import { chromeText, chromeLanguage, moneyText } from '../i18n.mjs'
 import { multilingualTextsOf, multilingualWidgetOf, preferredText } from '../multilingual.mjs'
@@ -446,13 +447,16 @@ export function layoutFieldOf(md, state, data, columns = 1) {
   const raw = s[fieldId] != null ? s[fieldId] : fromData
   // @PlainText: dense read-only TEXT, whatever its type — an amount formatted («€ 1,180.00», it was a
   // read-only currency box), an option by its label; one line cut with an ellipsis unless @Multiline
-  if (md.stereotype === 'plainText') {
+  // a PROPERTY CELL (@Section(dense = true), FormFieldDto.propertyCell): read-only text the same way —
+  // the label above the value, Spectra's read-only form layout (the layout's label-edge is 'top')
+  if (md.stereotype === 'plainText' || md.propertyCell) {
     const plainBuilt = fieldWidgetOf({ ...md, stereotype: '', dataType: 'string', options: [], readOnly: true }, data, { lookups: false, value: raw, textWhenEmpty: true })
     const text = typeof plainBuilt.label === 'string' && plainBuilt.label.includes('${')
       ? { ...plainBuilt, label: interpolate(plainBuilt.label, s, { data: d }) } : plainBuilt
     const colspan = Math.max(1, Math.min(Math.floor(Number(md.colspan) || 1), columns))
     return { ...text, isText: true, readonly: true, value: readOnlyDisplayOf(md, raw, data).text,
-      fieldClass: md.multiline ? 'mateu-plain-multiline' : 'mateu-plain-ellipsis',
+      fieldClass: md.propertyCell ? 'mateu-property-cell' : md.multiline ? 'mateu-plain-multiline' : 'mateu-plain-ellipsis',
+      ...(md.propertyCell ? { propertyCell: true } : {}),
       colspan, colspanAttr: colspan > 1 ? colspan + 'of' + columns : null, placeholder: '', messagesCustom: [] }
   }
   const built = fieldWidgetOf(md, data, { lookups: !md.readOnly, value: raw, textWhenEmpty: true })
@@ -1139,8 +1143,10 @@ export function confirmationOf(ctx, actionId, lang, state) {
     // a BUTTON may ask its own question (`confirm`, hierarchical actions: a menu item that confirms
     // without an Action entry of its own), interpolated with the state and the selected rows
     const st = state || (ctx && ctx.state) || {}
+    // a bulk bar's action counts the rows checked on ITS grid (`Cancel ${selectionCount} lines?`)
+    const bulkField = ctx && ctx.tree ? bulkFieldOfAction(ctx.tree, actionId) : ''
     const question = ctx && ctx.tree ? confirmOfActionIn(ctx.tree, actionId,
-      { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(st) }) : null
+      { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(bulkField ? withGridFieldSelections(st) : st, bulkField) }) : null
     return question ? { ...defaults, message: question } : null
   }
   const texts = action.confirmationTexts || {}
