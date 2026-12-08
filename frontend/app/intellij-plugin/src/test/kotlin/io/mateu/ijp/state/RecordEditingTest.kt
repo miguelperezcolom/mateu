@@ -67,9 +67,9 @@ class RecordEditingTest : TestCase() {
         assertEquals("Hotel", posted["name"])
         @Suppress("UNCHECKED_CAST")
         val islands = posted["_islands"] as Map<String, Map<String, Any?>>
-        assertEquals(12, islands["allotment"]!!["released"])
-        assertEquals("allotment", islands["allotment"]!!["_hostSave"])
-        assertEquals("Last minute", islands["offers"]!!["headline"])
+        assertEquals(12, islands["allotment"]?.get("released"))
+        assertEquals("allotment", islands["allotment"]?.get("_hostSave"))
+        assertEquals("Last minute", islands["offers"]?.get("headline"))
     }
 
     fun testALazyTabIsBuiltTheFirstTimeItIsSelectedOnly() {
