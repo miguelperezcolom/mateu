@@ -100,19 +100,22 @@ test.describe('page archetypes', () => {
     expect(problems).toEqual([]);
   });
 
+  // the fixture is anchored to 2026-03-18 (HousekeepingCalendar.ANCHOR), never to today: the
+  // screens a date-relative fixture drew changed from one day to the next (the v3.0.20 release)
   test('CalendarPage: month navigation, an event and the create action', async ({ page }) => {
     const problems = watch(page);
     await page.goto('/arch/calendar');
-    const now = new Date();
     const month = (d: Date) => d.toLocaleString('en-US', { month: 'long', year: 'numeric' });
-    await expect(page.getByText(month(now))).toBeVisible();
-    await page.getByRole('button', { name: '›' }).click();
-    await expect(page.getByText(month(new Date(now.getFullYear(), now.getMonth() + 1, 1)))).toBeVisible();
-    await page.getByRole('button', { name: 'Today' }).click();
-    await expect(page.getByText(month(now))).toBeVisible();
+    await expect(page.getByText('March 2026')).toBeVisible();
     await page.getByText('Room inspection — 204').click();
     await expect(page).toHaveURL(/\/arch\/foldout$/);
     await page.goBack();
+    await expect(page.getByText('March 2026')).toBeVisible();
+    await page.getByRole('button', { name: '›' }).click();
+    await expect(page.getByText('April 2026')).toBeVisible();
+    await page.getByRole('button', { name: 'Today' }).click();
+    // Today is the real current month, on the server's clock
+    await expect(page.getByText(month(new Date()))).toBeVisible();
     await page.getByRole('button', { name: '+ Create' }).click();
     await expect(page).toHaveURL(/\/arch\/todo$/);
     expect(problems).toEqual([]);
@@ -123,17 +126,14 @@ test.describe('page archetypes', () => {
     await page.goto('/arch/calendar');
     await expect(page.getByText('Inspection day')).toBeVisible();
     await page.getByRole('button', { name: 'Week', exact: true }).click();
-    // the week of today: today's event is still there, a month-only day is not
+    // the week of the anchor: the anchor's event is still there
     await expect(page.getByText('Room inspection — 204').first()).toBeVisible();
     await page.getByRole('button', { name: 'List', exact: true }).click();
     await expect(page.getByText('Room inspection — 204').first()).toBeVisible();
     await page.getByRole('button', { name: 'Month', exact: true }).click();
-    const inThreeDays = new Date();
-    // the tinted day is today (always in the month shown)
+    // the tinted day is the anchor
     await page.getByText('Inspection day').click();
-    const iso = inThreeDays.getFullYear() + '-' + String(inThreeDays.getMonth() + 1).padStart(2, '0')
-      + '-' + String(inThreeDays.getDate()).padStart(2, '0');
-    await expect(page.locator('vaadin-notification-card').filter({ hasText: 'Day ' + iso }).first()).toBeVisible();
+    await expect(page.locator('vaadin-notification-card').filter({ hasText: 'Day 2026-03-18' }).first()).toBeVisible();
     expect(problems).toEqual([]);
   });
 
