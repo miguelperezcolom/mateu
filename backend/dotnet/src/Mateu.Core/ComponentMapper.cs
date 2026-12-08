@@ -478,16 +478,39 @@ internal static class ComponentMapper
     {
         var children = b.Buttons.Count > 0 ? b.Buttons.Select(c => (ComponentMetadataDto)ContentButton(c)).ToList() : null;
         if (children is not null && string.IsNullOrEmpty(b.ActionId))
-            return new ButtonMetadataDto(b.Label, "") { Children = children };
-        return new ButtonMetadataDto(b.Label, b.ActionId)
+            return WithTree(new ButtonMetadataDto(b.Label, "") { Children = children }, b);
+        return WithTree(new ButtonMetadataDto(b.Label, b.ActionId)
         {
             ButtonStyle = b.ButtonStyle ?? (b.Primary ? "primary" : null), Disabled = b.Disabled, Parameters = b.Parameters,
             Route = b.Route,
             Color = "normal",
             Children = children,
             Split = children is not null,
-        };
+        }, b);
     }
+
+    /// <summary>The hierarchical-action members of a fluent button (design §B contract).</summary>
+    private static ButtonMetadataDto WithTree(ButtonMetadataDto dto, Button b) => dto with
+    {
+        SeparatorBefore = b.SeparatorBefore,
+        Section = Blank(b.Section),
+        EnabledWhen = Blank(b.EnabledWhen),
+        VisibleWhen = Blank(b.VisibleWhen),
+        DisabledReason = Blank(b.DisabledReason),
+        Confirm = Blank(b.Confirm),
+    };
+
+    private static ButtonDto WithTree(ButtonDto dto, Button b) => dto with
+    {
+        SeparatorBefore = b.SeparatorBefore,
+        Section = Blank(b.Section),
+        EnabledWhen = Blank(b.EnabledWhen),
+        VisibleWhen = Blank(b.VisibleWhen),
+        DisabledReason = Blank(b.DisabledReason),
+        Confirm = Blank(b.Confirm),
+    };
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
     /// <summary>A header/listing toolbar button (Java's FormMapper.mapToButtonDto), a group with
     /// its buttons as children (a dropdown, or a SPLIT button when it has an action of its own).</summary>
@@ -495,15 +518,18 @@ internal static class ComponentMapper
     {
         var children = b.Buttons.Count > 0 ? b.Buttons.Select(FormButton).ToList() : null;
         if (children is not null && string.IsNullOrEmpty(b.ActionId))
-            return new ButtonDto(b.Label, "") { Children = children };
-        return new(b.Label, b.ActionId)
+            return WithTree(new ButtonDto(b.Label, "") { Children = children }, b);
+        return WithTree(new ButtonDto(b.Label, b.ActionId)
         {
             Disabled = b.Disabled,
             ButtonStyle = b.ButtonStyle ?? (b.Primary ? "primary" : ToolbarStyleOf(b.ActionId)),
+            // a delete is drawn as a destructive action (Java's FormMapper.resolveColor)
+            Color = b.ActionId is "delete" or "delete-edit" || b.ActionId.StartsWith("delete-", StringComparison.Ordinal)
+                ? "error" : null,
             Route = b.Route,
             Children = children,
             Split = children is not null,
-        };
+        }, b);
     }
 
     /// <summary>The style a header button takes from its action id when it declares none (Java's

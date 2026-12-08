@@ -225,11 +225,37 @@ public sealed class GroupByAttribute : Attribute
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Class)]
 public sealed class RowStatusAttribute : Attribute;
 
+/// <summary>How many selected rows an action needs (design §B selection sugar): compiled by the
+/// server into the button's enabledWhen — <see cref="None"/> <c>selectionCount == 0</c>,
+/// <see cref="One"/> <c>selectionCount == 1</c>, <see cref="Many"/> <c>selectionCount &gt;= 1</c>
+/// (also rowsSelectedRequired). (Java's Selection.)</summary>
+public enum Selection
+{
+    Any,
+    None,
+    One,
+    Many,
+}
+
 /// <summary>A method exposed as a button at the bottom of the page.</summary>
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class)]
 public sealed class ButtonAttribute(string? label = null) : Attribute
 {
     public string? Label { get; } = label;
+    /// <summary>The heading of the section this button belongs to inside its group's menu.</summary>
+    public string? Section { get; init; }
+    /// <summary>An expression (scope state, data, appState, appData, selection, selectionCount);
+    /// falsy → disabled. Re-checked by the server before the method runs.</summary>
+    public string? EnabledWhen { get; init; }
+    /// <summary>An expression; falsy → the button is not drawn.</summary>
+    public string? VisibleWhen { get; init; }
+    /// <summary>The <c>${…}</c> text shown while the button is disabled; also the server's refusal.</summary>
+    public string? DisabledReason { get; init; }
+    /// <summary>The <c>${…}</c> question the client asks (OK/Cancel) before dispatching.</summary>
+    public string? Confirm { get; init; }
+    /// <summary>How many selected rows the button needs; compiled by the server into
+    /// <see cref="EnabledWhen"/> (and, for <see cref="Uidl.Selection.Many"/>, rowsSelectedRequired).</summary>
+    public Selection Selection { get; init; }
 }
 
 /// <summary>A method exposed as a button on the page header's TOOLBAR (Java's <c>@Toolbar</c>):
@@ -256,11 +282,26 @@ public sealed class ToolbarAttribute(string? label = null) : Attribute
     /// order (Java's order).</summary>
     public int Order { get; init; }
     /// <summary>Toolbar buttons sharing a non-blank group are collapsed into ONE dropdown labelled
-    /// with the group name (Java's group).</summary>
+    /// with the group name (Java's group). A <c>/</c> nests: <c>"Documents/Print"</c> is the
+    /// submenu "Print" inside the group "Documents".</summary>
     public string? Group { get; init; }
     /// <summary>This button is its group's PRIMARY action: the group renders as a SPLIT button —
     /// this one runs from the button, the others behind its ▾ (Java's groupPrimary).</summary>
     public bool GroupPrimary { get; init; }
+    /// <summary>The heading of the section this button belongs to inside its group's menu.</summary>
+    public string? Section { get; init; }
+    /// <summary>An expression (scope state, data, appState, appData, selection, selectionCount);
+    /// falsy → disabled. Re-checked by the server before the method runs.</summary>
+    public string? EnabledWhen { get; init; }
+    /// <summary>An expression; falsy → the button is not drawn.</summary>
+    public string? VisibleWhen { get; init; }
+    /// <summary>The <c>${…}</c> text shown while the button is disabled; also the server's refusal.</summary>
+    public string? DisabledReason { get; init; }
+    /// <summary>The <c>${…}</c> question the client asks (OK/Cancel) before dispatching.</summary>
+    public string? Confirm { get; init; }
+    /// <summary>How many selected rows the button needs; compiled by the server into
+    /// <see cref="EnabledWhen"/> (and, for <see cref="Uidl.Selection.Many"/>, rowsSelectedRequired).</summary>
+    public Selection Selection { get; init; }
 }
 
 /// <summary>Declares a method as a server-side ACTION without rendering a button for it: the

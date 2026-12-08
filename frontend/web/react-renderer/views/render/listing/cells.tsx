@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { ActionList, ActionMenu, Avatar, Button, Checkbox, IconButton, Label, Link, Select, Text, TextInput } from '@kit'
-import { CheckIcon, KebabHorizontalIcon } from '@kit/icons'
+import { Avatar, Button, Checkbox, Label, Link, Select, Text, TextInput } from '@kit'
+import { CheckIcon } from '@kit/icons'
 import { cellText } from '@rn/renderer/cellText'
 import { cellTone, pictureUrlOf, type ColDef } from '@rn/renderer/crudListing'
 import { cellIcon, firstRuleTone } from '@rn/core/toneRules'
@@ -8,6 +8,8 @@ import { WireIcon } from '../catalogue/display/shared'
 import { dragMimeOf } from '@infra/ui/dragAndDrop.ts'
 import { formatNumberCell } from '@infra/ui/columnAlign.ts'
 import { useController } from '@mr/render/ViewHost'
+import { actionScopeOf, rowActionNodes } from '@rn/core/actionMenus'
+import { RowActionsMenu, useActionRunner } from '../actions/ActionMenus'
 import { labelVariantOf } from '../looks'
 import { NUMERIC, isBool, withoutRowKey, type Dict, type Row } from '@mr/listing/rows'
 import { tx } from '@mr/i18n/texts'
@@ -191,26 +193,9 @@ export function EditableCell({ row, col, editor }: { row: Row; col: ColDef; edit
 /** The row's actions (an action / actionGroup / menu column): a kebab menu, Primer's row-actions pattern. */
 export function RowActions({ row, actionColumns }: { row: Row; actionColumns: Dict[] }) {
   const controller = useController()
-  const actions = actionColumns.flatMap((cm) => (((row[String(cm['id'] ?? '')] as Dict | undefined)?.['actions'] as Dict[] | undefined) ?? []))
-  if (actions.length === 0) return null
-  return (
-    <ActionMenu>
-      <ActionMenu.Anchor>
-        <IconButton icon={KebabHorizontalIcon} variant="invisible" size="small" aria-label={tx('rowActions')} />
-      </ActionMenu.Anchor>
-      <ActionMenu.Overlay>
-        <ActionList>
-          {actions.map((a, i) => (
-            <ActionList.Item
-              key={i}
-              variant={String(a['methodNameInCrud'] ?? '').toLowerCase().includes('delete') ? 'danger' : 'default'}
-              onSelect={() => void controller.runAction(`action-on-row-${String(a['methodNameInCrud'] ?? a['actionId'] ?? '')}`, { _clickedRow: withoutRowKey(row) })}
-            >
-              {String(a['label'] ?? a['methodNameInCrud'] ?? '')}
-            </ActionList.Item>
-          ))}
-        </ActionList>
-      </ActionMenu.Overlay>
-    </ActionMenu>
-  )
+  const clicked = withoutRowKey(row)
+  // a row's actions: sections, submenus, the server's per-row disabled with its reason, confirm
+  const onRun = useActionRunner({ state: clicked }, (actionId) => void controller.runAction(actionId, { _clickedRow: clicked }))
+  const nodes = rowActionNodes(row as Dict, actionColumns.map((cm) => String(cm['id'] ?? '')))
+  return <RowActionsMenu nodes={nodes} scope={actionScopeOf({ state: controller.currentComponentState as Dict })} onRun={onRun} />
 }

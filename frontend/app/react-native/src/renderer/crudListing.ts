@@ -130,6 +130,15 @@ export function allRowsSelected(rows: Dict[], selected: Dict[]): boolean {
 
 const ACTION_COLUMN_TYPES = new Set(['actionGroup', 'menu', 'action']);
 
+/** The ids of the row-action columns (action / actionGroup / menu): their cells are the row's ⋮ menu. */
+export function actionColumnIdsOf(columns: { id?: string; metadata?: Dict }[]): string[] {
+  return columns
+    .map((col) => (col.metadata ?? {}) as Dict)
+    .filter((cm) => ACTION_COLUMN_TYPES.has(String(cm['dataType'] ?? '')))
+    .map((cm) => String(cm['id'] ?? ''))
+    .filter(Boolean);
+}
+
 /** The mobile shortcut of a listing that is not navigable: the row's first group action (its
  *  primary — e.g. "Check-in"), as the crud action id; '' when the row has none. */
 export function firstRowAction(columns: { metadata?: Dict }[], row: Dict): string {

@@ -93,20 +93,27 @@
       </oj-bind-if>
       <oj-bind-for-each data="[[ $application.variables.mateuHeaderActions ]]">
         <template>
+          <!-- an action: disabled with its reason (tooltip + accessible description), its `confirm`
+               asked first (bridge headerActionsOf) -->
           <oj-bind-if test="[[ !$current.data.hasChildren ]]">
             <oj-button class="oj-sm-margin-1x-start" chroming="borderless"
+              disabled="[[ !!$current.data.disabled ]]"
+              :title="[[ $current.data.reason ]]"
+              :aria-description="[[ $current.data.reason ]]"
               :data-action-id="[[ $current.data.actionId ]]"
               on-oj-action="[[ $listeners.headerActionClicked ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
           </oj-bind-if>
+          <!-- a dropdown: JET's menu button, its oj-menu nesting submenus, sections and dividers -->
           <oj-bind-if test="[[ $current.data.hasChildren ]]">
-            <oj-menu-button class="oj-sm-margin-1x-start" chroming="borderless">
+            <oj-menu-button class="oj-sm-margin-1x-start" chroming="borderless"
+              disabled="[[ !!$current.data.disabled ]]"
+              :title="[[ $current.data.reason ]]"
+              :aria-description="[[ $current.data.reason ]]">
               <oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text>
               <oj-menu slot="menu" on-oj-menu-action="[[ $listeners.headerMenuAction ]]">
-                <oj-bind-for-each data="[[ $current.data.children ]]">
-                  <template>
-                    <oj-option :value="[[ $current.data.actionId || $current.data.route ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option>
-                  </template>
-                </oj-bind-for-each>
+                <!-- @action-menu-items $current.data.menuItems -->
+                <oj-bind-for-each data="[[ $current.data.menuItems ]]"><template><oj-bind-if test="[[ $current.data.isSeparator ]]"><oj-option></oj-option></oj-bind-if><oj-bind-if test="[[ $current.data.isHeading ]]"><oj-option disabled="true" class="mateu-menu-heading"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option></oj-bind-if><oj-bind-if test="[[ $current.data.isItem && !$current.data.hasSubmenu ]]"><oj-option :value="[[ $current.data.value ]]" disabled="[[ !!$current.data.disabled ]]" :title="[[ $current.data.reason ]]" :aria-description="[[ $current.data.reason ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option></oj-bind-if><oj-bind-if test="[[ $current.data.isItem && $current.data.hasSubmenu ]]"><oj-option :value="[[ $current.data.value ]]" disabled="[[ !!$current.data.disabled ]]" :title="[[ $current.data.reason ]]" :aria-description="[[ $current.data.reason ]]"><span><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></span><oj-menu><oj-bind-for-each data="[[ $current.data.submenu ]]"><template><oj-bind-if test="[[ $current.data.isSeparator ]]"><oj-option></oj-option></oj-bind-if><oj-bind-if test="[[ $current.data.isHeading ]]"><oj-option disabled="true" class="mateu-menu-heading"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option></oj-bind-if><oj-bind-if test="[[ $current.data.isItem && !$current.data.hasSubmenu ]]"><oj-option :value="[[ $current.data.value ]]" disabled="[[ !!$current.data.disabled ]]" :title="[[ $current.data.reason ]]" :aria-description="[[ $current.data.reason ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option></oj-bind-if><oj-bind-if test="[[ $current.data.isItem && $current.data.hasSubmenu ]]"><oj-option :value="[[ $current.data.value ]]" disabled="[[ !!$current.data.disabled ]]" :title="[[ $current.data.reason ]]" :aria-description="[[ $current.data.reason ]]"><span><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></span><oj-menu><oj-bind-for-each data="[[ $current.data.submenu ]]"><template><oj-bind-if test="[[ $current.data.isSeparator ]]"><oj-option></oj-option></oj-bind-if><oj-bind-if test="[[ $current.data.isHeading ]]"><oj-option disabled="true" class="mateu-menu-heading"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option></oj-bind-if><oj-bind-if test="[[ $current.data.isItem && !$current.data.hasSubmenu ]]"><oj-option :value="[[ $current.data.value ]]" disabled="[[ !!$current.data.disabled ]]" :title="[[ $current.data.reason ]]" :aria-description="[[ $current.data.reason ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option></oj-bind-if></template></oj-bind-for-each></oj-menu></oj-option></oj-bind-if></template></oj-bind-for-each></oj-menu></oj-option></oj-bind-if></template></oj-bind-for-each>
+                <!-- @end-action-menu-items -->
               </oj-menu>
             </oj-menu-button>
           </oj-bind-if>
@@ -493,6 +500,25 @@
       <div slot="footer">
         <oj-button id="mateuIdleSignOut" chroming="outlined"><oj-bind-text value="[[ $application.translations.appBundle.idleSignOut ]]"></oj-bind-text></oj-button>
         <oj-button id="mateuIdleStay" chroming="callToAction"><oj-bind-text value="[[ $application.translations.appBundle.idleStay ]]"></oj-bind-text></oj-button>
+      </div>
+    </oj-dialog>
+
+    <!-- a header action's question (AppHeaderActionDto.confirm), asked before it runs — the same
+         dialog as the content page's #mateuConfirm, answered through bridge.answerConfirmation -->
+    <oj-dialog id="mateuHeaderConfirm" cancel-behavior="icon" drag-affordance="none"
+      aria-labelledby="mateuHeaderConfirmTitle"
+      on-oj-before-close="[[ $listeners.headerConfirmClosed ]]">
+      <div slot="header">
+        <span id="mateuHeaderConfirmTitle" class="oj-dialog-title"><oj-bind-text value="[[ $variables.mateuHeaderConfirm.title ]]"></oj-bind-text></span>
+      </div>
+      <div slot="body" style="max-width: 28rem;">
+        <div class="oj-typography-body-md"><oj-bind-text value="[[ $variables.mateuHeaderConfirm.message ]]"></oj-bind-text></div>
+      </div>
+      <div slot="footer">
+        <oj-button chroming="outlined" class="oj-sm-margin-1x-start"
+          on-oj-action="[[ $listeners.headerConfirmDeny ]]" label="[[ $variables.mateuHeaderConfirm.denyText ]]"></oj-button>
+        <oj-button chroming="callToAction" class="oj-sm-margin-1x-start"
+          on-oj-action="[[ $listeners.headerConfirmAccept ]]" label="[[ $variables.mateuHeaderConfirm.confirmText ]]"></oj-button>
       </div>
     </oj-dialog>
 

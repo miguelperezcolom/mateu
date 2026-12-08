@@ -29,6 +29,7 @@ import { tableLookClasses } from './listing/geometry'
 import { mayTakeFocusOnItsOwn, watchForInteraction } from '@infra/a11y/initialFocus.ts'
 import { ListingActions } from './ListingToolbar'
 import { ListingButtons } from './ListingButtons'
+import { SELECTION_CHANGED_EVENT } from '@infra/ui/selectionGate.ts'
 import { ListingTable } from './ListingTable'
 import { ListingPager, useLoadedRows } from './ListingPager'
 import { ListingFrame } from './ListingFrame'
@@ -318,6 +319,8 @@ function useSelection(m: Model, controller: Controller, metadata: Dict) {
     controller.currentComponentState['crud_selected_items'] = clean
     controller.currentComponentState[`${m.id}_selected_items`] = clean
     setRows(clean)
+    // the page header draws this listing's toolbar too: its selection-gated buttons follow it
+    if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent(SELECTION_CHANGED_EVENT))
     if (listened) void controller.runAction(listened)
   }
   return { rows, ids, change, enabled: m.selectable || !!m.dragType }

@@ -390,6 +390,21 @@
     }, {
       "name" : "rowsSelectedRequired",
       "type" : "boolean"
+    }, {
+      "name" : "section",
+      "type" : "string"
+    }, {
+      "name" : "enabledWhen",
+      "type" : "string"
+    }, {
+      "name" : "visibleWhen",
+      "type" : "string"
+    }, {
+      "name" : "disabledReason",
+      "type" : "string"
+    }, {
+      "name" : "confirm",
+      "type" : "string"
     } ]
   }, {
     "type" : "ButtonGroup",
@@ -415,6 +430,21 @@
     }, {
       "name" : "primary",
       "type" : "Component"
+    }, {
+      "name" : "items",
+      "type" : "list of any"
+    }, {
+      "name" : "section",
+      "type" : "string"
+    }, {
+      "name" : "visibleWhen",
+      "type" : "string"
+    }, {
+      "name" : "enabledWhen",
+      "type" : "string"
+    }, {
+      "name" : "disabledReason",
+      "type" : "string"
     } ]
   }, {
     "type" : "Calendar",
@@ -2822,6 +2852,6 @@
     "FormTemplate" : [ "AdvancedCreateEditPage", "CollectionDetailPage", "DashboardLandingPage", "DataManagementPage", "FoldoutPage", "GeneralOverviewPage", "GuidedProcessPage", "HeroSearchPage", "ItemOverviewPage", "MessagePage", "MultimediaContentPage", "WelcomePage" ],
     "Step" : [ "CloseOverlay", "Emit", "MarkClean", "MarkDirty", "Navigate", "RunAction" ],
     "Trigger" : [ "AutoSaveTrigger", "OnCustomEventTrigger", "OnErrorTrigger", "OnLoadTrigger", "OnSuccessTrigger", "OnValueChangeTrigger" ],
-    "UserTrigger" : [ "Button", "ButtonGroup" ]
+    "UserTrigger" : [ "ActionSection", "Button", "ButtonGroup", "MenuSeparator" ]
   }
 }

@@ -1,18 +1,19 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { ActionList, ActionMenu, Banner, Button, ButtonGroup, Heading, IconButton, Label, Link, ProgressBar, Spinner, Stack, Text } from '@kit'
 import { AlertIcon, CheckCircleIcon, InfoIcon, StopIcon, TriangleDownIcon } from '@kit/icons'
 import { Blankslate, SkeletonText, UnderlinePanels } from '@kit'
 import { interpolate } from '@rn/core/expressions'
 import { headingLevel, rowJustification } from '@rn/core/uxRules'
 import { shortcutMatches } from '@rn/core/keyShortcuts'
+import { actionScopeOf } from '@rn/core/actionMenus'
+import { ActionTreeButton, ButtonRow, useActionRunner } from './actions/ActionMenus'
 import { buttonGroupMembers, splitButtonParts } from '@rn/core/buttonGroup'
+import { tabHoldingField, tabPathIndex, tabPathRoute } from '@rn/core/tabRoutes'
 import { modeForWidth } from '@infra/ui/adaptiveTabsMode.ts'
 import { useController, ViewHost } from '@mr/render/ViewHost'
 import { FieldRenderer } from './FieldRenderer'
 import { PageRenderer } from './PageRenderer'
 import { CrudRenderer } from './CrudRenderer'
-import { useButtonPress } from '@mr/render/useButtonPress'
-import { usePending } from '@mr/render/usePending'
 import { buttonVariantOf, labelVariantOf } from './looks'
 import { IMAGE_STYLE, LAYOUT_STYLE, styleOf } from '@mr/render/styleOf'
 import { Markdown } from '@mr/render/Markdown'
@@ -348,12 +349,17 @@ const CORE: Record<string, Draw> = {
       {kids()}
     </div>
   ),
-  HorizontalLayout: (p) => (
-    <Stack direction="horizontal" wrap="wrap" gap={gapOf(p.m)} align="center"
-      style={{ alignItems: rowAlignOf(p.component, p.m['verticalAlignment']), justifyContent: rowJustification(p.m['justification'] as string | undefined) ?? undefined, ...styleOf(p.component) }}>
-      {stackKids(p, 'row')}
-    </Stack>
-  ),
+  HorizontalLayout: (p) => {
+    // a row of buttons only (a dialog's footer): one bar, the ones that do not fit under "More"
+    const kids = childrenOf(p.component)
+    const buttons = kids.length >= 2 && kids.every((k) => meta(k)['type'] === 'Button') ? kids.map(meta) : null
+    return (
+      <Stack direction="horizontal" wrap={buttons ? 'nowrap' : 'wrap'} gap={gapOf(p.m)} align="center"
+        style={{ alignItems: rowAlignOf(p.component, p.m['verticalAlignment']), justifyContent: rowJustification(p.m['justification'] as string | undefined) ?? undefined, ...styleOf(p.component) }}>
+        {buttons ? <ButtonRow buttons={buttons} state={p.state} data={p.data} /> : stackKids(p, 'row')}
+      </Stack>
+    )
+  },
   FormSection: ({ component, state, data }) => <Box component={component} state={state} data={data} level={2} />,
   Card: ({ component, state, data }) => <Box component={component} state={state} data={data} level={2} />,
   FormSubSection: ({ component, state, data }) => <Box component={component} state={state} data={data} level={3} />,
@@ -432,15 +438,54 @@ function ResponsiveGrid({ component, state, data }: { component: Dict; state: Di
   )
 }
 
+/** The route keys of the tabs holding the strip being drawn, outermost first (@rn/core/tabRoutes). */
+const TabKeyScope = createContext<string[]>([])
+
 /**
  * A TabLayout as Primer's UnderlinePanels: the tab marked `active` (@Tab(open = true)) starts selected,
  * and each tab's `shortcut` (@Tab(shortcut = "alt+1")) selects it from anywhere on the page.
+ *
+ * Tabs that are URLs (@Tab(key) → `routeKey`): on a page that owns the URL, the strip opens the tab
+ * the URL names (its key after the keys of the tabs holding it — /hotels/42/conditions/prices opens
+ * Conditions here and Prices in the strip it holds), and selecting a keyed tab pushes its URL (a
+ * history entry: back/forward walk the tabs). A rejected save selects the tab holding its first
+ * invalid field before focusing it (A3), at every depth, outermost first.
  */
 function TabLayout({ component, m, state, data }: { component: Dict; m: Dict; state: Dict; data?: unknown }) {
   const controller = useController()
   const tabs = childrenOf(component)
-  const initial = Math.max(0, tabs.findIndex((t) => meta(t)['active'] === true))
-  const [selected, setSelected] = useState(`t${initial}`)
+  const ancestors = useContext(TabKeyScope)
+  const routeKeys = tabs.map((t) => (meta(t)['routeKey'] as string | null | undefined) ?? undefined)
+  // an island or an overlay does not own the page URL
+  const ownsUrl = !controller.windowless && typeof window !== 'undefined'
+  const revealed = () => {
+    const fieldId = controller.revealRequest?.fieldId
+    return fieldId && controller.fieldErrors[fieldId] !== undefined ? tabHoldingField(tabs, fieldId) : -1
+  }
+  const [selected, setSelected] = useState(() => {
+    const reveal = revealed()
+    if (reveal >= 0) return `t${reveal}`
+    const routed = ownsUrl ? tabPathIndex(window.location.pathname, ancestors, routeKeys) : -1
+    return `t${routed >= 0 ? routed : Math.max(0, tabs.findIndex((t) => meta(t)['active'] === true))}`
+  })
+  // a later refusal while this strip stays mounted: reveal its field too
+  const revealSeq = controller.revealRequest?.seq
+  const [seenReveal, setSeenReveal] = useState(revealSeq)
+  if (revealSeq !== seenReveal) {
+    setSeenReveal(revealSeq)
+    const reveal = revealed()
+    if (reveal >= 0 && `t${reveal}` !== selected) setSelected(`t${reveal}`)
+  }
+  // the user chose a tab: a keyed one becomes the URL
+  const choose = (value: string) => {
+    setSelected(value)
+    const key = routeKeys[Number(value.slice(1))]
+    if (!ownsUrl || !key) return
+    const path = tabPathRoute(window.location.pathname, ancestors, routeKeys, key)
+    if (path !== window.location.pathname) window.history.pushState(window.history.state, '', path)
+  }
+  const chooseRef = useRef(choose)
+  chooseRef.current = choose
   const shortcuts = tabs.map((t) => String(meta(t)['shortcut'] ?? '')).join('|')
   useEffect(() => {
     const keys = shortcuts.split('|')
@@ -449,7 +494,7 @@ function TabLayout({ component, m, state, data }: { component: Dict; m: Dict; st
       const i = keys.findIndex((k) => shortcutMatches(k, e))
       if (i < 0) return
       e.preventDefault()
-      setSelected(`t${i}`)
+      chooseRef.current(`t${i}`)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -472,7 +517,9 @@ function TabLayout({ component, m, state, data }: { component: Dict; m: Dict; st
       <div ref={box}>
         <Stack gap="condensed">
           {tabs.map((tab, i) => (
-            <AccordionPanel key={i} panel={{ ...(tab as Dict), metadata: { ...meta(tab), active: selected === `t${i}` } }} state={state} data={data} />
+            <TabKeyScope.Provider key={i} value={routeKeys[i] ? [...ancestors, routeKeys[i] as string] : ancestors}>
+              <AccordionPanel panel={{ ...(tab as Dict), metadata: { ...meta(tab), active: selected === `t${i}` } }} state={state} data={data} />
+            </TabKeyScope.Provider>
           ))}
         </Stack>
       </div>
@@ -480,7 +527,7 @@ function TabLayout({ component, m, state, data }: { component: Dict; m: Dict; st
   }
   return (
     <div ref={box}>
-    <UnderlinePanels aria-label={String(m['label'] ?? tx('tabs'))} value={selected} onChange={({ value }) => setSelected(value)}>
+    <UnderlinePanels aria-label={String(m['label'] ?? tx('tabs'))} value={selected} onChange={({ value }) => choose(value)}>
       {tabs.map((tab, i) => (
         <UnderlinePanels.Tab key={`t${i}`} value={`t${i}`} counter={meta(tab)['badge'] != null && meta(tab)['badge'] !== '' ? String(meta(tab)['badge']) : undefined}>
           {interpolate(String(meta(tab)['label'] ?? ''), ctx)}
@@ -489,7 +536,9 @@ function TabLayout({ component, m, state, data }: { component: Dict; m: Dict; st
       {tabs.map((tab, i) => (
         <UnderlinePanels.Panel key={`p${i}`} value={`t${i}`}>
           <div style={{ paddingTop: 'var(--base-size-16)' }}>
-            {childrenOf(tab).map((c, k) => <ComponentRenderer key={k} component={c} state={state} data={data} />)}
+            <TabKeyScope.Provider value={routeKeys[i] ? [...ancestors, routeKeys[i] as string] : ancestors}>
+              {childrenOf(tab).map((c, k) => <ComponentRenderer key={k} component={c} state={state} data={data} />)}
+            </TabKeyScope.Provider>
           </div>
         </UnderlinePanels.Panel>
       ))}
@@ -508,82 +557,16 @@ function lengthPx(v: string): number {
 
 /**
  * A Button in content: runs its action when somebody claims it (the web's rule), or navigates by
- * `route`. A button with `children` is a SPLIT button when it says `split` (its own action + a ▾
- * menu of the others), else — no action of its own — a dropdown of them (the web's rule: `split`
- * is checked before the group).
+ * `route`. With `children` it is a SPLIT button when it says `split`, else a menu of them
+ * (hierarchical actions: sections, submenus, enabledWhen/visibleWhen, confirm — actions/ActionMenus).
  */
-function ContentButton({ metadata, state, data, id }: { metadata: Dict; state: Dict; data?: unknown; id: string }) {
-  const split = splitButtonParts(metadata)
-  if (split) {
-    return (
-      <ButtonGroup>
-        <SingleButton metadata={split.primary} state={state} data={data} />
-        <ActionMenu>
-          <ActionMenu.Anchor>
-            <IconButton icon={TriangleDownIcon} aria-label={tx('moreNamed', { name: String(metadata['label'] ?? '') }).trim()} variant={buttonVariantOf(metadata) === 'primary' ? 'primary' : 'default'} />
-          </ActionMenu.Anchor>
-          <ActionMenu.Overlay><MenuItems members={split.more} state={state} data={data} /></ActionMenu.Overlay>
-        </ActionMenu>
-      </ButtonGroup>
-    )
-  }
-  const members = buttonGroupMembers(metadata)
-  if (members) {
-    return (
-      <ActionMenu>
-        <ActionMenu.Button variant={buttonVariantOf(metadata)}>{interpolate(String(metadata['label'] ?? ''), { state, data }) || tx('actions')}</ActionMenu.Button>
-        <ActionMenu.Overlay><MenuItems members={members} state={state} data={data} key={id} /></ActionMenu.Overlay>
-      </ActionMenu>
-    )
-  }
-  return <SingleButton metadata={metadata} state={state} data={data} />
-}
-
-function MenuItems({ members, state, data }: { members: Dict[]; state: Dict; data?: unknown }) {
+function ContentButton({ metadata, state, data }: { metadata: Dict; state: Dict; data?: unknown; id: string }) {
   const controller = useController()
-  const press = useButtonPress()
-  return (
-    <ActionList>
-      {members.map((member, i) => {
-        const label = interpolate(String(member['label'] ?? ''), { state, data })
-        const actionId = String(member['actionId'] ?? member['id'] ?? '')
-        const { onPress, disabled } = press(member, { state, data }, () => {
-          if (actionId && controller.claimsButtonAction(actionId)) void controller.runAction(actionId, (member['parameters'] as Dict | undefined) ?? undefined)
-        }, label)
-        return <ActionList.Item key={i} disabled={disabled || member['disabled'] === true} onSelect={onPress}>{label}</ActionList.Item>
-      })}
-    </ActionList>
-  )
-}
-
-const BUTTON_SIZE: Record<string, 'small' | 'medium' | 'large'> = { small: 'small', large: 'large' }
-
-function SingleButton({ metadata, state, data }: { metadata: Dict; state: Dict; data?: unknown }) {
-  const controller = useController()
-  const press = useButtonPress()
-  const actionId = String(metadata['actionId'] ?? metadata['id'] ?? '')
-  const pending = usePending(actionId)
-  const label = interpolate(String(metadata['label'] ?? ''), { state, data })
-  const { onPress, disabled } = press(metadata, { state, data }, () => {
-    if (actionId && controller.claimsButtonAction(actionId)) void controller.runAction(actionId, (metadata['parameters'] as Dict | undefined) ?? undefined)
-  }, label)
-  return (
-    <>
-      {/* `separatorBefore`: a divider ahead of it in its row */}
-      {metadata['separatorBefore'] === true && <span aria-hidden="true" style={{ alignSelf: 'stretch', borderInlineStart: 'var(--borderWidth-thin) solid var(--borderColor-muted)', marginInline: 'var(--base-size-4)' }} />}
-      <Button
-        variant={buttonVariantOf(metadata)}
-        disabled={disabled || metadata['disabled'] === true}
-        loading={pending}
-        onClick={onPress}
-        autoFocus={metadata['autofocus'] === true || undefined}
-        size={BUTTON_SIZE[String(metadata['size'] ?? '').toLowerCase()]}
-        title={metadata['shortcut'] ? String(metadata['shortcut']) : undefined}
-      >
-        {label}
-      </Button>
-    </>
-  )
+  const ctx = { state, data }
+  const onRun = useActionRunner(ctx, (actionId, parameters) => {
+    if (controller.claimsButtonAction(actionId)) void controller.runAction(actionId, parameters)
+  })
+  return <ActionTreeButton button={metadata} ctx={ctx} scope={actionScopeOf(ctx)} onRun={onRun} claimed />
 }
 
 /** How many of the form layout's columns a child takes: the whole row, its declared colspan, or one. */

@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.2</version>
+        <version>4.2.0</version>
         <relativePath/>
     </parent>
 
@@ -26,7 +26,7 @@
         <!-- The route scope, `display:` and relative row routes are newer than the last release:
              build against your checkout with -Dmateu.version=0.0.1-MATEU after installing the
              backend (see demo/README.md). -->
-        <mateu.version>3.0.19</mateu.version>
+        <mateu.version>3.0.22</mateu.version>
     </properties>
 
     <dependencies>

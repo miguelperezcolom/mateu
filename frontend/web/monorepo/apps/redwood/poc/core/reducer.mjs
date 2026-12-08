@@ -24,16 +24,61 @@ export function onLoadTriggers(ctx) {
   return ids.concat(nestedListingTriggersOf(ctx), kanbanTriggersOf(ctx))
 }
 
+// ── TAB PATHS (@Tab(key)): pinned by conformance/client/tab-paths.json, the same rule as libs/mateu
+// tabRoutes.ts. The keys are a SUFFIX of the record level, outermost first — /hotels/42/conditions/prices
+// opens `conditions` in the outer strip and `prices` in the strip that tab holds. A strip knows its own
+// keys and its `ancestors`: the keys of the tabs holding it, outermost first (one without a key skipped).
+
+const tabSegmentsOf = (pathname) => String(pathname || '').split('?')[0].split('#')[0].split('/').filter((s) => s.length > 0)
+const keyedTabs = (keys) => (keys || []).filter((k) => !!k)
+
+/** `ancestors` sits in `segments` ending right before `at` (exclusive). */
+function tabPrecededBy(segments, at, ancestors) {
+  if (at - ancestors.length < 0) return false
+  for (let i = 0; i < ancestors.length; i++) {
+    if (segments[at - ancestors.length + i] !== ancestors[i]) return false
+  }
+  return true
+}
+
+/** Where the strip's tab suffix starts in `segments` (the whole length when the path has none). */
+function tabSuffixStart(segments, ancestors, keys) {
+  for (let i = segments.length - 1; i >= 0; i--) {
+    if (keys.includes(segments[i]) && tabPrecededBy(segments, i, ancestors)) return i - ancestors.length
+  }
+  if (ancestors.length) {
+    for (let end = segments.length; end >= ancestors.length; end--) {
+      if (tabPrecededBy(segments, end, ancestors)) return end - ancestors.length
+    }
+  }
+  return segments.length
+}
+
+/** The index of the strip's tab the path names — the key ending the LAST `ancestors + key` — or -1. */
+export function tabPathIndex(pathname, ancestors, keys) {
+  const segments = tabSegmentsOf(pathname)
+  const outer = keyedTabs(ancestors)
+  for (let i = segments.length - 1; i >= 0; i--) {
+    const index = (keys || []).findIndex((key) => !!key && key === segments[i])
+    if (index >= 0 && tabPrecededBy(segments, i, outer)) return index
+  }
+  return -1
+}
+
 /**
- * The URL of a tab with a route key (@Tab(key)): the page route with the key of the
- * tab of its bar that it already names (if any) replaced — /vcns/7/subnets → /vcns/7/gateways.
+ * The path that opens `key` of a strip held by the tabs `ancestors`: what comes before the strip's
+ * tab suffix, then the ancestors, then the key (a deeper key goes with the one it replaces).
  */
+export function tabPathRoute(pathname, ancestors, keys, key) {
+  const segments = tabSegmentsOf(pathname)
+  const outer = keyedTabs(ancestors)
+  const start = tabSuffixStart(segments, outer, keyedTabs(keys))
+  return '/' + [...segments.slice(0, start), ...outer, key].join('/')
+}
+
+/** A strip held by no keyed tab: /vcns/7/subnets → /vcns/7/gateways. */
 export function tabRoutePath(pathname, keys, key) {
-  const trimmed = String(pathname || '').replace(/\/+$/, '')
-  const segments = trimmed.split('/')
-  const last = segments[segments.length - 1]
-  const base = keys.includes(last) ? segments.slice(0, -1).join('/') : trimmed
-  return base + '/' + key
+  return tabPathRoute(pathname, [], keys, key)
 }
 
 // ── NESTED APPS: the master of a record with tabs that are pages (P1) ─────────────────────────

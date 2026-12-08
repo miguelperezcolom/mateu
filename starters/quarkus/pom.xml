@@ -15,12 +15,12 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
         <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
-        <quarkus.platform.version>3.40.1.1</quarkus.platform.version>
+        <quarkus.platform.version>3.40.1.2</quarkus.platform.version>
         <lombok.version>1.18.40</lombok.version>
         <!-- The latest Mateu release on Maven Central. To build against your local checkout instead,
              install the backend (cd backend && mvn install -DskipTests) and pass
              -Dmateu.version=0.0.1-MATEU -->
-        <mateu.version>3.0.4</mateu.version>
+        <mateu.version>3.0.22</mateu.version>
     </properties>
 
     <dependencyManagement>
@@ -39,7 +39,7 @@
         <dependency>
             <groupId>io.quarkiverse.mateu</groupId>
             <artifactId>quarkus-mateu</artifactId>
-            <version>1.1.0</version>
+            <version>1.2.0</version>
         </dependency>
         <!-- The generated controllers use Lombok -->
         <dependency>

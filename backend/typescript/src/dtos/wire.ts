@@ -193,9 +193,16 @@ export interface AppDto {
 export interface AppHeaderActionDto {
   actionId?: string;
   children?: Array<AppHeaderActionDto>;
+  confirm?: string;
+  disabled?: boolean;
+  disabledReason?: string;
+  enabledWhen?: string;
   icon?: string;
   label?: string;
   route?: string;
+  section?: string;
+  separatorBefore?: boolean;
+  visibleWhen?: string;
 }
 
 export type AppLayoutDto = "SINGLE_SLOT" | "SPLIT";
@@ -297,7 +304,10 @@ export interface ButtonDto {
   buttonStyle?: ButtonStyleDto;
   children?: Array<ButtonDto>;
   color?: ButtonColorDto;
+  confirm?: string;
   disabled?: boolean;
+  disabledReason?: string;
+  enabledWhen?: string;
   iconOnLeft?: string;
   iconOnRight?: string;
   image?: string;
@@ -305,11 +315,13 @@ export interface ButtonDto {
   parameters?: unknown;
   route?: string;
   rowsSelectedRequired?: boolean;
+  section?: string;
   separatorBefore?: boolean;
   shortcut?: string;
   size?: ButtonSizeDto;
   split?: boolean;
   variant?: ButtonVariantDto;
+  visibleWhen?: string;
 }
 
 export type ButtonSizeDto = "none" | "small" | "normal" | "large";

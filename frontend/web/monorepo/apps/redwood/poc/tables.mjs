@@ -247,6 +247,39 @@ export function installStickyHeader(win = typeof window !== 'undefined' ? window
 // shortcut and its rows (data-row-select-*, the isGrid atom); the action goes back to the grid's
 // SURFACE (an inline island's).
 let rowSelectSink = null
+
+// The row last selected on each grid field, by fieldId: later actions of the form carry it as
+// `<fieldId>_selected_items` (the web grid writes the same key into its state), so an action of a
+// nested level — nested-form-action-conditions-prices-applyRate — reads the selection of ITS grid
+// (conditions-prices-rates_selected_items) at any depth (design/backoffice-components.md A6).
+const gridSelections = {}
+export function rememberGridSelection(fieldId, row) {
+  if (fieldId) gridSelections[String(fieldId)] = row == null ? [] : [row]
+}
+export function clearGridSelections() { for (const k of Object.keys(gridSelections)) delete gridSelections[k] }
+
+/**
+ * `componentState` with `<fieldId>_selected_items` for every grid field of it whose row is selected
+ * — only while that row is still among the field's rows (a reload that dropped it drops the
+ * selection), and never over a selection the state already carries.
+ */
+export function withGridFieldSelections(componentState) {
+  let out = componentState
+  for (const [fieldId, selected] of Object.entries(gridSelections)) {
+    const key = fieldId + '_selected_items'
+    const rows = componentState && componentState[fieldId]
+    if (!Array.isArray(rows) || (componentState && componentState[key] !== undefined)) continue
+    const plain = (r) => JSON.stringify(r && typeof r === 'object'
+      ? Object.fromEntries(Object.entries(r).filter(([k]) => k !== '_rowNumber' && !k.startsWith('__'))) : r)
+    const present = new Set(rows.map(plain))
+    const still = selected.filter((r) => present.has(plain(r)))
+    if (!still.length) continue
+    if (out === componentState) out = { ...componentState }
+    out[key] = still
+  }
+  return out
+}
+
 export function setRowSelectSink(fn) { rowSelectSink = typeof fn === 'function' ? fn : null }
 
 const rowsOfSelectHost = (host) => {
@@ -268,6 +301,7 @@ export function installRowSelection(doc = typeof document !== 'undefined' ? docu
   const select = (host, index) => {
     const rows = rowsOfSelectHost(host)
     if (!rowSelectSink || index == null || index < 0 || index >= rows.length) return false
+    rememberGridSelection(host.getAttribute('data-row-select-field'), rows[index])
     rowSelectSink(host.getAttribute('data-row-select-action'), { _clickedRow: rows[index] }, surfaceAtomOf(host))
     return true
   }

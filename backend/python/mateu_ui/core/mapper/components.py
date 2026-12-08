@@ -1361,13 +1361,13 @@ class ComponentMapperMixin(MixinBase):
         are "normal"-coloured when they declare no colour."""
         children = [self._content_button(m, True) for m in c.buttons] if c.buttons else None
         if children is not None and not c.action_id:
-            return ButtonMetadata(label=self.T(c.label), action_id="", children=children)
+            return ButtonMetadata(label=self.T(c.label), action_id="", children=children, **action_extras(c))
         grouped = in_group or children is not None
         return ButtonMetadata(
             label=self.T(c.label), action_id=c.action_id, disabled=c.disabled,
             button_style=c.button_style, parameters=c.parameters, route=c.route,
             color=(c.color or "normal") if grouped else c.color,
-            children=children, split=children is not None,
+            children=children, split=children is not None, **action_extras(c),
         )
 
     def _form_button(self, b) -> Button:
@@ -1377,7 +1377,8 @@ class ComponentMapperMixin(MixinBase):
         # has an action of its own
         members = getattr(b, "buttons", ()) or ()
         if members and not b.action_id:
-            return Button(label=self.T(b.label), action_id="", children=[self._form_button(m) for m in members])
+            return Button(label=self.T(b.label), action_id="", children=[self._form_button(m) for m in members],
+                          **action_extras(b))
         if members:
             return self._form_button(dataclasses.replace(b, buttons=())).model_copy(
                 update={"children": [self._form_button(m) for m in members], "split": True})
@@ -1397,7 +1398,7 @@ class ComponentMapperMixin(MixinBase):
             color = "error" if deleting else None
         return Button(
             label=self.T(b.label), action_id=action_id, disabled=b.disabled,
-            button_style=style, color=color, route=getattr(b, "route", None),
+            button_style=style, color=color, route=getattr(b, "route", None), **action_extras(b),
         )
 
     def _form_header(self, c) -> FormMetadata:
@@ -1556,7 +1557,10 @@ class ComponentMapperMixin(MixinBase):
 
         def names_of(node):
             if dataclasses.is_dataclass(node):
-                return [f.name for f in dataclasses.fields(node)]
+                # the wire carries a component's own members (metadata) before its children, and
+                # Java's TreeActionHarvester walks the wire: a Form's toolbar before its content
+                names = [f.name for f in dataclasses.fields(node)]
+                return [n for n in names if n != "content"] + [n for n in names if n == "content"]
             model_fields = getattr(type(node), "model_fields", None)
             if isinstance(model_fields, dict):
                 return list(model_fields)
@@ -1749,3 +1753,15 @@ def _fluent_listing_shape(c) -> dict:
     if str(c.summary_position or "").lower() == "bottom":
         out["summary_position"] = "bottom"
     return out
+
+
+def action_extras(b) -> dict:
+    """The hierarchical-actions members of a fluent button as the wire DTO takes them."""
+    return {
+        "section": getattr(b, "section", None),
+        "enabled_when": getattr(b, "enabled_when", None),
+        "visible_when": getattr(b, "visible_when", None),
+        "disabled_reason": getattr(b, "disabled_reason", None),
+        "confirm": getattr(b, "confirm", None),
+        "separator_before": bool(getattr(b, "separator_before", False)),
+    }

@@ -184,6 +184,11 @@ public class FormMapper {
           .separatorBefore(button.separatorBefore())
           .route(routeOf(button))
           .rowsSelectedRequired(button.rowsSelectedRequired())
+          .section(blankToNull(button.section()))
+          .enabledWhen(blankToNull(button.enabledWhen()))
+          .visibleWhen(blankToNull(button.visibleWhen()))
+          .disabledReason(blankToNull(button.disabledReason()))
+          .confirm(blankToNull(button.confirm()))
           .build();
     }
     return null;

@@ -68,7 +68,9 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     // Crud toolbar (New, export…) → the native host toolbar when available (tool window title).
     val toolbar = metadata.arr("toolbar")
     // A listing inside a page keeps its buttons on its own header: the host toolbar is the page's.
-    if (toolbar.isNotEmpty() && (r.enclosingPages > 0 || !ctx.publishToolbar(toolbar))) header.addStacked(buttonRow(r, toolbar), 4)
+    // §B: the toolbar's expressions see THIS listing's selected rows
+    val toolbarListingId = component.text("id").ifBlank { metadata.text("id") }.ifBlank { null }
+    if (toolbar.isNotEmpty() && (r.enclosingPages > 0 || !ctx.publishToolbar(toolbar, toolbarListingId))) header.addStacked(buttonRow(r, toolbar, toolbarListingId), 4)
     panel.add(header, BorderLayout.NORTH)
 
     // ── column specs ──
@@ -271,6 +273,8 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
                 .mapNotNull { viewRow -> model.rowAt(table.convertRowIndexToModel(viewRow)) }
                 .map { rowAsParams(ctx, it) }
             ctx.currentComponentState["crud_selected_items"] = items
+            // the bulk buttons follow the selection (rowsSelectedRequired, `selectionCount` rules)
+            ctx.refreshLiveActions()
         }
     }
 
@@ -489,19 +493,14 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
                     addActionListener { ctx.runAction(rowLinkActionId, rowAsParams(ctx, row)) }
                 })
             }
-            var hadRowActions = false
-            for (spec in actionSpecs) {
-                for (a in collectActions(row.path(spec.id), spec.dataType)) {
-                    val method = a.text("methodNameInCrud")
-                    val label = a.text("label", method)
-                    if (label.isBlank()) continue
-                    if (!hadRowActions && menu.componentCount > 0) menu.addSeparator()
-                    hadRowActions = true
-                    menu.add(JBMenuItem(plain(label)).apply {
-                        isEnabled = !a.bool("disabled")
-                        addActionListener { ctx.runAction("action-on-row-$method", mapOf("_clickedRow" to row)) }
-                    })
-                }
+            // the row's actions (§B menu model: sections, separators, submenus, disabled with reason,
+            // a confirmation asked first) — row data, so their enablement is the server's per row
+            val rowActions = actionSpecs.flatMap { spec -> collectActions(row.path(spec.id), spec.dataType) }
+                .filter { it.text("label", it.text("methodNameInCrud")).isNotBlank() }
+            val entries = ActionTree.menuEntries(rowActions, ctx.actionScope())
+            if (entries.isNotEmpty() && menu.componentCount > 0) menu.addSeparator()
+            ActionMenus.fill(menu, entries) { a ->
+                ctx.runAction("action-on-row-${a.text("methodNameInCrud")}", mapOf("_clickedRow" to row))
             }
             if (menu.componentCount > 0) menu.show(table, e.x, e.y)
         }

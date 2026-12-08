@@ -585,6 +585,18 @@
             "$ref" : "#/$defs/AppHeaderActionDto"
           }
         },
+        "confirm" : {
+          "type" : "string"
+        },
+        "disabled" : {
+          "type" : "boolean"
+        },
+        "disabledReason" : {
+          "type" : "string"
+        },
+        "enabledWhen" : {
+          "type" : "string"
+        },
         "icon" : {
           "type" : "string"
         },
@@ -592,6 +604,15 @@
           "type" : "string"
         },
         "route" : {
+          "type" : "string"
+        },
+        "section" : {
+          "type" : "string"
+        },
+        "separatorBefore" : {
+          "type" : "boolean"
+        },
+        "visibleWhen" : {
           "type" : "string"
         }
       }
@@ -864,8 +885,17 @@
         "color" : {
           "$ref" : "#/$defs/ButtonColorDto"
         },
+        "confirm" : {
+          "type" : "string"
+        },
         "disabled" : {
           "type" : "boolean"
+        },
+        "disabledReason" : {
+          "type" : "string"
+        },
+        "enabledWhen" : {
+          "type" : "string"
         },
         "iconOnLeft" : {
           "type" : "string"
@@ -888,6 +918,9 @@
         "rowsSelectedRequired" : {
           "type" : "boolean"
         },
+        "section" : {
+          "type" : "string"
+        },
         "separatorBefore" : {
           "type" : "boolean"
         },
@@ -902,6 +935,9 @@
         },
         "variant" : {
           "$ref" : "#/$defs/ButtonVariantDto"
+        },
+        "visibleWhen" : {
+          "type" : "string"
         }
       },
       "required" : [ "type" ]

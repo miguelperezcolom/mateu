@@ -356,13 +356,15 @@ internal static class RoutedTabs
         return null;
     }
 
-    /// <summary>The tab key the request route ends with, or null: <c>/vcn/7/gateways</c> opens Gateways.</summary>
+    /// <summary>The tab key the request route names, or null: <c>/vcn/7/gateways</c> opens Gateways;
+    /// in a strip held by the tab <c>conditions</c>, <c>/hotels/42/conditions/prices</c> opens Prices
+    /// (<see cref="TabPaths"/>).</summary>
     public static string? RoutedTabKey(IEnumerable<string?> keys)
     {
         var route = RequestRoute;
         if (string.IsNullOrWhiteSpace(route)) return null;
-        var path = route.Split('?')[0].TrimEnd('/');
-        var last = path[(path.LastIndexOf('/') + 1)..];
-        return keys.FirstOrDefault(k => !string.IsNullOrWhiteSpace(k) && k == last);
+        var list = keys.ToList();
+        var index = TabPaths.SelectedIndex(route, TabPaths.Enclosing, list);
+        return index < 0 ? null : list[index];
     }
 }

@@ -50,6 +50,21 @@ class AppHeaderAction:
     label: str = ""
     icon: str | None = None
     children: list["AppHeaderAction"] | None = None
+    #: The heading of the section this entry belongs to inside its menu.
+    section: str | None = None
+    #: Draws a separator before the entry inside its menu.
+    separator_before: bool = False
+    #: Shown but inert.
+    disabled: bool = False
+    #: The ``${…}`` text shown while the entry is disabled.
+    disabled_reason: str | None = None
+    #: A ``${…}`` question asked before the action is dispatched.
+    confirm: str | None = None
+    #: Client expression (scope ``appState``, ``appData``; ``state`` = {}, ``selection`` = []):
+    #: falsy → disabled. Re-checked by the server before the action runs.
+    enabled_when: str | None = None
+    #: Client expression: falsy → the entry is not drawn.
+    visible_when: str | None = None
     #: Where the button goes instead of dispatching (relative to the app, made absolute like the
     #: menu's) — used by a code :class:`AppShell`'s ``header_actions``.
     route: str | None = None

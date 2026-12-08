@@ -16,8 +16,10 @@ import { landingOf, sidewaysOf } from './core/sideways.mjs'
 import { kanbanCardsFromRows, kanbanMovedColumns, kanbanMoveParametersOf } from './core/kanban.mjs'
 import { foldoutOpenStates } from './foldouts.mjs'
 import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs'
+import { actionState, menuEntries, overflowSplit, selectionOf } from './actionTree.mjs'
 import { effectivePageSize, pageSizeOptionsOf, pageSizeUrlParamOf, quickFiltersSplitOf, LISTING_PAGE_SIZE_FALLBACK, LISTING_PAGE_SIZE_MAX, STANDARD_PAGE_SIZES } from './listingControls.mjs'
 import { filterDescriptorOf, filterChipsOf } from './core/listing.mjs'
+import { tabPathIndex, tabPathRoute } from './core/reducer.mjs'
 import { trailCrumbs } from './breadcrumbs.mjs'
 import { cellIconOf, cellToneOf, groupSpanMarksOf, rowToneByRulesOf } from './core/cellRules.mjs'
 import { effectiveDensity } from './density.mjs'
@@ -238,6 +240,29 @@ for (const c of serviceErrors.cases) {
   }
 }
 
+// ── hierarchical actions: enablement, menus, overflow (conformance/client/action-enablement.json) ──
+const actionEnablement = JSON.parse(readFileSync(corpusFile('action-enablement.json'), 'utf8'))
+const menuShape = (entries) => entries.map((e) => {
+  if (e.kind !== 'item') return e.kind === 'heading' ? { kind: e.kind, label: e.label } : { kind: e.kind }
+  const out = { kind: 'item', label: e.label, enabled: e.enabled }
+  if (e.reason) out.reason = e.reason
+  if (e.confirm) out.confirm = e.confirm
+  if (e.children) out.children = menuShape(e.children)
+  return out
+})
+const actionCases = [
+  ...actionEnablement.selectionOf.map((c) => ['selectionOf', c, () => assert.equal(selectionOf(c.state, c.listingId).length, c.expectedCount)]),
+  ...actionEnablement.enablement.map((c) => ['enablement', c, () => assert.deepEqual(actionState(c.button, c.scope), c.expected)]),
+  ...actionEnablement.menus.map((c) => ['menus', c, () => assert.deepEqual(menuShape(menuEntries(c.items, c.scope)), c.expected)]),
+  ...actionEnablement.overflow.map((c) => ['overflow', c, () => {
+    const { inline, overflow } = overflowSplit(c.buttons, c.capacity)
+    assert.deepEqual({ inline: inline.map((b) => b.label), overflow: overflow.map((b) => b.label) }, c.expected)
+  }]),
+]
+for (const [group, c, run] of actionCases) {
+  try { run(); passed++ } catch (e) { failures.push(`action enablement (${group}): ${c.name}: ${e.message}`) }
+}
+
 // ── page size + quick filters of a listing (conformance/client/listing-controls.json) ────────────
 const listingControls = JSON.parse(readFileSync(corpusFile('listing-controls.json'), 'utf8'))
 const lcPage = listingControls.pageSize
@@ -338,13 +363,33 @@ for (const c of groupSpan.cases) {
   }
 }
 
+// ── tab strips whose tabs are URLs, at any depth (conformance/client/tab-paths.json) ────────────
+const tabPaths = JSON.parse(readFileSync(corpusFile('tab-paths.json'), 'utf8'))
+for (const c of tabPaths.selected) {
+  try {
+    assert.equal(tabPathIndex(c.path, c.ancestors, c.keys), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`tab paths (selected): ${c.name}: ${e.message}`)
+  }
+}
+for (const c of tabPaths.paths) {
+  try {
+    assert.equal(tabPathRoute(c.path, c.ancestors, c.keys, c.key), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`tab paths (path): ${c.name}: ${e.message}`)
+  }
+}
+
 const total = expressions.cases.length + routeParams.cases.length + routeParams.syncPaths.length
   + sourceTemplates.cases.length + rowRoutes.cases.length + sideways.sideways.length + sideways.landings.length + kanbanOrder.sort.length + kanbanOrder.move.length + foldoutAuto.cases.length + signInFlow.cases.length + serviceErrors.cases.length
-  + levelSwitcherCount + lcCount
+  + levelSwitcherCount + actionCases.length + lcCount
+  + tabPaths.selected.length + tabPaths.paths.length
   + densityCorpus.cases.length + toneRules.cells.length + toneRules.rows.length + groupSpan.cases.length
 if (failures.length) {
   console.error(failures.map((f) => '  ✗ ' + f).join('\n'))
   console.error(`${failures.length} of ${total} client conformance cases FAILED`)
   process.exit(1)
 }
-console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls, density, tone rules, group span)`)
+console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls, action enablement, tab paths, density, tone rules, group span)`)

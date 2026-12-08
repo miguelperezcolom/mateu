@@ -370,7 +370,16 @@ internal sealed partial class ReflectionMapper
 
     private static AppHeaderActionDto MapHeaderAction(AppHeaderAction action) =>
         new(action.ActionId, action.Label, action.Icon,
-            action.Children?.Select(MapHeaderAction).ToList());
+            action.Children?.Select(MapHeaderAction).ToList())
+        {
+            Section = Blank(action.Section),
+            SeparatorBefore = action.SeparatorBefore,
+            Disabled = action.Disabled,
+            DisabledReason = Blank(action.DisabledReason),
+            Confirm = Blank(action.Confirm),
+            EnabledWhen = Blank(action.EnabledWhen),
+            VisibleWhen = Blank(action.VisibleWhen),
+        };
 
     /// <summary>[AppContext] members of the app class become header context selectors: an enum
     /// property contributes its constants, a method its returned (value, label) pairs.</summary>
