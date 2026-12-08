@@ -502,7 +502,6 @@ export class MateuMatrixGrid extends LitElement {
             ${grid.rowFilter ? html`<div class="filter"><input type="text" class="row-filter"
                 aria-label="${chromeText('matrixFilterRows')}" placeholder="${chromeText('matrixFilterRows')}"
                 .value="${this.filterText}" @input="${(e: Event) => { this.filterText = (e.target as HTMLInputElement).value }}" /></div>` : nothing}
-            ${this.renderSelectionBar()}
             <div class="scroller">
                 <table role="grid" aria-label="${grid.rowHeaderLabel ?? chromeText('matrixGrid')}"
                     aria-multiselectable="${this.selecting ? 'true' : nothing}"
@@ -540,6 +539,7 @@ export class MateuMatrixGrid extends LitElement {
                     </tbody>
                 </table>
             </div>
+            ${this.renderSelectionBar()}
             ${this.renderLegend()}
         `
     }

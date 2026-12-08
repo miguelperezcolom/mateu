@@ -33,7 +33,6 @@ import{A as e,S as t,T as n,a as r,i,o as a,x as o}from"./vendor-lit.js";import{
             ${e.rowFilter?n`<div class="filter"><input type="text" class="row-filter"
                 aria-label="${c(`matrixFilterRows`)}" placeholder="${c(`matrixFilterRows`)}"
                 .value="${this.filterText}" @input="${e=>{this.filterText=e.target.value}}" /></div>`:t}
-            ${this.renderSelectionBar()}
             <div class="scroller">
                 <table role="grid" aria-label="${e.rowHeaderLabel??c(`matrixGrid`)}"
                     aria-multiselectable="${this.selecting?`true`:t}"
@@ -67,6 +66,7 @@ import{A as e,S as t,T as n,a as r,i,o as a,x as o}from"./vendor-lit.js";import{
                     </tbody>
                 </table>
             </div>
+            ${this.renderSelectionBar()}
             ${this.renderLegend()}
         `}static{this.styles=e`
         :host { display: block; max-width: 100%; }
