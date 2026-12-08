@@ -45,8 +45,12 @@ export default interface App extends ComponentMetadata {
     followLabel?: string
     /** @AI(followingLabel) / YAML ai.followingLabel: its text while on; absent = the renderer's own */
     followingLabel?: string
+    /** @AI(conversations) / YAML ai.conversations: where the agent keeps the user's conversations; absent = none */
+    conversationsUrl?: string
     fabs: Fab[] | undefined
     themeToggle: boolean
+    /** @App(defaultColorScheme) / YAML defaultColorScheme: 'light' | 'dark'; absent = the device decides (colorScheme.ts) */
+    defaultColorScheme?: string
     contextSelectors: AppContextSelector[] | undefined
     contextActions: AppHeaderAction[] | undefined
     rootRoute: string | undefined
@@ -82,6 +86,9 @@ export default interface App extends ComponentMetadata {
     askIcon?: string
     /** @App(accentColor): the app's brand accent, a CSS colour (not the primary colour); absent = none */
     accentColor?: string
+    /** @App(pageWidth) / YAML `AppShell.pageWidth`: the width (fixed|fullWidth|edgeToEdge) of every
+     * page that declares none, before the renderer infers one; absent = the inference decides. */
+    pageWidth?: string
 
     /** @App(backLink = PARENT): the route and label of the "← Parent" link (else undefined). */
     backRoute?: string

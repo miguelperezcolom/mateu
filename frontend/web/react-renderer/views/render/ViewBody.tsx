@@ -6,9 +6,11 @@ import { loadFailureMessage } from '@rn/core/uxRules'
 import { ControllerProvider } from '@mr/render/ViewHost'
 import { RenderBoundary } from './RenderBoundary'
 import { ComponentRenderer } from './ComponentRenderer'
-import { pageWidthOf } from '@mr/page/pageWidth'
+import { pageFrameOf, pageWidthOf } from '@mr/page/pageWidth'
+import type { ResolvedPageWidth } from '@infra/ui/layout/pageWidth.ts'
 import './page/page.css'
 import { tx } from '@mr/i18n/texts'
+import { useOwnIndicator } from '@mr/resilience/useResilience'
 
 /** What a view shows: a skeleton while its first answer is on its way, a failure with Retry, or the tree. */
 export function ViewBody({ controller, view, retry, embedded }: {
@@ -17,6 +19,9 @@ export function ViewBody({ controller, view, retry, embedded }: {
   retry: () => void
   embedded?: boolean
 }) {
+  // a re-load keeps the content with its own small spinner: that is the wait's indicator, so the
+  // busy bar stays away (one indicator per request — resilience/waitIndicators.ts)
+  useOwnIndicator(!!view.loading && !!view.component)
   if (view.loading && !view.component) return <LoadingSkeleton embedded={embedded} />
   if (view.error && !view.component) {
     const message = loadFailureMessage(view.error)
@@ -32,16 +37,25 @@ export function ViewBody({ controller, view, retry, embedded }: {
     )
   }
   if (!view.component) return null
-  // the content area's view takes its page width (an island or an overlay is sized by its host)
-  const width = embedded ? null : pageWidthOf(view.component)
+  // the content area's view takes its page width (an island or an overlay is sized by its host);
+  // a record opened from a listing keeps the listing's header width (pageFrameOf)
+  const width = embedded ? null : pageWidthOf(view.component, view.envelope)
+  const page = width ? { width: width.width, cap: columnCapOf(view.component) } : null
+  if (page && view.envelope?.pageType === 'collection') lastListing = page
+  const frame = page ? pageFrameOf(page, view.envelope, lastListing) : null
   return (
     <ControllerProvider value={controller}>
       {controller.nestedApp && <NestedAppChrome controller={controller} />}
       <div
-        style={{ position: 'relative', ...(width?.width === 'fixed' ? { maxWidth: columnCapOf(view.component) } : null) }}
+        style={{
+          position: 'relative',
+          ...(frame?.header === 'fixed' ? { maxWidth: frame.headerCap } : null),
+          ...(frame?.bodyCap ? { ['--mateu-record-body-cap' as string]: frame.bodyCap } : null),
+        }}
         key={view.version}
         className={width ? 'mateu-view' : undefined}
-        data-page-width={width?.width}
+        data-page-width={frame?.header}
+        data-record-body={frame?.bodyCap ? frame.body : undefined}
         data-page-type={width?.type}
       >
         {view.loading && (
@@ -91,6 +105,8 @@ function NestedAppChrome({ controller }: { controller: MateuViewController }) {
 }
 
 function LoadingSkeleton({ embedded }: { embedded?: boolean }) {
+  // the skeleton is this load's indicator from the start: the busy bar never comes on top of it
+  useOwnIndicator()
   // nothing for a fast answer; the shape of what is coming after 400 ms
   const [shown, setShown] = useState(false)
   useEffect(() => {
@@ -104,6 +120,10 @@ function LoadingSkeleton({ embedded }: { embedded?: boolean }) {
     </div>
   )
 }
+
+/** The width the last listing on screen was given: a record opened from it takes its header width
+ *  (the record opens in a view of its own, so this lives beside the views, not in one). */
+let lastListing: { width: ResolvedPageWidth; cap: string } | undefined
 
 /**
  * A fixed page's measure: the column the server's envelope declares (`max-width: 1200px` on a form,

@@ -199,6 +199,68 @@
     "app_actions": []
    }
   },
+  "AppAiChat": {
+   "class": [
+    [
+     "sse",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "mcp",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "upload",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "follow_label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "following_label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "AppContextSelector": {
+   "class": [
+    [
+     "field_name",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "options",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "options_source",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "AppGlobalSearchSource": {
+   "class": [
+    [
+     "source",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "AppHeaderAction": {
    "class": [
     [
@@ -218,6 +280,11 @@
     ],
     [
      "children",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "route",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -305,6 +372,20 @@
     "to_wire": []
    }
   },
+  "AppNotificationsSource": {
+   "class": [
+    [
+     "source",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "mark_read",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "AppShell": {
    "class": [
     [
@@ -369,6 +450,136 @@
     ],
     [
      "presence",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "page_width",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "home_base_url",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "home_server_side_type",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "home_uri_prefix",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "home_consumed_route",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "page_title",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "layout",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "logo",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "favicon",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "drawer_closed",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "style",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "accent_color",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "widgets",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "theme_toggle",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "command_center",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "chromeless",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "access_keys",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "mobile_qr",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "context_selectors",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "header_actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "notifications",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "global_search",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "ai",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "default_color_scheme",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -449,6 +660,96 @@
     ]
    ]
   },
+  "AuditEntry": {
+   "class": [
+    [
+     "when",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "who",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "action",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "field",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "old_value",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "new_value",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "AuditFilters": {
+   "class": [
+    [
+     "date_from",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "date_to",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "action",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "field",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "Auditable": {
+   "class": [],
+   "members": {
+    "history": [
+     [
+      "search_text",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "filters",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "pageable",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "http",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ]
+    ]
+   }
+  },
   "AutoEditableView": {
    "class": [],
    "members": {
@@ -510,6 +811,12 @@
     ]
    ]
   },
+  "BannerSupplier": {
+   "class": [],
+   "members": {
+    "banners": []
+   }
+  },
   "BannerTheme": {
    "enum": [
     "DANGER",
@@ -526,6 +833,12 @@
   },
   "BulletedList": {
    "class": []
+  },
+  "ButtonsSupplier": {
+   "class": [],
+   "members": {
+    "buttons": []
+   }
   },
   "CalendarPage": {
    "class": [],
@@ -805,6 +1118,13 @@
     ]
    ]
   },
+  "ColorScheme": {
+   "enum": [
+    "DARK",
+    "LIGHT",
+    "SYSTEM"
+   ]
+  },
   "Colspan": {
    "class": [
     [
@@ -834,6 +1154,12 @@
      false
     ]
    ]
+  },
+  "CommandSupplier": {
+   "class": [],
+   "members": {
+    "commands": []
+   }
   },
   "ComponentAdapter": {
    "class": [],
@@ -1167,6 +1493,18 @@
     ]
    }
   },
+  "DescriptionSupplier": {
+   "class": [],
+   "members": {
+    "description": [
+     [
+      "field_name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
   "DetailContentSupplier": {
    "class": [],
    "members": {
@@ -1226,6 +1564,18 @@
   },
   "Disabled": {
    "class": []
+  },
+  "DisabledSupplier": {
+   "class": [],
+   "members": {
+    "is_disabled": [
+     [
+      "member_name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
   },
   "DisabledUnless": {
    "class": [
@@ -2233,6 +2583,12 @@
     ]
    ]
   },
+  "HeaderBadgesSupplier": {
+   "class": [],
+   "members": {
+    "header_badges": []
+   }
+  },
   "HeaderSupplier": {
    "class": [],
    "members": {
@@ -2435,6 +2791,12 @@
    "class": [],
    "members": {
     "home_route": []
+   }
+  },
+  "Hydratable": {
+   "class": [],
+   "members": {
+    "hydrate": []
    }
   },
   "Identity": {
@@ -2776,6 +3138,18 @@
     ]
    ]
   },
+  "LabelSupplier": {
+   "class": [],
+   "members": {
+    "label": [
+     [
+      "field_name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
   "LabelsAsideMode": {
    "enum": [
     "ASIDE",
@@ -2806,6 +3180,12 @@
      "POSITIONAL_OR_KEYWORD",
      true
     ]
+   ]
+  },
+  "LevelKind": {
+   "enum": [
+    "COLLECTION",
+    "RECORD"
    ]
   },
   "Line": {
@@ -4104,6 +4484,18 @@
     ]
    ]
   },
+  "PageSizeSupplier": {
+   "class": [],
+   "members": {
+    "page_size": []
+   }
+  },
+  "PageTitleSupplier": {
+   "class": [],
+   "members": {
+    "page_title": []
+   }
+  },
   "PageType": {
    "enum": [
     "COLLECTION",
@@ -4127,6 +4519,12 @@
     "FIXED",
     "FULL_WIDTH"
    ]
+  },
+  "PageWidthSupplier": {
+   "class": [],
+   "members": {
+    "page_width": []
+   }
   },
   "Pageable": {
    "class": [
@@ -4179,6 +4577,14 @@
      "POSITIONAL_OR_KEYWORD",
      true
     ]
+   ]
+  },
+  "PanelWidth": {
+   "enum": [
+    "AUTO",
+    "MEDIUM",
+    "NARROW",
+    "WIDE"
    ]
   },
   "Password": {
@@ -5342,6 +5748,11 @@
      "style",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "panel_width",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -5614,6 +6025,18 @@
     ]
    ]
   },
+  "StereotypeSupplier": {
+   "class": [],
+   "members": {
+    "stereotype": [
+     [
+      "field_name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
   "StoredFile": {
    "class": [
     [
@@ -5663,6 +6086,18 @@
     ]
    ]
   },
+  "StyleSupplier": {
+   "class": [],
+   "members": {
+    "style": [
+     [
+      "field_name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
   "Subresource": {
    "class": [
     [
@@ -5708,6 +6143,12 @@
     "DOCUMENT",
     "SELF"
    ]
+  },
+  "SubtitleSupplier": {
+   "class": [],
+   "members": {
+    "subtitle": []
+   }
   },
   "SwitcherType": {
    "enum": [
@@ -5902,6 +6343,12 @@
     "title_placeholder": []
    }
   },
+  "TitleSupplier": {
+   "class": [],
+   "members": {
+    "title": []
+   }
+  },
   "TodoList": {
    "class": [],
    "members": {
@@ -5990,6 +6437,12 @@
     "off",
     "on"
    ]
+  },
+  "ToolbarSupplier": {
+   "class": [],
+   "members": {
+    "toolbar": []
+   }
   },
   "Tooltip": {
    "class": [
@@ -6287,6 +6740,15 @@
     ]
    ]
   },
+  "Widget": {
+   "class": []
+  },
+  "WidgetSupplier": {
+   "class": [],
+   "members": {
+    "widgets": []
+   }
+  },
   "Wizard": {
    "class": [],
    "members": {
@@ -6460,6 +6922,11 @@
      "following_label",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "conversations",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -6567,6 +7034,16 @@
     ],
     [
      "presence",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "page_width",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "default_color_scheme",
      "KEYWORD_ONLY",
      true
     ],
@@ -6769,6 +7246,9 @@
     ]
    ]
   },
+  "drawer_closed": {
+   "function": []
+  },
   "edit_in_drawer": {
    "function": []
   },
@@ -6829,8 +7309,36 @@
     ]
    ]
   },
+  "favicon": {
+   "function": [
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
   "folded_layout": {
    "function": []
+  },
+  "foldout_detail": {
+   "function": [
+    [
+     "overview",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "folded",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "orientation",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "form_layout": {
    "function": [
@@ -6867,6 +7375,15 @@
     ]
    ]
   },
+  "level": {
+   "function": [
+    [
+     "kind",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
   "list_toolbar_button": {
    "function": [
     [
@@ -6883,6 +7400,15 @@
      "rows_selected_required",
      "POSITIONAL_OR_KEYWORD",
      true
+    ]
+   ]
+  },
+  "logo": {
+   "function": [
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     false
     ]
    ]
   },
@@ -7073,10 +7599,28 @@
     ]
    ]
   },
+  "page_size": {
+   "function": [
+    [
+     "rows",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
   "page_template": {
    "function": [
     [
      "page_type",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
+  "page_title": {
+   "function": [
+    [
+     "value",
      "POSITIONAL_OR_KEYWORD",
      false
     ]
@@ -7413,6 +7957,9 @@
     ]
    ]
   },
+  "split_crud": {
+   "function": []
+  },
   "static_view": {
    "function": []
   },
@@ -7698,6 +8245,15 @@
      "next",
      "POSITIONAL_OR_KEYWORD",
      true
+    ]
+   ]
+  },
+  "wizard_layout": {
+   "function": [
+    [
+     "mode",
+     "POSITIONAL_OR_KEYWORD",
+     false
     ]
    ]
   },

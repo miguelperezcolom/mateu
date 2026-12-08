@@ -371,7 +371,16 @@ public sealed class StaticViewAttribute : Attribute;
 /// in Redwood) and centers it; FullWidth keeps side margins (24px, growing to 96px on wide
 /// screens) but is never capped; EdgeToEdge
 /// touches the viewport edges. (C# analogue of Java's PageWidthStyle.)</summary>
-public enum PageWidthStyle { Fixed, FullWidth, EdgeToEdge }
+public enum PageWidthStyle
+{
+    Fixed,
+    FullWidth,
+    EdgeToEdge,
+    /// <summary>No opinion: the app's default ([App(PageWidth = …)]) applies, else the renderer
+    /// infers the width. The default of [App(PageWidth)]; on a page the same as declaring nothing.
+    /// (Java's PageWidthStyle.AUTO, since 3.0.22.)</summary>
+    Auto,
+}
 
 /// <summary>Explicitly sets how the page's content column is sized within the viewport (the first
 /// parameter of the Oracle Redwood page templates). When absent, the <see cref="IPageWidthSupplier"/>
@@ -626,4 +635,28 @@ public sealed class AudienceAttribute(params string[] audiences) : Attribute
 {
     /// <summary>The audiences the element is meant for (case-sensitive, OR within the list).</summary>
     public string[] Audiences { get; } = audiences;
+}
+
+/// <summary>What a level of the navigation path is (see <see cref="LevelAttribute"/>): a collection
+/// (a list or a tree of records) or one record. On the wire, in the trail, as <c>"collection"</c>
+/// and <c>"record"</c>. (Mirrors Java's LevelKind.) Experimental (since 3.0).</summary>
+public enum LevelKind
+{
+    /// <summary>A list or a tree of records.</summary>
+    Collection,
+
+    /// <summary>One record.</summary>
+    Record,
+}
+
+/// <summary>What the view model of a route is as a level of the navigation path, for the trail (the
+/// breadcrumb of the levels the user navigated). A route's <c>kind:</c> in routes.yaml wins over it;
+/// without either, a route whose last segment is a path parameter is a record and any other a
+/// collection. The level's name in the trail is its [Title] (the route's <c>title:</c> wins).
+/// (C# analogue of Java's @Level.) Experimental (since 3.0).</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class LevelAttribute(LevelKind value) : Attribute
+{
+    /// <summary>The kind of level.</summary>
+    public LevelKind Value { get; } = value;
 }

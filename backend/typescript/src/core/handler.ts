@@ -123,6 +123,18 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   const routes = new RouteRegistry(specsDirectory, supplied);
   const specs = new YamlSpecs(specsDirectory, routes);
   handler.routes = routes;
+  handler.mountShell = (baseUrl) => {
+    for (const route of new Set([trimSlashes(baseUrl ?? ""), ""])) {
+      try {
+        const spec = specs.specFor(route, () => true);
+        if (spec && spec.layout["type"] === "AppShell") return spec.layout;
+      } catch {
+        // an unreadable definition never fails the page; it just presents nothing
+        return undefined;
+      }
+    }
+    return undefined;
+  };
   const restSources = new RestSourceRegistry(specsDirectory, options.environment ?? currentRequest().environment ?? null, options.restSources ?? []);
   handler.restSources = restSources;
   apps.restSources = restSources;

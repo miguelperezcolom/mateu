@@ -56,6 +56,17 @@ public @interface App {
   boolean themeToggle() default false;
 
   /**
+   * The colour scheme the app opens in until the user flips the theme toggle: {@link
+   * io.mateu.uidl.fluent.ColorScheme#system} (the default) follows the device, {@code light} /
+   * {@code dark} force one. The user's own choice (kept by the browser / device) always wins. The
+   * served page applies it before its first paint, so there is no flash of the other scheme.
+   * Ignored by renderers that are light only (Redwood, SLDS).
+   */
+  @Experimental("default colour scheme (since 3.0.21)")
+  io.mateu.uidl.fluent.ColorScheme defaultColorScheme() default
+      io.mateu.uidl.fluent.ColorScheme.system;
+
+  /**
    * Show the always-present "command center" FAB (the Ask-Oracle pattern): a floating button that
    * opens a full-screen palette unifying navigation (the whole menu), global entity search (when
    * the app implements {@link io.mateu.uidl.interfaces.GlobalSearchSupplier}), recent screens and
@@ -212,4 +223,14 @@ public @interface App {
    */
   @Experimental("idle-session warning (since 3.0, E2 patterns)")
   String idleSignOutUrl() default "";
+
+  /**
+   * The page width of every page of this app that declares none ({@code @PageWidth} / {@code
+   * PageWidthSupplier}): applied between a page's own declaration and the renderer's inference —
+   * declared page &gt; app default &gt; inferred. {@link PageWidthStyle#AUTO} (the default) keeps
+   * the inference. {@code FULL_WIDTH} keeps a back office's record pages as wide as its listings
+   * (the form drops the 900px reading column). Since 3.0.22.
+   */
+  @Experimental("app-wide page width (3.0.22)")
+  PageWidthStyle pageWidth() default PageWidthStyle.AUTO;
 }

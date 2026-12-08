@@ -12,15 +12,37 @@ internal sealed partial class ReflectionMapper
     {
         Layout = string.Equals(app.Layout, "SPLIT", StringComparison.OrdinalIgnoreCase) ? "SPLIT" : "SINGLE_SLOT",
         AccentColor = AppText(app.AccentColor),
+        PageWidth = PageWidthWireName(app.PageWidth),
         AskLabel = AppText(app.AskLabel),
         AskIcon = AppText(app.AskIcon),
         Logo = AppText(appType.Find<LogoAttribute>()?.Value),
         Favicon = AppText(appType.Find<FavIconAttribute>()?.Value),
         DrawerClosed = appType.Find<DrawerClosedAttribute>() is not null,
         NoBreadcrumbs = appType.Find<NoBreadcrumbsAttribute>() is not null,
-        Style = AppText(app.Style),
-        CssClasses = AppText(app.CssClasses),
+        // [App(Style)] / [App(CssClasses)], else the class's own [Style] / [CssClasses] (Java's @Style /
+        // @CssClasses on the app class)
+        Style = AppText(app.Style) ?? AppText(appType.Find<StyleAttribute>()?.Value),
+        CssClasses = AppText(app.CssClasses) ?? AppText(appType.Find<CssClassesAttribute>()?.Value),
         Fabs = AppFabs(appType),
+    };
+
+    /// <summary>A page width's wire name (Java's PageWidthResolver.toWireName); Auto = null.</summary>
+    internal static string? PageWidthWireName(PageWidthStyle? style) => style switch
+    {
+        PageWidthStyle.Fixed => "fixed",
+        PageWidthStyle.FullWidth => "fullWidth",
+        PageWidthStyle.EdgeToEdge => "edgeToEdge",
+        _ => null,
+    };
+
+    /// <summary>A YAML shell's <c>pageWidth:</c> — the enum name (FULL_WIDTH) or the wire name
+    /// (fullWidth); anything else = none (Java's YamlAppLoader.pageWidthOf).</summary>
+    internal static string? PageWidthFromText(string? raw) => raw?.Trim() switch
+    {
+        "fixed" or "FIXED" => "fixed",
+        "fullWidth" or "FULL_WIDTH" => "fullWidth",
+        "edgeToEdge" or "EDGE_TO_EDGE" => "edgeToEdge",
+        _ => null,
     };
 
     private static string? AppText(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

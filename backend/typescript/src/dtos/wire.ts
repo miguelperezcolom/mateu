@@ -131,7 +131,9 @@ export interface AppDto {
   components?: Array<ComponentEntryDto>;
   contextActions?: Array<AppHeaderActionDto>;
   contextSelectors?: Array<AppContextSelectorDto>;
+  conversationsUrl?: string;
   cssClasses?: string;
+  defaultColorScheme?: string;
   drawerClosed?: boolean;
   fabs?: Array<FabDto>;
   favicon?: string;
@@ -164,6 +166,7 @@ export interface AppDto {
   notificationsSource?: RestDataSourceDto;
   offline?: boolean;
   osNotifications?: boolean;
+  pageWidth?: string;
   presence?: boolean;
   pushNotifications?: boolean;
   requiredCapabilities?: Array<string>;

@@ -2,8 +2,10 @@
  * The renderer's look: Material Design 3 through React Native Paper (MIT), themed FROM the tokens in
  * src/theme.ts so a Paper control and a hand-drawn Mateu component always agree.
  *
- *  - Light / dark follows the device (`useColorScheme`) unless the app's theme toggle
- *    (`@App(themeToggle = true)`) overrides it for the session.
+ *  - Light / dark: the user's choice (the app's theme toggle, `@App(themeToggle = true)`, kept
+ *    for the session) > the app's default scheme (`@App(defaultColorScheme)` →
+ *    `AppDto.defaultColorScheme`) > the device (`useColorScheme`) — colorSchemeChoice.ts, pinned
+ *    by conformance/client/color-scheme.json.
  *  - The primary colour is the app's accent (`AppDto.accentColor`, `@App(accentColor)`) when the
  *    wire carries a hex one, else a neutral blue (`accentFor` adjusts it until it reads).
  *
@@ -16,17 +18,20 @@ import { MD3DarkTheme, MD3LightTheme, PaperProvider, type MD3Theme } from 'react
 import { DarkTheme as NavDark, DefaultTheme as NavLight, type Theme as NavTheme } from '@react-navigation/native';
 import { applyTheme, mix, theme, type Scheme } from '../theme';
 import { ConfirmHost } from './ConfirmHost';
+import { colorSchemeChoice, schemeOf } from './colorSchemeChoice';
 import { StepUpHost } from './StepUpHost';
 
 interface ThemeControl {
   dark: boolean;
   /** The app's theme toggle: force a scheme for this session (null = follow the device). */
   setSchemeOverride: (scheme: Scheme | null) => void;
+  /** The app's default scheme (`AppDto.defaultColorScheme`): applies while the user has not chosen. */
+  setAppDefault: (scheme: string | null | undefined) => void;
   /** The app's accent colour (`AppDto.accentColor`); null/invalid = the default blue. */
   setAccent: (accent: string | null | undefined) => void;
 }
 
-const ThemeControlContext = createContext<ThemeControl>({ dark: false, setSchemeOverride: () => {}, setAccent: () => {} });
+const ThemeControlContext = createContext<ThemeControl>({ dark: false, setSchemeOverride: () => {}, setAppDefault: () => {}, setAccent: () => {} });
 
 export const useThemeControl = (): ThemeControl => useContext(ThemeControlContext);
 
@@ -100,8 +105,9 @@ export function navigationTheme(): NavTheme {
 export function MateuThemeProvider({ children }: { children: () => React.ReactNode }) {
   const system = useColorScheme();
   const [override, setSchemeOverride] = useState<Scheme | null>(null);
+  const [appDefault, setAppDefaultState] = useState<Scheme | null>(null);
   const [accent, setAccentState] = useState<string | null>(null);
-  const scheme: Scheme = override ?? (system === 'dark' ? 'dark' : 'light');
+  const scheme: Scheme = colorSchemeChoice({ stored: override, appDefault, deviceDark: system === 'dark' }).applied;
 
   // applied DURING render, before any child reads a token: the whole subtree re-renders below
   const paper = useMemo(() => {
@@ -113,6 +119,7 @@ export function MateuThemeProvider({ children }: { children: () => React.ReactNo
     () => ({
       dark: scheme === 'dark',
       setSchemeOverride,
+      setAppDefault: (d) => setAppDefaultState(schemeOf(d)),
       setAccent: (a) => setAccentState(a && /^#[0-9a-f]{3,8}$/i.test(a.trim()) ? a.trim() : null),
     }),
     [scheme],

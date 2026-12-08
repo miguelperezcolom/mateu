@@ -19,6 +19,7 @@ from mateu_ui.dtos import (
     UIFragment,
     UIIncrement,
 )
+from mateu_ui.uidl.page_size import declared_page_size
 from mateu_ui.uidl import (
     Aggregate,
     AggregateFunction,
@@ -125,6 +126,7 @@ class SearchHandlerMixin(MixinBase):
         returned rows (unless the ListingData carries its own total: database pushdown, the
         rows are the already-paged window)."""
         filters_type, row_type = listing_types(type(view)) or (None, None)
+        rq = with_declared_page_size(rq, view)
         rq = self.guarded_query(rq, row_type)
         request = self.build_search_request(view, filters_type, rq)
         found = self._invoke(view.search, request, rq)
@@ -317,6 +319,7 @@ class SearchHandlerMixin(MixinBase):
         return [p for p in view_fields(row_type) if self.mapper._permitted(p)]
 
     def crud_search(self, crud, element, rq: RunActionRq) -> UIIncrement:
+        rq = with_declared_page_size(rq, crud)
         rq = self.guarded_query(rq, element)
         props = self.row_props(element)
         state = rq.component_state or {}
@@ -687,7 +690,21 @@ def group_value(value) -> str:
         if own is not None and getattr(own, "__qualname__", "").split(".")[-2:-1] == [type(value).__name__]:
             return str(value)
         return value.name
+    if isinstance(value, datetime):
+        return java_local_date_time(value)
     return str(value)
+
+
+def java_local_date_time(value: datetime) -> str:
+    """Java's ``LocalDateTime.toString``: ``2026-11-02T10:30`` — seconds only when not zero, the
+    fraction only when there is one (milliseconds or microseconds, in groups of three)."""
+    text = value.strftime("%Y-%m-%dT%H:%M")
+    if value.second or value.microsecond:
+        text += value.strftime(":%S")
+        if value.microsecond:
+            micros = value.microsecond
+            text += f".{micros // 1000:03d}" if micros % 1000 == 0 else f".{micros:06d}"
+    return text
 
 
 def _numbered(rows: list[dict], page: int, size: int) -> list[dict]:
@@ -751,3 +768,18 @@ def _as_int(value):
         return int(str(value))
     except (TypeError, ValueError):
         return None
+
+
+def with_declared_page_size(rq: RunActionRq, listing) -> RunActionRq:
+    """A search that asks no page size (``size`` absent, or 0 and below) gets the listing's
+    DECLARED default (``@page_size`` / ``PageSizeSupplier``); the user's own size always wins
+    (Java's SearchRequestBuilder.withDeclaredSize / SearchActionHandler)."""
+    declared = declared_page_size(listing)
+    if declared <= 0:
+        return rq
+    state = dict(rq.component_state or {})
+    asked = _as_int(state.get("size"))
+    if asked is not None and asked > 0:
+        return rq
+    state["size"] = declared
+    return rq.model_copy(update={"component_state": state})

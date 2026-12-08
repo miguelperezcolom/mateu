@@ -127,6 +127,7 @@ from ..route_registry import has_unsafe_segments
 from ..yaml_access import yaml_hidden
 from ._base import MixinBase
 from .dispatch import DispatchMixin
+from .audit import AuditHandlerMixin
 from .wizard import WizardHandlerMixin
 from .listing import ListingHandlerMixin
 from .crud import CrudHandlerMixin
@@ -255,6 +256,7 @@ def _scalar(annotation) -> bool:
 
 class SyncHandler(
     DispatchMixin,
+    AuditHandlerMixin,
     WizardHandlerMixin,
     ListingHandlerMixin,
     CrudHandlerMixin,
@@ -419,7 +421,12 @@ class SyncHandler(
         self.microfrontends = mfe.MicroFrontendServerResolver(
             registry=remote_registry
             or getattr(registry, "remote_registry", None)
-            or mfe.DefaultRemoteRegistry(getattr(registry, "remote_suppliers", []), remotes or ()),
+            or mfe.DefaultRemoteRegistry(
+                getattr(registry, "remote_suppliers", []),
+                # the settings' remotes (MATEU_REMOTES + MATEU_REMOTES_<ID>_*), then the explicit
+                # ones, which win on the same id
+                [*mfe.remotes_from_settings(), *(remotes or ())],
+            ),
             http=http_client,
             cache=fragment_cache_store or getattr(registry, "fragment_cache_store", None),
             identities=mfe.RemoteIdentityStrategies(
@@ -511,7 +518,13 @@ class SyncHandler(
             # a page under a back-link app (its routes.yaml chain) carries no trail of its own
             increment = with_back_link_breadcrumbs(increment, self.routes, self.registry, rq.route)
             # the `route` scope: every level's path parameters, in the data of each drawn view
-            increment = routed_tabs.with_route_params(increment, self.routes, rq.route)
+            increment = routed_tabs.with_route_params(
+                increment,
+                self.routes,
+                rq.route,
+                self.registry,
+                getattr(getattr(self, "yaml_specs", None), "definition_title_of", None),
+            )
         finally:
             routed_tabs.end(routed)
             mfe.end_pending(token)
@@ -617,6 +630,14 @@ class SyncHandler(
         # increment is built (mirrors Java's HttpRequest.setAttribute("_routeAppState"/…)).
         # An embedded island's route carries its markers in a query string: strip them before
         # resolving, and remember them for the request (islands.island_flags).
+        # the route as the browser sent it, query included: the selection of CollectionDetail /
+        # GeneralOverview lives there (selection_in_url)
+        from . import selection_in_url
+
+        selection_in_url.route_with_query.set(rq.route)
+        from .. import routed_tabs as _trail_tabs
+
+        _trail_tabs.trail_siblings.set(None)
         path, markers = islands.split_route(rq.route)
         state = rq.component_state or {}
         if state.get(islands.INLINE_MARKER) in (True, "true"):

@@ -2,6 +2,7 @@
 // fixtures (same routes, fields, declarations). Class names match the other ports' (the page's
 // `pageTitle` is the class name humanized).
 import {
+  multiline,
   banner,
   date,
   disabled,
@@ -77,6 +78,7 @@ import {
   Dialog,
   Text,
   mainFilter,
+  pageSize,
   hiddenInList,
   hiddenInView,
   hiddenInEditor,
@@ -330,6 +332,14 @@ class Stereotypes {
   @stereotype("textarea") notes = "Some longer text";
 }
 
+/** multiline() on an editable string: the multiline flag AND the textarea stereotype. */
+@ui("/conformance/multiline-field")
+@title("Multiline field")
+class MultilineFieldForm {
+  name = "Ada";
+  @multiline() notes = "line 1\nline 2";
+}
+
 @ui("/conformance/app-in-code")
 @app("App in code")
 class AppInCode implements AppSupplier {
@@ -427,7 +437,7 @@ class NoHomeApp {
 }
 
 @ui("/conformance/app-branding")
-@app("Branded app", { layout: "SPLIT", accentColor: "#00796b", askLabel: "Ask Mateu", askIcon: "vaadin:question" })
+@app("Branded app", { layout: "SPLIT", accentColor: "#00796b", askLabel: "Ask Mateu", askIcon: "vaadin:question", defaultColorScheme: "dark" })
 class BrandedApp {
   @menuItem("Home")
   home(): void {}
@@ -705,6 +715,7 @@ const BOOKS = [Book.of("b1", "El Quijote", 863), Book.of("b2", "Rayuela", 600)];
 
 @ui("/conformance/listing-filters")
 @title("Books")
+@pageSize(50)
 class FilteredBooks extends Listing(Book, { searchable: true, filters: BookFilters }) {
   search(): Book[] {
     return [...BOOKS];
@@ -1464,6 +1475,7 @@ const cases: Record<string, Function> = {
   "validation-unless": LockedByPermissionForm,
   "validation-read-only-view": ReadOnlyValidatedView,
   stereotypes: Stereotypes,
+  "multiline-field": MultilineFieldForm,
   "app-in-code": AppInCode,
   "card-menu": CardMenuApp,
   "app-extras": ExtrasApp,
@@ -1546,6 +1558,7 @@ const cases: Record<string, Function> = {
   "definition-triggers": YamlCase,
   "definition-path-params": YamlCase,
   "definition-path-params-seeded": YamlCase,
+  "trail-deep-path": YamlCase,
   "yaml-partial": YamlCase,
   "yaml-component-ref": YamlCase,
   "yaml-eyes-only": YamlCase,
@@ -1556,6 +1569,7 @@ const cases: Record<string, Function> = {
   "definition-proxied-bulk": YamlCase,
   "app-source-proxied": YamlCase,
   "app-source-no-such-role": YamlCase,
+  "app-page-width": YamlCase,
   "button-groups": ButtonGroupsPage,
   "generic-components": GenericComponentsPage,
   "rest-source": RestSourceForm,

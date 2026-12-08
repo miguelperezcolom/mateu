@@ -18,11 +18,21 @@ export const TOC_AUTO_MIN_SECTIONS = 5
 export const TOC_EMPTY = { on: false, entries: [], cls: '' }
 export const TOC_CLASS = 'mateu-has-toc'
 
-/** Is this the @Zones row (a HorizontalLayout of flex-basis columns)? A horizontal form has no index. */
+/**
+ * Is this the @Zones row? A horizontal form has no index. Since coherence-plan #9 the row is a
+ * ResponsiveGrid of columns that stacks below a width (stackBelow, no named areas — an @Aside page's
+ * "main aside" grid is a page frame, not a row); older servers sent a HorizontalLayout of flex-basis
+ * columns. Missing the grid shape gave a four-zone record page an index (3.0.19 field report).
+ */
 function isZonedRow(n) {
-  if (!n || !n.metadata || n.metadata.type !== 'HorizontalLayout') return false
+  if (!n || !n.metadata) return false
   const kids = n.children || []
-  return kids.length >= 2 && kids.every((k) => /flex:\s*1 1 calc\(/.test(String((k && k.style) || '')))
+  if (kids.length < 2) return false
+  if (n.metadata.type === 'ResponsiveGrid') {
+    return !!n.metadata.stackBelow && !String(n.metadata.gridTemplateAreas || '').trim()
+  }
+  return n.metadata.type === 'HorizontalLayout'
+    && kids.every((k) => /flex:\s*1 1 calc\(/.test(String((k && k.style) || '')))
 }
 
 /** Is this a content page with a detail slot (@Aside → ContentLayout: a grid with an `aside` area)? */

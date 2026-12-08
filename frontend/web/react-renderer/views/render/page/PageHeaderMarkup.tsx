@@ -14,7 +14,9 @@ export interface HeaderParts {
   /** A page inside another (an island, an overlay's content): a kit may draw it plainer. */
   nested: boolean
   label?: string
-  crumbs: { label: string; route: string; routeLabel: string }[]
+  /** `switcher`: a record crumb's level switcher (navigation in depth §7), drawn right after it —
+   *  `withLabel` when the design system's breadcrumb cannot hold it and it is drawn apart. */
+  crumbs: { label: string; route: string; routeLabel: string; switcher?: (withLabel: boolean) => React.ReactNode }[]
   onCrumb: (route: string, label: string) => void
   overline: string
   back: { label: string; onPress: () => void } | null
@@ -53,12 +55,16 @@ export function PageHeaderMarkup(p: HeaderParts) {
           <Stack gap="condensed">
             {p.crumbs.length > 0 && (
               <Breadcrumbs>
-                {p.crumbs.map((c, i) => (
-                  <Breadcrumbs.Item key={i} href={c.route ? '#' : undefined} selected={i === p.crumbs.length - 1 && !c.route}
-                    onClick={(e: React.MouseEvent) => { e.preventDefault(); if (c.route) p.onCrumb(c.route, c.routeLabel) }}>
-                    {c.label}
-                  </Breadcrumbs.Item>
-                ))}
+                {p.crumbs.map((c, i) => {
+                  const item = (
+                    <Breadcrumbs.Item key={i} href={c.route ? '#' : undefined} selected={i === p.crumbs.length - 1 && !c.route}
+                      onClick={(e: React.MouseEvent) => { e.preventDefault(); if (c.route) p.onCrumb(c.route, c.routeLabel) }}>
+                      {c.label}
+                    </Breadcrumbs.Item>
+                  )
+                  // the crumb and its switcher share one list item (a button cannot live in the link)
+                  return c.switcher ? <React.Fragment key={i}>{item}{c.switcher(false)}</React.Fragment> : item
+                })}
               </Breadcrumbs>
             )}
             {p.overline && <span className="mateu-page-overline">{p.overline}</span>}

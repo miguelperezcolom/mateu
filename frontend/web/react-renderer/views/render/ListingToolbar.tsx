@@ -1,10 +1,10 @@
 import { useRef } from 'react'
 import { Stack, TextInput } from '@kit'
 import { SearchIcon } from '@kit/icons'
-import { activeFilterCount } from '@rn/renderer/crudListing'
+import { splitFilters } from '@rn/core/listingControls'
 import { useController } from '@mr/render/ViewHost'
 import { type Dict, type Row } from '@mr/listing/rows'
-import { FilterPanel } from './listing/filters'
+import { FilterPanel, QuickFilters, activeIn } from './listing/filters'
 import { SavedViews } from './listing/SavedViews'
 import { ColumnChooser, useColumnPrefs } from './listing/ColumnChooser'
 import { Model, Listing, useAutoFocus, useDebounced } from './CrudRenderer'
@@ -39,6 +39,8 @@ export function ListingSearch({ m, listing, scope, offersViews, columnPrefs }: {
   const searchBox = useRef<HTMLInputElement>(null)
   useAutoFocus(m.autoFocus && m.searchable, searchBox)
   const typed = useDebounced((text: string) => listing.search(listing.filterValues, text), 300)
+  // quick filters (mainFilter) inline with their Search; the panel offers the rest
+  const { inline: quick, panel } = splitFilters(m.filters)
   // a view keeps the conditions AND the layout: sort, columns (order + hidden), page size
   const viewValues: Dict = {
     ...(listing.searchText ? { searchText: listing.searchText } : {}), ...listing.filterValues,
@@ -66,7 +68,8 @@ export function ListingSearch({ m, listing, scope, offersViews, columnPrefs }: {
           />
         </form>
       )}
-      {m.filters.length > 0 && <FilterPanel filters={m.filters} values={listing.filterValues} onApply={listing.setFilters} active={activeFilterCount(listing.filterValues)} />}
+      <QuickFilters filters={quick} values={listing.filterValues} set={listing.setFilterValue} onSearch={() => listing.search()} />
+      {panel.length > 0 && <FilterPanel filters={panel} values={listing.filterValues} onApply={listing.setFilters} active={activeIn(panel, listing.filterValues)} />}
       {offersViews && <SavedViews scope={scope} values={viewValues} onApply={(values, name) => listing.applyView(values, name, columnPrefs)} />}
     </>
   )

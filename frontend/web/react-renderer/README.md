@@ -117,7 +117,7 @@ registerTexts(UI5_TEXTS)                              // @mr/i18n/texts: the wor
 | @AppContext pickers | `useAppContextSelectors`, `useAppContextPicker`, `useAppContextSearch` (`shell/appContext`) |
 | Header actions, app-level answers | `runAndApply`, `runAppLevel`, `applyAppAnswer` (`shell/appLevel`, `shell/appActions`) |
 | Notification bell | `useInbox`, `INBOX_FILTERS` (`shell/inbox`); OS notifications `shell/osNotifications` |
-| Theme toggle | `useColorScheme` (`shell/colorScheme`) — hand `choice` to the DS's theme |
+| Theme toggle | `useColorScheme` (`shell/useColorScheme`; the rule — choice > `@App(defaultColorScheme)` / `<meta name="mateu-color-scheme">` > OS — in `shell/colorScheme`) — hand `choice` to the DS's theme; SLDS is light only |
 | Connect AI / agent strip | `useAgentChannel(session, app, rendererName)`, `useAgentStatus` (`shell/agentPush`) |
 | Global layer: palette, help, FABs, assistant | `useGlobalLayer` (`shell/globalLayer`), `usePalette` + `flattenMenu` (`shell/palette`), `useAssistant` + `answerHtml` (`shell/assistant`, lazy-load the view), `useIdleSession` (`shell/idle`), access keys `addAccessKeyCandidates` for custom-element buttons (`shell/accessKeys`) |
 | Resilience | `usePressedControls`, `useBusyIndicator`, `useConnectivityStatus` (`resilience/useResilience`) |

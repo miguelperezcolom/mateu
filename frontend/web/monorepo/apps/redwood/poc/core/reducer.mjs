@@ -3,6 +3,7 @@ import { findByType, findFirst, pageListingNodeOf, nestedListingTriggersOf } fro
 import { applyOverlayEvent } from './rowEditor.mjs'
 import { kanbanTriggersOf } from './kanban.mjs'
 import { literalText, setAppScope } from './content.mjs'
+import { setAppPageWidth } from './overviews.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the reducer: increments → contexts/stack/shell, mediators, overlays.
 
 /** OnLoad triggers of the context (e.g. the listing fires 'search' on load). */
@@ -268,6 +269,8 @@ export function reduceContexts(reg, increment, opts = {}) {
     // The BOOTSTRAP App (root ClientSide type App) configures the chrome. A mediator
     // App does NOT go through here: it arrives wrapped in a ServerSide (child0) and is content.
     if (fr.component?.type === 'ClientSide' && md.type === 'App') {
+      // @App(pageWidth): the width of every page that declares none (overviews.mjs pageStyleOf)
+      setAppPageWidth(md.pageWidth)
       shell = {
         title: md.title,
         menu: md.menu || [],
@@ -424,6 +427,16 @@ export function reduceContexts(reg, increment, opts = {}) {
     // SmartSearchPage…: no Page node to carry a title) is named by it on every repaint, not only
     // on the increment that brought it
     if (id === HOST_ID) {
+      // a record (detail/form) replacing a listing — or a crud's MEDIATOR — on the host keeps the
+      // listing's width: its header takes it (overviews.mjs recordFrameOf); the record's own editor
+      // or view replacing it keeps it too. Anything else drops it.
+      const recordType = ss && (ss.pageType === 'detail' || ss.pageType === 'form')
+      const listingFrame = !ss ? prev.listingFrame
+        : !recordType ? undefined
+          : (mediatorOf(prev) || prev.pageType === 'collection') ? { pageType: prev.pageType, pageWidth: prev.pageWidth }
+            : prev.listingFrame
+      if (listingFrame) contexts[id].listingFrame = listingFrame
+      else delete contexts[id].listingFrame
       const own = ss ? hostWindowTitleOf(increment) : null
       if (own != null) contexts[id].windowTitle = own
       else if (ss) delete contexts[id].windowTitle

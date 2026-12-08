@@ -809,6 +809,8 @@ export class Mapper {
         if (isSubresource(f) || isOrchestrator(fieldClass(f))) mapped.push(this.mapOrchestratorField(f, instance, maxColumns, [label, count, g.fields.length]));
         else mapped.push(...this.mapFields([f], instance, readOnly));
       }
+      // a grid opening the tab and named like it would repeat the tab's title
+      const fieldsOfTab = dropRepeatedGridLabel(mapped, label);
       return client(
         meta("Tab", {
           label,
@@ -817,7 +819,7 @@ export class Mapper {
           badge: subresourceBadge(g.fields, instance),
           shortcut: g.shortcut || undefined,
         }),
-        { children: [client(meta("FormLayout", { maxColumns }), { children: this.formRows(mapped, maxColumns) })] },
+        { children: [client(meta("FormLayout", { maxColumns }), { children: this.formRows(fieldsOfTab, maxColumns) })] },
       );
     });
     return client(meta("TabLayout", { groupRelationship: "alternative", adaptable: this.layoutInference(cls) || undefined }), {
@@ -871,7 +873,9 @@ export class Mapper {
   tabsFromSections(sections: FormSection[], instance: object, readOnly: boolean, maxColumns: number): ComponentDto {
     const tabs = sections.map((s, i) =>
       client(meta("Tab", { label: s.title ? this.T(s.title) : "", active: i === 0 || undefined }), {
-        children: [client(meta("FormLayout", { maxColumns }), { children: this.formRows(this.mapFields(s.fields, instance, readOnly), maxColumns) })],
+        children: [client(meta("FormLayout", { maxColumns }), {
+          children: this.formRows(dropRepeatedGridLabel(this.mapFields(s.fields, instance, readOnly), s.title ? this.T(s.title) : ""), maxColumns),
+        })],
       }),
     );
     return client(meta("TabLayout", { groupRelationship: "alternative", adaptable: true }), { id: "_tabs", children: tabs });
@@ -920,7 +924,7 @@ export class Mapper {
       columns.push(column(remaining.map(cardOf)));
       tracks.push("1fr");
     }
-    return client(meta("ResponsiveGrid", { gridTemplateColumns: proportionalZoneTracks(tracks).join(" "), stackBelow: "40rem" }), {
+    return client(meta("ResponsiveGrid", { gridTemplateColumns: proportionalZoneTracks(tracks).join(" "), gap: ZONE_GAP, stackBelow: "40rem" }), {
       children: columns,
       style: "width: 100%; align-items: start;",
     });
@@ -936,6 +940,8 @@ export class Mapper {
     let footer = options.footer ?? [];
     let titled = options.titled ?? false;
     const maxColumns = options.maxColumns ?? 2;
+    // a grid opening a titled section and named like it would repeat the heading
+    if (titled && title) fields = dropRepeatedGridLabel(fields, this.T(title));
     let body: ComponentDto;
     if (section?.propertyList) {
       body = client(meta("VerticalLayout", { horizontalAlignment: "STRETCH" }), {
@@ -975,7 +981,7 @@ export class Mapper {
     const children: ComponentDto[] = [];
     if (top.length) {
       const heading = client(meta("Text", { text: title ? this.T(title) : "", container: "h3" }), { style: " flex: 1; margin: 0;" });
-      children.push(client(meta("HorizontalLayout"), { children: [heading, ...top], style: "align-items: center; width: 100%;" }));
+      children.push(client(meta("HorizontalLayout"), { children: [heading, ...top], style: "align-items: center; flex-wrap: wrap; width: 100%;" }));
     } else if (title) {
       children.push(client(meta("Text", { text: this.T(title), container: "h3" }), { style: " flex: 1; margin: 0;" }));
     }
@@ -989,7 +995,7 @@ export class Mapper {
   titleRow(title: string, toolbar: ComponentDto[]): ComponentDto {
     const heading = client(meta("Text", { text: this.T(title), container: "h3" }), { style: " flex: 1; margin: 0;" });
     if (!toolbar.length) return heading;
-    return client(meta("HorizontalLayout", { spacing: true }), { children: [heading, ...toolbar], style: "align-items: center; width: 100%;" });
+    return client(meta("HorizontalLayout", { spacing: true }), { children: [heading, ...toolbar], style: "align-items: center; flex-wrap: wrap; width: 100%;" });
   }
 
   private titledSectionCard(title: string, body: ComponentDto, section: SectionMarker | null, toolbar: ComponentDto[], footer: ComponentDto[]): ComponentDto {
@@ -1484,6 +1490,32 @@ function asPropertyRow(field: ComponentDto): ComponentDto {
   m["readOnly"] = true;
   m["colspan"] = 1;
   return field;
+}
+
+/** The gutter between the columns of a zoned row: their property rows run label-left /
+ *  value-right, so with a narrow gap one column's value ran into the next one's label (mirrors
+ *  Java's SectionFormRenderer.ZONE_GAP). */
+export const ZONE_GAP = "2rem";
+
+/**
+ * A grid that opens a section or a tab and is named like it (`@Section("Services")` over a services
+ * list, a "Passengers" tab holding the passengers) would print the same word twice: the heading and,
+ * right under it, the grid's own label. The grid's label is dropped — the hidden-label convention
+ * (an empty label): renderers still name the grid from its field id. Only the FIRST field counts,
+ * and a tab strip met before any field stops the search (mirrors Java's RepeatedGridLabel).
+ */
+export function dropRepeatedGridLabel(fields: ComponentDto[], title: string | null | undefined): ComponentDto[] {
+  if (!title?.trim()) return fields;
+  for (let i = 0; i < fields.length; i++) {
+    const m = ((fields[i] as Json)?.["metadata"] ?? {}) as Json;
+    if (m["type"] === "TabLayout") return fields;
+    if (m["type"] !== "FormField") continue;
+    if (m["stereotype"] !== "grid" || (typeof m["label"] === "string" ? m["label"] : "").trim().toLowerCase() !== title.trim().toLowerCase()) return fields;
+    const out = [...fields];
+    out[i] = { ...(fields[i] as Json), metadata: { ...m, label: "" } } as ComponentDto;
+    return out;
+  }
+  return fields;
 }
 
 export function proportionalZoneTracks(tracks: string[]): string[] {

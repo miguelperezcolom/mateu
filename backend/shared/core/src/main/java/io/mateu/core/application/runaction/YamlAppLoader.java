@@ -32,10 +32,11 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>{@code actions:} declares the shell's flows (same shape as a page definition's), which a menu
  * {@code RuleLink} with a {@code RunAction} rule runs client-side. The header switches {@code
- * themeToggle}, {@code commandCenter}, {@code chromeless}, {@code accessKeys} and {@code mobileQr}
- * are read too, and so are {@code shortcuts:} (app-wide keys / quick-launch codes), {@code
- * headerValues:} + {@code liveUpdates} (live header values) and {@code idleTimeoutMinutes} / {@code
- * idleWarningSeconds} / {@code idleSignOutUrl} (the idle-session warning).
+ * themeToggle} (+ {@code defaultColorScheme}), {@code commandCenter}, {@code chromeless}, {@code
+ * accessKeys} and {@code mobileQr} are read too, and so are {@code shortcuts:} (app-wide keys /
+ * quick-launch codes), {@code headerValues:} + {@code liveUpdates} (live header values) and {@code
+ * idleTimeoutMinutes} / {@code idleWarningSeconds} / {@code idleSignOutUrl} (the idle-session
+ * warning).
  *
  * <p>{@code contextSelectors:}, {@code headerActions:}, {@code notifications:} and {@code
  * globalSearch:} carry the header extras an {@code @App} class gets from {@code @AppContext}
@@ -43,7 +44,8 @@ import lombok.extern.slf4j.Slf4j;
  * GlobalSearchSupplier}.
  *
  * <p>{@code ai:} ({@code sse}, {@code mcp}, {@code upload}, {@code followLabel}, {@code
- * followingLabel}) is the data twin of {@code @AI}: the assistant chat and its Follow mode button.
+ * followingLabel}, {@code conversations}) is the data twin of {@code @AI}: the assistant chat, its
+ * Follow mode button and its saved conversations.
  *
  * <p><b>Not carried yet</b>: app-level FABs — read reflectively from the app class.
  */
@@ -226,11 +228,21 @@ public class YamlAppLoader implements io.mateu.core.infra.dev.SpecsCache {
     if (root.hasNonNull("variant")) {
       builder.variant(enumValue(AppVariant.class, root.get("variant").asText(), AppVariant.AUTO));
     }
+    if (root.hasNonNull("pageWidth")) {
+      builder.pageWidth(pageWidthOf(root.get("pageWidth").asText()));
+    }
     if (root.hasNonNull("layout")) {
       builder.layout(
           enumValue(AppLayout.class, root.get("layout").asText(), AppLayout.SINGLE_SLOT));
     }
     bool(root, "themeToggle", builder::themeToggle);
+    if (root.hasNonNull("defaultColorScheme")) {
+      builder.defaultColorScheme(
+          enumValue(
+              io.mateu.uidl.fluent.ColorScheme.class,
+              root.get("defaultColorScheme").asText().toLowerCase(java.util.Locale.ROOT),
+              io.mateu.uidl.fluent.ColorScheme.system));
+    }
     bool(root, "commandCenter", builder::commandCenter);
     bool(root, "chromeless", builder::chromeless);
     bool(root, "accessKeys", builder::accessKeys);
@@ -362,6 +374,24 @@ public class YamlAppLoader implements io.mateu.core.infra.dev.SpecsCache {
     if (node.hasNonNull(field)) {
       setter.accept(node.get(field).asBoolean());
     }
+  }
+
+  /**
+   * A shell's {@code pageWidth}: the enum name ({@code FULL_WIDTH}) or the wire name ({@code
+   * fullWidth}, as a page's width travels); anything else warns and keeps the inference.
+   */
+  static io.mateu.uidl.annotations.PageWidthStyle pageWidthOf(String raw) {
+    var value = raw == null ? "" : raw.trim();
+    return switch (value) {
+      case "fixed" -> io.mateu.uidl.annotations.PageWidthStyle.FIXED;
+      case "fullWidth" -> io.mateu.uidl.annotations.PageWidthStyle.FULL_WIDTH;
+      case "edgeToEdge" -> io.mateu.uidl.annotations.PageWidthStyle.EDGE_TO_EDGE;
+      default ->
+          enumValue(
+              io.mateu.uidl.annotations.PageWidthStyle.class,
+              value,
+              io.mateu.uidl.annotations.PageWidthStyle.AUTO);
+    };
   }
 
   private static <E extends Enum<E>> E enumValue(Class<E> type, String raw, E fallback) {

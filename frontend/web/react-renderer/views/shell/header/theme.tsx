@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect } from 'react'
 import { ThemeProvider } from '@kit'
-import { useColorScheme, type ColorControl } from '@mr/shell/colorScheme'
+import { useColorScheme, type ColorControl } from '@mr/shell/useColorScheme'
 
 export { THEME_KEY, type ColorChoice } from '@mr/shell/colorScheme'
 

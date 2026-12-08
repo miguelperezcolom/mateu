@@ -7,6 +7,7 @@ import { labelVariantOf } from '../looks'
 import { PlusIcon, TrashIcon } from '@kit/icons'
 import { flattenColumnGroups } from '@rn/renderer/columnGroups'
 import { tx } from '@mr/i18n/texts'
+import { readOnlyColumnMinWidth } from './gridColumnWidth'
 
 type Dict = Record<string, unknown>
 
@@ -150,7 +151,12 @@ export function GridField({ label, columns, rows, editable, inlineEditing, onCha
         <table aria-label={label}>
           <thead>
             <tr>
-              {columns.map((c) => <th key={c.id} scope="col">{c.label}</th>)}
+              {columns.map((c) => (
+                <th key={c.id} scope="col"
+                  style={canEdit(c) ? undefined : { minInlineSize: readOnlyColumnMinWidth(c.label, rows.map((r) => r[c.id])) }}>
+                  {c.label}
+                </th>
+              ))}
               {anyEditable && <th scope="col"><VisuallyHidden>{tx('actions')}</VisuallyHidden></th>}
             </tr>
           </thead>

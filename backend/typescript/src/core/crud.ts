@@ -248,6 +248,8 @@ export class CrudMapper {
         rowStatusField: rowStatusFieldOf(element),
         compact: compact || undefined,
         rowsSelectionEnabled: true,
+        // @pageSize / PageSizeSupplier: the listing's DEFAULT page size (undefined = 10)
+        pageSize: declaredPageSize(instance) || undefined,
       }),
       { id: "crud", sizing: "fill", style: LISTING_BOX_STYLE },
     );
@@ -320,6 +322,8 @@ export class CrudMapper {
         groupBy: groupByOf(rowType),
         rowStatusField: rowStatusFieldOf(rowType),
         compact: compact || undefined,
+        // @pageSize / PageSizeSupplier: the listing's DEFAULT page size (undefined = 10)
+        pageSize: declaredPageSize(instance) || undefined,
       }),
       { id: "crud", sizing: "fill", style: LISTING_BOX_STYLE },
     );
@@ -383,7 +387,10 @@ export class CrudMapper {
           { type: "Button", label: "Save", actionId: saveActionId, buttonStyle: "primary" },
         ];
       }
-      const page = client(meta("Page", { title, toolbar, titleIsText: titledByData(element, entity) || undefined }), {
+      // the record's own @toc, else the crud's: @toc(false) on a record opened from a row turns its
+      // index off (Java's DeclaredPageMetadata, 3.0.22)
+      const toc = classMarker<boolean>(element, "toc") ?? classMarker<boolean>(crudType, "toc");
+      const page = client(meta("Page", { title, toolbar, titleIsText: titledByData(element, entity) || undefined, toc }), {
         children: m.formCards(element, entity, mode === "view"),
         style: "max-width:900px;margin: auto;",
       });
@@ -403,7 +410,7 @@ export class CrudMapper {
         ],
         triggers: [],
         rules: m.mapRules(element, entity),
-        pageWidth: classMarker<string>(crudType, "pageWidth"),
+        pageWidth: classMarker<string>(element, "pageWidth") ?? classMarker<string>(crudType, "pageWidth"),
         pageType: mode === "view" ? "detail" : "form",
         confirmOnNavigationIfDirty: mode !== "view" || undefined,
         validations: clientValidations(m, element, entity, mode === "view"),
@@ -585,7 +592,7 @@ export class CrudHandler {
   }
 
   async crudSearch(crud: CrudBase<unknown>, element: Function, rq: RunActionRq): Promise<Increment> {
-    const state = this.guardedState(rq.componentState ?? {}, element);
+    const state = this.guardedState(withDeclaredPageSize(rq.componentState ?? {}, crud), element);
     const props = this.rowProps(element);
     const text = typeof state["searchText"] === "string" ? (state["searchText"] as string) : "";
     const group = groupByOf(element);
@@ -597,7 +604,7 @@ export class CrudHandler {
 
   async listingSearch(view: ListingBase<unknown>, rq: RunActionRq): Promise<Increment> {
     const lt = listingTypes(view.constructor)!;
-    const state = this.guardedState(rq.componentState ?? {}, lt.row);
+    const state = this.guardedState(withDeclaredPageSize(rq.componentState ?? {}, view), lt.row);
     const request: SearchRequest = {
       searchText: lt.options.searchable && typeof state["searchText"] === "string" ? (state["searchText"] as string) : "",
       filters: lt.options.filters ? this.assembleFilters(lt.options.filters, state) : null,
@@ -912,4 +919,27 @@ export { crudElementType, listingTypes, ownMarker, currentRequest, enumMembers }
  * filled in (Java's FilteredAutoCrud.buildCreationForm + RouteChains.scopeValuesFor). */
 function newChild(element: Function): object {
   return Object.assign(new (element as new () => object)(), scopeValuesFor(element));
+}
+
+/** The DEFAULT page size a listing declares: its `pageSize()` method (PageSizeSupplier, when above
+ *  0), else its class's `@pageSize`, else 0 — none declared (Java's PageSizeSupplier.of). */
+export function declaredPageSize(listing: object | null | undefined): number {
+  if (!listing) return 0;
+  const supplier = (listing as { pageSize?: unknown }).pageSize;
+  if (typeof supplier === "function") {
+    const supplied = Number(supplier.call(listing));
+    if (Number.isFinite(supplied) && supplied > 0) return Math.floor(supplied);
+  }
+  const declared = classMarker<number>(listing.constructor, "pageSize");
+  return typeof declared === "number" && declared > 0 ? declared : 0;
+}
+
+/** A search that asks no page size (`size` absent, or 0 and below) gets the listing's DECLARED
+ *  default; the user's own size always wins (Java's SearchRequestBuilder.withDeclaredSize). */
+export function withDeclaredPageSize(state: Json, listing: object): Json {
+  const declared = declaredPageSize(listing);
+  if (declared <= 0) return state;
+  const asked = Number(state["size"]);
+  if (state["size"] !== undefined && state["size"] !== null && Number.isFinite(asked) && asked > 0) return state;
+  return { ...state, size: declared };
 }

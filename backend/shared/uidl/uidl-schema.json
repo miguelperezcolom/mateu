@@ -469,6 +469,9 @@
         },
         "followingLabel" : {
           "type" : "string"
+        },
+        "conversations" : {
+          "type" : "string"
         }
       }
     },
@@ -721,6 +724,12 @@
         },
         "presence" : {
           "type" : "boolean"
+        },
+        "defaultColorScheme" : {
+          "$ref" : "#/$defs/ColorScheme"
+        },
+        "pageWidth" : {
+          "$ref" : "#/$defs/PageWidthStyle"
         },
         "webMcp" : {
           "type" : "boolean"
@@ -1931,6 +1940,10 @@
           }
         }
       }
+    },
+    "ColorScheme" : {
+      "type" : "string",
+      "enum" : [ "system", "light", "dark" ]
     },
     "ColumnAlignment" : {
       "type" : "string",
@@ -7212,6 +7225,10 @@
           "type" : "string"
         }
       }
+    },
+    "PageWidthStyle" : {
+      "type" : "string",
+      "enum" : [ "FIXED", "FULL_WIDTH", "EDGE_TO_EDGE", "AUTO" ]
     },
     "Partial" : {
       "description" : "A reference to a reusable piece of UI, usable anywhere a component is.",

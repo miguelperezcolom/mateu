@@ -2,6 +2,7 @@ import React, { useCallback } from 'react'
 import { Button, Flash, PageLayout, Spinner, Stack, Text, useConfirm } from '@kit'
 import type { ConfirmRequest } from '@mr/shell/useMateuApp'
 import { tx } from '@mr/i18n/texts'
+import { useOwnIndicator } from '@mr/resilience/useResilience'
 
 // Split out of MateuApp.tsx: the root's design-system pieces — the confirmation dialog, the boot's
 // failure and wait, the page without an app shell. A renderer draws them its own way (an override
@@ -35,6 +36,8 @@ export function BootFailure({ title, detail, onRetry }: { title: string; detail:
 
 /** The fresh load is on its way. */
 export function BootLoading() {
+  // the boot's indicator: the busy bar stays away meanwhile (resilience/waitIndicators.ts)
+  useOwnIndicator()
   return <Spinner size="large" srText={tx('loading')} />
 }
 

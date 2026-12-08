@@ -53,6 +53,13 @@ describe("YAML app shells", () => {
     });
   }
 
+  test("the shell's pageWidth travels on the App as its wire name (3.0.22)", async () => {
+    for (const [written, expected] of [["FULL_WIDTH", "fullWidth"], ["fixed", "fixed"], ["AUTO", undefined]] as const) {
+      const dir = writeMount(`type: AppShell\ntitle: T\npageWidth: ${written}\nmenu:\n  - {type: RouteLink, label: Home, route: home}\n`);
+      expect(app(await load(dir)).pageWidth).toBe(expected);
+    }
+  });
+
   test("a menu item the caller may not reach is gone", async () => {
     const dir = writeMount("type: AppShell\ntitle: T\nmenu:\n  - {type: RouteLink, label: Home, route: home}\n  - {type: RouteLink, label: Admin, route: about, access: {roles: [admin]}}\n");
     expect(app(await load(dir)).menu.map((m: any) => m.label)).toEqual(["Home"]);

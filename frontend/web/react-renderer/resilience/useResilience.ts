@@ -4,6 +4,7 @@ import { connectivity } from '@rn/core/connectivity'
 import { delayedBusyOf } from '@rn/core/serverActivity'
 import { announceLive } from '@rn/a11y/a11y'
 import { trackPressedControls } from './pressedControl'
+import { busyBarShown, holdOwnIndicator, ownIndicatorShown, subscribeOwnIndicators } from './waitIndicators'
 import { tx } from '../i18n/texts'
 import { connectivityShown, offlineBannerText, subscribeOfflineBannerText } from '../offline/bannerText'
 import { rememberedOfflineApps } from '@infra/offline/web/rememberedApps.ts'
@@ -20,14 +21,28 @@ export function usePressedControls(session: MateuSession, buttons?: string): voi
   useEffect(() => trackPressedControls(session.activity, buttons), [session, buttons])
 }
 
-/** Whether the "waiting for the server" indicator shows (after the shared delay); announced once per wait. */
+/**
+ * Whether the "waiting for the server" indicator shows (after the shared delay); announced once per
+ * wait. It is the LAST resort (waitIndicators.ts): while a skeleton, the boot loader or the pressed
+ * control shows the wait, the bar stays away — one indicator per request.
+ */
 export function useBusyIndicator(session: MateuSession): boolean {
   const [visible, setVisible] = useState(false)
+  const [own, setOwn] = useState(ownIndicatorShown)
   useEffect(() => {
     const busy = delayedBusyOf(session.activity, () => announceLive(tx('loading'), false))
     return busy.subscribe(setVisible)
   }, [session])
-  return visible
+  useEffect(() => {
+    setOwn(ownIndicatorShown())
+    return subscribeOwnIndicators(setOwn)
+  }, [])
+  return busyBarShown(visible, own)
+}
+
+/** Holds the busy bar back while the calling component (a skeleton, the boot loader) is on screen. */
+export function useOwnIndicator(shown = true): void {
+  useEffect(() => (shown ? holdOwnIndicator() : undefined), [shown])
 }
 
 /**

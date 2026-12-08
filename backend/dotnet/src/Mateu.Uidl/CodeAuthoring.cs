@@ -93,6 +93,34 @@ public sealed record RouteEntry(
     public bool DeclaresPageDisplay() =>
         string.Equals(Display?.Trim(), DisplayPage, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>How this level names itself in the trail (the breadcrumb of the levels navigated):
+    /// literal text, or a template over the <c>route</c> scope (<c>Order ${route.orderId}</c>) the
+    /// server fills. A template reading anything else is left to the client (the title the user saw,
+    /// else the id). Null = the layout's title, else the view model's [Title], else (a collection)
+    /// its segment. (Mirrors Java's RouteEntry.title.) EXPERIMENTAL.</summary>
+    public string? Title { get; init; }
+
+    /// <summary>What this level is: <c>collection</c> or <c>record</c>. Null = inferred (a route whose
+    /// last segment is a <c>:param</c> is a record, any other a collection; a view model's [Level]
+    /// also declares it). (Mirrors Java's RouteEntry.kind.) EXPERIMENTAL.</summary>
+    public string? Kind { get; init; }
+
+    /// <summary><c>kind: collection</c>.</summary>
+    public const string KindCollection = "collection";
+
+    /// <summary><c>kind: record</c>.</summary>
+    public const string KindRecord = "record";
+
+    /// <summary>The declared <c>Kind</c>, else <c>record</c> when the last segment is a path
+    /// parameter, else <c>collection</c>. (Java's RouteEntry.levelKindOrInferred.)</summary>
+    public string LevelKindOrInferred()
+    {
+        if (!string.IsNullOrWhiteSpace(Kind)) return Kind.Trim().ToLowerInvariant();
+        var segments = Route.Split('/');
+        var last = segments.Length == 0 ? "" : segments[^1];
+        return last.StartsWith(':') ? KindRecord : KindCollection;
+    }
+
     public IReadOnlyList<string> PathParams() =>
         Route.Split('/')
             .Where(s => s.StartsWith(':') && s.Length > 1)
@@ -177,4 +205,70 @@ public sealed record AppShell(string? Title = null, IReadOnlyList<MenuItemDto>? 
     /// <summary>The way back up from this app — the twin of <c>[App(BackLink)]</c>; null = the
     /// attribute decides.</summary>
     public Mateu.Uidl.BackLink? BackLink { get; init; }
+
+    /// <summary>The page width of every page that declares none — the twin of
+    /// <c>[App(PageWidth)]</c>; null (or Auto) = the attribute decides.</summary>
+    public Mateu.Uidl.PageWidthStyle? PageWidth { get; init; }
+
+    // ── everything else Java's fluent AppShell carries (the code twin of a YAML type: AppShell).
+    //    A null member is not authored: the [App] class (or the renderer) decides. ───────────────
+
+    /// <summary>Where the home's content is served from (another backend's base url).</summary>
+    public string? HomeBaseUrl { get; init; }
+    /// <summary>The server-side type the home's content load names.</summary>
+    public string? HomeServerSideType { get; init; }
+    /// <summary>The uri prefix of the home (a remote section's path).</summary>
+    public string? HomeUriPrefix { get; init; }
+    /// <summary>The consumed route of the home; null = the app's mount.</summary>
+    public string? HomeConsumedRoute { get; init; }
+    /// <summary>The installed app's name when the shell has no title (not on the shell's wire).</summary>
+    public string? PageTitle { get; init; }
+    /// <summary>"SINGLE_SLOT" | "SPLIT" — the twin of <c>[App(Layout)]</c>.</summary>
+    public string? Layout { get; init; }
+    /// <summary>The header's logo (a URL) — the twin of <c>[Logo]</c>.</summary>
+    public string? Logo { get; init; }
+    /// <summary>The browser tab's icon (a URL) — the twin of <c>[FavIcon]</c>.</summary>
+    public string? Favicon { get; init; }
+    /// <summary>The navigation drawer starts closed — the twin of <c>[DrawerClosed]</c>.</summary>
+    public bool? DrawerClosed { get; init; }
+    /// <summary>Inline CSS of the shell — the twin of <c>[App(Style)]</c>.</summary>
+    public string? Style { get; init; }
+    /// <summary>CSS classes of the shell — the twin of <c>[App(CssClasses)]</c>.</summary>
+    public string? CssClasses { get; init; }
+    /// <summary>The app's brand colour — the twin of <c>[App(AccentColor)]</c>.</summary>
+    public string? AccentColor { get; init; }
+    /// <summary>Components drawn in the header (slot <c>widgets</c>), before the class's.</summary>
+    public IReadOnlyList<Mateu.Uidl.IComponent>? Widgets { get; init; }
+    /// <summary>The shell's FLOWS: a menu RuleLink running one of them needs no round trip.</summary>
+    public IReadOnlyList<Mateu.Uidl.CatalogAction>? Actions { get; init; }
+    public bool? ThemeToggle { get; init; }
+    public bool? CommandCenter { get; init; }
+    /// <summary>No nav chrome (implies the command center).</summary>
+    public bool? Chromeless { get; init; }
+    public bool? AccessKeys { get; init; }
+    /// <summary>"Open on mobile" — the twin of <c>[App(MobileQr)]</c>.</summary>
+    public bool? MobileQr { get; init; }
+    /// <summary>App-wide shortcuts / quick-launch codes, before the class's <c>[AppShortcut]</c>s.</summary>
+    public IReadOnlyList<Mateu.Uidl.AppShortcut>? Shortcuts { get; init; }
+    /// <summary>Live header values, before the class's <c>IHeaderValuesSupplier</c> ones.</summary>
+    public IReadOnlyList<Mateu.Uidl.HeaderValue>? HeaderValues { get; init; }
+    public bool? LiveUpdates { get; init; }
+    public int? IdleTimeoutMinutes { get; init; }
+    public int? IdleWarningSeconds { get; init; }
+    public string? IdleSignOutUrl { get; init; }
+    /// <summary>Header context pickers, before the class's <c>[AppContext]</c> ones.</summary>
+    public IReadOnlyList<Mateu.Uidl.AppContextSelector>? ContextSelectors { get; init; }
+    /// <summary>Header actions, before the class's <c>IAppActionsSupplier</c> ones.</summary>
+    public IReadOnlyList<Mateu.Uidl.AppHeaderAction>? HeaderActions { get; init; }
+    /// <summary>The bell over a REST source (and where reads are marked).</summary>
+    public Mateu.Uidl.AppNotificationsSource? Notifications { get; init; }
+    /// <summary>The palette's entity search over a REST source.</summary>
+    public Mateu.Uidl.AppGlobalSearchSource? GlobalSearch { get; init; }
+    /// <summary>The AI chat panel — the twin of <c>[AI]</c>.</summary>
+    public Mateu.Uidl.AppAiChat? Ai { get; init; }
+    /// <summary>Record presence — the twin of <c>[App(Presence)]</c>.</summary>
+    public bool? Presence { get; init; }
+    /// <summary>The colour scheme the app opens in — the twin of <c>[App(DefaultColorScheme)]</c>;
+    /// null = the attribute decides.</summary>
+    public Mateu.Uidl.ColorScheme? DefaultColorScheme { get; init; }
 }

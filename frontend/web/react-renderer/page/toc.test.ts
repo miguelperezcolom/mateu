@@ -30,6 +30,17 @@ test('auto shows the index from five stacked sections; true / false decide', () 
   assert.equal(showsToc(undefined, sectionsOf([row(...[1, 2, 3, 4, 5].map((i) => card(`S${i}`)))])), false)
 })
 
+test('a page with @Zones columns gets no auto index, however many bands it stacks (3.0.22)', () => {
+  const zoneRow = { type: 'ClientSide', metadata: { type: 'ResponsiveGrid', stackBelow: '40rem' }, children: [
+    column(card('Z1')), column(card('Z2')), column(card('Z3')), column(card('Z4')),
+  ] }
+  const page = sectionsOf([...[1, 2, 3, 4, 5].map((i) => card(`Band ${i}`)), zoneRow])
+  assert.equal(page.stacked, 5)
+  assert.equal(showsToc(undefined, page), false)
+  assert.equal(showsToc(false, page), false)
+  assert.equal(showsToc(true, page), true)
+})
+
 test('Ctrl+Alt+digit by code, keypad included', () => {
   const k = (code: string, extra = {}) => ({ ctrlKey: true, altKey: true, metaKey: false, shiftKey: false, code, ...extra })
   assert.equal(tocShortcutIndex(k('Digit1')), 0)

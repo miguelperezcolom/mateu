@@ -187,8 +187,13 @@ const renderEditableCell = (
     }
 }
 
+// A header wraps BETWEEN words, never inside one ("Descrip tion"): a read-only grid sizes each
+// column to its header's longest word (foldoutGeometry.readOnlyColumnWidth) and scrolls sideways
+// when they do not fit, so nothing needs to break a word.
+export const HEADER_TEXT_STYLE = 'white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:manual;'
+
 const headerRenderer = (label: string) =>
-    columnHeaderRenderer(() => html`<span title="${label}" style="white-space:normal;overflow-wrap:break-word;">${label}</span>`, [label])
+    columnHeaderRenderer(() => html`<span title="${label}" style="${HEADER_TEXT_STYLE}">${label}</span>`, [label])
 
 // Totals row pinned at the bottom of the grid: the vaadin-grid-column footer shows the
 // column's formatted aggregate (or the "Total" label on the first column). No footer text →
@@ -415,12 +420,19 @@ const cellContent = (item: any,
         // branch so marker rows are never editable; the row tint comes from the
         // cellPartNameGenerator's 'mateu-group-row' part in mateu-table.
         const meta = (container as any)?.metadata
-        const columnIds: (string | undefined)[] = ((meta?.columns ?? []) as any[]).flatMap((c: any) =>
+        type LeafMeta = { id?: string, label?: string, line?: number } | undefined
+        type ColumnNode = { metadata?: LeafMeta & { type?: string, columns?: ColumnNode[] } }
+        const leafColumns: LeafMeta[] = ((meta?.columns ?? []) as ColumnNode[]).flatMap((c) =>
             c?.metadata?.type === ComponentMetadataType.GridGroupColumn
-                ? ((c.metadata.columns ?? []) as any[]).map((cc: any) => cc?.metadata?.id)
-                : [c?.metadata?.id])
+                ? (c.metadata.columns ?? []).map((cc) => cc?.metadata)
+                : [c?.metadata])
+        // the grid's own columns: a multi-line listing draws only its line-1 columns here
+        const drawn = leafColumns.filter((c) => !(Number(c?.line) > 1))
+        const columnIds: (string | undefined)[] = drawn.map((c) => c?.id)
         const labelColumnId = groupLabelColumnId(item.__mateuGroupBy, columnIds)
-        const text = groupRowCellText(item, column, labelColumnId)
+        const groupColumnLabel = leafColumns.find((c) => c?.id === item.__mateuGroupBy)?.label
+        const text = groupRowCellText(item, column, labelColumnId,
+            groupColumnLabel ? interpolate(groupColumnLabel, state, data) : undefined)
         // @GroupAction buttons ride on the LAST column of the group header row, right-aligned, so
         // they line up with the child rows' own action column. Groups may hide individual actions
         // via GroupSummary.hiddenActions (GroupActionVisibility on the listing). The clicked

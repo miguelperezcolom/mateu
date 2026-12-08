@@ -21,6 +21,10 @@ export interface AppShell {
   menu?: MenuEntry[];
   /** "parent": one "← Parent" link replaces the breadcrumb trail. */
   backLink?: "parent" | "none";
+  /** The width of every page that declares none; unset = the `@app` decorator decides. */
+  pageWidth?: "fixed" | "fullWidth" | "edgeToEdge";
+  /** The scheme the app opens in (twin of `@app({ defaultColorScheme })`); undefined = the decorator. */
+  defaultColorScheme?: "light" | "dark" | "system";
 }
 
 /** An app whose whole shell is computed at request time. */

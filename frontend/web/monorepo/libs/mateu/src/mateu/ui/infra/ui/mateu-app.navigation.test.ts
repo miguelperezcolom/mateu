@@ -582,10 +582,14 @@ describe('the header', () => {
         expect($(el, '.mateu-theme-toggle').getAttribute('aria-label')).toMatch(/light/i)
     })
 
-    it('a compact page takes the content padding away', async () => {
+    it('a compact page keeps the gutter of any page; only an edgeToEdge compact one drops it', async () => {
         const el = await mount(app({ variant: AppVariant.TABS }))
         expect($(el, '[role="main"]').classList).not.toContain('no-padding')
-        $(el, 'mateu-ux').dispatchEvent(new CustomEvent('compact-changed', { detail: { compact: true }, bubbles: true, composed: true }))
+        const ux = $(el, 'mateu-ux')
+        ux.dispatchEvent(new CustomEvent('compact-changed', { detail: { compact: true, edge: false }, bubbles: true, composed: true }))
+        await el.updateComplete
+        expect($(el, '[role="main"]').classList).not.toContain('no-padding')
+        ux.dispatchEvent(new CustomEvent('compact-changed', { detail: { compact: true, edge: true }, bubbles: true, composed: true }))
         await el.updateComplete
         expect($(el, '[role="main"]').classList).toContain('no-padding')
     })

@@ -751,6 +751,9 @@
         },
         "followingLabel" : {
           "type" : "string"
+        },
+        "conversations" : {
+          "type" : "string"
         }
       }
     },
@@ -1003,6 +1006,12 @@
         },
         "presence" : {
           "type" : "boolean"
+        },
+        "defaultColorScheme" : {
+          "$ref" : "#/$defs/ColorScheme"
+        },
+        "pageWidth" : {
+          "$ref" : "#/$defs/PageWidthStyle"
         },
         "webMcp" : {
           "type" : "boolean"
@@ -2213,6 +2222,10 @@
           }
         }
       }
+    },
+    "ColorScheme" : {
+      "type" : "string",
+      "enum" : [ "system", "light", "dark" ]
     },
     "ColumnAlignment" : {
       "type" : "string",
@@ -7495,6 +7508,10 @@
         }
       }
     },
+    "PageWidthStyle" : {
+      "type" : "string",
+      "enum" : [ "FIXED", "FULL_WIDTH", "EDGE_TO_EDGE", "AUTO" ]
+    },
     "Partial" : {
       "description" : "A reference to a reusable piece of UI, usable anywhere a component is.",
       "type" : "object",
@@ -9877,6 +9894,15 @@
           "type" : "string",
           "enum" : [ "page", "slot" ],
           "description" : "How a CHILD route is shown: `page` — its own page, a level the user drills into, with every ancestor's path parameters still in the `route` scope — or `slot` — the content of its parent screen's slot (a record master's tab). Default: `slot` under an @App(TABS) record master, `page` otherwise."
+        },
+        "title" : {
+          "type" : "string",
+          "description" : "How this level names itself in the trail (the breadcrumb of the levels navigated): literal text or a template over the `route` scope (`Order ${route.orderId}`). A template reading other data (`${data.customer.name}`) is filled by the client with the title the user saw, else the id. Default: the layout's title, else the view model's @Title, else (a collection) its segment."
+        },
+        "kind" : {
+          "type" : "string",
+          "enum" : [ "collection", "record" ],
+          "description" : "What this level is in the trail: `collection` (a list or a tree) or `record`. Default: a route ending in a `:param` is a record, any other a collection."
         },
         "layout" : {
           "type" : "string",

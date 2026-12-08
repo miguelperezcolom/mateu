@@ -5,7 +5,7 @@ import { evaluateExpression, interpolate, interpolateUrl } from './expressions.t
 import { applyClientRules, ruleRequiredErrorsOf } from './clientRules.ts';
 import { isStaleScreenError } from './buildSkew.ts';
 import { isLeaveAction } from './leaveActions.ts';
-import { actionFlagsOf, actionTargetOf, appHomeOf, nestedAppChromeOf, type NestedAppChrome, buttonActionClaimed, floatingIntentOf, notificationToastOf, valueChangeActionsOf, type ValueChangeTrigger, fieldErrorsOf, namedEventOf, orchestratorOf, ownsAction, seedSearchDefaults, seedSearchFromRoute, subscriptionParameters, toastOf, triggerPlanOf, onlyFields, claimOnLoad } from './componentContext.ts';
+import { actionFlagsOf, actionTargetOf, appHomeOf, nestedAppChromeOf, type NestedAppChrome, buttonActionClaimed, floatingIntentOf, notificationToastOf, valueChangeActionsOf, type ValueChangeTrigger, fieldErrorsOf, namedEventOf, orchestratorOf, ownsAction, seedSearchDefaults, seedSearchFromRoute, routeQueryOf, subscriptionParameters, toastOf, triggerPlanOf, onlyFields, claimOnLoad } from './componentContext.ts';
 import { evalCondition } from './legacyCondition.ts';
 import { asArray, detailLabel, errorText, getByPath, isErrorAnswer, str, trimSlashes } from './viewWire.ts';
 import { MateuSession, type NavTarget } from './MateuSession.ts';
@@ -30,6 +30,7 @@ import { connectivity } from './connectivity.ts';
 import { actionIdInWords, actionShortcutsOf } from './keyShortcuts.ts';
 import { ANONYMOUS_OWNER, newIdempotencyKey, OUTBOX_TEXTS, outboxRecoveryTexts, shouldQueue, type QueuedRequest } from './offlineQueue.ts';
 import type { ToastAction } from './componentContext.ts';
+import { declaredPageSizeIn, effectivePageSize } from './listingControls.ts';
 
 /** The action whose answer an increment is (a streamed task's Retry runs it again). */
 export interface IncrementOrigin {
@@ -64,6 +65,10 @@ export interface RenderedView {
   error: string | null;
   /** Bumped on every (re)render so React hosts can key remounts. */
   version: number;
+  /** What the answer's envelope (the ServerSide component the tree came in) said of the page —
+   *  its page type and declared width — and whether the view answers for an orchestrator it was
+   *  reached through (a crud's record, an editable view's model). The web hosts size the page with it; the phone ignores it. */
+  envelope?: { pageType?: string; pageWidth?: string; viaMediator: boolean };
 }
 
 /** Crud-mediator submits (validationRequired on the mediator — see CrudActionsBuilder). */
@@ -961,6 +966,8 @@ export class MateuViewController {
   // ── action bubbling / validation ────────────────────────────────────────────────────
 
   private captureComponentContext(sscNode: Json): void {
+    // a listing's declared default page size (CrudlDto.pageSize): what its first search asks for
+    this.declaredPageSize = declaredPageSizeIn(sscNode);
     const flags = actionFlagsOf(sscNode['actions']);
     this.currentComponentActions = flags.ids;
     this.currentActionDefs = asArray(sscNode['actions']) as ShellAction[];
@@ -1058,6 +1065,20 @@ export class MateuViewController {
       target: this.resolveActionTarget(actionId),
       clientRunnable: isClientRunnable(resolveAction(actionId, this.currentActionDefs, this.session.actionCatalogue.get())),
     });
+  }
+
+  /**
+   * The request this view would send for `actionId`, without sending it: what a collection keeps so
+   * its `search` can be asked again for another page from the record it opened (core/collectionPages.ts).
+   */
+  requestShapeOf(actionId: string): { route: string; consumedRoute: string; serverSideType: string; initiatorComponentId: string; componentState: Json } {
+    return {
+      route: this.currentRoute,
+      consumedRoute: this.currentConsumedRoute,
+      serverSideType: this.resolveActionTarget(actionId) || '',
+      initiatorComponentId: this.currentComponentId,
+      componentState: this.actionState(),
+    };
   }
 
   private resolveActionTarget(actionId: string): string {
@@ -1405,9 +1426,19 @@ export class MateuViewController {
         // UIFragmentDto.state, and reading initialData alone rendered those fields empty (RN-02).
         this.currentComponentState = serverSideState(component, state);
         this.fieldErrors = {};
-        this.view = { ...this.view, component: children.length === 1 ? children[0] : { children }, data };
+        const envelope = {
+          pageType: str(component['pageType']) || undefined,
+          pageWidth: str(component['pageWidth']) || undefined,
+          // a crud's record (view / editor / new) and an editable view's model answer for the
+          // orchestrator the load was addressed to: another class than the one asked for, below
+          // the orchestrator's route
+          viaMediator: !!this.navigationServerSideType && !!sst && sst !== this.navigationServerSideType
+            && this.currentConsumedRoute !== '',
+        };
+        this.view = { ...this.view, component: children.length === 1 ? children[0] : { children }, data, envelope };
         this.applyRules(); // initial pass: conditional visibility/disabling on first render
         this.publish({
+          envelope,
           component: children.length === 1 ? children[0] : { children },
           state: { ...this.currentComponentState },
           data,
@@ -1483,8 +1514,17 @@ export class MateuViewController {
     }
   }
 
+  /** The page size the screen's listing declares (null = none): seeded before the 10 default. */
+  private declaredPageSize: number | null = null;
+
   seedSearchState(): void {
-    seedSearchFromRoute(this.currentComponentState, this.currentRoute);
+    const s = this.currentComponentState;
+    // conformance/client/listing-controls.json: the user's pick (state `size`) > the route's
+    // `size` > the declared default > 10 — written before the route's raw text is copied in
+    if (s['size'] === undefined) {
+      s['size'] = effectivePageSize({ url: routeQueryOf(this.currentRoute)['size'], declared: this.declaredPageSize });
+    }
+    seedSearchFromRoute(s, this.currentRoute);
   }
 
   /** A message's / a finished task's action: a route navigates, an action id runs here. */

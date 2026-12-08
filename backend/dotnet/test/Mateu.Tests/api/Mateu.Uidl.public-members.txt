@@ -1,7 +1,40 @@
 Mateu.Core.AppShell ctor(System.String = null, System.Collections.Generic.IReadOnlyList<Mateu.Dtos.MenuItemDto> = null)
+Mateu.Core.AppShell property Mateu.Uidl.AppAiChat Ai { get;init; }
+Mateu.Core.AppShell property Mateu.Uidl.AppGlobalSearchSource GlobalSearch { get;init; }
+Mateu.Core.AppShell property Mateu.Uidl.AppNotificationsSource Notifications { get;init; }
 Mateu.Core.AppShell property Mateu.Uidl.BackLink? BackLink { get;init; }
+Mateu.Core.AppShell property Mateu.Uidl.ColorScheme? DefaultColorScheme { get;init; }
+Mateu.Core.AppShell property Mateu.Uidl.PageWidthStyle? PageWidth { get;init; }
+Mateu.Core.AppShell property System.Boolean? AccessKeys { get;init; }
+Mateu.Core.AppShell property System.Boolean? Chromeless { get;init; }
+Mateu.Core.AppShell property System.Boolean? CommandCenter { get;init; }
+Mateu.Core.AppShell property System.Boolean? DrawerClosed { get;init; }
+Mateu.Core.AppShell property System.Boolean? LiveUpdates { get;init; }
+Mateu.Core.AppShell property System.Boolean? MobileQr { get;init; }
+Mateu.Core.AppShell property System.Boolean? Presence { get;init; }
+Mateu.Core.AppShell property System.Boolean? ThemeToggle { get;init; }
 Mateu.Core.AppShell property System.Collections.Generic.IReadOnlyList<Mateu.Dtos.MenuItemDto> Menu { get;init; }
+Mateu.Core.AppShell property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.AppContextSelector> ContextSelectors { get;init; }
+Mateu.Core.AppShell property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.AppHeaderAction> HeaderActions { get;init; }
+Mateu.Core.AppShell property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.AppShortcut> Shortcuts { get;init; }
+Mateu.Core.AppShell property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.CatalogAction> Actions { get;init; }
+Mateu.Core.AppShell property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.HeaderValue> HeaderValues { get;init; }
+Mateu.Core.AppShell property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.IComponent> Widgets { get;init; }
+Mateu.Core.AppShell property System.Int32? IdleTimeoutMinutes { get;init; }
+Mateu.Core.AppShell property System.Int32? IdleWarningSeconds { get;init; }
+Mateu.Core.AppShell property System.String AccentColor { get;init; }
+Mateu.Core.AppShell property System.String CssClasses { get;init; }
+Mateu.Core.AppShell property System.String Favicon { get;init; }
+Mateu.Core.AppShell property System.String HomeBaseUrl { get;init; }
+Mateu.Core.AppShell property System.String HomeConsumedRoute { get;init; }
 Mateu.Core.AppShell property System.String HomeRoute { get;init; }
+Mateu.Core.AppShell property System.String HomeServerSideType { get;init; }
+Mateu.Core.AppShell property System.String HomeUriPrefix { get;init; }
+Mateu.Core.AppShell property System.String IdleSignOutUrl { get;init; }
+Mateu.Core.AppShell property System.String Layout { get;init; }
+Mateu.Core.AppShell property System.String Logo { get;init; }
+Mateu.Core.AppShell property System.String PageTitle { get;init; }
+Mateu.Core.AppShell property System.String Style { get;init; }
 Mateu.Core.AppShell property System.String Subtitle { get;init; }
 Mateu.Core.AppShell property System.String Title { get;init; }
 Mateu.Core.AppShell property System.String Variant { get;init; }
@@ -11,12 +44,15 @@ Mateu.Core.IRouteEntrySupplier abstract method System.Collections.Generic.IReadO
 Mateu.Core.MateuForbiddenException ctor(System.String)
 Mateu.Core.RouteEntry const field System.String DisplayPage
 Mateu.Core.RouteEntry const field System.String DisplaySlot
+Mateu.Core.RouteEntry const field System.String KindCollection
+Mateu.Core.RouteEntry const field System.String KindRecord
 Mateu.Core.RouteEntry ctor(System.String, System.String, System.String, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>, System.String = null, System.Collections.Generic.IReadOnlyList<Mateu.Core.RouteEntry> = null, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> = null, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> = null, Mateu.Dtos.RestDataSourceDto = null, Mateu.Dtos.RestDataSourceDto = null, Mateu.Uidl.Access = null)
 Mateu.Core.RouteEntry method System.Boolean DeclaresPageDisplay()
 Mateu.Core.RouteEntry method System.Boolean HasParent()
 Mateu.Core.RouteEntry method System.Boolean RestrictsAccess()
 Mateu.Core.RouteEntry method System.Collections.Generic.Dictionary<System.String,System.Object> ResolveParams(System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>)
 Mateu.Core.RouteEntry method System.Collections.Generic.IReadOnlyList<System.String> PathParams()
+Mateu.Core.RouteEntry method System.String LevelKindOrInferred()
 Mateu.Core.RouteEntry property Mateu.Dtos.RestDataSourceDto AppData { get;init; }
 Mateu.Core.RouteEntry property Mateu.Dtos.RestDataSourceDto Data { get;init; }
 Mateu.Core.RouteEntry property Mateu.Uidl.Access Access { get;init; }
@@ -28,12 +64,15 @@ Mateu.Core.RouteEntry property System.Collections.Generic.IReadOnlyList<Mateu.Co
 Mateu.Core.RouteEntry property System.String DefaultChild { get;init; }
 Mateu.Core.RouteEntry property System.String Definition { get;init; }
 Mateu.Core.RouteEntry property System.String Display { get;init; }
+Mateu.Core.RouteEntry property System.String Kind { get;init; }
 Mateu.Core.RouteEntry property System.String Parent { get;init; }
 Mateu.Core.RouteEntry property System.String Route { get;init; }
 Mateu.Core.RouteEntry property System.String Show { get;init; }
+Mateu.Core.RouteEntry property System.String Title { get;init; }
 Mateu.Core.RouteEntry property System.String ViewModel { get;init; }
 Mateu.Core.RouteEntry static method Mateu.Core.RouteEntry Of(System.String, System.String)
 Mateu.Uidl.AIAttribute ctor(System.String)
+Mateu.Uidl.AIAttribute property System.String Conversations { get;set; }
 Mateu.Uidl.AIAttribute property System.String FollowLabel { get;set; }
 Mateu.Uidl.AIAttribute property System.String FollowingLabel { get;set; }
 Mateu.Uidl.AIAttribute property System.String Sse { get; }
@@ -140,8 +179,16 @@ Mateu.Uidl.Anchor property System.String Url { get;init; }
 Mateu.Uidl.Announce ctor(System.String, System.Boolean = False)
 Mateu.Uidl.Announce property System.Boolean Assertive { get;init; }
 Mateu.Uidl.Announce property System.String Text { get;init; }
+Mateu.Uidl.AppAiChat ctor(System.String = null, System.String = null, System.String = null, System.String = null, System.String = null)
+Mateu.Uidl.AppAiChat property System.String FollowLabel { get;init; }
+Mateu.Uidl.AppAiChat property System.String FollowingLabel { get;init; }
+Mateu.Uidl.AppAiChat property System.String Mcp { get;init; }
+Mateu.Uidl.AppAiChat property System.String Sse { get;init; }
+Mateu.Uidl.AppAiChat property System.String Upload { get;init; }
 Mateu.Uidl.AppAttribute ctor(System.String)
 Mateu.Uidl.AppAttribute property Mateu.Uidl.BackLink BackLink { get;set; }
+Mateu.Uidl.AppAttribute property Mateu.Uidl.ColorScheme DefaultColorScheme { get;set; }
+Mateu.Uidl.AppAttribute property Mateu.Uidl.PageWidthStyle PageWidth { get;set; }
 Mateu.Uidl.AppAttribute property System.Boolean AccessKeys { get;set; }
 Mateu.Uidl.AppAttribute property System.Boolean Chromeless { get;set; }
 Mateu.Uidl.AppAttribute property System.Boolean CommandCenter { get;set; }
@@ -167,11 +214,19 @@ Mateu.Uidl.AppAttribute property System.String Variant { get;set; }
 Mateu.Uidl.AppAttribute property System.String[] Requires { get;set; }
 Mateu.Uidl.AppContextAttribute ctor(System.String = "")
 Mateu.Uidl.AppContextAttribute property System.String Label { get; }
+Mateu.Uidl.AppContextSelector ctor(System.String, System.String = null, System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> = null)
+Mateu.Uidl.AppContextSelector property Mateu.Uidl.RestDataSource OptionsSource { get;init; }
+Mateu.Uidl.AppContextSelector property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> Options { get;init; }
+Mateu.Uidl.AppContextSelector property System.String FieldName { get;init; }
+Mateu.Uidl.AppContextSelector property System.String Label { get;init; }
+Mateu.Uidl.AppGlobalSearchSource ctor(Mateu.Uidl.RestDataSource)
+Mateu.Uidl.AppGlobalSearchSource property Mateu.Uidl.RestDataSource Source { get;init; }
 Mateu.Uidl.AppHeaderAction ctor(System.String, System.String, System.String = null, System.Collections.Generic.IReadOnlyList<Mateu.Uidl.AppHeaderAction> = null)
 Mateu.Uidl.AppHeaderAction property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.AppHeaderAction> Children { get;init; }
 Mateu.Uidl.AppHeaderAction property System.String ActionId { get;init; }
 Mateu.Uidl.AppHeaderAction property System.String Icon { get;init; }
 Mateu.Uidl.AppHeaderAction property System.String Label { get;init; }
+Mateu.Uidl.AppHeaderAction property System.String Route { get;init; }
 Mateu.Uidl.AppHeaderAction static method Mateu.Uidl.AppHeaderAction Menu(System.String, System.String, System.Collections.Generic.IReadOnlyList<Mateu.Uidl.AppHeaderAction>)
 Mateu.Uidl.AppNotification ctor(System.String, System.String, System.String, System.String, System.Boolean = True, System.String = null)
 Mateu.Uidl.AppNotification property Mateu.Uidl.MessageVariant? Variant { get;init; }
@@ -185,6 +240,15 @@ Mateu.Uidl.AppNotification property System.String Route { get;init; }
 Mateu.Uidl.AppNotification property System.String Text { get;init; }
 Mateu.Uidl.AppNotification property System.String Title { get;init; }
 Mateu.Uidl.AppNotification property System.String When { get;init; }
+Mateu.Uidl.AppNotificationsSource ctor(Mateu.Uidl.RestDataSource, Mateu.Uidl.RestDataSource = null)
+Mateu.Uidl.AppNotificationsSource property Mateu.Uidl.RestDataSource MarkRead { get;init; }
+Mateu.Uidl.AppNotificationsSource property Mateu.Uidl.RestDataSource Source { get;init; }
+Mateu.Uidl.AppShortcut ctor(System.String, System.String = null, System.String = null, System.String = null, System.String = null)
+Mateu.Uidl.AppShortcut property System.String ActionId { get;init; }
+Mateu.Uidl.AppShortcut property System.String Code { get;init; }
+Mateu.Uidl.AppShortcut property System.String Key { get;init; }
+Mateu.Uidl.AppShortcut property System.String Label { get;init; }
+Mateu.Uidl.AppShortcut property System.String Route { get;init; }
 Mateu.Uidl.AppShortcutAttribute ctor()
 Mateu.Uidl.AppShortcutAttribute property System.String ActionId { get;set; }
 Mateu.Uidl.AppShortcutAttribute property System.String Code { get;set; }
@@ -209,6 +273,20 @@ Mateu.Uidl.AsideAttribute property System.String Position { get;init; }
 Mateu.Uidl.AsideAttribute property System.String Width { get;init; }
 Mateu.Uidl.AudienceAttribute ctor(System.String[])
 Mateu.Uidl.AudienceAttribute property System.String[] Audiences { get; }
+Mateu.Uidl.AuditEntry ctor()
+Mateu.Uidl.AuditEntry ctor(System.DateTime?, System.String, System.String, System.String, System.String, System.String)
+Mateu.Uidl.AuditEntry property System.DateTime? When { get;set; }
+Mateu.Uidl.AuditEntry property System.String Action { get;set; }
+Mateu.Uidl.AuditEntry property System.String Field { get;set; }
+Mateu.Uidl.AuditEntry property System.String NewValue { get;set; }
+Mateu.Uidl.AuditEntry property System.String OldValue { get;set; }
+Mateu.Uidl.AuditEntry property System.String Who { get;set; }
+Mateu.Uidl.AuditFilters ctor()
+Mateu.Uidl.AuditFilters property System.DateOnly? DateFrom { get;set; }
+Mateu.Uidl.AuditFilters property System.DateOnly? DateTo { get;set; }
+Mateu.Uidl.AuditFilters property System.String Action { get;set; }
+Mateu.Uidl.AuditFilters property System.String Field { get;set; }
+Mateu.Uidl.AuditFilters property System.String Value { get;set; }
 Mateu.Uidl.AutoEditableView<T> abstract method System.Void Persist(T)
 Mateu.Uidl.AutoEditableView<T> abstract method T Load()
 Mateu.Uidl.AutoEditableView<T> ctor()
@@ -434,6 +512,9 @@ Mateu.Uidl.CollectionDetail<TRow> virtual method System.String ListLabel(System.
 Mateu.Uidl.CollectionDetailPage ctor()
 Mateu.Uidl.CollectionDetailPage property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.IComponent> List { get;init; }
 Mateu.Uidl.CollectionDetailPage property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.IComponent> NoSelection { get;init; }
+Mateu.Uidl.ColorScheme enum Dark
+Mateu.Uidl.ColorScheme enum Light
+Mateu.Uidl.ColorScheme enum System
 Mateu.Uidl.ColspanAttribute ctor(System.Int32)
 Mateu.Uidl.ColspanAttribute property System.Int32 Value { get; }
 Mateu.Uidl.ColumnMapping ctor()
@@ -869,6 +950,10 @@ Mateu.Uidl.Foldout property System.String Orientation { get; }
 Mateu.Uidl.Foldout property System.String OverviewEditActionId { get; }
 Mateu.Uidl.Foldout virtual method Mateu.Uidl.IComponent PanelSummary(System.String)
 Mateu.Uidl.Foldout virtual method Mateu.Uidl.PageWidthStyle? PageWidth()
+Mateu.Uidl.FoldoutDetailAttribute ctor()
+Mateu.Uidl.FoldoutDetailAttribute property System.String Orientation { get;set; }
+Mateu.Uidl.FoldoutDetailAttribute property System.String[] Folded { get;set; }
+Mateu.Uidl.FoldoutDetailAttribute property System.String[] Overview { get;set; }
 Mateu.Uidl.FoldoutLayout ctor()
 Mateu.Uidl.FoldoutLayout property Mateu.Uidl.FoldoutNavigation Navigation { get;init; }
 Mateu.Uidl.FoldoutLayout property Mateu.Uidl.IComponent Overview { get;init; }
@@ -996,7 +1081,9 @@ Mateu.Uidl.GeneralOverview<TRow> abstract method System.Collections.Generic.IRea
 Mateu.Uidl.GeneralOverview<TRow> abstract method TRow Load(System.String)
 Mateu.Uidl.GeneralOverview<TRow> ctor()
 Mateu.Uidl.GeneralOverview<TRow> method Mateu.Uidl.IComponent Component()
+Mateu.Uidl.GeneralOverview<TRow> method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> RecordOptions()
 Mateu.Uidl.GeneralOverview<TRow> property Mateu.Uidl.GeneralOverviewDisplay Display { get; }
+Mateu.Uidl.GeneralOverview<TRow> property System.Boolean SwitcherInTrail { get;set; }
 Mateu.Uidl.GeneralOverview<TRow> property System.Int32 RefreshDebounceMillis { get; }
 Mateu.Uidl.GeneralOverview<TRow> property System.String InfoWidth { get; }
 Mateu.Uidl.GeneralOverview<TRow> property System.String Record { get;set; }
@@ -1081,6 +1168,7 @@ Mateu.Uidl.GroupSummaries static method System.Collections.Generic.IReadOnlyList
 Mateu.Uidl.GroupSummaries static method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.GroupSummary> Synthesize(System.Collections.Generic.IEnumerable<System.Object>, System.Type)
 Mateu.Uidl.GroupSummaries static method System.Collections.Generic.IReadOnlyList<System.String> GroupActionIds(System.Type)
 Mateu.Uidl.GroupSummaries static method System.Reflection.PropertyInfo GroupByProperty(System.Type)
+Mateu.Uidl.GroupSummaries static method System.String GroupText(System.Object)
 Mateu.Uidl.GroupSummary ctor(System.String, System.Int64, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> = null, System.Collections.Generic.IReadOnlyList<System.String> = null)
 Mateu.Uidl.GroupSummary property System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> Aggregates { get;init; }
 Mateu.Uidl.GroupSummary property System.Collections.Generic.IReadOnlyList<System.String> HiddenActions { get;init; }
@@ -1151,8 +1239,14 @@ Mateu.Uidl.HorizontalLayout property System.Collections.Generic.IReadOnlyList<Ma
 Mateu.Uidl.IActionAuditListener abstract method System.Void OnAction(Mateu.Uidl.ActionAuditEvent)
 Mateu.Uidl.IActionCatalogSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.CatalogAction> ActionCatalog()
 Mateu.Uidl.IAppActionsSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.AppHeaderAction> AppActions()
+Mateu.Uidl.IAuditable abstract method Mateu.Uidl.ListingData<Mateu.Uidl.AuditEntry> History(System.String, Mateu.Uidl.AuditFilters, Mateu.Uidl.Pageable)
+Mateu.Uidl.IAuditable const field System.String HistoryAction
+Mateu.Uidl.IAuditable const field System.String IslandMarker
+Mateu.Uidl.IAuditable property System.String HistoryLabel { get; }
 Mateu.Uidl.IAvatarSupplier abstract method Mateu.Uidl.IComponent Avatar()
+Mateu.Uidl.IBannerSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.PageBanner> Banners()
 Mateu.Uidl.IBreadcrumbsSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Breadcrumb> Breadcrumbs()
+Mateu.Uidl.IButtonsSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Button> Buttons()
 Mateu.Uidl.ICalendarPage abstract method System.Object CreateCalendarEvent()
 Mateu.Uidl.ICalendarPage abstract method System.Object OpenCalendarDay(System.String)
 Mateu.Uidl.ICalendarPage abstract method System.Object OpenCalendarEvent(System.String)
@@ -1165,7 +1259,10 @@ Mateu.Uidl.ICollectionDetail abstract method System.Object CollectionPage()
 Mateu.Uidl.ICollectionDetail abstract method System.Void Select(System.String)
 Mateu.Uidl.ICollectionDetail const field System.String CollectionId
 Mateu.Uidl.ICollectionDetail const field System.String SelectedIdKey
+Mateu.Uidl.ICollectionDetail const field System.String UrlParameter
 Mateu.Uidl.ICollectionDetail static readonly field System.Collections.Generic.IReadOnlyList<System.String> ActionIds
+Mateu.Uidl.IColspanSupplier abstract method System.Int32 Colspan(System.String)
+Mateu.Uidl.ICommandSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Dtos.UICommandDto> Commands()
 Mateu.Uidl.IComponent property System.String CssClasses { get; }
 Mateu.Uidl.IComponent property System.String Id { get; }
 Mateu.Uidl.IComponent property System.String Style { get; }
@@ -1186,7 +1283,9 @@ Mateu.Uidl.ICrudExports property System.Boolean ExcelExportable { get; }
 Mateu.Uidl.ICrudExports property System.Boolean PdfExportable { get; }
 Mateu.Uidl.IDataManagement property System.String View { get;set; }
 Mateu.Uidl.IDeletable<TId> abstract method System.Void DeleteAllById(System.Collections.Generic.IReadOnlyList<TId>)
+Mateu.Uidl.IDescriptionSupplier abstract method System.String Description(System.String)
 Mateu.Uidl.IDetailContentSupplier abstract method Mateu.Uidl.IComponent DetailContent()
+Mateu.Uidl.IDisabledSupplier abstract method System.Boolean IsDisabled(System.String)
 Mateu.Uidl.IDraftable abstract method System.Object SaveDraft()
 Mateu.Uidl.IDraftable virtual method System.Int32? ResumeStep()
 Mateu.Uidl.IDraftable virtual method System.Object CloseDraft()
@@ -1208,19 +1307,26 @@ Mateu.Uidl.IFragmentCacheStore abstract method System.String Get(System.String)
 Mateu.Uidl.IFragmentCacheStore abstract method System.Void Put(System.String, System.String, System.TimeSpan)
 Mateu.Uidl.IGanttPage abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.GanttTask> GanttTasks()
 Mateu.Uidl.IGanttPage abstract method System.Object SelectGanttTask(System.String)
+Mateu.Uidl.IGeneralOverview abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> RecordOptions()
+Mateu.Uidl.IGeneralOverview const field System.String UrlParameter
+Mateu.Uidl.IGeneralOverview property System.Boolean SwitcherInTrail { get;set; }
+Mateu.Uidl.IGeneralOverview property System.String Record { get;set; }
 Mateu.Uidl.IGlobalSearchSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.GlobalSearchResult> GlobalSearch(System.String)
 Mateu.Uidl.IGroupActionVisibility abstract method System.Boolean GroupActionVisible(System.String, System.String)
+Mateu.Uidl.IHeaderBadgesSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Badge> HeaderBadges()
 Mateu.Uidl.IHeaderSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.IComponent> Header()
 Mateu.Uidl.IHeaderValuesSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.HeaderValue> HeaderValues()
 Mateu.Uidl.IHeroSearch abstract method System.String HeroImage()
 Mateu.Uidl.IHeroSearch abstract method System.String HeroSubtitle()
 Mateu.Uidl.IHeroSearch abstract method System.String HeroTitle()
 Mateu.Uidl.IHomeRouteSupplier abstract method System.String HomeRoute()
+Mateu.Uidl.IHydratable abstract method System.Void Hydrate()
 Mateu.Uidl.IInboxStore abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.AppNotification> List(System.String)
 Mateu.Uidl.IInboxStore abstract method System.Void Add(System.String, Mateu.Uidl.AppNotification)
 Mateu.Uidl.IInboxStore abstract method System.Void Dismiss(System.String, System.Collections.Generic.IReadOnlyList<System.String>)
 Mateu.Uidl.IInboxStore abstract method System.Void MarkRead(System.String, System.Collections.Generic.IReadOnlyList<System.String>)
 Mateu.Uidl.IKeepAliveHandler abstract method System.Void KeepAlive()
+Mateu.Uidl.ILabelSupplier abstract method System.String Label(System.String)
 Mateu.Uidl.ILanguagesSupplier abstract method System.Collections.Generic.IReadOnlyList<System.String> Languages()
 Mateu.Uidl.ILinkSupplier abstract method Mateu.Uidl.NavLink Link(System.String)
 Mateu.Uidl.IListing<TRow> abstract method Mateu.Uidl.ListingData<TRow> Search(Mateu.Uidl.SearchRequest)
@@ -1242,8 +1348,11 @@ Mateu.Uidl.IOfflineDatasetSupplier abstract method System.Collections.Generic.IR
 Mateu.Uidl.IOfflineManifestSupplier abstract method Mateu.Uidl.OfflineManifest Offline()
 Mateu.Uidl.IOptionsSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> Options(System.String)
 Mateu.Uidl.IOverlineSupplier abstract method System.String Overline()
+Mateu.Uidl.IPageSizeSupplier abstract method System.Int32 PageSize()
+Mateu.Uidl.IPageTitleSupplier abstract method System.String PageTitle()
 Mateu.Uidl.IPageWidthSupplier abstract method Mateu.Uidl.PageWidthStyle? PageWidth()
 Mateu.Uidl.IPeerNavigationSupplier abstract method Mateu.Uidl.PeerNav Peers()
+Mateu.Uidl.IPostHydrationHandler abstract method System.Void OnHydrated()
 Mateu.Uidl.IPresenceStore abstract method System.Boolean Touch(System.String, System.String, Mateu.Uidl.PresenceMember)
 Mateu.Uidl.IPresenceStore abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.PresenceMember> Members(System.String, System.String, System.DateTimeOffset?)
 Mateu.Uidl.IPresenceStore abstract method System.Void Leave(System.String, System.String, System.String, System.String)
@@ -1253,6 +1362,7 @@ Mateu.Uidl.IPushSender abstract method System.Threading.Tasks.Task<Mateu.Uidl.Pu
 Mateu.Uidl.IPushTokenStore abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.PushToken> TokensFor(System.String)
 Mateu.Uidl.IPushTokenStore abstract method System.Void Register(System.String, Mateu.Uidl.PushToken)
 Mateu.Uidl.IPushTokenStore abstract method System.Void Unregister(System.String)
+Mateu.Uidl.IReadOnlySupplier abstract method System.Boolean IsReadOnly(System.String)
 Mateu.Uidl.IRecordSwitcherSupplier abstract method Mateu.Uidl.RecordSwitcher Switcher()
 Mateu.Uidl.IRecordSwitcherSupplier abstract method System.Object SwitchTo(System.String)
 Mateu.Uidl.IRecordSwitcherSupplier const field System.String ActionId
@@ -1266,6 +1376,7 @@ Mateu.Uidl.IRemoteIdentityStrategy const field System.String NoneName
 Mateu.Uidl.IRemoteIdentityStrategy property System.String Name { get; }
 Mateu.Uidl.IRemoteRegistry abstract method Mateu.Uidl.RemoteDescriptor ById(System.String)
 Mateu.Uidl.IRemoteRegistry abstract method Mateu.Uidl.RemoteDescriptor ForUrl(System.String)
+Mateu.Uidl.IRequiredSupplier abstract method System.Boolean IsRequired(System.String)
 Mateu.Uidl.IRestSourceCatalogSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.RestSourceEntry> RestSources()
 Mateu.Uidl.IRestSourceSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.DeclaredRestSource> DeclaredRestSources()
 Mateu.Uidl.IRestorable<TId> abstract method System.Void RestoreAllById(System.Collections.Generic.IReadOnlyList<TId>)
@@ -1284,18 +1395,25 @@ Mateu.Uidl.IStepUpProvider abstract method System.Boolean Verify(System.String, 
 Mateu.Uidl.IStepUpProvider property Mateu.Uidl.StepUpInput Input { get; }
 Mateu.Uidl.IStepUpProvider property System.String Method { get; }
 Mateu.Uidl.IStepUpProvider virtual method System.String Prompt(Mateu.Uidl.Identity)
+Mateu.Uidl.IStereotypeSupplier abstract method System.String Stereotype(System.String)
+Mateu.Uidl.IStyleSupplier abstract method System.String Style(System.String)
+Mateu.Uidl.ISubtitleSupplier abstract method System.String Subtitle()
 Mateu.Uidl.ISyncSource<T> virtual method Mateu.Uidl.PushOutcome Push(Mateu.Uidl.RecordChange<T>)
 Mateu.Uidl.ISyncSource<T> virtual method Mateu.Uidl.SyncPage<T> Pull(System.String, System.Int32)
 Mateu.Uidl.ISyncSource<T> virtual method System.Int64? Estimate()
 Mateu.Uidl.ITextTranslator abstract method System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> Translate(System.String, System.String, System.Collections.Generic.IReadOnlyList<System.String>)
 Mateu.Uidl.ITitlePlaceholderSupplier abstract method System.String TitlePlaceholder()
+Mateu.Uidl.ITitleSupplier abstract method System.String Title()
 Mateu.Uidl.ITodoList abstract method System.Object OpenTodoItem(System.String)
+Mateu.Uidl.IToolbarSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Button> Toolbar()
 Mateu.Uidl.ITotpSecrets abstract method System.String SecretFor(Mateu.Uidl.Identity)
 Mateu.Uidl.ITranslationsSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Translations> Translations()
 Mateu.Uidl.ITranslator abstract method System.String Translate(System.String)
 Mateu.Uidl.ITranslator property System.String Locale { get; }
 Mateu.Uidl.IUserProfileSupplier abstract method Mateu.Uidl.UserProfile Profile(System.Security.Claims.ClaimsPrincipal)
 Mateu.Uidl.IValueGenerator abstract method System.Object Generate()
+Mateu.Uidl.IVisibilitySupplier abstract method System.Boolean IsHidden(System.String)
+Mateu.Uidl.IWidgetSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.IComponent> Widgets()
 Mateu.Uidl.Icon ctor(System.String)
 Mateu.Uidl.Icon property System.String Name { get;init; }
 Mateu.Uidl.IdAttribute ctor()
@@ -1400,6 +1518,10 @@ Mateu.Uidl.LedgerLine property System.Boolean Included { get;init; }
 Mateu.Uidl.LedgerLine property System.Double? Amount { get;init; }
 Mateu.Uidl.LedgerLine property System.String Concept { get;init; }
 Mateu.Uidl.LedgerLine property System.String IncludedLabel { get;init; }
+Mateu.Uidl.LevelAttribute ctor(Mateu.Uidl.LevelKind)
+Mateu.Uidl.LevelAttribute property Mateu.Uidl.LevelKind Value { get; }
+Mateu.Uidl.LevelKind enum Collection
+Mateu.Uidl.LevelKind enum Record
 Mateu.Uidl.LineAttribute ctor(System.Int32)
 Mateu.Uidl.LineAttribute property System.Int32 Value { get; }
 Mateu.Uidl.LinkToAttribute ctor(System.String)
@@ -1909,8 +2031,12 @@ Mateu.Uidl.PageFab property System.String Label { get;init; }
 Mateu.Uidl.PageResult<T> ctor(System.Collections.Generic.IReadOnlyList<T>, System.Int64)
 Mateu.Uidl.PageResult<T> property System.Collections.Generic.IReadOnlyList<T> Content { get;init; }
 Mateu.Uidl.PageResult<T> property System.Int64 TotalElements { get;init; }
+Mateu.Uidl.PageSizeAttribute ctor(System.Int32)
+Mateu.Uidl.PageSizeAttribute property System.Int32 Value { get; }
 Mateu.Uidl.PageTemplateAttribute ctor(Mateu.Uidl.PageType)
 Mateu.Uidl.PageTemplateAttribute property Mateu.Uidl.PageType Value { get; }
+Mateu.Uidl.PageTitleAttribute ctor(System.String)
+Mateu.Uidl.PageTitleAttribute property System.String Value { get; }
 Mateu.Uidl.PageType enum Collection
 Mateu.Uidl.PageType enum Dashboard
 Mateu.Uidl.PageType enum Detail
@@ -1919,6 +2045,7 @@ Mateu.Uidl.PageType enum Landing
 Mateu.Uidl.PageType enum Process
 Mateu.Uidl.PageWidthAttribute ctor(Mateu.Uidl.PageWidthStyle)
 Mateu.Uidl.PageWidthAttribute property Mateu.Uidl.PageWidthStyle Value { get; }
+Mateu.Uidl.PageWidthStyle enum Auto
 Mateu.Uidl.PageWidthStyle enum EdgeToEdge
 Mateu.Uidl.PageWidthStyle enum Fixed
 Mateu.Uidl.PageWidthStyle enum FullWidth
@@ -1933,6 +2060,10 @@ Mateu.Uidl.PanelAttribute property System.Int32 RowSpan { get;set; }
 Mateu.Uidl.PanelAttribute property System.String Icon { get;set; }
 Mateu.Uidl.PanelAttribute property System.String Subtitle { get;set; }
 Mateu.Uidl.PanelAttribute property System.String Title { get;set; }
+Mateu.Uidl.PanelWidth enum Auto
+Mateu.Uidl.PanelWidth enum Medium
+Mateu.Uidl.PanelWidth enum Narrow
+Mateu.Uidl.PanelWidth enum Wide
 Mateu.Uidl.PasswordAttribute ctor()
 Mateu.Uidl.PaymentMethod ctor()
 Mateu.Uidl.PaymentMethod property System.String Id { get;init; }
@@ -2300,6 +2431,7 @@ Mateu.Uidl.SearchRequestExtensions static method TFilters Filters<TFilters>(Mate
 Mateu.Uidl.SearchableAttribute ctor(System.Type)
 Mateu.Uidl.SearchableAttribute property System.Type Selector { get; }
 Mateu.Uidl.SectionAttribute ctor(System.String)
+Mateu.Uidl.SectionAttribute property Mateu.Uidl.PanelWidth PanelWidth { get;set; }
 Mateu.Uidl.SectionAttribute property System.Boolean Frameless { get;set; }
 Mateu.Uidl.SectionAttribute property System.Boolean PropertyList { get;set; }
 Mateu.Uidl.SectionAttribute property System.Boolean Sticky { get;set; }
@@ -2361,6 +2493,7 @@ Mateu.Uidl.SourceOverride property System.Boolean? Proxy { get;init; }
 Mateu.Uidl.SourceOverride property System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> Headers { get;init; }
 Mateu.Uidl.SourceOverride property System.String BaseUrl { get;init; }
 Mateu.Uidl.SourceOverride property System.String Url { get;init; }
+Mateu.Uidl.SplitCrudAttribute ctor()
 Mateu.Uidl.SplitLayout ctor(Mateu.Uidl.IComponent, Mateu.Uidl.IComponent)
 Mateu.Uidl.SplitLayout property Mateu.Uidl.IComponent Detail { get;init; }
 Mateu.Uidl.SplitLayout property Mateu.Uidl.IComponent Master { get;init; }
@@ -2639,6 +2772,7 @@ Mateu.Uidl.WelcomeBannerAttribute property System.String Subtitle { get;set; }
 Mateu.Uidl.WelcomeBannerAttribute property System.String Title { get;set; }
 Mateu.Uidl.WelcomePage ctor()
 Mateu.Uidl.WelcomePage property System.String BackgroundColor { get;init; }
+Mateu.Uidl.WidgetAttribute ctor()
 Mateu.Uidl.Wizard abstract method Mateu.Uidl.Message Complete()
 Mateu.Uidl.Wizard ctor()
 Mateu.Uidl.Wizard property Mateu.Uidl.WizardDisplay Display { get; }
@@ -2660,6 +2794,8 @@ Mateu.Uidl.WizardDisplay static property Mateu.Uidl.WizardDisplay Defaults { get
 Mateu.Uidl.WizardLabelsAttribute ctor()
 Mateu.Uidl.WizardLabelsAttribute property System.String Back { get;init; }
 Mateu.Uidl.WizardLabelsAttribute property System.String Next { get;init; }
+Mateu.Uidl.WizardLayoutAttribute ctor(System.String)
+Mateu.Uidl.WizardLayoutAttribute property System.String Mode { get; }
 Mateu.Uidl.WizardProgressAttribute ctor(System.String)
 Mateu.Uidl.WizardProgressAttribute property System.String Style { get; }
 Mateu.Uidl.Workflow ctor(System.String)

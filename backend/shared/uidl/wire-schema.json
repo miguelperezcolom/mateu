@@ -381,7 +381,13 @@
             "$ref" : "#/$defs/AppContextSelectorDto"
           }
         },
+        "conversationsUrl" : {
+          "type" : "string"
+        },
         "cssClasses" : {
+          "type" : "string"
+        },
+        "defaultColorScheme" : {
           "type" : "string"
         },
         "drawerClosed" : {
@@ -488,6 +494,9 @@
         },
         "osNotifications" : {
           "type" : "boolean"
+        },
+        "pageWidth" : {
+          "type" : "string"
         },
         "presence" : {
           "type" : "boolean"

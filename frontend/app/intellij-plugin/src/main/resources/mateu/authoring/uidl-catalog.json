@@ -209,6 +209,12 @@
       "name" : "presence",
       "type" : "boolean"
     }, {
+      "name" : "defaultColorScheme",
+      "type" : "system | light | dark"
+    }, {
+      "name" : "pageWidth",
+      "type" : "FIXED | FULL_WIDTH | EDGE_TO_EDGE | AUTO"
+    }, {
       "name" : "webMcp",
       "type" : "boolean"
     } ]

@@ -46,6 +46,11 @@ public record AppDto(
      * ai.followingLabel}); null = the renderer's own ("Following", "Siguiendo").
      */
     String followingLabel,
+    /**
+     * Where the agent keeps the user's conversations ({@code @AI(conversations)}, YAML {@code
+     * ai.conversations}); null = none: the chat panel offers no New conversation or History.
+     */
+    String conversationsUrl,
     List<FabDto> fabs,
     boolean themeToggle,
     List<AppContextSelectorDto> contextSelectors,
@@ -208,7 +213,20 @@ public record AppDto(
      * server}) and the caller signed in. False = the renderer keeps them in the browser.
      * Experimental.
      */
-    boolean savedViewsOnServer)
+    boolean savedViewsOnServer,
+    /**
+     * The colour scheme the app opens in until the user flips the theme toggle
+     * ({@code @App(defaultColorScheme)}, YAML {@code defaultColorScheme}): {@code "light"} or
+     * {@code "dark"}; null = follow the device. The user's stored choice always wins.
+     */
+    String defaultColorScheme,
+    /**
+     * The app's default page width ({@code @App(pageWidth)}, YAML {@code AppShell.pageWidth}) as a
+     * wire name ({@code fixed}|{@code fullWidth}|{@code edgeToEdge}): a page that declares no width
+     * takes it before the renderer infers one — declared page &gt; app default &gt; inferred. Null
+     * = no app default (the inference decides, as before).
+     */
+    String pageWidth)
     implements ComponentMetadataDto {
 
   public AppDto {

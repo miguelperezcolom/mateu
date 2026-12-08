@@ -119,6 +119,13 @@ export function focusContent() {
 
 let hasNavigated = false
 
+// Who else may take the focus of a navigation: a collection coming back gives it to the row that
+// was opened (collectionReturn.mjs collectionReturnTakesFocus, wired by make-amd), not the heading.
+let navigationFocusOverride = null
+
+/** Sets (or clears, null) what may keep announceNavigation from moving the focus to the heading. */
+export function setNavigationFocusOverride(fn) { navigationFocusOverride = typeof fn === 'function' ? fn : null }
+
 /**
  * Announces arrival on a screen and leaves focus on it.
  *
@@ -134,7 +141,8 @@ let hasNavigated = false
 export function announceNavigation(title) {
   announce(title)
   const active = typeof document === 'undefined' ? null : document.activeElement
-  if (hasNavigated && !focusIsInChat(active) && !overlayIsOpen(typeof document === 'undefined' ? null : document)) focusContentSoon()
+  if (hasNavigated && !focusIsInChat(active) && !overlayIsOpen(typeof document === 'undefined' ? null : document)
+      && !(navigationFocusOverride && navigationFocusOverride())) focusContentSoon()
   hasNavigated = true
 }
 
@@ -518,4 +526,25 @@ export function installInputPurpose(doc = typeof document !== 'undefined' ? docu
   }
   new MutationObserver(schedule).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-autocomplete'] })
   run()
+}
+
+// ── The menu's expand/collapse icons ────────────────────────────────────────────────────────
+// oj-navigation-list (collapsible drill mode) stamps an EMPTY `<a role="button">` before each group's
+// treeitem. Inside a role=tree only treeitems/groups may be owned, so axe reports the tree
+// (aria-required-children), and the button duplicates what the treeitem already says and does:
+// it carries aria-expanded and opens/closes with the arrow keys and Enter. The icon is no tab stop
+// (no tabindex), so it is presentation for assistive technologies; the mouse can still click it.
+
+/** Takes the group icons of a navigation list out of the accessibility tree. Returns how many it changed. */
+export function silenceNavCollapseIcons(list) {
+  if (!list || typeof list.querySelectorAll !== 'function') return 0
+  let changed = 0
+  for (const icon of list.querySelectorAll('.oj-navigationlist-collapse-icon')) {
+    if (icon.getAttribute('role') === 'presentation' && icon.getAttribute('aria-hidden') === 'true' && !icon.hasAttribute('aria-label')) continue
+    icon.setAttribute('role', 'presentation')
+    icon.setAttribute('aria-hidden', 'true')
+    icon.removeAttribute('aria-label')
+    changed++
+  }
+  return changed
 }

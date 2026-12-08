@@ -1,19 +1,46 @@
 
-import{S as e,T as t,a as n,i as r,k as i,o as a,r as o,x as s}from"./vendor-lit.js";import{u as c}from"./expression.js";import{i as l,r as u}from"./chromeTexts.js";import{i as d}from"./vendor.js";import{s as f}from"./authToken.js";import{t as p}from"./sessionGuard.js";import{M as m,St as h,at as g,et as _,it as ee,nt as v,ot as y,rt as b,st as x,tt as S,wt as C,xt as w,yt as T}from"./mateu-vaadin.js";import{a as E,o as D,r as O}from"./neutralChrome.js";function k(e){if(!e)return;let t=e.trim();if(t.startsWith(`/`)&&!t.startsWith(`//`))return t}function A(e,t){if(!e||(t.button??0)!==0||t.ctrlKey||t.metaKey||t.shiftKey||t.altKey)return;let n=e.getAttribute(`target`);if(!(n&&n!==`_self`))return k(e.getAttribute(`href`))}function j(e,t){let n=t.split(/[?#]/)[0],r,i=-1,a=e=>{for(let t of e??[]){if(t.separator)continue;if(t.submenus?.length){a(t.submenus);continue}if(t.remote)continue;let e=(t.route??``).split(/[?#]/)[0];e&&e!==`/`&&(n===e||n.startsWith(e.endsWith(`/`)?e:e+`/`))&&e.length>i&&(r=t,i=e.length)}};if(a(e),r)return{route:t,consumedRoute:r.consumedRoute??``,actionId:``,baseUrl:r.baseUrl??``,serverSideType:r.serverSideType,uriPrefix:r.uriPrefix}}function M(e,t,n=new Set){if(e&&typeof e==`object`&&!n.has(e)){n.add(e),Array.isArray(e)||t(e);for(let r of Array.isArray(e)?e:Object.values(e))r&&typeof r==`object`&&M(r,t,n)}}var N=e=>e&&e.metadata&&typeof e.metadata.type==`string`?e.metadata.type:void 0;function P(e,t){if(!e||typeof e!=`object`)return{fields:[],actions:[]};let n=[],r=new Map,i;M(e,e=>{let t=N(e);t===`FormField`&&e.metadata.fieldId?n.push(e.metadata):t===`Page`&&!i?i=e.metadata:t===`Button`&&e.metadata.actionId&&(r.has(e.metadata.actionId)||r.set(e.metadata.actionId,e.metadata.label))});let a=t&&typeof t==`object`?t:e.initialData&&typeof e.initialData==`object`?e.initialData:{},o=new Set,s=[];for(let e of n){if(o.has(e.fieldId))continue;o.add(e.fieldId);let t={id:e.fieldId,label:e.label??e.fieldId,dataType:e.dataType??`string`,stereotype:e.stereotype??`regular`,required:!!e.required,readOnly:!!e.readOnly};a&&Object.prototype.hasOwnProperty.call(a,e.fieldId)&&(t.value=a[e.fieldId]),Array.isArray(e.options)&&e.options.length&&(t.options=e.options.map(e=>e&&typeof e==`object`?{value:e.value,label:e.label??String(e.value??``)}:{value:e,label:String(e)})),s.push(t)}let c=[],l=new Set;for(let t of Array.isArray(e.actions)?e.actions:[]){if(!t||!t.id||l.has(t.id))continue;l.add(t.id);let e={id:t.id,label:r.get(t.id)??t.id};t.shortcut&&(e.shortcut=t.shortcut),c.push(e)}for(let[e,t]of r)l.has(e)||(l.add(e),c.push({id:e,label:t??e}));let u={fields:s,actions:c},d=i&&(i.pageTitle||i.title)||void 0;return d&&(u.title=d),e.route&&(u.route=e.route),e.serverSideType&&(u.serverSideType=e.serverSideType),(e.pageType||i&&i.pageType)&&(u.pageType=e.pageType||i.pageType),u}function te(e){let t=[],n=e=>{let r=e.shadowRoot??e;(r.querySelectorAll?.(`mateu-component`))?.forEach(e=>{let r=e.component;r&&t.push(r),e.shadowRoot&&n(e)}),r.querySelectorAll?.(`*`).forEach(e=>{e.shadowRoot&&e.tagName!==`MATEU-COMPONENT`&&n(e)})};return n(e),t}function ne(e=document,t){let n=null,r=-1;for(let i of te(e)){let e=P(i,t),a=e.fields.length+e.actions.length+ +!!e.title;a>r&&(n=e,r=a)}return n}var F=`Ctrl+Shift+M`,I=`Control+Shift+M`,L=e=>{if(!e||!e.ctrlKey||!e.shiftKey||e.altKey||e.metaKey||e.repeat)return!1;let t=typeof e.key==`string`?e.key:``;return/^[a-z]$/i.test(t)?t.toLowerCase()===`m`:e.code===`KeyM`},R=(e,t)=>`${x(e?`stopDictation`:`dictate`,t)} (${F})`,z={default:460,min:320,max:720},B=`mateu-chat-width`,V=e=>e==null||!Number.isFinite(e)?z.default:Math.round(Math.min(z.max,Math.max(z.min,e))),H=()=>{try{return typeof localStorage>`u`?void 0:localStorage}catch{return}},U=(e=H())=>{try{let t=e?.getItem(B);return t?V(Number(t)):z.default}catch{return z.default}},W=(e,t=H())=>{let n=V(e);try{t?.setItem(B,String(n))}catch{}return n},G=(e,t,n,r=!1)=>V(e+(r?t-n:n-t)),K=`mateu-chat-follow`,q=(e=H())=>{try{return e?.getItem(K)!==`off`}catch{return!0}},J=(e,t=H())=>{try{t?.setItem(K,e?`on`:`off`)}catch{}return e},Y=e=>e===`navigation-requested`||e===`render-screen`;function X(e,t,n){if(e===`navigation-requested`){let e=t?.route;return typeof e==`string`&&e.trim()?l(`chatOpenDeferredRoute`,{route:e.trim()},n):u(`chatOpenDeferredScreen`,n)}return u(`chatShowDeferredScreen`,n)}var re=(e,t,n)=>({name:e,detail:t,label:X(e,t,n)}),Z=n=>h.get()?.renderHeaderIconButton?.(n)??t`
+import{S as e,T as t,a as n,i as r,k as i,o as a,r as o,x as s}from"./vendor-lit.js";import{u as c}from"./expression.js";import{i as l,r as u}from"./chromeTexts.js";import{i as d}from"./vendor.js";import{s as f}from"./authToken.js";import{t as p}from"./sessionGuard.js";import{M as m,at as h,bt as g,et as _,it as v,nt as y,ot as ee,rt as te,st as b,tt as ne,vt as x,wt as S,xt as C}from"./mateu-vaadin.js";import{a as w,o as T,r as E}from"./neutralChrome.js";function D(e){if(!e)return;let t=e.trim();if(t.startsWith(`/`)&&!t.startsWith(`//`))return t}function O(e,t){if(!e||(t.button??0)!==0||t.ctrlKey||t.metaKey||t.shiftKey||t.altKey)return;let n=e.getAttribute(`target`);if(!(n&&n!==`_self`))return D(e.getAttribute(`href`))}function re(e,t){let n=t.split(/[?#]/)[0],r,i=-1,a=e=>{for(let t of e??[]){if(t.separator)continue;if(t.submenus?.length){a(t.submenus);continue}if(t.remote)continue;let e=(t.route??``).split(/[?#]/)[0];e&&e!==`/`&&(n===e||n.startsWith(e.endsWith(`/`)?e:e+`/`))&&e.length>i&&(r=t,i=e.length)}};if(a(e),r)return{route:t,consumedRoute:r.consumedRoute??``,actionId:``,baseUrl:r.baseUrl??``,serverSideType:r.serverSideType,uriPrefix:r.uriPrefix}}function k(e,t,n=new Set){if(e&&typeof e==`object`&&!n.has(e)){n.add(e),Array.isArray(e)||t(e);for(let r of Array.isArray(e)?e:Object.values(e))r&&typeof r==`object`&&k(r,t,n)}}var ie=e=>e&&e.metadata&&typeof e.metadata.type==`string`?e.metadata.type:void 0;function A(e,t){if(!e||typeof e!=`object`)return{fields:[],actions:[]};let n=[],r=new Map,i;k(e,e=>{let t=ie(e);t===`FormField`&&e.metadata.fieldId?n.push(e.metadata):t===`Page`&&!i?i=e.metadata:t===`Button`&&e.metadata.actionId&&(r.has(e.metadata.actionId)||r.set(e.metadata.actionId,e.metadata.label))});let a=t&&typeof t==`object`?t:e.initialData&&typeof e.initialData==`object`?e.initialData:{},o=new Set,s=[];for(let e of n){if(o.has(e.fieldId))continue;o.add(e.fieldId);let t={id:e.fieldId,label:e.label??e.fieldId,dataType:e.dataType??`string`,stereotype:e.stereotype??`regular`,required:!!e.required,readOnly:!!e.readOnly};a&&Object.prototype.hasOwnProperty.call(a,e.fieldId)&&(t.value=a[e.fieldId]),Array.isArray(e.options)&&e.options.length&&(t.options=e.options.map(e=>e&&typeof e==`object`?{value:e.value,label:e.label??String(e.value??``)}:{value:e,label:String(e)})),s.push(t)}let c=[],l=new Set;for(let t of Array.isArray(e.actions)?e.actions:[]){if(!t||!t.id||l.has(t.id))continue;l.add(t.id);let e={id:t.id,label:r.get(t.id)??t.id};t.shortcut&&(e.shortcut=t.shortcut),c.push(e)}for(let[e,t]of r)l.has(e)||(l.add(e),c.push({id:e,label:t??e}));let u={fields:s,actions:c},d=i&&(i.pageTitle||i.title)||void 0;return d&&(u.title=d),e.route&&(u.route=e.route),e.serverSideType&&(u.serverSideType=e.serverSideType),(e.pageType||i&&i.pageType)&&(u.pageType=e.pageType||i.pageType),u}function ae(e){let t=[],n=e=>{let r=e.shadowRoot??e;(r.querySelectorAll?.(`mateu-component`))?.forEach(e=>{let r=e.component;r&&t.push(r),e.shadowRoot&&n(e)}),r.querySelectorAll?.(`*`).forEach(e=>{e.shadowRoot&&e.tagName!==`MATEU-COMPONENT`&&n(e)})};return n(e),t}function oe(e=document,t){let n=null,r=-1;for(let i of ae(e)){let e=A(i,t),a=e.fields.length+e.actions.length+ +!!e.title;a>r&&(n=e,r=a)}return n}var se=`Ctrl+Shift+M`,j=`Control+Shift+M`,ce=e=>{if(!e||!e.ctrlKey||!e.shiftKey||e.altKey||e.metaKey||e.repeat)return!1;let t=typeof e.key==`string`?e.key:``;return/^[a-z]$/i.test(t)?t.toLowerCase()===`m`:e.code===`KeyM`},M=(e,t)=>`${b(e?`stopDictation`:`dictate`,t)} (${se})`,N={default:460,min:320,max:720},P=`mateu-chat-width`,F=e=>e==null||!Number.isFinite(e)?N.default:Math.round(Math.min(N.max,Math.max(N.min,e))),I=()=>{try{return typeof localStorage>`u`?void 0:localStorage}catch{return}},L=(e=I())=>{try{let t=e?.getItem(P);return t?F(Number(t)):N.default}catch{return N.default}},R=(e,t=I())=>{let n=F(e);try{t?.setItem(P,String(n))}catch{}return n},z=(e,t,n,r=!1)=>F(e+(r?t-n:n-t)),B=`mateu-chat-follow`,V=(e=I())=>{try{return e?.getItem(B)!==`off`}catch{return!0}},H=(e,t=I())=>{try{t?.setItem(B,e?`on`:`off`)}catch{}return e},U=e=>e===`navigation-requested`||e===`render-screen`;function W(e,t,n){if(e===`navigation-requested`){let e=t?.route;return typeof e==`string`&&e.trim()?l(`chatOpenDeferredRoute`,{route:e.trim()},n):u(`chatOpenDeferredScreen`,n)}return u(`chatShowDeferredScreen`,n)}var G=(e,t,n)=>({name:e,detail:t,label:W(e,t,n)}),K=`mateu.chat.conversation`;function le(){try{return sessionStorage.getItem(`mateu.chat.conversation`)??void 0}catch{return}}function q(e){try{e?sessionStorage.setItem(K,e):sessionStorage.removeItem(K)}catch{}}function ue(e){let t=e?.id;return typeof t==`string`&&t.trim()?t:void 0}function de(e){if(!e||typeof e!=`object`)return;let t=e;return{fields:Array.isArray(t.fields)?t.fields.filter(e=>!!e&&typeof e.name==`string`):[],values:t.values&&typeof t.values==`object`&&!Array.isArray(t.values)?t.values:{}}}function fe(e){let t=e.fields.map(t=>({name:t.name,value:t.name in e.values?J(e.values[t.name]):`—`,set:t.name in e.values,user:t.scope===`user`,description:t.description}));for(let[n,r]of Object.entries(e.values))e.fields.some(e=>e.name===n)||t.push({name:n,value:J(r),set:!0,user:!1,description:void 0});return t}function J(e){return e==null?`—`:Array.isArray(e)?e.map(J).join(`, `):typeof e==`boolean`?e?`✓`:`✗`:typeof e==`object`?JSON.stringify(e):String(e)}function pe(e,t=Date.now(),n=`now`){if(!e)return``;let r=Date.parse(e);if(Number.isNaN(r))return``;let i=Math.max(0,Math.round((t-r)/6e4));if(i<1)return n;if(i<60)return`${i} min`;let a=Math.round(i/60);if(a<24)return`${a} h`;let o=Math.round(a/24);return o<7?`${o} d`:new Date(r).toLocaleDateString()}async function Y(e,t={}){let n=()=>fetch(e,{...t,headers:{Accept:`application/json`,...c(e),...t.headers??{}}}),r=await n();if(r.status===401&&(r=await p(Error(`401`),n).catch(()=>r)),!r.ok&&r.status!==404){let e=(await r.text().catch(()=>``)).replace(/\s+/g,` `).trim().slice(0,160);throw Error(`${r.status} ${e}`.trim())}return r}var X=(e,t)=>`${e.replace(/\/+$/,``)}/${encodeURIComponent(t)}`;async function me(e){let t=await Y(`${e}${e.includes(`?`)?`&`:`?`}archived=false`);return t.status===404?[]:((await t.json()).items??[]).filter(e=>e&&typeof e.id==`string`)}async function he(e,t){let n=await Y(X(e,t));if(n.status===404)return;let r=await n.json();return{conversation:r.conversation??{id:t},messages:(r.messages??[]).filter(e=>e&&typeof e.text==`string`),state:r.state&&typeof r.state==`object`?r.state:{}}}async function ge(e,t){await Y(X(e,t),{method:`DELETE`})}function _e(e){return e.filter(e=>e.role===`USER`||e.role===`ASSISTANT`).map(e=>({text:e.text,agent:e.role===`ASSISTANT`,created:e.created}))}var Z=n=>C.get()?.renderHeaderIconButton?.(n)??t`
         <button class="chat-header-btn ${n.cssClasses??``}" @click="${n.onClick}"
                 title="${n.title??n.label}" aria-label="${n.label}"
                 aria-pressed="${n.pressed===void 0?e:String(n.pressed)}">
-            ${w(n.icon,`width: var(--lumo-icon-size-m, 1.5rem); height: var(--lumo-icon-size-m, 1.5rem);`)}
-        </button>`,Q=[`#e91e63`,`#1676f3`,`#10b981`,`#8b5cf6`,`#f59e0b`,`#ef4444`],ie=e=>Q[Math.abs(e??0)%Q.length],ae=e=>(e??`?`).split(/\s+/).filter(e=>e).map(e=>e[0]).slice(0,2).join(``).toUpperCase()||`?`,$=class extends s{constructor(...e){super(...e),this.menu=[],this.fallbackSessionId=d(),this.menuContextSent=!1,this.conversationKey=d(43),this.attachments=[],this.uploading=!1,this.expanded=!1,this.toggleExpanded=()=>{this.expanded=!this.expanded},this.follow=q(),this.toggleFollow=()=>{this.follow=J(!this.follow)},this.followLabel=void 0,this.followingLabel=void 0,this.label=void 0,this.closable=!0,this.width=U(),this.resizing=!1,this.dragStart=void 0,this.isRtl=()=>getComputedStyle(this).direction===`rtl`,this.onResizeStart=e=>{e.button===0&&(e.preventDefault(),this.dragStart={x:e.clientX,width:this.width},this.resizing=!0,e.currentTarget.setPointerCapture?.(e.pointerId))},this.onResizeMove=e=>{this.dragStart&&(this.width=G(this.dragStart.width,this.dragStart.x,e.clientX,this.isRtl()))},this.onResizeEnd=e=>{this.dragStart&&(this.dragStart=void 0,this.resizing=!1,e.currentTarget.releasePointerCapture?.(e.pointerId),this.width=W(this.width))},this.onResizeKey=e=>{let t=this.isRtl()?`ArrowLeft`:`ArrowRight`,n=this.isRtl()?`ArrowRight`:`ArrowLeft`,r;e.key===t?r=this.width+24:e.key===n?r=this.width-24:e.key===`Home`?r=z.min:e.key===`End`&&(r=z.max),r!==void 0&&(e.preventDefault(),this.width=W(V(r)))},this.onResizeReset=()=>{this.width=W(z.default)},this.items=[],this.listening=!1,this.recognitionAvailable=!1,this.loading=!1,this.elapsedSeconds=0,this.progressTick=0,this.startListening=()=>{this.recognition&&(this.listening?(this.recognition.stop(),this.listening=!1):(this.recognition.start(),this.listening=!0))},this.onShortcutKeydown=e=>{L(e)&&this.panelOpen&&this.recognitionAvailable&&(e.preventDefault(),this.startListening())},this.onSpeechResult=e=>{if(this.recognition){let t=e,n=t.results[t.results[0].length-1][0].transcript;this.messageInputElement&&(this.messageInputElement.value=n,this.send(new CustomEvent(`submit`,{detail:{value:n},bubbles:!0,composed:!0})))}},this.pickFiles=()=>this.fileInputElement?.click(),this.onFilesPicked=async e=>{let t=e.target,n=Array.from(t.files??[]);if(t.value=``,n.length&&this.uploadUrl){this.uploading=!0;try{let e=new FormData;e.append(`sessionId`,this.chatSessionId);for(let t of n)e.append(`files`,t,t.name);let t={};Object.assign(t,c(this.uploadUrl));let r=await fetch(this.uploadUrl,{method:`POST`,headers:t,body:e});if(!r.ok)throw Error(`Upload failed: ${r.status}`);let i=((await r.json()).files??[]).filter(e=>e&&e.path);this.attachments=[...this.attachments,...i]}catch(e){this.addMessage(`⚠️ No se pudieron subir los ficheros: ${e instanceof Error?e.message:e}`,`agent`)}finally{this.uploading=!1}}},this.removeAttachment=e=>{this.attachments=this.attachments.filter(t=>t.path!==e)},this.send=async e=>{this.messageInputElement?.setAttribute(`disabled`,`disabled`);let t=e.detail.value.trim(),n=this.sseUrl,r=this.attachments;if(!t&&r.length===0||!n)return;let i=r.length?`${t}${t?`
+            ${g(n.icon,`width: var(--lumo-icon-size-m, 1.5rem); height: var(--lumo-icon-size-m, 1.5rem);`)}
+        </button>`,Q=[`#e91e63`,`#1676f3`,`#10b981`,`#8b5cf6`,`#f59e0b`,`#ef4444`],ve=e=>Q[Math.abs(e??0)%Q.length],ye=e=>(e??`?`).split(/\s+/).filter(e=>e).map(e=>e[0]).slice(0,2).join(``).toUpperCase()||`?`,$=class extends s{constructor(...e){super(...e),this.freshConversation=!1,this.stateOpen=!0,this.showingHistory=!1,this.restored=!1,this.menu=[],this.fallbackSessionId=d(),this.menuContextSent=!1,this.conversationKey=d(43),this.attachments=[],this.uploading=!1,this.expanded=!1,this.toggleExpanded=()=>{this.expanded=!this.expanded},this.follow=V(),this.toggleFollow=()=>{this.follow=H(!this.follow)},this.followLabel=void 0,this.followingLabel=void 0,this.label=void 0,this.closable=!0,this.width=L(),this.resizing=!1,this.dragStart=void 0,this.isRtl=()=>getComputedStyle(this).direction===`rtl`,this.onResizeStart=e=>{e.button===0&&(e.preventDefault(),this.dragStart={x:e.clientX,width:this.width},this.resizing=!0,e.currentTarget.setPointerCapture?.(e.pointerId))},this.onResizeMove=e=>{this.dragStart&&(this.width=z(this.dragStart.width,this.dragStart.x,e.clientX,this.isRtl()))},this.onResizeEnd=e=>{this.dragStart&&(this.dragStart=void 0,this.resizing=!1,e.currentTarget.releasePointerCapture?.(e.pointerId),this.width=R(this.width))},this.onResizeKey=e=>{let t=this.isRtl()?`ArrowLeft`:`ArrowRight`,n=this.isRtl()?`ArrowRight`:`ArrowLeft`,r;e.key===t?r=this.width+24:e.key===n?r=this.width-24:e.key===`Home`?r=N.min:e.key===`End`&&(r=N.max),r!==void 0&&(e.preventDefault(),this.width=R(F(r)))},this.onResizeReset=()=>{this.width=R(N.default)},this.items=[],this.listening=!1,this.recognitionAvailable=!1,this.loading=!1,this.elapsedSeconds=0,this.progressTick=0,this.startListening=()=>{this.recognition&&(this.listening?(this.recognition.stop(),this.listening=!1):(this.recognition.start(),this.listening=!0))},this.onShortcutKeydown=e=>{ce(e)&&this.panelOpen&&this.recognitionAvailable&&(e.preventDefault(),this.startListening())},this.onSpeechResult=e=>{if(this.recognition){let t=e,n=t.results[t.results[0].length-1][0].transcript;this.messageInputElement&&(this.messageInputElement.value=n,this.send(new CustomEvent(`submit`,{detail:{value:n},bubbles:!0,composed:!0})))}},this.pickFiles=()=>this.fileInputElement?.click(),this.onFilesPicked=async e=>{let t=e.target,n=Array.from(t.files??[]);if(t.value=``,n.length&&this.uploadUrl){this.uploading=!0;try{let e=new FormData;e.append(`sessionId`,this.chatSessionId);for(let t of n)e.append(`files`,t,t.name);let t={};Object.assign(t,c(this.uploadUrl));let r=await fetch(this.uploadUrl,{method:`POST`,headers:t,body:e});if(!r.ok)throw Error(`Upload failed: ${r.status}`);let i=((await r.json()).files??[]).filter(e=>e&&e.path);this.attachments=[...this.attachments,...i]}catch(e){this.addMessage(`⚠️ No se pudieron subir los ficheros: ${e instanceof Error?e.message:e}`,`agent`)}finally{this.uploading=!1}}},this.removeAttachment=e=>{this.attachments=this.attachments.filter(t=>t.path!==e)},this.send=async e=>{this.messageInputElement?.setAttribute(`disabled`,`disabled`);let t=e.detail.value.trim(),n=this.sseUrl,r=this.attachments;if(!t&&r.length===0||!n)return;let i=r.length?`${t}${t?`
 
-`:``}📎 ${r.map(e=>e.name).join(`, `)}`:t;this.addMessage(i,`user`),this.attachments=[];let a=this.addMessage(``,`agent`);this.startLoading();let o=``;try{let e=()=>{let e={Accept:`text/event-stream`,"Content-Type":`application/json`};return Object.assign(e,c(n??``)),e},i=this.contextProvider?.(),s=ne(document,i?.componentState),d=!!s&&(s.fields.length>0||s.actions.length>0||!!s.title),f=this.enclosingApp(),h=this.menu.length?this.menu:f?.menu??[],g=this.mcpUrl??f?.mcpUrl;this.conversationBound??=m(this.conversationKey);let _=await this.conversationBound;_||(this.conversationBound=void 0);let x=JSON.stringify({message:t,sessionId:this.chatSessionId,currentRoute:window.location.pathname,...r.length&&{attachments:r},...i!=null&&{context:i},...d&&{screen:s},...g&&{mcpUrl:new URL(g,window.location.origin).href},..._&&{agentKey:this.conversationKey},...!this.menuContextSent&&{menuContext:this.buildMenuContext(h)}});this.menuContextSent=!0;let C=()=>fetch(n,{method:`POST`,headers:e(),body:x}),w=await C();if(w.status===401&&(w=await p(Error(`401`),C).catch(()=>w)),!w.ok){let e=await w.text();throw Error(l(`chatServerError`,{status:w.status,error:e}))}let T=w.body?.getReader();if(!T)throw Error(`No se pudo obtener el reader del stream.`);let E=new TextDecoder,D=new b,O=new S,k=new v(Date.now());this.progress=k;let A=e=>{let t=ee(e);switch(t.kind){case`usage`:y(t.usage)||(this.tokenUsage={...this.tokenUsage,...t.usage});return;case`delta`:o=O.delta(t.text),k.text(Date.now());break;case`text`:o=O.line(t.text),k.text(Date.now());break;case`error`:o=O.error(t.message);break;case`status`:k.status(t.detail,Date.now());break;case`tool`:k.tool(t.detail,Date.now());break;case`event`:this.onAgentEvent(t.event,t.detail);return}this.progressTick++,(t.kind===`delta`||t.kind===`text`||t.kind===`error`)&&this.updateMessage(a,o)};for(;;){let{done:e,value:t}=await T.read();if(e){D.push(E.decode()),D.end().forEach(A);break}D.push(E.decode(t,{stream:!0})).forEach(A)}o||this.updateMessage(a,u(`chatNoAnswer`))}catch(e){console.error(`Error en el flujo SSE:`,e);let t=e?.message??String(e);(t===`Failed to fetch`||t===`network error`||t===`Load failed`)&&!o?this.updateMessage(a,u(`chatConnectionClosed`)):this.updateMessage(a,u(`chatErrorPrefix`)+t)}finally{this.stopLoading(),setTimeout(()=>{this.messageInputElement&&(this.messageInputElement.value=``)},250),this.messageInputElement?.removeAttribute(`disabled`),this.messageInputElement?.focus()}},this.onMessageClick=e=>{let t=A(e.composedPath().find(e=>e instanceof HTMLAnchorElement)??null,e);if(!t)return;e.preventDefault();let n=j(this.menu,t);n?this.dispatchEvent(new CustomEvent(`navigation-requested`,{detail:n,bubbles:!0,composed:!0})):T(this,t)},this.closeChat=()=>{this.dispatchEvent(new CustomEvent(`close-requested`,{bubbles:!0,composed:!0}))},this.submitFromInput=()=>{let e=this.messageInputElement?.value?.trim()??``;e&&this.send(new CustomEvent(`submit`,{detail:{value:e},bubbles:!0,composed:!0}))},this.onInputKeydown=e=>{e.key===`Enter`&&(e.preventDefault(),this.submitFromInput())}}get chatSessionId(){return f()??this.fallbackSessionId}updated(e){super.updated(e),e.has(`width`)&&this.style.setProperty(`--mateu-chat-width`,`${this.width}px`),this.style.getPropertyValue(`--mateu-chat-wide`)||this.style.setProperty(`--mateu-chat-wide`,`60vw`)}get panelOpen(){return this.isConnected&&this.slot!==`detail-hidden`}connectedCallback(){super.connectedCallback(),window.addEventListener(`keydown`,this.onShortcutKeydown,!0);let e=window.SpeechRecognition||window.webkitSpeechRecognition;if(e){let t=new e;this.recognition=t,t.lang=`es-ES`,t.onend=()=>{setTimeout(()=>{if(this.listening&&this.recognition)try{this.recognition.start()}catch{}},250)},this.recognitionAvailable=!0,t.onresult=this.onSpeechResult,t.onerror=e=>{console.error(`Error de reconocimiento: `+e.error),this.listening&&this.recognition&&setTimeout(()=>{this.recognition.start()},250)}}}disconnectedCallback(){window.removeEventListener(`keydown`,this.onShortcutKeydown,!0),super.disconnectedCallback()}scrollBottom(){setTimeout(()=>{this.scrollContainer&&this.scrollContainer.scrollTo({top:this.scrollContainer.scrollHeight,behavior:`smooth`})},0)}addMessage(e,t){let n={text:e,time:new Date().toLocaleTimeString(),userName:t.includes(`agent`)?x(`title`):u(`chatYou`),userColorIndex:t.includes(`agent`)?2:1};return this.items=[...this.items,n],this.scrollBottom(),this.items.length-1}updateMessage(e,t){this.items=this.items.map((n,r)=>r===e?{...n,text:t}:n),this.scrollBottom()}buildMenuContext(e,t=[]){let n=[];for(let r of e){if(r.separator||r.remote)continue;let e=[...t,r.label];if(r.submenus&&r.submenus.length>0)n.push(...this.buildMenuContext(r.submenus,e));else{let t={path:e,navigation:{route:r.route,consumedRoute:r.consumedRoute,actionId:r.actionId??``,baseUrl:r.baseUrl,serverSideType:r.serverSideType,uriPrefix:r.uriPrefix}};r.description&&(t.description=r.description),r.listing&&(t.listing=r.listing),n.push(t)}}return n}startLoading(){this.loading=!0,this.elapsedSeconds=0,this._elapsedTimer=setInterval(()=>{this.elapsedSeconds++},1e3)}stopLoading(){this.loading=!1,this.progress=void 0,clearInterval(this._elapsedTimer),this._elapsedTimer=void 0}onAgentEvent(e,t){(e!==`close-requested`||this.closable)&&(!this.follow&&Y(e)?this.deferOnLastAnswer(re(e,t)):this.applyAgentEventNow(e,t))}deferOnLastAnswer(e){let t=this.items.length-1;for(;t>=0&&this.items[t].userColorIndex!==2;)t--;t<0&&(t=this.addMessage(``,`agent`)),this.items=this.items.map((n,r)=>r===t?{...n,deferred:[...n.deferred??[],e]}:n),this.scrollBottom()}applyAgentEventNow(e,t){_(this,e,t,{onRenderFailed:e=>this.addMessage(l(`chatGeneratedScreenFailed`,{error:e instanceof Error?e.message:String(e)}),`agent`)})}enclosingApp(){for(let e=this;e;e=e.parentNode instanceof ShadowRoot?e.parentNode.host:e.parentNode)if(e instanceof HTMLElement&&e.tagName.toLowerCase()===`mateu-app`){let t=e.component?.metadata;return t?{menu:t.menu,mcpUrl:t.mcpUrl}:void 0}}progressLine(){return this.progress?.line(Date.now())??`Thinking… ${this.elapsedSeconds}s`}renderToolSteps(){let n=this.progress?.steps??[];return n.length?t`
+`:``}📎 ${r.map(e=>e.name).join(`, `)}`:t;this.addMessage(i,`user`),this.attachments=[];let a=this.addMessage(``,`agent`);this.startLoading();let o=``;try{let e=()=>{let e={Accept:`text/event-stream`,"Content-Type":`application/json`};return Object.assign(e,c(n??``)),e},i=this.contextProvider?.(),s=oe(document,i?.componentState),d=!!s&&(s.fields.length>0||s.actions.length>0||!!s.title),f=this.enclosingApp(),h=this.menu.length?this.menu:f?.menu??[],g=this.mcpUrl??f?.mcpUrl;this.conversationBound??=m(this.conversationKey);let _=await this.conversationBound;_||(this.conversationBound=void 0);let b=JSON.stringify({message:t,sessionId:this.chatSessionId,currentRoute:window.location.pathname,...r.length&&{attachments:r},...i!=null&&{context:i},...d&&{screen:s},...g&&{mcpUrl:new URL(g,window.location.origin).href},..._&&{agentKey:this.conversationKey},...this.conversationId&&{conversationId:this.conversationId},...!this.conversationId&&this.freshConversation&&{newConversation:!0},...!this.menuContextSent&&{menuContext:this.buildMenuContext(h)}});this.menuContextSent=!0;let x=()=>fetch(n,{method:`POST`,headers:e(),body:b}),S=await x();if(S.status===401&&(S=await p(Error(`401`),x).catch(()=>S)),!S.ok){let e=await S.text();throw Error(l(`chatServerError`,{status:S.status,error:e}))}let C=S.body?.getReader();if(!C)throw Error(`No se pudo obtener el reader del stream.`);let w=new TextDecoder,T=new te,E=new ne,D=new y(Date.now());this.progress=D;let O=e=>{let t=v(e);switch(t.kind){case`usage`:ee(t.usage)||(this.tokenUsage={...this.tokenUsage,...t.usage});return;case`delta`:o=E.delta(t.text),D.text(Date.now());break;case`text`:o=E.line(t.text),D.text(Date.now());break;case`error`:o=E.error(t.message);break;case`status`:D.status(t.detail,Date.now());break;case`tool`:D.tool(t.detail,Date.now());break;case`event`:t.event===`conversation`?this.onConversation(t.detail):t.event===`state`?this.chatState=de(t.detail)??this.chatState:this.onAgentEvent(t.event,t.detail);return}this.progressTick++,(t.kind===`delta`||t.kind===`text`||t.kind===`error`)&&this.updateMessage(a,o)};for(;;){let{done:e,value:t}=await C.read();if(e){T.push(w.decode()),T.end().forEach(O);break}T.push(w.decode(t,{stream:!0})).forEach(O)}o||this.updateMessage(a,u(`chatNoAnswer`))}catch(e){console.error(`Error en el flujo SSE:`,e);let t=e?.message??String(e);(t===`Failed to fetch`||t===`network error`||t===`Load failed`)&&!o?this.updateMessage(a,u(`chatConnectionClosed`)):this.updateMessage(a,u(`chatErrorPrefix`)+t)}finally{this.stopLoading(),setTimeout(()=>{this.messageInputElement&&(this.messageInputElement.value=``)},250),this.messageInputElement?.removeAttribute(`disabled`),this.messageInputElement?.focus()}},this.newConversation=()=>{this.loading||(this.items=[],this.conversationId=void 0,this.freshConversation=!0,this.chatState=void 0,this.tokenUsage=void 0,this.showingHistory=!1,q(void 0),this.messageInputElement?.focus())},this.toggleHistory=async()=>{if(this.showingHistory=!this.showingHistory,this.showingHistory&&this.conversationsUrl){this.historyError=void 0;try{this.history=await me(this.conversationsUrl)}catch(e){this.history=[],this.historyError=l(`chatHistoryFailed`,{error:e instanceof Error?e.message:String(e)})}}},this.removeConversation=async(e,t)=>{if(e.stopPropagation(),this.conversationsUrl)try{await ge(this.conversationsUrl,t),this.history=(this.history??[]).filter(e=>e.id!==t),t===this.conversationId&&this.newConversation(),this.showingHistory=!0}catch(e){this.historyError=l(`chatHistoryFailed`,{error:e instanceof Error?e.message:String(e)})}},this.onMessageClick=e=>{let t=O(e.composedPath().find(e=>e instanceof HTMLAnchorElement)??null,e);if(!t)return;e.preventDefault();let n=re(this.menu,t);n?this.dispatchEvent(new CustomEvent(`navigation-requested`,{detail:n,bubbles:!0,composed:!0})):x(this,t)},this.closeChat=()=>{this.dispatchEvent(new CustomEvent(`close-requested`,{bubbles:!0,composed:!0}))},this.submitFromInput=()=>{let e=this.messageInputElement?.value?.trim()??``;e&&this.send(new CustomEvent(`submit`,{detail:{value:e},bubbles:!0,composed:!0}))},this.onInputKeydown=e=>{e.key===`Enter`&&(e.preventDefault(),this.submitFromInput())}}get chatSessionId(){return f()??this.fallbackSessionId}updated(e){if(super.updated(e),e.has(`conversationsUrl`)&&this.conversationsUrl&&!this.restored){this.restored=!0;let e=le();e&&this.items.length===0&&this.open(e,!1)}e.has(`width`)&&this.style.setProperty(`--mateu-chat-width`,`${this.width}px`),this.style.getPropertyValue(`--mateu-chat-wide`)||this.style.setProperty(`--mateu-chat-wide`,`60vw`)}get panelOpen(){return this.isConnected&&this.slot!==`detail-hidden`}connectedCallback(){super.connectedCallback(),window.addEventListener(`keydown`,this.onShortcutKeydown,!0);let e=window.SpeechRecognition||window.webkitSpeechRecognition;if(e){let t=new e;this.recognition=t,t.lang=`es-ES`,t.onend=()=>{setTimeout(()=>{if(this.listening&&this.recognition)try{this.recognition.start()}catch{}},250)},this.recognitionAvailable=!0,t.onresult=this.onSpeechResult,t.onerror=e=>{console.error(`Error de reconocimiento: `+e.error),this.listening&&this.recognition&&setTimeout(()=>{this.recognition.start()},250)}}}disconnectedCallback(){window.removeEventListener(`keydown`,this.onShortcutKeydown,!0),super.disconnectedCallback()}scrollBottom(){setTimeout(()=>{this.scrollContainer&&this.scrollContainer.scrollTo({top:this.scrollContainer.scrollHeight,behavior:`smooth`})},0)}addMessage(e,t){let n={text:e,time:new Date().toLocaleTimeString(),userName:t.includes(`agent`)?b(`title`):u(`chatYou`),userColorIndex:t.includes(`agent`)?2:1};return this.items=[...this.items,n],this.scrollBottom(),this.items.length-1}updateMessage(e,t){this.items=this.items.map((n,r)=>r===e?{...n,text:t}:n),this.scrollBottom()}buildMenuContext(e,t=[]){let n=[];for(let r of e){if(r.separator||r.remote)continue;let e=[...t,r.label];if(r.submenus&&r.submenus.length>0)n.push(...this.buildMenuContext(r.submenus,e));else{let t={path:e,navigation:{route:r.route,consumedRoute:r.consumedRoute,actionId:r.actionId??``,baseUrl:r.baseUrl,serverSideType:r.serverSideType,uriPrefix:r.uriPrefix}};r.description&&(t.description=r.description),r.listing&&(t.listing=r.listing),n.push(t)}}return n}startLoading(){this.loading=!0,this.elapsedSeconds=0,this._elapsedTimer=setInterval(()=>{this.elapsedSeconds++},1e3)}stopLoading(){this.loading=!1,this.progress=void 0,clearInterval(this._elapsedTimer),this._elapsedTimer=void 0}onConversation(e){let t=ue(e);t&&(this.conversationId=t,this.freshConversation=!1,this.conversationsUrl&&q(t),this.history&&=void 0)}async open(e,t=!0){if(this.conversationsUrl&&!this.loading)try{let n=await he(this.conversationsUrl,e);if(!n){q(void 0),t&&(this.historyError=u(`chatConversationGone`));return}this.items=_e(n.messages).map(e=>({text:e.text,time:e.created?new Date(e.created).toLocaleTimeString():void 0,userName:e.agent?b(`title`):u(`chatYou`),userColorIndex:e.agent?2:1})),this.conversationId=n.conversation.id,this.freshConversation=!1,q(n.conversation.id),this.chatState=Object.keys(n.state).length?{fields:[],values:n.state}:void 0,this.tokenUsage=void 0,this.showingHistory=!1,this.scrollBottom()}catch(e){t&&(this.historyError=l(`chatHistoryFailed`,{error:e instanceof Error?e.message:String(e)}))}}renderHistory(){let n=this.history;return t`
+            <div class="chat-history" role="region" aria-label="${u(`chatHistory`)}">
+                ${this.historyError?t`<p class="chat-history-error" role="alert">${this.historyError}</p>`:e}
+                ${n===void 0?t`<p class="chat-history-empty">…</p>`:n.length===0&&!this.historyError?t`<p class="chat-history-empty">${u(`chatHistoryEmpty`)}</p>`:t`<ul class="chat-history-list">
+                        ${n.map(n=>t`
+                            <li class="chat-history-item ${n.id===this.conversationId?`current`:``}">
+                                <button type="button" class="chat-history-open" @click="${()=>this.open(n.id)}"
+                                        aria-current="${n.id===this.conversationId?`true`:e}">
+                                    <span class="chat-history-title">${n.title||`…`}</span>
+                                    <span class="chat-history-meta">${[n.agentName,pe(n.updated,Date.now(),u(`chatJustNow`))].filter(e=>e).join(` · `)}</span>
+                                </button>
+                                <button type="button" class="chat-history-delete" title="${u(`chatDeleteConversation`)}"
+                                        aria-label="${u(`chatDeleteConversation`)}"
+                                        @click="${e=>this.removeConversation(e,n.id)}">${g(`vaadin:trash`,`width: 1em; height: 1em;`)}</button>
+                            </li>`)}
+                    </ul>`}
+            </div>`}renderState(){let n=this.chatState;if(!n||n.fields.length===0&&Object.keys(n.values).length===0)return e;let r=fe(n);return t`
+            <details class="chat-state" ?open="${this.stateOpen}"
+                     @toggle="${e=>{this.stateOpen=e.target.open}}">
+                <summary>${u(`chatState`)}</summary>
+                <dl>
+                    ${r.map(n=>t`
+                        <div class="chat-state-row ${n.set?``:`unset`}" title="${n.description??e}">
+                            <dt>${n.name}${n.user?t` <span class="chat-state-user" title="${u(`chatStateRemembered`)}">★</span>`:e}</dt>
+                            <dd>${n.value}</dd>
+                        </div>`)}
+                </dl>
+            </details>`}onAgentEvent(e,t){(e!==`close-requested`||this.closable)&&(!this.follow&&U(e)?this.deferOnLastAnswer(G(e,t)):this.applyAgentEventNow(e,t))}deferOnLastAnswer(e){let t=this.items.length-1;for(;t>=0&&this.items[t].userColorIndex!==2;)t--;t<0&&(t=this.addMessage(``,`agent`)),this.items=this.items.map((n,r)=>r===t?{...n,deferred:[...n.deferred??[],e]}:n),this.scrollBottom()}applyAgentEventNow(e,t){_(this,e,t,{onRenderFailed:e=>this.addMessage(l(`chatGeneratedScreenFailed`,{error:e instanceof Error?e.message:String(e)}),`agent`)})}enclosingApp(){for(let e=this;e;e=e.parentNode instanceof ShadowRoot?e.parentNode.host:e.parentNode)if(e instanceof HTMLElement&&e.tagName.toLowerCase()===`mateu-app`){let t=e.component?.metadata;return t?{menu:t.menu,mcpUrl:t.mcpUrl}:void 0}}progressLine(){return this.progress?.line(Date.now())??`Thinking… ${this.elapsedSeconds}s`}renderToolSteps(){let n=this.progress?.steps??[];return n.length?t`
             <ul class="tool-steps" aria-label="${u(`toolsUsed`)}">
                 ${n.map(n=>t`
                     <li class="tool-step ${n.running?`running`:n.error?`failed`:`done`}"
                         title="${n.server?`${n.name} (${n.server})`:n.name}">
                         <span class="tool-step-icon">${n.running?`…`:n.error?`✕`:`✓`}</span>
                         <span class="tool-step-name">${n.name}</span>
-                        ${n.running?e:t`<span class="tool-step-time">${g(n.ms)}</span>`}
+                        ${n.running?e:t`<span class="tool-step-time">${h(n.ms)}</span>`}
                         ${n.error?t`<span class="tool-step-error">${n.error}</span>`:e}
                     </li>
                 `)}
@@ -21,30 +48,34 @@ import{S as e,T as t,a as n,i as r,k as i,o as a,r as o,x as s}from"./vendor-lit
         `:e}render(){return t`
             <div class="chat-container">
                 <div class="chat-header">
-                    ${w(`vaadin:comments-o`,``,`chat-title-icon`)}
-                    <h2 class="chat-title">${this.label?.trim()||x(`title`)}</h2>
+                    ${g(`vaadin:comments-o`,``,`chat-title-icon`)}
+                    <h2 class="chat-title">${this.label?.trim()||b(`title`)}</h2>
                     <div class="chat-header-actions">
+                        ${this.conversationsUrl?t`
+                            ${Z({icon:`vaadin:plus`,label:u(`chatNewConversation`),cssClasses:`chat-new`,onClick:()=>this.newConversation()})}
+                            ${Z({icon:`vaadin:clock`,label:u(`chatHistory`),cssClasses:`chat-history-toggle`,pressed:this.showingHistory,onClick:()=>{this.toggleHistory()}})}`:e}
                         <button type="button" class="nbtn chat-follow ${this.follow?`following`:``}"
                                 aria-pressed="${this.follow?`true`:`false`}"
-                                title="${x(this.follow?`followOn`:`followOff`)}"
+                                title="${b(this.follow?`followOn`:`followOff`)}"
                                 @click="${this.toggleFollow}">
-                            ${E}
-                            <span>${this.follow?this.followingLabel?.trim()||x(`following`):this.followLabel?.trim()||x(`follow`)}</span>
+                            ${w}
+                            <span>${this.follow?this.followingLabel?.trim()||b(`following`):this.followLabel?.trim()||b(`follow`)}</span>
                         </button>
-                        ${Z({icon:this.expanded?`vaadin:compress`:`vaadin:expand-full`,label:x(this.expanded?`restore`:`expand`),cssClasses:`chat-expand`,onClick:()=>this.toggleExpanded()})}
-                        ${this.closable?Z({icon:`lumo:cross`,label:x(`close`),cssClasses:`chat-close`,onClick:()=>this.closeChat()}):e}
+                        ${Z({icon:this.expanded?`vaadin:compress`:`vaadin:expand-full`,label:b(this.expanded?`restore`:`expand`),cssClasses:`chat-expand`,onClick:()=>this.toggleExpanded()})}
+                        ${this.closable?Z({icon:`lumo:cross`,label:b(`close`),cssClasses:`chat-close`,onClick:()=>this.closeChat()}):e}
                     </div>
                 </div>
-                <div class="scroll-container">
+                ${this.showingHistory?this.renderHistory():e}
+                <div class="scroll-container" ?hidden="${this.showingHistory}">
                     ${this.items.length===0&&!this.loading?t`
                         <div class="chat-empty">
-                            ${w(`vaadin:comments-o`,``,`chat-empty-icon`)}
-                            <p>${x(`empty`)}</p>
+                            ${g(`vaadin:comments-o`,``,`chat-empty-icon`)}
+                            <p>${b(`empty`)}</p>
                         </div>`:e}
                     <div class="message-list" role="list" @click="${this.onMessageClick}">
                         ${this.items.map((n,r)=>t`
                             <div class="message" role="listitem">
-                                <div class="avatar" style="background: ${ie(n.userColorIndex)};">${ae(n.userName)}</div>
+                                <div class="avatar" style="background: ${ve(n.userColorIndex)};">${ye(n.userName)}</div>
                                 <div class="message-body">
                                     <div class="message-meta">
                                         <span class="message-name">${n.userName}</span>
@@ -56,7 +87,7 @@ import{S as e,T as t,a as n,i as r,k as i,o as a,r as o,x as s}from"./vendor-lit
                                             ${n.deferred.map(e=>t`
                                                 <button type="button" class="chat-deferred-action"
                                                         @click="${()=>this.applyAgentEventNow(e.name,e.detail)}">
-                                                    ${w(e.name===`render-screen`?`vaadin:viewport`:`vaadin:arrow-right`,`width: 1em; height: 1em;`)}
+                                                    ${g(e.name===`render-screen`?`vaadin:viewport`:`vaadin:arrow-right`,`width: 1em; height: 1em;`)}
                                                     <span>${e.label}</span>
                                                 </button>`)}
                                         </div>`:e}
@@ -80,12 +111,13 @@ import{S as e,T as t,a as n,i as r,k as i,o as a,r as o,x as s}from"./vendor-lit
                         <span class="loading-text">${this.progressLine()}</span>
                     </div>
                 `:e}
+                ${this.renderState()}
                 ${this.attachments.length?t`
                     <div class="attachments">
                         ${this.attachments.map(e=>t`
                             <span class="attachment-chip" title="${e.path}">
-                                ${w(`vaadin:paperclip`)} ${e.name}
-                                <button class="attachment-remove" @click="${()=>this.removeAttachment(e.path)}" aria-label="${l(`removeNamed`,{name:e.name})}">${w(`vaadin:close-small`)}</button>
+                                ${g(`vaadin:paperclip`)} ${e.name}
+                                <button class="attachment-remove" @click="${()=>this.removeAttachment(e.path)}" aria-label="${l(`removeNamed`,{name:e.name})}">${g(`vaadin:close-small`)}</button>
                             </span>`)}
                     </div>
                 `:e}
@@ -93,33 +125,33 @@ import{S as e,T as t,a as n,i as r,k as i,o as a,r as o,x as s}from"./vendor-lit
                     ${this.uploadUrl?t`
                         <button class="mic-btn" title="${u(`attachFiles`)}"
                                 @click="${this.pickFiles}" ?disabled="${this.uploading}"
-                                aria-label="${u(`attachFiles`)}">${this.uploading?`…`:w(`vaadin:paperclip`)}</button>
+                                aria-label="${u(`attachFiles`)}">${this.uploading?`…`:g(`vaadin:paperclip`)}</button>
                         <input class="file-input" type="file" multiple hidden
                                @change="${this.onFilesPicked}"/>
                     `:e}
                     <button class="mic-btn"
-                            title="${R(this.listening)}"
-                            aria-label="${R(this.listening)}"
-                            aria-keyshortcuts="${I}"
+                            title="${M(this.listening)}"
+                            aria-label="${M(this.listening)}"
+                            aria-keyshortcuts="${j}"
                             aria-pressed="${this.listening?`true`:`false`}"
                             style="color: ${this.listening?`red`:`var(--lumo-contrast-50pct, #767676)`};"
                             @click="${this.startListening}"
                             ?disabled="${!this.recognitionAvailable}"
-                    >${O}</button>
+                    >${E}</button>
                     <input class="msg-input"
-                           placeholder="${x(`placeholder`)}"
-                           aria-label="${x(`placeholder`)}"
+                           placeholder="${b(`placeholder`)}"
+                           aria-label="${b(`placeholder`)}"
                            @keydown="${this.onInputKeydown}"/>
-                    <button class="nbtn primary" ?disabled="${this.loading}" @click="${this.submitFromInput}">${x(`send`)}</button>
+                    <button class="nbtn primary" ?disabled="${this.loading}" @click="${this.submitFromInput}">${b(`send`)}</button>
                 </div>
                 <div class="resize-handle ${this.resizing?`resizing`:``}" role="separator"
-                     aria-orientation="vertical" tabindex="0" aria-label="${x(`resize`)}"
-                     aria-valuemin="${z.min}" aria-valuemax="${z.max}" aria-valuenow="${this.width}"
+                     aria-orientation="vertical" tabindex="0" aria-label="${b(`resize`)}"
+                     aria-valuemin="${N.min}" aria-valuemax="${N.max}" aria-valuenow="${this.width}"
                      @pointerdown="${this.onResizeStart}" @pointermove="${this.onResizeMove}"
                      @pointerup="${this.onResizeEnd}" @pointercancel="${this.onResizeEnd}"
                      @keydown="${this.onResizeKey}" @dblclick="${this.onResizeReset}"></div>
             </div>
-        `}static{this.styles=[D,i`
+        `}static{this.styles=[T,i`
         :host {
             display: block;
             height: 100%;
@@ -153,6 +185,80 @@ import{S as e,T as t,a as n,i as r,k as i,o as a,r as o,x as s}from"./vendor-lit
             box-sizing: border-box;
             background: var(--lumo-base-color, #fff);
         }
+
+        .scroll-container[hidden] { display: none; }
+        .chat-history {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--lumo-space-s, 8px) var(--lumo-space-m, 12px);
+        }
+        .chat-history-empty, .chat-history-error {
+            color: var(--lumo-secondary-text-color, #5a6573);
+            font-size: var(--lumo-font-size-s, .875rem);
+        }
+        .chat-history-error { color: var(--lumo-error-text-color, #c62828); }
+        .chat-history-list { list-style: none; margin: 0; padding: 0; }
+        .chat-history-item {
+            display: flex;
+            align-items: center;
+            border-radius: var(--lumo-border-radius-m, 6px);
+        }
+        .chat-history-item:hover, .chat-history-item.current { background: var(--lumo-contrast-5pct, rgba(0, 0, 0, .05)); }
+        .chat-history-open {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font: inherit;
+            text-align: start;
+            padding: var(--lumo-space-s, 8px);
+            color: var(--lumo-body-text-color, #1a1a1a);
+        }
+        .chat-history-title {
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 500;
+        }
+        .chat-history-meta {
+            font-size: var(--lumo-font-size-xs, .8125rem);
+            color: var(--lumo-secondary-text-color, #5a6573);
+        }
+        .chat-history-delete {
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            padding: var(--lumo-space-s, 8px);
+            color: var(--lumo-contrast-50pct, #767676);
+            border-radius: var(--lumo-border-radius-m, 6px);
+        }
+        .chat-history-delete:hover { color: var(--lumo-error-text-color, #c62828); }
+        .chat-state {
+            margin: var(--lumo-space-xs, 6px) var(--lumo-space-m, 12px) 0;
+            padding: var(--lumo-space-xs, 6px) var(--lumo-space-s, 10px);
+            border: 1px solid var(--lumo-contrast-10pct, rgba(0, 0, 0, .1));
+            border-radius: var(--lumo-border-radius-m, 6px);
+            font-size: var(--lumo-font-size-s, .875rem);
+            max-height: 30%;
+            overflow-y: auto;
+        }
+        .chat-state summary {
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--lumo-secondary-text-color, #5a6573);
+        }
+        .chat-state dl { margin: var(--lumo-space-xs, 6px) 0 0; display: grid; gap: 2px; }
+        .chat-state-row { display: flex; gap: var(--lumo-space-s, 8px); }
+        .chat-state-row dt { min-width: 7em; color: var(--lumo-secondary-text-color, #5a6573); }
+        .chat-state-row dd { margin: 0; overflow-wrap: anywhere; }
+        .chat-state-row.unset dd { color: var(--lumo-contrast-50pct, #767676); }
+        .chat-state-user { color: var(--lumo-primary-text-color, #1676f3); }
 
         .attachments {
             display: flex;
@@ -597,4 +703,4 @@ import{S as e,T as t,a as n,i as r,k as i,o as a,r as o,x as s}from"./vendor-lit
         @keyframes spin {
             to { transform: rotate(360deg); }
         }
-    `]}};C([n({attribute:!1})],$.prototype,`contextProvider`,void 0),C([n({attribute:!1})],$.prototype,`mcpUrl`,void 0),C([n()],$.prototype,`sseUrl`,void 0),C([n()],$.prototype,`uploadUrl`,void 0),C([n({attribute:!1})],$.prototype,`menu`,void 0),C([r()],$.prototype,`attachments`,void 0),C([r()],$.prototype,`uploading`,void 0),C([o(`.file-input`)],$.prototype,`fileInputElement`,void 0),C([n({type:Boolean,reflect:!0})],$.prototype,`expanded`,void 0),C([r()],$.prototype,`follow`,void 0),C([n()],$.prototype,`followLabel`,void 0),C([n()],$.prototype,`followingLabel`,void 0),C([n()],$.prototype,`label`,void 0),C([n({type:Boolean})],$.prototype,`closable`,void 0),C([r()],$.prototype,`width`,void 0),C([r()],$.prototype,`resizing`,void 0),C([n()],$.prototype,`items`,void 0),C([o(`.scroll-container`)],$.prototype,`scrollContainer`,void 0),C([o(`.msg-input`)],$.prototype,`messageInputElement`,void 0),C([r()],$.prototype,`recognition`,void 0),C([r()],$.prototype,`listening`,void 0),C([r()],$.prototype,`recognitionAvailable`,void 0),C([r()],$.prototype,`loading`,void 0),C([r()],$.prototype,`elapsedSeconds`,void 0),C([r()],$.prototype,`tokenUsage`,void 0),C([r()],$.prototype,`progress`,void 0),C([r()],$.prototype,`progressTick`,void 0),$=C([a(`mateu-chat`)],$);export{$ as MateuChat,Z as chatHeaderButton};
+    `]}};S([n({attribute:!1})],$.prototype,`contextProvider`,void 0),S([n({attribute:!1})],$.prototype,`mcpUrl`,void 0),S([n()],$.prototype,`sseUrl`,void 0),S([n()],$.prototype,`uploadUrl`,void 0),S([n()],$.prototype,`conversationsUrl`,void 0),S([r()],$.prototype,`conversationId`,void 0),S([r()],$.prototype,`chatState`,void 0),S([r()],$.prototype,`stateOpen`,void 0),S([r()],$.prototype,`showingHistory`,void 0),S([r()],$.prototype,`history`,void 0),S([r()],$.prototype,`historyError`,void 0),S([n({attribute:!1})],$.prototype,`menu`,void 0),S([r()],$.prototype,`attachments`,void 0),S([r()],$.prototype,`uploading`,void 0),S([o(`.file-input`)],$.prototype,`fileInputElement`,void 0),S([n({type:Boolean,reflect:!0})],$.prototype,`expanded`,void 0),S([r()],$.prototype,`follow`,void 0),S([n()],$.prototype,`followLabel`,void 0),S([n()],$.prototype,`followingLabel`,void 0),S([n()],$.prototype,`label`,void 0),S([n({type:Boolean})],$.prototype,`closable`,void 0),S([r()],$.prototype,`width`,void 0),S([r()],$.prototype,`resizing`,void 0),S([n()],$.prototype,`items`,void 0),S([o(`.scroll-container`)],$.prototype,`scrollContainer`,void 0),S([o(`.msg-input`)],$.prototype,`messageInputElement`,void 0),S([r()],$.prototype,`recognition`,void 0),S([r()],$.prototype,`listening`,void 0),S([r()],$.prototype,`recognitionAvailable`,void 0),S([r()],$.prototype,`loading`,void 0),S([r()],$.prototype,`elapsedSeconds`,void 0),S([r()],$.prototype,`tokenUsage`,void 0),S([r()],$.prototype,`progress`,void 0),S([r()],$.prototype,`progressTick`,void 0),$=S([a(`mateu-chat`)],$);export{$ as MateuChat,Z as chatHeaderButton};

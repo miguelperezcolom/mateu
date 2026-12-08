@@ -10,6 +10,7 @@
         "accentColor" : "#00796b",
         "askIcon" : "vaadin:question",
         "askLabel" : "Ask Mateu",
+        "defaultColorScheme" : "dark",
         "homeConsumedRoute" : "/conformance/app-branding",
         "homeRoute" : "/conformance/app-branding/home",
         "layout" : "SPLIT",

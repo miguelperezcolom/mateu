@@ -6,6 +6,8 @@ routes:
     children:
       - route: ":customerId"
         layout: nid-customer.yaml
+        # names itself from data a deep link to a level below does not load: no label in the trail
+        title: ${data.customer.name}
         children:
           - route: orders
             layout: nid-orders.yaml
@@ -16,3 +18,5 @@ routes:
                 children:
                   - route: lines/:lineId
                     layout: nid-line.yaml
+                    # the route's own title wins over its layout's
+                    title: Line ${route.lineId} of ${route.orderId}

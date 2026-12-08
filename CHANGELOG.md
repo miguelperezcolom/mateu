@@ -23,6 +23,96 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   WebMCP) the last messages and the window title, and the SLDS "agent operating" strip is no longer
   hidden under the global header.
 
+### Fixed — multi-line listing rows read as one row
+
+- A listing row whose columns run over several lines (`@Line(n)`) read as several rows: a rule
+  between a row's own lines, every `Label:` drawn even with no value, and a long value running out
+  of the row ("it's not clear what belongs to each booking", 3.0.19). Now, in every renderer: a
+  row's lines are one block (the rule is between rows; hover and selection tint the whole block),
+  lines 2+ are a muted, smaller sub-line starting under the first data column, a pair with a blank
+  value is not drawn (nor a line left empty) and a long value is cut with an ellipsis, its whole
+  `Label: value` as the tooltip. Which pairs are shown and their text is pinned by the new client
+  corpus `conformance/client/listing-lines.json` (libs/mateu `listingLines.rowLines`, the reference;
+  Redwood, React Native and IntelliJ run it).
+- Primer, Fiori (UI5), SLDS, React Native and the IntelliJ desktop app now draw `@Line` rows (they
+  showed every column on line 1).
+- On a `@Compact` page (Vaadin, Aura) the pairs of line 2 were glued together («Ref. Agency:FBDGXS»,
+  one pair running into the next): their gaps came from the spacing tokens a compact page shrinks to
+  a pixel or two. They are typographic (em) now.
+- A group heading row (`@GroupBy`) looked EMPTY when the group column was not the first one and the
+  table was wider than the page: its only text sat in the group column, scrolled out of view. The
+  heading is now always in the first column, naming the group column when it is another one
+  («Currency: EUR (3)») — libs/mateu `listingGroups` (Vaadin, Aura, the React renderers through the
+  React Native copy), Redwood and IntelliJ.
+- A `@Compact` page keeps the same gutter as any other page (it had none: title and search box sat
+  flush against the sidebar — `@Compact` condenses the controls, it is not a page width); only an
+  edge-to-edge compact page drops it. A Vaadin/Aura table wider than its page fades at the edge that
+  has more columns (an overlay scrollbar shows nothing until the user scrolls).
+- One long value no longer pushes a listing's last columns off its card: a TEXT column starts from
+  what its header needs and shares the width left (a long value ends in an ellipsis, the whole value
+  in its tooltip) instead of growing to its widest value — Vaadin/Aura (libs `columnSizing`), Primer,
+  Fiori, SLDS (cells are one line now; the `wrapCellContent` look still wraps) and Redwood (the
+  values no longer raise a column's minimum).
+- A numeric column's header ends where its right-aligned values end (its sort arrow goes before the
+  label) — Vaadin/Aura, SLDS and Redwood; and the Vaadin/Aura search bar lines up with the table
+  (it was 3px in, room for a focus ring now drawn inside the bar).
+
+### Added — navigating datasets in depth, phases 4–6: the level switcher (experimental)
+
+- A record crumb right below a collection carries a **▾** (GitHub's `owner / repo ▾`): the rows of
+  the listing it was opened from, that listing's own search for the text typed, and the records of
+  that level visited recently. Picking one swaps that level and keeps the collections below it
+  (`/customers/acme/orders` → `/customers/globex/orders`); a deeper record is dropped. Every
+  renderer: Vaadin/Aura, Redwood, Primer, UI5, SLDS, React Native, IntelliJ. One rule,
+  `conformance/client/level-switcher.json`, run by libs/mateu, Redwood, React Native and IntelliJ.
+- A trail level may carry `siblings` (`[{route, label}]`): a `GeneralOverview` that is a level of a
+  trail hands its records to its crumb and stops drawing its own context switcher (Java, .NET,
+  Python). Outside a trail nothing changes.
+- A cross-renderer UX task drills customers → ACME → order, goes Back, steps sideways and switches
+  the customer in the trail (`e2e/tests/ux/ux-tasks.spec.ts`).
+- Fixed while writing that task: a listing page (the listing IS the view) draws the trail on
+  Primer, UI5 and SLDS too; Redwood shows the automatic previous / next on a record page that holds
+  a listing of its own (a customer and its orders); a listing that reads `${route.x}` fetches its
+  rows again when the same element is reached under another route (Vaadin/Aura); the automatic
+  arrows read "Next: Globex" on the React renderers, like Vaadin.
+
+### Added — navigating datasets in depth, phase 3: Back and sideways (experimental)
+
+- **Back finds a listing as the user left it**: when a row is opened, the client remembers for that
+  listing (keyed by its URL with its own query; sessionStorage on the web, per session on React Native
+  and IntelliJ) the scroll position and the row opened. Back restores the scroll and focuses and
+  marks that row, once — Vaadin, Aura, Redwood, Primer, UI5, SLDS, React Native, IntelliJ.
+- **Automatic previous / next**: a record page that declares no peer navigation and was opened from a
+  listing gets ‹ › arrows from that listing's page as remembered (its filters, sort and page); at a
+  page edge the arrow asks the listing's own search for the adjacent page (a REST source again, or
+  the server `search`) and lands on its first or last record. Declared `PeerNavigationSupplier` /
+  `peerNav:` still win; a cold deep link shows nothing. The rule is pinned by the new client corpus
+  `conformance/client/sideways.json`, run by libs/mateu, Redwood, React Native and IntelliJ.
+- Fixed: a listing reading `${route.x}` that was drawn again from the cached structure (Back to a
+  page seen before) fetched its rows before the route scope arrived and stayed empty
+  (`/api/customers//orders` → 404); it now fetches again once the route scope is known.
+- `demo/demo-drilldown`: 40 customers (Back keeps the scroll) and a dozen ACME orders five to a page
+  (the arrows cross pages).
+### Added — navigating datasets in depth, phase 2: the trail (experimental)
+
+- **The trail**: a page reached through nested routes carries `_trail` in its view's data — one
+  `{route, label, kind}` per level of the path (`Customers › ACME Corp › Orders › Order 1001`),
+  built by the server from the route chain (Java `RouteTrail`, .NET `SyncHandler.Trail`, Python
+  `routed_tabs.trail_of`). A level is named only from cheap sources: the route's new `title:`, else
+  its layout's title, else its view model's title — text, or a template over `${route.x}`. A title
+  that reads data is left to the client, which names the level with the title the user saw on its
+  page, else its id. `kind:` (`collection` | `record`) on the route, `@Level(LevelKind)` (.NET
+  `[Level]`, Python `@level`) on a view model, else inferred. New conformance case
+  `trail-deep-path`; the routed-tabs goldens carry the trail.
+- Every renderer draws it as its breadcrumb — Vaadin and Aura (page headers and a listing that is
+  the page), Redwood, Primer, UI5, SLDS, React Native, IntelliJ — with the menu path kept in front
+  when the first level is a menu entry; declared breadcrumbs still win. Pinned by the new client
+  corpus `conformance/client/trail-crumbs.json`.
+- Web: a structure painted from the client cache keeps its route scope (`_routeParams`), so its
+  sources no longer fire with `${route.x}` empty before the server answers (a breadcrumb back to a
+  level visited before asked for `/customers/.json`).
+- `demo/demo-drilldown` names its levels (`title:` on the routes).
+
 ### Added — navigating datasets in depth, phase 1 (experimental)
 
 - **`display: page | slot`** on a child route (`routes.yaml`, `RouteEntry.display`, .NET
@@ -94,6 +184,16 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Fixed
 
+- A CRUD whose row is a Java **record** with a version field (`@Version`, or JPA's / Spring Data's)
+  could not save an edit ("Something went wrong": `IllegalAccessException: Can not set final …
+  field version`). The optimistic lock set the version on the incoming entity, which a record's
+  final field refuses; it now rebuilds the record through its canonical constructor. New
+  `OptimisticLock.checked(…)` / `bumped(…)` return the entity to save; `check` / `bump` are
+  deprecated (they mutate in place). Saves, inline edits, the stale-version conflict dialog and its
+  overwrite work on records like on classes. Also: a record component the state never carries
+  (`@JsonIgnore`) now keeps its stored value on an edit, and an inline edit of a row whose version is
+  `@Hidden` is checked against it again (the version was dropped with the hidden columns, so a stale
+  inline edit saved over the newer record — classes too).
 - A definition-only YAML page whose route `data:` names a **proxied** source stayed empty: the
   server had nothing declaring that source and answered `{}`. The route's own `data:` (from the
   server's route table) now answers it — Java, .NET and Python.

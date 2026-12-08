@@ -30,7 +30,9 @@ from mateu_ui.dtos import (
 )
 from mateu_ui.uidl.markers import ColumnWidth, Line, Priority, Style
 from mateu_ui.uidl.markers import Status as StatusMarker
+from mateu_ui.uidl.page_size import PageSizeSupplier, declared_page_size
 from mateu_ui.uidl import (
+    Auditable,
     Restorable,
     Aggregate,
     HiddenInList,
@@ -41,6 +43,7 @@ from mateu_ui.uidl import (
     Deletable,
     DetailContentSupplier,
     Disabled,
+    DisabledSupplier,
     DisabledUnless,
     Editable,
     GroupBy,
@@ -201,6 +204,9 @@ class CrudMapperMixin(MixinBase):
         exports = self.export_action_ids(cls, instance)
         for i, aid in enumerate(exports):
             toolbar.insert(i, Button(label=FORMATS[aid][1].button_label, action_id=aid))
+        # Auditable: History, ahead of the exports (Java's ListRouteResolver; Crud.history_label)
+        if issubclass(cls, Auditable):
+            toolbar.insert(0, Button(label=history_label(cls, instance), action_id=Auditable.HISTORY_ACTION))
         # @list_toolbar_button methods: BULK list actions — listing toolbar buttons dispatching
         # action-on-row-<method> over the grid's selected rows, LEADING the toolbar (Java's
         # Crud.addButtonsToList + CrudActionsBuilder, run before the built-in buttons).
@@ -223,6 +229,11 @@ class CrudMapperMixin(MixinBase):
                 compact=bool(class_flag(cls, "__mateu_compact__", False)),
                 # a full Crud has all the capabilities: delete needs row selection
                 rows_selection_enabled=True,
+                # @page_size / PageSizeSupplier: the listing's DEFAULT page size
+                page_size=declared_page_size(
+                    instance if instance is not None
+                    else cls() if issubclass(cls, PageSizeSupplier) else cls
+                ) or 10,
             ),
             "crud",
             [],
@@ -261,6 +272,8 @@ class CrudMapperMixin(MixinBase):
             actions.append(Action(id=Restorable.RESTORE_ACTION, validation_required=False))
         for aid in exports:
             actions.append(Action(id=aid, validation_required=False))
+        if issubclass(cls, Auditable):
+            actions.append(Action(id=Auditable.HISTORY_ACTION, validation_required=False))
         if inline:
             actions.append(Action(id="update-row"))
         actions.extend(bulk_actions)
@@ -560,6 +573,13 @@ class CrudMapperMixin(MixinBase):
             cls, "action-on-row-" if bridged else "", bubble=bridged, plain=not bridged)
         toolbar = bulk_buttons + toolbar
         actions[1:1] = bulk_actions
+        if issubclass(cls, Auditable):
+            # the History button (Java's PageListingBuilder / CrudActionsBuilder): on the listing's
+            # toolbar and, for a plain listing, beside the title
+            history = Button(label=history_label(cls, None), action_id=Auditable.HISTORY_ACTION)
+            toolbar.append(history)
+            bulk_buttons = list(bulk_buttons) + [history]
+            actions.append(Action(id=Auditable.HISTORY_ACTION, validation_required=False))
         if issubclass(cls, Selector):
             # The rows of a selector dialog show a Select button (the frontend keys on the
             # "select" action column) and clicking dispatches action-on-row-select.
@@ -567,13 +587,15 @@ class CrudMapperMixin(MixinBase):
                 id="select", label="Select", data_type="action", stereotype="button",
             )))
             actions.append(Action(id="action-on-row-select", validation_required=False))
+        listing_filters = self.listing_filters(filters_type) if filters_type is not None else []
         crud = self.client(
             CrudMetadata(title=routed_tabs.dedupe_title(title) if bridged else None, columns=columns, toolbar=toolbar,
-                         filters_layout="auto" if bridged else "inline",
+                         filters_layout="auto" if bridged else select_filters_layout(
+                             searchable, listing_filters),
                          searchable=searchable,
                          can_edit=editable,
                          rows_selection_enabled=deletable,
-                         filters=self.listing_filters(filters_type) if filters_type is not None else [],
+                         filters=listing_filters,
                          grid_layout=cls().grid_layout(),
                          group_by=self.group_by_of(row_type) if row_type is not None else None,
                          group_actions=self.group_action_buttons(cls),
@@ -583,7 +605,9 @@ class CrudMapperMixin(MixinBase):
                          rows_source=self._rest_listing(cls),
                          drag_type=self.drag_type_of(cls),
                          # @compact on the listing: dense rows (Java: Listing.compact)
-                         compact=bool(class_flag(cls, "__mateu_compact__", False))),
+                         compact=bool(class_flag(cls, "__mateu_compact__", False)),
+                         # @page_size / PageSizeSupplier: the listing's DEFAULT page size
+                         page_size=declared_page_size(cls()) or 10),
             "crud",
             [],
         )
@@ -783,7 +807,10 @@ class CrudMapperMixin(MixinBase):
                     id=action_id, validation_required=False,
                     confirmation_required=marker.confirmation_required,
                 ))
-            toolbar.append(Button(label="Back to list", action_id="cancel-view", button_style="tertiary"))
+            # @split_crud: the list stays beside the record — no way back to it to offer (Java's
+            # ViewToolbarBuilder)
+            if not getattr(crud_type, "__mateu_split_crud__", False):
+                toolbar.append(Button(label="Back to list", action_id="cancel-view", button_style="tertiary"))
             if can_edit:
                 toolbar.append(Button(label="Edit", action_id="edit"))
         elif mode == "edit":
@@ -801,6 +828,10 @@ class CrudMapperMixin(MixinBase):
                 Button(label="Cancel", action_id="cancel-new", button_style="tertiary"),
                 Button(label="Save", action_id=save_action_id, button_style="primary"),
             ]
+            if getattr(crud_type, "__mateu_split_crud__", False):
+                # @split_crud: the creation form has no Cancel — the list beside it is the way
+                # back (Java's CrudFormComponentBuilder)
+                toolbar = toolbar[1:]
         # A create/edit form IS a form page and a record's view is a detail page (Java's crud
         # forms answer pageType "form" / "detail"); the crud's own type (collection) describes its
         # listing, not its records. The type rides the ServerSide envelope only — Java's form Page
@@ -811,6 +842,9 @@ class CrudMapperMixin(MixinBase):
                 title=title,
                 toolbar=toolbar,
                 title_is_text=True if titled_by_data(element, entity) else None,
+                # the record's own @toc, else the crud's: @toc(False) on a record opened from a
+                # row turns its index off (Java's DeclaredPageMetadata, 3.0.22)
+                toc=declared_toc(element, crud_type),
             ),
             None,
             self.detail_content(entity, mode)
@@ -840,7 +874,9 @@ class CrudMapperMixin(MixinBase):
             triggers=[],
             # Hidden()/Disabled() on entity fields rule the detail form too.
             rules=self.map_rules(element, entity),
-            page_width=getattr(crud_type, "__mateu_page_width__", None),
+            # the record's own @page_width, else the crud's (Java's DeclaredPageMetadata)
+            page_width=getattr(element, "__mateu_page_width__", None)
+            or getattr(crud_type, "__mateu_page_width__", None),
             page_type=form_page_type,
             # a create/edit form guards its unsaved changes, like Java's CRUD forms (the dirty
             # guard is automatic there): leaving it half-typed asked nothing
@@ -875,13 +911,24 @@ class CrudMapperMixin(MixinBase):
             )
             for r in (getattr(cls, "__dict__", {}).get("__mateu_rules__", ()) if isinstance(cls, type) else ())
         ]
-        for f in view_fields(cls):
+        fields = view_fields(cls)
+        for f in fields:
             field_id = camel_case(f.name)
             if f.has(Disabled) or not self.authorized(f.marker(DisabledUnless)):
                 rules.append(RuleRecord(
                     filter="true", action="SetDataValue", field_name=field_id,
                     field_attribute="disabled", expression="true",
                 ))
+        if isinstance(instance, DisabledSupplier):
+            # fields the form disables for this request (Java's DisabledSupplier → a disabled rule)
+            for f in fields:
+                if instance.is_disabled(f.name):
+                    rules.append(RuleRecord(
+                        filter="true", action="SetDataValue", field_name=camel_case(f.name),
+                        field_attribute="disabled", expression="true",
+                    ))
+        for f in fields:
+            field_id = camel_case(f.name)
             hidden = f.marker(Hidden)
             if hidden is not None and hidden.value:
                 rules.append(RuleRecord(
@@ -978,6 +1025,56 @@ def sortable_type(t) -> bool:
     return t in (str, int, float, bool, Decimal, date, datetime, time) or is_enum(t)
 
 
+def history_label(cls, instance) -> str:
+    """The History button's label: a view's own ``history_label()`` (Java's Crud.historyLabel),
+    else "History"."""
+    own = getattr(instance if instance is not None else cls, "history_label", None)
+    if callable(own):
+        try:
+            label = own() if instance is not None else own(cls())
+        except TypeError:
+            label = None
+        if label:
+            return label
+    return "History"
+
+
+#: Java's FilterLayoutSelector thresholds.
+_FILTERS_INLINE_WEIGHT = 4.0
+_FILTERS_DRAWER_WEIGHT = 8.0
+_FILTERS_DRAWER_COUNT = 6
+
+_DATA_TYPE_WEIGHTS = {
+    "bool": 1.0, "boolean": 1.0, "status": 1.5, "integer": 1.5,
+    "number": 2.0, "date": 2.0, "money": 2.0, "dateTime": 2.5, "dateRange": 2.5,
+}
+
+
+def filter_weight(f) -> float:
+    """Java's FilterLayoutSelector.filterWeight: the WeightEstimator base of the filter's type,
+    ×1.5 for a date range (two pickers) or a list box."""
+    meta = getattr(f, "metadata", f)
+    stereotype = getattr(meta, "stereotype", None)
+    data_type = getattr(meta, "data_type", None)
+    base = _STEREOTYPE_WEIGHTS.get(stereotype or "") or _DATA_TYPE_WEIGHTS.get(data_type or "", 3.0)
+    if data_type == "dateRange" or stereotype == "listBox":
+        return base * 1.5
+    return base
+
+
+def select_filters_layout(searchable: bool, filters: list) -> str:
+    """Java's FilterLayoutSelector.selectLayout: no filters or a light set (≤ 4u) inline, 6+
+    filters or a heavy set (> 8u) in a drawer, else a popover."""
+    if not filters:
+        return "inline"
+    total = sum(filter_weight(f) for f in filters)
+    if total <= _FILTERS_INLINE_WEIGHT:
+        return "inline"
+    if len(filters) >= _FILTERS_DRAWER_COUNT or total > _FILTERS_DRAWER_WEIGHT:
+        return "drawer"
+    return "popover"
+
+
 #: Java's WeightEstimator.PX_PER_UNIT.
 _PX_PER_UNIT = 76.0
 
@@ -1049,3 +1146,13 @@ def _with_main_filters(filters_type, filters: list) -> list:
     return [
         f.model_copy(update={"main_filter": True}) if f.field_id in main else f for f in filters
     ]
+
+
+def declared_toc(*classes) -> bool | None:
+    """The first ``@toc`` declared among ``classes`` (None = the renderer's auto rule) — what a
+    record page built by hand carries (Java's DeclaredPageMetadata.toc)."""
+    for cls in classes:
+        value = getattr(cls, "__mateu_toc__", None) if cls is not None else None
+        if value is not None:
+            return value
+    return None

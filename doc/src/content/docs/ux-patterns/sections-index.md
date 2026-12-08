@@ -74,6 +74,12 @@ keep glancing at. In docs mode the **page header is pinned too**, and multiple s
 So a long single-column form gets the index for free; you only reach for the annotation to force it
 on a shorter form or to turn it off.
 
+A form with `@Zones` columns gets no automatic index — zones are read across, not scrolled to —
+however many full-width bands it also stacks; on the Vaadin and Aura renderers a forced index lists
+only those bands, never a zone column. The declaration travels with the
+record wherever it is shown — a crud's record opened from a row, its editor and creation form, an
+`EditableView` — and the record's own `@Toc` / `@PageWidth` win over the crud's (since 3.0.22).
+
 ### Keyboard shortcuts
 
 While the index is shown, `Ctrl+Alt+1..9` jump to the first nine sections (the shortcut number is

@@ -8,6 +8,7 @@ import { reportClientError, failureReportOf } from "@infra/http/clientErrorRepor
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import { reloadPage } from '@infra/http/buildWatch.ts'
 import { ISLAND_HOST_STYLE } from '@infra/ui/islandHost.ts'
+import { placeholderShownFor, veilLook } from '@infra/ui/waitIndicator.ts'
 
 /**
  * The global busy affordance — the LAST resort, not the first.
@@ -28,14 +29,23 @@ export class MateuApiCaller extends LitElement {
     loading: boolean | undefined
 
     /**
-     * Whether the pressed control is already showing the wait (pendingIndicator). Then the veil
-     * holds back much longer: veiling the whole screen at 600ms on top of a pulsing button repainted
-     * everything behind it — on a welcome page, the hero visibly changed colour between the press
-     * of "Ir a Reservas" and the next screen. It still comes, for a wait long enough that the
-     * screen itself has gone stale.
+     * Whether the pressed control is already showing the wait (pendingIndicator). Then the veil is
+     * SILENT (waitIndicator.ts): veiling the whole screen on top of a pulsing button repainted
+     * everything behind it (on a welcome page, the hero visibly changed colour between the press of
+     * "Ir a Reservas" and the next screen), and a spinner over the pulsing control was a second
+     * indicator for the same request.
      */
     @state()
     localFeedback = false
+
+    /**
+     * Whether the view that sent the request paints its own placeholder for it (mateu-ux's
+     * skeleton, waitIndicator.ts): then the veil is SILENT — it still blocks a second click but
+     * shows nothing, so the user never sees a spinner on top of the skeleton (two indicators for
+     * one request).
+     */
+    @state()
+    placeholder = false
 
     /**
      * An ISLAND's caller (a micro frontend): a failure is told inside its own box, not as a
@@ -52,6 +62,7 @@ export class MateuApiCaller extends LitElement {
         e.preventDefault()
         e.stopPropagation()
         this.localFeedback = anyPending()
+        this.placeholder = placeholderShownFor(e)
         this.loading = true
         this.inlineFailure = undefined
     }
@@ -127,6 +138,14 @@ export class MateuApiCaller extends LitElement {
     }
 
 
+    private renderVeil() {
+        const look = veilLook(this)
+        if (look === 'hidden') return html`<div class="loader-frame" style="display: none;"></div>`
+        // silent: mounted (it blocks pointer events) but never shown, and no spinner in it
+        if (look === 'silent') return html`<div class="loader-frame silent" style="pointer-events: all;"></div>`
+        return html`<div class="loader-frame delayed-show" style="pointer-events: all;"><div class="loader"></div></div>`
+    }
+
     render() {
         return html`<div class="loader-container">
             <div style="display: flex; flex-direction: column;">
@@ -135,7 +154,7 @@ export class MateuApiCaller extends LitElement {
                     <span>${this.inlineFailure.message}</span>
                     ${this.inlineFailure.retry ? html`<button type="button" @click="${this.retryInline}">${chromeText('retry')}</button>` : nothing}
                 </div>` : nothing}
-                <div class="loader-frame ${this.loading?(this.localFeedback?'delayed-show late':'delayed-show'):''}" style="${this.loading?'pointer-events: all;':'display: none;'}"><div class="loader"></div></div>
+                ${this.renderVeil()}
             </div>
         </div>`
     }
@@ -192,11 +211,6 @@ export class MateuApiCaller extends LitElement {
          */
         .delayed-show {
             animation: showLoader .25s ease .6s forwards;
-        }
-
-        /* The pressed control already pulses: the veil is for a wait that has made the screen stale. */
-        .delayed-show.late {
-            animation-delay: 3s;
         }
 
         @keyframes showLoader {

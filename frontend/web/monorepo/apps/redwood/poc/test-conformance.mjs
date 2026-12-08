@@ -11,9 +11,15 @@ import { evaluateExpression } from './rules.mjs'
 import { __setBundleForTests, applyQueryParams, applyRouteParams, matchBundledTemplate, toSyncPath } from './bundle.mjs'
 import { interpolateRestUrl, serviceFieldErrorsOf, serviceMessageOf } from './restSources.mjs'
 import { rowRouteOf, isExternalRoute } from './core/content.mjs'
+import { rowLinesOf, rowLinesSplit } from './core/listing.mjs'
+import { landingOf, sidewaysOf } from './core/sideways.mjs'
 import { kanbanCardsFromRows, kanbanMovedColumns, kanbanMoveParametersOf } from './core/kanban.mjs'
 import { foldoutOpenStates } from './foldouts.mjs'
 import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs'
+import { effectivePageSize, pageSizeOptionsOf, pageSizeUrlParamOf, quickFiltersSplitOf, LISTING_PAGE_SIZE_FALLBACK, LISTING_PAGE_SIZE_MAX, STANDARD_PAGE_SIZES } from './listingControls.mjs'
+import { filterDescriptorOf, filterChipsOf } from './core/listing.mjs'
+import { trailCrumbs } from './breadcrumbs.mjs'
+import { levelKeyOf, siblingsOf, switchableLevels, switcherEntries, switchTarget, withRecent } from './core/levelSwitcher.mjs'
 
 const corpusFile = (name) => fileURLToPath(new URL('../../../../../../conformance/client/' + name, import.meta.url))
 const isMarker = (v, key) => !!v && typeof v === 'object' && v[key] === true
@@ -98,6 +104,74 @@ for (const c of rowRoutes.cases) {
   }
 }
 
+// ── a listing row's extra lines, @Line (conformance/client/listing-lines.json) ─────────────────
+const listingLines = JSON.parse(readFileSync(corpusFile('listing-lines.json'), 'utf8'))
+for (const c of listingLines.cases) {
+  try {
+    const lines = rowLinesOf(c.row, rowLinesSplit(c.columns).extra)
+    assert.deepEqual(lines.map((pairs) => pairs.map(({ id, label, text }) => ({ id, label, text }))), c.expected)
+    // every pair carries its whole «Label: value» as the tooltip (the value is cut on screen)
+    lines.flat().forEach((p) => assert.equal(p.title, p.label + ': ' + p.text))
+    passed++
+  } catch (e) {
+    failures.push(`listing lines: ${c.name}: ${e.message}`)
+  }
+}
+
+// ── the automatic previous / next of a record opened from a collection (conformance/client/sideways.json)
+const sideways = JSON.parse(readFileSync(corpusFile('sideways.json'), 'utf8'))
+for (const c of sideways.sideways) {
+  try {
+    assert.deepEqual(sidewaysOf(c.collection, c.current), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`sideways: ${c.name}: ${e.message}`)
+  }
+}
+for (const c of sideways.landings) {
+  try {
+    const landing = landingOf(c.collection, c.current, c.step, c.fetched)
+    assert.equal(landing ? landing.route : null, c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`sideways landing: ${c.name}: ${e.message}`)
+  }
+}
+
+// ── the breadcrumb's level switcher (conformance/client/level-switcher.json) ──────────────────
+const levelSwitcher = JSON.parse(readFileSync(corpusFile('level-switcher.json'), 'utf8'))
+const levelCase = (kind, c, check) => {
+  try {
+    check()
+    passed++
+  } catch (e) {
+    failures.push(`level switcher ${kind}: ${c.name}: ${e.message}`)
+  }
+}
+for (const c of levelSwitcher.switchable) levelCase('switchable', c, () => assert.deepEqual(switchableLevels(c.trail), c.expected))
+for (const c of levelSwitcher.targets) levelCase('target', c, () => assert.equal(switchTarget(c.trail, c.index, c.chosen), c.expected))
+for (const c of levelSwitcher.siblings) levelCase('siblings', c, () => assert.deepEqual(siblingsOf(c.page, c.levelRoute), c.expected))
+for (const c of levelSwitcher.entries) {
+  levelCase('entries', c, () => assert.deepEqual(switcherEntries({
+    current: c.current, declared: c.declared, siblings: c.siblings, recents: c.recents, query: c.query,
+  }), c.expected))
+}
+for (const c of levelSwitcher.recents) levelCase('recents', c, () => assert.deepEqual(withRecent(c.recents, c.visited, c.max == null ? undefined : c.max), c.expected))
+for (const c of levelSwitcher.levelKeys) levelCase('level key', c, () => assert.equal(levelKeyOf(c.trail, c.index), c.expected))
+const levelSwitcherCount = levelSwitcher.switchable.length + levelSwitcher.targets.length + levelSwitcher.siblings.length
+  + levelSwitcher.entries.length + levelSwitcher.recents.length + levelSwitcher.levelKeys.length
+
+// ── the breadcrumb drawn from the server's trail (conformance/client/trail-crumbs.json) ────────
+const trailCorpus = JSON.parse(readFileSync(corpusFile('trail-crumbs.json'), 'utf8'))
+for (const c of trailCorpus.cases) {
+  try {
+    assert.deepEqual(trailCrumbs(c.trail, { title: c.pageTitle }, c.seen || {}), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`trail crumbs: ${c.name}: ${e.message}`)
+  }
+}
+
 // ── a live Kanban board's orderField (conformance/client/kanban-order.json) ────────────────────
 const kanbanOrder = JSON.parse(readFileSync(corpusFile('kanban-order.json'), 'utf8'))
 const kanbanBoardOf = (orderField) => ({ columns: kanbanOrder.columns.map((id) => ({ id, title: id })), orderField })
@@ -162,11 +236,70 @@ for (const c of serviceErrors.cases) {
   }
 }
 
+// ── page size + quick filters of a listing (conformance/client/listing-controls.json) ────────────
+const listingControls = JSON.parse(readFileSync(corpusFile('listing-controls.json'), 'utf8'))
+const lcPage = listingControls.pageSize
+const lcCount = 1 + lcPage.effective.length + lcPage.options.length + lcPage.urlParam.length + 2 * listingControls.quickFilters.cases.length
+try {
+  assert.equal(LISTING_PAGE_SIZE_FALLBACK, lcPage.fallback)
+  assert.equal(LISTING_PAGE_SIZE_MAX, lcPage.max)
+  assert.deepEqual(STANDARD_PAGE_SIZES, lcPage.standardOptions)
+  passed++
+} catch (e) {
+  failures.push(`listing controls: constants: ${e.message}`)
+}
+for (const c of lcPage.effective) {
+  try {
+    assert.equal(effectivePageSize({ asked: c.asked, url: c.url, declared: c.declared, served: c.served, max: lcPage.max }), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`page size: ${c.name}: ${e.message}`)
+  }
+}
+for (const c of lcPage.options) {
+  try {
+    assert.deepEqual(pageSizeOptionsOf({ declared: c.declared, current: c.current, max: lcPage.max }), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`page size options ${JSON.stringify(c)}: ${e.message}`)
+  }
+}
+for (const c of lcPage.urlParam) {
+  try {
+    assert.equal(pageSizeUrlParamOf(c.size, c.declared), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`page size url param ${JSON.stringify(c)}: ${e.message}`)
+  }
+}
+const idsOf = (list) => list.map((f) => f.fieldId)
+for (const c of listingControls.quickFilters.cases) {
+  // the corpus's wire FormFields as they are, and as the projected descriptors the bar draws from
+  for (const shape of ['wire', 'descriptor']) {
+    try {
+      const filters = shape === 'wire' ? c.filters : c.filters.map((f) => filterDescriptorOf(f))
+      const split = quickFiltersSplitOf(filters, c.state)
+      assert.deepEqual(idsOf(split.inline), c.inline, 'inline')
+      assert.deepEqual(idsOf(split.panel), c.panel, 'panel')
+      assert.deepEqual(idsOf(split.chips), c.chips, 'chips')
+      if (c.inlineKeys) assert.deepEqual(split.inlineKeys, c.inlineKeys, 'inlineKeys')
+      // the chips the bar really draws (filterChipsOf over the panel's descriptors) agree
+      if (shape === 'descriptor') {
+        assert.deepEqual(filterChipsOf(split.panel, c.state).filter((x) => x.applied).map((x) => x.fieldId), c.chips, 'drawn chips')
+      }
+      passed++
+    } catch (e) {
+      failures.push(`quick filters (${shape}): ${c.name}: ${e.message}`)
+    }
+  }
+}
+
 const total = expressions.cases.length + routeParams.cases.length + routeParams.syncPaths.length
-  + sourceTemplates.cases.length + kanbanOrder.sort.length + kanbanOrder.move.length + foldoutAuto.cases.length + signInFlow.cases.length + serviceErrors.cases.length
+  + sourceTemplates.cases.length + rowRoutes.cases.length + sideways.sideways.length + sideways.landings.length + kanbanOrder.sort.length + kanbanOrder.move.length + foldoutAuto.cases.length + signInFlow.cases.length + serviceErrors.cases.length
+  + levelSwitcherCount + lcCount
 if (failures.length) {
   console.error(failures.map((f) => '  ✗ ' + f).join('\n'))
   console.error(`${failures.length} of ${total} client conformance cases FAILED`)
   process.exit(1)
 }
-console.log(`${passed} client conformance cases OK (expressions, route params, source templates, kanban order, foldout auto-open, sign-in flow, service errors)`)
+console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls)`)

@@ -160,6 +160,10 @@ def render_index(
     b = public_base_paths.normalize(public_base)
     html = public_base_paths.rewrite(html, b)
     html = rewrite_oracle_cdn(without_markers(mount_ui(html, base_url, debug, b)), oracle_cdn)
+    # the app's default colour scheme, ahead of the early theme script (no flash of the other one)
+    from . import color_schemes
+
+    html = color_schemes.head(html, color_schemes.of_app(app_type))
     # the ways to sign in the web clients offer (<meta name="mateu-auth">), before the PWA's head
     from . import sign_in_providers
 

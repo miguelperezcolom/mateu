@@ -249,6 +249,29 @@ internal sealed class YamlSpecLoader : ISpecsCache
         return ReferenceEquals(spec, None) ? null : spec;
     }
 
+    /// <summary>The top-level <c>title:</c> of a layout file named by a route's <c>layout:</c>
+    /// (relative to the specs directory), or null — the trail's name for a level that declares none
+    /// of its own (Java's RouteTrail.definitionTitleOf).</summary>
+    internal string? DefinitionTitleOf(string? definition)
+    {
+        if (string.IsNullOrWhiteSpace(definition)) return null;
+        try
+        {
+            var trimmed = definition.Trim().TrimStart('/');
+            var path = Path.Combine(_dir, trimmed);
+            if (!IsUnder(_dir, path) || !File.Exists(path)) return null;
+            if (YamlComponentBuilder.Deserialize(File.ReadAllText(path)) is not IDictionary<object, object> root)
+                return null;
+            return root.TryGetValue("title", out var title) && title is string text && !string.IsNullOrWhiteSpace(text)
+                ? text
+                : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     /// <summary>How many routes' lookups (found or not) are remembered.</summary>
     internal const int MaxCachedRoutes = 4096;
 

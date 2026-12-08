@@ -190,10 +190,27 @@ public static partial class MateuExtensions
     /// has its own deadline; this is only the outer bound).</summary>
     private static readonly HttpClient MicroFrontendHttp = new() { Timeout = TimeSpan.FromSeconds(30) };
 
+    /// <summary>The remotes the settings declare (<c>mateu.remotes=a,b</c> + <c>mateu.remotes.&lt;id&gt;.*</c>
+    /// in the app's configuration, else their environment twins <c>MATEU_REMOTES</c>,
+    /// <c>MATEU_REMOTES_&lt;ID&gt;_BASE_URL</c>…), then <see cref="MateuOptions.Remotes"/>, which wins
+    /// on the same id (Java: DefaultRemoteRegistry over MateuSettings).</summary>
+    internal static IEnumerable<RemoteDescriptor> ConfiguredRemotes(IServiceProvider sp, MateuOptions options)
+    {
+        var configuration = sp.GetService<Microsoft.Extensions.Configuration.IConfiguration>();
+        string? Setting(string key)
+        {
+            var value = configuration?[key] ?? configuration?[key.Replace('.', ':')]
+                        ?? Environment.GetEnvironmentVariable(Mateu.Core.MicroFrontends.DefaultRemoteRegistry.EnvNameOf(key));
+            return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+        return Mateu.Core.MicroFrontends.DefaultRemoteRegistry.FromSettings(Setting).Concat(options.Remotes);
+    }
+
     private static Mateu.Core.MicroFrontends.MicroFrontendServerResolver MicroFrontendResolverOf(
         IServiceProvider sp, MateuOptions options) => new(
         sp.GetService<IRemoteRegistry>()
-            ?? new Mateu.Core.MicroFrontends.DefaultRemoteRegistry(sp.GetServices<IRemoteCatalogSupplier>(), options.Remotes),
+            ?? new Mateu.Core.MicroFrontends.DefaultRemoteRegistry(sp.GetServices<IRemoteCatalogSupplier>(),
+                ConfiguredRemotes(sp, options)),
         MicroFrontendHttp,
         sp.GetService<IFragmentCacheStore>() ?? new Mateu.Core.MicroFrontends.InMemoryFragmentCacheStore(),
         new Mateu.Core.MicroFrontends.RemoteIdentityStrategies(sp.GetServices<IRemoteIdentityStrategy>()),
@@ -527,7 +544,10 @@ public static partial class MateuExtensions
         var mobileApp = MobileManifest.AppTypeOf(registry, baseUrl)?.GetCustomAttribute<MobileAppAttribute>();
         var publicBaseOption = app.Services.GetService<MateuOptions>()?.PublicBasePath;
         // the ways to sign in the web clients offer (<meta name="mateu-auth">), then the PWA's head
-        string PwaHead(string html, string publicBase) => Pwa.Served(SignInProviders.Head(html, signIn, mobileApp), publicBase + prefix,
+        // the app's default colour scheme (<meta name="mateu-color-scheme">), ahead of the theme script
+        var colorScheme = ColorSchemes.Of(MobileManifest.AppTypeOf(registry, baseUrl),
+            MobileManifest.AppTypeOf(registry, baseUrl) is null ? app.Services.GetService<SyncHandler>()?.MountShell(baseUrl) : null);
+        string PwaHead(string html, string publicBase) => Pwa.Served(SignInProviders.Head(ColorSchemes.Head(html, colorScheme), signIn, mobileApp), publicBase + prefix,
             MobileManifest.Derive(MobileManifest.AppTypeOf(registry, baseUrl),
                 app.Services.GetService<SyncHandler>()?.MountShell(baseUrl)), versionSkew?.BuildId, pwaOption, publicBase);
         app.Use(async (ctx, next) =>

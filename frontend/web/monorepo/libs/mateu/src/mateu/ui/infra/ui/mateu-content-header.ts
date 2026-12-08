@@ -1,4 +1,9 @@
 import { SELECTION_CHANGED_EVENT, withSelectionGate } from "@infra/ui/selectionGate";
+import { URL_CHANGED_EVENT } from './urlChanges.ts'
+import { automaticPeersOf, AutomaticPeers, followSideways } from './sidewaysNavigation.ts'
+import { switchableLevels } from './levelSwitcher.ts'
+import './mateu-level-switcher.ts'
+import type { SidewaysStep } from './sideways.ts'
 import { customElement, property, state } from "lit/decorators.js";
 import { stampButton } from "@infra/ui/renderers/nodeIdStamp.ts";
 import { css, html, LitElement, nothing, TemplateResult } from "lit";
@@ -18,11 +23,11 @@ import { interpolate, literalText, possiblyHtml } from './interpolation'
 import { notePageTitle } from './windowTitle'
 import { plainText } from './navTree'
 import { isBackButton, isNavButton } from './toolbarButtonKinds'
-import { leaveToRoute, navigateToRoute } from './rowRoute'
+import { currentRoute, leaveToRoute, navigateToRoute } from './rowRoute'
 import { peerRouteLeavesApp } from './peerNavigation'
 import '@infra/presence/mateu-presence-chip.ts'
 import { presenceEnabled } from '@infra/presence/presence.ts'
-import { shellTrail, pathOfPage, Crumb, navigateLikeMenu, onShellMenuChange } from './breadcrumbTrail'
+import { shellTrail, shellRouteTrail, trailOf, pathOfPage, Crumb, navigateLikeMenu, onShellMenuChange } from './breadcrumbTrail'
 import { dirtyGuard } from '@infra/ui/dirtyGuard.ts'
 import { ComponentMetadataType } from "@mateu/shared/apiClients/dtos/ComponentMetadataType.ts";
 import { linkStyles } from "@infra/ui/linkStyles.ts";
@@ -31,6 +36,7 @@ import { chromeText } from '@infra/ui/chromeTexts.ts'
 import '@infra/ui/mateu-record-switcher.ts'
 import { factActionStyles, renderFactAction } from '@infra/ui/factAction.ts'
 import { embeddingChromeOf, isInsideMicroFrontend, ownEmbeddedChromeOf } from '@infra/ui/embeddedChrome.ts'
+import { pressedControl } from '@infra/ui/pendingIndicator.ts'
 
 export { possiblyHtml } from './interpolation'
 
@@ -89,6 +95,10 @@ export const compactHeader = (metadata: Form | undefined): Form | undefined => {
 export const actionsOverflow = (item: Box, siblings: Box[], cluster: Box, row: Box): boolean =>
     cluster.right > row.right + 1 || siblings.some((s) => s.height > 0 && item.top >= s.bottom - 1)
 
+
+/** The automatic previous / next travel as these pseudo routes inside the header (goToPeer). */
+const SIDEWAYS = 'mateu-sideways:'
+
 @customElement('mateu-content-header')
 export class MateuContentHeader extends LitElement {
 
@@ -135,6 +145,9 @@ export class MateuContentHeader extends LitElement {
         this._ro = new ResizeObserver(() => this._resetOverflow())
         this._ro.observe(this)
         window.addEventListener('resize', this._resetOverflow)
+        // the record on screen may be one of a remembered collection only once the URL names it
+        window.addEventListener(URL_CHANGED_EVENT, this._onUrlChanged)
+        window.addEventListener('popstate', this._onUrlChanged)
         // The automatic trail reads the shell's menu, which grows when the remote sections answer:
         // a header drawn on a cold load (the section alone) is drawn again with the whole trail.
         this._offShellMenu = onShellMenuChange(() => this.requestUpdate())
@@ -153,10 +166,14 @@ export class MateuContentHeader extends LitElement {
         document.removeEventListener('click', this._onDocClick)
         document.removeEventListener(SELECTION_CHANGED_EVENT, this._onSelectionChanged)
         window.removeEventListener('resize', this._resetOverflow)
+        window.removeEventListener(URL_CHANGED_EVENT, this._onUrlChanged)
+        window.removeEventListener('popstate', this._onUrlChanged)
         this._ro?.disconnect()
         this._ro = undefined
         super.disconnectedCallback()
     }
+
+    private _onUrlChanged = () => this.requestUpdate()
 
     /** Show everything inline again, then let updated() shrink to fit — the expand path on resize. */
     private _resetOverflow = () => {
@@ -230,7 +247,7 @@ export class MateuContentHeader extends LitElement {
         if (menu.getBoundingClientRect().left < 0) menu.classList.add('flip')
     }
 
-    handleButtonClick = (button: Button) => {
+    handleButtonClick = (button: Button, event?: Event) => {
         this._overflowOpen = false
         // A header button (a back chevron, a "New") carrying a route NAVIGATES on the client instead
         // of running a server action — so a pure-DSL page reaches its sibling screens with no view
@@ -245,8 +262,10 @@ export class MateuContentHeader extends LitElement {
         // action — the enclosing mateu-component's rowsSelectedRequired gate, a bulk restAction and
         // the componentState sent to the server all read it. Absent a listing, this is an empty array
         // and changes nothing.
+        const origin = pressedControl(event)
         this.dispatchEvent(new CustomEvent('action-requested', {
-            detail: { actionId: button.actionId, parameters: { crud_selected_items: this.listingSelection() } },
+            detail: { actionId: button.actionId, parameters: { crud_selected_items: this.listingSelection() },
+                ...(origin ? { _originElement: origin } : {}) },
             bubbles: true,
             composed: true
         }))
@@ -308,7 +327,7 @@ export class MateuContentHeader extends LitElement {
                 data-action-id="${button.id || button.actionId}"
                 title="${label}"
                 aria-label="${label}"
-                @click="${() => this.handleButtonClick(button)}">
+                @click="${(e: Event) => this.handleButtonClick(button, e)}">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor"
                       stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -336,7 +355,7 @@ export class MateuContentHeader extends LitElement {
         // Renderers with their own design system provide the button through
         // the renderToolbarButton hook; the Vaadin default stays here.
         const custom = componentRenderer.get()?.renderToolbarButton?.(
-            button, label, () => this.handleButtonClick(button))
+            button, label, (e?: Event) => this.handleButtonClick(button, e))
         if (custom) {
             return stampButton(button, custom)
         }
@@ -345,7 +364,7 @@ export class MateuContentHeader extends LitElement {
         return stampButton(button, html`
         <button class="mtb ${neutralButtonClass(button)}"
                 data-action-id="${button.id || button.actionId}"
-                @click="${() => this.handleButtonClick(button)}"
+                @click="${(e: Event) => this.handleButtonClick(button, e)}"
                 ?disabled="${button.disabled}"
         >${label}</button>
     `)
@@ -376,7 +395,7 @@ export class MateuContentHeader extends LitElement {
                                 ${menu.flatMap(b => isButtonGroup(b) ? [...(b.split ? [{ ...b, children: [] } as Button] : []), ...b.children] : [b]).map(this.gated).map(b => html`
                                     <button class="overflow-item" ?disabled="${b.disabled}"
                                             data-action-id="${b.actionId}"
-                                            @click="${() => this.handleButtonClick(b)}">${this.evalLabel(b.label)}</button>
+                                            @click="${(e: Event) => this.handleButtonClick(b, e)}">${this.evalLabel(b.label)}</button>
                                 `)}
                             </div>
                         ` : nothing}
@@ -433,7 +452,7 @@ export class MateuContentHeader extends LitElement {
     }
 
     /** A peer route may be a template (a YAML page's `peerNav: {nextRoute: customers/${state.nextId}}`). */
-    private peerRoute = (route: string): string => interpolate(route, this.state, this.data) ?? route
+    private peerRoute = (route: string): string => route.startsWith(SIDEWAYS) ? route : interpolate(route, this.state, this.data) ?? route
 
     // The record/context switcher (the Redwood selectObject/selectContext header element): beside
     // the title, so the user jumps between records without leaving the page. A design-system
@@ -462,28 +481,88 @@ export class MateuContentHeader extends LitElement {
         if (metadata?.breadcrumbs && metadata.breadcrumbs.length > 0) {
             return metadata.breadcrumbs.map(b => ({ text: interpolate(b.text, this.state, this.data), route: b.link || undefined }))
         }
-        if (level > 0 || metadata?.type !== ComponentMetadataType.Page || metadata.noBreadcrumbs) return []
+        if (level > 0 || !metadata || metadata.noBreadcrumbs) return []
         // the title as the heading shows it (`\${` resolved, expressions evaluated), so the trail
         // and the h2 never disagree on one string
-        return shellTrail(pathOfPage(metadata), { title: interpolate(metadata.title, this.state, this.data), pageType: metadata.pageType })
+        const page = () => ({ title: interpolate(metadata.title, this.state, this.data), pageType: metadata.pageType })
+        // the levels the user navigated, as the server resolved the route (navigation in depth):
+        // on any top-level page header — a YAML record page is a Form, not a Page
+        const trail = trailOf(this.data)
+        if (trail && (metadata.type === ComponentMetadataType.Page || metadata.type === ComponentMetadataType.Form
+            || metadata.type === ComponentMetadataType.Crud)) {
+            return shellRouteTrail(trail, pathOfPage(metadata), page())
+        }
+        if (metadata.type !== ComponentMetadataType.Page) return []
+        return shellTrail(pathOfPage(metadata), page())
+    }
+
+    /**
+     * The level switcher after a record crumb of the server's trail (navigation in depth §7): only
+     * where levelSwitcher.switchableLevels says, and only when it has something to offer (the
+     * element draws nothing otherwise).
+     */
+    private renderLevelSwitcher(crumb: Crumb) {
+        if (crumb.level === undefined) return nothing
+        const trail = trailOf(this.data)
+        if (!trail || !switchableLevels(trail).includes(crumb.level)) return nothing
+        return html`<mateu-level-switcher .trail="${trail}" .level="${crumb.level}" .label="${crumb.text}"
+            .navigate="${(route: string) => this.goToCrumb(route)}"></mateu-level-switcher>`
     }
 
     /** Inside the app for a path (the menu's own navigation), a full load for anything else. */
-    private goToCrumb(route: string) {
+    private goToCrumb(route: string): boolean {
         if (/^[a-z][a-z0-9+.-]*:/i.test(route)) {
             // an absolute URL (any scheme): followed only when it is http(s) — never javascript:
             safeNavigate(route)
-            return
+            return true
         }
-        if (!dirtyGuard.confirmLeave()) return
+        if (!dirtyGuard.confirmLeave()) return false
         // like a menu click: the shell reloads the content for that route
-        if (navigateLikeMenu(route)) return
+        if (navigateLikeMenu(route)) return true
         navigateToRoute(this, route)
+        return true
     }
 
     private goToPeer(route: string) {
+        const sideways = this.automaticPeers
+        if (sideways && route.startsWith(SIDEWAYS)) {
+            const step = route === SIDEWAYS + 'prev' ? sideways.prev : sideways.next
+            if (step) void followSideways(currentRoute(this), sideways, step, (to) => {
+                if (!dirtyGuard.confirmLeave()) return false
+                if (!navigateLikeMenu(to)) navigateToRoute(this, to)
+                return true
+            })
+            return
+        }
         if (peerRouteLeavesApp(route)) safeNavigate(route)
         else this.goToCrumb(route)
+    }
+
+    /** The automatic previous / next drawn now (sidewaysNavigation), if any. */
+    private automaticPeers: AutomaticPeers | undefined = undefined
+
+    /**
+     * The automatic previous / next of a record page that declares none: the record's siblings in
+     * the collection it was opened from (navigation in depth §6). Only a top-level page that is not a
+     * listing's own header, and nothing for a cold deep link. Its "routes" are tokens goToPeer follows.
+     */
+    private automaticPeerNav(metadata: Form): NonNullable<Form['peerNav']> | undefined {
+        this.automaticPeers = undefined
+        if ((metadata.level ?? 0) > 0 || metadata.noHeader) return undefined
+        if (embeddingChromeOf(this) || isInsideMicroFrontend(this)) return undefined
+        const root = this.getRootNode() as ShadowRoot
+        if ((root?.host as HTMLElement | undefined)?.localName === 'mateu-table-crud') return undefined
+        const peers = automaticPeersOf(currentRoute(this))
+        if (!peers) return undefined
+        this.automaticPeers = peers
+        const labelOf = (step: SidewaysStep | null, fallback: 'previous' | 'next') =>
+            step && 'route' in step && step.label ? `${chromeText(fallback)}: ${step.label}` : undefined
+        return {
+            prevRoute: peers.prev ? SIDEWAYS + 'prev' : undefined,
+            nextRoute: peers.next ? SIDEWAYS + 'next' : undefined,
+            prevLabel: labelOf(peers.prev, 'previous'),
+            nextLabel: labelOf(peers.next, 'next'),
+        } as NonNullable<Form['peerNav']>
     }
 
     /**
@@ -507,8 +586,10 @@ export class MateuContentHeader extends LitElement {
             ? compactHeader(this.metadata as Form | undefined)
             : this.metadata as Form | undefined
         if (!metadata) return html``
-        const peerNav = metadata.peerNav && (metadata.peerNav.prevRoute || metadata.peerNav.nextRoute)
+        const declaredPeerNav = metadata.peerNav && (metadata.peerNav.prevRoute || metadata.peerNav.nextRoute)
             ? metadata.peerNav : undefined
+        // no declared peer navigation: the automatic one, for a record reached from a collection
+        const peerNav = declaredPeerNav ?? this.automaticPeerNav(metadata)
 
         const toolbar: Button[] = metadata.toolbar ?? []
         // Back reads as a chevron before the title — but only where there IS a title to put it
@@ -554,6 +635,7 @@ export class MateuContentHeader extends LitElement {
                             ? html`<button class="breadcrumb-link" @click="${() => this.goToCrumb(crumb.route!)}">${crumb.text}</button>`
                             : html`<span class="${index === crumbs.length - 1 ? 'breadcrumb-current' : 'breadcrumb-group'}"
                                         aria-current="${index === crumbs.length - 1 ? 'page' : nothing}">${crumb.text}</span>`}
+                        ${this.renderLevelSwitcher(crumb)}
                     `)}
                 </nav>
             ` : nothing}

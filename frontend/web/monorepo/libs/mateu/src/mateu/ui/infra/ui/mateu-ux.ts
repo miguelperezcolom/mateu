@@ -1,7 +1,9 @@
 import {customElement, property, state} from "lit/decorators.js";
+import { noteListingSearch, pageSearchKey } from './listingSearches.ts'
 import {css, html, nothing, PropertyValues, TemplateResult} from "lit";
 import './mateu-component'
 import './mateu-skeleton'
+import { announcePlaceholder } from './waitIndicator'
 import {parseOverrides} from "@infra/ui/common";
 import UIFragment from "@mateu/shared/apiClients/dtos/UIFragment";
 import ConnectedElement from "@infra/ui/ConnectedElement";
@@ -23,7 +25,7 @@ import {nanoid} from "nanoid";
 import type UIIncrement from "@mateu/shared/apiClients/dtos/UIIncrement";
 import {applyPreloaded} from "@infra/ui/preloadedIncrement.ts";
 import { embeddingChromeOf, isWindowless } from "@infra/ui/embeddedChrome.ts";
-import {hasWelcomeBanner, isAppShell, pageTypeOf, resolvePageWidth} from "@infra/ui/layout/pageWidth.ts";
+import {appPageWidthAround, hasWelcomeBanner, insideMediatorApp, isAppShell, isRecordPageType, listingWidthAround, pageTypeOf, recordBodyCap, recordPageFrame, resolvePageWidth} from "@infra/ui/layout/pageWidth.ts";
 import {MESSAGE_PAGE_STYLES, pageOwnsViewport, pageTemplateOf} from "@infra/ui/layout/messagePage.ts";
 import {trackFabAnchor} from "@infra/ui/layout/fabRail.ts";
 import {dropBackendStructures, getCachedStructure, putCachedStructure, structureCacheKey} from "@infra/routeStructureCache.ts";
@@ -237,6 +239,10 @@ export class MateuUx extends ConnectedElement {
         clearTimeout(this.skeletonTimer)
         if (e.type === 'backend-called-event') {
             if (this.fragment?.component) return
+            // The skeleton IS this request's indicator: the caller's veil stays silent (one
+            // indicator per request — waitIndicator.ts). Set here, at target, before the event
+            // bubbles to the caller.
+            announcePlaceholder(e)
             this.skeletonTimer = setTimeout(() => { this.showSkeleton = true }, MateuUx.SKELETON_DELAY_MS)
         } else {
             this.showSkeleton = false
@@ -397,6 +403,15 @@ export class MateuUx extends ConnectedElement {
             return
         }
         if (e.type == 'server-side-action-requested') {
+                // a listing's search, kept to ask it for another page later (sideways navigation)
+                // (a component's own OnLoad search names no listing: kept for the page it ran on)
+                const crudId = (detail.parameters as { crudId?: unknown } | undefined)?.crudId
+                if (detail.actionId === 'search') {
+                    noteListingSearch(typeof crudId === 'string' ? crudId : pageSearchKey(), { baseUrl: this.baseUrl, route: detail.route ?? '',
+                        consumedRoute: detail.consumedRoute, initiatorComponentId: detail.initiatorComponentId,
+                        appState: this.getCustomisedAppState(), serverSideType: detail.serverSideType,
+                        componentState: detail.componentState, parameters: (detail.parameters ?? {}) as Record<string, unknown> })
+                }
                 const embedded = embeddingChromeOf(this)
                 // sent while a cache seed is on screen (this ux's or one it is nested in)? a 403/404
                 // then drops the cache and is settled with the server's answer, not told as a refusal
@@ -576,7 +591,9 @@ export class MateuUx extends ConnectedElement {
                                 targetComponentId: this.id,
                                 component: cached.component,
                                 state: {},
-                                data: {},
+                                // the route scope only (a function of the route): the seed's
+                                // sources read ${route.x} before the server answers
+                                data: cached.route ? { _routeParams: cached.route } : {},
                                 action: UIFragmentAction.Replace,
                                 containerId: undefined,
                             }
@@ -725,7 +742,9 @@ export class MateuUx extends ConnectedElement {
                 // screen, so the next load of this route echoes it and the server can reply
                 // state-only (phase b). Non-server components carry no hash → undefined.
                 const hash = (fragment.component as ServerSideComponent).structureHash
-                putCachedStructure(cacheKey, fragment.component, hash)
+                const routeScope = (fragment.data as { _routeParams?: unknown } | undefined)?._routeParams
+                putCachedStructure(cacheKey, fragment.component, hash,
+                    routeScope && typeof routeScope === 'object' ? routeScope as Record<string, unknown> : undefined)
                 this.lastAuthoritativeKey = cacheKey
                 this.currentStructureHash = hash
                 // A @StaticView: cache the WHOLE fragment (structure + state + data) for the session
@@ -775,7 +794,23 @@ export class MateuUx extends ConnectedElement {
         // it takes no width of its own — its content view applies the page's, once. Giving it the
         // page width too stacked two 24px gutters on a full-width page.
         const nestedShell = !this.top && isAppShell(component)
-        this.dataset.pageWidth = nestedShell ? 'edge' : resolvePageWidth(component, { top: this.top })
+        const body = nestedShell ? 'edge'
+            : resolvePageWidth(component, { top: this.top, appDefault: appPageWidthAround(this) })
+        // A record opened from a listing (a crud's view / editor / creation form): the view — and so
+        // the header — is as wide as the listing (or as the body, when that is wider), and the body
+        // keeps the width it resolved to, left-aligned under the title (mateu-page reads the cap).
+        const record = !nestedShell && isRecordPageType(pageTypeOf(component)) && insideMediatorApp(this)
+        const frame = record ? recordPageFrame(body, listingWidthAround(this)) : { header: body, body }
+        this.dataset.pageWidth = frame.header
+        this.toggleAttribute('data-record-frame', record)
+        const bodyCap = record ? recordBodyCap(frame, component) : 'none'
+        if (bodyCap !== 'none') {
+            this.dataset.recordBody = frame.body
+            this.style.setProperty('--mateu-record-body-cap', bodyCap)
+        } else {
+            delete this.dataset.recordBody
+            this.style.removeProperty('--mateu-record-body-cap')
+        }
         // The content view — not the app shell around it, nor a widget in its header — owns the aside
         // channel the FABs (and a form's section index) live in: a view an app renders as its
         // content (data-content-view), or a top view with no app around it. A view holding an app

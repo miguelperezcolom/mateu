@@ -16,6 +16,11 @@ public record AppMetadataDto(
     public string HomeBaseUrl { get; init; } = "";
 
     public string HomeServerSideType { get; init; } = "";
+
+    /// <summary>The uri prefix the home's content lives under (a remote section's path); absent
+    /// unless the shell names one. (Mirrors io.mateu.dtos.AppDto.homeUriPrefix.)</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? HomeUriPrefix { get; init; }
     public string ServerSideType { get; init; } = "";
     public string RootRoute { get; init; } = "";
 
@@ -42,6 +47,11 @@ public record AppMetadataDto(
     /// <summary>The text of the Follow mode button while it is on ([AI(FollowingLabel)]); null = the
     /// renderer's own. (Mirrors AppDto.followingLabel.)</summary>
     public string? FollowingLabel { get; init; }
+
+    /// <summary>Where the agent keeps the user's conversations ([AI(Conversations)], YAML
+    /// ai.conversations); null = none: the chat panel offers no New conversation or History.
+    /// (Mirrors AppDto.conversationsUrl.)</summary>
+    public string? ConversationsUrl { get; init; }
 
     public IReadOnlyList<AppContextSelectorDto> ContextSelectors { get; init; } = [];
 
@@ -83,6 +93,12 @@ public record AppMetadataDto(
     /// <summary>[App(ThemeToggle=true)] — a light/dark switch on the app header. (Mirrors
     /// AppDto.themeToggle.)</summary>
     public bool ThemeToggle { get; init; }
+
+    /// <summary>The colour scheme the app opens in until the user flips the theme toggle
+    /// ([App(DefaultColorScheme)], YAML <c>defaultColorScheme</c>): "light" or "dark"; null = follow
+    /// the device. (Mirrors io.mateu.dtos.AppDto.defaultColorScheme.)</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? DefaultColorScheme { get; init; }
 
     /// <summary>App-wide keyboard shortcuts and quick-launch codes ([AppShortcut]). (Mirrors
     /// io.mateu.dtos.AppDto.shortcuts.)</summary>
@@ -214,6 +230,11 @@ public record AppMetadataDto(
     /// <summary>The brand accent, a CSS colour (Java's AppDto.accentColor).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? AccentColor { get; init; }
+    /// <summary>The app's default page width — fixed | fullWidth | edgeToEdge — for every page that
+    /// declares none, before the renderer infers one; null = the inference decides (Java's
+    /// AppDto.pageWidth, @App(pageWidth) / AppShell.pageWidth).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? PageWidth { get; init; }
     /// <summary>The assistant chat's MCP endpoint (Java's AppDto.mcpUrl).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? McpUrl { get; init; }
