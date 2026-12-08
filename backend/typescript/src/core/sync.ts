@@ -57,6 +57,33 @@ export interface ActionRequest {
   readonly event?: FieldActionEvent;
   /** The rows selected in the listing (bulk actions). */
   readonly selectedRows?: unknown[];
+  /**
+   * The rows selected in the grid field `field` (Java's `HttpRequest.getSelectedRows`). A nested
+   * form's action reads its OWN grid's selection by the grid's own name: under the level's path
+   * first (`conditions-prices-rates_selected_items`), then under the bare name. With `rowType`
+   * each row is rebuilt as that class (its fields named like the row's keys).
+   */
+  selectedRowsOf<T extends object = Record<string, unknown>>(field: string, rowType?: new () => T): T[];
+}
+
+/** The selection of the grid `field` the client sent: under `path` first, then the bare name. */
+export function selectedRowsState(state: Record<string, unknown>, field: string, path = ""): unknown {
+  if (path) {
+    const found = state[`${path}${field}_selected_items`];
+    if (found !== undefined && found !== null) return found;
+  }
+  return state[`${field}_selected_items`];
+}
+
+function selectedRowsOf<T extends object>(state: Record<string, unknown>, path: string, field: string, rowType?: new () => T): T[] {
+  const raw = selectedRowsState(state, field, path);
+  const rows = Array.isArray(raw) ? raw.filter((r): r is Record<string, unknown> => !!r && typeof r === "object" && !Array.isArray(r)) : [];
+  if (!rowType) return rows as T[];
+  return rows.map((r) => {
+    const row = new rowType() as Record<string, unknown>;
+    for (const key of Object.keys(row)) if (key in r) row[key] = r[key];
+    return row as T;
+  });
 }
 
 export interface FieldActionEvent {
@@ -268,14 +295,17 @@ export class SyncHandler {
 
   // ── Actions ───────────────────────────────────────────────────────────────────────────────
 
-  actionRequest(rq: RunActionRq): ActionRequest {
+  /** `nestedPath`: the path of the nested form whose action runs (`conditions-prices-`), or "". */
+  actionRequest(rq: RunActionRq, nestedPath = ""): ActionRequest {
     const parameters = rq.parameters ?? {};
     const clicked = parameters["_clickedRow"];
+    const componentState = rq.componentState ?? {};
     return {
       rq,
       actionId: rq.actionId ?? "",
       parameters,
-      componentState: rq.componentState ?? {},
+      componentState,
+      selectedRowsOf: (field, rowType) => selectedRowsOf(componentState, nestedPath, field, rowType),
       appState: rq.appState ?? {},
       clickedRow: clicked && typeof clicked === "object" ? (clicked as Record<string, unknown>) : undefined,
       event: {
@@ -375,16 +405,43 @@ export class SyncHandler {
     return this.mapResult(result, rq);
   }
 
-  /** `nested-form-action-<field>-<method>`: a method of a nested data object the view holds. */
+  /**
+   * `nested-form-action-<field>(-<field>)*-<method>`: a method of the nested data object a path of
+   * the view's fields holds (at any depth), run ON that object — already rehydrated from the
+   * request's state (Java's RunMethodActionRunner). Each segment is a field while another one
+   * follows; what is left is the method. Every field on the path must be a nested-form field the
+   * caller can see.
+   */
   async runNestedAction(type: Function, instance: object, rq: RunActionRq, options: MapViewOptions = {}): Promise<Increment> {
     const rest = (rq.actionId ?? "").slice(NESTED_ACTION_PREFIX.length);
-    const dash = rest.indexOf("-");
-    if (dash <= 0 || rest.endsWith("-")) throw new MateuForbiddenException("not a nested form action");
-    const [fieldId, methodId] = [rest.slice(0, dash), rest.slice(dash + 1)];
-    const field = viewFields(type).find((f) => f.name === fieldId);
-    if (!field || !isNestedFormField(field) || !this.mapper.visible(field)) throw new MateuForbiddenException("nested form field not allowed");
-    const nested = this.mapper.nestedValue(instance, field);
-    if (!nested) throw new MateuForbiddenException("nested form field not allowed");
+    // empty segments dropped, so the old `conditions--prices-x` spelling reads the same
+    const segments = rest.split("-").filter((x) => x.length > 0);
+    if (segments.length < 2) throw new MateuForbiddenException("not a nested form action");
+    const fieldOf = (cls: Function, id: string) => viewFields(cls).find((f) => f.name === id);
+    const namesMethod = (target: object, id: string) => {
+      for (let p = Object.getPrototypeOf(target); p && p !== Object.prototype; p = Object.getPrototypeOf(p)) {
+        if (Object.getOwnPropertyNames(p).some((n) => n !== "constructor" && camelCase(n) === id && typeof (target as Record<string, unknown>)[n] === "function")) return true;
+      }
+      return false;
+    };
+    let nested: object = instance;
+    let consumed = 0;
+    for (;;) {
+      const field = fieldOf(nested.constructor as Function, segments[consumed]!);
+      if (!field) {
+        // a prefixed id naming no field of the view is a crafted request
+        if (consumed === 0) throw new MateuForbiddenException("nested form field not allowed");
+        break;
+      }
+      if (!isNestedFormField(field) || !this.mapper.visible(field)) throw new MateuForbiddenException("nested form field not allowed");
+      const next = this.mapper.nestedValue(nested, field);
+      if (!next) throw new MateuForbiddenException("nested form field not allowed");
+      nested = next;
+      consumed++;
+      if (consumed >= segments.length - 1 || !fieldOf(nested.constructor as Function, segments[consumed]!) || namesMethod(nested, segments.slice(consumed).join("-"))) break;
+    }
+    const methodId = segments.slice(consumed).join("-");
+    const nestedPath = segments.slice(0, consumed).join("-") + "-";
     const nestedType = nested.constructor as Function;
     const fn = this.resolveAction(nestedType, methodId, () => this.advertisedIds(nestedType, nested));
     if (!fn) throw new MateuForbiddenException(`no such action '${rq.actionId}' on ${typeName(type)}`);
@@ -396,7 +453,7 @@ export class SyncHandler {
       const broken = formViolations(this.mapper, type, instance);
       if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
     }
-    const result = await fn.call(nested, this.actionRequest(rq));
+    const result = await fn.call(nested, this.actionRequest(rq, nestedPath));
     if (result === nested || result === instance) return this.render(type, instance, rq, options);
     if (Array.isArray(result) && (result.includes(nested) || result.includes(instance))) {
       const restItems = result.filter((r) => r !== nested && r !== instance);

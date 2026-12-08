@@ -149,11 +149,33 @@ public interface HttpRequest {
     return List.of();
   }
 
+  /**
+   * The rows selected in the grid field {@code fieldName} ({@code <field>_selected_items} in the
+   * state). An action of a nested form (a sub-tab's own action bar) names the grid by its own
+   * field: the selection is read under the nested form's path first ({@code
+   * conditions-prices-rates_selected_items}), see {@link #NESTED_FORM_PATH}.
+   */
   default <T> List<T> getSelectedRows(String fieldName, Class<T> rowType) {
-    return ((List<Map<String, Object>>)
-            runActionRq().componentState().getOrDefault(fieldName + "_selected_items", List.of()))
+    var state = runActionRq().componentState();
+    var key = fieldName + "_selected_items";
+    var path = getAttribute(NESTED_FORM_PATH) instanceof String p ? p : "";
+    var raw =
+        !path.isEmpty() && state.containsKey(path + key)
+            ? state.get(path + key)
+            : state.getOrDefault(key, List.of());
+    if (!(raw instanceof List<?>)) {
+      return List.of();
+    }
+    return ((List<Map<String, Object>>) raw)
         .stream().map(data -> MateuInstanceFactory.newInstance(rowType, data, this)).toList();
   }
+
+  /**
+   * Request attribute set while a nested form's action runs ({@code
+   * nested-form-action-conditions-prices-applyRate}): the id prefix of that form's fields ({@code
+   * conditions-prices-}), so it reads its own grids' selection by their own names.
+   */
+  String NESTED_FORM_PATH = "_nestedFormPath";
 
   /**
    * The row the user clicked, as an instance of {@code rowType}. The row reaches the server in one

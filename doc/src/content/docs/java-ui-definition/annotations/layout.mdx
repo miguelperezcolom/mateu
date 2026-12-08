@@ -160,7 +160,7 @@ public @interface Tab {
 | `order` | `int` | `0` | Display order among tabs |
 | `shortcut` | `String` | `""` | Keyboard shortcut that selects the tab (`alt+1`) |
 | `open` | `boolean` | `false` | Selected when the strip first renders |
-| `key` | `String` | `""` | The tab's **route key**: `/vcns/7/gateways` opens the tab with `key = "gateways"`, and selecting it pushes that URL (back/forward walk the tabs) |
+| `key` | `String` | `""` | The tab's **route key**: `/vcns/7/gateways` opens the tab with `key = "gateways"`, and selecting it pushes that URL (back/forward walk the tabs). Nested strips add their keys in order — `/hotels/42/conditions/prices` opens Conditions and, inside it, Prices (see [Deep nesting](/ux-patterns/deep-nesting/)) |
 | `show` | `String` | `""` | A feature flag (`flag` or `!flag`) answered by `FeatureFlags` beans; the tab is left out when it is off. A strip left with one tab is not drawn |
 
 ### Example

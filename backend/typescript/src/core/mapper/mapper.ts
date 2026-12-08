@@ -101,6 +101,21 @@ export class Mapper {
   prefix = "";
   level = 0;
   owners: Function[] = [];
+  /** The keys of the tabs holding the form being mapped, outermost first (Java's
+   *  `TabPaths.ENCLOSING_TAB_KEYS`): a strip inside the Conditions tab has `["conditions"]`. */
+  tabKeys: string[] = [];
+
+  /** Maps a tab's content with its key added to the enclosing tab keys (a tab without one adds none). */
+  withinTab<T>(key: string | undefined, fn: () => T): T {
+    if (!key || !key.trim()) return fn();
+    const saved = this.tabKeys;
+    this.tabKeys = [...saved, key];
+    try {
+      return fn();
+    } finally {
+      this.tabKeys = saved;
+    }
+  }
 
   nested<T>(prefix: string, level: number | undefined, owner: Function | undefined, fn: () => T): T {
     const saved = [this.prefix, this.level, this.owners] as const;
@@ -496,7 +511,9 @@ export class Mapper {
       const body = client(meta("VerticalLayout"), { children: [formLayout], style: "width: 100%;" });
       return client(meta("CustomField", { label: "", content: body, colspan: maxColumns }), { id: f.name, style: "width: 100%;" });
     }
-    const level = this.level + 1;
+    // a sub-form's page is level 1 at any depth (Java's NestedFormFieldBuilder renders the nested
+    // object as a view of its own, which starts over)
+    const level = 1;
     const actionPrefix = NESTED_ACTION_PREFIX + prefix;
     const [content, toolbar, buttons, badges] = this.nested(prefix, level, cls, () => [
       value ? this.formCards(cls, value) : [],
@@ -801,16 +818,19 @@ export class Mapper {
     const maxColumns = this.formColumns(cls);
     // a tab whose `show` flag is off is not offered at all; the tab the URL names is the open one
     groups = groups.filter((g) => shows(g.show));
-    const routedKey = routedTabKey(groups.map((g) => g.key));
+    const routedKey = routedTabKey(groups.map((g) => g.key), this.tabKeys);
     const tabs = groups.map((g) => {
       const label = this.T(g.name);
       const count = g.fields.filter(isSubresource).length;
       const mapped: ComponentDto[] = [];
-      for (const f of g.fields) {
-        // a sub-listing: an island in the tab (Java's EmbeddedOrchestratorFieldBuilder)
-        if (isSubresource(f) || isOrchestrator(fieldClass(f))) mapped.push(this.mapOrchestratorField(f, instance, maxColumns, [label, count, g.fields.length]));
-        else mapped.push(...this.mapFields([f], instance, readOnly));
-      }
+      // the strips inside this tab name it as their ancestor (a nested tab path in the URL)
+      this.withinTab(g.key, () => {
+        for (const f of g.fields) {
+          // a sub-listing: an island in the tab (Java's EmbeddedOrchestratorFieldBuilder)
+          if (isSubresource(f) || isOrchestrator(fieldClass(f))) mapped.push(this.mapOrchestratorField(f, instance, maxColumns, [label, count, g.fields.length]));
+          else mapped.push(...this.mapFields([f], instance, readOnly));
+        }
+      });
       // a grid opening the tab and named like it would repeat the tab's title
       const fieldsOfTab = dropRepeatedGridLabel(mapped, label);
       return client(

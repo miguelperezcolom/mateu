@@ -401,6 +401,8 @@ public class WireConformanceTests
         { "subresource-inline-trap", typeof(Wire.RtInlineTrap) },
         { "subresource-listing", typeof(Wire.RtSubnets) },
         { "subresource-search", typeof(Wire.RtSubnets) },
+        { "nested-tab-keys", typeof(Wire.NtHotel) },
+        { "nested-form-action-deep", typeof(Wire.NtHotel) },
         // the parity cases of 3.0 GA (ParityFixtures.cs, Java's ParityConformanceFixtures)
         { "page-decorations", typeof(Wire.PageDecorationsPage) },
         { "page-decorations-supplied", typeof(Wire.SuppliedDecorationsPage) },

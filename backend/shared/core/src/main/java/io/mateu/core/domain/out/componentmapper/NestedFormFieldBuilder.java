@@ -46,7 +46,7 @@ final class NestedFormFieldBuilder {
       final var inlineValue =
           value != null ? value : getValueOrNewInstance(field, instance, httpRequest);
       var sectionReadOnly = readOnly || isReadOnly(field, instance, forCreationForm, httpRequest);
-      var newPrefix = ("".equals(prefix) ? "" : (prefix + "-")) + field.getName() + "-";
+      var newPrefix = NestedPrefixes.child(prefix, field.getName());
       var sectionFields =
           getAllEditableFields(inlineValue.getClass()).stream()
               .filter(
@@ -82,7 +82,7 @@ final class NestedFormFieldBuilder {
       if (value == null) {
         value = getValueOrNewInstance(field, instance, httpRequest);
       }
-      var newPrefix = ("".equals(prefix) ? "" : (prefix + "-")) + field.getName() + "-";
+      var newPrefix = NestedPrefixes.child(prefix, field.getName());
       return Card.builder()
           .variants(List.of(CardVariant.outlined))
           .style("width: 100%;")
@@ -114,7 +114,7 @@ final class NestedFormFieldBuilder {
         .label(labelForNonBasic(field))
         .content(
             getForm(
-                    ("".equals(prefix) ? "" : (prefix + "-")) + field.getName() + "-",
+                    NestedPrefixes.child(prefix, field.getName()),
                     value != null ? value : field.getType(),
                     baseUrl,
                     route,

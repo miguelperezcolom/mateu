@@ -126,10 +126,18 @@ public final class ServerConstraintCheck {
       }
       // an @Inline nested form's fields are the page's fields (`guest-name`): the client validates
       // them with the page, so the server checks them with the page too
-      if (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Inline.class)) {
-        if (value != null && !(value instanceof ValidationSupplier)) {
+      // ... and so are a sub-form card's, at any depth (ValidationMapper sends the same)
+      if (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Inline.class)
+          || io.mateu.core.domain.out.componentmapper.NestedPrefixes.isNestedForm(field)) {
+        if (value != null && !(value instanceof ValidationSupplier) && prefix.length() < 512) {
           violations.addAll(
-              check(value, httpRequest, forCreationForm, prefix + field.getName() + "-", byField));
+              check(
+                  value,
+                  httpRequest,
+                  forCreationForm,
+                  io.mateu.core.domain.out.componentmapper.NestedPrefixes.child(
+                      prefix, field.getName()),
+                  byField));
         }
         continue;
       }

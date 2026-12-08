@@ -148,6 +148,7 @@ import {
 } from "../../src/index.js";
 import { moreCases } from "./fixtures-more.js";
 import { routedTabsCases, routedTabsClasses } from "./routedTabsFixtures.js";
+import { deepNestingCases, deepNestingClasses } from "./deepNestingFixtures.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
 
@@ -1641,9 +1642,10 @@ const cases: Record<string, Function> = {
   "fluent-crudl-options": FluentCrudlOptionsPage,
   ...moreCases,
   ...routedTabsCases,
+  ...deepNestingCases,
 };
 
 export const fixtures: Fixtures = {
-  classes: [...new Set([...Object.values(cases), BackLinkParent, ...routedTabsClasses])].filter((c) => c !== YamlCase),
+  classes: [...new Set([...Object.values(cases), BackLinkParent, ...routedTabsClasses, ...deepNestingClasses])].filter((c) => c !== YamlCase),
   cases,
 };

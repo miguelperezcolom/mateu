@@ -116,7 +116,13 @@ define([
       if (!preset && plan.stop === 'fieldErrors') {
         // the required fields are marked as a Redwood form does (a failed bound or pattern with
         // its wire message), the focus goes to the first — the page's, or the open drawer's
-        await bridge.showFieldErrors(plan.missing, null, { messages: plan.messages, inOverlay: plan.inOverlay });
+        // a first invalid field in a tab not on screen (any depth): its tabs are selected first (A3)
+        const revealed = !plan.inOverlay && bridge.revealedTabsVarsOf($application.variables, plan.missing);
+        if (revealed) Object.assign($application.variables, revealed);
+        for (const barId of revealed ? bridge.tabBarIdsOf($application.variables.mateuHostContent) : []) {
+          try { await Actions.callComponentMethod(context, { selector: '#' + barId, method: 'refresh' }); } catch (ignored) { /* not mounted yet */ }
+        }
+        await bridge[revealed ? 'showFieldErrorsSoon' : 'showFieldErrors'](plan.missing, null, { messages: plan.messages, inOverlay: plan.inOverlay });
         return;
       }
       if (!preset && plan.stop === 'rowErrors') {
@@ -512,6 +518,8 @@ define([
       const islandRawBlocks2 = islandCtxAfter ? bridge.islandContentOf(islandCtxAfter) : null;
       const esWizard2 = !!wizardProjection;
       // foldout with EntityHeader (the 360): the screen header is kept
+      // the server refused the save: the tabs holding its first refused field are selected (A3)
+      if (refusedFields && !refusedFields.inOverlay) vars.mateuActiveTabs = bridge.activeTabsRevealing(hostAfter.tree, refusedFields.missing, vars.mateuActiveTabs);
       const contentPlan = bridge.hostContentPlanOf(hostAfter, {
         islandRawBlocks: islandRawBlocks2, title: summary.title, activeTabs: vars.mateuActiveTabs,
         wizard: esWizard2, listing: listingSummary, welcome, overview: overviewProjection, item: itemProjection,

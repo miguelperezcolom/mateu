@@ -243,6 +243,18 @@ public sealed class DetailFormAttribute : Attribute
     public string MinHeightWhenDetailVisible { get; set; } = "16rem";
 }
 
+/// <summary>On an action method's list parameter (<c>List&lt;Row&gt;</c>): receives the rows
+/// selected in the grid property named <see cref="Grid"/> (its camelCase name) of the form the
+/// method belongs to. On a nested form's method the grid is read at that level first
+/// (<c>&lt;path&gt;-&lt;grid&gt;_selected_items</c>, e.g. <c>conditions-prices-rates_selected_items</c>),
+/// then by its bare name. (C# analogue of Java's <c>HttpRequest.getSelectedRows(grid, type)</c>.) Experimental (since 3.0).</summary>
+[AttributeUsage(AttributeTargets.Parameter)]
+public sealed class SelectedRowsAttribute(string grid) : Attribute
+{
+    /// <summary>The grid property's camelCase name (e.g. <c>rates</c>).</summary>
+    public string Grid { get; } = grid;
+}
+
 /// <summary>On a grid (list-of-rows) property: runs the named method when the user selects
 /// (clicks) a row — the clicked row is injected into a method parameter typed as the row class.
 /// Works on read-only grids, so it is the way to build master/detail. Optional Shortcut (e.g.

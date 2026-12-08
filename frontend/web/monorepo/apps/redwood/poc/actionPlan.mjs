@@ -4,6 +4,7 @@ import {
 } from './reduceContexts.mjs'
 import { interpolate } from './core/content.mjs'
 import { withNestedSelection, NESTED_LISTING_PARAM } from './core/listing.mjs'
+import { withGridFieldSelections } from './tables.mjs'
 
 // WHAT AN ACTION SENDS, decided before anything leaves (runMateuAction used to decide it inline):
 // the state it carries (the drawer's with its draft, or the host's with the form draft and the
@@ -39,6 +40,8 @@ export function outboundActionOf(reg, id, inputs = {}) {
     delete parameters[NESTED_LISTING_PARAM]
   }
   if (!overlay) componentState = withNestedSelection(componentState, host, id, nestedKey)
+  // the row selected on each grid field of the form, at any depth (`<fieldId>_selected_items`, A6)
+  if (!overlay) componentState = withGridFieldSelections(componentState)
   if (!overlay && listing && listing.rowsSelectionEnabled) {
     componentState = withListingSelection(componentState, listing, listingRows, listingSelection)
     if ((listing.selectionRequired || []).indexOf(id) >= 0 && !componentState.crud_selected_items.length) {

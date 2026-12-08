@@ -1,4 +1,4 @@
-import { HOST_ID, hostContentOf, entityHeaderOf, withSubresources, islandContentOf, mergeNestedContent, wizardOf } from './reduceContexts.mjs'
+import { HOST_ID, hostContentOf, entityHeaderOf, withSubresources, islandContentOf, mergeNestedContent, wizardOf, activeTabsRevealing } from './reduceContexts.mjs'
 
 // RE-PROJECTION after a change of CLIENT state (a panel folded, a tab, a carousel slide, a Grid
 // page, tiles reordered): the content is projected again from the registry already in memory —
@@ -38,4 +38,20 @@ export function reprojectedContentOf(vars) {
     island = { ...vars.mateuIsland, content }
   }
   return { hostContent, island }
+}
+
+/**
+ * A save the BROWSER refused (validationRequired): when its first invalid field sits in a tab that is
+ * not on screen, the tabs on the way are selected and the host content projected again, so the field
+ * is in the DOM before it is marked and focused (A3). → { mateuActiveTabs, mateuHostContent } to
+ * assign, or null when every invalid field is already reachable.
+ */
+export function revealedTabsVarsOf(vars, fieldIds) {
+  const contexts = (vars && vars.mateuRegistry && vars.mateuRegistry.contexts) || {}
+  const host = contexts[HOST_ID]
+  if (!host || !host.tree) return null
+  const activeTabs = activeTabsRevealing(host.tree, fieldIds, vars.mateuActiveTabs)
+  if (activeTabs === vars.mateuActiveTabs) return null
+  const { hostContent } = reprojectedContentOf({ ...vars, mateuActiveTabs: activeTabs })
+  return hostContent ? { mateuActiveTabs: activeTabs, mateuHostContent: hostContent } : { mateuActiveTabs: activeTabs }
 }
