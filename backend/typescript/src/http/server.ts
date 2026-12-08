@@ -255,7 +255,7 @@ export class MateuHttp {
       for (const [k, v] of Object.entries(rq.headers)) if (v !== undefined) flatHeaders[k.toLowerCase()] = Array.isArray(v) ? v.join(", ") : v;
       const request = parsed;
       payload = await withRequest(
-        { identity: rq.principal ?? null, locale: acceptLanguage(header(rq.headers, "accept-language")) ?? null, headers: flatHeaders, query },
+        { identity: rq.principal ?? null, locale: acceptLanguage(header(rq.headers, "accept-language")) ?? null, headers: flatHeaders, query, correlationId },
         () => this.handler.handle(request),
       );
     } catch (error) {

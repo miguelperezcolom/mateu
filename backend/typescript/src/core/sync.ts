@@ -15,7 +15,8 @@ import { recordTitle } from "./mapper/titles.js";
 import { camelCase } from "./naming.js";
 import { methodMarkers, viewFields, type FieldInfo } from "./reflection.js";
 import { MateuRegistry, normalizeRoute, typeName } from "./registry.js";
-import { withOverride, type RunActionRq } from "./request.js";
+import { currentRequest, withOverride, type RunActionRq } from "./request.js";
+import { CONTENT_SLOTS_ACTION, CONTENT_SLOTS_KEY, contentSlotDescriptor, MicroFrontendServerResolver, stampFragmentCache, withoutWindowCommands } from "./microfrontends.js";
 import type { FeatureFlags } from "../uidl/routes.js";
 import { withBackLinkBreadcrumbs, withRouteParams } from "./routedTabs.js";
 import { describeViolations, formViolations, VALIDATION_TITLE } from "./validation.js";
@@ -135,17 +136,57 @@ export class SyncHandler {
     return rq?.initiatorComponentId ?? "";
   }
 
+  /** Resolves the micro frontends declared SERVER and the content slots (core/microfrontends.ts). */
+  microFrontends?: MicroFrontendServerResolver;
+  /** Whether the reserved `__content_slots__` action answers the content slot descriptor. */
+  contentSlotsDescriptorEnabled = false;
+
   async handle(rq: RunActionRq): Promise<Increment> {
+    if (rq.actionId === CONTENT_SLOTS_ACTION) return this.contentSlotsResponse();
     const route = rq.route;
     const routing = { route, flags: this.featureFlags, routes: this.routes, registry: this.registry };
-    const answer = await withOverride({ routing }, async () => {
+    const microFrontends = { pending: false };
+    let answer = await withOverride({ routing, microFrontends }, async () => {
       const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });
     const messages = answer["messages"] as Json[] | undefined;
     if (messages) answer["messages"] = messages.map(wireMessage);
     this.withReferencedRestSources(answer);
+    const request = currentRequest();
+    // the REMOTE side: a view other hosts embed declares on its loads whether they may cache it
+    if (!rq.actionId || rq.actionId === "__load__") answer = stampFragmentCache(answer, rq.actionId, request, this.fragmentCacheCandidates(rq), this.logger) as Increment;
+    // the HOST side: what this server resolves (resolve SERVER, content slots) — never for a
+    // PREVIEW, whose tree comes from the request (a previewed island stays client-resolved)
+    if (microFrontends.pending) {
+      if (this.microFrontends && rq.actionId !== "__preview__") answer = (await this.microFrontends.resolve(answer, request)) as Increment;
+      else MicroFrontendServerResolver.forget(answer);
+    }
+    // an EMBEDDED micro frontend is a block of another page: the window is that page's
+    if (rq.embeddedChrome && rq.embeddedChrome.trim()) answer = withoutWindowCommands(answer) as Increment;
     return aimedAtTheInitiator(answer, rq.initiatorComponentId ?? "");
+  }
+
+  /** The routed view declaring a fragment cache policy: an instance for a method, the class for the decorator. */
+  private fragmentCacheCandidates(rq: RunActionRq): unknown[] {
+    const cls = this.registry.resolve(rq.serverSideType, rq.route);
+    if (!cls) return [];
+    if (typeof (cls.prototype as Record<string, unknown>)?.["fragmentCachePolicy"] === "function") {
+      try {
+        return [new (cls as new () => object)()];
+      } catch {
+        return [];
+      }
+    }
+    return [cls];
+  }
+
+  /** `__content_slots__`: every content slot of the application, served only when enabled. */
+  private contentSlotsResponse(): Increment {
+    if (!this.contentSlotsDescriptorEnabled) {
+      throw new MateuForbiddenException(`${CONTENT_SLOTS_ACTION} is served only with contentSlotsDescriptorEnabled (MATEU_CONTENT_SLOTS_DESCRIPTOR_ENABLED)`);
+    }
+    return increment({ appData: { [CONTENT_SLOTS_KEY]: contentSlotDescriptor(this.registry.contentSlots.values()) } });
   }
 
   private async handleInner(rq: RunActionRq): Promise<Increment> {

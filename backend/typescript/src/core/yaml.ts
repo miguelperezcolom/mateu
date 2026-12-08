@@ -574,6 +574,12 @@ export function mapYamlNode(mapper: Mapper, node: unknown): ComponentDto {
   if (type === "Listing") return mapYamlListing(mapper, n);
   if (type === "Form" && n["template"]) return mapYamlNode(mapper, withTemplate(n));
   if (type === "FoldoutLayout") return mapYamlFoldout(mapper, n);
+  // read into the fluent components: resolved by the host like the ones built in code
+  if (type === "ContentSlot" || type === "MicroFrontend") {
+    const { type: _t, ...rest } = n;
+    void _t;
+    return mapper.mapComponent({ wireType: type, ...rest } as unknown as Parameters<Mapper["mapComponent"]>[0]);
+  }
   if (type === "Button") return mapYamlNode(mapper, { ...authoredButton(n), type: "__Button" });
   const envelope = { id: n["id"] as string, style: n["style"] as string, cssClasses: n["cssClasses"] as string, slot: n["slot"] as string, sizing: n["sizing"] as string };
   const props: Json = {};

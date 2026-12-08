@@ -39,6 +39,12 @@ export interface RequestContext {
   environment?: string | null;
   /** The request route, flags and route table the routed tabs read (core/routedTabs.ts). */
   routing?: import("./routedTabs.js").RoutingContext;
+  /** Set by the sync handler per answer: something in it is resolved by the host (micro frontends). */
+  microFrontends?: { pending: boolean };
+  /** The request's correlation id (X-Mateu-Correlation-Id of the answer). */
+  correlationId?: string | null;
+  /** This server's origin as the adapter sees it (a remote registered as a path on it). */
+  selfBaseUrl?: string | null;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();

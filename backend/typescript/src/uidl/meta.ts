@@ -97,3 +97,14 @@ export function ownMarker<T = unknown>(cls: Function, name: string): T | undefin
   if (!md || !Object.prototype.hasOwnProperty.call(md, KEY)) return undefined;
   return (md[KEY] as ClassMeta).markers[name] as T | undefined;
 }
+
+/** The fields THIS class declares (not inherited), with their markers. */
+export function ownFieldMarkers(cls: Function): Map<string, Markers> {
+  // a subclass with no decorators of its own reaches its parent's metadata through the static chain
+  if (!Object.prototype.hasOwnProperty.call(cls, Symbol.metadata as symbol)) return new Map();
+  const md = (cls as unknown as Record<symbol, unknown>)[Symbol.metadata as symbol] as Record<symbol, unknown> | undefined;
+  const out = new Map<string, Markers>();
+  if (!md || !Object.prototype.hasOwnProperty.call(md, KEY)) return out;
+  for (const [name, member] of (md[KEY] as ClassMeta).fields) out.set(name, member.markers);
+  return out;
+}

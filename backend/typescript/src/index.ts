@@ -20,3 +20,27 @@ export type * as wire from "./dtos/wire.js";
 export { MateuHttp, createMateu, type MateuHttpOptions, type MateuHttpRequest, type MateuHttpResponse } from "./http/server.js";
 export { createSyncHandler, type HandlerOptions } from "./core/handler.js";
 export type { RestDataSource, RestSourceEntry, RestSourceProvenance, SourceOverride } from "./core/restSources.js";
+// Micro frontends resolved in the server, content slots and the remote side's fragment cache (EXPERIMENTAL).
+export * from "./uidl/remote.js";
+export {
+  MicroFrontendServerResolver,
+  DefaultRemoteRegistry,
+  RemoteIdentityStrategies,
+  DefaultCorrelationIdProvider,
+  InMemoryFragmentCacheStore,
+  FetchMicroFrontendHttpClient,
+  FragmentCacheKeys,
+  ContentSlotKeyError,
+  RemoteCallError,
+  stampFragmentCache,
+  withoutWindowCommands,
+  microFrontendId,
+  remotesFromSettings,
+  settingsFrom as microFrontendSettings,
+  CONTENT_SLOTS_ACTION,
+  CORRELATION_HEADER,
+  FRAGMENT_KEYS_HEADER,
+  type MicroFrontendHttpClient,
+  type MicroFrontendSettings,
+  type ContentSlotDeclaration,
+} from "./core/microfrontends.js";

@@ -425,8 +425,10 @@ dashboard and welcome archetypes and the long tail of fluent components; routed 
 authored in code, feature flags, back-link chains and `@subresource` sub-listings; `specs/ui` (mounts,
 `routes.yaml`, YAML pages with actions/triggers/partials/business components, field types, page
 templates, `type: AppShell` shells), the REST source catalogue with environments and the
-`__restfetch__` / `_appsource` proxy. It matches all 142 cases of the conformance corpus. Not yet: the
-bundle exporter, MCP, micro frontends, offline queue, uploads, presence, observability, PWA / mobile
+`__restfetch__` / `_appsource` proxy; micro frontends resolved in the server (registered remotes,
+budget and cancellation, identity strategies, the fragment cache both sides, content slots with
+their keys checked at registration, embedded chrome). It matches all 142 cases of the conformance
+corpus. Not yet: the bundle exporter, MCP, offline queue, uploads, presence, observability, PWA / mobile
 manifest and the test harness.
 
 ## Renderers
