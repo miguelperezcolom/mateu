@@ -110,6 +110,52 @@ shared links restore ranges and multi-selections too. There is nothing to config
 frontend — every renderer that ships the shared filter bar (Vaadin) gets this
 UX, and the Redwood renderer implements the same pattern with its own design system.
 
+## Quick filters (`@MainFilter`)
+
+A filter the user reaches for on almost every visit — the status of an order, the hotel of a
+booking — should not hide behind the *Filter by* panel. Mark it `@MainFilter` and it becomes a
+**quick filter**: an inline field above the grid, beside the smart search bar, with one **Search**
+button after the quick fields.
+
+```java
+public record OrderFilters(
+    @MainFilter OrderStatus status,
+    @MainFilter String customer,
+    LocalDate placed) {}
+```
+
+- Quick filters show in declaration order; the rest stay in the *Filter by* panel.
+- A quick filter is not offered in the panel and draws no chip — its value is on screen in its own
+  field. **Clear filters** clears the quick filters too.
+- **Search** (or Enter in a quick text field) runs the search from page 0.
+- A range filter (`dateRange` / `numberRange`) as a quick filter is two inline inputs, the same
+  `<field>_from` / `<field>_to` keys the URL carries.
+
+The ports declare it the same way: .NET `[MainFilter]`, Python `MainFilter()`, TypeScript
+`@mainFilter()`. Every renderer draws it — Vaadin, Aura, Primer, UI5, SLDS, Redwood, React Native
+(stacked above the list) and the IntelliJ plugin — with the rule pinned by the client corpus
+`conformance/client/listing-controls.json`.
+
+## Default page size (`@PageSize`)
+
+A listing opens at 10 rows a page. When the screen is meant to be scanned — a day's arrivals, a
+price list — declare its default:
+
+```java
+@PageSize(100)
+public class Bookings extends AutoCrud<Booking> { ... }
+```
+
+`PageSizeSupplier.pageSize()` is the programmatic twin (it wins over the annotation; 0 defers to
+it); a fluent/YAML `Listing` says `pageSize: 100`. The ports: .NET `[PageSize(100)]` /
+`IPageSizeSupplier`, Python `@page_size(100)` / `PageSizeSupplier`, TypeScript `@pageSize(100)`.
+
+**The user's pick still wins.** The size a search asks for is the user's pick (the pager's *Rows
+per page* picker, a saved view) > the URL's `?size=` > the declared default > 10, never above the
+server's `mateu.listing.max-page-size` (500). The URL carries `size` only when it differs from the
+listing's default, so a link to a listing at its default size stays clean. A search request that
+names no size gets the declared default on the server too.
+
 ## Structure
 
 ```
@@ -221,6 +267,7 @@ The URL captures the full listing state:
 | `searchText` | The free-text search box value (a hand-written link may use `q` instead) |
 | `ids` | The framework's **id-set filter**: exactly these rows (e.g. `ids=4MBZS7,JXD3G6`) — see below |
 | `page` | Current page number (omitted when 0) |
+| `size` | Rows per page — only when it differs from the listing's default |
 | `sort` | Active sort as `field:direction` pairs (e.g. `sort=name:ascending,date:descending`) |
 
 ```
@@ -268,10 +315,9 @@ narrowed instead of only the bare screen.
 ## Known gaps
 
 - **Segmented filter tabs with counts** ("All / Waiting queue (3)"): there is no declarative
-  annotation for preset filter tabs over a listing. `@MainFilter` only flags a field on the
-  wire; no renderer treats it differently. Saved views cover the preset part (named condition sets, no live counts); otherwise
-  emulate with a filter field (enum or boolean), or with `TaskQueue`/`QueueGroup` when the
-  grouped-queue shape fits.
+  annotation for preset filter tabs over a listing. Saved views cover the preset part (named
+  condition sets, no live counts), quick filters (`@MainFilter`) put the most-used conditions on
+  screen; otherwise use `TaskQueue`/`QueueGroup` when the grouped-queue shape fits.
 
 (Row grouping by parent used to be listed here — it is now first-class: `@GroupBy` on a row
 field renders group subtotal rows, and `@Aggregate` adds per-group and whole-set totals.)

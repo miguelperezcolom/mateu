@@ -276,6 +276,34 @@ test('page layout: width anatomy, bleeding header and the band overlap', () => {
   assert.equal(fixed.mateuPageHostClass, '')
 })
 
+test('a record opened from a listing: its header band as wide as the listing, its body never wider (3.0.22)', async () => {
+  const { reduceContexts } = await import('./core/reducer.mjs')
+  const envelope = { type: 'ServerSide', id: 'crud', serverSideType: 'Tasks', pageType: 'collection',
+    children: [{ type: 'ClientSide', metadata: { type: 'App', variant: 'MEDIATOR', homeRoute: '/tasks' }, children: [] }] }
+  const record = { type: 'ServerSide', id: 'rec', serverSideType: 'Tasks$Task', pageType: 'detail', children: [] }
+  let reg = reduceContexts({ contexts: {}, stack: [] }, { fragments: [{ targetComponentId: '', component: envelope }] })
+  reg = reduceContexts(reg, { fragments: [{ targetComponentId: '', component: record }] })
+  const host = reg.contexts.__root__
+  assert.deepEqual(host.listingFrame, { pageType: 'collection', pageWidth: undefined })
+  const layout = pageLayoutOf({ host, bleedingHeader: true, band: true }).vars
+  // header: the listing's full width; body: its fixed column, left-aligned under the title
+  assert.equal(layout.mateuHeaderMaxWidth, 'none')
+  assert.equal(layout.mateuBandBoxMargin, '0')
+  assert.match(layout.mateuPageMaxWidth, /^min\(1408px/)
+  assert.equal(layout.mateuPageMargin, '-40px auto 0 0')
+  // an edge-to-edge record: an edge header too, never a full one over it
+  const edge = pageLayoutOf({ host: { ...host, pageWidth: 'edgeToEdge' }, bleedingHeader: true, band: false }).vars
+  assert.equal(edge.mateuHeaderMaxWidth, edge.mateuPageMaxWidth)
+  // a detail page reached on its own keeps one width for both
+  const alone = pageLayoutOf({ host: { pageType: 'detail' }, bleedingHeader: true, band: false }).vars
+  assert.equal(alone.mateuHeaderMaxWidth, alone.mateuPageMaxWidth)
+  // the record's editor replacing it keeps the frame; a listing drops it
+  reg = reduceContexts(reg, { fragments: [{ targetComponentId: '', component: { ...record, pageType: 'form' } }] })
+  assert.ok(reg.contexts.__root__.listingFrame)
+  reg = reduceContexts(reg, { fragments: [{ targetComponentId: '', component: { ...envelope } }] })
+  assert.equal(reg.contexts.__root__.listingFrame, undefined)
+})
+
 test('an empty listing says so in the chrome language, not a hard-wired English «No data.»', async () => {
   const { listingOf } = await import('./core/listing.mjs')
   const { chromeText } = await import('./i18n.mjs')
@@ -511,6 +539,12 @@ test('Redwood is light only: a stored dark choice and an OS that prefers dark st
     assert.equal(attrs.theme, 'light')
     // the stored choice is left alone: the Vaadin renderer on the same origin still reads it
     assert.equal(globalThis.localStorage.getItem('mateu-theme'), 'dark')
+    // the app's default colour scheme (AppDto.defaultColorScheme, <meta name="mateu-color-scheme">)
+    // is N/A in Redwood: no chain, page or bridge code reads it, so a `dark` default paints light
+    // (the vendored static-bundle expander only passes the member through, untouched)
+    const readers = ['pages/shell-page-chains/loadMateuShell.js', 'pages/shell-page.html'].map(webApp)
+      .concat(['core/reducer.mjs', 'core/shellNav.mjs', 'theme.mjs', 'mount.mjs'].map((f) => readFileSync(join(here, f), 'utf8')))
+    for (const source of readers) assert.ok(!/\.defaultColorScheme\b|['"`]mateu-color-scheme/.test(source))
   } finally {
     globalThis.localStorage = saved.localStorage
     globalThis.matchMedia = saved.matchMedia
@@ -592,7 +626,15 @@ test('a listing keeps its page and sort in the URL, with the Vaadin contract (ba
   const filters = webApp('flows/main/pages/main-start-page-chains/smartFiltersChanged.js')
   assert.ok(filters.includes('history.pushState') && !filters.includes('history.replaceState'), 'a filter change pushes the URL')
   const nav = readFileSync(join(here, '..', 'webApps', 'vbredwoodapp', 'pages', 'shell-page-chains', 'onMateuNavigate.js'), 'utf8')
-  assert.ok(nav.includes('bridge.listingUrlPagingOf('), 'navigation restores page and sort')
+  assert.ok(nav.includes('bridge.navigationPagingOf('), 'navigation restores page, sort and the picked size')
+  // the page size: in the URL only when it is not the listing's default; read back as the pick
+  assert.equal(listingUrlOf('/books', {}, '', { page: 0, sort: [], size: 50, defaultSize: 100 }), '/books?size=50')
+  assert.equal(listingUrlOf('/books', {}, '', { page: 1, sort: [], size: 100, defaultSize: 100 }), '/books?page=1')
+  assert.equal(listingUrlOf('/books', {}, '', { size: 10 }), '/books')
+  assert.deepEqual(listingUrlPagingOf('page=1&size=50'), { page: 1, sort: [], size: 50 })
+  assert.deepEqual(listingUrlPagingOf('size=abc'), { page: 0, sort: [] })
+  assert.deepEqual(listingUrlPagingOf('size=9000'), { page: 0, sort: [], size: 500 })
+  assert.ok(search.includes('size: bridge.listingSearchSizeOf(listing)'), 'a search asks for the picked size')
   // a back/forward compares with the URL ON SCREEN (with its query): back from ?page=1 to the bare
   // listing is another state of it, not the menu entry's echo — and staying puts that URL back
   assert.ok(nav.includes('((requested || fromUrl) && window.__mateuLoadedFull != null)'), 'back/forward vs the loaded URL')

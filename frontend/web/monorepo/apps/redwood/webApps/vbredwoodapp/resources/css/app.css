@@ -2792,6 +2792,12 @@ oj-option.mateu-menu-heading.oj-disabled {
   color: var(--oj-core-text-color-secondary);
   opacity: 1;
   cursor: default;
+/* The listing's page-size picker: wide enough for its inside label ("Rows per page", "Filas por
+   página"…) — in the pager's flex-initial cell it shrank to the number and cut the label. */
+.mateu-listing-page-size {
+  width: 11rem;
+  min-width: 11rem;
+  max-width: 11rem;
 }
 
 /* An end-aligned column (numbers, amounts): its sort arrow goes BEFORE the label, so the label ends
@@ -2851,6 +2857,12 @@ oj-select-many .oj-select-clear-entry {
   justify-content: center;
   vertical-align: middle;
   margin-block: -4px;
+}
+/* the header's «Back to list» link (Spectra's go-to-parent, a 20px text line) */
+.oj-sp-header-general-overview-header-navigation a.oj-sp-link-standalone {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
 }
 /* the foldout's paging dots (21×21, side by side) */
 oj-sp-foldout-layout .pagination-dot {

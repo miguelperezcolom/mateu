@@ -144,6 +144,9 @@ export const isAppShell = (component: Component): boolean => {
  *     detail page whose foldout panels wanted the edges);
  *  2. a TOP-LEVEL App shell → edge (its pages apply their own width inside — mediator pages carry an
  *     App reference child but are NOT shells, so the shell rule needs the `top` flag);
+ *  2b. the APP's default (`@App(pageWidth)`, YAML `AppShell.pageWidth` → `App.pageWidth`, a wire
+ *     name passed as `appDefault`): a page that declares nothing takes it — with the same form rule
+ *     as a declared width (an edge default gives a form page full);
  *  3. full-bleed content anywhere in the tree (gantt, planning board, kanban, bpmn/workflow, map,
  *     foldout) → edge, except on a FORM page, which never bleeds: full (a YAML page with no template
  *     is a form page, and a board on it still wants the width);
@@ -152,7 +155,7 @@ export const isAppShell = (component: Component): boolean => {
  *  5. a dense datagrid (inline editing or compact crud) → full;
  *  6. fixed.
  */
-export const resolvePageWidth = (component: Component | undefined, opts?: { top?: boolean }): ResolvedPageWidth => {
+export const resolvePageWidth = (component: Component | undefined, opts?: { top?: boolean, appDefault?: string | null }): ResolvedPageWidth => {
     if (!component) return 'fixed'
     // a page that draws the whole viewport (a message page: one card over a full-bleed background)
     if (pageOwnsViewport(component)) return 'edge'
@@ -160,6 +163,8 @@ export const resolvePageWidth = (component: Component | undefined, opts?: { top?
     const declared = wireToMode((component as ServerSideComponent).pageWidth) ?? declaredInTree(component)
     if (declared) return declared === 'edge' && pageType === 'form' ? 'full' : declared
     if (opts?.top && isAppShell(component)) return 'edge'
+    const appDefault = wireToMode(opts?.appDefault)
+    if (appDefault) return appDefault === 'edge' && pageType === 'form' ? 'full' : appDefault
     if (contains(component, node => {
         const type = metadataOf(node)?.type
         return type != undefined && FULL_BLEED_TYPES.has(type)
@@ -177,4 +182,113 @@ const isBareListing = (component: Component): boolean => {
         node = node.children![0]
     }
     return !!node && metadataOf(node)?.type == ComponentMetadataType.Crud
+}
+
+/**
+ * The app default a view's page width falls back to (`App.pageWidth`, a wire name): the nearest
+ * enclosing `mateu-app` (across shadow roots) that declares one — a crud's chrome-less MEDIATOR app
+ * declares none, so the shell around it answers. Undefined when no app around says anything.
+ */
+export const appPageWidthAround = (element: Element): string | undefined => {
+    let node: Node | null = element
+    while (node) {
+        const parent: Node | null = (node as Element).parentNode ?? null
+        node = parent instanceof ShadowRoot ? parent.host : parent
+        if (node && (node as Element).tagName === 'MATEU-APP') {
+            const component = (node as unknown as { component?: Component }).component
+            const width = (component ? metadataOf(component) as { pageWidth?: string } | undefined : undefined)?.pageWidth
+            if (width && WIRE_TO_MODE[width]) return width
+        }
+    }
+    return undefined
+}
+
+let documentAppPageWidth: string | undefined
+
+/**
+ * The app default of a renderer that keeps no element per app (the React renderers apply the app's
+ * extras once per shell answer): the shell sets it, the views read it.
+ */
+export const setAppPageWidth = (wireName: string | null | undefined): void => {
+    documentAppPageWidth = wireName && WIRE_TO_MODE[wireName] ? wireName : undefined
+}
+
+export const appPageWidth = (): string | undefined => documentAppPageWidth
+
+
+// ── Record pages: the header as wide as the listing's (3.0.22, owner decision) ─────────────────
+
+const WIDTH_ORDER: Record<ResolvedPageWidth, number> = { fixed: 0, full: 1, edge: 2 }
+
+/** The wider of two widths. */
+export const widerOf = (a: ResolvedPageWidth, b: ResolvedPageWidth): ResolvedPageWidth =>
+    WIDTH_ORDER[a] >= WIDTH_ORDER[b] ? a : b
+
+/** The page types a record page has: its view (`detail`) and its editor / creation form (`form`). */
+export const isRecordPageType = (pageType: string | undefined | null): boolean =>
+    pageType === 'detail' || pageType === 'form'
+
+/**
+ * The widths of a RECORD page — a record's view, editor or creation form opened from a listing (a
+ * crud's row, an editable view): `header` = max(the listing's width, the body's), `body` = the width
+ * the page resolves to as any other page (resolvePageWidth: its own declaration, the app's default,
+ * the inference). So going list → record the title and actions stay where they were, the fields keep
+ * their reading width (left-aligned under the title) unless something widens them, and the body is
+ * never wider than the header: an edge-to-edge body gets an edge-to-edge header.
+ */
+export const recordPageFrame = (body: ResolvedPageWidth, listing: ResolvedPageWidth): { header: ResolvedPageWidth, body: ResolvedPageWidth } =>
+    ({ header: widerOf(listing, body), body })
+
+/**
+ * The column a record page's body keeps when the header is wider than it: a fixed body is the
+ * server's reading column (900px, the default page column of a form of up to two columns) or the
+ * fixed page's 1392px. `none` when the body is as wide as the header.
+ */
+export const recordBodyCap = (frame: { header: ResolvedPageWidth, body: ResolvedPageWidth }, component: Component | undefined): string => {
+    if (frame.body === frame.header || frame.body !== 'fixed') return 'none'
+    return component && contains(component, node => isReadingColumn((node as { style?: string }).style)) ? '900px' : '1392px'
+}
+
+const isReadingColumn = (style: string | undefined): boolean =>
+    !!style && style.replace(/\s+/g, '').replace(/;+$/, '').toLowerCase() === 'max-width:900px;margin:auto'
+
+/**
+ * Whether a view shows a record opened from a listing: it lives inside a crud's (or an editable
+ * view's) chrome-less MEDIATOR app — across shadow roots — and its page is a record page.
+ */
+export const insideMediatorApp = (element: Element): boolean => {
+    let node: Node | null = element
+    while (node) {
+        const parent: Node | null = (node as Element).parentNode ?? null
+        node = parent instanceof ShadowRoot ? parent.host : parent
+        if (node && (node as Element).tagName === 'MATEU-APP') {
+            const component = (node as unknown as { component?: Component }).component
+            const variant = (component ? metadataOf(component) as { variant?: string } | undefined : undefined)?.variant
+            if (variant === 'MEDIATOR') return true
+        }
+    }
+    return false
+}
+
+/**
+ * The width the listing around a record page takes: the view that holds the mediator app (the crud's
+ * envelope, a `collection` page) resolved as a page — its own declaration, the app's default, else a
+ * collection's `full`. An editable view's envelope is a `detail` page, so outside a listing a record
+ * page's header simply follows its body.
+ */
+export const listingWidthAround = (element: Element): ResolvedPageWidth => {
+    let node: Node | null = element
+    let pastMediator = false
+    while (node) {
+        const parent: Node | null = (node as Element).parentNode ?? null
+        node = parent instanceof ShadowRoot ? parent.host : parent
+        const el = node as Element | null
+        if (!el || !el.tagName) continue
+        if (el.tagName === 'MATEU-APP') pastMediator = true
+        if (pastMediator && el.tagName === 'MATEU-UX') {
+            const envelope = (el as unknown as { fragment?: { component?: Component } }).fragment?.component
+            return envelope ? resolvePageWidth(envelope, { appDefault: appPageWidthAround(el) }) : 'full'
+        }
+    }
+    return 'full'
 }

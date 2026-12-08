@@ -18,6 +18,8 @@ const ux = (over: Record<string, any> = {}) => ({
     id: 'target',
     top: false,
     hasAttribute: (_name: string) => false,
+    toggleAttribute: (_name: string, _force?: boolean) => false,
+    style: { setProperty: () => undefined, removeProperty: () => '' },
     dataset: {} as Record<string, string>,
     fragment: undefined as UIFragment | undefined,
     lastStampedComponent: undefined as unknown,

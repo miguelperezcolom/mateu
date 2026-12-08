@@ -7,11 +7,12 @@
 import { client, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import type { Mapper } from "./mapper/mapper.js";
-import { humanize, humanizeConstant } from "./naming.js";
+import { humanize, humanizeConstant, pageWidthWireName } from "./naming.js";
 import { RestProxy, restfetchError, ProxyError } from "./proxy.js";
 import type { RestDataSource, RestSourceRegistry } from "./restSources.js";
 import { increment, type Increment } from "./sync.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
+import { colorSchemeWireValue } from "./colorSchemes.js";
 import { forTheClient } from "./restSources.js";
 
 const text = (v: unknown): string | undefined => (v === null || v === undefined ? undefined : String(v));
@@ -311,6 +312,7 @@ export class YamlAppShell {
       style: text(n["style"]),
       cssClasses: text(n["cssClasses"]),
       accentColor: blank(n["accentColor"]),
+      pageWidth: pageWidthWireName(n["pageWidth"]),
       sseUrl,
       mcpUrl: text(ai["mcp"]),
       uploadUrl: text(ai["upload"]),
@@ -318,6 +320,7 @@ export class YamlAppShell {
       followingLabel: blank(ai["followingLabel"]),
       conversationsUrl: blank(ai["conversations"]),
       themeToggle: n["themeToggle"] === true || undefined,
+      defaultColorScheme: colorSchemeWireValue(n["defaultColorScheme"]),
       commandCenterEnabled: commandCenter || undefined,
       chromeless: chromeless || undefined,
       accessKeys: n["accessKeys"] === true || undefined,

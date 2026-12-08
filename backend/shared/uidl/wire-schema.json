@@ -387,6 +387,9 @@
         "cssClasses" : {
           "type" : "string"
         },
+        "defaultColorScheme" : {
+          "type" : "string"
+        },
         "drawerClosed" : {
           "type" : "boolean"
         },
@@ -491,6 +494,9 @@
         },
         "osNotifications" : {
           "type" : "boolean"
+        },
+        "pageWidth" : {
+          "type" : "string"
         },
         "presence" : {
           "type" : "boolean"

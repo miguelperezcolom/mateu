@@ -50,6 +50,11 @@ fun renderApp(r: ComponentRenderer, component: JsonNode, metadata: JsonNode): JC
         session.actionCatalogue = metadata.path("actionCatalogue").takeIf { it.isArray }
         // the app's locale (AppDto.locale) writes its amounts of money (MoneyValues)
         if (metadata.path("locale").isTextual) MoneyValues.setAppLocale(metadata.path("locale").asText())
+        // @App(defaultColorScheme): REPORTED only — the IDE theme is the user's choice (ColorSchemeChoice)
+        runCatching {
+            ColorSchemeChoice.report(metadata.text("serverSideType").ifBlank { metadata.text("title", "app") },
+                metadata.path("defaultColorScheme").takeIf { it.isTextual }?.asText(), !com.intellij.ui.JBColor.isBright())
+        }
         session.appRootRoute = metadata.text("rootRoute")
         session.appServerSideType = metadata.text("serverSideType").ifBlank { null }
         // Keyboard access keys: views assign Alt+letter mnemonics to their buttons and tabs.

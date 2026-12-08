@@ -1,6 +1,10 @@
 /* ── page width (fixed / full / edge — the Redwood template parameter, Primer's container widths) ── */
 .mateu-view[data-page-width="fixed"] { margin-inline: auto; }
 .mateu-view[data-page-width="full"] { max-width: none; }
+/* a record opened from a listing (data-record-body): the view — its header — is as wide as the
+   listing's; the body keeps its own column, left-aligned under the title */
+.mateu-view[data-record-body] .mateu-page:not(.mateu-page .mateu-page) .mateu-page-body > :first-child,
+.mateu-view[data-record-body] .mateu-page:not(.mateu-page .mateu-page) .mateu-page-footer { max-width: var(--mateu-record-body-cap, none); }
 /* edge: the content area's gutter is given back (the shell pads 24px, 16px on a phone) */
 .mateu-view[data-page-width="edge"] { max-width: none; margin-inline: calc(-1 * var(--base-size-24)); }
 @media (max-width: 767px) { .mateu-view[data-page-width="edge"] { margin-inline: calc(-1 * var(--base-size-16)); } }
@@ -29,13 +33,19 @@
 .mateu-page-footer { display: flex; flex-wrap: wrap; gap: var(--base-size-8); }
 
 /* docs mode (the index is shown): the header stays on screen under the app header */
+/* At rest it draws no box (it reads like a listing's header on the canvas); only while the page
+   scrolls under it (data-stuck, PageToc.tsx) does it get the canvas colour and a rule below. */
 .mateu-page-header-wrap.is-sticky {
   position: sticky;
   top: var(--mateu-shell-sticky-top, 0px);
   z-index: 3;
-  background: var(--bgColor-default);
+  background: transparent;
   padding-block: var(--base-size-8);
-  border-bottom: var(--borderWidth-thin) solid var(--borderColor-muted);
+  border-bottom: var(--borderWidth-thin) solid transparent;
+}
+.mateu-page-header-wrap.is-sticky[data-stuck] {
+  background: var(--bgColor-default);
+  border-bottom-color: var(--borderColor-muted);
 }
 
 /* ── @Toc: content + a sticky right-hand index ── */
@@ -46,6 +56,7 @@
   max-height: calc(100vh - var(--mateu-page-pinned-top, 0px) - var(--base-size-32));
   overflow-y: auto;
 }
+.mateu-page-toc-key::before { content: attr(data-key); }
 .mateu-page-toc-key {
   margin-inline-start: auto;
   font: var(--text-caption-shorthand, 12px/1.5 sans-serif);

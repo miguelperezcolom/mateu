@@ -43,6 +43,17 @@ class ChromeLanguageTest : TestCase() {
         }
     }
 
+    fun testTheListingControlsSpeakEveryLanguage() {
+        assertEquals(ChromeLanguage.LANGUAGES.toSet(), ListingTexts.TABLE.keys)
+        for (lang in ChromeLanguage.LANGUAGES) {
+            val t = ListingTexts.of(tag(lang))
+            assertTrue("$lang: blank", t.search.isNotBlank() && t.rowsPerPage.isNotBlank())
+            if (lang != "en") assertFalse("$lang still English", t.rowsPerPage == "Rows per page")
+        }
+        assertEquals("Buscar", ListingTexts.of(tag("es-ES")).search)
+        assertEquals("Search", ListingTexts.of(tag("ja")).search)
+    }
+
     fun testTheLevelSwitcherSpeaksEveryLanguage() {
         assertEquals(ChromeLanguage.LANGUAGES.toSet(), ChromeLanguage.SWITCHER_TEXTS.keys)
         assertEquals("Switch ACME Corp", ChromeLanguage.switcherTexts(tag("en")).switchLevel("ACME Corp"))

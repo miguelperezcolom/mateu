@@ -114,6 +114,7 @@ internal sealed partial class SyncHandler
 
     private static UIIncrementDto CapabilitySearch(CapabilityProfile profile, object listing, RunActionRqDto rq)
     {
+        rq = WithDeclaredPageSize(rq, listing);
         rq = NarrowListingQuery(rq, profile.RowType, profile.FiltersType);
         // Free text only when the listing declared ISearchable; typed filters only when it
         // declared IFilterable (mirrors Java's SearchRequestBuilder).

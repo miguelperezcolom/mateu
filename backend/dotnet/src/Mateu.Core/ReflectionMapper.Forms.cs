@@ -52,6 +52,10 @@ internal sealed partial class ReflectionMapper
         var page = Client(new PageMetadataDto(title, null, null, toolbar, [])
             {
                 TitleIsText = TitledByData(element, entity) ? true : null,
+                // the record's own [Toc] / [PageWidth], else the crud's: [Toc(false)] on a record
+                // opened from a row turns its index off (Java's DeclaredPageMetadata, 3.0.22)
+                Toc = DeclaredToc(element, crudType),
+                PageWidth = DeclaredPageWidth(element, crudType),
             }, null,
             InCrudForm(mode, () => DetailContent(entity, mode) ?? FormCards(element, entity, readOnly: mode == "view", recordView: mode == "view")))
             with { Style = "max-width:900px;margin: auto;" };

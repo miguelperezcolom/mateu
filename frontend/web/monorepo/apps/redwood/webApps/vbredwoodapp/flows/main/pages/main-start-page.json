@@ -424,6 +424,53 @@
         }
       ]
     },
+    "mateuListingPageSize": {
+      "chains": [
+        {
+          "chain": "listingPageSized",
+          "parameters": {
+            "event": "{{ $event }}"
+          }
+        }
+      ]
+    },
+    "quickFilterChanged": {
+      "chains": [
+        {
+          "chain": "quickFilterChanged",
+          "parameters": {
+            "event": "{{ $event }}"
+          }
+        }
+      ]
+    },
+    "quickFilterKeydown": {
+      "chains": [
+        {
+          "chain": "quickFilterChanged",
+          "parameters": {
+            "event": "{{ $event }}"
+          }
+        }
+      ]
+    },
+    "quickFiltersSearch": {
+      "chains": [
+        {
+          "chain": "runMateuSearch",
+          "parameters": {
+            "searchText": "{{ $application.variables.mateuLastSearchText }}"
+          }
+        }
+      ]
+    },
+    "quickFiltersCleared": {
+      "chains": [
+        {
+          "chain": "quickFiltersCleared"
+        }
+      ]
+    },
     "mateuListingPage": {
       "chains": [
         {

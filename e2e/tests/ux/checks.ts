@@ -182,7 +182,28 @@ export function domFindings(page: Page, phone: boolean): Promise<Finding[]> {
       ? interactive.filter(tooSmall).slice(0, 5).map((e) => ({ check: 'targets', rule: 'target-under-24px', sample: describe(e) }))
       : [];
 
-    return [...renders(), ...overflow(), ...clippedControls(), ...overlaps(), ...truncatedLabels(), ...smallTargets()];
+    // 6. the page header is not a box at rest (3.0.19 field report, Aura): a record page's pinned
+    // header painted the base colour, narrower than the page, over a canvas of another colour. With
+    // the page scrolled to the top it reads like a listing's header — no background of its own.
+    const opaque = (c: string) => {
+      const m = /rgba?\(([^)]+)\)/.exec(c);
+      if (!m) return false;
+      const parts = m[1].split(/[ ,/]+/).filter(Boolean);
+      return parts.length < 4 || Number(parts[3]) > 0.05;
+    };
+    const headerBands = (): F[] => {
+      // only on the record pages added for it: listing headers elsewhere are a renderer's choice
+      if (!/\/record-shell/.test(location.pathname)) return [];
+      const scroller = document.scrollingElement;
+      if (scroller && scroller.scrollTop > 0) return [];
+      return all
+        .filter((e) => e.matches('.page-header-wrap, .mateu-page-header-wrap') && visible(e))
+        .filter((e) => opaque(getComputedStyle(e).backgroundColor))
+        .slice(0, 1)
+        .map((e) => ({ check: 'header', rule: 'header-band-at-rest', sample: describe(e) }));
+    };
+
+    return [...renders(), ...overflow(), ...clippedControls(), ...overlaps(), ...truncatedLabels(), ...smallTargets(), ...headerBands()];
   }, { phone, FAILURE_TEXTS });
 }
 

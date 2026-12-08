@@ -48,6 +48,10 @@ export const CATALOGUE: string[] = [
   '/arch/data-management',
   '/arch/gantt',
   '/walk-wizard',
+  // a crud record page with five sections (pinned header + index) under an app shell, and the same
+  // under @App(pageWidth = FULL_WIDTH) — the 3.0.19 "white box over the grey canvas" report
+  '/record-shell/tasks/r1',
+  '/record-shell-wide/tasks/r1',
   // overlays, status, shells
   '/overlays',
   '/status-demo',

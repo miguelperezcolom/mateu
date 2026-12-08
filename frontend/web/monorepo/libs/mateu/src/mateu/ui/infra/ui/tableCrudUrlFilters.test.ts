@@ -66,6 +66,21 @@ describe('a listing restores its filters from the URL', () => {
         (globalThis as any).window = { location: { pathname: '/things', search }, innerHeight: 900 }
     }
 
+    it('a URL size wins over the declared default and runs the opening search (listing-controls.json)', () => {
+        withSearch('?size=50')
+        const element = crud()
+        run(element)
+        expect(element.state.size).toBe(50)
+        expect(element.handleSearchRequested).toHaveBeenCalled()
+    })
+
+    it('an unreadable URL size is ignored: the declared default stays', () => {
+        withSearch('?size=abc')
+        const element = crud()
+        run(element)
+        expect(element.state.size).toBe(10)
+    })
+
     it('puts a single-value filter from the URL into the state on cold load', () => {
         withSearch('?status=COMPLETED')
         const element = crud()

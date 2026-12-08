@@ -215,9 +215,11 @@ from .placement import (  # noqa: F401
     Step,
     Timestamp,
 )
+from .page_size import PageSizeSupplier, page_size  # noqa: F401
 from .class_decorators import (  # noqa: F401
     AppVariant,
     BackLink,
+    ColorScheme,
     LabelsAsideMode,
     LevelKind,
     PageBanner,
@@ -567,6 +569,10 @@ __all__ = [
     "AppVariant", "BadgeInHeader", "PageWidthStyle",
     # @app(back_link) / AppShell.back_link / a YAML shell's backLink
     "BackLink",
+    # @app(default_color_scheme) / AppShell.default_color_scheme / a YAML shell's defaultColorScheme
+    "ColorScheme",
+    # a listing's DEFAULT page size (Java's @PageSize / PageSizeSupplier)
+    "page_size", "PageSizeSupplier",
     # E2 patterns (EXPERIMENTAL): app shortcuts, live header values, idle-session warning
     "app_shortcut", "AppShortcutEntry", "HeaderValue", "HeaderValuesSupplier", "KeepAliveHandler",
     "LiveHeaderValues",

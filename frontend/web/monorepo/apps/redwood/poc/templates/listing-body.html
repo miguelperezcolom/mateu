@@ -1851,6 +1851,65 @@
     <oj-bind-if test="[[ !!$application.variables.mateuListing.counter ]]">
       <div class="oj-typography-body-sm oj-text-color-secondary oj-sm-margin-2x-bottom mateu-listing-counter"><oj-bind-text value="[[ $application.variables.mateuListing.counter ]]"></oj-bind-text></div>
     </oj-bind-if>
+    <!-- QUICK FILTERS (FormFieldDto.mainFilter, listingControls.mjs): the filters a listing puts at
+         hand, drawn as inline fields under the smart search (which keeps the rest in its "Filter by"
+         panel; these draw no chip) + one Search button, and Clear (the bar's clear-all, quick filters
+         included). A range is two inputs (<id>_from / <id>_to). Enter in a text input searches. -->
+    <oj-bind-if test="[[ $application.variables.mateuListing.hasQuickFilters ]]">
+      <div class="oj-flex oj-sm-align-items-flex-end oj-sm-flex-wrap-wrap oj-sm-margin-4x-bottom mateu-quick-filters"
+        role="search" :aria-label="[[ $application.variables.mateuListing.quickFiltersLabel ]]">
+        <oj-bind-for-each data="[[ $application.variables.mateuListing.quickFilters ]]">
+          <template>
+            <div class="oj-flex-item oj-sm-flex-initial oj-sm-margin-4x-end oj-sm-margin-2x-bottom mateu-quick-filter"
+              :data-quick-key="[[ $current.data.key ]]">
+              <oj-bind-if test="[[ $current.data.quickText ]]">
+                <oj-input-text label-hint="[[ $current.data.caption ]]" label-edge="top"
+                  value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
+                  on-value-changed="[[ $listeners.quickFilterChanged ]]"
+                  on-keydown="[[ $listeners.quickFilterKeydown ]]"></oj-input-text>
+              </oj-bind-if>
+              <oj-bind-if test="[[ $current.data.quickNumber ]]">
+                <oj-input-number label-hint="[[ $current.data.caption ]]" label-edge="top"
+                  value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
+                  on-value-changed="[[ $listeners.quickFilterChanged ]]"></oj-input-number>
+              </oj-bind-if>
+              <oj-bind-if test="[[ $current.data.quickDate ]]">
+                <oj-input-date label-hint="[[ $current.data.caption ]]" label-edge="top"
+                  value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
+                  on-value-changed="[[ $listeners.quickFilterChanged ]]"></oj-input-date>
+              </oj-bind-if>
+              <oj-bind-if test="[[ $current.data.quickDateTime ]]">
+                <oj-input-date-time label-hint="[[ $current.data.caption ]]" label-edge="top"
+                  value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
+                  on-value-changed="[[ $listeners.quickFilterChanged ]]"></oj-input-date-time>
+              </oj-bind-if>
+              <oj-bind-if test="[[ $current.data.quickSelect ]]">
+                <oj-select-one label-hint="[[ $current.data.caption ]]" label-edge="top"
+                  placeholder="[[ $application.translations.appBundle.selectValue ]]"
+                  options="[[ $current.data.options ]]"
+                  value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
+                  on-value-changed="[[ $listeners.quickFilterChanged ]]"></oj-select-one>
+              </oj-bind-if>
+              <oj-bind-if test="[[ $current.data.quickMulti ]]">
+                <oj-select-many label-hint="[[ $current.data.caption ]]" label-edge="top"
+                  options="[[ $current.data.options ]]"
+                  value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
+                  on-value-changed="[[ $listeners.quickFilterChanged ]]"></oj-select-many>
+              </oj-bind-if>
+            </div>
+          </template>
+        </oj-bind-for-each>
+        <div class="oj-flex-item oj-sm-flex-initial oj-sm-margin-2x-bottom mateu-quick-filters-actions">
+          <oj-button chroming="callToAction" on-oj-action="[[ $listeners.quickFiltersSearch ]]">
+            <span slot="startIcon" class="oj-ux-ico-search"></span>
+            <oj-bind-text value="[[ $application.translations.appBundle.quickFiltersSearch ]]"></oj-bind-text>
+          </oj-button>
+          <oj-button chroming="borderless" on-oj-action="[[ $listeners.quickFiltersCleared ]]">
+            <oj-bind-text value="[[ $application.translations.appBundle.clearFilters ]]"></oj-bind-text>
+          </oj-button>
+        </div>
+      </div>
+    </oj-bind-if>
     <!-- listing customisation (prefs.mjs, localStorage per route): columns and saved views (not on a
          collection, which navigates a dataset rather than working on a table) -->
     <oj-bind-if test="[[ !$application.variables.mateuListing.noTools ]]">
@@ -2094,12 +2153,22 @@
     <!-- PAGINATION (the server's Page: pageNumber/pageSize/totalElements, projected in
          listingOf().paging): table footer with the range and first/previous/next/last.
          Only if there is more than one page. Paging keeps text, filters and order. -->
-    <oj-bind-if test="[[ $application.variables.mateuListing.paging.visible ]]">
+    <oj-bind-if test="[[ $application.variables.mateuListing.paging.shown ]]">
       <div id="mateuListingPaging" class="mateu-listing-paging oj-flex oj-sm-align-items-center oj-sm-justify-content-space-between oj-sm-padding-4x-top">
         <div class="oj-flex-item oj-sm-flex-initial oj-typography-body-sm oj-text-color-secondary">
           <oj-bind-text value="[[ $application.variables.mateuListing.paging.rangeText ]]"></oj-bind-text>
         </div>
         <div class="oj-flex-item oj-sm-flex-initial oj-flex oj-sm-align-items-center">
+          <!-- the page-size picker (listingControls.mjs): the user's pick wins over the listing's default -->
+          <oj-bind-if test="[[ $application.variables.mateuListing.paging.sizePicker ]]">
+            <oj-select-one class="oj-sm-margin-4x-end mateu-listing-page-size" label-edge="inside"
+              label-hint="[[ $application.variables.mateuListing.paging.sizeLabel ]]"
+              placeholder="[[ $application.translations.appBundle.selectValue ]]"
+              options="[[ $application.variables.mateuListing.paging.sizeOptions ]]"
+              value="[[ $application.variables.mateuListing.paging.sizeValue ]]"
+              on-value-changed="[[ $listeners.mateuListingPageSize ]]"></oj-select-one>
+          </oj-bind-if>
+          <oj-bind-if test="[[ $application.variables.mateuListing.paging.visible ]]">
           <oj-button display="icons" chroming="borderless" data-page="first"
             disabled="[[ $application.variables.mateuListing.paging.prevDisabled ]]"
             on-oj-action="[[ $listeners.mateuListingPage ]]">
@@ -2125,6 +2194,7 @@
             <span slot="startIcon" class="oj-ux-ico-chevron-right-end"></span>
             <oj-bind-text value="[[ $application.variables.mateuListing.paging.labels.last ]]"></oj-bind-text>
           </oj-button>
+          </oj-bind-if>
         </div>
       </div>
     </oj-bind-if>

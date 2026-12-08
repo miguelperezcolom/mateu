@@ -108,6 +108,7 @@ public final class AppMapper {
             .askLabel(appAnnotationValue(app, io.mateu.uidl.annotations.App::askLabel))
             .askIcon(appAnnotationValue(app, io.mateu.uidl.annotations.App::askIcon))
             .accentColor(getAccentColor(app))
+            .pageWidth(getPageWidth(app))
             .requiredCapabilities(getRequiredCapabilities(app, httpRequest))
             .locale(getLocale(httpRequest))
             .actions(mapShellActions(app))
@@ -122,6 +123,7 @@ public final class AppMapper {
                     && io.mateu.core.application.push.Push.available())
             .presence(AppShellExtrasMapper.presence(app))
             .savedViewsOnServer(io.mateu.core.infra.savedviews.SavedViews.onServer(httpRequest))
+            .defaultColorScheme(getDefaultColorScheme(app))
             .user(signedInUser(httpRequest))
             .offline(
                 io.mateu.core.infra.offline.OfflineActionRunner.anyHeldBy(
@@ -466,6 +468,28 @@ public final class AppMapper {
         : appAnnotationValue(app, io.mateu.uidl.annotations.App::accentColor);
   }
 
+  /**
+   * The app's default page width as a wire name: the shell's own value ({@code AppShell.pageWidth},
+   * a data-authored shell) wins over {@code @App(pageWidth)}; {@code AUTO}/absent = null.
+   */
+  static String getPageWidth(AppShell app) {
+    var own = app.pageWidth();
+    if (own != null && own != io.mateu.uidl.annotations.PageWidthStyle.AUTO) {
+      return io.mateu.core.domain.out.componentmapper.PageWidthResolver.toWireName(own);
+    }
+    if (app.serverSideType() == null) return null;
+    try {
+      var annotation =
+          MetaAnnotations.find(forName(app.serverSideType()), io.mateu.uidl.annotations.App.class);
+      return annotation == null
+          ? null
+          : io.mateu.core.domain.out.componentmapper.PageWidthResolver.toWireName(
+              annotation.pageWidth());
+    } catch (Throwable t) {
+      return null;
+    }
+  }
+
   private static boolean notBlank(String s) {
     return s != null && !s.isBlank();
   }
@@ -477,6 +501,24 @@ public final class AppMapper {
   private static List<ActionDto> mapShellActions(AppShell app) {
     if (app.actions() == null || app.actions().isEmpty()) return List.of();
     return app.actions().stream().map(ActionDtoMapper::mapAction).toList();
+  }
+
+  /**
+   * The scheme the app opens in until the user flips the toggle: the shell's own value, else
+   * {@code @App(defaultColorScheme)}; {@code "light"} / {@code "dark"}, null for the device's.
+   */
+  static String getDefaultColorScheme(AppShell app) {
+    var scheme = app.defaultColorScheme();
+    if (scheme == null && app.serverSideType() != null) {
+      var appClass = forName(app.serverSideType());
+      if (appClass != null
+          && MetaAnnotations.isPresent(appClass, io.mateu.uidl.annotations.App.class)) {
+        scheme =
+            MetaAnnotations.find(appClass, io.mateu.uidl.annotations.App.class)
+                .defaultColorScheme();
+      }
+    }
+    return io.mateu.core.infra.ColorSchemes.wireValue(scheme);
   }
 
   private static boolean getThemeToggle(AppShell app) {

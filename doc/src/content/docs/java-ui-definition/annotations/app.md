@@ -65,6 +65,7 @@ public @interface App {
 | `value` | `AppVariant` | `AUTO` | Navigation layout variant for the shell |
 | `layout` | `AppLayout` | `SINGLE_SLOT` | Content area layout (`SINGLE_SLOT` or `SPLIT`) |
 | `themeToggle` | `boolean` | `false` | Shows a moon/sun icon button in the header to switch dark/light mode (ignored by the Redwood renderer, which is light only) |
+| `defaultColorScheme` | `ColorScheme` | `system` | The scheme the app opens in until the user flips the toggle: `light`, `dark` or `system` (the device's). See [Default colour scheme](/ux-patterns/color-scheme/) |
 | `accentColor` | `String` | `""` | The app's brand accent (a CSS colour). Not the primary colour: see below |
 | `backLink` | `BackLink` | `BREADCRUMBS` | `PARENT` draws a single «← Parent» link (labelled with the title of the nearest screen above the app's route) and drops the breadcrumb trail inside the app — the console style for a record master |
 
@@ -111,6 +112,10 @@ The Redwood renderer is **light only**: it ignores `themeToggle` (no switch in i
 @App(value = AppVariant.AUTO, themeToggle = true)
 public class MyApp { ... }
 ```
+
+`defaultColorScheme` picks the scheme used **until the user flips the toggle** —
+`@App(themeToggle = true, defaultColorScheme = ColorScheme.dark)` opens dark on every device; the
+user's own choice still wins once made. See [Default colour scheme](/ux-patterns/color-scheme/).
 
 ### Brand accent
 

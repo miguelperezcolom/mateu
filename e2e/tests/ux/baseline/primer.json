@@ -43,8 +43,5 @@
  "/inline-books|light|390|targets|target-under-24px": "button[button] \"Title\"",
  "/simple-listing|light|390|targets|target-under-24px": "button[button] \"Code\"",
  "/stereotypes|light|390|targets|target-under-24px": "input[range]",
- "/walk-fields|light|390|targets|target-under-24px": "input[text] \"Hex value\"",
- "/walk-layout|dark|1440|a11y|label-content-name-mismatch": "7× <a class=\"prc-ActionList-Actio...\" data-component=\"NavList.Item\" tabindex=\"0\" aria-labelledby=\"_r_3d",
- "/walk-layout|light|1440|a11y|label-content-name-mismatch": "7× <a class=\"prc-ActionList-Actio...\" data-component=\"NavList.Item\" tabindex=\"0\" aria-labelledby=\"_r_3d",
- "/walk-layout|light|390|a11y|label-content-name-mismatch": "7× <a class=\"prc-ActionList-Actio...\" data-component=\"NavList.Item\" tabindex=\"0\" aria-labelledby=\"_r_3d"
+ "/walk-fields|light|390|targets|target-under-24px": "input[text] \"Hex value\""
 }

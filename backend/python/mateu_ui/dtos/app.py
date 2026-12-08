@@ -86,12 +86,19 @@ class AppMetadata(Wire):
     access_keys: bool = False
     #: @app(theme_toggle=True): a light/dark switch on the app header. Mirrors AppDto.themeToggle.
     theme_toggle: bool = False
+    #: @app(default_color_scheme=...): the scheme the app opens in until the user flips the theme
+    #: toggle — "light" / "dark"; None = follow the device. Mirrors AppDto.defaultColorScheme.
+    default_color_scheme: str | None = None
     #: @app(mobile_qr=True) (experimental): the "Open on mobile" header action — a dialog with the
     #: QR that adds this UI to the Mateu mobile app. Mirrors AppDto.mobileQr.
     mobile_qr: bool = False
     #: @app(accent_color=...): the app's brand colour (a CSS colour) — the native apps derive
     #: their theme from it (mirrors AppDto.accentColor). None = the renderer's.
     accent_color: str | None = None
+    #: @app(page_width=...) / a YAML shell's ``pageWidth:``: the width (fixed | fullWidth |
+    #: edgeToEdge) of every page that declares none, before the renderer infers one (mirrors
+    #: AppDto.pageWidth). None = the inference decides.
+    page_width: str | None = None
     #: @app(ask_label=..., ask_icon=...): the text / icon of the AI "ask" entry (mirrors
     #: AppDto.askLabel / askIcon). None = the renderer's own.
     ask_label: str | None = None

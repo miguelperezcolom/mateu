@@ -21,6 +21,7 @@ import { classMarker } from "../uidl/meta.js";
 import { MateuForbiddenException } from "../uidl/messages.js";
 import * as page from "./ui-page.js";
 import { trimSlashes } from "../core/paths.js";
+import { colorSchemeWireValue } from "../core/colorSchemes.js";
 
 export const CORRELATION_HEADER = "X-Mateu-Correlation-Id";
 export const BUILD_HEADER = "X-Mateu-Build";
@@ -145,6 +146,17 @@ export class MateuHttp {
     const app = this.registry.appType;
     const declared = app ? ((classMarker<{ title?: string }>(app, "app")?.title as string | undefined) ?? classMarker<string>(app, "title")) : undefined;
     return declared ?? this.options.title ?? "Mateu";
+  }
+
+  /**
+   * The default colour scheme ("light" / "dark") of the root app, else — a YAML-only mount — of
+   * its `type: AppShell` (Java's YamlMounts), else undefined (the device's).
+   */
+  colorScheme(): string | undefined {
+    const app = this.registry.appType;
+    if (app) return colorSchemeWireValue(classMarker<{ defaultColorScheme?: string }>(app, "app")?.defaultColorScheme);
+    const shell = this.handler.mountShell(this.baseUrl);
+    return shell ? colorSchemeWireValue(shell["defaultColorScheme"] as string | undefined) : undefined;
   }
 
   async handle(rq: MateuHttpRequest): Promise<MateuHttpResponse> {
@@ -286,7 +298,7 @@ export class MateuHttp {
     if (path !== "/" && page.isAsset(path)) return this.asset(path, rq);
     if (!(isMount || (page.spaCandidate(path) && page.underMount(path, this.baseUrl)))) return undefined;
     if (!page.acceptsHtml(accept)) return undefined;
-    const html = page.renderIndex(this.renderer.indexTemplate(), this.baseUrl, this.title());
+    const html = page.renderIndex(this.renderer.indexTemplate(), this.baseUrl, this.title(), false, this.colorScheme());
     return { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": page.REVALIDATE_CACHE_CONTROL }, body: html };
   }
 

@@ -3,7 +3,7 @@ import { ThemeProvider } from '@ui5/webcomponents-react'
 import { setTheme } from '@ui5/webcomponents-base/dist/config/Theme.js'
 import { setLanguage } from '@ui5/webcomponents-base/dist/config/Language.js'
 import { chromeLanguage } from '@infra/ui/chromeTexts.ts'
-import { useColorScheme, type ColorControl } from '@mr/shell/colorScheme'
+import { useColorScheme, type ColorControl } from '@mr/shell/useColorScheme'
 
 export { THEME_KEY, type ColorChoice } from '@mr/shell/colorScheme'
 

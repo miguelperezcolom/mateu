@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/mateu-planning-board-D_hnPkvM.js
 import{i as e,n as t,r as n,t as r}from"./decorate-D1ynBJn5.js";import{a as i,d as a,n as o,t as s}from"./lit-DSH4rRgP.js";import{i as c,r as l}from"./chromeTexts-CjTGr0ah.js";import{$t as u,G as d,cn as f}from"./index-BqK-hmTn.js";var p,m=(e,t,n,r)=>{if(t.length){let n=Math.max(e.startIdx,Math.min(r-1,e.endIdx+t.length));return{...e,mode:`resize`,resourceId:e.originResourceId,endIdx:n}}let i=e.endIdx-e.startIdx,a=Math.max(0,Math.min(r-1-i,e.startIdx+(t.days??0))),o=n.indexOf(e.resourceId),s=Math.max(0,Math.min(n.length-1,o+(t.rows??0)));return{...e,mode:`move`,startIdx:a,endIdx:a+i,resourceId:n[s]??e.resourceId}},h=e=>!!e&&(e.resourceId!==e.originResourceId||e.startIdx!==e.originStartIdx||e.endIdx!==e.originEndIdx),g=(e,t)=>({startIdx:Math.min(e,t),endIdx:Math.max(e,t)}),_=(e,t,n,r)=>e===`start`?{startIdx:Math.min(r,n),endIdx:n}:{startIdx:t,endIdx:Math.max(r,t)},v=class extends s{static{p=this}constructor(...e){super(...e),this.resources=[],this.blocks=[],this.attributeColumns=[],this.resize=null,this.range=null,this.drag=null,this.pending=null,this.activeBlockId=null,this.dragStartX=0,this.dragStartY=0,this.laneRects=[],this.onDragKeydown=e=>{e.key===`Escape`&&(this.drag||this.resize||this.range)&&(e.stopPropagation(),this.endDrag())}}static{this.styles=[f,a`
+========
+import{i as e,n as t,r as n,t as r}from"./decorate-D1ynBJn5.js";import{a as i,d as a,n as o,t as s}from"./lit-DSH4rRgP.js";import{i as c,r as l}from"./chromeTexts-B4AGdRRo.js";import{K as u,en as d,ln as f}from"./index-CMbMPAKI.js";var p,m=(e,t,n,r)=>{if(t.length){let n=Math.max(e.startIdx,Math.min(r-1,e.endIdx+t.length));return{...e,mode:`resize`,resourceId:e.originResourceId,endIdx:n}}let i=e.endIdx-e.startIdx,a=Math.max(0,Math.min(r-1-i,e.startIdx+(t.days??0))),o=n.indexOf(e.resourceId),s=Math.max(0,Math.min(n.length-1,o+(t.rows??0)));return{...e,mode:`move`,startIdx:a,endIdx:a+i,resourceId:n[s]??e.resourceId}},h=e=>!!e&&(e.resourceId!==e.originResourceId||e.startIdx!==e.originStartIdx||e.endIdx!==e.originEndIdx),g=(e,t)=>({startIdx:Math.min(e,t),endIdx:Math.max(e,t)}),_=(e,t,n,r)=>e===`start`?{startIdx:Math.min(r,n),endIdx:n}:{startIdx:t,endIdx:Math.max(r,t)},v=class extends s{static{p=this}constructor(...e){super(...e),this.resources=[],this.blocks=[],this.attributeColumns=[],this.resize=null,this.range=null,this.drag=null,this.pending=null,this.activeBlockId=null,this.dragStartX=0,this.dragStartY=0,this.laneRects=[],this.onDragKeydown=e=>{e.key===`Escape`&&(this.drag||this.resize||this.range)&&(e.stopPropagation(),this.endDrag())}}static{this.styles=[f,a`
+>>>>>>>> origin/master:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/mateu-planning-board-kIl28NEc.js
         :host {
             display: block;
             width: 100%;
@@ -217,7 +221,11 @@ import{i as e,n as t,r as n,t as r}from"./decorate-D1ynBJn5.js";import{a as i,d 
             </div>
         `}isWeekend(e){return e.getDay()===0||e.getDay()===6}renderRow(e,t,n,r){let a=100/t.days,s=this.blocks.filter(t=>t.resourceId===e.id&&t.start&&t.end),c=this.drag?.moved&&this.drag.targetResourceId===e.id?this.drag:null,l=this.pending&&h(this.pending)&&this.pending.resourceId===e.id?this.pending:null;return i`
             <div class="label" title="${e.label??``}">
+<<<<<<<< HEAD:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/mateu-planning-board-D_hnPkvM.js
                 <span class="res-name">${e.icon?u(e.icon):o}${e.label}</span>
+========
+                <span class="res-name">${e.icon?d(e.icon):o}${e.label}</span>
+>>>>>>>> origin/master:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/mateu-planning-board-kIl28NEc.js
                 ${this.attributeColumns.map((t,n)=>i`<span class="attr">${(e.attributes??[])[n]??``}</span>`)}
             </div>
             <div class="lane" data-resource-id="${e.id}">
@@ -246,7 +254,11 @@ import{i as e,n as t,r as n,t as r}from"./decorate-D1ynBJn5.js";import{a as i,d 
                         >${this.resizeActionId?i`<span class="handle start"
                                 @pointerdown="${t=>this.onHandlePointerDown(t,e,`start`,n,r)}"
                                 @pointermove="${e=>this.onHandlePointerMove(e)}"
+<<<<<<<< HEAD:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/mateu-planning-board-D_hnPkvM.js
                                 @pointerup="${e=>this.onHandlePointerUp(e)}"></span>`:o}${e.icon?u(e.icon):o}${e.label}${this.resizeActionId?i`<span class="handle end"
+========
+                                @pointerup="${e=>this.onHandlePointerUp(e)}"></span>`:o}${e.icon?d(e.icon):o}${e.label}${this.resizeActionId?i`<span class="handle end"
+>>>>>>>> origin/master:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/mateu-planning-board-kIl28NEc.js
                                 @pointerdown="${t=>this.onHandlePointerDown(t,e,`end`,n,r)}"
                                 @pointermove="${e=>this.onHandlePointerMove(e)}"
                                 @pointerup="${e=>this.onHandlePointerUp(e)}"></span>`:o}</div>

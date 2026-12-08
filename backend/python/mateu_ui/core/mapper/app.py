@@ -28,6 +28,7 @@ from mateu_ui.uidl import (
     LiveHeaderValues,
     AppVariant,
     AppSupplier,
+    ColorScheme,
     GlobalSearchSupplier,
     HomeRouteSupplier,
     MenuSupplier,
@@ -199,6 +200,12 @@ class AppMapperMixin(MixinBase):
             access_keys=bool(getattr(cls, "__mateu_app_access_keys__", False)),
             # The header's light/dark switch: opt-in, mirrors AppDto.themeToggle.
             theme_toggle=bool(getattr(cls, "__mateu_app_theme_toggle__", False)),
+            # The scheme the app opens in until the user flips the toggle (AppDto.defaultColorScheme)
+            default_color_scheme=(
+                ColorScheme.to_wire(shell.default_color_scheme)
+                if (shell and shell.default_color_scheme)
+                else getattr(cls, "__mateu_app_default_color_scheme__", None)
+            ),
             # "Open on mobile" (experimental): opt-in, mirrors AppDto.mobileQr.
             mobile_qr=bool(getattr(cls, "__mateu_app_mobile_qr__", False)),
             # @app(layout, accent_color, ask_label, ask_icon) (mirror AppDto's members)
@@ -250,6 +257,10 @@ class AppMapperMixin(MixinBase):
                 context_actions=context_actions,
             ),
         )
+        # the code shell's own page width wins over @app(page_width) (Java's AppMapper.getPageWidth)
+        shell_page_width = page_width_wire_name(getattr(shell, "page_width", None)) if shell else None
+        if shell_page_width is not None:
+            meta.page_width = shell_page_width
         if shell is not None:
             meta = self._with_code_shell(meta, shell, mount)
             meta = meta.model_copy(update={"required_capabilities": self._required_capabilities(
@@ -844,4 +855,17 @@ def _app_presentation(cls) -> dict:
         "accent_color": declared["accent_color"],
         "ask_label": declared["ask_label"],
         "ask_icon": declared["ask_icon"],
+        "page_width": declared.get("page_width"),
     }
+
+
+def page_width_wire_name(value) -> str | None:
+    """A page width given as the enum, its name (``FULL_WIDTH``) or its wire name (``fullWidth``);
+    anything else (``AUTO``, blank) = None — what a YAML shell's ``pageWidth:`` reads too."""
+    if value is None:
+        return None
+    raw = str(getattr(value, "value", value)).strip()
+    names = {"FIXED": "fixed", "FULL_WIDTH": "fullWidth", "EDGE_TO_EDGE": "edgeToEdge"}
+    if raw in names.values():
+        return raw
+    return names.get(raw)

@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/mateu-agent-operating-BFZtKct9.js
 import{i as e,n as t,t as n}from"./decorate-D1ynBJn5.js";import{a as r,d as i,t as a}from"./lit-DSH4rRgP.js";import{r as o}from"./chromeTexts-CjTGr0ah.js";import{_ as s,cn as c}from"./index-BqK-hmTn.js";var l=class extends a{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await s()}finally{this.stopping=!1}}}render(){return r`
+========
+import{i as e,n as t,t as n}from"./decorate-D1ynBJn5.js";import{a as r,d as i,t as a}from"./lit-DSH4rRgP.js";import{r as o}from"./chromeTexts-B4AGdRRo.js";import{_ as s,ln as c}from"./index-CMbMPAKI.js";var l=class extends a{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await s()}finally{this.stopping=!1}}}render(){return r`
+>>>>>>>> origin/master:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/mateu-agent-operating-C_M_Lkmw.js
             <div class="notice" role="status">
                 <span class="dot" aria-hidden="true"></span>
                 <span class="text">${o(`agentOperating`)}</span>

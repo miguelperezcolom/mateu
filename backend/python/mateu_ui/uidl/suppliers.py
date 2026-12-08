@@ -455,6 +455,9 @@ class AppShell:
     back_link: str | None = None
     #: Record presence (twin of ``@app(presence)``); None = the decorator (EXPERIMENTAL).
     presence: bool | None = None
+    #: The page width of every page that declares none (twin of ``@app(page_width)``: a
+    #: ``PageWidth`` or its name); None = the decorator decides.
+    page_width: object | None = None
     # ── everything else Java's fluent AppShell carries (the code twin of a YAML type: AppShell);
     #    None = not authored: the @app class (or the renderer) decides ─────────────────────────
     #: Where the home's content is served from (another backend's base url).
@@ -501,6 +504,9 @@ class AppShell:
     global_search: "AppGlobalSearchSource | None" = None
     #: The AI chat panel (twin of ``@app(ai=)`` / ``@ai``).
     ai: "AppAiChat | None" = None
+    #: The scheme the app opens in (twin of ``@app(default_color_scheme)``: ``"light"`` /
+    #: ``"dark"`` / ``ColorScheme``); None = the decorator decides.
+    default_color_scheme: str | None = None
 
 
 @dataclass(frozen=True)

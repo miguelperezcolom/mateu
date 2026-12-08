@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasWelcomeBanner, resolvePageWidth } from './pageWidth'
+import { appPageWidth, hasWelcomeBanner, resolvePageWidth, setAppPageWidth } from './pageWidth'
 import { pageOwnsViewport, pageTemplateOf } from './templatePageTypes'
 import Component from '@mateu/shared/apiClients/dtos/Component'
 import ServerSideComponent from '@mateu/shared/apiClients/dtos/ServerSideComponent'
@@ -218,5 +218,42 @@ describe('resolvePageWidth stops at islands (review M16)', () => {
 
     it("the page's own envelope (server-side directly under server-side) is still walked", () => {
         expect(resolvePageWidth(serverSide({}, [serverSide({}, [page('fullWidth')])]))).toBe('full')
+    })
+})
+
+describe("the app's default page width (@App(pageWidth), 3.0.22)", () => {
+    it('a page that declares nothing takes it, before the inference', () => {
+        // a record page infers fixed; a back office asking for full-width pages gets full
+        const record = serverSide({ pageType: 'detail' }, [page(undefined, [clientSide(ComponentMetadataType.Form)])])
+        expect(resolvePageWidth(record)).toBe('fixed')
+        expect(resolvePageWidth(record, { appDefault: 'fullWidth' })).toBe('full')
+        // a listing infers full; an app asking for fixed pages caps it
+        expect(resolvePageWidth(serverSide({ pageType: 'collection' }), { appDefault: 'fixed' })).toBe('fixed')
+    })
+
+    it("a page's own declaration wins over the app default", () => {
+        expect(resolvePageWidth(serverSide({ pageWidth: 'fixed' }), { appDefault: 'fullWidth' })).toBe('fixed')
+        expect(resolvePageWidth(serverSide({}, [page('edgeToEdge')]), { appDefault: 'fullWidth' })).toBe('edge')
+    })
+
+    it('an edge default gives a form page full, like a declared edge width', () => {
+        expect(resolvePageWidth(serverSide({ pageType: 'form' }), { appDefault: 'edgeToEdge' })).toBe('full')
+        expect(resolvePageWidth(serverSide({ pageType: 'detail' }), { appDefault: 'edgeToEdge' })).toBe('edge')
+    })
+
+    it('the top app shell stays edge, a message page keeps the viewport, an unknown value is ignored', () => {
+        const app = clientSide(ComponentMetadataType.App)
+        expect(resolvePageWidth(serverSide({}, [app]), { top: true, appDefault: 'fixed' })).toBe('edge')
+        expect(resolvePageWidth(serverSide({ pageType: 'collection' }), { appDefault: 'huge' })).toBe('full')
+        expect(resolvePageWidth(serverSide({ pageType: 'collection' }), { appDefault: null })).toBe('full')
+    })
+
+    it('a renderer without app elements keeps the default the shell set (known values only)', () => {
+        setAppPageWidth('fullWidth')
+        expect(appPageWidth()).toBe('fullWidth')
+        setAppPageWidth('huge')
+        expect(appPageWidth()).toBeUndefined()
+        setAppPageWidth(undefined)
+        expect(appPageWidth()).toBeUndefined()
     })
 })

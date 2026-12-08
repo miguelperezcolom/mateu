@@ -27,6 +27,7 @@ public final class PageWidthResolver {
       case FIXED -> "fixed";
       case FULL_WIDTH -> "fullWidth";
       case EDGE_TO_EDGE -> "edgeToEdge";
+      case AUTO -> null;
     };
   }
 }

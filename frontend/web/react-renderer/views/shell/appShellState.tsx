@@ -40,6 +40,9 @@ export function useAppShell({ session, app, current, onNavigate }: {
 
   const themeToggle = app['themeToggle'] === true
   useEffect(() => { color?.setToggleOffered(themeToggle) }, [color, themeToggle])
+  // @App(defaultColorScheme): the scheme the app opens in while the user has not chosen
+  const defaultColorScheme = app['defaultColorScheme']
+  useEffect(() => { color?.setAppDefault(defaultColorScheme) }, [color, defaultColorScheme])
 
   const menu = useMemo(() => visibleItems(app['menu'] as MenuItem[] | undefined), [app])
   const currentRoute = current?.route ?? ''

@@ -72,6 +72,9 @@ internal sealed partial class ReflectionMapper
             Badges = inline ? [] : Badges(modelType, model),
             Kpis = inline || mode == "edit" ? [] : Kpis(modelType, model),
             TitleIsText = TitledByData(modelType, model) ? true : null,
+            // the model's own [Toc] / [PageWidth], else the view's (Java's DeclaredPageMetadata)
+            Toc = DeclaredToc(modelType, viewType),
+            PageWidth = DeclaredPageWidth(modelType, viewType),
         }, null, content);
         var initialData = ContextOf(view);
         foreach (var kv in InitialDataOf(modelType, model)) initialData[kv.Key] = kv.Value;

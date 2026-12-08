@@ -1,0 +1,24 @@
+{
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "metadata" : {
+        "homeRoute" : "home",
+        "layout" : "SINGLE_SLOT",
+        "menu" : [ {
+          "label" : "Home",
+          "path" : "/home",
+          "route" : "/home",
+          "visible" : true
+        } ],
+        "pageWidth" : "fullWidth",
+        "title" : "Records",
+        "totalMenuOptions" : 1,
+        "type" : "App",
+        "variant" : "TABS"
+      },
+      "type" : "ClientSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

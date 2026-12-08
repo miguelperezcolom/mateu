@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/vcf-date-range-picker-D3M3NMva.js
 import{a as e,d as t,t as n}from"./lit-DSH4rRgP.js";import{_ as r,f as i,g as a,h as o,m as s,n as c,v as l}from"./slot-styles-mixin-At8qTHAe.js";import{a as u,c as d,d as f,f as p,i as ee,l as te,n as ne,o as re,r as ie,s as ae,t as oe,u as se}from"./vaadinCanvasRenderer-RzB4fZNX.js";p(`Lumo .js mixins are deprecated and will be removed in V26`);var ce=t`
+========
+import{a as e,d as t,t as n}from"./lit-DSH4rRgP.js";import{d as r,f as i,l as a,n as o,p as s,r as c,x as l}from"./slot-styles-mixin-BoH1Qbfj.js";import{a as u,c as d,d as f,f as p,i as ee,l as te,n as ne,o as re,r as ie,s as ae,t as oe,u as se}from"./vaadinCanvasRenderer-BmEqg2Bk.js";p(`Lumo .js mixins are deprecated and will be removed in V26`);var ce=t`
+>>>>>>>> origin/master:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/vcf-date-range-picker-xrfGZphC.js
   :host {
     inset: var(--vaadin-overlay-viewport-inset, var(--lumo-space-m));
     /* Workaround for Edge issue (only on Surface), where an overflowing vaadin-list-box inside vaadin-select-overlay makes the overlay transparent */

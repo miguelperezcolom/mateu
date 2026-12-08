@@ -51,3 +51,13 @@ export function camelcasize(s: string | undefined): string | undefined {
   }
   return c;
 }
+
+/** A page width's wire name — given as the wire name (`fullWidth`) or Java's enum name
+ *  (`FULL_WIDTH`); anything else (`AUTO`, blank) = undefined (no app default). */
+export function pageWidthWireName(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const raw = value.trim();
+  const names: Record<string, string> = { FIXED: "fixed", FULL_WIDTH: "fullWidth", EDGE_TO_EDGE: "edgeToEdge" };
+  if (Object.values(names).includes(raw)) return raw;
+  return names[raw];
+}

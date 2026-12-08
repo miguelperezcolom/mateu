@@ -21,10 +21,16 @@ export interface AppOptions {
   subtitle?: string;
   homeRoute?: string;
   accentColor?: string;
+  /** The width of every page that declares none (`@pageWidth`), before the renderer infers one —
+   *  declared page > app default > inferred (Java's `@App(pageWidth)`, since 3.0.22). */
+  pageWidth?: "fixed" | "fullWidth" | "edgeToEdge";
   askLabel?: string;
   askIcon?: string;
   backLink?: "parent" | "none";
   themeToggle?: boolean;
+  /** The scheme the app opens in until the user flips the theme toggle ("system", the default,
+   *  follows the device; the user's stored choice always wins). Java's @App(defaultColorScheme). */
+  defaultColorScheme?: "light" | "dark" | "system";
   commandCenter?: boolean;
   chromeless?: boolean;
   accessKeys?: boolean;
@@ -55,6 +61,20 @@ export const subtitle = (value: string): AnyDecorator => marker({ subtitle: valu
 export const overline = (value: string): AnyDecorator => marker({ overline: value });
 export const titlePlaceholder = (value: string): AnyDecorator => marker({ titlePlaceholder: value });
 export const compact = (): AnyDecorator => marker({ compact: true });
+
+/** A listing's DEFAULT page size (`@pageSize(50)`): rows per page until the user picks another
+ *  size (the pager, `?size=`, a saved view — the user's pick always wins). A listing method
+ *  `pageSize(): number` (PageSizeSupplier) wins over it. Java's @PageSize. */
+export function pageSize(rows: number): AnyDecorator {
+  if (!Number.isInteger(rows) || rows <= 0) throw new Error(`@pageSize: ${rows} is not a number of rows greater than 0`);
+  return marker({ pageSize: rows });
+}
+
+/** Implemented by a listing to declare its DEFAULT page size programmatically — wins over
+ *  `@pageSize`; 0 or less = no opinion. Java's PageSizeSupplier. */
+export interface PageSizeSupplier {
+  pageSize(): number;
+}
 export const toc = (value = true): AnyDecorator => marker({ toc: value });
 export const staticView = (): AnyDecorator => marker({ staticView: true });
 export const autoLayout = (value = true): AnyDecorator => marker({ autoLayout: value });

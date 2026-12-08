@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/vaadin-markdown-BW2_FLPC.js
 import{a as e,d as t,t as n}from"./lit-DSH4rRgP.js";import{_ as r,f as i,g as a,n as o,t as s}from"./slot-styles-mixin-At8qTHAe.js";import{renderMarkdownToElement as c}from"./markdown-helpers-DyfsJYpa.js";var l=t`
+========
+import{a as e,d as t,t as n}from"./lit-DSH4rRgP.js";import{f as r,l as i,n as a,t as o,x as s}from"./slot-styles-mixin-BoH1Qbfj.js";import{renderMarkdownToElement as c}from"./markdown-helpers-Cj8CUg6E.js";var l=t`
+>>>>>>>> origin/master:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/vaadin-markdown-BnmzM8mL.js
   @layer vaadin.base {
     vaadin-markdown {
       line-height: 1.6;

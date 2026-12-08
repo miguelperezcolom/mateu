@@ -1,6 +1,10 @@
 /* ── page width (fixed / full / edge — the Redwood template parameter, UI5's container widths) ── */
 .mateu-view[data-page-width="fixed"] { margin-inline: auto; }
 .mateu-view[data-page-width="full"] { max-width: none; }
+/* a record opened from a listing (data-record-body): the view — its header — is as wide as the
+   listing's; the body keeps its own column, left-aligned under the title */
+.mateu-view[data-record-body] .mateu-page:not(.mateu-page .mateu-page) .mateu-page-body > :first-child,
+.mateu-view[data-record-body] .mateu-page:not(.mateu-page .mateu-page) .mateu-page-footer { max-width: var(--mateu-record-body-cap, none); }
 /* edge: the content area's gutter is given back (the shell pads 24px, 16px on a phone) */
 .mateu-view[data-page-width="edge"] { max-width: none; margin-inline: calc(-1 * 1.5rem); }
 @media (max-width: 767px) { .mateu-view[data-page-width="edge"] { margin-inline: calc(-1 * 1rem); } }
@@ -29,13 +33,19 @@
 .mateu-page-footer { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 /* docs mode (the index is shown): the header stays on screen under the app header */
+/* At rest no box over the canvas (like a listing's header); a backdrop only while the page scrolls
+   under it (data-stuck, set by the shared PageToc scroll spy). */
 .mateu-page-header-wrap.is-sticky {
   position: sticky;
   top: var(--mateu-shell-sticky-top, 0px);
   z-index: 3;
-  background: var(--sapGroup_ContentBackground);
+  background: transparent;
   padding-block: 0.5rem;
-  border-bottom: 1px solid var(--sapList_BorderColor);
+  border-bottom: 1px solid transparent;
+}
+.mateu-page-header-wrap.is-sticky[data-stuck] {
+  background: var(--sapBackgroundColor);
+  border-bottom-color: var(--sapList_BorderColor);
 }
 
 /* ── @Toc: content + a sticky right-hand index ── */

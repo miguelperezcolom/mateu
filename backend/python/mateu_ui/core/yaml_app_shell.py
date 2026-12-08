@@ -43,7 +43,8 @@ from mateu_ui.dtos import (
 from mateu_ui.uidl import AppShortcutEntry, AppVariant, HeaderValue
 from mateu_ui.uidl import components as fluent
 
-from .mapper.app import remote_route_prefix
+from . import color_schemes
+from .mapper.app import page_width_wire_name, remote_route_prefix
 from .naming import camelcasize, humanize, humanize_constant
 
 _log = logging.getLogger("mateu.yaml")
@@ -100,7 +101,9 @@ def manifest_source(node: dict) -> type:
     ``MobileManifest.sourceOf(AppShell)``), in the shape :mod:`mateu_ui.core.mobile_manifest` and
     :mod:`mateu_ui.core.pwa` read off an ``@app`` class: the shell's ``title:``, else its
     ``pageTitle:`` (else "Mateu"), its ``logo:`` else ``favicon:``, its ``accentColor:`` — each
-    still below its ``MATEU_MOBILE_*`` setting, as Java's members are."""
+    still below its ``MATEU_MOBILE_*`` setting, as Java's members are. It also carries the shell's
+    ``defaultColorScheme:`` the way an ``@app`` class does, so the served page of a YAML-only mount
+    gets the ``mateu-color-scheme`` meta (Java's ``YamlMounts``)."""
 
     def blank(key: str) -> str | None:
         value = node.get(key)
@@ -111,7 +114,14 @@ def manifest_source(node: dict) -> type:
         "icon": blank("logo") or blank("favicon"),
         "theme_color": blank("accentColor"),
     }
-    return type("YamlAppShellSource", (), {"__mateu_mobile_app__": declared})
+    return type(
+        "YamlAppShellSource",
+        (),
+        {
+            "__mateu_mobile_app__": declared,
+            "__mateu_app_default_color_scheme__": color_schemes.wire_value(node.get("defaultColorScheme")),
+        },
+    )
 
 
 def mount_shell(handler, base_url: str | None = "") -> dict | None:
@@ -184,6 +194,7 @@ def app_component(
         style=shell.style,
         css_classes=shell.css_classes,
         accent_color=_text(n.get("accentColor")),
+        page_width=page_width_wire_name(n.get("pageWidth")),
         sse_url=sse_url,
         mcp_url=_text(ai.get("mcp")),
         upload_url=_text(ai.get("upload")),
@@ -191,6 +202,7 @@ def app_component(
         following_label=_trimmed(ai.get("followingLabel")),
         conversations_url=_trimmed(ai.get("conversations")),
         theme_toggle=bool(n.get("themeToggle", False)),
+        default_color_scheme=color_schemes.wire_value(n.get("defaultColorScheme")),
         command_center_enabled=command_center,
         chromeless=chromeless,
         access_keys=bool(n.get("accessKeys", False)),

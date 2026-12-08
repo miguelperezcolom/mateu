@@ -81,6 +81,11 @@ export class SyncHandler {
   restSources?: import("./restSources.js").RestSourceRegistry;
   /** The deployment's feature flags (FeatureFlags classes in the registry). */
   featureFlags: FeatureFlags[] = [];
+  /**
+   * The `type: AppShell` definition bound to the root of the mount at `baseUrl` (else the root
+   * `""`), or undefined — what presents a YAML-only mount (Java's YamlMounts).
+   */
+  mountShell: (baseUrl: string) => Json | undefined = () => undefined;
 
   constructor(registry: MateuRegistry, options: SyncHandlerOptions = {}) {
     this.registry = registry;
