@@ -1234,6 +1234,45 @@ public class NtRate
     public int Price { get; set; }
 }
 
+/// <summary>Record editing across levels (lazy-tab, bound-dialog): a record whose Prices level edits
+/// its room rates in a dialog BOUND to the host's state, and whose Allotment tab is built on open
+/// (its level travels as a lazy island). Names as Java's (they reach the wire).</summary>
+[Title("Hotel")]
+public class W1Hotel
+{
+    public string? Id { get; set; }
+    [Tab("Prices", Key = "prices")] public W1Prices Prices { get; set; } = new();
+    [Tab("Allotment", Key = "allotment", Load = TabLoad.OnOpen)] public W1Allotment Allotment { get; set; } = new();
+}
+
+public class W1Prices
+{
+    public string? Season { get; set; } = "High";
+    public W1RoomRates RoomRates { get; set; } = new();
+
+    [Toolbar]
+    public Dialog EditRates() => new()
+    {
+        // Java's builder leaves the header's close button off
+        HeaderTitle = "Edit rates", Bind = "roomRates", Content = new EmbeddedView(RoomRates), CloseButtonOnHeader = false,
+    };
+}
+
+public class W1RoomRates
+{
+    public int DoubleRoom { get; set; } = 120;
+    public int SingleRoom { get; set; } = 90;
+}
+
+public class W1Allotment
+{
+    public int Released { get; set; }
+}
+
+/// <summary>record-edit-in-place: the plain CRUD whose record page is its editor.</summary>
+[UI("conformance/crud-in-place"), Title("Products"), RecordPage(EditInPlace = true)]
+public class InPlaceProductsCrud : ProductsCrud;
+
 /// <summary>The routed-tabs chains, authored in code (Java's RoutedTabsRoutes).</summary>
 public class RoutedTabsRoutes : IRouteEntrySupplier
 {
@@ -1261,6 +1300,7 @@ public class RoutedTabsRoutes : IRouteEntrySupplier
         RouteEntry.Of("conformance/rt/only/:id", typeof(RtOnlySubnets).FullName!),
         RouteEntry.Of("conformance/rt/trap", typeof(RtInlineTrap).FullName!),
         RouteEntry.Of("conformance/nested/hotel/:id", typeof(NtHotel).FullName!),
+        RouteEntry.Of("conformance/w1/hotel/:id", typeof(W1Hotel).FullName!),
     ];
 }
 

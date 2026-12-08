@@ -5,6 +5,7 @@ import {
 import { interpolate } from './core/content.mjs'
 import { withNestedSelection, NESTED_LISTING_PARAM } from './core/listing.mjs'
 import { withGridFieldSelections } from './tables.mjs'
+import { hostSaveIslandsOf } from './shellFlows.mjs'
 
 // WHAT AN ACTION SENDS, decided before anything leaves (runMateuAction used to decide it inline):
 // the state it carries (the drawer's with its draft, or the host's with the form draft and the
@@ -16,7 +17,8 @@ import { withGridFieldSelections } from './tables.mjs'
  * @param {object} reg     the registry before the action
  * @param {string} id      the action id
  * @param {object} inputs  { draft, drawerDraft, rowDraft, parameters, listing, listingRows,
- *                           listingSelection, formSections }
+ *                           listingSelection, formSections, island: { id, draft, seed } (the page's
+ *                           merged island, for the host-save islands) }
  * @returns {object} either a stop — { stop: 'selectionRequired' } | { stop: 'fieldErrors', missing }
  *   | { stop: 'rowErrors', rowErrors, rowEditor } — or what to send: { componentState, parameters,
  *   transportCtx, transportExtra, listReq, overlay, host }
@@ -57,6 +59,9 @@ export function outboundActionOf(reg, id, inputs = {}) {
       host && host.tree && host.tree.validations, validation.fields,
       host && host.tree && host.tree.rules)
     if (refusal.missing.length) return fieldErrorsStop(refusal, false)
+    // ONE Save across levels (A2/A5): the loaded islands taking part in it post their own state
+    const islands = hostSaveIslandsOf(reg, inputs.island)
+    if (islands) componentState = { ...componentState, _islands: islands }
   }
   // ...and the same for a form that is a component of its own INSIDE the overlay (the crud's
   // create/edit drawer, an EmbeddedView): its create/save is declared validated by ITS ServerSide.

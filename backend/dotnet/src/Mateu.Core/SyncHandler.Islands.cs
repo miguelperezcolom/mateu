@@ -22,8 +22,12 @@ internal sealed partial class SyncHandler
         foreach (var pair in route[(q + 1)..].Split('&', StringSplitOptions.RemoveEmptyEntries))
         {
             var key = pair.Split('=')[0];
-            if (key is ReflectionMapper.EmbeddedMarker or ReflectionMapper.InlineMarker && !state.ContainsKey(key))
+            if (key is ReflectionMapper.EmbeddedMarker or ReflectionMapper.InlineMarker or ReflectionMapper.LevelMarker
+                && !state.ContainsKey(key))
                 state[key] = true;
+            // the key an island taking part in its host's save posts under (HostSaveIslands)
+            else if (key == ReflectionMapper.HostSaveMarker && !state.ContainsKey(key) && pair.Length > key.Length + 1)
+                state[key] = Uri.UnescapeDataString(pair[(key.Length + 1)..]);
         }
         var consumed = rq.ConsumedRoute is { } c && c.IndexOf('?') is var cq and >= 0 ? c[..cq] : rq.ConsumedRoute;
         return rq with { Route = route[..q], ConsumedRoute = consumed, ComponentState = state };

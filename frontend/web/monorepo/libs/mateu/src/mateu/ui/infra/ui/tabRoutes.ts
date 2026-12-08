@@ -105,3 +105,16 @@ export const withinTabKey = <T>(key: string | undefined | null, render: () => T)
         keyScope.pop()
     }
 }
+
+/** The enclosing keys as they are now — for a panel rendered LATER (a lazy tab, see lazyTabPanel.ts). */
+export const tabKeyScopeSnapshot = (): (string | undefined)[] => [...keyScope]
+
+/** Renders with `snapshot` as the enclosing keys (a deferred render outside the strip's own). */
+export const withinTabKeyScope = <T>(snapshot: (string | undefined)[], render: () => T): T => {
+    const saved = keyScope.splice(0, keyScope.length, ...snapshot)
+    try {
+        return render()
+    } finally {
+        keyScope.splice(0, keyScope.length, ...saved)
+    }
+}

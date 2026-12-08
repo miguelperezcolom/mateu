@@ -139,6 +139,12 @@ export interface DrawerProps extends ComponentProps {
   modeless?: boolean;
   noPadding?: boolean;
   initialData?: Record<string, unknown>;
+  /**
+   * BINDS the drawer to the host's state under this path, relative to the level whose action
+   * opened it (`roomRates` from a `prices` action edits `prices-roomRates`): Apply writes its state
+   * back into the host (dirty until the host's own Save), Cancel drops it. Experimental.
+   */
+  bind?: string;
 }
 /** A panel sliding in from a viewport edge over the page (returned from an action). */
 export const Drawer = fluent<DrawerProps>("Drawer");
@@ -157,6 +163,8 @@ export interface DialogProps extends ComponentProps {
   modeless?: boolean;
   noPadding?: boolean;
   closeButtonOnHeader?: boolean;
+  /** BINDS the dialog to the host's state under this path (see `DrawerProps.bind`). Experimental. */
+  bind?: string;
 }
 /** A modal (or modeless) dialog over the page (returned from an action). */
 export const Dialog = fluent<DialogProps>("Dialog");

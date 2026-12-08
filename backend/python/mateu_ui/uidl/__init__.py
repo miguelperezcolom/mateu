@@ -94,6 +94,7 @@ from .markers import (  # noqa: F401
     Signature,
     Stereotype,
     Tab,
+    TabLoad,
     Text,
     Tooltip,
     TreeSelect,
@@ -237,6 +238,7 @@ from .class_decorators import (  # noqa: F401
     breadcrumbs,
     confirm_on_navigation_if_dirty,
     edit_in_drawer,
+    record_page,
     emits,
     folded_layout,
     foldout_detail,
@@ -558,7 +560,7 @@ __all__ = [
     "Announce", "CrudDisplay", "DockedPanel", "Draftable", "GeneralOverviewDisplay", "HeroTone",
     "RecordSwitcher", "RecordSwitcherSupplier", "SwitcherType", "Toggle", "WizardDisplay",
     # API freeze (3.0-alpha.410): names that were importable but missing from __all__
-    "app_context", "edit_in_drawer", "overline", "title_placeholder", "no_breadcrumbs", "breadcrumbs", "BreadcrumbsSupplier", "auto_page", "action_options",
+    "app_context", "edit_in_drawer", "record_page", "TabLoad", "overline", "title_placeholder", "no_breadcrumbs", "breadcrumbs", "BreadcrumbsSupplier", "auto_page", "action_options",
     "PrimaryColumn", "Aside", "LinkTo", "NavLink", "CollectionDetail", "GeneralOverview",
     "GlobalSearchResult", "GlobalSearchSupplier", "LinkSupplier",
     # a crud record's own detail-page content (Java's DetailContentSupplier)

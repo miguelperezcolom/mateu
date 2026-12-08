@@ -143,6 +143,10 @@ import {
   multilingual,
   EmbeddedView,
   ListingComponent,
+  recordPage,
+  RouteEntrySupplier,
+  type RouteEntry,
+  typeName,
 } from "../../src/index.js";
 import { moreCases } from "./fixtures-more.js";
 import { routedTabsCases, routedTabsClasses } from "./routedTabsFixtures.js";
@@ -666,6 +670,12 @@ class ProductsCrud extends Crud(Product) {
   save(): void {}
   delete(): void {}
 }
+
+/** The plain CRUD whose record page is its edit form (record-edit-in-place, Java's InPlaceProductsCrud). */
+@ui("/conformance/crud-in-place")
+@title("Products")
+@recordPage({ editInPlace: true })
+class InPlaceProductsCrud extends ProductsCrud {}
 
 @ui("/conformance/view-toolbar-button")
 @title("Products")
@@ -1456,6 +1466,42 @@ class FluentCrudlOptionsPage implements ComponentTreeSupplier {
   }
 }
 
+// Wave 1 record editing (lazy-tab, bound-dialog): a record whose Allotment tab is built on open (its
+// level an island loaded when shown, part of the host's save) and whose Prices level opens a dialog
+// BOUND to its own state (Apply writes it back into the host's). Java's W1Hotel › W1Prices ›
+// W1RoomRates, W1Allotment, bound to /conformance/w1/hotel/:id.
+export class W1RoomRates {
+  doubleRoom = 120;
+  singleRoom = 90;
+}
+
+export class W1Prices {
+  season = "High";
+  roomRates = new W1RoomRates();
+
+  @toolbar()
+  editRates(): InstanceType<typeof Dialog> {
+    return new Dialog({ headerTitle: "Edit rates", bind: "roomRates", closeButtonOnHeader: false, content: new EmbeddedView(this.roomRates) });
+  }
+}
+
+export class W1Allotment {
+  released = 0;
+}
+
+@title("Hotel")
+export class W1Hotel {
+  id: string | null = null;
+  @tab("Prices", { key: "prices" }) prices = new W1Prices();
+  @tab("Allotment", { key: "allotment", load: "ON_OPEN" }) allotment = new W1Allotment();
+}
+
+export class W1Routes extends RouteEntrySupplier {
+  routes(): RouteEntry[] {
+    return [{ route: "conformance/w1/hotel/:id", viewModel: typeName(W1Hotel) }];
+  }
+}
+
 const cases: Record<string, Function> = {
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
@@ -1581,9 +1627,12 @@ const cases: Record<string, Function> = {
   ...moreCases,
   ...routedTabsCases,
   ...deepNestingCases,
+  "lazy-tab": W1Hotel,
+  "bound-dialog": W1Hotel,
+  "record-edit-in-place": InPlaceProductsCrud,
 };
 
 export const fixtures: Fixtures = {
-  classes: [...new Set([...Object.values(cases), BackLinkParent, ...routedTabsClasses, ...deepNestingClasses])].filter((c) => c !== YamlCase),
+  classes: [...new Set([...Object.values(cases), BackLinkParent, ...routedTabsClasses, ...deepNestingClasses, W1Routes])].filter((c) => c !== YamlCase),
   cases,
 };

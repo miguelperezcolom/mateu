@@ -351,7 +351,8 @@ internal static class ComponentMapper
         {
             Subtitle = dr.Subtitle,
             Header = dr.Header is null ? null : Map(dr.Header),
-            Footer = dr.Footer is null ? null : Map(dr.Footer),
+            Footer = BoundFooter(dr.Bind, dr.Footer),
+            BoundStatePath = BoundOverlays.PathOf(dr.Bind),
             Position = LowerName(dr.Position),
             Width = dr.Width,
             Size = dr.Size is null ? null : LowerName(dr.Size.Value),
@@ -365,7 +366,8 @@ internal static class ComponentMapper
         Dialog dg => Dto(dg, new DialogMetadataDto(dg.Id, dg.HeaderTitle, dg.Content is null ? null : MapContent(dg.Content))
         {
             Header = dg.Header is null ? null : Map(dg.Header),
-            Footer = dg.Footer is null ? null : Map(dg.Footer),
+            Footer = BoundFooter(dg.Bind, dg.Footer),
+            BoundStatePath = BoundOverlays.PathOf(dg.Bind),
             Width = dg.Width,
             Height = dg.Height,
             NoPadding = dg.NoPadding,
@@ -416,6 +418,13 @@ internal static class ComponentMapper
     /// a wizard's step navigation — route back to itself, not the host); an EmbeddedView wrapping a
     /// plain fluent component maps it directly; anything else maps as a client-side component.
     /// Mirrors Java's ComponentToFragmentDtoMapper EmbeddedView branch.</summary>
+    /// <summary>An overlay's footer: a bound one gets Cancel / Apply after what was declared.</summary>
+    private static ComponentDto? BoundFooter(string? bind, IComponent? footer)
+    {
+        var declared = footer is null ? null : Map(footer);
+        return string.IsNullOrWhiteSpace(bind) ? declared : BoundOverlays.Footer(declared);
+    }
+
     internal static ComponentDto MapContent(IComponent content) => content switch
     {
         EmbeddedView ev when ev.View is IComponent c => Map(c),

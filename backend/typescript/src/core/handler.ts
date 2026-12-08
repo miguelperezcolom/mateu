@@ -16,8 +16,9 @@ import { SyncHandler } from "./sync.js";
 import { FeatureFlags, RouteEntrySupplier } from "../uidl/routes.js";
 import { mountOf, pendingAppAncestor } from "./routedTabs.js";
 import { islandCrud } from "./subresources.js";
+import { levelIsland } from "./recordEditing.js";
 import { definitionPageType, definitionWindowTitle, mapYamlNode, restSourceOf, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
-import { currentRequest } from "./request.js";
+import { currentRequest, withOverride } from "./request.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { RestSourceRegistry, type RestDataSource, type RestSourceEntry } from "./restSources.js";
@@ -106,6 +107,10 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
           return renderApp(handler, apps, t0, rq);
         }
       }
+      // a lazy tab's level island (/_level/<Host>/<key>): the nested form, drawn as a form of its
+      // own without a page title (Java's EmbeddedOrchestratorFieldBuilder.lazyLevel)
+      const level = levelIsland(registry, rq.route, rq.serverSideType);
+      if (level) return withOverride({ levelIsland: true }, () => handler.handleView(level, rq));
       // a CRUD (by type, or by the route prefix of its /new, /:id, /:id/edit sub-routes)
       const crud = resolveBy(rq, (c) => crudElementType(c) !== undefined);
       if (crud) return cruds.handleCrud(crud[0], crudElementType(crud[0])!, crud[1], rq);

@@ -176,6 +176,40 @@ class AppContext(val session: AppSession) {
     /** A user edit that mutates state in place (e.g. editable-grid rows) — just flips the flag. */
     fun markUserEdit() {
         if (trackDirty) setDirtyState(true)
+        // an island that takes part in its host's save: its edits are the PAGE's unsaved changes
+        if (hostSaveKey != null) host?.markUserEdit()
+    }
+
+    // ── record editing across levels (design A2/A5) ──────────────────────────────────
+    /** The key this island's state is posted under in its host's save (`_hostSave`), null otherwise. */
+    var hostSaveKey: String? = null
+
+    /** The state this context's NEXT load carries (an island's initialData: a level starts where the host is). */
+    var pendingInitialState: Map<String, Any?>? = null
+
+    /** Actions this context handles itself, never sent (a bound overlay's Apply / Cancel): true = claimed. */
+    var localAction: ((String) -> Boolean)? = null
+
+    /** This context has drawn what it loaded (a lazy island never shown has not). */
+    private var loadedOnce = false
+
+    /**
+     * The islands inside this view taking part in its save that have been LOADED, at any depth (a
+     * level inside a level is still keyed by its path in THIS host's state).
+     */
+    internal fun loadedHostSaveIslands(): List<HostSaveIslands.Loaded> {
+        val out = ArrayList<HostSaveIslands.Loaded>()
+        fun walk(ctx: AppContext) {
+            for (island in ctx.islands) {
+                val c = island.context
+                val key = c.hostSaveKey ?: (c.currentComponentState[HostSaveIslands.MARKER] as? String)
+                    ?: (c.currentComponentState[HostSaveIslands.MARKER] as? JsonNode)?.takeIf { it.isTextual }?.asText()
+                if (key != null && !c.disposed && c.loadedOnce) out += HostSaveIslands.Loaded(key, HashMap(c.currentComponentState))
+                walk(c)
+            }
+        }
+        walk(this)
+        return out
     }
 
     /**
@@ -440,9 +474,17 @@ class AppContext(val session: AppSession) {
         val target = contentPane ?: return
         val loading = loadingLabel()
         fill(target, loading, add = false)
+        // an island's first load carries its initialData (the level's current values, its markers)
+        val seed = pendingInitialState?.takeIf { it.isNotEmpty() && actionId.isNullOrBlank() }
+        pendingInitialState = null
         background(
             work = {
-                if (!actionId.isNullOrBlank()) {
+                if (seed != null) {
+                    apiClient.runAction(
+                        route, consumedRoute?.ifBlank { null } ?: "_empty", "", serverSideType,
+                        currentComponentId, seed, appState, emptyMap(), embeddedChrome,
+                    )
+                } else if (!actionId.isNullOrBlank()) {
                     apiClient.runAction(
                         route, consumedRoute ?: "", actionId, serverSideType,
                         currentComponentId, currentComponentState, appState, emptyMap(), embeddedChrome,
@@ -461,6 +503,7 @@ class AppContext(val session: AppSession) {
                 currentComponentState = HashMap()
                 freshScreen = true
                 applyIncrement(increment)
+                loadedOnce = true
                 // If the response carried no component for the content slot (e.g. a backend error
                 // with only a message), drop the spinner instead of leaving it stuck on "Loading…".
                 clearStaleLoading(target, loading)
@@ -513,6 +556,9 @@ class AppContext(val session: AppSession) {
         // where it came from (RunActionRqDto.origin): the caller's say, else silent = a trigger
         val told = io.mateu.ijp.api.ActionOrigin.defaultFor(origin, silent)
         if (contentPane == null || disposed) { onDone?.invoke(false); return }
+
+        // claimed on the client (a bound overlay's Apply / Cancel): never sent to the server
+        if (localAction?.invoke(actionId) == true) { onDone?.invoke(true); return }
 
         // A blocking task covers this view: nothing the user presses (a toolbar button outside the
         // layer, a shortcut) starts another action on it. Triggers and polling are silent and go on.
@@ -670,7 +716,10 @@ class AppContext(val session: AppSession) {
         val rqRoute = currentRoute
         val rqConsumedRoute = currentConsumedRoute
         val rqComponentId = currentComponentId
-        val rqState = HashMap(currentComponentState)
+        // One Save across levels: a validationRequired action posts the loaded islands' states too
+        val rqState: Map<String, Any?> = if (screen.requiresValidation(actionId))
+            HostSaveIslands.withIslands(HashMap(currentComponentState), loadedHostSaveIslands())
+        else HashMap(currentComponentState)
         // @Action(offline = QUEUE) on a UI that works offline: the first attempt already carries the
         // key a queued retry sends, and a failure to reach the server keeps it in the offline log
         val queue = (apiClient.offline as? io.mateu.ijp.offline.OwnerBoundOffline)?.takeIf { screen.isQueued(actionId) && it.canQueue() }
@@ -1226,10 +1275,11 @@ class AppContext(val session: AppSession) {
      * Builds an overlay's body in a fresh CHILD context. The overlay's `initialData` (e.g. the crud
      * edit drawer's field values) seeds the child's state when the fragment brings none.
      */
-    private fun overlayBody(component: JsonNode, state: JsonNode, data: JsonNode): JComponent {
+    private fun overlayBody(component: JsonNode, state: JsonNode, data: JsonNode, bind: (AppContext) -> Unit = {}): JComponent {
         val meta = component.path("metadata")
         val child = AppContext(session)
         lastOverlayChild = child
+        bind(child)
         child.titleConsumer = {}
         val panel = child.newSlot()
         child.contentPane = panel
@@ -1261,12 +1311,33 @@ class AppContext(val session: AppSession) {
         }
         // the overlay's own state: its initialData, then the updates aimed at it (LongTask steps)
         var overlayState: JsonNode = OverlayState.seed(state, meta)
+        // a BOUND overlay (design A2): its Apply / Cancel are handled here, never sent. Apply writes
+        // its state into THIS (the host's) under the bound path and leaves the host dirty.
+        var closeOverlay: () -> Unit = {}
+        val bind: (AppContext) -> Unit = { child ->
+            val path = BoundOverlays.pathOf(meta)
+            if (path != null) child.localAction = { actionId ->
+                when (actionId) {
+                    BoundOverlays.APPLY -> {
+                        BoundOverlays.writeInto(currentComponentState, path, child.currentComponentState, mapper)
+                        markUserEdit()
+                        closeOverlay()
+                        // the host shows the applied values — unless re-drawing it would reload
+                        // islands holding edits of their own (they keep theirs until the Save)
+                        if (loadedHostSaveIslands().isEmpty()) rerenderCurrentForm()
+                        true
+                    }
+                    BoundOverlays.CANCEL -> { closeOverlay(); true }
+                    else -> false
+                }
+            }
+        }
         if (java.awt.GraphicsEnvironment.isHeadless()) {
             // no window can exist (a headless render probe or test): the overlay's body is drawn
             // into the content pane instead, so what it shows is still rendered and inspectable
             contentPane?.let { pane ->
                 io.mateu.ijp.ui.DrawerChrome.header(meta, {}, {})?.let { pane.add(it) }
-                pane.add(overlayBody(component, overlayState, data))
+                pane.add(overlayBody(component, overlayState, data, bind))
                 pane.revalidate()
             }
             return
@@ -1294,8 +1365,9 @@ class AppContext(val session: AppSession) {
         fun chromeOf(m: JsonNode): JComponent? = io.mateu.ijp.ui.DrawerChrome.header(m,
             onMaximize = { size = io.mateu.ijp.ui.DrawerChrome.nextSize(size); place(shown.path("metadata")) },
             onPeer = { route -> dialog.dispose(); openRoute(route) })
+        closeOverlay = { dialog.dispose() }
         chromeOf(meta)?.let { dialog.contentPane.add(it, java.awt.BorderLayout.NORTH) }
-        dialog.contentPane.add(overlayBody(component, overlayState, data))
+        dialog.contentPane.add(overlayBody(component, overlayState, data, bind))
         // what the user sees in front of the page (read by the desktop MCP server)
         val overlayView = lastOverlayChild?.let { AppSession.OverlayView(it, component) }
         overlayView?.let { session.overlayViews.add(it) }
@@ -1312,7 +1384,7 @@ class AppContext(val session: AppSession) {
                 dialog.title = OverlayState.title(c.path("metadata"), overlayState)
                 dialog.contentPane.removeAll()
                 chromeOf(c.path("metadata"))?.let { dialog.contentPane.add(it, java.awt.BorderLayout.NORTH) }
-                dialog.contentPane.add(overlayBody(c, overlayState, d))
+                dialog.contentPane.add(overlayBody(c, overlayState, d, bind))
                 tracked(c)
                 dialog.contentPane.revalidate()
                 dialog.contentPane.repaint()
@@ -1325,7 +1397,7 @@ class AppContext(val session: AppSession) {
                 dialog.title = OverlayState.title(shown.path("metadata"), overlayState)
                 dialog.contentPane.removeAll()
                 chromeOf(shown.path("metadata"))?.let { dialog.contentPane.add(it, java.awt.BorderLayout.NORTH) }
-                dialog.contentPane.add(overlayBody(shown, overlayState, data))
+                dialog.contentPane.add(overlayBody(shown, overlayState, data, bind))
                 tracked(shown)
                 dialog.contentPane.revalidate()
                 dialog.contentPane.repaint()
@@ -1597,6 +1669,28 @@ class AppContext(val session: AppSession) {
     }
 
     // ── server-side component loading ──────────────────────────────────────────────────
+    /**
+     * Runs [action] once [slot] is first on screen (a lazy island in a tab not selected yet, a folded
+     * panel). Headless (a render probe, a test) nothing is ever "showing": it runs at once.
+     */
+    private fun whenFirstShown(slot: JComponent, action: () -> Unit) {
+        if (java.awt.GraphicsEnvironment.isHeadless()) { action(); return }
+        var done = false
+        val listener = object : java.awt.event.HierarchyListener {
+            override fun hierarchyChanged(e: java.awt.event.HierarchyEvent) {
+                if (done || (e.changeFlags and java.awt.event.HierarchyEvent.SHOWING_CHANGED.toLong()) == 0L || !slot.isShowing) return
+                done = true
+                slot.removeHierarchyListener(this)
+                SwingUtilities.invokeLater { action() }
+            }
+        }
+        slot.addHierarchyListener(listener)
+        // the slot is put on screen LATER (the renderer returns it): check once it is placed
+        SwingUtilities.invokeLater {
+            if (!done && slot.isShowing) { done = true; slot.removeHierarchyListener(listener); action() }
+        }
+    }
+
     fun loadServerSideComponent(sscNode: JsonNode): JComponent {
         val container = newSlot()
         val id = sscNode.text("id")
@@ -1628,8 +1722,18 @@ class AppContext(val session: AppSession) {
                     // An island's SetWindowTitle must not leak to the navigator tool window.
                     island.titleConsumer = {}
                     adoptIsland(island, container)
+                    // A level / orchestrator island taking part in this view's save (`_hostSave`, design
+                    // A2/A5): remembered, and its first load starts from its initialData.
+                    val initialData = sscNode.path("initialData")
+                    island.hostSaveKey = HostSaveIslands.keyOf(initialData, route)
+                    if (island.hostSaveKey != null && initialData.isObject) {
+                        @Suppress("UNCHECKED_CAST")
+                        island.pendingInitialState = mapper.convertValue(initialData, Map::class.java) as Map<String, Any?>
+                    }
                     if (homeRoute.isNotBlank() || homeSST.isNotBlank()) {
-                        island.navigate(homeRoute, homeConsumedRoute, homeSST, "")
+                        val load = { island.navigate(homeRoute, homeConsumedRoute, homeSST, "") }
+                        // `_lazy=1` (a lazy tab's level, an ON_OPEN subresource): loaded once shown
+                        if (HostSaveIslands.isLazy(route)) whenFirstShown(container, load) else load()
                     }
                 } else {
                     if (id.isNotBlank()) currentComponentId = id

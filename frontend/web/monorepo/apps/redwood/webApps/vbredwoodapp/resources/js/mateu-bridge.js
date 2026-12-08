@@ -5457,7 +5457,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       }
     }
     const fields = fieldListOf(surface, ctx.state, ctx.data)
-    const actions = actionsOf(surface).filter((a) => !contentActionIds.has(a.actionId))
+    // an overlay that embeds a form (its surface) keeps its OWN footer too — a BOUND overlay's
+    // Cancel / Apply (A2) live there, not in the form
+    const footer = surface !== ctx.tree && ctx.tree && ctx.tree.metadata && ctx.tree.metadata.footer
+    const footerActions = footer ? actionsOf(footer).filter((a) => !actionsOf(surface).some((b) => b.actionId === a.actionId)) : []
+    const actions = actionsOf(surface).concat(footerActions).filter((a) => !contentActionIds.has(a.actionId))
     // the Spectra drawer template the panel is painted with (spectraDrawerOf): its error banner
     // replaces the danger Notice the crud puts on top of the form, which then leaves the content
     const sp = isDialog ? null : spectraDrawerOf(ctx, { fields, actions })
@@ -9646,6 +9650,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             badge: tab.metadata.badge != null && String(tab.metadata.badge) !== '' ? interp(String(tab.metadata.badge)) : '',
             // @Tab(key): selecting it pushes its URL (see contentTabSelected)
             routeKey: tab.metadata.routeKey || '',
+            // @Tab(load = ON_OPEN) (A5): built the first time it is shown — this strip projects only
+            // the SHOWN tab's panel anyway, and its level islands load when they come into view
+            lazy: !!tab.metadata.lazy,
             // @Tab(shortcut): selects it by keyboard (keys.mjs)
             shortcut: String(tab.metadata.shortcut || '').toLowerCase(),
           })),
@@ -10975,7 +10982,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const at = pair.indexOf('=')
       params[decodeURIComponent(at < 0 ? pair : pair.slice(0, at))] = at < 0 ? '' : decodeURIComponent(pair.slice(at + 1))
     }
-    if (params._hideTitle !== '1') return null
+    // …and so does a LAZY TAB's level (`/_level/…?_level=1`, A5): a nested form loaded when its tab is
+    // shown, painted in its place, its fields its own (a surface: their edits go to ITS state, which
+    // the host's Save posts as `_islands.<key>` — shellFlows hostSaveIslandsOf)
+    const level = params._level === '1'
+    if (params._hideTitle !== '1' && !level) return null
     return {
       id: node.id,
       route: md.homeRoute,
@@ -10984,6 +10995,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // the route's mark also travels in the state (_scope: what the parent pins), as in Vaadin
       componentState: { ...params, ...(node.initialData || {}) },
       lazy: params._lazy === '1',
+      ...(level ? { level: true, surface: true } : {}),
     }
   }
 
@@ -26291,8 +26303,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * is clean (a MarkAsClean aimed at it with this action: its context's `cleaned` count grew) or the
    * page was replaced by another (`replaced`).
    */
-  function pageDirtyAfterAction({ wasDirty, draft, hostBefore, hostAfter, replaced = false }) {
+  function pageDirtyAfterAction({ wasDirty, draft, hostBefore, hostAfter, replaced = false, bound = null }) {
     if (replaced) return false
+    // a bound overlay's Apply wrote into the page's state: unsaved until the page's own Save (A2)
+    if (bound && bound.marksDirty) return true
     const markedClean = !!hostAfter && (hostAfter.cleaned || 0) > ((hostBefore && hostBefore.cleaned) || 0)
     if (markedClean) return false
     const pending = !!draft && typeof draft === 'object' && Object.keys(draft).length > 0
@@ -26438,7 +26452,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (typing) return auto ? { registry, changed, actionId: changed ? auto.actionId : '', debounceMillis: auto.debounceMillis } : { registry: reg, changed: false, actionId: '', debounceMillis: 0 }
     // the OnValueChange trigger fires on every committed change, like the host's (hostInputChanged)
     const vc = valueChangeActionOf(ctx, id, nextState)
-    return { registry, changed, actionId: vc || (changed && auto ? auto.actionId : ''), debounceMillis: 0 }
+    // a level / an island taking part in the host's save: its edit is an unsaved change of the PAGE
+    // when the page asks before it is left (A2/A5) — or when the surface itself does
+    const marksDirty = changed && (tracksUnsavedChanges(ctx) || (!!hostSaveKeyOf(ctx) && tracksUnsavedChanges(reg.contexts[HOST_ID])))
+    return { registry, changed, actionId: vc || (changed && auto ? auto.actionId : ''), debounceMillis: 0, marksDirty }
   }
 
   function fieldEditLeavesUnsavedChanges(reg, { overlay = false, islandId = '' } = {}) {
@@ -26447,7 +26464,141 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const ctx = islandId ? contexts[islandId]
       : overlay ? (stack.length ? contexts[stack[stack.length - 1]] : undefined)
         : contexts[HOST_ID]
-    return tracksUnsavedChanges(ctx)
+    // an island taking part in the host's save (A2/A5) edits the PAGE: it asks when the page does
+    return tracksUnsavedChanges(ctx) || (!!islandId && !!hostSaveKeyOf(ctx) && tracksUnsavedChanges(contexts[HOST_ID]))
+  }
+
+  // ── One edit state across levels (design/backoffice-components.md A2/A5) ──────────────────────
+  //
+  // An island that takes part in its HOST's save — a lazy tab's level (`/_level/…?_level=1`) or an
+  // orchestrator island marked `@Inline(participatesInHostSave = true)` — carries `_hostSave=<key>`
+  // in its route and initialData: <key> is where its values live in the host's state. The host's
+  // validated action (its Save) posts each LOADED one's own state as `componentState._islands.<key>`
+  // and the server merges the levels before saving. A dialog/drawer BOUND to the host's state
+  // (`boundStatePath`) edits a copy: its footer's Apply writes it back as `<path>-<key>` keys, its
+  // Cancel drops it — both here, never sent to the server.
+
+  /** The host's state key an island takes part in the host's save under, or '' when it does not:
+   *  its state's `_hostSave`, its seed's, else the `_hostSave=` of the route it was loaded from. */
+  function hostSaveKeyOf(ctx, seed) {
+    if (!ctx) return ''
+    const own = (ctx.state && ctx.state._hostSave) || (seed && seed._hostSave)
+    if (own != null && String(own) !== '' && own !== true) return String(own)
+    const outbound = ctx.outbound || {}
+    for (const route of [outbound.route, outbound.consumedRoute]) {
+      const query = String(route || '').split('?')[1]
+      if (!query) continue
+      for (const pair of query.split('&')) {
+        const at = pair.indexOf('=')
+        if (at > 0 && decodeURIComponent(pair.slice(0, at)) === '_hostSave') {
+          const key = decodeURIComponent(pair.slice(at + 1))
+          if (key) return key
+        }
+      }
+    }
+    return ''
+  }
+
+  /**
+   * `_islands` of the host's save: {key: islandState} for every loaded island of the page taking part
+   * in it (hostSaveKeyOf). The island's state is what it would send for an action of its own: its
+   * context's state with — for the page's merged island (`island.id`) — its draft over it and its seed
+   * filling what the state lacks. Overlays and islands never loaded (a lazy tab not opened) are left
+   * out: the host still carries their values. Null when there is none.
+   */
+  function hostSaveIslandsOf(reg, island = {}) {
+    const contexts = (reg && reg.contexts) || {}
+    const overlays = new Set((reg && reg.stack) || [])
+    let seed = island && island.seed
+    if (typeof seed === 'string') { try { seed = JSON.parse(seed || '{}') } catch (e) { seed = {} } }
+    const out = {}
+    for (const id of Object.keys(contexts)) {
+      const ctx = contexts[id]
+      if (id === HOST_ID || overlays.has(id) || !ctx || !ctx.tree) continue
+      const merged = island && island.id === id
+      const key = hostSaveKeyOf(ctx, merged ? seed : null)
+      if (!key) continue
+      const state = { ...(ctx.state || {}), ...(merged ? (island.draft || {}) : {}) }
+      if (merged && seed && typeof seed === 'object') {
+        for (const k of Object.keys(seed)) if (state[k] == null) state[k] = seed[k]
+      }
+      out[key] = state
+    }
+    return Object.keys(out).length ? out : null
+  }
+
+  /** The reserved ids of a bound overlay's footer (BoundOverlays.APPLY / CANCEL). */
+  const BOUND_APPLY = 'bound-apply'
+  const BOUND_CANCEL = 'bound-cancel'
+
+  /** The host-state prefix the TOP overlay is bound to, with its id, or null. */
+  function boundOverlayOf(reg) {
+    const stack = (reg && reg.stack) || []
+    const id = stack.length ? stack[stack.length - 1] : null
+    const ctx = id && reg.contexts ? reg.contexts[id] : null
+    const md = ctx && ctx.tree && ctx.tree.metadata
+    const path = md && typeof md.boundStatePath === 'string' ? md.boundStatePath.trim() : ''
+    return path ? { id, ctx, path } : null
+  }
+
+  /** The overlay's form state written under `path`: `${path}-${key}` for every key not starting with
+   *  `_` (values as they are, lists and objects included). */
+  function boundWritesOf(path, state) {
+    const out = {}
+    for (const key of Object.keys(state || {})) {
+      if (!key || key[0] === '_') continue
+      out[path + '-' + key] = state[key]
+    }
+    return out
+  }
+
+  /** `state` with the nested object at `path` (dash segments), when it has one, updated with `values`
+   *  — kept consistent with the flattened keys (the server merges them, dash keys win). Null when the
+   *  state holds no nested object there. */
+  function nestedBoundUpdateOf(state, path, values) {
+    const segments = String(path).split('-').filter(Boolean)
+    if (!segments.length || !state || typeof state[segments[0]] !== 'object' || state[segments[0]] == null) return null
+    const set = (node, i) => {
+      if (!node || typeof node !== 'object' || Array.isArray(node)) return null
+      if (i === segments.length) return { ...node, ...values }
+      const inner = set(node[segments[i]], i + 1)
+      return inner ? { ...node, [segments[i]]: inner } : null
+    }
+    const top = set(state[segments[0]], 1)
+    return top ? { [segments[0]]: top } : null
+  }
+
+  /**
+   * What a bound overlay's footer button does, as an answer the action chain applies like a server's
+   * (runMateuAction's `preset`), or null when `actionId` is not one of them on a bound top overlay.
+   * Cancel: the overlay closes, nothing changes. Apply: the overlay's form state (its context's state
+   * with what was typed in it — `drawerDraft`) goes into the state of whoever opened it under the
+   * overlay's `boundStatePath`, the page's typed values (`draft`) kept with it, and the overlay
+   * closes; `marksDirty` says the page now has unsaved changes (when it — or the opener — asks before
+   * it is left, the usual rule). Never sent to the server.
+   */
+  function boundOverlayAnswerOf(reg, actionId, { draft = {}, drawerDraft = {} } = {}) {
+    if (actionId !== BOUND_APPLY && actionId !== BOUND_CANCEL) return null
+    const bound = boundOverlayOf(reg)
+    if (!bound) return null
+    const commands = [{ type: 'CloseModal', targetComponentId: bound.id }]
+    if (actionId === BOUND_CANCEL) return { commands, fragments: [], messages: [], bound: true }
+    const contexts = reg.contexts || {}
+    const ownerId = bound.ctx.opener && contexts[bound.ctx.opener] && !(reg.stack || []).includes(bound.ctx.opener)
+      ? bound.ctx.opener : HOST_ID
+    const owner = contexts[ownerId] || {}
+    const values = { ...(bound.ctx.state || {}), ...(drawerDraft || {}) }
+    const writes = boundWritesOf(bound.path, values)
+    const plain = {}
+    for (const key of Object.keys(values)) if (key && key[0] !== '_') plain[key] = values[key]
+    const ownerBase = { ...(owner.state || {}), ...(ownerId === HOST_ID ? (draft || {}) : {}) }
+    const nested = nestedBoundUpdateOf(ownerBase, bound.path, plain)
+    const fragments = [{ targetComponentId: ownerId === HOST_ID ? '' : ownerId,
+      state: { ...(ownerId === HOST_ID ? (draft || {}) : {}), ...(nested || {}), ...writes } }]
+    // the page's typed values stay with it (the host's re-projection takes the draft's place)
+    if (ownerId !== HOST_ID && draft && Object.keys(draft).length) fragments.push({ targetComponentId: '', state: { ...draft } })
+    const marksDirty = tracksUnsavedChanges(owner) || tracksUnsavedChanges(contexts[HOST_ID])
+    return { commands, fragments, messages: [], bound: true, marksDirty }
   }
 
 
@@ -40728,6 +40879,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // WHAT AN ACTION SENDS, decided before anything leaves (runMateuAction used to decide it inline):
   // the state it carries (the drawer's with its draft, or the host's with the form draft and the
   // listing's selection), whether it may leave at all (rows required, required fields empty, a row
@@ -40738,7 +40890,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * @param {object} reg     the registry before the action
    * @param {string} id      the action id
    * @param {object} inputs  { draft, drawerDraft, rowDraft, parameters, listing, listingRows,
-   *                           listingSelection, formSections }
+   *                           listingSelection, formSections, island: { id, draft, seed } (the page's
+   *                           merged island, for the host-save islands) }
    * @returns {object} either a stop — { stop: 'selectionRequired' } | { stop: 'fieldErrors', missing }
    *   | { stop: 'rowErrors', rowErrors, rowEditor } — or what to send: { componentState, parameters,
    *   transportCtx, transportExtra, listReq, overlay, host }
@@ -40779,6 +40932,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         host && host.tree && host.tree.validations, validation.fields,
         host && host.tree && host.tree.rules)
       if (refusal.missing.length) return fieldErrorsStop(refusal, false)
+      // ONE Save across levels (A2/A5): the loaded islands taking part in it post their own state
+      const islands = hostSaveIslandsOf(reg, inputs.island)
+      if (islands) componentState = { ...componentState, _islands: islands }
     }
     // ...and the same for a form that is a component of its own INSIDE the overlay (the crud's
     // create/edit drawer, an EmbeddedView): its create/save is declared validated by ITS ServerSide.
@@ -45049,6 +45205,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     confirmLeaveAction,
     tracksUnsavedChanges,
     fieldEditLeavesUnsavedChanges,
+    boundOverlayAnswerOf,
+    hostSaveIslandsOf,
+    hostSaveKeyOf,
     surfaceFieldEditOf,
     selectDroppedItsValue,
     // unsaved changes SCOPED per overlay (the page's mateuDirty + each open overlay's own), and

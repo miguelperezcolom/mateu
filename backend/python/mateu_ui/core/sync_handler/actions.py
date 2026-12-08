@@ -63,6 +63,8 @@ class ActionHandlerMixin(MixinBase):
             broken = form_violations(self.mapper, type_, instance)
             if broken:
                 raise UserFacingException(describe(broken), title=VALIDATION_TITLE)
+            # the islands taking part in this save are saved first, with what they posted
+            self.save_host_islands(type_, rq)
         method = fn.__get__(instance, type_)
         result = method(*self._build_arguments(method, rq))
         if result is instance:
@@ -141,6 +143,7 @@ class ActionHandlerMixin(MixinBase):
             broken = form_violations(self.mapper, type_, instance)
             if broken:
                 raise UserFacingException(describe(broken), title=VALIDATION_TITLE)
+            self.save_host_islands(type_, rq)
         method = fn.__get__(nested, nested_type)
         result = method(*self._build_arguments(method, rq))
         if result is nested or result is instance:
@@ -150,6 +153,45 @@ class ActionHandlerMixin(MixinBase):
             rendered = self.render(type_, instance, rq, layout_override)
             return _merge(rendered, self.map_result(rest, rq)) if rest else rendered
         return self.map_result(result, rq)
+
+    def save_host_islands(self, host_type, rq: RunActionRq) -> None:
+        """Saves the ORCHESTRATOR islands that take part in the host's save — each with the state
+        it posted under ``_islands.<key>`` — before the host's validated action runs (design A2,
+        Java's HostSaveIslands.saveAll). A key naming no ``Inline(participates_in_host_save=True)``
+        editable view of the host is refused (403): the client chooses no island to save. A refusal
+        of an island (its constraints, a read-only view) stops the host's save."""
+        from mateu_ui.uidl.editable_views import EditableView
+
+        from .. import host_save_islands
+        from ..mapper.crud_modes import without_hidden_inputs
+        from ..validation import VALIDATION_TITLE, describe, form_violations
+
+        posted = host_save_islands.posted_islands(rq.component_state)
+        if not posted:
+            return
+        for key, island_state in posted.items():
+            f = host_save_islands.field_at(host_type, key)
+            if (
+                f is None
+                or not (isinstance(f.type, type) and issubclass(f.type, EditableView))
+                or not _participates(f)
+                or not self.mapper.visible(f)
+            ):
+                action_guard.deny(f"not an island taking part in the host's save: {key[:60]}")
+            island_type = f.type
+            action_guard.ensure_class_access(self.mapper, island_type)
+            island_rq = rq.model_copy(update={"component_state": dict(island_state)})
+            view = island_type()
+            view.http_request = island_rq
+            self.bind_state(view, island_rq.component_state)
+            if view.read_only():
+                action_guard.deny(f"save: {island_type.__name__} is read-only")
+            editor = view.editor()
+            self.bind_state(editor, without_hidden_inputs(type(editor), island_rq.component_state, False))
+            broken = form_violations(self.mapper, type(editor), editor)
+            if broken:
+                raise UserFacingException(describe(broken), title=VALIDATION_TITLE)
+            view.save(editor)
 
     @staticmethod
     def _translate_target(type_, action_id: str):
@@ -438,3 +480,10 @@ def _names_method(cls, method_id: str) -> bool:
         if not n.startswith("__")
     )
 
+
+def _participates(f) -> bool:
+    """Whether a field is marked ``Inline(participates_in_host_save=True)``."""
+    from mateu_ui.uidl import Inline
+
+    marker = f.marker(Inline)
+    return marker is not None and bool(getattr(marker, "participates_in_host_save", False))

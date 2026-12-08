@@ -100,6 +100,7 @@ internal sealed partial class ReflectionMapper
     {
         var type = value.GetType();
         var route = "/" + (type.GetCustomAttribute<UIAttribute>()?.Route.Trim('/') ?? "");
+        if (route == "/" && RoutedTabs.AuthoredRouteOf(type.FullName) is { } authored) route = authored;
         if (route == "/")
             // the island would load the app's ROOT and render the page inside itself forever
             throw new InvalidOperationException(
@@ -108,6 +109,14 @@ internal sealed partial class ReflectionMapper
         var markedRoute = route + "?" + EmbeddedMarker + "=1" + (inline ? "&" + InlineMarker + "=1" : "");
         var initialData = new Dictionary<string, object?> { [EmbeddedMarker] = true };
         if (inline) initialData[InlineMarker] = true;
+        // [Inline(ParticipatesInHostSave)]: the island posts its state with its host's Save under
+        // its path in the host's state, and shows its editor without a Save of its own
+        if (value is IEditableView && p.Find<InlineAttribute>() is { ParticipatesInHostSave: true })
+        {
+            var key = PrefixedFieldId(p);
+            markedRoute += "&" + HostSaveMarker + "=" + Uri.EscapeDataString(key);
+            initialData[HostSaveMarker] = key;
+        }
         foreach (var member in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
             if (!member.CanRead || member.GetIndexParameters().Length > 0) continue;

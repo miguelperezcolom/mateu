@@ -184,7 +184,7 @@ public class WireConformanceTests
     /// <c>__step</c> — so its actions and state stay out as well.</para>
     private static readonly HashSet<string> Mediated =
         ["crud", "crud-grouped", "listing-navigable", "wizard", "wizard-step-2", "wizard-accordion", "wizard-accumulative", "crud-new", "crud-edit", "crud-view",
-         "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new",
+         "record-edit-in-place", "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new",
          "crud-hidden-constraints-edit", "crud-hidden-constraints-new",
          "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
          "wizard-labels", "crud-generated-new", "crud-generated-edit"];
@@ -202,7 +202,7 @@ public class WireConformanceTests
     /// ports on the record's (<c>/new</c>, <c>/P-001/edit</c>) — the mediator protocol, left out on
     /// every side (Java's <c>MEDIATED_FORMS</c>).</summary>
     private static readonly HashSet<string> MediatedForms =
-        ["crud-new", "crud-edit", "crud-view", "crud-hidden-in-edit", "crud-hidden-in-new",
+        ["crud-new", "crud-edit", "crud-view", "record-edit-in-place", "crud-hidden-in-edit", "crud-hidden-in-new",
          "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button",
          "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
          "crud-generated-new", "crud-generated-edit"];
@@ -401,6 +401,9 @@ public class WireConformanceTests
         { "subresource-search", typeof(Wire.RtSubnets) },
         { "nested-tab-keys", typeof(Wire.NtHotel) },
         { "nested-form-action-deep", typeof(Wire.NtHotel) },
+        { "lazy-tab", typeof(Wire.W1Hotel) },
+        { "bound-dialog", typeof(Wire.W1Hotel) },
+        { "record-edit-in-place", typeof(Wire.InPlaceProductsCrud) },
         // the parity cases of 3.0 GA (ParityFixtures.cs, Java's ParityConformanceFixtures)
         { "page-decorations", typeof(Wire.PageDecorationsPage) },
         { "page-decorations-supplied", typeof(Wire.SuppliedDecorationsPage) },

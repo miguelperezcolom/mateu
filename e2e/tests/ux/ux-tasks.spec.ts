@@ -228,6 +228,26 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(field(page, 'Season')).toBeFocused({ timeout: 10000 });
   });
 
+  test('a deep record: edit a level, an island and a bound dialog, then one Save keeps them all', async ({ page }) => {
+    // design/backoffice-components.md A2/A5: one edit state across levels (HotelRecord)
+    test.setTimeout(120000);
+    const tab = (name: string) => page.getByRole('tab', { name, exact: true })
+      .or(page.getByRole('link', { name, exact: true }))
+      .or(page.getByRole('button', { name, exact: true }))
+      .first();
+    await open(page, '/backoffice/hotel/42/conditions/offers');
+    // the Offers island has no Save of its own: the record's Save saves it
+    await expect(field(page, 'Headline')).toBeVisible({ timeout: 15000 });
+    await field(page, 'Headline').fill('Spring offer');
+    await tab('Prices').click();
+    await field(page, 'Season').fill('Spring');
+    await button(page, 'Save').click();
+    await expect(page.getByText(/offers: Spring offer/).first()).toBeVisible({ timeout: 15000 });
+    // the Allotment tab is built when opened
+    await tab('Allotment').click();
+    await expect(button(page, 'Release rooms')).toBeVisible({ timeout: 15000 });
+  });
+
   // 3.0.22 (owner decision): a record opened from a listing keeps the listing's header — the title
   // and actions stay put going list → record — and its body is never wider than its header.
   test('a record opened from its listing keeps the listing\'s header edges', async ({ page }) => {

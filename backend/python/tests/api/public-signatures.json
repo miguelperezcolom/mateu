@@ -1296,6 +1296,7 @@
      ]
     ],
     "display": [],
+    "edit_in_place": [],
     "excel_exportable": [],
     "fetch": [
      [
@@ -1348,6 +1349,7 @@
      ]
     ],
     "pdf_exportable": [],
+    "reload_label": [],
     "save": [
      [
       "entity",
@@ -2644,6 +2646,7 @@
      ]
     ],
     "display": [],
+    "edit_in_place": [],
     "excel_exportable": [],
     "fetch": [
      [
@@ -2699,6 +2702,7 @@
      ]
     ],
     "pdf_exportable": [],
+    "reload_label": [],
     "save": [
      [
       "entity",
@@ -3086,7 +3090,13 @@
    }
   },
   "Inline": {
-   "class": []
+   "class": [
+    [
+     "participates_in_host_save",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "InlineEditing": {
    "class": []
@@ -6265,7 +6275,18 @@
      "shortcut",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "load",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
+   ]
+  },
+  "TabLoad": {
+   "enum": [
+    "EAGER",
+    "ON_OPEN"
    ]
   },
   "TemplateImage": {
@@ -7655,6 +7676,15 @@
     ],
     [
      "permissions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "record_page": {
+   "function": [
+    [
+     "edit_in_place",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -9882,6 +9912,11 @@
      "left",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "bind",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -9988,6 +10023,11 @@
     ],
     [
      "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "bind",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -12726,6 +12766,15 @@
     "resolved_by_server": []
    }
   },
+  "ModelViewComponent": {
+   "class": [
+    [
+     "model",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
   "NotFound": {
    "class": [
     [
@@ -14183,6 +14232,11 @@
     ],
     [
      "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "lazy",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

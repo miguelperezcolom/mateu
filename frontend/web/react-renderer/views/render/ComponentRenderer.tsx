@@ -7,6 +7,7 @@ import { headingLevel, rowJustification } from '@rn/core/uxRules'
 import { shortcutMatches } from '@rn/core/keyShortcuts'
 import { buttonGroupMembers, splitButtonParts } from '@rn/core/buttonGroup'
 import { tabHoldingField, tabPathIndex, tabPathRoute } from '@rn/core/tabRoutes'
+import { tabPanelDrawn } from '@rn/core/recordEditing'
 import { modeForWidth } from '@infra/ui/adaptiveTabsMode.ts'
 import { useController, ViewHost } from '@mr/render/ViewHost'
 import { FieldRenderer } from './FieldRenderer'
@@ -52,8 +53,9 @@ export function ComponentRenderer({ component, state, data }: Props) {
 
 /** A nested ServerSide node is an embedded island with its own controller (its state, its actions). */
 function Island({ component }: { component: Dict }) {
-  const { session } = useController()
-  return <ViewHost session={session} serverSideNode={component} embedded />
+  const host = useController()
+  // the view it sits in: a validated action there posts this island when it takes part (_hostSave)
+  return <ViewHost session={host.session} serverSideNode={component} embedded hostView={host} />
 }
 
 
@@ -471,6 +473,11 @@ function TabLayout({ component, m, state, data }: { component: Dict; m: Dict; st
     const reveal = revealed()
     if (reveal >= 0 && `t${reveal}` !== selected) setSelected(`t${reveal}`)
   }
+  // the tabs shown so far: a lazy tab's panel (@Tab(load = ON_OPEN)) is drawn once shown, then kept —
+  // the others are mounted (hidden) by the design system's panels as before
+  const selectedIndex = Number(selected.slice(1))
+  const [shown, setShown] = useState<ReadonlySet<number>>(() => new Set([selectedIndex]))
+  if (!shown.has(selectedIndex)) setShown(new Set([...shown, selectedIndex]))
   // the user chose a tab: a keyed one becomes the URL
   const choose = (value: string) => {
     setSelected(value)
@@ -532,7 +539,7 @@ function TabLayout({ component, m, state, data }: { component: Dict; m: Dict; st
         <UnderlinePanels.Panel key={`p${i}`} value={`t${i}`}>
           <div style={{ paddingTop: 'var(--base-size-16)' }}>
             <TabKeyScope.Provider value={routeKeys[i] ? [...ancestors, routeKeys[i] as string] : ancestors}>
-              {childrenOf(tab).map((c, k) => <ComponentRenderer key={k} component={c} state={state} data={data} />)}
+              {tabPanelDrawn(tab, i, selectedIndex, shown, true) && childrenOf(tab).map((c, k) => <ComponentRenderer key={k} component={c} state={state} data={data} />)}
             </TabKeyScope.Provider>
           </div>
         </UnderlinePanels.Panel>

@@ -186,6 +186,11 @@ internal sealed partial class SyncHandler
             null or "" => mode switch
             {
                 "new" => RenderEntity(crudType, element, New(element), "new", $"{baseRoute}/new", rq),
+                // edit in place (Crud.EditInPlace, design A1): the record's page IS its edit form —
+                // Save / Reload, the unsaved-changes guard on, no /edit hop
+                "view" when RecordPageEdits(crud, crudType) =>
+                    RenderEntity(crudType, element, GetOrNew(crud, crudType, element, id), "edit", $"{baseRoute}/{id}", rq,
+                        crudType.GetProperty("ReloadLabel")?.GetValue(crud) as string ?? "Reload"),
                 "view" => RenderEntity(crudType, element, GetOrNew(crud, crudType, element, id), "view", $"{baseRoute}/{id}", rq),
                 "edit" => RenderEntity(crudType, element, GetOrNew(crud, crudType, element, id), "edit", $"{baseRoute}/{id}/edit", rq),
                 _ => RenderCrudList(crudType, crud, baseRoute, rq),
@@ -288,9 +293,19 @@ internal sealed partial class SyncHandler
         FragmentResponse(Title(crudType), _mapper.MapView(crudType, crud, baseRoute), rq,
             emitWindowTitle: RoutedTabs.RequestRoute?.Contains(ReflectionMapper.EmbeddedMarker, StringComparison.Ordinal) != true);
 
-    private UIIncrementDto RenderEntity(Type crudType, Type element, object entity, string mode, string route, RunActionRqDto rq) =>
-        FragmentResponse(_mapper.TitleOf(element, entity), _mapper.MapEntityForm(crudType, element, entity, mode, route), rq,
+    private UIIncrementDto RenderEntity(Type crudType, Type element, object entity, string mode, string route, RunActionRqDto rq,
+        string? reloadLabel = null) =>
+        FragmentResponse(_mapper.TitleOf(element, entity),
+            _mapper.MapEntityForm(crudType, element, entity, mode, route, reloadLabel: reloadLabel), rq,
             LookupLabels(element, entity, Activator.CreateInstance(crudType)!));
+
+    /// <summary>Whether the crud's record page is drawn as its edit form: it edits in place, keeps no
+    /// drawer, and may edit (Java's Crud.recordPageEdits).</summary>
+    private static bool RecordPageEdits(object crud, Type crudType) =>
+        crudType.GetProperty("EditInPlace")?.GetValue(crud) as bool? == true
+        && !EditInDrawer(crud)
+        && crudType.GetProperty("CanEdit")?.GetValue(crud) as bool? != false
+        && crudType.Find<ReadOnlyAttribute>() is null;
 
     private static CrudDisplay DisplayOf(object crud) =>
         (crud as ICrudAffordances)?.Display ?? CrudDisplay.Defaults;

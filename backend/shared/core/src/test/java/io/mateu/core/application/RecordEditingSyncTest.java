@@ -155,7 +155,9 @@ class RecordEditingSyncTest {
               + " / double "
               + prices.roomRates.doubleRoom
               + " / released "
-              + allotment.released);
+              + allotment.released
+              + " / season "
+              + prices.season);
     }
   }
 
@@ -306,6 +308,29 @@ class RecordEditingSyncTest {
     state.put("prices-roomRates-doubleRoom", 135);
     var increment = hotel("save", state);
     assertThat(increment.messages()).anySatisfy(m -> assertThat(m.text()).contains("double 135"));
+  }
+
+  @Test
+  void theHostsSaveReadsTheEditedFlattenedKeyOverStaleNestedCopies() {
+    // what the browser sends: nested copies at every prefix, taken before the edit
+    var state = new LinkedHashMap<String, Object>();
+    state.put("id", "42");
+    state.put("name", "Hotel 42");
+    state.put(
+        "prices",
+        Map.of(
+            "roomRates-doubleRoom",
+            120,
+            "season",
+            "",
+            "roomRates",
+            Map.of("doubleRoom", 120, "singleRoom", 90)));
+    state.put("prices-roomRates", Map.of("doubleRoom", 120, "singleRoom", 90));
+    state.put("prices-season", "Low");
+    state.put("prices-roomRates-doubleRoom", 130);
+    var increment = hotel("save", state);
+    assertThat(increment.messages())
+        .anySatisfy(m -> assertThat(m.text()).contains("double 130").contains("season Low"));
   }
 
   // ---------------------------------------------------------------- A2: islands in the host save

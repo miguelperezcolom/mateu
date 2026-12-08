@@ -36,7 +36,7 @@ from mateu_ui.uidl import (
 from mateu_ui.uidl.patterns import hero_tone_wire
 
 from ..action_guard import resolve_action
-from ..islands import is_inline_request
+from ..islands import is_inline_request, is_level_request
 from ..layout_delta import active_for as active_layout_delta
 from ..layout_delta import apply as apply_layout_delta
 from ..validation import client_validations
@@ -303,11 +303,12 @@ class ViewMapperMixin(MixinBase):
             level=1 if inline else 0,
             # a routed tab's own page does not repeat the tab's label (Java's PageMapper +
             # RouteChains.dedupeTitle)
-            title=routed_tabs.dedupe_title(title),
+            # a lazy tab's level island is a part of its host's page: no title of its own
+            title=None if is_level_request() else routed_tabs.dedupe_title(title),
             # pageTitle is the humanized class name (the derived page identity); title is the
             # declared @title. They coincide when the class name humanizes to the @title (Java parity).
             # a PageTitleSupplier wins over @page_title (Java's PageMetadataExtractor.getPageTitle)
-            page_title=self.page_title_of(cls, instance),
+            page_title=None if is_level_request() else self.page_title_of(cls, instance),
             subtitle=self._opt_t(
                 instance.subtitle() if isinstance(instance, SubtitleSupplier)
                 else class_flag(cls, "__mateu_subtitle__", None)

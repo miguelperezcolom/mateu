@@ -1511,6 +1511,9 @@ export function islandContentOf(ctx, opts = {}) {
           badge: tab.metadata.badge != null && String(tab.metadata.badge) !== '' ? interp(String(tab.metadata.badge)) : '',
           // @Tab(key): selecting it pushes its URL (see contentTabSelected)
           routeKey: tab.metadata.routeKey || '',
+          // @Tab(load = ON_OPEN) (A5): built the first time it is shown — this strip projects only
+          // the SHOWN tab's panel anyway, and its level islands load when they come into view
+          lazy: !!tab.metadata.lazy,
           // @Tab(shortcut): selects it by keyboard (keys.mjs)
           shortcut: String(tab.metadata.shortcut || '').toLowerCase(),
         })),
@@ -2840,7 +2843,11 @@ export function subresourceIslandOf(node) {
     const at = pair.indexOf('=')
     params[decodeURIComponent(at < 0 ? pair : pair.slice(0, at))] = at < 0 ? '' : decodeURIComponent(pair.slice(at + 1))
   }
-  if (params._hideTitle !== '1') return null
+  // …and so does a LAZY TAB's level (`/_level/…?_level=1`, A5): a nested form loaded when its tab is
+  // shown, painted in its place, its fields its own (a surface: their edits go to ITS state, which
+  // the host's Save posts as `_islands.<key>` — shellFlows hostSaveIslandsOf)
+  const level = params._level === '1'
+  if (params._hideTitle !== '1' && !level) return null
   return {
     id: node.id,
     route: md.homeRoute,
@@ -2849,6 +2856,7 @@ export function subresourceIslandOf(node) {
     // the route's mark also travels in the state (_scope: what the parent pins), as in Vaadin
     componentState: { ...params, ...(node.initialData || {}) },
     lazy: params._lazy === '1',
+    ...(level ? { level: true, surface: true } : {}),
   }
 }
 

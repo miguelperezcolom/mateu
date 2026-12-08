@@ -56,6 +56,10 @@ class DrawerMetadata(Wire):
     no_padding: bool = False
     modeless: bool = False
     initial_data: Any | None = None
+    #: The host-state key prefix the drawer is BOUND to (``Drawer(bind=…)``): its footer's
+    #: ``bound-apply`` writes the drawer's state back into the host's under it, client-side
+    #: (Java's DrawerDto.boundStatePath).
+    bound_state_path: str | None = None
 
 
 class MicroFrontendMetadata(Wire):
@@ -118,3 +122,7 @@ class DialogMetadata(Wire):
     resizable: bool = False
     top: str | None = None
     left: str | None = None
+    #: The host-state key prefix the dialog is BOUND to (``Dialog(bind=…)``): its footer's
+    #: ``bound-apply`` writes the dialog's state back into the host's under it, client-side
+    #: (Java's DialogDto.boundStatePath).
+    bound_state_path: str | None = None

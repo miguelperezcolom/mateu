@@ -736,6 +736,20 @@ def edit_in_drawer(cls: type) -> type:
     return cls
 
 
+def record_page(edit_in_place: bool = False) -> Callable[[type], type]:
+    """Class-level, on a Crud view: how its record page behaves. ``edit_in_place=True`` makes the
+    record's page (``/orders/7``) its EDIT form — Save and Reload in its toolbar, the
+    unsaved-changes guard on, no ``/edit`` hop. Opt-in: by default the record page stays read-only
+    (Java's ``@RecordPage(editInPlace)``; experimental since 3.0.23). A crud may also override
+    :meth:`~mateu_ui.uidl.Crud.edit_in_place`."""
+
+    def deco(cls: type) -> type:
+        setattr(cls, "__mateu_edit_in_place__", bool(edit_in_place))
+        return cls
+
+    return deco
+
+
 def split_crud(cls: type) -> type:
     """Class-level, on a Crud view: the record list and the create/edit form are visible at the
     same time — the form opens in a NON-MODAL drawer docked beside the listing (the list stays

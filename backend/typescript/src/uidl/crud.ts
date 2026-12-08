@@ -6,7 +6,7 @@
 // A listing grows by DECLARING capabilities, as in the other servers: it is Navigable when it has
 // a `view(id)` method, Editable with `edit(id)` + `save(form)`, Creatable with `creationForm()` +
 // `create(form)`, Deletable with `deleteAllById(ids)`.
-import type { Ctor } from "./meta.js";
+import { classMarker, type Ctor } from "./meta.js";
 
 export interface Sort {
   field: string;
@@ -66,6 +66,18 @@ export abstract class CrudBase<T> {
   }
   canDelete(): boolean {
     return true;
+  }
+  /**
+   * When true the record's page (`/orders/7`) is its EDIT form — Save and Reload in its toolbar,
+   * the unsaved-changes guard on, no `/edit` hop. By default `@recordPage({ editInPlace: true })`
+   * on the crud. Needs the crud to edit (`canEdit()`). Experimental.
+   */
+  editInPlace(): boolean {
+    return classMarker<{ editInPlace?: boolean }>(this.constructor, "recordPage")?.editInPlace === true;
+  }
+  /** The label of an edit-in-place record page's Reload (`cancel-edit`). */
+  reloadLabel(): string {
+    return "Reload";
   }
   idOf(entity: T): string | undefined {
     const id = (entity as { id?: unknown } | null)?.id;

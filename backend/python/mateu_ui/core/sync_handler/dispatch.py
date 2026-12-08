@@ -250,6 +250,13 @@ class DispatchMixin(MixinBase):
                     return self._handle_view(t0, rq, None)
                 return self.render_app(t0, rq, request_base_url)
 
+        # 1a. A lazy tab's LEVEL island (/_level/<Host>/<key>): the nested form the host holds
+        # under that key, drawn on its own with no page title (Java's LevelIslands).
+        level = self._level_island(rq)
+        if level is not None:
+            action_guard.ensure_class_access(self.mapper, level[0])
+            return self._handle_view(level[1], rq, None)
+
         # 1b. An Auditable view's History (and its dialog's own search): answered before the view's
         # own handlers, which would refuse it or answer the dialog's search with their rows (Java's
         # AuditActionRunner, checked before a view's action handlers).
@@ -449,6 +456,41 @@ class DispatchMixin(MixinBase):
         if bound_spec and yaml_spec.page_type:
             increment = _with_page_type_on_view(increment, type_name(type_), yaml_spec.page_type)
         return increment
+
+    def _level_island(self, rq: RunActionRq):
+        """``(host type, level type)`` a ``/_level/<Host>/<key>`` route addresses: a known host
+        class (registered, or bound by the authored table) holding, at that dash path, a nested
+        form whose type is the request's server-side type — nothing else is resolved by type."""
+        parts = normalize(rq.route).split("/")
+        if len(parts) != 3 or parts[0] != "_level" or not rq.server_side_type:
+            return None
+        from .. import host_save_islands
+        from ..mapper.layout import LayoutMapperMixin
+
+        hosts = list(getattr(self.registry, "classes", []) or [])
+        hosts += [t for t in getattr(self.registry, "_authored", {}).values() if t not in hosts]
+        try:
+            authored = self.routes.authored().routes if self.routes is not None else ()
+        except Exception:  # noqa: BLE001 - no authored table
+            authored = ()
+        for entry in authored:
+            vm = getattr(entry, "view_model", None) or ""
+            if vm.rpartition(".")[2] == parts[1]:
+                # an AUTHORED binding: safe to import
+                t = self.registry.authored_type(vm)
+                if t is not None and t not in hosts:
+                    hosts.append(t)
+        for host in hosts:
+            if getattr(host, "__name__", None) != parts[1]:
+                continue
+            f = host_save_islands.field_at(host, parts[2])
+            if (
+                f is not None
+                and LayoutMapperMixin.is_lazy_level(f)
+                and type_name(f.type) == rq.server_side_type
+            ):
+                return host, f.type
+        return None
 
     def _app_menu_claims(self, app_t, route: str | None, request_base_url: str | None) -> bool:
         """Whether ``route`` is one of the root app's menu routes, or a route under one (a CRUD

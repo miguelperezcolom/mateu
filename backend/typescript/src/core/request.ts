@@ -39,6 +39,10 @@ export interface RequestContext {
   environment?: string | null;
   /** The request route, flags and route table the routed tabs read (core/routedTabs.ts). */
   routing?: import("./routedTabs.js").RoutingContext;
+  /** The path of the nested form whose action runs (`conditions-prices-`), "" for the view's own. */
+  nestedFormPath?: string;
+  /** A lazy tab's level island is being drawn: no page title of its own. */
+  levelIsland?: boolean;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();

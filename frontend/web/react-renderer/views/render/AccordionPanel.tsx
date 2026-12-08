@@ -13,12 +13,16 @@ import { ComponentRenderer } from './ComponentRenderer'
 export function AccordionPanel({ panel, state, data }: { panel: unknown; state: Dict; data?: unknown }) {
   const m = meta(panel)
   const [open, setOpen] = useState(m['active'] === true || m['open'] === true)
+  // a lazy tab drawn as a panel (@Tab(load = ON_OPEN)): its content waits until first opened, then stays
+  const [opened, setOpened] = useState(open)
+  if (open && !opened) setOpened(true)
+  const drawn = m['lazy'] !== true || opened
   return (
     <details open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
       style={{ border: 'var(--borderWidth-thin) solid var(--borderColor-default)', borderRadius: 'var(--borderRadius-medium)', padding: 'var(--base-size-8) var(--base-size-16)' }}>
       <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{interpolate(String(m['label'] ?? ''), { state, data })}</summary>
       <div style={{ paddingTop: 'var(--base-size-12)' }}>
-        {childrenOf(panel).map((c, i) => <ComponentRenderer key={i} component={c} state={state} data={data} />)}
+        {drawn && childrenOf(panel).map((c, i) => <ComponentRenderer key={i} component={c} state={state} data={data} />)}
       </div>
     </details>
   )

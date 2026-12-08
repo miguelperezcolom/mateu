@@ -17,6 +17,7 @@ import { ComponentRenderer } from '../renderer/ComponentRenderer';
 import type { MateuViewController } from '../core/MateuViewController';
 import { drawerSheetLook, overlayContentWithData, pageHeaderExtrasOf, overlayIdOf, upsertOverlay, withOverlayState } from '../renderer/patternGaps';
 import { interpolate } from '../core/expressions';
+import { runBoundOverlayAction } from '../core/recordEditing';
 import { buttonA11y, headingA11y, modalA11y } from '../a11y/a11y';
 import { TaskHost } from '../renderer/TaskHost';
 import { ConnectivityStrip } from './ConnectivityStrip';
@@ -216,6 +217,11 @@ function OverlayHost({ visible = true }: { visible?: boolean }) {
       return true;
     };
     session.closeTopOverlay = () => setOverlays((o) => o.slice(0, -1));
+    // a bound overlay's Apply / Cancel (core/recordEditing.ts): on the top overlay, never sent
+    session.boundOverlayAction = (actionId) => {
+      const top = overlaysRef.current[overlaysRef.current.length - 1];
+      return runBoundOverlayAction(actionId, top, top ? overlayViews.current.get(top.component) : null, () => setOverlays((o) => o.slice(0, -1)));
+    };
   }, [session]);
 
   if (overlays.length === 0 || !visible) return null;

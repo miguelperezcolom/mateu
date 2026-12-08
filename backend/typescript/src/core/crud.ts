@@ -351,7 +351,7 @@ export class CrudMapper {
   }
 
   /** The new / view / edit form of a record (CrudFormComponentBuilder). */
-  mapEntityForm(crudType: Function, element: Function, entity: object, mode: "new" | "view" | "edit", route: string, opts: { canEdit?: boolean; saveActionId?: string } = {}): Json {
+  mapEntityForm(crudType: Function, element: Function, entity: object, mode: "new" | "view" | "edit", route: string, opts: { canEdit?: boolean; saveActionId?: string; cancelLabel?: string } = {}): Json {
     return withOverride({ crudMode: mode }, () => {
       const m = this.mapper;
       if (mode === "new") {
@@ -378,7 +378,8 @@ export class CrudMapper {
       } else if (mode === "edit") {
         if (saveActionId === "create") saveActionId = "save";
         toolbar = [
-          { type: "Button", label: "Cancel", actionId: "cancel-edit", buttonStyle: "tertiary" },
+          // edit in place: no view page to go back to — "cancel" reloads the record (Reload)
+          { type: "Button", label: opts.cancelLabel ?? "Cancel", actionId: "cancel-edit", buttonStyle: "tertiary" },
           { type: "Button", label: "Save", actionId: saveActionId, buttonStyle: "primary" },
         ];
       } else {
@@ -662,7 +663,7 @@ export class CrudHandler {
     return (found as object) ?? new (element as new () => object)();
   }
 
-  private renderEntity(crudType: Function, element: Function, entity: object, mode: "new" | "view" | "edit", route: string, rq: RunActionRq, opts: { canEdit?: boolean; saveActionId?: string } = {}): Increment {
+  private renderEntity(crudType: Function, element: Function, entity: object, mode: "new" | "view" | "edit", route: string, rq: RunActionRq, opts: { canEdit?: boolean; saveActionId?: string; cancelLabel?: string } = {}): Increment {
     const form = this.crudMapper.mapEntityForm(crudType, element, entity, mode, route, opts);
     return this.handler.fragmentResponse(this.mapper.T(recordTitle(element, entity)), form, rq);
   }
@@ -720,6 +721,10 @@ export class CrudHandler {
     if (aid === "") {
       const canEdit = crud.canEdit() && !readOnlyCrud;
       if (mode === "new") return this.renderEntity(crudType, element, newChild(element), "new", `${baseRoute}/new`, rq);
+      // edit in place (@recordPage({ editInPlace })): the record's page IS its edit form — Save /
+      // Reload, the unsaved-changes guard on, no /edit hop
+      if (mode === "view" && canEdit && crud.editInPlace())
+        return this.renderEntity(crudType, element, await this.getOrNew(crud, element, id), "edit", `${baseRoute}/${id}`, rq, { cancelLabel: crud.reloadLabel() });
       if (mode === "view") return this.renderEntity(crudType, element, await this.getOrNew(crud, element, id), "view", `${baseRoute}/${id}`, rq, { canEdit });
       if (mode === "edit") return this.renderEntity(crudType, element, await this.getOrNew(crud, element, id), "edit", `${baseRoute}/${id}/edit`, rq);
       // an island's listing is a block of the host page: it does not name the window
@@ -848,6 +853,16 @@ export class CrudHandler {
         const form = (await view["creationForm"]!()) as object;
         const ft = form.constructor as Function;
         return this.handler.fragmentResponse(this.mapper.T(recordTitle(ft, form)), this.crudMapper.mapEntityForm(cls, ft, form, "new", `${baseRoute}/new`, { canEdit: caps.editable }), rq);
+      }
+      if (mode === "view" && caps.navigable && caps.editable && id !== undefined && classMarker<{ editInPlace?: boolean }>(cls, "recordPage")?.editInPlace) {
+        // edit in place on a capability listing: the record's page is its editor (Save / Reload)
+        const editor = (await view["edit"]!(id)) as object;
+        const et = editor.constructor as Function;
+        return this.handler.fragmentResponse(
+          this.mapper.T(recordTitle(et, editor)),
+          this.crudMapper.mapEntityForm(cls, et, editor, "edit", `${baseRoute}/${id}`, { canEdit: true, saveActionId: "save", cancelLabel: "Reload" }),
+          rq,
+        );
       }
       if (mode === "view" && caps.navigable && id !== undefined) {
         const detail = await view["view"]!(id);

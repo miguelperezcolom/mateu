@@ -62,4 +62,11 @@ public abstract class ComponentAdapter<T> : IComponentAdapter where T : class
 /// sit on the section's title row / under its content; without [Inline] such an object renders
 /// as a sub-form card. (Java's @Inline on a nested form field.)</para></summary>
 [AttributeUsage(AttributeTargets.Property)]
-public sealed class InlineAttribute : Attribute;
+public sealed class InlineAttribute : Attribute
+{
+    /// <summary>On an embedded editable view: the island takes part in its HOST's save — it shows
+    /// its editor with no Save/Cancel/Edit of its own, posts its state with the host's validated
+    /// actions and is saved right before the host's. (Mirrors Java's
+    /// @Inline(participatesInHostSave).)</summary>
+    public bool ParticipatesInHostSave { get; init; }
+}

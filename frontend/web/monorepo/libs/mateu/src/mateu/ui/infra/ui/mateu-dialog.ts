@@ -12,6 +12,7 @@ import { linkStyles } from "@infra/ui/linkStyles.ts";
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import { hasOverlayInside } from '@infra/ui/overlayStack.ts'
 import { dirtyGuard } from '@infra/ui/dirtyGuard.ts'
+import { handleBoundOverlayAction } from '@infra/ui/boundOverlay.ts'
 
 /*
  * Design-system-neutral modal dialog — a fixed backdrop + centered card (no `@vaadin`). Preserves
@@ -72,10 +73,38 @@ export class MateuDialog extends ComponentElement {
         if (overlays[overlays.length - 1] === this) { e.stopPropagation(); this.requestClose() }
     }
 
+    private boundStatePath(): string | undefined {
+        return ((this.component as ClientSideComponent | undefined)?.metadata as Dialog | undefined)?.boundStatePath
+    }
+
+    // A bound dialog's Apply / Cancel never reach a server (boundOverlay.ts): its footer's buttons
+    // arrive here, re-dispatched by the footer's interceptor.
+    private onBoundAction = (e: Event) => {
+        const actionId = (e as CustomEvent<{ actionId?: string }>).detail?.actionId
+        const body = this.renderRoot.querySelector('.dialog-body')
+        if (handleBoundOverlayAction(this, this.boundStatePath(), actionId, body)) {
+            e.stopImmediatePropagation()
+            e.preventDefault()
+        }
+    }
+
+    // A bound dialog edits a COPY: a client-side form in it (no mateu-component of its own) keeps
+    // its values here until Apply, instead of writing them, unprefixed, into the host as it types.
+    private onBoundEdit = (e: Event) => {
+        if (!this.boundStatePath()) return
+        const detail = (e as CustomEvent<{ fieldId?: string, value?: unknown, seed?: boolean }>).detail
+        if (!detail?.fieldId) return
+        e.stopImmediatePropagation()
+        this.state = { ...(this.state ?? {}), [detail.fieldId]: detail.value }
+    }
+
     connectedCallback() {
         super.connectedCallback()
         this.addEventListener('keydown', this.onKeydown)
         document.addEventListener('keydown', this.onDocumentKeydown)
+        const signal = this.connection.signal
+        this.addEventListener('action-requested', this.onBoundAction, { signal })
+        this.addEventListener('value-changed', this.onBoundEdit, { signal })
     }
 
     disconnectedCallback() {

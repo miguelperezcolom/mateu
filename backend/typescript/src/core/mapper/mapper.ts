@@ -18,9 +18,10 @@ import {
   title as subresourceTitle,
 } from "../subresources.js";
 import { routedTabKey, shows } from "../routedTabs.js";
+import { HOST_SAVE_MARKER, isLazyTab, LEVEL_MARKER, participatesInHostSave } from "../recordEditing.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../../dtos/build.js";
 import type { AccessGate, SectionMarker } from "../../uidl/decorators.js";
-import { Component } from "../../uidl/components.js";
+import { Button, Component, HorizontalLayout } from "../../uidl/components.js";
 import { classMarker, metaOf } from "../../uidl/meta.js";
 import { camelCase, humanize, humanizeConstant } from "../naming.js";
 import {
@@ -82,6 +83,16 @@ export function isNestedFormType(cls: Function): boolean {
   const p = cls.prototype as Record<string, unknown>;
   if (typeof p["component"] === "function" || typeof p["fetch"] === "function" || typeof p["search"] === "function") return false;
   return viewFields(cls).length > 0;
+}
+
+/** A bound overlay's Apply: its state written into the host's under `boundStatePath` (client-side). */
+export const BOUND_APPLY = "bound-apply";
+/** A bound overlay's Cancel: closed, nothing written (client-side). */
+export const BOUND_CANCEL = "bound-cancel";
+
+/** The host-state key prefix a bound overlay edits: `nestedPath` (`prices-`) + the bind, dots as dashes. */
+export function boundStatePath(bind: string, nestedPath: string): string {
+  return nestedPath + bind.trim().replace(/\./g, "-").replace(/^-+/, "");
 }
 
 export function isNestedFormField(f: FieldInfo): boolean {
@@ -440,6 +451,10 @@ export class Mapper {
     const inline = f.has("inline");
     let marked = `${route}?${EMBEDDED_MARKER}=1`;
     if (inline) marked += `&${INLINE_MARKER}=1`;
+    // an island taking part in the host's save: its editor without Save / Cancel, its state posted
+    // with the host's validated actions under this key
+    const hostSaveKey = participatesInHostSave(f) ? this.prefix + f.name : undefined;
+    if (hostSaveKey) marked += `&${HOST_SAVE_MARKER}=${hostSaveKey}`;
     const ctx = marker ? subresourceContext(f, instance) : {};
     if (marker) {
       marked += `&${HIDE_TITLE_MARKER}=1`;
@@ -465,6 +480,7 @@ export class Mapper {
     );
     const initial: Json = { [EMBEDDED_MARKER]: true };
     if (inline) initial[INLINE_MARKER] = true;
+    if (hostSaveKey) initial[HOST_SAVE_MARKER] = hostSaveKey;
     if (marker) Object.assign(initial, { [HIDE_TITLE_MARKER]: true }, ctx);
     const value = (instance as Json)[f.name];
     if (value && typeof value === "object") Object.assign(initial, seedState(value));
@@ -490,6 +506,49 @@ export class Mapper {
       if (parts.length) content = client(meta("VerticalLayout"), { children: [...parts, wrapper], style: "width: 100%; gap: .25rem;", cssClasses: "mateu-subresource" });
     }
     return client(meta("CustomField", { label: "", content, colspan: maxColumns }), { id: "fieldId", style: "width: 100%;" });
+  }
+
+  /**
+   * A LAZY TAB's level (Java's EmbeddedOrchestratorFieldBuilder.lazyLevel): the nested form a field
+   * holds, sent as an island loaded the first time it is shown. The island is addressed by the
+   * level's type (its route is only a namespace), starts from the level's current values and takes
+   * part in the host's save: the client posts its state under the field's path
+   * (`_islands.conditions-allotment`), merged into the host's before the host is built.
+   */
+  mapLazyLevel(f: FieldInfo, instance: object): ComponentDto {
+    const value = this.nestedValue(instance, f);
+    const cls = value ? (value.constructor as Function) : fieldClass(f)!;
+    const key = this.prefix + f.name;
+    const route = `/_level/${instance.constructor.name}/${key}`;
+    const marked = `${route}?${EMBEDDED_MARKER}=1&${LAZY_MARKER}=1&${LEVEL_MARKER}=1&${HOST_SAVE_MARKER}=${key}`;
+    const islandType = typeName(cls);
+    const componentId = "_level_" + key;
+    const app = client(
+      meta("App", {
+        title: "",
+        variant: "MEDIATOR",
+        route,
+        homeRoute: marked,
+        homeConsumedRoute: route,
+        homeServerSideType: islandType,
+        serverSideType: islandType,
+        layout: "SINGLE_SLOT",
+        style: "width: 100%;",
+      }),
+      { id: componentId + "_app", style: "width: 100%;" },
+    );
+    // the level's current values: the island starts where the host is
+    const initial: Json = { ...(value ? this.formInitialData(cls, value) : {}), [EMBEDDED_MARKER]: true, [LEVEL_MARKER]: true, [HOST_SAVE_MARKER]: key };
+    return {
+      type: "ServerSide",
+      id: componentId,
+      serverSideType: islandType,
+      route: marked,
+      children: [app],
+      initialData: initial,
+      actions: [{ id: "*" }],
+      style: "width: 100%;",
+    } as unknown as ComponentDto;
   }
 
   /** A field holding a nested data object (Java's NestedFormFieldBuilder). */
@@ -820,10 +879,15 @@ export class Mapper {
     const tabs = groups.map((g) => {
       const label = this.T(g.name);
       const count = g.fields.filter(isSubresource).length;
+      const lazy = isLazyTab(g.fields);
+      // a lazy tab (load ON_OPEN): its nested levels are islands loaded when shown, after its
+      // plain fields (Java's LazyTabs.content)
+      const levels = lazy ? g.fields.filter((f) => isNestedFormField(f) && !isOrchestrator(fieldClass(f)) && !isSubresource(f) && !f.has("inline")) : [];
+      const plain = g.fields.filter((f) => !levels.includes(f));
       const mapped: ComponentDto[] = [];
       // the strips inside this tab name it as their ancestor (a nested tab path in the URL)
       this.withinTab(g.key, () => {
-        for (const f of g.fields) {
+        for (const f of plain) {
           // a sub-listing: an island in the tab (Java's EmbeddedOrchestratorFieldBuilder)
           if (isSubresource(f) || isOrchestrator(fieldClass(f))) mapped.push(this.mapOrchestratorField(f, instance, maxColumns, [label, count, g.fields.length]));
           else mapped.push(...this.mapFields([f], instance, readOnly));
@@ -831,6 +895,9 @@ export class Mapper {
       });
       // a grid opening the tab and named like it would repeat the tab's title
       const fieldsOfTab = dropRepeatedGridLabel(mapped, label);
+      let content: ComponentDto[] = plain.length || !levels.length ? [client(meta("FormLayout", { maxColumns }), { children: this.formRows(fieldsOfTab, maxColumns) })] : [];
+      for (const f of levels) content.push(this.mapLazyLevel(f, instance));
+      if (content.length > 1) content = [client(meta("VerticalLayout"), { children: content, style: "width: 100%;" })];
       return client(
         meta("Tab", {
           label,
@@ -838,8 +905,9 @@ export class Mapper {
           routeKey: g.key || undefined,
           badge: subresourceBadge(g.fields, instance),
           shortcut: g.shortcut || undefined,
+          lazy: lazy || undefined,
         }),
-        { children: [client(meta("FormLayout", { maxColumns }), { children: this.formRows(fieldsOfTab, maxColumns) })] },
+        { children: content },
       );
     });
     return client(meta("TabLayout", { groupRelationship: "alternative", adaptable: this.layoutInference(cls) || undefined }), {
@@ -1250,6 +1318,7 @@ export class Mapper {
       }
       props[k] = this.mapProp(v);
     }
+    if ((wireType === "Dialog" || wireType === "Drawer") && "bind" in props) this.bindOverlay(props);
     const special = this.specialMetadata(wireType, c as Component, props, children);
     return client(special.metadata, {
       id: (anyC["id"] as string) ?? undefined,
@@ -1259,6 +1328,26 @@ export class Mapper {
       slot: anyC["slot"] as string,
       sizing: special.sizing ?? (anyC["sizing"] as string),
     });
+  }
+
+  /**
+   * A dialog / drawer BOUND to the host's state (`bind: "roomRates"`, Java's BoundOverlays): its
+   * `boundStatePath` is the bind relative to the level whose action opened it (a nested form's
+   * action carries its path, `prices-`), dots read as dashes; its footer gets Cancel
+   * (`bound-cancel`) and the primary Apply (`bound-apply`) after what the developer put there.
+   * Both are handled by the renderer, never sent.
+   */
+  private bindOverlay(props: Json): void {
+    const bind = props["bind"];
+    delete props["bind"];
+    if (typeof bind !== "string" || !bind.trim()) return;
+    props["boundStatePath"] = boundStatePath(bind, currentRequest().nestedFormPath ?? "");
+    const declared = props["footer"] as ComponentDto | undefined;
+    const content: (Component | ComponentDto)[] = [];
+    if (declared) content.push(declared);
+    content.push(new Button({ label: this.T("Cancel"), actionId: BOUND_CANCEL }));
+    content.push(new Button({ label: this.T("Apply"), actionId: BOUND_APPLY, buttonStyle: "primary" }));
+    props["footer"] = this.mapComponent(new HorizontalLayout({ content: content as Component[], spacing: true, style: "width: 100%; justify-content: flex-end;" }));
   }
 
   private mapProp(v: unknown): unknown {

@@ -490,6 +490,7 @@ Mateu.Uidl.ReadOnlyAttribute
 Mateu.Uidl.ReadOnlyUnlessAttribute
 Mateu.Uidl.RecordChange`1
 Mateu.Uidl.RecordMerge
+Mateu.Uidl.RecordPageAttribute
 Mateu.Uidl.RecordSwitcher
 Mateu.Uidl.RemoteDescriptor
 Mateu.Uidl.RemoteMenuAttribute
@@ -565,6 +566,7 @@ Mateu.Uidl.SyncDirection
 Mateu.Uidl.SyncPage`1
 Mateu.Uidl.TabAttribute
 Mateu.Uidl.TabLayout
+Mateu.Uidl.TabLoad
 Mateu.Uidl.TabPanel
 Mateu.Uidl.TaskProgress
 Mateu.Uidl.TaskQueue

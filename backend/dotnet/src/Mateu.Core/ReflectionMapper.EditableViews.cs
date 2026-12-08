@@ -53,11 +53,13 @@ internal sealed partial class ReflectionMapper
     /// back to it. An [Inline] island drops the badges/kpis, demotes the title and the card of a
     /// single-section form (Java's EditableView.isInline).</summary>
     internal ServerSideComponentDto MapEditableViewPage(Type viewType, IEditableView view, object model, string mode,
-        string route, bool embedded, bool inline)
+        string route, bool embedded, bool inline, string? hostSave = null)
     {
         var modelType = model.GetType();
         var readOnly = EditableViewReadOnly(viewType, view);
-        var toolbar = mode == "edit"
+        // an island taking part in its host's save: its editor, the host's Save saves it
+        var toolbar = hostSave is not null ? []
+            : mode == "edit"
             ? new List<ButtonDto>
             {
                 new(T("Cancel"), "cancel-edit") { ButtonStyle = "tertiary" },
@@ -80,6 +82,7 @@ internal sealed partial class ReflectionMapper
         foreach (var kv in InitialDataOf(modelType, model)) initialData[kv.Key] = kv.Value;
         if (embedded) initialData[EmbeddedMarker] = true;
         if (inline) initialData[InlineMarker] = true;
+        if (hostSave is not null) initialData[HostSaveMarker] = hostSave;
         var actions = FieldActions(modelType);
         actions.AddRange(EditableViewActions(viewType, view).Where(a => actions.All(x => x.Id != a.Id)));
         var (triggers, emits) = EventsOf(modelType);

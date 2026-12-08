@@ -234,6 +234,20 @@ class DeepNestingSyncTest {
   }
 
   @Test
+  void theFlattenedKeysWinOverTheStaleNestedCopiesAClientSendsBesideThem() {
+    // what the web client sends for three levels: nested copies at every prefix, taken before the
+    // edit, next to the flattened key the user edited — in any order
+    var state = new LinkedHashMap<String, Object>();
+    state.put("id", "42");
+    state.put("conditions", Map.of("prices-season", "", "prices", Map.of("season", "")));
+    state.put("conditions-prices", Map.of("season", ""));
+    state.put("conditions-prices-season", "Low");
+    var increment = run("nested-form-action-conditions-prices-applyRate", state);
+    assertThat(increment.messages())
+        .anySatisfy(m -> assertThat(m.text()).startsWith("Applied [] in Low"));
+  }
+
+  @Test
   void aNestedLevelsActionOpensItsDialogWithTabsOfTables() {
     var increment =
         run(

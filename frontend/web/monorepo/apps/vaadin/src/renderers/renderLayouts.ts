@@ -32,6 +32,7 @@ import "@infra/ui/mateu-adaptive-tabs.ts";
 import { announceTabRoute, enclosingTabKeys, tabPathIndex, withinTabKey } from "@infra/ui/tabRoutes.ts";
 import { currentTabScope, tabDomId, tabStripKey, withinTab } from "@infra/ui/tabIds.ts";
 import { chromeText } from '@infra/ui/chromeTexts.ts'
+import { lazyTabPanel } from '@infra/ui/lazyTabPanel.ts'
 export const renderFormLayout = (container: LitElement, component: ClientSideComponent, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData) => {
     const metadata = component.metadata as FormLayout
 
@@ -369,7 +370,7 @@ export const renderTabLayout = (container: LitElement, component: ClientSideComp
 
                 ${component.children?.map((child, index) => html`
                     <div slot="panel-${index}" data-node-id="${nodeIdAttr(child)}" style="padding: var(--lumo-space-m) 0; align-self: stretch; min-width: 0;">
-                        ${withinTab(tabIds[index], () => withinTabKey(routeKeys[index], () => (child as ClientSideComponent).children?.map(grandChild => renderComponent(container, grandChild, baseUrl, state, data, appState, appData))))}
+                        ${withinTab(tabIds[index], () => withinTabKey(routeKeys[index], () => lazyTabPanel(((child as ClientSideComponent).metadata as Tab).lazy, () => (child as ClientSideComponent).children?.map(grandChild => renderComponent(container, grandChild, baseUrl, state, data, appState, appData)))))}
                     </div>`)}
             </mateu-adaptive-tabs>
                 `
@@ -419,7 +420,7 @@ export const renderTab = (container: LitElement, tab: ClientSideComponent, baseU
     const label = rawLabel?.includes('${') ? (container as any)._evalTemplate(rawLabel) : rawLabel
     return html`
         <div tab="${tabId ?? label}" data-node-id="${nodeIdAttr(tab)}" style="padding: var(--lumo-space-m) 0; align-self: stretch; min-width: 0;">
-                   ${tab.children?.map(child => renderComponent(container, child, baseUrl, state, data, appState, appData))}
+                   ${lazyTabPanel((tab.metadata as Tab).lazy, () => tab.children?.map(child => renderComponent(container, child, baseUrl, state, data, appState, appData)))}
                </div>
             `
 }

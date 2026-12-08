@@ -181,6 +181,18 @@ class Crud(Generic[T]):
         Delete button and refuses a forced ``delete`` (403)."""
         return True
 
+    def edit_in_place(self) -> bool:
+        """When True the record's page (``/orders/7``) is its EDIT form — Save and Reload in its
+        toolbar, the unsaved-changes guard on, no ``/edit`` hop (Java's ``Crud.editInPlace()``).
+        Opt-in: by default ``@record_page(edit_in_place=True)`` on the crud, else False. Needs the
+        crud to edit (:meth:`can_edit`); an ``@edit_in_drawer`` crud keeps its drawer."""
+        return bool(getattr(type(self), "__mateu_edit_in_place__", False))
+
+    def reload_label(self) -> str:
+        """The label of an edit-in-place record page's Reload (:meth:`edit_in_place`): it goes back
+        to the record, reloaded from the store, discarding the edits."""
+        return "Reload"
+
     def save_and_next_label(self) -> str:
         """The edit drawer's "Save and next" label."""
         return "Save and next"
