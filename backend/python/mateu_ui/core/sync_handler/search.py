@@ -172,8 +172,9 @@ class SearchHandlerMixin(MixinBase):
         if groups is not None:
             data: Any = increment.fragments[0].data
             data["crud"]["groups"] = self._apply_group_visibility(view, groups)
+        page_data: Any = increment.fragments[0].data
         self._attach_summary_band(
-            increment.fragments[0].data["crud"], row_type, lambda: items,
+            page_data["crud"], row_type, lambda: items,
             found.summary if isinstance(found, ListingData) else None,
         )
         return increment
