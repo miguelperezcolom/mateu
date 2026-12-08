@@ -30,6 +30,10 @@ export const CATALOGUE: string[] = [
   '/grouped-grid',
   '/bulk-actions',
   '/inline-books',
+  // date matrices (wave 2): month × day strip, matrix editor, spreadsheet grid
+  '/matrix-strip',
+  '/matrix-editor',
+  '/matrix-sheet',
   // archetypes
   '/arch/welcome',
   '/arch/welcome-banner',

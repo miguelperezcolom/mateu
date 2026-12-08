@@ -1,0 +1,95 @@
+{
+  "commands" : [ {
+    "data" : "Rates",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "actions" : [ {
+        "id" : "save"
+      }, {
+        "id" : "addRatePlan"
+      } ],
+      "children" : [ {
+        "children" : [ {
+          "metadata" : {
+            "addColumnActionId" : "addRatePlan",
+            "addColumnLabel" : "Add rate plan",
+            "attributeColumns" : [ {
+              "label" : "Code"
+            }, {
+              "label" : "Board"
+            } ],
+            "columns" : [ {
+              "editor" : {
+                "step" : 0.5,
+                "type" : "number"
+              },
+              "label" : "BAR"
+            }, {
+              "editor" : {
+                "type" : "text"
+              },
+              "label" : "Note"
+            } ],
+            "editMode" : "batch",
+            "rowFilter" : true,
+            "rowHeaderLabel" : "Room",
+            "sections" : [ {
+              "rows" : [ {
+                "attributes" : {
+                  "board" : "BB",
+                  "code" : "DBL"
+                },
+                "cells" : [ {
+                  "value" : "120.00"
+                }, { } ],
+                "editable" : true,
+                "label" : "Double"
+              }, {
+                "attributes" : {
+                  "board" : "HB",
+                  "code" : "DBL"
+                },
+                "cells" : [ {
+                  "value" : "150.00"
+                }, { } ],
+                "editable" : true,
+                "label" : "Double"
+              }, {
+                "attributes" : {
+                  "board" : "BB",
+                  "code" : "SGL"
+                },
+                "cells" : [ {
+                  "value" : "90.00"
+                }, { } ],
+                "editable" : true,
+                "label" : "Single"
+              } ]
+            } ],
+            "selection" : "range",
+            "type" : "MatrixGrid"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "title" : "Rates",
+          "toolbar" : [ {
+            "actionId" : "save",
+            "buttonStyle" : "primary",
+            "label" : "Save",
+            "type" : "Button"
+          } ],
+          "type" : "Form"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

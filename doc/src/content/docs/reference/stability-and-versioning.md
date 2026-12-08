@@ -216,11 +216,11 @@ same concepts.
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.todolist` | 1 | 1 | 0 | 0 | 0 |
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.welcome` | 3 | 1 | 0 | 0 | 2 |
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.wizard` | 2 | 2 | 0 | 0 | 0 |
-| `mateu-dtos` | `io.mateu.dtos` | 263 | 263 | 0 | 0 | 0 |
+| `mateu-dtos` | `io.mateu.dtos` | 267 | 267 | 0 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl` | 9 | 5 | 3 | 0 | 1 |
 | `mateu-uidl` | `io.mateu.uidl.annotations` | 181 | 165 | 16 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.audit` | 3 | 0 | 3 | 0 | 0 |
-| `mateu-uidl` | `io.mateu.uidl.data` | 342 | 265 | 77 | 0 | 0 |
+| `mateu-uidl` | `io.mateu.uidl.data` | 351 | 265 | 86 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.di` | 2 | 2 | 0 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.fluent` | 33 | 32 | 1 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.interfaces` | 117 | 92 | 18 | 0 | 7 |
@@ -230,14 +230,14 @@ same concepts.
 | `mateu-uidl` | `io.mateu.uidl.reflection` | 3 | 0 | 0 | 0 | 3 |
 | `mateu-uidl` | `io.mateu.uidl.remote` | 10 | 0 | 10 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.security` | 11 | 6 | 5 | 0 | 0 |
-| **Total** | | **1068** | **854** | **151** | **0** | **63** |
+| **Total** | | **1081** | **858** | **160** | **0** | **63** |
 
 **Experimental types** (the whole type and its members):
 
 - `io.mateu.uidl`: `LiveHeaderValues`, `LiveNotifications`, `PushNotifications`
 - `io.mateu.uidl.annotations`: `AI`, `AppShortcut`, `AppShortcuts`, `CacheableFragment`, `ContentSlot`, `DragRows`, `FieldAction`, `FieldActions`, `Level`, `MobileApp`, `Multilingual`, `NoCrudNavigation`, `OfflinePolicy`, `RowStatus`, `StepUp`, `Tooltip`
 - `io.mateu.uidl.audit`: `ActionAuditEvent`, `ActionAuditListener`, `ActionOutcome`
-- `io.mateu.uidl.data`: `Access`, `ActionCatalog`, `ActionOrigin`, `ActionPanel`, `ActionPanelCategory`, `ActionPanelItem`, `AdvancedCreateEditPage`, `Announcement`, `AppAiChat`, `AppContextSelector`, `AppGlobalSearchSource`, `AppNotificationsSource`, `AppShortcutEntry`, `CalendarDay`, `CalendarView`, `Chat`, `CollectionDetailPage`, `ContentSlot`, `CrudDisplay`, `DashboardLandingPage`, `DataManagementPage`, `DockedPanel`, `Document`, `DocumentDisposition`, `DropZone`, `EmbeddedChrome`, `Environment`, `FieldActionEvent`, `FieldTypeCatalog`, `FieldTypeEntry`, `FoldoutPage`, `FormFieldAction`, `GeneralOverviewDisplay`, `GeneralOverviewPage`, `GuidedProcessPage`, `GuidedProcessStep`, `HeaderValue`, `HeroSearchPage`, `HeroTone`, `IncomingFile`, `ItemOverviewPage`, `MapMarker`, `MatrixCell`, `MatrixColumn`, `MatrixGrid`, `MatrixRow`, `MatrixSection`, `MenuDisplay`, `MenuPresentation`, `MergeField`, `MergeRecord`, `MessageAction`, `MessagePage`, `MessagePersistence`, `MultimediaContentPage`, `NotFound`, `OrgChartDisplay`, `PageFab`, `PageSetup`, `PopoverTrigger`, `PresenceMember`, `ProjectRenderer`, `ProjectSettings`, `RecordMerge`, `RecordSwitcher`, `Resolve`, `SavedListingView`, `StepUpPolicy`, `StoredFile`, `SwitcherType`, `TemplateImage`, `Toggle`, `Translations`, `UploadRequest`, `UploadTarget`, `WelcomePage`, `WizardDisplay`
+- `io.mateu.uidl.data`: `Access`, `ActionCatalog`, `ActionOrigin`, `ActionPanel`, `ActionPanelCategory`, `ActionPanelItem`, `AdvancedCreateEditPage`, `Announcement`, `AppAiChat`, `AppContextSelector`, `AppGlobalSearchSource`, `AppNotificationsSource`, `AppShortcutEntry`, `CalendarDay`, `CalendarView`, `Chat`, `CollectionDetailPage`, `ContentSlot`, `CrudDisplay`, `DashboardLandingPage`, `DataManagementPage`, `DockedPanel`, `Document`, `DocumentDisposition`, `DropZone`, `EmbeddedChrome`, `Environment`, `FieldActionEvent`, `FieldTypeCatalog`, `FieldTypeEntry`, `FoldoutPage`, `FormFieldAction`, `GeneralOverviewDisplay`, `GeneralOverviewPage`, `GuidedProcessPage`, `GuidedProcessStep`, `HeaderValue`, `HeroSearchPage`, `HeroTone`, `IncomingFile`, `ItemOverviewPage`, `MapMarker`, `MatrixCell`, `MatrixColumn`, `MatrixEditMode`, `MatrixEditor`, `MatrixEdits`, `MatrixGrid`, `MatrixLegendItem`, `MatrixLegendKind`, `MatrixRow`, `MatrixSection`, `MatrixSelection`, `MatrixSelectionAction`, `MatrixSelectionMode`, `MatrixToneRule`, `MenuDisplay`, `MenuPresentation`, `MergeField`, `MergeRecord`, `MessageAction`, `MessagePage`, `MessagePersistence`, `MultimediaContentPage`, `NotFound`, `OrgChartDisplay`, `PageFab`, `PageSetup`, `PopoverTrigger`, `PresenceMember`, `ProjectRenderer`, `ProjectSettings`, `RecordMerge`, `RecordSwitcher`, `Resolve`, `SavedListingView`, `StepUpPolicy`, `StoredFile`, `SwitcherType`, `TemplateImage`, `Toggle`, `Translations`, `UploadRequest`, `UploadTarget`, `WelcomePage`, `WizardDisplay`
 - `io.mateu.uidl.fluent`: `FormTemplate`
 - `io.mateu.uidl.interfaces`: `ActionCatalogSupplier`, `DetailContentSupplier`, `DocumentRenderer`, `Draftable`, `FieldTypeCatalogSupplier`, `FileStorage`, `HeaderValuesSupplier`, `InboxStore`, `KeepAliveHandler`, `LanguagesSupplier`, `PresenceStore`, `PushSender`, `PushTokenStore`, `RecordSwitcherSupplier`, `Restorable`, `SavedViewStore`, `TextTranslator`, `TranslationsSupplier`
 - `io.mateu.uidl.offline`: `ChangeOp`, `ConflictPolicy`, `Offline`, `OfflineDataset`, `OfflineDatasetDefinition`, `OfflineDatasetSupplier`, `OfflineManifest`, `OfflineManifestSupplier`, `Preload`, `PushOutcome`, `RecordChange`, `RestBinding`, `SyncDirection`, `SyncPage`, `SyncSource`

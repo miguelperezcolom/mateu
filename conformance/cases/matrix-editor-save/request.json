@@ -1,0 +1,10 @@
+{
+  "route": "/conformance/matrix-editor",
+  "actionId": "save",
+  "componentState": {
+    "allotment_edits": {
+      "dbl-allot": { "2026-05-12": "5", "2026-05-13": "6" },
+      "dbl-release": { "2026-05-14": "2" }
+    }
+  }
+}

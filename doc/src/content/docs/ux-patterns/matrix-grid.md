@@ -62,6 +62,81 @@ public Object setOverbooking(HttpRequest rq) {
 
 Folding sections is client-side state and survives the re-render that follows an edit. An edit that leaves the value unchanged sends nothing.
 
+## Month × day strips, matrix editors and spreadsheet grids
+
+The same component covers three more back-office shapes. Everything below is **experimental** (`@Experimental`) and optional: a grid that declares none of it looks and behaves as before.
+
+### A month × day strip
+
+Rows are months, columns are the days 1–31, and each day carries **two independent states**: its fill (`tone`) and a ring (`mark`). A day a month lacks (31 February) is drawn blank and can never be picked; a day already gone is greyed (`past`).
+
+```java
+MatrixGrid.monthDayStrip("inventory", YearMonth.of(2026, 5), YearMonth.of(2026, 7), day ->
+        MatrixCell.builder()
+            .tone(closed(day) ? "danger" : null)          // the fill
+            .mark(onRequest(day) ? "warning" : null)      // the ring, independent of the fill
+            .tooltip(onRequest(day) ? "On request" : null)
+            .past(day.isBefore(LocalDate.now()))
+            .build())
+    .toBuilder()
+    .legend(List.of(
+        MatrixLegendItem.fill("Closed", "danger"),
+        MatrixLegendItem.mark("On request", "warning")))
+    .selectionActions(List.of(new MatrixSelectionAction("stopSell", "Stop sell", "lock")))
+    .build();
+
+public Message stopSell(HttpRequest rq) {
+    List<LocalDate> days = MatrixSelection.dates(rq, "inventory");   // the selected range, as dates
+    ...
+}
+```
+
+The strip selects in **reading order** (`selection = rowRange`): click the 28th of May, Shift+click the 3rd of June and the six days in between are selected. While days are selected a **Selection** bar shows how many and one button per `selectionActions` entry; the action receives the selection (`MatrixSelection.from(rq, id)` as cells, `.dates(rq, id)` as dates).
+
+### A matrix editor
+
+Rows can nest **sub-rows** (`MatrixRow.children`), drawn indented and shaded under their parent, which folds them. Cells are edited with a typed editor (`MatrixEditor.integer(min, max)`, `.number()`, `.text()` — on the column or the row, the column's wins); a refused value keeps the editor open.
+
+With `editMode(MatrixEditMode.batch)` edits do not run an action each: they stay on the page (marked as changed, and the page counts as having unsaved changes) and travel with the page's own **Save**, where `MatrixEdits.from(rq, id)` reads them. Pasting a block copied from a spreadsheet (Ctrl/⌘+V) fills the cells from the selected one.
+
+```java
+MatrixGrid.builder()
+    .id("allotment")
+    .editMode(MatrixEditMode.batch)
+    .selection(MatrixSelectionMode.range)
+    .toneRules(List.of(new MatrixToneRule("value < 0", "danger")))   // evaluated in the browser, live
+    .columns(...)
+    .sections(List.of(MatrixSection.builder().title("Rooms").header("Contract 2026 · net rates").rows(...).build()))
+    .build();
+
+public Message save(HttpRequest rq) {
+    for (var edit : MatrixEdits.from(rq, "allotment")) { ... edit.rowId(), edit.columnId(), edit.value() ... }
+}
+```
+
+`toneRules` colour a cell from its value as the user types (`value` is a number when the text reads as one; `row` and `column` are the ids); the first rule that matches wins over the server's tone. A section can carry free text on its header line (`MatrixSection.header`).
+
+### A spreadsheet grid
+
+`attributeColumns` add frozen columns after the row label, read from each row's `attributes`; `rowFilter(true)` puts a **Filter rows** box above the grid (it matches labels and attributes and keeps a match's parents and sub-rows); `addColumnActionId` + `addColumnLabel` add a header button after the last column — its action answers the grid with the new column.
+
+### The new pieces
+
+| Member | Meaning |
+|---|---|
+| `MatrixCell.mark`, `icon`, `tooltip`, `disabled`, `past` | ring tone, icon, hover/accessible text, a cell that does not exist, a day already gone |
+| `MatrixColumn.past`, `editor` | a whole column already gone; the column's editor |
+| `MatrixRow.children`, `collapsed`, `editor`, `attributes` | sub-rows; starts folded; the row's editor; values for `attributeColumns` |
+| `MatrixSection.header` | free text after the section's title |
+| `MatrixGrid.selection` | `cell`, `range` (rectangle) or `rowRange` (reading order) |
+| `selectionActions`, `selectionActionId` | the Selection bar's buttons; an action run on every selection change |
+| `editMode` | `batch`: edits join the page's Save |
+| `toneRules`, `legend`, `rowFilter`, `attributeColumns`, `addColumnActionId`, `addColumnLabel` | as above |
+
+On the page the selection and the edits live in the state as `<gridId>_selection` (`[{rowId, columnIds}]`, never counted as unsaved) and `<gridId>_edits` (`{rowId: {columnId: value}}`). Keyboard: arrows move, Shift+arrows extend, Space selects, Ctrl/⌘+Space toggles, Escape clears; Enter, F2 or typing edits; Enter and Tab commit and move.
+
+The C#, Python and TypeScript backends offer the same members and helpers (`MatrixGrid.MonthDayStrip` / `month_day_strip` / `monthDayStrip`, `MatrixSelection`, `MatrixEdits`).
+
 ## Where it works
 
 - **Redwood (Oracle VB)** — painted by JET's own **`oj-data-grid`** over a `RowDataGridProvider`: the sections are tree rows with JET's disclosure icons, the month a nested column header, and editing is the grid's cell edit mode (F2 / Enter / typing; non-editable cells are read-only through `cell.editable`).

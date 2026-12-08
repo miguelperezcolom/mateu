@@ -1971,6 +1971,36 @@
     }, {
       "name" : "editActionId",
       "type" : "string"
+    }, {
+      "name" : "selection",
+      "type" : "none | cell | range | rowRange"
+    }, {
+      "name" : "selectionActions",
+      "type" : "list of MatrixSelectionAction"
+    }, {
+      "name" : "selectionActionId",
+      "type" : "string"
+    }, {
+      "name" : "editMode",
+      "type" : "immediate | batch"
+    }, {
+      "name" : "toneRules",
+      "type" : "list of MatrixToneRule"
+    }, {
+      "name" : "legend",
+      "type" : "list of MatrixLegendItem"
+    }, {
+      "name" : "rowFilter",
+      "type" : "boolean"
+    }, {
+      "name" : "attributeColumns",
+      "type" : "list of MatrixColumn"
+    }, {
+      "name" : "addColumnActionId",
+      "type" : "string"
+    }, {
+      "name" : "addColumnLabel",
+      "type" : "string"
     } ]
   }, {
     "type" : "MenuBar",

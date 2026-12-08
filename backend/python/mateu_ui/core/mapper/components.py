@@ -81,9 +81,13 @@ from mateu_ui.dtos import (
     MapMetadata,
     MatrixCellRecord,
     MatrixColumnRecord,
+    MatrixEditorRecord,
     MatrixGridMetadata,
+    MatrixLegendItemRecord,
     MatrixRowRecord,
     MatrixSectionRecord,
+    MatrixSelectionActionRecord,
+    MatrixToneRuleRecord,
     MeterMetadata,
     MetricCardMetadata,
     MicroFrontendMetadata,
@@ -795,47 +799,7 @@ class ComponentMapperMixin(MixinBase):
                 css_classes=c.css_classes,
             )
         if isinstance(c, fluent.MatrixGrid):
-            n_cols = len(c.columns)
-
-            def matrix_cell(row, i):
-                # one cell per column, always: a short row is padded with blanks, a long one cut
-                cell = row.cells[i] if i < len(row.cells) else None
-                if cell is None:
-                    return MatrixCellRecord(value="", tone=None, link=False)
-                return MatrixCellRecord(
-                    value="" if cell.value is None else cell.value, tone=cell.tone, link=cell.link
-                )
-
-            return self._fluent_client(
-                MatrixGridMetadata(
-                    row_header_label=c.row_header_label,
-                    columns=[
-                        MatrixColumnRecord(id=col.id, label=col.label, group=col.group, tone=col.tone)
-                        for col in c.columns
-                    ],
-                    sections=[
-                        MatrixSectionRecord(
-                            id=sec.id if sec.id and sec.id.strip() else f"section{i}",
-                            title=sec.title,
-                            collapsed=sec.collapsed,
-                            rows=[
-                                MatrixRowRecord(
-                                    id=r.id,
-                                    label=r.label,
-                                    cells=[matrix_cell(r, ci) for ci in range(n_cols)],
-                                    editable=r.editable,
-                                    emphasis=r.emphasis,
-                                )
-                                for r in sec.rows
-                            ],
-                        )
-                        for i, sec in enumerate(c.sections)
-                    ],
-                    cell_action_id=c.cell_action_id,
-                    edit_action_id=c.edit_action_id,
-                ),
-                c,
-            )
+            return self._fluent_client(_matrix_grid_metadata(c), c)
         if isinstance(c, fluent.DropZone):
             return self._fluent_client(
                 DropZoneMetadata(
@@ -1698,3 +1662,110 @@ def _record_merge_metadata(c) -> RecordMergeMetadata:
 
 #: The fluent listing's grid presentation flags, carried to CrudMetadata as they are.
 _LISTING_FLAGS = ("row_stripes", "column_borders", "wrap_cell_content", "no_border", "no_row_border", "all_rows_visible", "column_reordering_allowed")
+
+
+# ── MatrixGrid (Java's MatrixGridMapper: the same defaults, padding and blanks) ──────────────────
+
+
+def _blank_to_null(value):
+    return None if value is None or not str(value).strip() else value
+
+
+def _enum_name(value):
+    return getattr(value, "value", value)
+
+
+def _matrix_editor(editor):
+    if editor is None:
+        return None
+    kind = editor.type if editor.type and str(editor.type).strip() else "text"
+    return MatrixEditorRecord(type=kind, min=editor.min, max=editor.max, step=editor.step)
+
+
+def _matrix_columns(columns):
+    return [
+        MatrixColumnRecord(
+            id=col.id, label=col.label, group=col.group, tone=col.tone, past=col.past,
+            editor=_matrix_editor(col.editor),
+        )
+        for col in (columns or ()) if col is not None
+    ]
+
+
+def _matrix_row(row, n_cols):
+    # one cell per column, always: a short row is padded with blanks, a long one cut
+    cells = []
+    for i in range(n_cols):
+        cell = row.cells[i] if i < len(row.cells) else None
+        if cell is None:
+            cells.append(MatrixCellRecord(value="", tone=None, link=False))
+        else:
+            cells.append(MatrixCellRecord(
+                value="" if cell.value is None else cell.value,
+                tone=cell.tone,
+                link=cell.link,
+                mark=_blank_to_null(cell.mark),
+                icon=_blank_to_null(cell.icon),
+                tooltip=_blank_to_null(cell.tooltip),
+                disabled=cell.disabled,
+                past=cell.past,
+            ))
+    return MatrixRowRecord(
+        id=row.id,
+        label=row.label,
+        cells=cells,
+        editable=row.editable,
+        emphasis=row.emphasis,
+        children=[_matrix_row(child, n_cols) for child in (row.children or ()) if child is not None],
+        collapsed=row.collapsed,
+        editor=_matrix_editor(row.editor),
+        attributes={
+            str(k): v for k, v in (row.attributes or {}).items() if k is not None and v is not None
+        },
+    )
+
+
+def _matrix_grid_metadata(c) -> MatrixGridMetadata:
+    columns = _matrix_columns(c.columns)
+    n_cols = len(columns)
+    selection = _enum_name(c.selection)
+    edit_mode = _enum_name(c.edit_mode)
+    return MatrixGridMetadata(
+        row_header_label=c.row_header_label,
+        columns=columns,
+        sections=[
+            MatrixSectionRecord(
+                id=sec.id if sec.id and sec.id.strip() else f"section{i}",
+                title=sec.title,
+                collapsed=sec.collapsed,
+                rows=[_matrix_row(r, n_cols) for r in sec.rows if r is not None],
+                header=_blank_to_null(sec.header),
+            )
+            for i, sec in enumerate(c.sections)
+        ],
+        cell_action_id=c.cell_action_id,
+        edit_action_id=c.edit_action_id,
+        # the defaults travel as absent: "absent == default" (none / immediate)
+        selection=None if selection in (None, "none") else selection,
+        selection_actions=[
+            MatrixSelectionActionRecord(action_id=a.action_id, label=a.label, icon=a.icon)
+            for a in c.selection_actions if a is not None
+        ],
+        selection_action_id=_blank_to_null(c.selection_action_id),
+        edit_mode=None if edit_mode in (None, "immediate") else edit_mode,
+        tone_rules=[
+            MatrixToneRuleRecord(when=r.when, tone=r.tone)
+            for r in c.tone_rules if r is not None and r.when and r.when.strip()
+        ],
+        legend=[
+            MatrixLegendItemRecord(
+                label=item.label, tone=item.tone,
+                kind="fill" if item.kind is None else _enum_name(item.kind),
+            )
+            for item in c.legend if item is not None
+        ],
+        row_filter=c.row_filter,
+        attribute_columns=_matrix_columns(c.attribute_columns),
+        add_column_action_id=_blank_to_null(c.add_column_action_id),
+        add_column_label=_blank_to_null(c.add_column_label),
+    )

@@ -1,0 +1,10 @@
+{
+  "messages" : [ {
+    "duration" : 5000,
+    "persistence" : "toast",
+    "position" : "middle",
+    "text" : "Saved 3: dbl-allot@2026-05-12=5, dbl-allot@2026-05-13=6, dbl-release@2026-05-14=2",
+    "variant" : "success"
+  } ],
+  "wireVersion" : "3.0"
+}
