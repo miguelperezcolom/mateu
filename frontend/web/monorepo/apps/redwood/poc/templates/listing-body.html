@@ -2042,17 +2042,18 @@
         </span>
       </template>
       <!-- MULTI-LINE ROWS (@Line): the technical column __rowLines (1px) paints the row's extra
-           lines — secondary «Label: value» pairs — in an absolute block that
-           takes the WHOLE width of the row, in the gap the mateu-lines-N table reserves
-           below each cell (app.css); {lines: [{pairs: [{label, text, cls}]}]} precomputed -->
+           lines — secondary «Label: value» pairs — in an absolute block that takes the WHOLE width
+           of the row, in the room the row reserves below each of its cells (app.css, by data-lines:
+           a row with no extra pair reserves none). Precomputed (rowLinesRows): blank pairs and empty
+           lines are already gone; each pair is cut with an ellipsis, its whole «Label: value» as title -->
       <template slot="cellLines">
-        <div class="mateu-row-lines oj-typography-body-sm">
+        <div class="mateu-row-lines" :data-lines="[[ ($current.data && $current.data.count) || 0 ]]">
           <oj-bind-for-each data="[[ ($current.data && $current.data.lines) || [] ]]">
             <template data-oj-as="line">
               <div class="mateu-row-line">
                 <oj-bind-for-each data="[[ line.data.pairs ]]">
                   <template data-oj-as="pair">
-                    <span class="mateu-row-line-pair" :data-column="[[ pair.data.key ]]"><span class="oj-text-color-secondary"><oj-bind-text value="[[ pair.data.label ]]"></oj-bind-text>:</span> <span :class="[[ pair.data.cls ]]"><oj-bind-text value="[[ pair.data.text ]]"></oj-bind-text></span></span>
+                    <span class="mateu-row-line-pair" :data-column="[[ pair.data.key ]]" :title="[[ pair.data.title ]]"><span class="mateu-row-line-label"><oj-bind-text value="[[ pair.data.label ]]"></oj-bind-text>:</span><span :class="[[ pair.data.valueCls ]]"><oj-bind-text value="[[ pair.data.text ]]"></oj-bind-text></span></span>
                   </template>
                 </oj-bind-for-each>
               </div>

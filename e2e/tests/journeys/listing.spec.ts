@@ -76,8 +76,9 @@ test.describe('dragging rows to a destination (/j/charges)', () => {
   }
 
   const moved = [
-    'Window 1 (2)', 'C-1 | Window 1 | Room night | 100', 'C-3 | Window 1 | Spa | 80',
-    'Window 2 (2)', 'C-2 | Window 2 | Minibar | 12', 'C-4 | Window 2 | Parking | 20',
+    // the group heading sits in the first column and names the group column (window is the second)
+    'Window: Window 1 (2)', 'C-1 | Window 1 | Room night | 100', 'C-3 | Window 1 | Spa | 80',
+    'Window: Window 2 (2)', 'C-2 | Window 2 | Minibar | 12', 'C-4 | Window 2 | Parking | 20',
   ]
 
   test('dropping a row on another window moves it there: the zones follow, and so do the groups', async ({ page }) => {

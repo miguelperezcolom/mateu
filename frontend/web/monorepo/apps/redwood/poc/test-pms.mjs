@@ -775,13 +775,16 @@ test('folio real agrupado por código: filas de grupo con subtotales y el total 
   const l = listingOf(reg.contexts[HOST_ID])
   const groups = l.rows.filter((r) => r._group)
   assert.equal(groups.length, 4)
-  assert.match(groups[0].code, /^1000 · Accommodation \(\d+\)$/)
+  // the heading sits in the FIRST drawn column (the group column `code` is not the first one) and
+  // names the group column
+  const first = l.columns[0].field ?? l.columns[0].id
+  assert.match(groups[0][first], /^[^:]+: 1000 · Accommodation \(\d+\)$/, JSON.stringify(groups[0]))
   assert.ok(groups[0].amount, 'el grupo lleva el subtotal de amount')
   assert.equal(groups[0]._tone, 'group')
   assert.ok(l.hasTotals && l.totals.amount && l.totals.tax)
   assert.ok(l.columns.some((c) => c.footerTemplate === 'footerTotal'))
   // the group row goes BEFORE its own rows
-  assert.ok(!l.rows[1]._group && l.rows[1].code === groups[0].code.replace(/ \(\d+\)$/, ''))
+  assert.ok(!l.rows[1]._group && groups[0][first].endsWith(': ' + l.rows[1].code + ' (' + groups[0][first].match(/\((\d+)\)$/)[1] + ')'))
 })
 
 test('a group of rows with no value (the server did not list it) counts its rows, not 0', () => {
@@ -789,6 +792,18 @@ test('a group of rows with no value (the server did not list it) counts its rows
   const rows = [{ status: 'OPEN', n: 1 }, { status: null, n: 2 }, { n: 3 }]
   const heads = groupedRows(rows, md, { groups: [{ value: 'OPEN', count: 1, aggregates: {} }] }).filter((r) => r._group)
   assert.deepEqual(heads.map((r) => r.status), ['OPEN (1)', ' (2)'])
+})
+
+test('a group column that is not the first: the heading sits in the first drawn column and names it', () => {
+  const md = { groupBy: 'currency', columns: [
+    { metadata: { id: 'ref', label: 'Ref' } }, { metadata: { id: 'note', label: 'Note', line: 2 } },
+    { metadata: { id: 'amount', label: 'Amount', aggregate: 'sum', dataType: 'money' } },
+    { metadata: { id: 'currency', label: 'Currency' } }] }
+  const rows = [{ ref: 'A', amount: 1, currency: 'EUR' }, { ref: 'B', amount: 2, currency: 'CZK' }]
+  const heads = groupedRows(rows, md, { groups: [{ value: 'EUR', count: 1, aggregates: { amount: 1 } }, { value: 'CZK', count: 1, aggregates: {} }] })
+    .filter((r) => r._group)
+  assert.deepEqual(heads.map((r) => [r.ref, r.currency]), [['Currency: EUR (1)', ''], ['Currency: CZK (1)', '']])
+  assert.ok(heads[0].amount && !heads[1].amount, 'the subtotal stays in its own column')
 })
 
 test('tonos de fila (@RowStatus): nombre, constante de enum o Status; y la plantilla los pinta', () => {

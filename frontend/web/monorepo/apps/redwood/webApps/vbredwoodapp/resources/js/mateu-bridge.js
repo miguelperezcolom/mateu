@@ -13021,41 +13021,68 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { first, extra: [...byLine.keys()].sort((a, b) => a - b).map((k) => byLine.get(k)) }
   }
 
-  /** The text of a value in an extra line: a status by its message, money as «amount currency». */
+  /** The text of a value in an extra line (conformance/client/listing-lines.json, the reference is
+   *  libs/mateu listingLines.ts lineValueText): a status by its message, money as «amount currency»
+   *  (no amount → blank), an option-ish object by its label/text/name, a list joined by ", ",
+   *  true/false as ✓/✗. */
   function lineValueText(v) {
     if (v == null) return ''
-    if (Array.isArray(v)) return v.map(lineValueText).filter(Boolean).join(', ')
     if (typeof v === 'object') {
+      if (Array.isArray(v)) return v.map(lineValueText).filter(Boolean).join(', ')
       if (v.message !== undefined) return String(v.message == null ? '' : v.message)
-      if (v.amount !== undefined) return [v.amount, v.currency].filter((x) => x != null).join(' ')
-      return String(v.label || v.text || v.name || '')
+      if (v.amount !== undefined) return v.amount === null ? '' : [v.amount, v.currency].filter((x) => x != null).join(' ')
+      if (v.label !== undefined) return String(v.label == null ? '' : v.label)
+      if (v.text !== undefined) return String(v.text == null ? '' : v.text)
+      if (v.name !== undefined) return String(v.name == null ? '' : v.name)
+      return ''
     }
     if (typeof v === 'boolean') return v ? '✓' : '✗'
     return String(v)
   }
 
-  /** On each row, <ROW_LINES_FIELD> = {lines: [{key, pairs: [{key, label, text, cls}]}]}: what the
-   *  cellLines template paints (VB CSP: precomputed). A status carries its badge (cls). */
+  /** The text of a cell on an extra line: the column's label for an enum value (valueLabels), else
+   *  lineValueText, trimmed. '' = blank: the pair is not drawn. */
+  function lineCellText(c, v) {
+    const labels = c && c.valueLabels
+    if (labels && v != null && typeof v !== 'object') {
+      const label = labels[String(v)]
+      if (label != null && String(label).trim() !== '') return String(label)
+    }
+    return lineValueText(v).trim()
+  }
+
+  /** The tooltip of a pair: «Label: full text» — the value is cut with an ellipsis on screen. */
+  const linePairTitle = (pair) => (pair.label ? pair.label + ': ' + pair.text : pair.text)
+
+  /**
+   * The extra lines of ONE row (conformance/client/listing-lines.json): per line > 1 (ascending) its
+   * «Label: value» pairs in wire order, WITHOUT the pairs whose value is blank; a line left with no
+   * pair is dropped. `extra` = rowLinesSplit(...).extra. Each pair: {id, key, label, text, title, cls}
+   * (cls = a status's badge class).
+   */
+  function rowLinesOf(row, extra) {
+    return (extra || [])
+      .map((line) => line.map((col) => col.metadata || col).flatMap((c) => {
+        const id = String(c.id == null ? '' : c.id)
+        const v = row ? row[id] : undefined
+        const text = lineCellText(c, v)
+        if (text === '') return []
+        const label = String(c.label || c.id || '')
+        const cls = (v && typeof v === 'object' && v.badgeClass) || ''
+        return [{ id, key: id, label, text, title: linePairTitle({ label, text }), cls, valueCls: 'mateu-row-line-value' + (cls ? ' ' + cls : '') }]
+      }))
+      .filter((pairs) => pairs.length > 0)
+  }
+
+  /** On each row, <ROW_LINES_FIELD> = {lines: [{key, pairs: [{key, label, text, title, cls, valueCls}]}], count}:
+   *  what the cellLines template paints (VB CSP: precomputed). `count` = how many lines the ROW draws
+   *  (0 when all its extra pairs are blank) — the CSS reserves that much room under the row and no more. */
   function rowLinesRows(rows, extra) {
     if (!extra || !extra.length) return rows
-    const lines = extra.map((line) => line.map((col) => col.metadata || col))
-    return rows.map((row) => ({
-      ...row,
-      [ROW_LINES_FIELD]: {
-        lines: lines.map((cols, i) => ({
-          key: 'l' + (i + 2),
-          pairs: cols.map((c) => {
-            const v = row[c.id]
-            return {
-              key: c.id,
-              label: c.label || c.id,
-              text: lineValueText(v),
-              cls: (v && typeof v === 'object' && v.badgeClass) || '',
-            }
-          }),
-        })),
-      },
-    }))
+    return rows.map((row) => {
+      const lines = rowLinesOf(row, extra).map((pairs, i) => ({ key: 'l' + (i + 2), pairs }))
+      return { ...row, [ROW_LINES_FIELD]: { lines, count: lines.length } }
+    })
   }
 
   /**
@@ -13274,9 +13301,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const SLACK = 1.04
   const COMPACT_MIN = 56
   const COMPACT_MAX = 400
-  // a growing column never starts narrower than this, nor (from its content) wider than GROW_MIN_MAX
+  // a growing column never starts narrower than this
   const GROW_MIN = 120
-  const GROW_MIN_MAX = 240
   // an in-cell editor needs room for its input
   const EDITOR_MIN = 128
 
@@ -13328,7 +13354,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       return { kind: 'fit', px, def: { width: px + 'px' } }
     }
     const weight = grow != null ? grow : (typeof c.weight === 'number' && c.weight > 0 ? c.weight : 1)
-    let min = Math.max(GROW_MIN, Math.ceil(header * SLACK + 4), Math.ceil(Math.min(cells * SLACK + 4, GROW_MIN_MAX)))
+    // a text column starts from its HEADER, never from its values (the web renderer's rule,
+    // libs columnSizing.ts): a long value used to push its minimum to 240px, and nine columns ran off
+    // the card — now it is cut with an ellipsis (clipCellRows) and its tooltip has it all
+    let min = Math.max(GROW_MIN, Math.ceil(header * SLACK + 4))
     if (c.editable) min = Math.max(min, 2 * EDITOR_MIN)
     return { kind: 'grow', px: min, def: { minWidth: min + 'px', weight } }
   }
@@ -16426,7 +16455,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const groups = (listing && listing.groups) || []
     if (!groupBy || !groups.length) return rows
     const cols = aggregatableColumns(md)
-    const labelCol = cols.some((c) => c.id === groupBy) ? groupBy : (cols[0] && cols[0].id)
+    // the heading goes in the FIRST drawn column (a multi-line listing draws its line-1 columns),
+    // so it reads from the start of the row — a group column at the end of a wide table left the
+    // heading row looking empty, its text scrolled out of view (libs/mateu listingGroups.ts). In
+    // another column than the group's, the heading names it: «Currency: EUR (3)».
+    const drawn = cols.filter((c) => !(Number(c.line) > 1))
+    const labelCol = (drawn[0] || cols[0] || {}).id
+    const groupCol = cols.find((c) => c.id === groupBy)
+    const named = labelCol !== groupBy && groupCol && groupCol.label ? String(groupCol.label).trim() : ''
     const out = []
     let last
     // one key function for the group a row is in AND the rows a group counts: a row with no value is
@@ -16438,11 +16474,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const g = groups.find((x) => String(x.value) === key)
           || { value: key, count: rows.filter((r) => keyOf(r) === key).length, aggregates: {} }
         const groupRow = { _rowNumber: '__mateuGroup:' + i + ':' + key, _group: true, _tone: 'group' }
+        // a date / date-time group reads like its cells (the UI's locale), not as the raw ISO value
+        const typed = groupCol || cols.find((c) => c.id === labelCol) || {}
+        const value = typeof g.value === 'string' && /^(date|dateTime|time)$/.test(typed.dataType || '')
+          ? temporalText(g.value, typed.dataType) : g.value
         for (const c of cols) {
-          // a date / date-time group reads like its cells (the UI's locale), not as the raw ISO value
-          const value = typeof g.value === 'string' && /^(date|dateTime|time)$/.test(c.dataType || '')
-            ? temporalText(g.value, c.dataType) : g.value
-          groupRow[c.id] = c.id === labelCol ? value + ' (' + g.count + ')'
+          groupRow[c.id] = c.id === labelCol ? (named ? named + ': ' : '') + value + ' (' + g.count + ')'
             : c.aggregate ? formatAggregate((g.aggregates || {})[c.id], c) : ''
           // a column that paints its LABEL cell (a date, an amount, an enum — listing.mjs
           // labelCellRows) reads <id>__labelCell: without it the group row was blank there (the

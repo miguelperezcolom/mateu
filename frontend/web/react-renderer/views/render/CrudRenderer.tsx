@@ -15,6 +15,7 @@ import { filterTokens } from './listing/filters'
 import { RowActions, useCellRenderer } from './listing/cells'
 import { Cards, List, MasterDetail, TreeListing } from './listing/layouts'
 import { DetailsTable } from './listing/DetailsTable'
+import { defsByLine } from './listing/lines'
 import { useColumnPrefs } from './listing/ColumnChooser'
 import { useListing } from '@mr/listing/useListing'
 import { tableLookClasses } from './listing/geometry'
@@ -362,15 +363,18 @@ function ListingBody(p: BodyProps) {
     )
   }
   const actionsOf = m.actionColumns.length > 0 ? (row: Row) => <RowActions row={row} actionColumns={m.actionColumns} /> : undefined
+  // the layouts that are not a table show the columns line by line (@Line): line 1 first
+  const metaOf = (fieldId: string) => m.columnMetas.find((cm) => String(cm['id'] ?? '') === fieldId)
+  const ordered = m.layout === 'auto' || m.layout === 'table' ? defs : defsByLine(defs, metaOf)
   switch (m.layout) {
-    case 'cards': return <Cards rows={rows} defs={defs} cellOf={cellOf} />
-    case 'list': return <List rows={rows} defs={defs} onOpen={(r) => (p.opensRow(r) ? p.openRow(r) : undefined)} opens={p.opensRow} selected={p.selectedRow} label={m.title || m.subtitle || tx('rows')} />
-    case 'masterDetail': return <MasterDetail rows={rows} defs={defs} cellOf={cellOf} />
+    case 'cards': return <Cards rows={rows} defs={ordered} cellOf={cellOf} />
+    case 'list': return <List rows={rows} defs={ordered} onOpen={(r) => (p.opensRow(r) ? p.openRow(r) : undefined)} opens={p.opensRow} selected={p.selectedRow} label={m.title || m.subtitle || tx('rows')} />
+    case 'masterDetail': return <MasterDetail rows={rows} defs={ordered} cellOf={cellOf} />
     case 'tree':
-      return <TreeListing rows={rows} defs={defs} label={m.title || m.subtitle || tx('rows')} onOpen={p.openRow} opens={p.opensRow} selected={p.selectedRow} selectLabel={m.selector ? tx('select') : undefined} />
+      return <TreeListing rows={rows} defs={ordered} label={m.title || m.subtitle || tx('rows')} onOpen={p.openRow} opens={p.opensRow} selected={p.selectedRow} selectLabel={m.selector ? tx('select') : undefined} />
     default:
       if (m.detailPath) {
-        return <DetailsTable rows={rows} defs={defs} detailPath={m.detailPath} cellOf={cellOf} actionsOf={actionsOf} labelledBy={m.title ? p.titleId : undefined} state={p.state} data={p.data} />
+        return <DetailsTable rows={rows} defs={defs} metaOf={metaOf} detailPath={m.detailPath} cellOf={cellOf} actionsOf={actionsOf} labelledBy={m.title ? p.titleId : undefined} state={p.state} data={p.data} />
       }
       return <ListingTable {...p} actionsOf={actionsOf} />
   }
@@ -379,7 +383,9 @@ function ListingBody(p: BodyProps) {
 /** A group header row's label column cell: its text, and on the last column its @GroupAction buttons. */
 export function GroupCell({ row, col, m, labelColumnId, lastColumnId }: { row: Row; col: ColDef; m: Model; labelColumnId?: string; lastColumnId?: string }) {
   const controller = useController()
-  const t = groupRowCellText(row as never, aggregatable(col), labelColumnId)
+  const groupBy = (row as unknown as GroupRow).__mateuGroupBy
+  const groupColumn = m.columnMetas.find((cm) => String(cm['id'] ?? '') === groupBy)
+  const t = groupRowCellText(row as never, aggregatable(col), labelColumnId, groupColumn ? String(groupColumn['label'] ?? '') : undefined)
   const group = (row as unknown as GroupRow).__mateuGroup as unknown as Dict
   const hidden = (group['hiddenActions'] as string[] | undefined) ?? []
   const actions = col.fieldId === lastColumnId ? m.groupActions.filter((a) => !hidden.includes(String(a['actionId'] ?? a['id'] ?? ''))) : []

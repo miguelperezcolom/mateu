@@ -101,7 +101,7 @@ describe('mateu-page attributes the shell styles read', () => {
         const seen: unknown[] = []
         document.addEventListener('compact-changed', (e) => seen.push((e as CustomEvent).detail), { once: true })
         await mount(page({ title: 'x' }, [], '--mateu-compact:1'))
-        expect(seen).toEqual([{ compact: true }])
+        expect(seen).toEqual([{ compact: true, edge: false }])
     })
 
     it('a welcome hero with no header on top marks the page hero-top and draws no header band', async () => {

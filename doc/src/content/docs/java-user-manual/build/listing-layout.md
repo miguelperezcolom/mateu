@@ -39,6 +39,26 @@ renderer `list` still renders as a table, `tree` as a table whose rows fold (see
 renders the table, and a click on a row (when it has no `rowRoute` and is not navigable) opens its
 fields in a panel beside it — a full-screen sheet on a phone.
 
+**Rows on several lines (`@Line`)**: a listing with more columns than fit side by side can put some
+of them on a second (third…) line of each row — `@Line(2)` on the row field. Line 1 keeps the
+ordinary columns (header labels, sorting, widths); the other lines are drawn under it as
+`Label: value` pairs. Every renderer (Vaadin and Aura, Redwood, Primer, Fiori, SLDS, the phone and
+the desktop app) draws them the same way, so a record still reads as ONE row:
+
+- the lines of a row are one block — no rule between them; the rule is between rows, and hover and
+  selection tint the whole block;
+- lines 2 and later are a muted, smaller sub-line that starts under the first data column;
+- a pair whose value is empty (null, blank, an empty list) is left out, and so is a line with no
+  pair left — no `IATA:` with nothing after it;
+- a long value is cut with an ellipsis; its whole `Label: value` is the pair's tooltip.
+
+```java
+public record Row(
+    String locator, String hotel, String holder, LocalDate arrival,
+    @Line(2) String agency, @Line(2) String iata, @Line(2) String voucher,
+    @Line(2) String board, @Line(2) String remarks) {}
+```
+
 ---
 
 ## Column weights
@@ -68,17 +88,20 @@ purposes. `@Weight` / `@ColumnWidth` still override it.
 
 ### Column widths in the table
 
-You can list the columns without giving them widths. Both renderers (Vaadin and Redwood) then size
-them the same way:
+You can list the columns without giving them widths. Every web renderer (Vaadin, Aura, Redwood,
+Primer, Fiori, SLDS) then sizes them the same way:
 
 - **Columns with short values fit their content and do not grow.** These are identifiers, numbers,
   amounts (`money`), dates and times, booleans, statuses, enums (columns with value labels), row
   actions and buttons.
-- **Text columns grow** and share the remaining width. Each one gets a share in proportion to its
-  weight (default 1), so `weight: 2` (or `@Weight(2)`) gets twice as much as a column with weight 1.
-- The table fills the available width. When the columns don't fit, it scrolls horizontally instead
-  of squeezing them. On Redwood, a text column starts at no more than 240px. Longer text is cut
-  with an ellipsis, and the full text shows on hover.
+- **Text columns start from what their header needs** (at least 6rem) and share the remaining
+  width. Each one gets a share in proportion to its weight (default 1), so `weight: 2` (or
+  `@Weight(2)`) gets twice as much as a column with weight 1. Their values do not widen them: a
+  long value is cut with an ellipsis, and the full text shows on hover — so one long name never
+  pushes the last columns off the card.
+- The table fills the available width. When even the starting widths don't fit, it scrolls
+  horizontally instead of squeezing them, and the edge with more columns fades.
+- A numeric column's header ends where its values end.
 - If no column grows, the compact ones share the width between them.
 
 A declared `width` (`@ColumnWidth`) or `flexGrow` replaces this rule for that column, as before.

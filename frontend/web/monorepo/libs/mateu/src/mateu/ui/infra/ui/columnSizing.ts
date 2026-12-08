@@ -10,11 +10,14 @@
  *    meaning: start from the content, and grow unless `flexGrow: "0"` says otherwise).
  *  - when NO column grows, the compact ones share the width instead of leaving a gap.
  *
- * On vaadin-grid that is `auto-width` (the content, measured) for every one of them, + `flex-grow` 0
- * for the compact ones and `flex-grow` = weight for the text ones (which start from their content
- * and take the rest); the grid scrolls horizontally when the widths do not fit. (A YAML column
- * arrives with autoWidth false from the browser-side expander: without it a text column started at
- * vaadin-grid's 100px and was cut.)
+ * On vaadin-grid a compact column is `auto-width` (its content, measured) + `flex-grow` 0. A text
+ * column is NOT measured: it starts from what its HEADER needs (`textColumnStartWidth`, never less
+ * than 6rem) and grows by its weight — measured, one long value ("1. FACULTAD DE DERECHO.
+ * UNIVERSIDAD AUTÓNOMA DE MADRID") made its column as wide as the value and pushed the last
+ * columns off the card; now the text columns share the width and a long value ends in an ellipsis
+ * with the whole value as its tooltip. The grid still scrolls (with its overflow fade) when even
+ * the starting widths do not fit. (A YAML column arrives with autoWidth false: a text column used
+ * to start at vaadin-grid's 100px and was cut — the header-based start is what fixes that now.)
  */
 import GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn";
 
@@ -22,7 +25,7 @@ const COMPACT_DATA_TYPES = new Set(['integer', 'number', 'double', 'decimal', 'l
     'status', 'date', 'time', 'dateTime', 'dateRange', 'range', 'action', 'actionGroup', 'menu'])
 const COMPACT_STEREOTYPES = new Set(['money', 'button', 'toggle', 'checkbox', 'badge', 'stars', 'color', 'numberRange', 'dateRange'])
 
-type ColumnLike = Partial<Pick<GridColumn, 'identifier' | 'dataType' | 'stereotype' | 'valueLabels' | 'width' | 'flexGrow' | 'weight' | 'autoWidth'>>
+type ColumnLike = Partial<Pick<GridColumn, 'label' | 'identifier' | 'dataType' | 'stereotype' | 'valueLabels' | 'width' | 'flexGrow' | 'weight' | 'autoWidth'>>
 
 /** Whether a column FITS its content by default (instead of growing). */
 export const isCompactColumn = (c: ColumnLike | null | undefined): boolean => {
@@ -46,7 +49,14 @@ export const defaultSizingOf = <T extends ColumnLike>(c: T): T => {
     if (declaresSizing(c)) return c
     if (isCompactColumn(c)) return { ...c, autoWidth: true, flexGrow: '0' }
     const weight = typeof c.weight === 'number' && c.weight > 0 ? c.weight : 1
-    return { ...c, autoWidth: true, flexGrow: String(weight) }
+    return { ...c, autoWidth: false, width: textColumnStartWidth(c.label), flexGrow: String(weight) }
+}
+
+/** Where a text column starts before it grows: its header (label + the sort control), at least
+ *  6rem — the values do not count, a long one is cut with an ellipsis instead. */
+export const textColumnStartWidth = (label: string | null | undefined): string => {
+    const chars = Math.min(40, String(label ?? '').trim().length)
+    return `max(6rem, calc(${chars}ch + 3rem))`
 }
 
 // a wire node's metadata: a GridColumn, or a GridGroupColumn with its own columns

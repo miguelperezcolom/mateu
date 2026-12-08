@@ -175,7 +175,17 @@ export interface ColDef {
   captionPath?: string;
   /** @Priority: 1–2 are the columns a compact list item shows. */
   priority?: number;
+  /** @Line(n) (GridColumn.line): > 1 = drawn under the row as a «Label: value» pair (core/listingLines). */
+  line?: number;
 }
+
+/** A ColDef as the listing-lines module reads it (core/listingLines rowLines' `meta`). */
+export const lineColumnOf = (c: Pick<ColDef, 'fieldId' | 'label' | 'valueLabels' | 'line'>) => ({
+  id: c.fieldId,
+  label: c.label,
+  valueLabels: c.valueLabels,
+  line: c.line,
+});
 
 /**
  * The columns a list item (and a master/detail rail) shows: the compact set — the identifier and
@@ -219,6 +229,7 @@ export function columnDefsOf(
         leadingPath: (cm['leadingPath'] as string) || undefined,
         captionPath: (cm['captionPath'] as string) || undefined,
         priority: typeof cm['priority'] === 'number' ? (cm['priority'] as number) : undefined,
+        line: typeof cm['line'] === 'number' ? (cm['line'] as number) : undefined,
       };
     })
     .filter((c) => !ACTION_COLUMN_TYPES.has(c.dataType));
