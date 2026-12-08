@@ -25,6 +25,7 @@ import { callState, RestProxy } from "./proxy.js";
 import { appSourceAnswer, backLinkParent, YamlAppShell } from "./yamlAppShell.js";
 import { increment } from "./sync.js";
 import { viewFields } from "./reflection.js";
+import { PREVIEW_ACTION, previewResponse, VALIDATE_ACTION, validateResponse } from "./authoring/service.js";
 
 export interface HandlerOptions {
   translator?: Translator;
@@ -53,6 +54,21 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   const apps = new AppMapper(handler.mapper, registry);
   handler.ext.add({
     before(rq) {
+      // the authoring plane's reserved actions: a YAML page rendered from text, and its validator
+      if (rq.actionId === PREVIEW_ACTION || rq.actionId === VALIDATE_ACTION) {
+        // a class-level eyesOnly view / a refused YAML route is for the authorized only, whichever
+        // way the request names it — its server-side type, its route or a sub-route of it
+        for (const named of [
+          rq.serverSideType ? registry.resolve(rq.serverSideType, null) : undefined,
+          rq.route ? registry.resolve(null, rq.route) : undefined,
+          rq.route ? registry.resolveByPrefix(rq.route)?.[0] : undefined,
+        ]) {
+          if (named) handler.ensureClassAccess(named);
+        }
+        const match = rq.route ? routes.match(rq.route) : undefined;
+        if (match && !handler.mapper.authorized(match.entry.access)) throw new MateuForbiddenException("route refused");
+        return rq.actionId === PREVIEW_ACTION ? previewResponse(handler, rq) : validateResponse(handler, rq);
+      }
       if (rq.actionId === "__restfetch__") return restFetch(rq);
       if (rq.actionId === "_appsource") {
         const mount = routes.mountOf(rq.route);
@@ -137,6 +153,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   };
   const restSources = new RestSourceRegistry(specsDirectory, options.environment ?? currentRequest().environment ?? null, options.restSources ?? []);
   handler.restSources = restSources;
+  handler.authoring = { specs, restSources };
   apps.restSources = restSources;
   const proxyFor = (rq: import("./request.js").RunActionRq) =>
     new RestProxy({ selfBaseUrl: options.selfBaseUrl, secrets: options.secrets, timeoutMillis: options.proxyTimeoutMillis, route: routes.match(rq.route)?.pathParams ?? {} });

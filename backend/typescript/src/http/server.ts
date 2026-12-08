@@ -4,6 +4,7 @@
 //
 //   POST <base>/mateu/v3/sync/<route>   the sync API (JSON RunActionRq → UIIncrement)
 //   POST <base>/mateu/v3/sse/<route>    the same answer as ONE text/event-stream `data:` event
+//   POST <base>/mateu/mcp               the MCP endpoint (JSON-RPC 2.0), OFF unless `mcp` / MATEU_MCP_ENABLED
 //   GET  <mount>, deep links, /assets/… the renderer's page and files (`ui` / MATEU_UI)
 //
 // Mateu never authenticates: the adapter hands over the identity the HOST authenticated
@@ -18,7 +19,9 @@ import { MateuRegistry, typeName } from "../core/registry.js";
 import { withRequest, type CallerIdentity, type RunActionRq } from "../core/request.js";
 import type { SyncHandler } from "../core/sync.js";
 import { classMarker } from "../uidl/meta.js";
-import { MateuForbiddenException } from "../uidl/messages.js";
+import { MateuForbiddenException, UserFacingException } from "../uidl/messages.js";
+import { authoringDevMode } from "../core/authoring/service.js";
+import { handleJsonRpc, type McpOptions, type PushTools, type SyncFn } from "../core/mcp.js";
 import * as page from "./ui-page.js";
 import { trimSlashes } from "../core/paths.js";
 import { colorSchemeWireValue } from "../core/colorSchemes.js";
@@ -70,7 +73,16 @@ export interface MateuHttpOptions extends HandlerOptions {
   title?: string;
   /** Show raw exceptions in the error toast (env MATEU_ERRORS_DETAILED=true / MATEU_DEV=true). */
   dev?: boolean;
+  /**
+   * Serve the native MCP endpoint `POST <base>/mateu/mcp` (default: MATEU_MCP_ENABLED, else OFF —
+   * Java's `mateu.mcp.enabled`). It lets any caller operate the app's screens AS that caller (the
+   * same identity, access rules and error boundary as the sync endpoint) and author YAML against
+   * the app's catalogues; `mateu_save_spec` is offered in development mode only (MATEU_DEV=true).
+   */
+  mcp?: boolean;
 }
+
+const truthyEnv = (name: string) => ["1", "true", "yes"].includes((process.env[name] ?? "").trim().toLowerCase());
 
 function header(headers: MateuHttpRequest["headers"], name: string): string | undefined {
   const wanted = name.toLowerCase();
@@ -123,6 +135,8 @@ export class MateuHttp {
   readonly corsOrigins: string[];
   readonly renderer?: page.RendererFiles;
   readonly logger: Logger;
+  /** Whether the MCP endpoint is served. */
+  readonly mcp: boolean;
   private readonly options: MateuHttpOptions;
 
   constructor(classes: Function[] | MateuRegistry, options: MateuHttpOptions = {}) {
@@ -139,7 +153,13 @@ export class MateuHttp {
       .filter(Boolean);
     this.corsOrigins = options.corsOrigins ?? fromEnv;
     this.renderer = page.configuredRenderer(options.ui);
+    this.mcp = options.mcp ?? truthyEnv("MATEU_MCP_ENABLED");
+    // the sidecar's authoring tools call __validate__ over the sync endpoint of an MCP-enabled app
+    this.handler.authoringOpen = this.mcp;
+    this.specsDirectory = options.specsDirectory ?? process.env["MATEU_SPECS_DIR"] ?? null;
   }
+
+  private readonly specsDirectory: string | null;
 
   /** The page title: the root app's declared title, else the option, else "Mateu". */
   title(): string {
@@ -189,6 +209,11 @@ export class MateuHttp {
   private async route(method: string, path: string, url: URL, rq: MateuHttpRequest): Promise<MateuHttpResponse> {
     const base = this.baseUrl;
     const api = base + "/mateu/v3/";
+    if (this.mcp && (path === base + "/mateu/mcp" || path === "/mateu/mcp")) {
+      if (method === "OPTIONS") return this.preflight(rq);
+      if (method !== "POST") return { status: 405, headers: { Allow: "POST" }, body: "" };
+      return this.mcpCall(rq);
+    }
     if (path.startsWith(api) || path.startsWith("/mateu/v3/")) {
       const rest = path.startsWith(api) ? path.slice(api.length) : path.slice("/mateu/v3/".length);
       const [kind, ...tail] = rest.split("/");
@@ -273,6 +298,48 @@ export class MateuHttp {
     }
     return { status, headers: { ...headers, "Content-Type": "application/json" }, body: json };
   }
+
+  /**
+   * One JSON-RPC message of the MCP endpoint: the tools run the SyncHandler as the caller (so the
+   * route and action access rules apply as on sync) behind the same error boundary — a tool call
+   * that fails shows the generic text + reference, never the raw exception.
+   */
+  private async mcpCall(rq: MateuHttpRequest): Promise<MateuHttpResponse> {
+    if (!isJsonContentType(header(rq.headers, "content-type"))) {
+      return { status: 415, headers: { "Content-Type": "text/plain; charset=utf-8" }, body: JSON_BODIES_ONLY_MESSAGE };
+    }
+    const json = (value: unknown, status = 200): MateuHttpResponse => ({ status, headers: { "Content-Type": "application/json" }, body: JSON.stringify(value) });
+    let message: unknown;
+    try {
+      const b = rq.body;
+      message = typeof b === "string" ? JSON.parse(b) : b instanceof Uint8Array ? JSON.parse(Buffer.from(b).toString("utf8")) : b;
+    } catch {
+      return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
+    }
+    const correlationId = header(rq.headers, CORRELATION_HEADER)?.replace(/[^A-Za-z0-9._-]/g, "").slice(0, 64) || newCorrelationId();
+    const flatHeaders: Record<string, string> = {};
+    for (const [k, v] of Object.entries(rq.headers)) if (v !== undefined) flatHeaders[k.toLowerCase()] = Array.isArray(v) ? v.join(", ") : v;
+    const context = { identity: rq.principal ?? null, locale: acceptLanguage(header(rq.headers, "accept-language")) ?? null, headers: flatHeaders, query: {} };
+    const detailed = this.options.dev ?? devMode();
+    const syncFn: SyncFn = async (route, actionId, componentState, parameters) => {
+      const request: RunActionRq = { route: route ?? "", actionId: actionId ?? "", componentState: componentState ?? {}, parameters: parameters ?? {} };
+      try {
+        return (await this.handler.handle(request)) as Json;
+      } catch (error) {
+        // a refused request is the tool error "Forbidden" (never the guard's own wording, which
+        // names roles and annotations); a FAILING action stays a screen message
+        if (error instanceof MateuForbiddenException) throw new UserFacingException("Forbidden");
+        return errorIncrement(error, correlationId, detailed, request.actionId ?? null, this.logger);
+      }
+    };
+    const options: McpOptions = { devMode: authoringDevMode(), specsDirectory: this.specsDirectory, detailed, logger: this.logger, push: this.pushTools?.(rq) };
+    const response = await withRequest(context, () => handleJsonRpc(message, syncFn, options));
+    if (response === null) return { status: 202, headers: {}, body: "" };
+    return json(response);
+  }
+
+  /** The live UI push tools for one MCP caller, when push is on. */
+  protected pushTools?: (rq: MateuHttpRequest) => PushTools | undefined;
 
   /** A renderer speaking another wire MAJOR is warned about once per distinct value, never refused. */
   private noteRenderer(value: string | undefined): void {

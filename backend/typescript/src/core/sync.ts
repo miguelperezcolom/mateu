@@ -113,6 +113,10 @@ export class SyncHandler {
    * `""`), or undefined — what presents a YAML-only mount (Java's YamlMounts).
    */
   mountShell: (baseUrl: string) => Json | undefined = () => undefined;
+  /** What the authoring plane (`__validate__`, `__preview__`, MCP) reads: the specs and the source catalogue. */
+  authoring: import("./authoring/service.js").AuthoringCatalogues = {};
+  /** Whether the app exposes its authoring plane (the MCP endpoint is on): `__validate__` is served on sync too. */
+  authoringOpen = false;
 
   constructor(registry: MateuRegistry, options: SyncHandlerOptions = {}) {
     this.registry = registry;
