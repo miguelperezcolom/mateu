@@ -67,8 +67,8 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     val toolbar = metadata.arr("toolbar")
     // A listing inside a page keeps its buttons on its own header: the host toolbar is the page's.
     // §B: the toolbar's expressions see THIS listing's selected rows
-    val listingId = component.text("id").ifBlank { metadata.text("id") }.ifBlank { null }
-    if (toolbar.isNotEmpty() && (r.enclosingPages > 0 || !ctx.publishToolbar(toolbar, listingId))) header.addStacked(buttonRow(r, toolbar, listingId), 4)
+    val toolbarListingId = component.text("id").ifBlank { metadata.text("id") }.ifBlank { null }
+    if (toolbar.isNotEmpty() && (r.enclosingPages > 0 || !ctx.publishToolbar(toolbar, toolbarListingId))) header.addStacked(buttonRow(r, toolbar, toolbarListingId), 4)
     panel.add(header, BorderLayout.NORTH)
 
     // ── column specs ──
