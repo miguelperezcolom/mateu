@@ -476,6 +476,10 @@ export function expandAppShell(shell: FluentNode): UIIncrement {
                     logo: shell.logo,
                     favicon: shell.favicon,
                     themeToggle: flag('themeToggle'),
+                    // `density: COMPACT` (any case) → "compact", as YamlAppLoader.densityOf + AppMapper; else absent
+                    density: typeof shell.density === 'string' && shell.density.trim().toLowerCase() === 'compact' ? 'compact' : undefined,
+                    // only when on: the goldens captured before the switch existed carry no key for it
+                    densityToggle: flag('densityToggle') || undefined,
                     // 'light' | 'dark'; 'system' (or nothing) = the device decides
                     defaultColorScheme: shell.defaultColorScheme === 'light' || shell.defaultColorScheme === 'dark' ? shell.defaultColorScheme : undefined,
                     // the header switches a shell authors (AppMapper: chromeless implies the command center)

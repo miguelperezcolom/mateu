@@ -225,6 +225,8 @@ from .records import (  # noqa: F401
     Fab,
     GridColumn,
     GridColumnMeta,
+    IconSpec,
+    ToneRule,
     Kpi,
     MenuItem,
     Option,

@@ -107,6 +107,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       quickFiltersSearch: 'Search',
       rowsPerPage: 'Rows per page',
       quickFilters: 'Quick filters',
+      // @App(densityToggle): the switch to the compact density, in the header (Redwood is light only)
+      // and the accessible name of a listing's always-visible summary band (@Summary)
+      compactView: 'Compact view',
+      listingSummary: 'Summary',
       pagingOf: 'of',
       pagingPage: 'Page',
       pagingFirst: 'First page',
@@ -474,6 +478,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       quickFiltersSearch: 'Buscar',
       rowsPerPage: 'Filas por página',
       quickFilters: 'Filtros rápidos',
+      compactView: 'Vista compacta',
+      listingSummary: 'Resumen',
       pagingOf: 'de',
       pagingPage: 'Página',
       pagingFirst: 'Primera página',
@@ -828,6 +834,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       quickFiltersSearch: 'Rechercher',
       rowsPerPage: 'Lignes par page',
       quickFilters: 'Filtres rapides',
+      compactView: 'Vue compacte',
+      listingSummary: 'Récapitulatif',
       pagingOf: 'sur',
       pagingPage: 'Page',
       pagingFirst: 'Première page',
@@ -1190,6 +1198,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       quickFiltersSearch: 'Suchen',
       rowsPerPage: 'Zeilen pro Seite',
       quickFilters: 'Schnellfilter',
+      compactView: 'Kompakte Ansicht',
+      listingSummary: 'Zusammenfassung',
       pagingOf: 'von',
       pagingPage: 'Seite',
       pagingFirst: 'Erste Seite',
@@ -1552,6 +1562,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       quickFiltersSearch: 'Pesquisar',
       rowsPerPage: 'Linhas por página',
       quickFilters: 'Filtros rápidos',
+      compactView: 'Vista compacta',
+      listingSummary: 'Resumo',
       pagingOf: 'de',
       pagingPage: 'Página',
       pagingFirst: 'Primeira página',
@@ -1914,6 +1926,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       quickFiltersSearch: 'Cerca',
       rowsPerPage: 'Righe per pagina',
       quickFilters: 'Filtri rapidi',
+      compactView: 'Vista compatta',
+      listingSummary: 'Riepilogo',
       pagingOf: 'di',
       pagingPage: 'Pagina',
       pagingFirst: 'Prima pagina',
@@ -11932,6 +11946,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): listings: the table, paging, sort, selection, filters and the smart search bar.
 
   /** RENDER helper: first node of the SURFACE with the given metadata.type. It never crosses into
@@ -12406,7 +12422,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (collection && tree) openTreeRowsOnNewSearch(String((ctx.state || {}).search || ''), null)
     const content = withCurrentRow(tree ? treeRowsOf(page.content || [], tableColumns, TREE_KEY + (crudNode.id || 'crud') + ':') : keyedRows(page.content || []),
       currentRowTestOf(ctx, crudNode, md))
-    const cellRows = labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || [])
+    // CELLS BY VALUE AND BY RULE (GridColumn.icons / toneWhen): <id>__toneCell, or a status badge in
+    // the rule's tone — evaluated against the row AS IT ARRIVED (content), see cellRuleRows
+    const cellRows = cellRuleRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []),
+      content, tableColumns)
+    // SPAN GROUPING (groupDisplay "span"): no heading rows; the parent's columns (groupColumns) are
+    // drawn once, on the group's first row — the others read a blank <id>__spanCell (spanCellRows)
+    const span = !tree && isSpanGrouping(md) ? groupSpanMarksOf(content, md.groupBy, md.groupColumns) : null
+    const spanColumns = new Set(span ? (md.groupColumns || []).map(String) : [])
+    const spanFields = {}
     const footers = aggregateFootersOf(md, loaded) || {}
     // the columns sized by the DEFAULT rule (they declare no width/flexGrow): id → their compact
     // width (fit) — finishColumnSizing lets them grow when no other column does
@@ -12439,6 +12463,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (c.dataType === 'status') {
         def.template = 'cellStatusBadge'
       }
+      // ICON BY VALUE / CELL TONE BY RULE (GridColumn.icons / toneWhen): the cell reads
+      // <id>__toneCell (cellRuleRows) — a status column keeps its badge (in the rule's tone) unless it
+      // draws icons
+      if (toneCellColumn(c) && (!def.template || (def.template === 'cellStatusBadge' && hasCellIcons(c)))) {
+        def.field = c.id + TONE_CELL_SUFFIX
+        def.template = 'cellToned'
+      }
       // PRIMARY COLUMN (@PrimaryColumn: stereotype 'primary'): image before the title
       // (leadingPath, e.g. the guest's flag) and a caption line below (captionPath) —
       // row fields that are not columns. Precomputed per row in primaryCellRows (CSP).
@@ -12463,7 +12494,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // a tree has no order of its own to change; a collection is in the dataset's order
       if (tree || collection) def.sortable = 'disabled'
       const align = alignOf(c)
-      if (align && !def.template) {
+      if (align && (!def.template || def.template === 'cellToned')) {
         def.className = 'oj-helper-text-align-' + align
         def.headerClassName = 'oj-helper-text-align-' + align
         def.footerClassName = 'oj-helper-text-align-' + align
@@ -12494,6 +12525,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // WHOLE-ROW CLICK: a cell with its own click (editor, buttons, link, menu, component,
       // column with its own action) carries the class mateuRowClicked respects — see isDisplayColumn
       if (isDisplayColumn(c)) def.className = (def.className ? def.className + ' ' : '') + NO_OPEN_CELL_CLASS
+      // a parent column of a span grouping reads its blankable copy (an editor is never blanked)
+      if (spanColumns.has(String(c.id)) && !c.editable && !treeColumn) {
+        spanFields[c.id] = def.field
+        def.field = c.id + SPAN_CELL_SUFFIX
+      }
       // a column the wire freezes keeps its edge (GridColumn.frozen / frozenToEnd)
       if (c.frozen) def.frozenEdge = 'start'
       else if (c.frozenToEnd) def.frozenEdge = 'end'
@@ -12565,7 +12601,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // PRECOMPUTED (VB CSP).
       // And a @Compact listing (CrudlDto.compact) asks for the same work density: 'grid'
       // rows instead of the airy 'list' ones.
-      display: md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
+      // And the APP-WIDE compact density (@App(density) / the user's "Compact view", density.mjs) too;
+      // baseDisplay = the listing's own, what the switch goes back to (the table's data-base-display).
+      display: appDensity() === 'compact' || md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
+      baseDisplay: md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
       // WORK table: a row click does NOT navigate (cells are edited in place)
       editable: (md.columns || []).some((col) => (col.metadata || col).editable),
       // the accessible NAME of an in-cell editor = its column header (the cellEdit* templates read it)
@@ -12591,10 +12630,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         .concat((md.toolbar || []).filter((b) => b && b.rowsSelectedRequired).map((b) => b.actionId)),
       // @RowStatus: each row carries its tone (_tone) — tables.mjs paints it on the oj-table's tr;
       // @GroupBy: interleaved group rows (value (n) + subtotals), presentation only
-      rows: groupedRows(toneRows(rowLinesRows(cellRows, lines.extra), md.rowStatusField), md, loaded),
+      // rowToneWhen (the first rule that holds) wins over @RowStatus — evaluated on the rows as they
+      // arrived; span grouping draws no heading rows (groupedRows sees no groupBy) and marks each
+      // group's first row (_groupStart: its stronger top rule, tables.mjs)
+      rows: groupedRows(spanCellRows(ruleToneRows(rowLinesRows(cellRows, lines.extra), content, md), span, spanFields),
+        span ? { ...md, groupBy: null } : md, loaded),
       // @Aggregate: the totals of the filtered set, per column (oj-table footer)
       totals: aggregateFootersOf(md, loaded),
       hasTotals: !!aggregateFootersOf(md, loaded),
+      // the SUMMARY BAND (ListingData.summary): part of the search answer, so it follows the filters
+      // and is gone when a search returns none; above the table, or below with summaryPosition bottom
+      ...summaryProjectionOf(loaded, md, opts.lang),
       rowStatusField: md.rowStatusField || '',
       // @DragRows: rows are dragged (JET oj-table dnd) with this MIME type — dnd.mjs
       dragType: md.dragType || '',
@@ -14304,6 +14350,102 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return String(value).trim() === ''
   }
 
+  // ── cells by value and by rule, span grouping, summary band (back-office wave 1 §2/§3) ─────────
+  // The rules themselves live in cellRules.mjs (pinned by conformance/client/tone-rules.json and
+  // group-span.json); here they are laid on the listing's rows, precomputed (VB CSP).
+
+  /** The cell a column with icons / tone rules reads: {text, title, cls, hasIcon, iconCls, label}. */
+  const TONE_CELL_SUFFIX = '__toneCell'
+  /** The cell a parent column of a span grouping reads: its painted value, or blank on a group's inner rows. */
+  const SPAN_CELL_SUFFIX = '__spanCell'
+
+  const hasCellIcons = (c) => !!(c && c.icons && typeof c.icons === 'object' && Object.keys(c.icons).length)
+  const hasToneRules = (c) => !!(c && Array.isArray(c.toneWhen) && c.toneWhen.length)
+
+  /** Whether a column paints its cells through <id>__toneCell / a toned badge (not an editor, a row-action or a primary cell). */
+  function toneCellColumn(c) {
+    return !!c && (hasCellIcons(c) || hasToneRules(c)) && !c.editable && c.dataType !== 'actionGroup' && c.stereotype !== 'primary'
+  }
+
+  /**
+   * Lays the cell rules on the rows: a status column without icons keeps its badge, in the rule's tone
+   * when one holds; any other ruled column gets <id>__toneCell — the icon by value (its tone's colour,
+   * the label as accessible name and tooltip) or the text it would paint, in the tone's colour (the
+   * value stays readable: never colour alone). `raw` = the rows as they arrived, index-aligned.
+   */
+  function cellRuleRows(rows, raw, columns) {
+    const cols = (columns || []).map((col) => col.metadata || col).filter(toneCellColumn)
+    if (!cols.length) return rows
+    const text = (v) => (v == null ? '' : (typeof v === 'object' ? String(v.message || v.text || v.label || '') : String(v)))
+    return rows.map((row, i) => {
+      const arrived = (raw && raw[i]) || row
+      const out = { ...row }
+      for (const c of cols) {
+        const tone = cellToneOf(c, arrived)
+        const icon = cellIconOf(c, arrived)
+        const painted = out[c.id]
+        if (c.dataType === 'status' && !hasCellIcons(c)) {
+          if (tone && painted && typeof painted === 'object') out[c.id] = { ...painted, badgeClass: STATUS_BADGE[statusTypeOfTone(tone)] || STATUS_BADGE.NONE }
+          continue
+        }
+        const clip = columnWidthOf(c).maxWidth ? ' mateu-cell-clip' : ''
+        if (icon) {
+          out[c.id + TONE_CELL_SUFFIX] = {
+            text: '', title: icon.label, label: icon.label, hasIcon: true, cls: '',
+            iconCls: 'mateu-cell-icon ' + (iconClassOf(icon.icon) || '') + (icon.tone ? ' ' + cellIconToneClassOf(icon.tone) : ''),
+          }
+        } else if (c.dataType === 'status') {
+          // a status column that draws icons for SOME values: the others keep their badge
+          const badge = painted && typeof painted === 'object' ? painted : null
+          out[c.id + TONE_CELL_SUFFIX] = {
+            text: badge ? String(badge.message == null ? '' : badge.message) : text(painted), title: '', label: '', hasIcon: false, iconCls: '',
+            cls: badge ? (tone ? STATUS_BADGE[statusTypeOfTone(tone)] || STATUS_BADGE.NONE : badge.badgeClass || '') : '',
+          }
+        } else {
+          const shown = text(valueLabelOf(c, arrived[c.id]))
+          out[c.id + TONE_CELL_SUFFIX] = { text: shown, title: clip ? shown : '', label: '', hasIcon: false, iconCls: '', cls: (cellToneClassOf(tone) + clip).trim() }
+        }
+      }
+      return out
+    })
+  }
+
+  /** Each row's tone (_tone): the first rowToneWhen rule that holds, else @RowStatus; `raw` index-aligned. */
+  function ruleToneRows(rows, raw, md) {
+    if (!md || (!md.rowStatusField && !(Array.isArray(md.rowToneWhen) && md.rowToneWhen.length))) return rows
+    return rows.map((r, i) => {
+      const tone = rowToneByRulesOf(md, (raw && raw[i]) || r)
+      return tone ? { ...r, _tone: tone } : r
+    })
+  }
+
+  /** SPAN GROUPING: <id>__spanCell = the field's painted value on a group's first row, blank on the
+   *  others; `_groupStart` marks a group's first row but the page's first (its stronger top rule). */
+  function spanCellRows(rows, marks, fields) {
+    if (!marks) return rows
+    const ids = Object.keys(fields || {})
+    return rows.map((row, i) => {
+      const m = marks[i] || { start: true, blank: [] }
+      const out = { ...row }
+      for (const id of ids) out[id + SPAN_CELL_SUFFIX] = m.blank.indexOf(id) >= 0 ? '' : row[fields[id]]
+      if (m.start && i > 0) out._groupStart = true
+      return out
+    })
+  }
+
+  /** The summary band's projection: {summary, hasSummary, summaryTop, summaryBottom, summaryLabel}. */
+  function summaryProjectionOf(loaded, md, lang) {
+    const band = summaryBandOf(loaded && loaded.summary)
+    const bottom = !!md && md.summaryPosition === 'bottom'
+    return {
+      summary: band || { lines: [] },
+      hasSummary: !!band,
+      summaryTop: !!band && !bottom,
+      summaryBottom: !!band && bottom,
+      summaryLabel: chromeText('listingSummary', null, chromeLanguage(lang)),
+    }
+  }
+
 
 
 
@@ -14592,6 +14734,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           // declare runs the catalogue's lowered flow client-side, owner first (shellFlows.mjs)
           actionCatalogue: md.actionCatalogue || [],
           themeToggle: md.themeToggle,
+          // @App(density, densityToggle): the app-wide density and the user's "Compact view" switch (density.mjs)
+          density: md.density || null,
+          densityToggle: md.densityToggle === true,
           // @App(accessKeys): holding Alt shows the access keys (keys.mjs)
           accessKeys: !!md.accessKeys,
           // E2 patterns (appExtras.mjs): app shortcuts / quick launch, live header values, idle warning
@@ -18644,6 +18789,148 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       badge: badge ? { text: badge.label, status: badge.status, style: 'subtle', position: 'trailing' } : null,
       keyItems: items,
     }
+  }
+
+
+
+
+  // Part of the Redwood core (reduceContexts.mjs re-exports every piece): listing cells by VALUE and
+  // by RULE (back-office wave 1 §2) and the listing's summary band (§3). The same contract as
+  // libs/mateu (the reference), pinned by conformance/client/tone-rules.json and group-span.json
+  // (run by test-conformance.mjs):
+  //  - CELL TONE: the first `column.toneWhen` rule whose expression holds for the row (evaluated by
+  //    rules.mjs evaluateExpression with the row in scope as `row`; what fails to evaluate does not
+  //    hold), else `column.tones[key]`, else none.
+  //  - ROW TONE: the first `listing.rowToneWhen` rule that holds, else the @RowStatus field's value.
+  //  - CELL ICON: `column.icons[key]` → {icon, tone, label}; label = entry's, valueLabels', the key.
+  //  - SPAN GROUPING (groupDisplay "span"): no heading rows; on a row that does not start a group
+  //    the `groupColumns` cells are blank, and a group's first row carries a stronger top rule.
+  // Everything is PRECOMPUTED here (the VB template evaluator cannot branch: CSP).
+
+  const CELL_RULE_TONES = { success: 1, warning: 1, danger: 1, info: 1, neutral: 1 }
+
+  /** A tone as the wire may spell it → success|warning|danger|info|neutral, else null. */
+  function normalizeTone(tone) {
+    if (tone == null) return null
+    const t = String(tone).trim().toLowerCase()
+    const n = t === 'error' ? 'danger' : t
+    return CELL_RULE_TONES[n] ? n : null
+  }
+
+  /** The KEY of a cell value: null/missing → null; booleans "true"/"false"; numbers their decimal text. */
+  function cellKeyOf(value) {
+    if (value == null) return null
+    if (typeof value === 'boolean') return value ? 'true' : 'false'
+    if (typeof value === 'number') return Number.isFinite(value) ? String(value) : null
+    if (typeof value === 'string') return value
+    return null
+  }
+
+  /** The first rule of `rules` ({expression, tone}) that holds for the row → its tone (normalised), else undefined. */
+  function ruleToneOf(rules, row) {
+    for (const r of Array.isArray(rules) ? rules : []) {
+      if (!r || !r.expression) continue
+      let holds = false
+      try { holds = !!evaluateExpression(String(r.expression), { row: row || {} }) } catch (e) { holds = false }
+      if (holds) return normalizeTone(r.tone)
+    }
+    return undefined
+  }
+
+  /** The tone of a cell (column metadata, the row as it arrived), or null. */
+  function cellToneOf(column, row) {
+    const c = column || {}
+    const ruled = ruleToneOf(c.toneWhen, row)
+    if (ruled !== undefined) return ruled
+    const key = cellKeyOf(row ? row[c.id] : undefined)
+    if (key == null || !c.tones) return null
+    return normalizeTone(c.tones[key])
+  }
+
+  /** The tone of a whole row (the listing's metadata, the row), or null. */
+  function rowToneByRulesOf(listing, row) {
+    const md = listing || {}
+    const ruled = ruleToneOf(md.rowToneWhen, row)
+    if (ruled !== undefined) return ruled
+    if (!md.rowStatusField || !row) return null
+    let v = row[md.rowStatusField]
+    if (v && typeof v === 'object') v = v.type
+    return normalizeTone(v)
+  }
+
+  /** The icon a cell draws by its value: {icon, tone, label} or null (the cell as before). */
+  function cellIconOf(column, row) {
+    const c = column || {}
+    if (!c.icons || typeof c.icons !== 'object') return null
+    const key = cellKeyOf(row ? row[c.id] : undefined)
+    if (key == null) return null
+    const entry = c.icons[key]
+    if (!entry || !entry.icon) return null
+    const labels = c.valueLabels || {}
+    const label = entry.label != null && String(entry.label) !== '' ? String(entry.label)
+      : labels[key] != null && String(labels[key]) !== '' ? String(labels[key]) : key
+    return { icon: entry.icon, tone: normalizeTone(entry.tone), label }
+  }
+
+  /** The group key of a row (span grouping): the groupBy value as text, '' for null/missing. */
+  const spanKeyOf = (row, groupBy) => {
+    const v = row ? row[groupBy] : undefined
+    return v == null ? '' : String(v)
+  }
+
+  /** Per row: {start, blank} — `blank` lists the groupColumns drawn blank (in groupColumns order). */
+  function groupSpanMarksOf(rows, groupBy, groupColumns) {
+    const cols = Array.isArray(groupColumns) ? groupColumns : []
+    let last
+    return (rows || []).map((row, i) => {
+      const key = spanKeyOf(row, groupBy)
+      const start = i === 0 || key !== last
+      last = key
+      return { start, blank: start ? [] : cols.slice() }
+    })
+  }
+
+  /** Whether a listing groups by span (no heading rows). */
+  const isSpanGrouping = (md) => !!md && md.groupDisplay === 'span' && !!md.groupBy
+
+  /** The class a TONED cell's text gets (app.css: the tone's colour, the text stays as it is). */
+  const cellToneClassOf = (tone) => (tone ? 'mateu-cell-tone mateu-cell-tone-' + tone : '')
+  /** The class an ICON gets in its tone (app.css). */
+  const cellIconToneClassOf = (tone) => (tone ? 'mateu-cell-icon-tone-' + tone : '')
+
+  // ── summary band (ListingData.summary) ──────────────────────────────────────────────────────────
+
+  /** A summary value as text: money by the UI's money rule, integer without decimals, number as usual; absent → '—'. */
+  function summaryValueText(value, dataType, locale) {
+    if (value === null || value === undefined || value === '') return '—'
+    if (dataType === 'money') return moneyText(value, locale) || '—'
+    const n = typeof value === 'number' ? value : parseFloat(String(value))
+    if (!Number.isFinite(n)) return String(value)
+    let fmt
+    try { fmt = new Intl.NumberFormat(locale || undefined, dataType === 'integer' ? { maximumFractionDigits: 0 } : { maximumFractionDigits: 2 }) } catch (e) {
+      fmt = new Intl.NumberFormat('en', dataType === 'integer' ? { maximumFractionDigits: 0 } : { maximumFractionDigits: 2 })
+    }
+    return fmt.format(dataType === 'integer' ? Math.round(n) : n)
+  }
+
+  /**
+   * The summary band a search answered (`data[<crud>].summary`), as the template paints it:
+   * {lines: [{key, label, hasLabel, values: [{key, label, text, cls}]}]} — or null when there is none
+   * (the band is not drawn). The values keep their wire order; a toned value gets the cell tone class.
+   */
+  function summaryBandOf(summary, locale) {
+    const lines = summary && Array.isArray(summary.lines) ? summary.lines : []
+    const out = lines.map((line, i) => {
+      const label = line && line.label != null ? String(line.label) : ''
+      const values = (line && Array.isArray(line.values) ? line.values : []).map((v, j) => ({
+        key: 'v' + j,
+        label: String((v && v.label) || ''),
+        text: summaryValueText(v ? v.value : undefined, v && v.dataType, locale),
+        cls: 'mateu-summary-value' + (normalizeTone(v && v.tone) ? ' ' + cellToneClassOf(normalizeTone(v.tone)) : ''),
+      }))
+      return { key: 'l' + i, label, hasLabel: label.trim() !== '', values }
+    }).filter((l) => l.values.length || l.hasLabel)
+    return out.length ? { lines: out } : null
   }
 
 
@@ -27291,6 +27578,131 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+  // APP-WIDE DENSITY (back-office wave 1 §1; corpus conformance/client/density.json — libs/mateu
+  // density.ts is the reference): `AppDto.density` ("compact" or absent) and `AppDto.densityToggle`
+  // (the user's "Compact view" switch). The density applied = the user's stored choice
+  // (localStorage['mateu-density'], SHARED with every web renderer of the origin) when the app offers
+  // the switch, else the app's; without the switch a stored value is ignored.
+  //
+  // `compact` puts data-mateu-density="compact" on the document root; app.css maps it to the SAME
+  // Redwood tokens a @Compact page uses (.mateu-density-compact: sm buttons, 1x form rows, 1x list
+  // cells) — JET's own density variables, never a Spectra page template's internals — and listings
+  // take JET's display="grid" table density (listing.mjs listingBaseOf reads appDensity()). Font
+  // sizes are untouched.
+  //
+  // Redwood is LIGHT ONLY (theme.mjs), so there is no theme toggle to sit next to: the switch is a
+  // header action (#mateuDensityToggle in shell-page.html, an icon oj-button with aria-pressed), shown
+  // only with densityToggle; its click is heard here by delegation (no VB chain).
+
+  const DENSITY_STORAGE_KEY = 'mateu-density'
+  const DENSITY_ATTRIBUTE = 'data-mateu-density'
+
+  /** 'compact' / 'default', else undefined (an unknown value is no choice). */
+  function densityOf(value) {
+    return value === 'compact' || value === 'default' ? value : undefined
+  }
+
+  /** The density to apply (density.json). */
+  function effectiveDensity(appDensity, densityToggle, stored) {
+    if (densityToggle === true) {
+      const choice = densityOf(stored)
+      if (choice) return choice
+    }
+    return appDensity === 'compact' ? 'compact' : 'default'
+  }
+
+  /** What flipping the switch stores: the opposite of what is applied. */
+  function afterDensityToggle(appDensity, stored) {
+    return effectiveDensity(appDensity, true, stored) === 'compact' ? 'default' : 'compact'
+  }
+
+  let densityShell = null
+  let appliedDensity = 'default'
+
+  /** The density applied now ('compact' | 'default') — the listing projection reads it. */
+  function appDensity() { return appliedDensity }
+
+  const densityStorage = () => {
+    try { return typeof localStorage !== 'undefined' ? localStorage : null } catch (e) { return null }
+  }
+  const storedDensity = () => {
+    const s = densityStorage()
+    try { return s ? s.getItem(DENSITY_STORAGE_KEY) : null } catch (e) { return null }
+  }
+
+  /** Puts (compact) or removes (default) the root attribute, and re-densifies the listing on screen. */
+  function applyDensity(density, doc = typeof document !== 'undefined' ? document : null) {
+    appliedDensity = density === 'compact' ? 'compact' : 'default'
+    if (!doc || !doc.documentElement) return appliedDensity
+    const root = doc.documentElement
+    if (appliedDensity === 'compact') root.setAttribute(DENSITY_ATTRIBUTE, 'compact')
+    else root.removeAttribute(DENSITY_ATTRIBUTE)
+    paintDensityToggle(doc)
+    return appliedDensity
+  }
+
+  /** The header switch's state: shown only with densityToggle, aria-pressed = compact applied. */
+  function paintDensityToggle(doc, frames = 30) {
+    const button = doc.getElementById && doc.getElementById('mateuDensityToggle')
+    if (!button) {
+      // the shell header may not be stamped yet when the shell arrives: try again on the next frames
+      if (frames > 0 && typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(() => paintDensityToggle(doc, frames - 1))
+      return
+    }
+    const offered = !!(densityShell && densityShell.densityToggle === true)
+    button.hidden = !offered
+    button.setAttribute('aria-pressed', appliedDensity === 'compact' ? 'true' : 'false')
+    button.classList.toggle('mateu-density-on', appliedDensity === 'compact')
+    const label = chromeText('compactView')
+    if (button.getAttribute('title') !== label) button.setAttribute('title', label)
+  }
+
+  /** The shell arrived (loadMateuShell → syncAppExtras): applies its density and shows the switch. */
+  function syncDensity(shell, doc = typeof document !== 'undefined' ? document : null) {
+    densityShell = shell || null
+    installDensityToggle(doc)
+    return applyDensity(effectiveDensity(shell && shell.density, shell && shell.densityToggle, storedDensity()), doc)
+  }
+
+  /** The user flipped the switch: stores the choice (shared by every web renderer) and applies it. */
+  function toggleDensity(doc = typeof document !== 'undefined' ? document : null) {
+    if (!densityShell || densityShell.densityToggle !== true) return appliedDensity
+    const next = afterDensityToggle(densityShell.density, storedDensity())
+    const s = densityStorage()
+    try { if (s) s.setItem(DENSITY_STORAGE_KEY, next) } catch (e) { /* private mode: applied for this page only */ }
+    applyDensity(next, doc)
+    // the table on screen takes the new density now (the next projection reads appDensity())
+    if (doc && doc.querySelectorAll) {
+      doc.querySelectorAll('#mateuTable').forEach((t) => {
+        // the listing's own density (a @Compact or inline-editable listing is 'grid' anyway)
+        const base = t.getAttribute('data-base-display') || 'list'
+        try { t.display = next === 'compact' ? 'grid' : base } catch (e) { /* not upgraded yet */ }
+      })
+    }
+    return next
+  }
+
+  function installDensityToggle(doc) {
+    if (!doc || doc.__mateuDensity || !doc.addEventListener) return
+    doc.__mateuDensity = true
+    doc.addEventListener('ojAction', (e) => {
+      const t = e.target
+      if (t && t.closest && t.closest('#mateuDensityToggle')) toggleDensity(doc)
+    }, true)
+    // another tab of the origin flipped it: follow (only while this app offers the switch)
+    const win = doc.defaultView
+    if (win && win.addEventListener) {
+      win.addEventListener('storage', (e) => {
+        if (e.key === DENSITY_STORAGE_KEY && densityShell && densityShell.densityToggle === true) {
+          applyDensity(effectiveDensity(densityShell.density, true, e.newValue), doc)
+        }
+      })
+    }
+  }
+
+
+
+
 
 
 
@@ -27770,6 +28182,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     syncLive(shell, sinks.base || '')
     syncPresence(shell, sinks.base || '')
     syncSavedViews(shell, sinks)
+    // @App(density, densityToggle): the app-wide density and its header switch (density.mjs)
+    syncDensity(shell)
     const doc = docOf()
     if (doc) {
       const values = doc.getElementById('mateuHeaderValues')
@@ -29322,11 +29736,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // per row on screen: its place in a TREE listing (level, expandable, expanded) and whether it is the
   // row the page shows (the current one) — or null for a row of a plain listing that is neither
   let rowMarks = []
+  // per row on screen: whether it starts a group of a SPAN grouping (listing.mjs spanCellRows `_groupStart`)
+  let groupStarts = []
 
   /** The tones of the rows on screen, in order (from listingOf(...).rows: each one's _tone), and their
    *  tree / current marks (treeRowMarksOf). */
   function setListingTones(rows) {
     tones = (rows || []).map((r) => (r && r._tone) || '')
+    groupStarts = (rows || []).map((r) => !!(r && r._groupStart))
     rowMarks = treeRowMarksOf(rows)
     applyRowTonesSoon()
   }
@@ -29468,6 +29885,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   const toneClassOf = (tone) => (tone ? 'mateu-row-tone-' + tone : '')
+  /** A span grouping's group start: a stronger top rule (app.css), never above the page's first row. */
+  const GROUP_START_CLASS = 'mateu-row-group-start'
 
   function applyRowTones(doc) {
     const table = doc.getElementById('mateuTable')
@@ -29479,6 +29898,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const want = toneClassOf(tones[i])
       for (const c of [...tr.classList]) if (c.startsWith('mateu-row-tone-') && c !== want) tr.classList.remove(c)
       if (want && !tr.classList.contains(want)) { tr.classList.add(want); n++ }
+      tr.classList.toggle(GROUP_START_CLASS, !!groupStarts[i])
     })
     return n
   }
@@ -29499,7 +29919,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     installTreeKeys(doc)
     let pending = false
     new MutationObserver(() => {
-      if (pending || !(tones.some(Boolean) || rowMarks.some(Boolean))) return
+      if (pending || !(tones.some(Boolean) || rowMarks.some(Boolean) || groupStarts.some(Boolean))) return
       pending = true
       requestAnimationFrame(() => { pending = false; applyRowTones(doc) })
     }).observe(doc.body, { childList: true, subtree: true })
@@ -31418,7 +31838,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
   // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts
-  // source sha256 462b7050e229bedf00bd58f3fa928cad097620db24d248a290398a3a11ee9cea
+  // source sha256 43c73e610854ab9b3a228429528f9ff1a2167d0d4d7f22ebc7a28ef844d9601d
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -32450,6 +32870,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
                           logo: shell.logo,
                           favicon: shell.favicon,
                           themeToggle: flag('themeToggle'),
+                          // `density: COMPACT` (any case) → "compact", as YamlAppLoader.densityOf + AppMapper; else absent
+                          density: typeof shell.density === 'string' && shell.density.trim().toLowerCase() === 'compact' ? 'compact' : undefined,
+                          // only when on: the goldens captured before the switch existed carry no key for it
+                          densityToggle: flag('densityToggle') || undefined,
                           // 'light' | 'dark'; 'system' (or nothing) = the device decides
                           defaultColorScheme: shell.defaultColorScheme === 'light' || shell.defaultColorScheme === 'dark' ? shell.defaultColorScheme : undefined,
                           // the header switches a shell authors (AppMapper: chromeless implies the command center)
@@ -33036,7 +33460,23 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               } else if (key === 'preSearch' && Array.isArray(value)) {
                   // the smart filter search's pre-search content: components, expanded in place (CrudlMapper)
                   if (value.length > 0) metadata[key] = (value                ).map(expandComponent)
+              } else if (key === 'rowToneWhen') {
+                  const rules = toneRulesOf(value)
+                  if (rules) metadata[key] = rules
+              } else if (key === 'groupDisplay' || key === 'groupColumns' || key === 'summaryPosition') {
+                  continue // CrudlMapper's wire names, below
               } else metadata[key] = value // filters/rowsSource/title/rowRoute pass through
+          }
+          // parent-span grouping and the summary band position, as CrudlMapper sends them: "span" with the
+          // parent's columns (declared, else the group column alone); "bottom"; absent otherwise
+          if (typeof fields.groupDisplay === 'string' && fields.groupDisplay.trim().toUpperCase() === 'SPAN') {
+              metadata.groupDisplay = 'span'
+              const declared = Array.isArray(fields.groupColumns) ? (fields.groupColumns             ).map(String) : []
+              metadata.groupColumns = declared.length > 0 ? declared
+                  : typeof fields.groupBy === 'string' ? [fields.groupBy] : []
+          }
+          if (typeof fields.summaryPosition === 'string' && fields.summaryPosition.trim().toUpperCase() === 'BOTTOM') {
+              metadata.summaryPosition = 'bottom'
           }
 
           return {
@@ -33055,7 +33495,51 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
           if (node.id !== undefined && wire.metadata) wire.metadata.id = node.id
+          if (wire.metadata) {
+              // icons by value and tone rules, as GridColumnMapper sends them: blank tone/label dropped,
+              // an empty map / no valid rule → absent
+              if ('icons' in wire.metadata) {
+                  const icons = iconsOf(wire.metadata.icons)
+                  if (icons) wire.metadata.icons = icons
+                  else delete wire.metadata.icons
+              }
+              if ('toneWhen' in wire.metadata) {
+                  const rules = toneRulesOf(wire.metadata.toneWhen)
+                  if (rules) wire.metadata.toneWhen = rules
+                  else delete wire.metadata.toneWhen
+              }
+          }
           return wire
+      }
+
+      const trimmedOrNull = (v         )                =>
+          typeof v === 'string' && v.trim() !== '' ? v.trim() : null
+
+      /** Tone rules on the wire (GridColumnMapper.mapToneRules): blank expressions/tones dropped, none → undefined. */
+      function toneRulesOf(value         )                                                     {
+          if (!Array.isArray(value)) return undefined
+          const rules = value.flatMap((rule) => {
+              const expression = trimmedOrNull((rule                                  )?.expression)
+              const tone = trimmedOrNull((rule                                  )?.tone)
+              return expression && tone ? [{ expression, tone }] : []
+          })
+          return rules.length > 0 ? rules : undefined
+      }
+
+      /** `icons:` (value → {icon, tone, label}) on the wire: tone/label absent when blank, empty → undefined. */
+      function iconsOf(value         )                                                     {
+          if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+          const out                                         = {}
+          for (const [key, spec] of Object.entries(value                           )) {
+              const s = (spec ?? {})
+              const entry                         = { icon: String(s.icon ?? '') }
+              const tone = trimmedOrNull(s.tone)
+              const label = trimmedOrNull(s.label)
+              if (tone) entry.tone = tone
+              if (label) entry.label = label
+              out[key] = entry
+          }
+          return Object.keys(out).length > 0 ? out : undefined
       }
 
       /** camelCase of a label — the server's Humanizer.toCamelCase, for an action id nobody declared. */

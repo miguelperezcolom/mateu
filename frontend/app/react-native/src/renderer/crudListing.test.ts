@@ -5,7 +5,10 @@ import {
   activeFilterCount,
   allRowsSelected,
   applySearchToState,
+  cellLook,
   cellTone,
+  rowToneOf,
+  spanDisplayOf,
   columnDefsOf,
   emptyMessageOf,
   listRowModel,
@@ -161,4 +164,30 @@ test('an empty listing says what its search answer says (ListingData.emptyStateM
   assert.equal(emptyMessageOf({ page: { content: [] }, emptyStateMessage: ' ' }, { emptyStateMessage: 'Nada' }), 'Nada');
   assert.equal(emptyMessageOf({ page: { content: [] } }, {}), 'No data');
   assert.equal(emptyMessageOf(null, {}), 'No data');
+});
+
+test('a cell is drawn by its icon, its status chip (a rule winning) or its text (toned by a rule)', () => {
+  const base = { fieldId: 'state', dataType: 'string', valueLabels: null, tones: null, icons: null, toneWhen: null };
+  assert.deepEqual(cellLook({ ...base, icons: { OK: { icon: 'vaadin:check', tone: 'success' } } }, { state: 'OK' }),
+    { kind: 'icon', icon: { icon: 'vaadin:check', tone: 'success', label: 'OK' } });
+  assert.deepEqual(cellLook({ ...base, tones: { OPEN: 'info' }, toneWhen: [{ expression: 'row.late', tone: 'danger' }] }, { state: 'OPEN', late: true }),
+    { kind: 'chip', tone: 'danger' });
+  assert.deepEqual(cellLook({ ...base, fieldId: 'amount', toneWhen: [{ expression: 'row.amount < 0', tone: 'danger' }] }, { amount: -1 }),
+    { kind: 'text', tone: 'danger' });
+  assert.deepEqual(cellLook({ ...base, fieldId: 'amount' }, { amount: 1 }), { kind: 'text', tone: null });
+});
+
+test('a row is toned by its rules, else its @RowStatus field', () => {
+  assert.equal(rowToneOf({ rowToneWhen: [{ expression: 'row.amount < 0', tone: 'danger' }], rowStatusField: 's' }, { amount: -1, s: 'success' }), 'danger');
+  assert.equal(rowToneOf({ rowStatusField: 's' }, { s: 'WARNING' }), 'warning');
+  assert.equal(rowToneOf({}, { s: 'WARNING' }), null);
+});
+
+test('a span listing blanks the group columns of the rows that do not start a group', () => {
+  const rows = [{ ref: 'A', c: 'x', n: 1 }, { ref: 'A', c: 'x', n: 2 }, { ref: 'B', c: 'y', n: 3 }];
+  const shown = spanDisplayOf({ groupDisplay: 'span', groupBy: 'ref', groupColumns: ['ref', 'c'] }, rows)!;
+  assert.deepEqual(shown.map((s) => s.start), [true, false, true]);
+  assert.deepEqual(shown[1]!.shown, { ref: undefined, c: undefined, n: 2 });
+  assert.equal(rows[1]!.ref, 'A');
+  assert.equal(spanDisplayOf({ groupBy: 'ref' }, rows), null);
 });

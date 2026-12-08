@@ -3,7 +3,8 @@ import { ActionList, ActionMenu, Avatar, Button, Checkbox, IconButton, Label, Li
 import { CheckIcon, KebabHorizontalIcon } from '@kit/icons'
 import { cellText } from '@rn/renderer/cellText'
 import { cellTone, pictureUrlOf, type ColDef } from '@rn/renderer/crudListing'
-import { rowToneOf } from '@infra/ui/rowTone.ts'
+import { cellIcon, firstRuleTone } from '@rn/core/toneRules'
+import { WireIcon } from '../catalogue/display/shared'
 import { dragMimeOf } from '@infra/ui/dragAndDrop.ts'
 import { formatNumberCell } from '@infra/ui/columnAlign.ts'
 import { useController } from '@mr/render/ViewHost'
@@ -21,9 +22,15 @@ export interface CellContext {
   /** @DragRows: the type rows travel as, and the selection a drag carries. */
   dragType: string
   selectedIds: string[]
-  /** @RowStatus: the row field whose value tones the row. */
-  rowStatusField: string
+  /**
+   * How a row is drawn as a whole (wave 1 §2): its tone (rowToneWhen / @RowStatus — the coloured
+   * edge + light wash, listing.css), whether it starts a span group (a stronger rule above it) and
+   * the span group's columns left blank on it (the row keeps its data, selection, click and editing).
+   */
+  rowLook: (row: Row) => RowLook
 }
+
+export interface RowLook { tone: string | null; groupStart: boolean; blank: string[] }
 
 const TONE_FG: Record<string, string> = {
   success: 'var(--fgColor-success)', warning: 'var(--fgColor-attention)', danger: 'var(--fgColor-danger)',
@@ -43,8 +50,23 @@ export function useCellRenderer(ctx: CellContext) {
   const controller = useController()
   const plain = (row: Row, col: ColDef, text: string): React.ReactNode => {
     const value = row[col.fieldId]
+    // an icon by value (GridColumn.icons): the icon in its tone, named by its label, then the label
+    const icon = col.icons ? cellIcon({ id: col.fieldId, icons: col.icons, valueLabels: col.valueLabels }, row) : null
+    if (icon) {
+      return (
+        <span className="mateu-cell-icon" title={icon.label} style={icon.tone ? { color: TONE_FG[icon.tone] } : undefined}>
+          <WireIcon token={icon.icon} label={icon.label} />
+          <span className="mateu-cell-icon__label" aria-hidden>{icon.label}</span>
+        </span>
+      )
+    }
+    // a cell tone rule (GridColumn.toneWhen) wins over a status value's own tone
+    const ruled = col.toneWhen?.length ? firstRuleTone(col.toneWhen, row) : null
     const tone = cellTone(value, col)
-    if (tone) return <Label variant={labelVariantOf({ color: tone })}>{text}</Label>
+    if (tone) return <Label variant={labelVariantOf({ color: ruled ?? tone })}>{text}</Label>
+    if (ruled && !isBool(col.dataType, value) && !col.cellAction) {
+      return <span className="mateu-cell-toned" data-tone={ruled} style={{ color: TONE_FG[ruled] }}>{text}</span>
+    }
     if (isBool(col.dataType, value)) return <BoolCell value={value} />
     if (col.cellAction) return <Button size="small" onClick={() => void controller.runAction(col.cellAction, { ...withoutRowKey(row) })}>{text || col.label}</Button>
     return text
@@ -74,7 +96,7 @@ export function useCellRenderer(ctx: CellContext) {
   const header = (row: Row, col: ColDef, text: string): React.ReactNode => {
     const picture = col.leadingPath ? pictureUrlOf(row[col.leadingPath]) : undefined
     const caption = col.captionPath ? String(row[col.captionPath] ?? '') : ''
-    const tone = rowToneOf(row, ctx.rowStatusField || undefined)
+    const tone = ctx.rowLook(row).tone
     const linked = handle(row, link(row, text))
     // a record changed offline and not accepted by the server yet (OfflineSession marks the search answer)
     const main = row['_mateuNotSynced'] ? <span className="mateu-not-synced-cell">{linked} <Label variant="attention" size="small">{tx('offlineNotSynced')}</Label></span> : linked
@@ -91,9 +113,19 @@ export function useCellRenderer(ctx: CellContext) {
       </span>
     )
   }
-  return (row: Row, col: ColDef): React.ReactNode => {
+  // every cell carries its row's look, so the row (a <tr>, a record's <tbody>, a UI5 table row) is
+  // drawn by listing.css through :has() whatever markup the design system's table writes
+  const marked = (row: Row, content: React.ReactNode): React.ReactNode => {
+    const look = ctx.rowLook(row)
+    if (!look.tone && !look.groupStart) return content
+    return <span className="mateu-row-look" data-mateu-row-tone={look.tone ?? undefined} data-mateu-group-start={look.groupStart ? '' : undefined}>{content}</span>
+  }
+  return (row: Row, col: ColDef): React.ReactNode => marked(row, cellContent(row, col))
+  function cellContent(row: Row, col: ColDef): React.ReactNode {
     const value = row[col.fieldId]
     if (col.editable) return <EditableCell row={row} col={col} editor={ctx.editorOf(col.fieldId)} />
+    // groupDisplay "span": the group's columns are blank on the rows that do not start a group
+    if (ctx.rowLook(row).blank.includes(col.fieldId)) return null
     if (col.stereotype === 'image') {
       const src = pictureUrlOf(value)
       return src ? <Avatar src={src} size={24} alt="" square /> : null

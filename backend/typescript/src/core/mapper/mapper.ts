@@ -1279,6 +1279,9 @@ export class Mapper {
               dataType: col["dataType"] ?? "string",
               stereotype: col["stereotype"] ?? "regular",
               autoWidth: !col["width"],
+              // icons by value / tone rules: blank tone/label/rules dropped, none = absent (3.0.23)
+              icons: fluentIcons(col["icons"]),
+              toneWhen: fluentToneRules(col["toneWhen"]),
             }),
             { id: col["id"] as string },
           ),
@@ -1299,7 +1302,14 @@ export class Mapper {
           autoFocusOnSearchText: props["autoFocusOnSearchText"] ?? true,
         };
         delete md["listingType"];
-        return { metadata: meta("Crud", md), children, sizing: "fill" };
+        // row tone rules, span grouping, summary position (Java's CrudlMapper, 3.0.23)
+        md["rowToneWhen"] = fluentToneRules(props["rowToneWhen"]);
+        const span = String(props["groupDisplay"] ?? "").trim().toLowerCase() === "span";
+        md["groupDisplay"] = span ? "span" : undefined;
+        const declaredColumns = Array.isArray(props["groupColumns"]) ? (props["groupColumns"] as unknown[]).map(String) : [];
+        md["groupColumns"] = span ? (declaredColumns.length ? declaredColumns : props["groupBy"] ? [String(props["groupBy"])] : []) : undefined;
+        md["summaryPosition"] = String(props["summaryPosition"] ?? "").trim().toLowerCase() === "bottom" ? "bottom" : undefined;
+        return { metadata: meta("Crud", stripUndefined(md)), children, sizing: "fill" };
       }
       case "ConfirmDialog":
         return { metadata: meta("ConfirmDialog", { openedCondition: "true", ...props }), children };
@@ -1539,3 +1549,32 @@ function isComponentClass(cls: Function): boolean {
 }
 
 export { COMPACT_STYLE };
+
+
+/** A fluent/YAML column's icons by value on the wire: value → {icon, tone?, label?}, blank
+ * tone/label left out, none = undefined (Java's GridColumnMapper.mapIcons, 3.0.23). */
+function fluentIcons(raw: unknown): Json | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: Json = {};
+  for (const [value, spec] of Object.entries(raw as Json)) {
+    if (!spec || typeof spec !== "object") continue;
+    const s = spec as Json;
+    const icon = String(s["icon"] ?? "").trim();
+    if (!icon) continue;
+    const blank = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+    out[value] = stripUndefined({ icon, tone: blank(s["tone"]), label: blank(s["label"]) });
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Tone rules on the wire: blank expressions/tones dropped, none = undefined (Java's
+ * GridColumnMapper.mapToneRules, 3.0.23). */
+function fluentToneRules(raw: unknown): Json[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out = raw
+    .filter((r) => r && typeof r === "object")
+    .map((r) => r as Json)
+    .map((r) => ({ expression: String(r["expression"] ?? r["expr"] ?? "").trim(), tone: String(r["tone"] ?? "").trim() }))
+    .filter((r) => r.expression && r.tone);
+  return out.length ? out : undefined;
+}

@@ -49,6 +49,23 @@ class Option(Wire):
     children: list["Option"] = Field(default_factory=list)
 
 
+class IconSpec(Wire):
+    """The icon a listing cell is drawn as for one value (``IconFor()``; mirrors IconSpecDto):
+    blank tone/label travel absent."""
+
+    icon: str
+    tone: str | None = None
+    label: str | None = None
+
+
+class ToneRule(Wire):
+    """A tone rule of a listing cell or row (``ToneWhen()`` / ``@tone_when``; mirrors
+    ToneRuleDto): the tone applies when the expression over the row holds."""
+
+    expression: str
+    tone: str
+
+
 class GridColumnMeta(Wire):
     id: str
     label: str
@@ -114,6 +131,12 @@ class GridColumnMeta(Wire):
     #: Display only — rows keep the raw member name. None for any other column (mirrors
     #: GridColumnDto.valueLabels).
     value_labels: dict[str, str] | None = None
+    #: value → the icon the cell is drawn as (IconFor() markers); None when none (mirrors
+    #: GridColumnDto.icons, since 3.0.23).
+    icons: dict[str, IconSpec] | None = None
+    #: The cell's tone rules (ToneWhen() markers, in order); None when none (mirrors
+    #: GridColumnDto.toneWhen, since 3.0.23).
+    tone_when: list[ToneRule] | None = None
 
 
 class GridColumn(Wire):

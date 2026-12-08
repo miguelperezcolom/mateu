@@ -1561,6 +1561,9 @@ oj-gantt.mateu-planning { width: 100%; min-width: 12rem; height: 34rem; }
 #mateuTable tr.mateu-row-tone-warning > td:first-child { box-shadow: inset 3px 0 0 #ac630c; }
 #mateuTable tr.mateu-row-tone-danger > td:first-child { box-shadow: inset 3px 0 0 #c74634; }
 #mateuTable tr.mateu-row-tone-info > td:first-child { box-shadow: inset 3px 0 0 #227e9e; }
+/* SPAN grouping (groupDisplay "span", listing.mjs spanCellRows): no heading rows; a group's first
+   row (not the page's first) carries a stronger top rule than the rows inside it */
+#mateuTable tr.mateu-row-group-start > td { border-top: 2px solid var(--oj-core-border-color, rgba(22, 21, 19, .3)); }
 #mateuTable tr.mateu-row-tone-group > td {
   background: var(--oj-core-bg-color-hover, rgba(22, 21, 19, .05)); font-weight: 600; cursor: default;
 }
@@ -2027,7 +2030,11 @@ oj-sp-guided-process.mateu-wizard-completed .oj-sp-guided-process-step-count {
    vertical padding; tables switch to JET's display="grid" density in the listing projection. The
    fields keep their height: an inside label needs it (shrinking --oj-text-field-inside-edge-height
    lays the label over the value). Font sizes are untouched: text stays legible. */
-.mateu-density-compact {
+/* APP-WIDE (@App(density = COMPACT) / the user's "Compact view", poc/density.mjs): the same tokens on
+   the document root (data-mateu-density="compact"), so the shell chrome, forms and listings all take
+   them — JET's own density variables, no Spectra template internals restyled. */
+.mateu-density-compact,
+html[data-mateu-density="compact"] {
   --oj-button-height: var(--oj-button-sm-height);
   --oj-form-layout-margin-bottom: var(--oj-core-spacing-1x);
   --oj-form-layout-column-gutter: var(--oj-core-spacing-4x);
@@ -2860,4 +2867,73 @@ oj-sp-foldout-layout .pagination-dot {
   box-sizing: border-box;
   justify-content: center;
   align-items: center;
+}
+
+
+/* ── back-office wave 1 ────────────────────────────────────────────────────────────────────────── */
+/* the "Compact view" header switch (poc/density.mjs): hidden until the app offers it; on = pressed */
+#mateuDensityToggle[hidden] { display: none; }
+#mateuDensityToggle.mateu-density-on { box-shadow: inset 0 -2px 0 currentColor; }
+
+/* CELL TONE BY RULE (GridColumn.toneWhen, listing.mjs cellRuleRows): the text in the tone's colour —
+   Redwood's semantic text colours, the value itself stays readable (never colour alone) */
+.mateu-cell-tone-success { color: var(--oj-core-success-text-color, #3f6b2a); }
+.mateu-cell-tone-warning { color: var(--oj-core-warning-text-color, #8c4c0a); }
+.mateu-cell-tone-danger { color: var(--oj-core-danger-text-color, #b3392a); }
+.mateu-cell-tone-info { color: var(--oj-core-info-text-color, #1d6a85); }
+.mateu-cell-tone-neutral { color: var(--oj-core-text-color-secondary, rgba(22, 21, 19, .65)); }
+.mateu-cell-tone { font-weight: 600; }
+/* ICON BY VALUE (GridColumn.icons): the Redwood icon font glyph, in its tone */
+.mateu-toned-cell { display: inline-flex; align-items: center; gap: var(--oj-core-spacing-1x, 4px); max-width: 100%; }
+.mateu-cell-icon { font-size: 1.25rem; line-height: 1; color: var(--oj-core-text-color-secondary, rgba(22, 21, 19, .65)); }
+.mateu-cell-icon.mateu-cell-icon-tone-success { color: var(--oj-core-success-text-color, #3f6b2a); }
+.mateu-cell-icon.mateu-cell-icon-tone-warning { color: var(--oj-core-warning-text-color, #8c4c0a); }
+.mateu-cell-icon.mateu-cell-icon-tone-danger { color: var(--oj-core-danger-text-color, #b3392a); }
+.mateu-cell-icon.mateu-cell-icon-tone-info { color: var(--oj-core-info-text-color, #1d6a85); }
+
+/* SUMMARY BAND (ListingData.summary, listing-body.html): a light, always-visible band of plain text
+   between the filter bar and the table (or under it), Redwood type tokens, muted and compact */
+.mateu-listing-summary {
+  display: flex; flex-direction: column; gap: var(--oj-core-spacing-1x, 4px);
+  margin-block: var(--oj-core-spacing-2x, 8px);
+  padding: var(--oj-core-spacing-2x, 8px) var(--oj-core-spacing-3x, 12px);
+  background: var(--oj-core-bg-color-content, rgba(22, 21, 19, .03));
+  border: 1px solid var(--oj-core-divider-color, rgba(22, 21, 19, .12));
+  border-radius: var(--oj-core-border-radius-md, 6px);
+  color: var(--oj-core-text-color-secondary, rgba(22, 21, 19, .65));
+}
+.mateu-listing-summary-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--oj-core-spacing-3x, 12px); }
+.mateu-listing-summary-line-label { font-weight: 600; color: var(--oj-core-text-color-primary, rgba(22, 21, 19, 1)); }
+.mateu-listing-summary-pair + .mateu-listing-summary-pair::before { content: '·'; margin-inline-end: var(--oj-core-spacing-3x, 12px); }
+.mateu-listing-summary-pair .mateu-summary-value { color: var(--oj-core-text-color-primary, rgba(22, 21, 19, 1)); font-variant-numeric: tabular-nums; }
+.mateu-listing-summary-pair .mateu-summary-value.mateu-cell-tone-success { color: var(--oj-core-success-text-color, #3f6b2a); }
+.mateu-listing-summary-pair .mateu-summary-value.mateu-cell-tone-warning { color: var(--oj-core-warning-text-color, #8c4c0a); }
+.mateu-listing-summary-pair .mateu-summary-value.mateu-cell-tone-danger { color: var(--oj-core-danger-text-color, #b3392a); }
+.mateu-listing-summary-pair .mateu-summary-value.mateu-cell-tone-info { color: var(--oj-core-info-text-color, #1d6a85); }
+
+/* MULTI-LINE ROWS × column rules: in JET's grid display each cell draws its column rule as a
+   border-inline-start (.oj-table-vgrid-lines), which crossed the room the row reserves below for its
+   lines 2+. The rule is drawn instead over line 1 only (a pseudo-element stopping at the reserved
+   room, --mateu-row-lines-room); the lines below run unbroken across the row. */
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="1"]) { --mateu-row-lines-room: calc(var(--mateu-row-line-h) * 1 + 0.5rem); }
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="2"]) { --mateu-row-lines-room: calc(var(--mateu-row-line-h) * 2 + 0.5rem); }
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="3"]) { --mateu-row-lines-room: calc(var(--mateu-row-line-h) * 3 + 0.5rem); }
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="4"]) { --mateu-row-lines-room: calc(var(--mateu-row-line-h) * 4 + 0.5rem); }
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="5"]),
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="6"]),
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="7"]),
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="8"]) { --mateu-row-lines-room: calc(var(--mateu-row-line-h) * 5 + 0.5rem); }
+@supports not selector(:has(*)) {
+  .mateu-multiline-table.mateu-lines-1 .oj-table-body-row { --mateu-row-lines-room: calc(var(--mateu-row-line-h) * 1 + 0.5rem); }
+  .mateu-multiline-table.mateu-lines-2 .oj-table-body-row { --mateu-row-lines-room: calc(var(--mateu-row-line-h) * 2 + 0.5rem); }
+  .mateu-multiline-table.mateu-lines-3 .oj-table-body-row { --mateu-row-lines-room: calc(var(--mateu-row-line-h) * 3 + 0.5rem); }
+  .mateu-multiline-table.mateu-lines-4 .oj-table-body-row { --mateu-row-lines-room: calc(var(--mateu-row-line-h) * 4 + 0.5rem); }
+}
+.mateu-multiline-table .oj-table-body-row > td.oj-table-vgrid-lines:not(:first-child) { border-inline-start-color: transparent; }
+.mateu-multiline-table .oj-table-body-row > td.oj-table-vgrid-lines:not([class*="oj-table-frozen"]):not(.mateu-row-lines-cell) { position: relative; }
+.mateu-multiline-table .oj-table-body-row > td.oj-table-vgrid-lines:not(.mateu-row-lines-cell):not(:first-child)::before {
+  content: ''; position: absolute; top: 0; inset-inline-start: -1px;
+  bottom: var(--mateu-row-lines-room, 0px);
+  border-inline-start: 1px solid var(--oj-core-divider-color, rgba(22, 21, 19, .12));
+  pointer-events: none;
 }

@@ -398,13 +398,58 @@ class PrimaryColumn:
     leading: str | None = None
 
 
+class GroupDisplay(str, Enum):
+    """How a ``GroupBy()`` listing shows its groups (Java's ``GroupDisplay``, since 3.0.23):
+    ``HEADER`` = a heading row per group (the default); ``SPAN`` = one row per child item, the
+    group's (parent's) ``columns`` shown once — blank on the rows that repeat the group."""
+
+    HEADER = "HEADER"
+    SPAN = "SPAN"
+
+
 @dataclass(frozen=True)
 class GroupBy:
     """Groups the listing rows by this column: the column becomes the implicit primary sort so
     rows of the same value are contiguous, and the grid renders a group subtotal row whenever
     the value changes — showing the group value, its row count over the WHOLE filtered set, and
     the per-group value of every ``Aggregate()`` column. One ``GroupBy()`` column per row class.
-    The Python analogue of Java's ``@GroupBy``."""
+    The Python analogue of Java's ``@GroupBy``.
+
+    ``display=GroupDisplay.SPAN`` (since 3.0.23, EXPERIMENTAL) draws no heading rows: the
+    parent's ``columns`` (field names; empty = the group column alone) are shown once per group."""
+
+    display: GroupDisplay | str = GroupDisplay.HEADER
+    columns: tuple = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.display, GroupDisplay):
+            object.__setattr__(self, "display", GroupDisplay(str(self.display).upper()))
+        object.__setattr__(self, "columns", tuple(self.columns or ()))
+
+
+@dataclass(frozen=True)
+class IconFor:
+    """On a listing row field: draws the cell as an ICON chosen by its value — repeat it once per
+    value (``Annotated[str, IconFor("AIR", "vaadin:airplane", label="Air"), IconFor(...)]``). The
+    cell keeps its value; ``label`` is the icon's accessible name and tooltip (blank = the value,
+    humanized); ``tone`` its colour. The Python analogue of Java's ``@IconFor`` (since 3.0.23,
+    EXPERIMENTAL; wire ``GridColumn.icons``)."""
+
+    value: str
+    icon: str
+    tone: str = ""
+    label: str = ""
+
+
+@dataclass(frozen=True)
+class ToneWhen:
+    """On a listing row field: tones the CELL when an expression over the row holds
+    (``ToneWhen("row.amount < 0", "danger")``); repeat it for several rules, the first that holds
+    wins. On the row class use ``@tone_when(...)`` for the whole ROW. The Python analogue of
+    Java's ``@ToneWhen`` (since 3.0.23, EXPERIMENTAL; wire ``GridColumn.toneWhen``)."""
+
+    expr: str
+    tone: str
 
 
 @dataclass(frozen=True)

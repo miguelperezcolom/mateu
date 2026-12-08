@@ -285,6 +285,9 @@ export function reduceContexts(reg, increment, opts = {}) {
         // declare runs the catalogue's lowered flow client-side, owner first (shellFlows.mjs)
         actionCatalogue: md.actionCatalogue || [],
         themeToggle: md.themeToggle,
+        // @App(density, densityToggle): the app-wide density and the user's "Compact view" switch (density.mjs)
+        density: md.density || null,
+        densityToggle: md.densityToggle === true,
         // @App(accessKeys): holding Alt shows the access keys (keys.mjs)
         accessKeys: !!md.accessKeys,
         // E2 patterns (appExtras.mjs): app shortcuts / quick launch, live header values, idle warning

@@ -19,6 +19,8 @@ import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs
 import { effectivePageSize, pageSizeOptionsOf, pageSizeUrlParamOf, quickFiltersSplitOf, LISTING_PAGE_SIZE_FALLBACK, LISTING_PAGE_SIZE_MAX, STANDARD_PAGE_SIZES } from './listingControls.mjs'
 import { filterDescriptorOf, filterChipsOf } from './core/listing.mjs'
 import { trailCrumbs } from './breadcrumbs.mjs'
+import { cellIconOf, cellToneOf, groupSpanMarksOf, rowToneByRulesOf } from './core/cellRules.mjs'
+import { effectiveDensity } from './density.mjs'
 import { levelKeyOf, siblingsOf, switchableLevels, switcherEntries, switchTarget, withRecent } from './core/levelSwitcher.mjs'
 
 const corpusFile = (name) => fileURLToPath(new URL('../../../../../../conformance/client/' + name, import.meta.url))
@@ -294,12 +296,55 @@ for (const c of listingControls.quickFilters.cases) {
   }
 }
 
+// ── app-wide density (conformance/client/density.json) ──────────────────────────────────────────
+const densityCorpus = JSON.parse(readFileSync(corpusFile('density.json'), 'utf8'))
+for (const c of densityCorpus.cases) {
+  try {
+    assert.equal(effectiveDensity(c.appDensity, c.densityToggle, c.stored), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`density: ${c.name}: ${e.message}`)
+  }
+}
+
+// ── cell tone, row tone, cell icon (conformance/client/tone-rules.json) ─────────────────────────
+const toneRules = JSON.parse(readFileSync(corpusFile('tone-rules.json'), 'utf8'))
+for (const c of toneRules.cells) {
+  try {
+    assert.equal(cellToneOf(c.column, c.row), c.expected.tone, 'tone')
+    assert.deepEqual(cellIconOf(c.column, c.row), c.expected.icon, 'icon')
+    passed++
+  } catch (e) {
+    failures.push(`tone rules (cell): ${c.name}: ${e.message}`)
+  }
+}
+for (const c of toneRules.rows) {
+  try {
+    assert.equal(rowToneByRulesOf(c.listing, c.row), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`tone rules (row): ${c.name}: ${e.message}`)
+  }
+}
+
+// ── parent-span grouping (conformance/client/group-span.json) ────────────────────────────────────
+const groupSpan = JSON.parse(readFileSync(corpusFile('group-span.json'), 'utf8'))
+for (const c of groupSpan.cases) {
+  try {
+    assert.deepEqual(groupSpanMarksOf(c.rows, c.groupBy, c.groupColumns), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`group span: ${c.name}: ${e.message}`)
+  }
+}
+
 const total = expressions.cases.length + routeParams.cases.length + routeParams.syncPaths.length
   + sourceTemplates.cases.length + rowRoutes.cases.length + sideways.sideways.length + sideways.landings.length + kanbanOrder.sort.length + kanbanOrder.move.length + foldoutAuto.cases.length + signInFlow.cases.length + serviceErrors.cases.length
   + levelSwitcherCount + lcCount
+  + densityCorpus.cases.length + toneRules.cells.length + toneRules.rows.length + groupSpan.cases.length
 if (failures.length) {
   console.error(failures.map((f) => '  ✗ ' + f).join('\n'))
   console.error(`${failures.length} of ${total} client conformance cases FAILED`)
   process.exit(1)
 }
-console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls)`)
+console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls, density, tone rules, group span)`)

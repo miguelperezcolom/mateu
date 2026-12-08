@@ -205,7 +205,16 @@ public sealed class PrimaryColumnAttribute : Attribute
 /// the per-group value of every [Aggregate] column. One [GroupBy] column per row class.
 /// (C# analogue of Java's @GroupBy.)</summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Class)]
-public sealed class GroupByAttribute : Attribute;
+public sealed class GroupByAttribute : Attribute
+{
+    /// <summary>How the groups are shown: Header (a heading row per group, the default) or Span
+    /// (one row per child item, the parent's columns drawn once). (Java's @GroupBy(display), 3.0.23.)</summary>
+    public GroupDisplay Display { get; set; } = GroupDisplay.Header;
+
+    /// <summary>With Span: the parent's columns (camelCase field ids) left blank on the rows that
+    /// repeat the group; empty = the group column alone. (Java's @GroupBy(columns), 3.0.23.)</summary>
+    public string[] Columns { get; set; } = [];
+}
 
 /// <summary>Marks the property of a listing ROW whose value tones the whole row — a reservation
 /// due out, a room out of order, a charge in dispute. The value names the tone: success, warning,
@@ -509,6 +518,15 @@ public sealed class AppAttribute(string title) : Attribute
     /// declared page &gt; app default &gt; inferred. Auto (the default) keeps the inference.
     /// (C# analogue of Java's @App(pageWidth), since 3.0.22.)</summary>
     public PageWidthStyle PageWidth { get; set; } = PageWidthStyle.Auto;
+
+    /// <summary>How dense every screen of the app is drawn: Compact condenses forms, listings and
+    /// the shell's chrome like a page's [Compact] does for one page; Default keeps the design
+    /// system's spacing. (C# analogue of Java's @App(density), since 3.0.23.)</summary>
+    public Density Density { get; set; } = Density.Default;
+
+    /// <summary>Offers the user a "Compact view" switch next to the theme toggle; their choice is
+    /// kept on the device. (C# analogue of Java's @App(densityToggle), since 3.0.23.)</summary>
+    public bool DensityToggle { get; set; }
 
     /// <summary>The AI assistant's entry label and icon; blank = the renderer's. (C# analogue of
     /// Java's @App(askLabel, askIcon).)</summary>

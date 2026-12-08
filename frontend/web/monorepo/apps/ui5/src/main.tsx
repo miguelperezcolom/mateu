@@ -23,6 +23,7 @@ import { RendererKitProvider, type RendererKit } from '@mr/render/RendererKit'
 import { ViewBody } from '@mr/views/render/ViewBody'
 import { PresenceChip } from '@mr/views/shell/header/LiveHeader'
 import { UI5_TEXTS } from './i18n/ui5Texts'
+import { DENSITY_EVENT, pageIsCompact } from '@mr/shell/density'
 
 declare const __MATEU_RENDERER_VERSION__: string
 
@@ -33,6 +34,10 @@ setStreamingFetch(window.fetch.bind(window))
 setRendererName('ui5')
 setRendererVersion(typeof __MATEU_RENDERER_VERSION__ === 'string' ? __MATEU_RENDERER_VERSION__ : 'unknown')
 registerTexts(UI5_TEXTS)
+// App-wide density (shell/density.ts puts data-mateu-density on <html>): UI5's own compact density
+const followDensity = () => document.body.classList.toggle('ui5-content-density-compact', pageIsCompact())
+window.addEventListener(DENSITY_EVENT, followDensity)
+followDensity()
 
 // the React root is its own element: the mount marker (<mateu-ui> on a served page) only names the mount
 const host = document.getElementById('mateu-ui5-root') ?? document.body.appendChild(document.createElement('div'))

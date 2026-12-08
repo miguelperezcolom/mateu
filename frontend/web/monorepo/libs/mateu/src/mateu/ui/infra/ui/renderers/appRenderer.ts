@@ -226,6 +226,19 @@ export const renderThemeToggle = (metadata: App, container: MateuApp) =>
     }) : nothing
 
 /**
+ * The "Compact view" switch (@App(densityToggle)), next to the theme toggle: pressed while the
+ * app-wide density is compact; the choice is the user's (localStorage['mateu-density'], density.ts).
+ */
+export const renderDensityToggle = (metadata: App, container: MateuApp) =>
+    metadata.densityToggle ? renderHeaderIconButton({
+        icon: container.isCompact ? 'vaadin:grid-small' : 'vaadin:grid-big',
+        label: chromeText('compactView'),
+        pressed: !!container.isCompact,
+        cssClasses: 'mateu-density-toggle',
+        onClick: () => container.toggleDensity(),
+    }) : nothing
+
+/**
  * "Open on mobile" (@App(mobileQr)): the QR that adds this UI to the Mateu mobile app. The dialog
  * and the QR encoder are a lazy chunk — loaded on the first click, never on page load.
  */
@@ -286,7 +299,7 @@ export const renderChatToggle = (metadata: App, container: MateuApp) =>
 const renderHeaderWidgets = (metadata: App, container: MateuApp) => html`
     ${renderChatToggle(metadata, container)}
     <slot name="widgets"></slot>
-    ${renderContextSelectors(metadata, container)}${renderMobileQrButton(metadata, container)}${renderThemeToggle(metadata, container)}${renderAccountControl(metadata)}`
+    ${renderContextSelectors(metadata, container)}${renderMobileQrButton(metadata, container)}${renderThemeToggle(metadata, container)}${renderDensityToggle(metadata, container)}${renderAccountControl(metadata)}`
 
 /**
  * Whether the header's widget zone has anything to show: the chat toggle, an authored widget (an
@@ -298,6 +311,7 @@ const renderHeaderWidgets = (metadata: App, container: MateuApp) => html`
 export const hasHeaderWidgets = (metadata: App, container: Pick<MateuApp, 'component'>): boolean =>
     !!metadata.sseUrl
     || !!metadata.themeToggle
+    || !!metadata.densityToggle
     || signOutAvailable()
     || !!metadata.mobileQr
     || !!metadata.notificationsEnabled
@@ -805,7 +819,7 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                         <div class="m-vl"
                                 @navigation-requested="${container.updateRoute}">
                             ${metadata.menu.map(option => container.renderOptionOnLeftMenu(option))}
-                            ${renderChatToggle(metadata, container)}${renderContextSelectors(metadata, container)}${renderThemeToggle(metadata, container)}
+                            ${renderChatToggle(metadata, container)}${renderContextSelectors(metadata, container)}${renderThemeToggle(metadata, container)}${renderDensityToggle(metadata, container)}
                         </div>
                     </div>
                     <div role="main" class="${'app-content' + contentPaddingClass(container)}">

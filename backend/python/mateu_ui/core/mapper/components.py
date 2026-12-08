@@ -996,6 +996,7 @@ class ComponentMapperMixin(MixinBase):
                         tones=col.tones,
                         priority=col.priority,
                         action_id=col.action_id,
+                        **_fluent_column_shape(col),
                     ),
                     id=col.id,
                 )
@@ -1040,6 +1041,7 @@ class ComponentMapperMixin(MixinBase):
                 row_status_field=c.row_status_field,
                 drag_type=c.drag_type,
                 rows_selection_enabled=c.rows_selection_enabled,
+                **_fluent_listing_shape(c),
             )
             out = self._fluent_client(meta, c)
             out.id = c.id or "crud"
@@ -1698,3 +1700,52 @@ def _record_merge_metadata(c) -> RecordMergeMetadata:
 
 #: The fluent listing's grid presentation flags, carried to CrudMetadata as they are.
 _LISTING_FLAGS = ("row_stripes", "column_borders", "wrap_cell_content", "no_border", "no_row_border", "all_rows_visible", "column_reordering_allowed")
+
+
+def _rule_pairs(rules) -> list:
+    return [(r[0], r[1]) if isinstance(r, (tuple, list))
+            else (r.get("expression") or r.get("expr"), r.get("tone")) if isinstance(r, dict)
+            else (getattr(r, "expression", None) or getattr(r, "expr", None), getattr(r, "tone", None))
+            for r in (rules or ())]
+
+
+def _fluent_column_shape(col) -> dict:
+    """A fluent listing column's icons by value and tone rules on the wire (Java's
+    GridColumnMapper, 3.0.23): absent when unset, blank tone/label/rules dropped."""
+    from mateu_ui.dtos.records import IconSpec
+
+    from .crud import _blank_to_none, tone_rules
+
+    out: dict = {}
+    icons = {}
+    for value, spec in (getattr(col, "icons", None) or {}).items():
+        if isinstance(spec, dict):
+            icon, tone, label = spec.get("icon"), spec.get("tone"), spec.get("label")
+        else:
+            icon, tone, label = getattr(spec, "icon", None), getattr(spec, "tone", None), getattr(spec, "label", None)
+        if _blank_to_none(icon) is None:
+            continue
+        icons[str(value)] = IconSpec(icon=str(icon), tone=_blank_to_none(tone), label=_blank_to_none(label))
+    if icons:
+        out["icons"] = icons
+    rules = tone_rules(_rule_pairs(getattr(col, "tone_when", ())))
+    if rules:
+        out["tone_when"] = rules
+    return out
+
+
+def _fluent_listing_shape(c) -> dict:
+    """A fluent Crudl's tone rules, span grouping and summary position on the wire (Java's
+    CrudlMapper, 3.0.23): absent when unset; a span carries its columns, else the group column."""
+    from .crud import tone_rules
+
+    out: dict = {}
+    rules = tone_rules(_rule_pairs(c.row_tone_when))
+    if rules:
+        out["row_tone_when"] = rules
+    if str(c.group_display or "").lower() == "span":
+        out["group_display"] = "span"
+        out["group_columns"] = list(c.group_columns) or ([c.group_by] if c.group_by else [])
+    if str(c.summary_position or "").lower() == "bottom":
+        out["summary_position"] = "bottom"
+    return out

@@ -459,6 +459,16 @@
      true
     ],
     [
+     "density",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "density_toggle",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
      "home_base_url",
      "POSITIONAL_OR_KEYWORD",
      true
@@ -1493,6 +1503,12 @@
     ]
    }
   },
+  "Density": {
+   "enum": [
+    "COMPACT",
+    "DEFAULT"
+   ]
+  },
   "DescriptionSupplier": {
    "class": [],
    "members": {
@@ -2507,7 +2523,24 @@
    }
   },
   "GroupBy": {
-   "class": []
+   "class": [
+    [
+     "display",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "columns",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "GroupDisplay": {
+   "enum": [
+    "HEADER",
+    "SPAN"
+   ]
   },
   "GroupSummary": {
    "class": [
@@ -2798,6 +2831,30 @@
    "members": {
     "hydrate": []
    }
+  },
+  "IconFor": {
+   "class": [
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "icon",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "tone",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "Identity": {
    "class": [
@@ -3272,6 +3329,11 @@
      "page_size",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "summary",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ],
    "members": {
@@ -3324,6 +3386,15 @@
      ]
     ]
    }
+  },
+  "ListingSummaryBand": {
+   "class": [
+    [
+     "lines",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "LiveHeaderValues": {
    "class": [],
@@ -6150,6 +6221,50 @@
     "subtitle": []
    }
   },
+  "SummaryLine": {
+   "class": [
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "values",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "SummaryPosition": {
+   "enum": [
+    "BOTTOM",
+    "TOP"
+   ]
+  },
+  "SummaryValue": {
+   "class": [
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "data_type",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "tone",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "SwitcherType": {
    "enum": [
     "context",
@@ -6436,6 +6551,20 @@
     "disabled",
     "off",
     "on"
+   ]
+  },
+  "ToneWhen": {
+   "class": [
+    [
+     "expr",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "tone",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
    ]
   },
   "ToolbarSupplier": {
@@ -7044,6 +7173,16 @@
     ],
     [
      "default_color_scheme",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "density",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "density_toggle",
      "KEYWORD_ONLY",
      true
     ]
@@ -8024,6 +8163,20 @@
     ]
    ]
   },
+  "summary": {
+   "function": [
+    [
+     "by",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "position",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "title": {
    "function": [
     [
@@ -8048,6 +8201,20 @@
      "arg",
      "POSITIONAL_OR_KEYWORD",
      true
+    ]
+   ]
+  },
+  "tone_when": {
+   "function": [
+    [
+     "expr",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "tone",
+     "POSITIONAL_OR_KEYWORD",
+     false
     ]
    ]
   },
@@ -11711,6 +11878,16 @@
      "action_id",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "icons",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "tone_when",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -11948,6 +12125,26 @@
     ],
     [
      "rows_selection_enabled",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "row_tone_when",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "group_display",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "group_columns",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "summary_position",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

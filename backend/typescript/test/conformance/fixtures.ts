@@ -145,6 +145,7 @@ import {
   ListingComponent,
 } from "../../src/index.js";
 import { moreCases } from "./fixtures-more.js";
+import { backofficeCases } from "./fixtures-backoffice.js";
 import { routedTabsCases, routedTabsClasses } from "./routedTabsFixtures.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
@@ -1570,6 +1571,7 @@ const cases: Record<string, Function> = {
   "app-source-proxied": YamlCase,
   "app-source-no-such-role": YamlCase,
   "app-page-width": YamlCase,
+  "density-app": YamlCase,
   "button-groups": ButtonGroupsPage,
   "generic-components": GenericComponentsPage,
   "rest-source": RestSourceForm,
@@ -1578,6 +1580,7 @@ const cases: Record<string, Function> = {
   "island-data": IslandDataPage,
   "fluent-crudl-options": FluentCrudlOptionsPage,
   ...moreCases,
+  ...backofficeCases,
   ...routedTabsCases,
 };
 

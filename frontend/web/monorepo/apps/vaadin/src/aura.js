@@ -14,6 +14,8 @@
 import auraCss from '@vaadin/aura/dist/aura.css?inline';
 import bridgeCss from './aura-bridge.css?inline';
 import shadowAdjustmentsCss from './aura-shadow.css?inline';
+// App-wide compact density (data-mateu-density="compact" on <html>, libs/mateu density.ts).
+import densityCss from './density-aura.css?inline';
 import '@vaadin/icons/vaadin-iconset.js';
 import {registerLateStyles, registerSectionCardStyles} from './vaadinStyles.js';
 import {adaptForShadowRoots, firewallCss} from './auraScopes.ts';
@@ -36,6 +38,6 @@ adoptIntoShadowRoots([shadow, adjustments]);
 
 const bridge = document.createElement('style');
 bridge.setAttribute('data-mateu-theme-scope', '');
-bridge.textContent = `${firewall}\n${bridgeCss}`;
+bridge.textContent = `${firewall}\n${bridgeCss}\n${densityCss}`;
 // after the page sheet and index.css: the bridge's body / colour-scheme rules win their ties
 document.body.appendChild(bridge);

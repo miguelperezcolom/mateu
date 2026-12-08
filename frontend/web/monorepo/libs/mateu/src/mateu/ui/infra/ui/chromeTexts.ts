@@ -21,6 +21,10 @@ const en = {
     closeChat: 'Close the assistant',
     darkMode: 'Switch to dark mode',
     lightMode: 'Switch to light mode',
+    // @App(densityToggle): the switch to the compact density, beside the theme toggle
+    compactView: 'Compact view',
+    // the always-visible summary band of a listing (@Summary): its accessible name
+    listingSummary: 'Summary',
     // "Open on mobile" (@App(mobileQr)): the QR that adds this UI to the Mateu mobile app
     openOnMobile: 'Open on mobile',
     mobileQrTitle: 'Open {app} on your phone',
@@ -463,6 +467,10 @@ const es: Catalogue = {
     closeChat: 'Cerrar el asistente',
     darkMode: 'Cambiar a modo oscuro',
     lightMode: 'Cambiar a modo claro',
+    // @App(densityToggle): the switch to the compact density, beside the theme toggle
+    compactView: 'Vista compacta',
+    // the always-visible summary band of a listing (@Summary): its accessible name
+    listingSummary: 'Resumen',
     openOnMobile: 'Abrir en el móvil',
     mobileQrTitle: 'Abre {app} en tu móvil',
     mobileQrAlt: 'Código QR que abre {app} en la app Mateu',
@@ -873,6 +881,10 @@ const fr: Catalogue = {
     closeChat: "Fermer l'assistant",
     darkMode: 'Passer en mode sombre',
     lightMode: 'Passer en mode clair',
+    // @App(densityToggle): the switch to the compact density, beside the theme toggle
+    compactView: 'Vue compacte',
+    // the always-visible summary band of a listing (@Summary): its accessible name
+    listingSummary: 'Récapitulatif',
     openOnMobile: 'Ouvrir sur mobile',
     mobileQrTitle: 'Ouvrir {app} sur votre téléphone',
     mobileQrAlt: "QR code qui ouvre {app} dans l'app Mateu",
@@ -1286,6 +1298,10 @@ const de: Catalogue = {
     closeChat: 'Assistenten schließen',
     darkMode: 'Zum dunklen Modus wechseln',
     lightMode: 'Zum hellen Modus wechseln',
+    // @App(densityToggle): the switch to the compact density, beside the theme toggle
+    compactView: 'Kompakte Ansicht',
+    // the always-visible summary band of a listing (@Summary): its accessible name
+    listingSummary: 'Zusammenfassung',
     openOnMobile: 'Auf dem Handy öffnen',
     mobileQrTitle: '{app} auf dem Handy öffnen',
     mobileQrAlt: 'QR-Code, der {app} in der Mateu-App öffnet',
@@ -1699,6 +1715,10 @@ const pt: Catalogue = {
     closeChat: 'Fechar o assistente',
     darkMode: 'Mudar para o modo escuro',
     lightMode: 'Mudar para o modo claro',
+    // @App(densityToggle): the switch to the compact density, beside the theme toggle
+    compactView: 'Vista compacta',
+    // the always-visible summary band of a listing (@Summary): its accessible name
+    listingSummary: 'Resumo',
     openOnMobile: 'Abrir no celular',
     mobileQrTitle: 'Abra {app} no seu celular',
     mobileQrAlt: 'Código QR que abre {app} no app Mateu',
@@ -2112,6 +2132,10 @@ const it: Catalogue = {
     closeChat: "Chiudi l'assistente",
     darkMode: 'Passa alla modalità scura',
     lightMode: 'Passa alla modalità chiara',
+    // @App(densityToggle): the switch to the compact density, beside the theme toggle
+    compactView: 'Vista compatta',
+    // the always-visible summary band of a listing (@Summary): its accessible name
+    listingSummary: 'Riepilogo',
     openOnMobile: 'Apri sul cellulare',
     mobileQrTitle: 'Apri {app} sul tuo telefono',
     mobileQrAlt: "Codice QR che apre {app} nell'app Mateu",

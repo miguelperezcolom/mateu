@@ -8,6 +8,8 @@
  * No imports here: the node tests read this file directly.
  */
 const en = {
+  compactView: 'Compact view',
+  summary: 'Summary',
   searchNamed: 'Search {name}',
   theList: 'the list',
   pagesOf: 'Pages of {name}',
@@ -128,6 +130,8 @@ export type RendererTextKey = keyof typeof en
 type Catalogue = Record<RendererTextKey, string>
 
 const es: Catalogue = {
+  compactView: 'Vista compacta',
+  summary: 'Resumen',
   searchNamed: 'Buscar {name}',
   theList: 'la lista',
   pagesOf: 'Páginas de {name}',
@@ -245,6 +249,8 @@ const es: Catalogue = {
 }
 
 const fr: Catalogue = {
+  compactView: 'Affichage compact',
+  summary: 'Résumé',
   searchNamed: 'Rechercher {name}',
   theList: 'la liste',
   pagesOf: 'Pages de {name}',
@@ -362,6 +368,8 @@ const fr: Catalogue = {
 }
 
 const de: Catalogue = {
+  compactView: 'Kompakte Ansicht',
+  summary: 'Zusammenfassung',
   searchNamed: '{name} durchsuchen',
   theList: 'die Liste',
   pagesOf: 'Seiten von {name}',
@@ -479,6 +487,8 @@ const de: Catalogue = {
 }
 
 const pt: Catalogue = {
+  compactView: 'Vista compacta',
+  summary: 'Resumo',
   searchNamed: 'Pesquisar {name}',
   theList: 'a lista',
   pagesOf: 'Páginas de {name}',
@@ -596,6 +606,8 @@ const pt: Catalogue = {
 }
 
 const it: Catalogue = {
+  compactView: 'Vista compatta',
+  summary: 'Riepilogo',
   searchNamed: 'Cerca {name}',
   theList: 'l’elenco',
   pagesOf: 'Pagine di {name}',

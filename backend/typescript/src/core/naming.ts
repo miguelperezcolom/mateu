@@ -52,6 +52,12 @@ export function camelcasize(s: string | undefined): string | undefined {
   return c;
 }
 
+/** An app density's wire name: `compact` (any case, Java's `COMPACT`) → "compact"; anything else
+ *  (the ordinary density, blank) = undefined — Java's YamlAppLoader.densityOf (3.0.23). */
+export function densityWireName(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim().toLowerCase() === "compact" ? "compact" : undefined;
+}
+
 /** A page width's wire name — given as the wire name (`fullWidth`) or Java's enum name
  *  (`FULL_WIDTH`); anything else (`AUTO`, blank) = undefined (no app default). */
 export function pageWidthWireName(value: unknown): string | undefined {

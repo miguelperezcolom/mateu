@@ -18,6 +18,8 @@ import { groupLabelColumnId, groupRowCellText, isGroupRow } from "@infra/ui/list
 import type { GridItemModel } from "@vaadin/grid/src/vaadin-grid";
 import type { GridColumn as VaadinGridColumn } from "@vaadin/grid/vaadin-grid-column";
 import { renderStatusCell } from "@infra/ui/renderers/columnRenderers/statusColumnRenderer.ts";
+import { cellIcon, cellTone, valueKey } from "@infra/ui/toneRules.ts";
+import { renderValueIcon, withCellTone } from "@infra/ui/renderers/columnRenderers/tonedCell.ts";
 import { valueLabel } from "@infra/ui/renderers/columnRenderers/valueLabel.ts";
 import { renderPrimaryCell } from "@infra/ui/renderers/columnRenderers/primaryColumnRenderer.ts";
 import { renderBooleanCell } from "@infra/ui/renderers/columnRenderers/booleanColumnRenderer.ts";
@@ -466,7 +468,15 @@ const cellContent = (item: any,
         return renderEditableCell(item, column, container, state)
     }
     if ('status' == type) {
-        return renderStatusCell(item, model, vaadinColumn, column.tones, column.valueLabels)
+        // a @ToneWhen rule that holds re-tones the badge (the value's own tone otherwise)
+        const key = valueKey(item?.[vaadinColumn.path!])
+        const ruled = column.toneWhen?.length && key !== null ? cellTone(column, item) : null
+        return renderStatusCell(item, model, vaadinColumn, ruled ? { ...(column.tones ?? {}), [key!]: ruled } : column.tones, column.valueLabels)
+    }
+    // an icon by value (@IconCell): the icon in its tone, its label as name + tooltip
+    const valueIcon = cellIcon(column, item)
+    if (valueIcon) {
+        return renderValueIcon(valueIcon)
     }
     if ('primary' == stereotype) {
         return renderPrimaryCell(item, column, vaadinColumn)
@@ -560,7 +570,17 @@ export const columnRenderer = (item: any,
                                data: ComponentData,
                                appState: ComponentState,
                                appData: ComponentData) => {
-    const content = cellContent(item, model, vaadinColumn, column, container, baseUrl, state, data, appState, appData)
+    // parent-span grouping: the group columns of a row that does not start its group are blank
+    // (the row keeps its data, selection, click and editing — an editor is never blanked)
+    if (!column.editable && (container as { isSpanBlank?: (row: unknown, id: string) => boolean })?.isSpanBlank?.(item, column.id)) {
+        return html`<span class="mateu-span-blank"></span>`
+    }
+    let content = cellContent(item, model, vaadinColumn, column, container, baseUrl, state, data, appState, appData)
+    // a cell tone (@ToneWhen on the field, or a value tone on a non-status column) colours its text
+    if (!isGroupRow(item) && !column.editable && vaadinColumn.dataset.dataType !== 'status'
+        && (column.toneWhen?.length || column.tones) && !cellIcon(column, item)) {
+        content = withCellTone(content, cellTone(column, item)) as typeof content
+    }
     if (!item?._mateuNotSynced || column.actionId !== 'view') return content
     return html`<span style="display: inline-flex; align-items: center; gap: var(--lumo-space-s, .5rem); max-width: 100%;">${content}<span class="mateu-not-synced" data-testid="not-synced" style="flex-shrink: 0; padding: 0 .4rem; border-radius: var(--lumo-border-radius-s, .25rem); background: var(--mateu-sync-pending-bg, #fff4ce); color: var(--mateu-sync-ink, #1a1a1a); font-size: var(--lumo-font-size-xs, .75rem);">${chromeText('offlineNotSynced')}</span></span>`
 }

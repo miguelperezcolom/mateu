@@ -110,6 +110,26 @@ public record CrudMetadataDto(
     /// (mirrors CrudlDto.rowStatusField).</summary>
     public string? RowStatusField { get; init; }
 
+    /// <summary>[ToneWhen] on the row class: the row tone rules, in order (mirrors
+    /// CrudlDto.rowToneWhen, 3.0.23). Omitted when none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ToneRuleDto>? RowToneWhen { get; init; }
+
+    /// <summary>"span" for a [GroupBy(Display = Span)] listing; omitted = group heading rows
+    /// (mirrors CrudlDto.groupDisplay, 3.0.23).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? GroupDisplay { get; init; }
+
+    /// <summary>With span grouping: the parent's columns, drawn once per group (mirrors
+    /// CrudlDto.groupColumns, 3.0.23).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? GroupColumns { get; init; }
+
+    /// <summary>"bottom" when the summary band is drawn under the rows; omitted = above them
+    /// (mirrors CrudlDto.summaryPosition, 3.0.23).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? SummaryPosition { get; init; }
+
     /// <summary>Shown in place of the results until the first search has run (the Redwood
     /// smart-filter-search dashboard slot); null — and omitted — when none (mirrors
     /// CrudlDto.preSearch).</summary>
@@ -232,7 +252,28 @@ public record GridColumnMetaDto(string Id, string Label)
     /// for any other column. (Mirrors GridColumnDto.valueLabels.)</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyDictionary<string, string>? ValueLabels { get; init; }
+
+    /// <summary>[IconFor]: the icon each VALUE of the column is drawn as (mirrors
+    /// GridColumnDto.icons, 3.0.23). Omitted when none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, IconSpecDto>? Icons { get; init; }
+
+    /// <summary>[ToneWhen] on the row property: the cell tone rules, in order (mirrors
+    /// GridColumnDto.toneWhen, 3.0.23). Omitted when none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ToneRuleDto>? ToneWhen { get; init; }
 }
+
+/// <summary>The icon a listing cell value is drawn as: the icon, its tone and its accessible
+/// label (tone/label omitted when blank). (Mirrors Java's IconSpecDto.)</summary>
+public record IconSpecDto(
+    string Icon,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Tone = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Label = null);
+
+/// <summary>A tone rule: the tone a cell or row takes when the expression over the row holds.
+/// (Mirrors Java's ToneRuleDto.)</summary>
+public record ToneRuleDto(string Expression, string Tone);
 
 public record TriggerDto(string Type, string ActionId)
 {

@@ -13,10 +13,16 @@ import { ComponentRenderer } from './ComponentRenderer'
 import { ROW_ACTION_TYPES, rowKeyOf, withoutRowKey, type Dict, type Row } from '@mr/listing/rows'
 import { activeIn, filterTokens } from './listing/filters'
 import { splitFilters } from '@rn/core/listingControls'
-import { RowActions, useCellRenderer } from './listing/cells'
+import { RowActions, useCellRenderer, type RowLook } from './listing/cells'
+import { SummaryBand } from './listing/SummaryBand'
+import { spanGroupingOf, spanRows } from '@rn/core/groupSpan'
+import { rowTone, type ToneRule } from '@rn/core/toneRules'
+import { summaryAtBottom, summaryLinesOf } from '@rn/core/listingSummary'
 import { Cards, List, MasterDetail, TreeListing } from './listing/layouts'
 import { DetailsTable } from './listing/DetailsTable'
-import { defsByLine } from './listing/lines'
+import { defsByLine, splitDefs } from './listing/lines'
+import { LinesCards } from './listing/LinesCards'
+import { NARROW_SHELL, useMediaQuery } from '@mr/shell/layout'
 import { useColumnPrefs } from './listing/ColumnChooser'
 import { useListing } from '@mr/listing/useListing'
 import { tableLookClasses } from './listing/geometry'
@@ -60,7 +66,11 @@ function listingModel(component: Dict, metadata: Dict, state: Dict, data?: unkno
     toolbar: ((metadata['toolbar'] as Dict[] | undefined) ?? []).filter((b) => b?.['label']),
     selectable: metadata['rowsSelectionEnabled'] === true,
     filters: ((metadata['filters'] as Dict[] | undefined) ?? []).filter((f) => f?.['fieldId']),
-    groupBy: String(metadata['groupBy'] ?? ''),
+    // groupDisplay "span" (core/groupSpan): no group heading rows — the parent's columns are drawn
+    // once, on the group's first row
+    groupBy: metadata['groupDisplay'] === 'span' ? '' : String(metadata['groupBy'] ?? ''),
+    span: spanGroupingOf(metadata),
+    rowToneWhen: (Array.isArray(metadata['rowToneWhen']) ? metadata['rowToneWhen'] : []) as ToneRule[],
     groupActions: ((metadata['groupActions'] as Dict[] | undefined) ?? []).filter(Boolean),
     // gridLayout auto means a table (a listing that wants another layout says so)
     layout: layout === 'card' ? 'cards' : layout,
@@ -87,6 +97,7 @@ function listingModel(component: Dict, metadata: Dict, state: Dict, data?: unkno
   }
 }
 export type Model = ReturnType<typeof listingModel>
+const NO_LOOK: RowLook = { tone: null, groupStart: false, blank: [] }
 type Controller = ReturnType<typeof useController>
 
 /**
@@ -142,6 +153,16 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
   const loaded = useLoadedRows(m.infinite, paging)
   const dataRows = loaded.map((r, i) => ({ ...r, __mateuRowKey: rowKeyOf(r, i) }))
   const linkColumn = defs.find((c) => c.identifier) ?? defs.find((c) => !c.display) ?? defs[0]
+  // each row's look: its tone and, on a span listing, whether it starts a group and what it blanks
+  const spans = m.span ? spanRows(dataRows, m.span.groupBy, m.span.groupColumns) : null
+  const looks = new Map<string, RowLook>(dataRows.map((r, i) => {
+    const tone = m.rowToneWhen.length || m.rowStatusField ? rowTone({ rowToneWhen: m.rowToneWhen, rowStatusField: m.rowStatusField || null }, withoutRowKey(r)) : null
+    const span = spans?.[i]
+    return [String(r['__mateuRowKey']), { tone, groupStart: !!span?.start && i > 0, blank: span?.blank ?? [] }]
+  }))
+  // the summary band (§3): part of the search answer, so it follows the filters
+  const summary = summaryLinesOf(listing.live, document.documentElement.lang || undefined)
+  const summaryBand = summary.length > 0 && dataRows.length > 0 ? <SummaryBand lines={summary} bottom={summaryAtBottom(metadata)} /> : null
   const cellOf = useCellRenderer({
     linkColumn,
     editorOf: (fieldId) => m.columnMetas.find((cm) => String(cm['id'] ?? '') === fieldId) ?? {},
@@ -149,7 +170,7 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
     openRow,
     dragType: m.dragType,
     selectedIds: selection.ids,
-    rowStatusField: m.rowStatusField,
+    rowLook: (row) => looks.get(String(row['__mateuRowKey'])) ?? NO_LOOK,
   })
   const titleId = `${m.id}-title`
   const searched = useSearched(listing.live, data)
@@ -168,11 +189,13 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
           // one wrapper in the frame's table area: whatever the layout (table, cards, list…), the rows
           // keep the same distance from the toolbar above them
           <div ref={bodyRef} className="mateu-listing-body" style={{ gridArea: 'table', minWidth: 0 }}>
+            {summaryBand && !summaryAtBottom(metadata) && summaryBand}
             <ListingBody
               m={m} metadata={metadata} state={state} data={data} defs={defs} rows={dataRows} live={listing.live}
               restError={listing.restError} cellOf={cellOf} linkColumn={linkColumn} titleId={titleId}
               openRow={openRow} opensRow={opensRow} selectedRow={selectedRow} sort={listing.initialSort} onSort={listing.sortBy} selection={selection} onMore={listing.toPage}
             />
+            {summaryBand && summaryAtBottom(metadata) && summaryBand}
           </div>
         )}
         <ListingPager m={m} paging={paging} loaded={dataRows.length} onPage={listing.toPage} onSize={listing.setPageSize} />
@@ -352,6 +375,7 @@ export interface BodyProps {
 /** The rows, in the layout the listing declares. */
 function ListingBody(p: BodyProps) {
   const { m, defs, rows, cellOf } = p
+  const narrow = useMediaQuery(NARROW_SHELL)
   if (p.restError) return <Flash variant="danger" style={{ gridArea: 'table' }}>The rows could not be loaded: {p.restError}</Flash>
   if (rows.length === 0) {
     return (
@@ -373,6 +397,11 @@ function ListingBody(p: BodyProps) {
     case 'tree':
       return <TreeListing rows={rows} defs={ordered} label={m.title || m.subtitle || tx('rows')} onOpen={p.openRow} opens={p.opensRow} selected={p.selectedRow} selectLabel={m.selector ? tx('select') : undefined} />
     default:
+      // a multi-line table (@Line) on a narrow screen: the card list from the same declaration
+      if (narrow && !m.detailPath) {
+        const split = splitDefs(defs, metaOf)
+        if (split.multiLine) return <LinesCards rows={rows} first={split.first} extra={split.extra} cellOf={cellOf} metaOf={metaOf} actionsOf={actionsOf} />
+      }
       if (m.detailPath) {
         return <DetailsTable rows={rows} defs={defs} metaOf={metaOf} detailPath={m.detailPath} cellOf={cellOf} actionsOf={actionsOf} labelledBy={m.title ? p.titleId : undefined} state={p.state} data={p.data} />
       }

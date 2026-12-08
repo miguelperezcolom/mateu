@@ -9,3 +9,19 @@ html, body {
 mateu-ui, #mateu-primer {
   display: none !important;
 }
+
+/* App-wide density (@App(density = COMPACT) / the "Compact view" switch → data-mateu-density on
+   <html>, react-renderer shell/density.ts): Primer's small sizes — shorter controls, tighter stacks,
+   condensed tables (the listing passes cellPadding="condensed") — fonts unchanged */
+[data-mateu-density=compact] {
+  --control-medium-size: var(--control-small-size, 1.75rem);
+  --control-medium-paddingBlock: var(--control-small-paddingBlock, .25rem);
+  --control-medium-paddingInline-normal: var(--control-small-paddingInline-normal, .75rem);
+  --control-medium-gap: var(--control-small-gap, .25rem);
+  --controlStack-medium-gap-auto: var(--controlStack-small-gap-auto, .5rem);
+  --stack-gap-normal: .75rem;
+  --stack-gap-spacious: 1rem;
+  --stack-gap-condensed: .25rem;
+}
+[data-mateu-density=compact] .mateu-listing-table td,
+[data-mateu-density=compact] .mateu-listing-table th { padding-block: .25rem; }

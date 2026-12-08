@@ -23,6 +23,10 @@ export interface AppShell {
   backLink?: "parent" | "none";
   /** The width of every page that declares none; unset = the `@app` decorator decides. */
   pageWidth?: "fixed" | "fullWidth" | "edgeToEdge";
+  /** The app-wide density (twin of `@app({ density })`); undefined = the decorator decides. */
+  density?: "compact" | "default";
+  /** Offers the user a "Compact view" switch (twin of `@app({ densityToggle })`); undefined = the decorator. */
+  densityToggle?: boolean;
   /** The scheme the app opens in (twin of `@app({ defaultColorScheme })`); undefined = the decorator. */
   defaultColorScheme?: "light" | "dark" | "system";
 }

@@ -27,11 +27,33 @@ export interface SearchRequest<F = unknown> {
 }
 
 /** A page of rows: `totalElements` set = the rows are already the page (database pushdown). */
+/** One value of a summary line: the column label, its value (absent = none) and how to format it. */
+export interface SummaryValue {
+  label: string;
+  value?: number;
+  dataType: "money" | "integer" | "number";
+  tone?: string;
+}
+
+/** One line of a listing's summary band (label absent = a single unlabelled totals line). */
+export interface SummaryLine {
+  label?: string;
+  values: SummaryValue[];
+}
+
+/** A listing's always-visible summary band (`@summary`). Since 3.0.23. */
+export interface ListingSummaryBand {
+  lines: SummaryLine[];
+}
+
 export class ListingData<T> {
   constructor(
     readonly rows: T[],
     readonly totalElements?: number,
     readonly pageSize?: number,
+    /** The summary band this page carries; none = computed from the rows when the row class
+     *  declares `@summary` (3.0.23). */
+    readonly summary?: ListingSummaryBand,
   ) {}
 }
 

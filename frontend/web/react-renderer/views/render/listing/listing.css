@@ -62,3 +62,54 @@
 /* Back from a record: the row it was opened from, highlighted (listing/collections — once per return) */
 .mateu-row-returned, .mateu-row-returned > td { background-color: var(--bgColor-accent-muted) !important; }
 .mateu-row-returned { box-shadow: inset 3px 0 0 var(--borderColor-accent-emphasis, var(--fgColor-accent)); }
+
+/* ── wave 1 §2: icons by value, toned cells, row tones, span grouping ─────────────────────────── */
+.mateu-cell-icon { display: inline-flex; align-items: center; gap: var(--base-size-4, .25rem); vertical-align: middle; }
+.mateu-cell-icon svg { flex: none; fill: currentColor; }
+.mateu-cell-icon__label { color: var(--fgColor-default); }
+.mateu-cell-toned { font-weight: 600; }
+.mateu-row-look { display: contents; }
+/* a toned row (rowToneWhen / @RowStatus): a coloured left edge and a light wash — the row is
+   whatever the design system's table writes (a <tr>, a record's <tbody>, a ui5-table-row) */
+:is(tr, .mateu-record, ui5-table-row):has([data-mateu-row-tone]) { --mateu-row-tone: var(--fgColor-muted); --mateu-row-wash: var(--bgColor-muted, transparent); }
+:is(tr, .mateu-record, ui5-table-row):has([data-mateu-row-tone=success]) { --mateu-row-tone: var(--fgColor-success); --mateu-row-wash: var(--bgColor-success-muted, transparent); }
+:is(tr, .mateu-record, ui5-table-row):has([data-mateu-row-tone=warning]) { --mateu-row-tone: var(--fgColor-attention); --mateu-row-wash: var(--bgColor-attention-muted, transparent); }
+:is(tr, .mateu-record, ui5-table-row):has([data-mateu-row-tone=danger]) { --mateu-row-tone: var(--fgColor-danger); --mateu-row-wash: var(--bgColor-danger-muted, transparent); }
+:is(tr, .mateu-record, ui5-table-row):has([data-mateu-row-tone=info]) { --mateu-row-tone: var(--fgColor-accent); --mateu-row-wash: var(--bgColor-accent-muted, transparent); }
+tr:has([data-mateu-row-tone]) > :is(td, th) { background: var(--mateu-row-wash); }
+tr:has([data-mateu-row-tone]) > :is(td, th):first-child { box-shadow: inset 4px 0 0 var(--mateu-row-tone); }
+.mateu-record:has([data-mateu-row-tone]) > tr > :is(td, th) { background: var(--mateu-row-wash); }
+.mateu-record:has([data-mateu-row-tone]) > tr > :is(td, th):first-child { box-shadow: inset 4px 0 0 var(--mateu-row-tone); }
+ui5-table-row:has([data-mateu-row-tone]) { background: var(--mateu-row-wash); box-shadow: inset 4px 0 0 var(--mateu-row-tone); }
+/* a span group's first row (never the page's first): a stronger rule above it */
+tr:has([data-mateu-group-start]) > :is(td, th),
+.mateu-record:has([data-mateu-group-start]) > tr:first-child > :is(td, th),
+ui5-table-row:has([data-mateu-group-start]) { border-top: 2px solid var(--borderColor-emphasis, var(--borderColor-default)); }
+
+/* ── wave 1 §3: the summary band ─────────────────────────────────────────────────────────────────── */
+.mateu-summary-band {
+  display: grid; gap: var(--base-size-2, .125rem);
+  margin-block-end: var(--base-size-8, .5rem); padding: var(--base-size-6, .375rem) var(--base-size-12, .75rem);
+  border: 1px solid var(--borderColor-muted, var(--borderColor-default)); border-radius: var(--borderRadius-medium, .375rem);
+  background: var(--bgColor-muted, transparent); color: var(--fgColor-muted); font-size: var(--text-body-size-small, .875rem);
+}
+.mateu-summary-band--bottom { margin-block: var(--base-size-8, .5rem) 0; }
+.mateu-summary-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--base-size-4, .25rem); }
+.mateu-summary-line__label { font-weight: 600; color: var(--fgColor-default); margin-inline-end: var(--base-size-8, .5rem); }
+.mateu-summary-value__text { font-weight: 600; color: var(--fgColor-default); font-variant-numeric: tabular-nums; }
+.mateu-summary-value__text[data-tone=success] { color: var(--fgColor-success); }
+.mateu-summary-value__text[data-tone=warning] { color: var(--fgColor-attention); }
+.mateu-summary-value__text[data-tone=danger] { color: var(--fgColor-danger); }
+.mateu-summary-value__text[data-tone=info] { color: var(--fgColor-accent); }
+
+/* a multi-line listing on a narrow screen: cards from the same declaration (LinesCards) */
+.mateu-lines-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--base-size-8, .5rem); }
+.mateu-lines-card { display: grid; gap: var(--base-size-4, .25rem); padding: var(--base-size-12, .75rem); border: 1px solid var(--borderColor-default); border-radius: var(--borderRadius-medium, .375rem); background: var(--bgColor-default); }
+.mateu-lines-card__main { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--base-size-8, .5rem); }
+.mateu-lines-card__fields { display: flex; flex-wrap: wrap; gap: var(--base-size-4, .25rem) var(--base-size-12, .75rem); }
+.mateu-lines-card:has([data-mateu-row-tone]) { background: var(--mateu-row-wash); box-shadow: inset 4px 0 0 var(--mateu-row-tone); }
+.mateu-lines-card:has([data-mateu-row-tone]) { --mateu-row-tone: var(--fgColor-muted); }
+.mateu-lines-card:has([data-mateu-row-tone=success]) { --mateu-row-tone: var(--fgColor-success); --mateu-row-wash: var(--bgColor-success-muted, transparent); }
+.mateu-lines-card:has([data-mateu-row-tone=warning]) { --mateu-row-tone: var(--fgColor-attention); --mateu-row-wash: var(--bgColor-attention-muted, transparent); }
+.mateu-lines-card:has([data-mateu-row-tone=danger]) { --mateu-row-tone: var(--fgColor-danger); --mateu-row-wash: var(--bgColor-danger-muted, transparent); }
+.mateu-lines-card:has([data-mateu-row-tone=info]) { --mateu-row-tone: var(--fgColor-accent); --mateu-row-wash: var(--bgColor-accent-muted, transparent); }

@@ -99,6 +99,11 @@ class AppMetadata(Wire):
     #: edgeToEdge) of every page that declares none, before the renderer infers one (mirrors
     #: AppDto.pageWidth). None = the inference decides.
     page_width: str | None = None
+    #: @app(density=Density.COMPACT) / a shell's ``density:``: "compact" condenses every screen of
+    #: the app; None = the ordinary density (mirrors AppDto.density, since 3.0.23).
+    density: str | None = None
+    #: @app(density_toggle=True): the user's "Compact view" switch (mirrors AppDto.densityToggle).
+    density_toggle: bool = False
     #: @app(ask_label=..., ask_icon=...): the text / icon of the AI "ask" entry (mirrors
     #: AppDto.askLabel / askIcon). None = the renderer's own.
     ask_label: str | None = None

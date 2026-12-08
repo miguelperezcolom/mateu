@@ -18,6 +18,7 @@ if TYPE_CHECKING:
         Button,
         GridColumn,
         Option,
+        ToneRule,
     )
 
 
@@ -225,6 +226,16 @@ class CrudMetadata(Wire):
     #: by it — implicit primary sort + a group subtotal row whenever the value changes. None
     #: when the row class declares no GroupBy() column (mirrors CrudlDto.groupBy).
     group_by: str | None = None
+    #: How the groups show: "span" (GroupBy(display=SPAN)) or None = heading rows (mirrors
+    #: CrudlDto.groupDisplay, since 3.0.23).
+    group_display: str | None = None
+    #: The parent's columns of a span grouping (always set with "span"; the group column alone
+    #: when none are declared) — mirrors CrudlDto.groupColumns.
+    group_columns: list[str] | None = None
+    #: The row tone rules (@tone_when on the row class); None when none (CrudlDto.rowToneWhen).
+    row_tone_when: list["ToneRule"] | None = None
+    #: Where the summary band is drawn: "bottom" or None = top (CrudlDto.summaryPosition).
+    summary_position: str | None = None
     #: @group_action buttons rendered on every group header row; each dispatches
     #: action-on-row-<actionId> with the group value in _groupValue (mirrors CrudlDto.groupActions).
     group_actions: list["Button"] = Field(default_factory=list)

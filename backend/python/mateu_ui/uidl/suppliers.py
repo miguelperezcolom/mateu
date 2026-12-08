@@ -443,6 +443,11 @@ class AppShell:
     #: The page width of every page that declares none (twin of ``@app(page_width)``: a
     #: ``PageWidth`` or its name); None = the decorator decides.
     page_width: object | None = None
+    #: How dense every screen is (twin of ``@app(density)``: a ``Density`` or its name,
+    #: ``"compact"``); None = the decorator decides (since 3.0.23, EXPERIMENTAL).
+    density: object | None = None
+    #: The user's density switch (twin of ``@app(density_toggle)``); None = the decorator.
+    density_toggle: bool | None = None
     # ── everything else Java's fluent AppShell carries (the code twin of a YAML type: AppShell);
     #    None = not authored: the @app class (or the renderer) decides ─────────────────────────
     #: Where the home's content is served from (another backend's base url).

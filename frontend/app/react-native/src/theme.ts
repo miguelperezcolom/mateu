@@ -113,6 +113,13 @@ export const theme = {
   radiusPill: 100,
   spacing: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },
 
+  /**
+   * The app's density (`@App(density)` / the user's "Compact view" switch, core/density.ts):
+   * `compact` tightens the rhythm — {@link spacing} and every size read through {@link dense} —
+   * across the whole renderer (shell, forms, listings). Font sizes and the touch floor stay.
+   */
+  density: 'default' as 'default' | 'compact',
+
   // touch: Apple HIG asks 44pt and Material 48dp for a tappable target; 44 is the floor used
   // for buttons, and `hitSlop` extends smaller glyph controls (✕, checkboxes) up to it.
   minTouch: 44,
@@ -201,6 +208,21 @@ export function accentFor(scheme: Scheme, accent?: string | null): { primary: st
 // ─── applying a scheme ───────────────────────────────────────────────────────
 
 let version = 0;
+
+const SPACING_DEFAULT = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
+const SPACING_COMPACT = { xs: 2, sm: 4, md: 10, lg: 16, xl: 24 };
+
+/** A padding, gap or row height at the current density: as written by default, ~70% when compact. */
+export function dense(size: number): number {
+  return theme.density === 'compact' ? Math.round(size * 0.7) : size;
+}
+
+/** Switches the density (`compact` | `default`): the next render (and every `themed(...)`) picks it up. */
+export function applyDensity(density: 'compact' | 'default'): void {
+  if (theme.density === density) return;
+  Object.assign(theme, { density, spacing: density === 'compact' ? { ...SPACING_COMPACT } : { ...SPACING_DEFAULT } });
+  version++;
+}
 
 /** Bumped by every `applyTheme`: what `themed(...)` caches against. */
 export const themeVersion = (): number => version;

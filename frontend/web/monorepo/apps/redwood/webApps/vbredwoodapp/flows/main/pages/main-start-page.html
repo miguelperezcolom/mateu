@@ -35630,6 +35630,28 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               </oj-button>
             </div>
             </oj-bind-if>
+            <!-- SUMMARY BAND (ListingData.summary, wave 1 §3): plain text in Redwood's type tokens, one line
+                 per summary line — its label (emphasised) then «Label value» pairs. It comes with every search
+                 answer (it follows the filters; gone when a search returns none). A labelled group, NOT a live
+                 region. Above the table, or below it with summaryPosition bottom. -->
+            <oj-bind-if test="[[ $application.variables.mateuListing.summaryTop ]]">
+              <div class="mateu-listing-summary oj-typography-body-sm" role="group" :aria-label="[[ $application.variables.mateuListing.summaryLabel ]]">
+                <oj-bind-for-each data="[[ $application.variables.mateuListing.summary.lines ]]">
+                  <template data-oj-as="sline">
+                    <div class="mateu-listing-summary-line">
+                      <oj-bind-if test="[[ sline.data.hasLabel ]]">
+                        <span class="mateu-listing-summary-line-label"><oj-bind-text value="[[ sline.data.label ]]"></oj-bind-text></span>
+                      </oj-bind-if>
+                      <oj-bind-for-each data="[[ sline.data.values ]]">
+                        <template data-oj-as="sval">
+                          <span class="mateu-listing-summary-pair"><span class="mateu-listing-summary-label"><oj-bind-text value="[[ sval.data.label ]]"></oj-bind-text></span> <span :class="[[ sval.data.cls ]]"><oj-bind-text value="[[ sval.data.text ]]"></oj-bind-text></span></span>
+                        </template>
+                      </oj-bind-for-each>
+                    </div>
+                  </template>
+                </oj-bind-for-each>
+              </div>
+            </oj-bind-if>
             <!-- CARDS (gridLayout = cards): a responsive grid of oj-action-cards in place of the table —
                  the web renderer's card grid (image, title, status badges, @Line secondary lines,
                  label/value pairs, row actions), each card precomputed in listingOf (listingCardsOf).
@@ -35716,6 +35738,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
             <oj-bind-if test="[[ !$application.variables.mateuListing.cardLayout ]]">
             <oj-table id="mateuTable" :class="[[ $application.variables.mateuListing.tableClass || 'oj-sm-12' ]]"
               display="[[ $application.variables.mateuListing.display ]]"
+              :data-base-display="[[ $application.variables.mateuListing.baseDisplay || 'list' ]]"
               layout="[[ $application.variables.mateuListing.tableLayout || 'contents' ]]"
               data="[[ $functions.serverSorted($variables.listingADP) ]]"
               columns="[[ $application.variables.mateuListing.columns ]]"
@@ -35758,6 +35781,17 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               <!-- STATUS as a badge (@Status): the value brings message + precomputed badgeClass -->
               <template slot="cellStatusBadge">
                 <span :class="[[ ($current.data && $current.data.badgeClass) || '' ]]"><oj-bind-text value="[[ ($current.data && $current.data.message) || $current.data ]]"></oj-bind-text></span>
+              </template>
+              <!-- ICON BY VALUE / CELL TONE BY RULE (GridColumn.icons / toneWhen, listing.mjs cellRuleRows):
+                   {text, title, cls, hasIcon, iconCls, label} precomputed. An icon is drawn in its tone with
+                   the label as accessible name and tooltip; a toned text keeps its value (never colour alone) -->
+              <template slot="cellToned">
+                <span class="mateu-toned-cell" :title="[[ ($current.data && $current.data.title) || '' ]]">
+                  <oj-bind-if test="[[ !!($current.data && $current.data.hasIcon) ]]">
+                    <span :class="[[ $current.data.iconCls ]]" role="img" :aria-label="[[ $current.data.label ]]"></span>
+                  </oj-bind-if>
+                  <span :class="[[ ($current.data && $current.data.cls) || '' ]]"><oj-bind-text value="[[ ($current.data && $current.data.text) || '' ]]"></oj-bind-text></span>
+                </span>
               </template>
               <!-- PRIMARY COLUMN (@PrimaryColumn): image in front (leading, e.g. the flag) +
                    title + caption below; {title, caption, leading} precomputed in listingOf -->
@@ -35828,6 +35862,28 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                 </oj-bind-for-each>
               </template>
             </oj-table>
+            </oj-bind-if>
+            <!-- SUMMARY BAND (ListingData.summary, wave 1 §3): plain text in Redwood's type tokens, one line
+                 per summary line — its label (emphasised) then «Label value» pairs. It comes with every search
+                 answer (it follows the filters; gone when a search returns none). A labelled group, NOT a live
+                 region. Above the table, or below it with summaryPosition bottom. -->
+            <oj-bind-if test="[[ $application.variables.mateuListing.summaryBottom ]]">
+              <div class="mateu-listing-summary oj-typography-body-sm" role="group" :aria-label="[[ $application.variables.mateuListing.summaryLabel ]]">
+                <oj-bind-for-each data="[[ $application.variables.mateuListing.summary.lines ]]">
+                  <template data-oj-as="sline">
+                    <div class="mateu-listing-summary-line">
+                      <oj-bind-if test="[[ sline.data.hasLabel ]]">
+                        <span class="mateu-listing-summary-line-label"><oj-bind-text value="[[ sline.data.label ]]"></oj-bind-text></span>
+                      </oj-bind-if>
+                      <oj-bind-for-each data="[[ sline.data.values ]]">
+                        <template data-oj-as="sval">
+                          <span class="mateu-listing-summary-pair"><span class="mateu-listing-summary-label"><oj-bind-text value="[[ sval.data.label ]]"></oj-bind-text></span> <span :class="[[ sval.data.cls ]]"><oj-bind-text value="[[ sval.data.text ]]"></oj-bind-text></span></span>
+                        </template>
+                      </oj-bind-for-each>
+                    </div>
+                  </template>
+                </oj-bind-for-each>
+              </div>
             </oj-bind-if>
             <!-- PAGINATION (the server's Page: pageNumber/pageSize/totalElements, projected in
                  listingOf().paging): table footer with the range and first/previous/next/last.
@@ -46469,6 +46525,28 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                 </oj-button>
               </div>
               </oj-bind-if>
+              <!-- SUMMARY BAND (ListingData.summary, wave 1 §3): plain text in Redwood's type tokens, one line
+                   per summary line — its label (emphasised) then «Label value» pairs. It comes with every search
+                   answer (it follows the filters; gone when a search returns none). A labelled group, NOT a live
+                   region. Above the table, or below it with summaryPosition bottom. -->
+              <oj-bind-if test="[[ $application.variables.mateuListing.summaryTop ]]">
+                <div class="mateu-listing-summary oj-typography-body-sm" role="group" :aria-label="[[ $application.variables.mateuListing.summaryLabel ]]">
+                  <oj-bind-for-each data="[[ $application.variables.mateuListing.summary.lines ]]">
+                    <template data-oj-as="sline">
+                      <div class="mateu-listing-summary-line">
+                        <oj-bind-if test="[[ sline.data.hasLabel ]]">
+                          <span class="mateu-listing-summary-line-label"><oj-bind-text value="[[ sline.data.label ]]"></oj-bind-text></span>
+                        </oj-bind-if>
+                        <oj-bind-for-each data="[[ sline.data.values ]]">
+                          <template data-oj-as="sval">
+                            <span class="mateu-listing-summary-pair"><span class="mateu-listing-summary-label"><oj-bind-text value="[[ sval.data.label ]]"></oj-bind-text></span> <span :class="[[ sval.data.cls ]]"><oj-bind-text value="[[ sval.data.text ]]"></oj-bind-text></span></span>
+                          </template>
+                        </oj-bind-for-each>
+                      </div>
+                    </template>
+                  </oj-bind-for-each>
+                </div>
+              </oj-bind-if>
               <!-- CARDS (gridLayout = cards): a responsive grid of oj-action-cards in place of the table —
                    the web renderer's card grid (image, title, status badges, @Line secondary lines,
                    label/value pairs, row actions), each card precomputed in listingOf (listingCardsOf).
@@ -46555,6 +46633,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               <oj-bind-if test="[[ !$application.variables.mateuListing.cardLayout ]]">
               <oj-table id="mateuTable" :class="[[ $application.variables.mateuListing.tableClass || 'oj-sm-12' ]]"
                 display="[[ $application.variables.mateuListing.display ]]"
+                :data-base-display="[[ $application.variables.mateuListing.baseDisplay || 'list' ]]"
                 layout="[[ $application.variables.mateuListing.tableLayout || 'contents' ]]"
                 data="[[ $functions.serverSorted($variables.listingADP) ]]"
                 columns="[[ $application.variables.mateuListing.columns ]]"
@@ -46597,6 +46676,17 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                 <!-- STATUS as a badge (@Status): the value brings message + precomputed badgeClass -->
                 <template slot="cellStatusBadge">
                   <span :class="[[ ($current.data && $current.data.badgeClass) || '' ]]"><oj-bind-text value="[[ ($current.data && $current.data.message) || $current.data ]]"></oj-bind-text></span>
+                </template>
+                <!-- ICON BY VALUE / CELL TONE BY RULE (GridColumn.icons / toneWhen, listing.mjs cellRuleRows):
+                     {text, title, cls, hasIcon, iconCls, label} precomputed. An icon is drawn in its tone with
+                     the label as accessible name and tooltip; a toned text keeps its value (never colour alone) -->
+                <template slot="cellToned">
+                  <span class="mateu-toned-cell" :title="[[ ($current.data && $current.data.title) || '' ]]">
+                    <oj-bind-if test="[[ !!($current.data && $current.data.hasIcon) ]]">
+                      <span :class="[[ $current.data.iconCls ]]" role="img" :aria-label="[[ $current.data.label ]]"></span>
+                    </oj-bind-if>
+                    <span :class="[[ ($current.data && $current.data.cls) || '' ]]"><oj-bind-text value="[[ ($current.data && $current.data.text) || '' ]]"></oj-bind-text></span>
+                  </span>
                 </template>
                 <!-- PRIMARY COLUMN (@PrimaryColumn): image in front (leading, e.g. the flag) +
                      title + caption below; {title, caption, leading} precomputed in listingOf -->
@@ -46667,6 +46757,28 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                   </oj-bind-for-each>
                 </template>
               </oj-table>
+              </oj-bind-if>
+              <!-- SUMMARY BAND (ListingData.summary, wave 1 §3): plain text in Redwood's type tokens, one line
+                   per summary line — its label (emphasised) then «Label value» pairs. It comes with every search
+                   answer (it follows the filters; gone when a search returns none). A labelled group, NOT a live
+                   region. Above the table, or below it with summaryPosition bottom. -->
+              <oj-bind-if test="[[ $application.variables.mateuListing.summaryBottom ]]">
+                <div class="mateu-listing-summary oj-typography-body-sm" role="group" :aria-label="[[ $application.variables.mateuListing.summaryLabel ]]">
+                  <oj-bind-for-each data="[[ $application.variables.mateuListing.summary.lines ]]">
+                    <template data-oj-as="sline">
+                      <div class="mateu-listing-summary-line">
+                        <oj-bind-if test="[[ sline.data.hasLabel ]]">
+                          <span class="mateu-listing-summary-line-label"><oj-bind-text value="[[ sline.data.label ]]"></oj-bind-text></span>
+                        </oj-bind-if>
+                        <oj-bind-for-each data="[[ sline.data.values ]]">
+                          <template data-oj-as="sval">
+                            <span class="mateu-listing-summary-pair"><span class="mateu-listing-summary-label"><oj-bind-text value="[[ sval.data.label ]]"></oj-bind-text></span> <span :class="[[ sval.data.cls ]]"><oj-bind-text value="[[ sval.data.text ]]"></oj-bind-text></span></span>
+                          </template>
+                        </oj-bind-for-each>
+                      </div>
+                    </template>
+                  </oj-bind-for-each>
+                </div>
               </oj-bind-if>
               <!-- PAGINATION (the server's Page: pageNumber/pageSize/totalElements, projected in
                    listingOf().paging): table footer with the range and first/previous/next/last.
@@ -59927,6 +60039,28 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
         </oj-button>
       </div>
       </oj-bind-if>
+      <!-- SUMMARY BAND (ListingData.summary, wave 1 §3): plain text in Redwood's type tokens, one line
+           per summary line — its label (emphasised) then «Label value» pairs. It comes with every search
+           answer (it follows the filters; gone when a search returns none). A labelled group, NOT a live
+           region. Above the table, or below it with summaryPosition bottom. -->
+      <oj-bind-if test="[[ $application.variables.mateuListing.summaryTop ]]">
+        <div class="mateu-listing-summary oj-typography-body-sm" role="group" :aria-label="[[ $application.variables.mateuListing.summaryLabel ]]">
+          <oj-bind-for-each data="[[ $application.variables.mateuListing.summary.lines ]]">
+            <template data-oj-as="sline">
+              <div class="mateu-listing-summary-line">
+                <oj-bind-if test="[[ sline.data.hasLabel ]]">
+                  <span class="mateu-listing-summary-line-label"><oj-bind-text value="[[ sline.data.label ]]"></oj-bind-text></span>
+                </oj-bind-if>
+                <oj-bind-for-each data="[[ sline.data.values ]]">
+                  <template data-oj-as="sval">
+                    <span class="mateu-listing-summary-pair"><span class="mateu-listing-summary-label"><oj-bind-text value="[[ sval.data.label ]]"></oj-bind-text></span> <span :class="[[ sval.data.cls ]]"><oj-bind-text value="[[ sval.data.text ]]"></oj-bind-text></span></span>
+                  </template>
+                </oj-bind-for-each>
+              </div>
+            </template>
+          </oj-bind-for-each>
+        </div>
+      </oj-bind-if>
       <!-- CARDS (gridLayout = cards): a responsive grid of oj-action-cards in place of the table —
            the web renderer's card grid (image, title, status badges, @Line secondary lines,
            label/value pairs, row actions), each card precomputed in listingOf (listingCardsOf).
@@ -60013,6 +60147,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
       <oj-bind-if test="[[ !$application.variables.mateuListing.cardLayout ]]">
       <oj-table id="mateuTable" :class="[[ $application.variables.mateuListing.tableClass || 'oj-sm-12' ]]"
         display="[[ $application.variables.mateuListing.display ]]"
+        :data-base-display="[[ $application.variables.mateuListing.baseDisplay || 'list' ]]"
         layout="[[ $application.variables.mateuListing.tableLayout || 'contents' ]]"
         data="[[ $functions.serverSorted($variables.listingADP) ]]"
         columns="[[ $application.variables.mateuListing.columns ]]"
@@ -60055,6 +60190,17 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
         <!-- STATUS as a badge (@Status): the value brings message + precomputed badgeClass -->
         <template slot="cellStatusBadge">
           <span :class="[[ ($current.data && $current.data.badgeClass) || '' ]]"><oj-bind-text value="[[ ($current.data && $current.data.message) || $current.data ]]"></oj-bind-text></span>
+        </template>
+        <!-- ICON BY VALUE / CELL TONE BY RULE (GridColumn.icons / toneWhen, listing.mjs cellRuleRows):
+             {text, title, cls, hasIcon, iconCls, label} precomputed. An icon is drawn in its tone with
+             the label as accessible name and tooltip; a toned text keeps its value (never colour alone) -->
+        <template slot="cellToned">
+          <span class="mateu-toned-cell" :title="[[ ($current.data && $current.data.title) || '' ]]">
+            <oj-bind-if test="[[ !!($current.data && $current.data.hasIcon) ]]">
+              <span :class="[[ $current.data.iconCls ]]" role="img" :aria-label="[[ $current.data.label ]]"></span>
+            </oj-bind-if>
+            <span :class="[[ ($current.data && $current.data.cls) || '' ]]"><oj-bind-text value="[[ ($current.data && $current.data.text) || '' ]]"></oj-bind-text></span>
+          </span>
         </template>
         <!-- PRIMARY COLUMN (@PrimaryColumn): image in front (leading, e.g. the flag) +
              title + caption below; {title, caption, leading} precomputed in listingOf -->
@@ -60125,6 +60271,28 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
           </oj-bind-for-each>
         </template>
       </oj-table>
+      </oj-bind-if>
+      <!-- SUMMARY BAND (ListingData.summary, wave 1 §3): plain text in Redwood's type tokens, one line
+           per summary line — its label (emphasised) then «Label value» pairs. It comes with every search
+           answer (it follows the filters; gone when a search returns none). A labelled group, NOT a live
+           region. Above the table, or below it with summaryPosition bottom. -->
+      <oj-bind-if test="[[ $application.variables.mateuListing.summaryBottom ]]">
+        <div class="mateu-listing-summary oj-typography-body-sm" role="group" :aria-label="[[ $application.variables.mateuListing.summaryLabel ]]">
+          <oj-bind-for-each data="[[ $application.variables.mateuListing.summary.lines ]]">
+            <template data-oj-as="sline">
+              <div class="mateu-listing-summary-line">
+                <oj-bind-if test="[[ sline.data.hasLabel ]]">
+                  <span class="mateu-listing-summary-line-label"><oj-bind-text value="[[ sline.data.label ]]"></oj-bind-text></span>
+                </oj-bind-if>
+                <oj-bind-for-each data="[[ sline.data.values ]]">
+                  <template data-oj-as="sval">
+                    <span class="mateu-listing-summary-pair"><span class="mateu-listing-summary-label"><oj-bind-text value="[[ sval.data.label ]]"></oj-bind-text></span> <span :class="[[ sval.data.cls ]]"><oj-bind-text value="[[ sval.data.text ]]"></oj-bind-text></span></span>
+                  </template>
+                </oj-bind-for-each>
+              </div>
+            </template>
+          </oj-bind-for-each>
+        </div>
       </oj-bind-if>
       <!-- PAGINATION (the server's Page: pageNumber/pageSize/totalElements, projected in
            listingOf().paging): table footer with the range and first/previous/next/last.
@@ -94059,6 +94227,28 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               </oj-button>
             </div>
             </oj-bind-if>
+            <!-- SUMMARY BAND (ListingData.summary, wave 1 §3): plain text in Redwood's type tokens, one line
+                 per summary line — its label (emphasised) then «Label value» pairs. It comes with every search
+                 answer (it follows the filters; gone when a search returns none). A labelled group, NOT a live
+                 region. Above the table, or below it with summaryPosition bottom. -->
+            <oj-bind-if test="[[ $application.variables.mateuListing.summaryTop ]]">
+              <div class="mateu-listing-summary oj-typography-body-sm" role="group" :aria-label="[[ $application.variables.mateuListing.summaryLabel ]]">
+                <oj-bind-for-each data="[[ $application.variables.mateuListing.summary.lines ]]">
+                  <template data-oj-as="sline">
+                    <div class="mateu-listing-summary-line">
+                      <oj-bind-if test="[[ sline.data.hasLabel ]]">
+                        <span class="mateu-listing-summary-line-label"><oj-bind-text value="[[ sline.data.label ]]"></oj-bind-text></span>
+                      </oj-bind-if>
+                      <oj-bind-for-each data="[[ sline.data.values ]]">
+                        <template data-oj-as="sval">
+                          <span class="mateu-listing-summary-pair"><span class="mateu-listing-summary-label"><oj-bind-text value="[[ sval.data.label ]]"></oj-bind-text></span> <span :class="[[ sval.data.cls ]]"><oj-bind-text value="[[ sval.data.text ]]"></oj-bind-text></span></span>
+                        </template>
+                      </oj-bind-for-each>
+                    </div>
+                  </template>
+                </oj-bind-for-each>
+              </div>
+            </oj-bind-if>
             <!-- CARDS (gridLayout = cards): a responsive grid of oj-action-cards in place of the table —
                  the web renderer's card grid (image, title, status badges, @Line secondary lines,
                  label/value pairs, row actions), each card precomputed in listingOf (listingCardsOf).
@@ -94145,6 +94335,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
             <oj-bind-if test="[[ !$application.variables.mateuListing.cardLayout ]]">
             <oj-table id="mateuTable" :class="[[ $application.variables.mateuListing.tableClass || 'oj-sm-12' ]]"
               display="[[ $application.variables.mateuListing.display ]]"
+              :data-base-display="[[ $application.variables.mateuListing.baseDisplay || 'list' ]]"
               layout="[[ $application.variables.mateuListing.tableLayout || 'contents' ]]"
               data="[[ $functions.serverSorted($variables.listingADP) ]]"
               columns="[[ $application.variables.mateuListing.columns ]]"
@@ -94187,6 +94378,17 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               <!-- STATUS as a badge (@Status): the value brings message + precomputed badgeClass -->
               <template slot="cellStatusBadge">
                 <span :class="[[ ($current.data && $current.data.badgeClass) || '' ]]"><oj-bind-text value="[[ ($current.data && $current.data.message) || $current.data ]]"></oj-bind-text></span>
+              </template>
+              <!-- ICON BY VALUE / CELL TONE BY RULE (GridColumn.icons / toneWhen, listing.mjs cellRuleRows):
+                   {text, title, cls, hasIcon, iconCls, label} precomputed. An icon is drawn in its tone with
+                   the label as accessible name and tooltip; a toned text keeps its value (never colour alone) -->
+              <template slot="cellToned">
+                <span class="mateu-toned-cell" :title="[[ ($current.data && $current.data.title) || '' ]]">
+                  <oj-bind-if test="[[ !!($current.data && $current.data.hasIcon) ]]">
+                    <span :class="[[ $current.data.iconCls ]]" role="img" :aria-label="[[ $current.data.label ]]"></span>
+                  </oj-bind-if>
+                  <span :class="[[ ($current.data && $current.data.cls) || '' ]]"><oj-bind-text value="[[ ($current.data && $current.data.text) || '' ]]"></oj-bind-text></span>
+                </span>
               </template>
               <!-- PRIMARY COLUMN (@PrimaryColumn): image in front (leading, e.g. the flag) +
                    title + caption below; {title, caption, leading} precomputed in listingOf -->
@@ -94257,6 +94459,28 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                 </oj-bind-for-each>
               </template>
             </oj-table>
+            </oj-bind-if>
+            <!-- SUMMARY BAND (ListingData.summary, wave 1 §3): plain text in Redwood's type tokens, one line
+                 per summary line — its label (emphasised) then «Label value» pairs. It comes with every search
+                 answer (it follows the filters; gone when a search returns none). A labelled group, NOT a live
+                 region. Above the table, or below it with summaryPosition bottom. -->
+            <oj-bind-if test="[[ $application.variables.mateuListing.summaryBottom ]]">
+              <div class="mateu-listing-summary oj-typography-body-sm" role="group" :aria-label="[[ $application.variables.mateuListing.summaryLabel ]]">
+                <oj-bind-for-each data="[[ $application.variables.mateuListing.summary.lines ]]">
+                  <template data-oj-as="sline">
+                    <div class="mateu-listing-summary-line">
+                      <oj-bind-if test="[[ sline.data.hasLabel ]]">
+                        <span class="mateu-listing-summary-line-label"><oj-bind-text value="[[ sline.data.label ]]"></oj-bind-text></span>
+                      </oj-bind-if>
+                      <oj-bind-for-each data="[[ sline.data.values ]]">
+                        <template data-oj-as="sval">
+                          <span class="mateu-listing-summary-pair"><span class="mateu-listing-summary-label"><oj-bind-text value="[[ sval.data.label ]]"></oj-bind-text></span> <span :class="[[ sval.data.cls ]]"><oj-bind-text value="[[ sval.data.text ]]"></oj-bind-text></span></span>
+                        </template>
+                      </oj-bind-for-each>
+                    </div>
+                  </template>
+                </oj-bind-for-each>
+              </div>
             </oj-bind-if>
             <!-- PAGINATION (the server's Page: pageNumber/pageSize/totalElements, projected in
                  listingOf().paging): table footer with the range and first/previous/next/last.
