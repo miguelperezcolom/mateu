@@ -309,6 +309,46 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(page.getByText('2001', { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
   });
 
+
+  test('an order book shows each order once, its line types and a summary per currency that follows the search', async ({ page }) => {
+    // OrderLinesListing (wave 1 §2–§3): one row per order line, the order columns drawn only on
+    // its first line (@GroupBy(display = SPAN)), the line type as an icon named by its label, and a
+    // band with one line per currency above the grid, recomputed by every search
+    await open(page, '/order-lines');
+    await expect(page.getByText('MAD → LPA').first()).toBeVisible({ timeout: 15000 });
+    // ORD-1 and ORD-3 have two lines each: their ref is on screen once
+    await expect(page.getByText('ORD-1', { exact: true }).filter({ visible: true })).toHaveCount(1);
+    await expect(page.getByText('ORD-3', { exact: true }).filter({ visible: true })).toHaveCount(1);
+    // the line type is an icon whose accessible name is its label
+    await expect(page.locator('[aria-label="Flight"], [title="Flight"]').filter({ visible: true }).first()).toBeVisible();
+    // the summary band: one line per currency, before any search
+    const summary = page.getByRole('group', { name: 'Summary' }).or(page.getByRole('region', { name: 'Summary' })).first();
+    await expect(summary).toBeVisible();
+    await expect(summary).toContainText('EUR');
+    await expect(summary).toContainText('USD');
+    // a search for one customer: the band follows it (Northwind only bought in EUR)
+    const search = page.getByRole('searchbox').or(page.getByRole('textbox', { name: /search/i })).or(page.getByRole('combobox', { name: /search/i })).first();
+    await search.fill('Northwind');
+    await search.press('Enter');
+    await expect(summary).not.toContainText('USD', { timeout: 15000 });
+    await expect(summary).toContainText('EUR');
+  });
+
+  test('a compact app is compact everywhere, and the user can switch back to the ordinary density', async ({ page }) => {
+    // CompactBackOfficeApp: @App(density = COMPACT, densityToggle = true)
+    await page.addInitScript(() => { try { localStorage.removeItem('mateu-density'); } catch { /* */ } });
+    await open(page, '/compact-app/orders');
+    const density = () => page.evaluate(() => document.documentElement.getAttribute('data-mateu-density'));
+    await expect.poll(density, { timeout: 15000 }).toBe('compact');
+    const toggle = page.getByRole('switch', { name: 'Compact view' })
+      .or(page.getByRole('checkbox', { name: 'Compact view' }))
+      .or(page.getByRole('button', { name: 'Compact view' })).first();
+    await toggle.click();
+    await expect.poll(density).not.toBe('compact');
+    // the choice is the user's: it is kept for the next visit
+    const stored = await page.evaluate(() => localStorage.getItem('mateu-density'));
+    expect(stored).toBe('default');
+  });
 });
 
 /**

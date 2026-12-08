@@ -73,9 +73,7 @@ public class PageListingBuilder {
             .rowStatusField(
                 io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec
                     .rowStatusFieldOf(getRowClass(instance)))
-            .rowToneWhen(
-                io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec.toneRulesOf(
-                    getRowClass(instance)))
+            .rowToneWhen(CellRules.toneRulesOf(getRowClass(instance)))
             .groupDisplay(
                 io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec
                     .groupDisplayOf(getRowClass(instance)))

@@ -83,44 +83,15 @@ public record ListingSummarySpec(Map<String, AggregateFunction> aggregates, Stri
     return new Pageable(pageable.page(), pageable.size(), prepended);
   }
 
-  /** The {@code @ToneWhen} rules of an annotated element (a row field or the row class). */
+  /** The {@code @ToneWhen} rules of a row field or row class, or null. */
   public static List<io.mateu.uidl.data.ToneRule> toneRulesOf(
       java.lang.reflect.AnnotatedElement element) {
-    if (element == null) return null;
-    var rules = new ArrayList<io.mateu.uidl.data.ToneRule>();
-    var many = MetaAnnotations.find(element, io.mateu.uidl.annotations.ToneWhens.class);
-    if (many != null) {
-      for (var rule : many.value())
-        rules.add(new io.mateu.uidl.data.ToneRule(rule.expr(), rule.tone()));
-    } else {
-      var one = MetaAnnotations.find(element, io.mateu.uidl.annotations.ToneWhen.class);
-      if (one != null) rules.add(new io.mateu.uidl.data.ToneRule(one.expr(), one.tone()));
-    }
-    return rules.isEmpty() ? null : rules;
+    return io.mateu.core.domain.out.componentmapper.CellRules.toneRulesOf(element);
   }
 
   /** The {@code @IconFor} icons of a row field (value → icon), or null. */
   public static Map<String, io.mateu.uidl.data.IconSpec> iconsOf(Field field) {
-    if (field == null) return null;
-    var icons = new LinkedHashMap<String, io.mateu.uidl.data.IconSpec>();
-    var many = MetaAnnotations.find(field, io.mateu.uidl.annotations.IconCell.class);
-    var each =
-        many != null
-            ? many.value()
-            : MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.IconFor.class)
-                ? new io.mateu.uidl.annotations.IconFor[] {
-                  MetaAnnotations.find(field, io.mateu.uidl.annotations.IconFor.class)
-                }
-                : new io.mateu.uidl.annotations.IconFor[0];
-    for (var icon : each) {
-      icons.put(
-          icon.value(),
-          new io.mateu.uidl.data.IconSpec(
-              icon.icon(),
-              icon.tone().isBlank() ? null : icon.tone(),
-              icon.label().isBlank() ? null : icon.label()));
-    }
-    return icons.isEmpty() ? null : icons;
+    return io.mateu.core.domain.out.componentmapper.CellRules.iconsOf(field);
   }
 
   /** How the row class's {@code @GroupBy} groups are shown; null = headings (the default). */

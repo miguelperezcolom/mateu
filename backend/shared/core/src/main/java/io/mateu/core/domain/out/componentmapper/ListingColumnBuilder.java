@@ -197,10 +197,8 @@ final class ListingColumnBuilder {
                 ? MetaAnnotations.find(field, Line.class).value()
                 : null)
         // @IconFor: the icon each value is drawn as; @ToneWhen: cell tones by rule
-        .icons(io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec.iconsOf(field))
-        .toneWhen(
-            io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec.toneRulesOf(
-                field))
+        .icons(CellRules.iconsOf(field))
+        .toneWhen(CellRules.toneRulesOf(field))
         .build();
   }
 

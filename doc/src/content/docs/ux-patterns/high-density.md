@@ -48,6 +48,31 @@ Font size is intentionally left at the normal Lumo value so body text stays legi
 
 ![High-density form — 4 columns with compact spacing](/images/docs/ux-patterns/high-density.png)
 
+## The whole app at once — `@App(density)`
+
+`@Compact` condenses one page. A back office that is dense everywhere declares it once on the app:
+
+```java
+@UI("")
+@App(density = Density.COMPACT, densityToggle = true)
+public class BackOffice { ... }
+```
+
+Every screen of the app — the shell's menu and header, forms and listings — then uses the compact
+preset of the design system it is drawn with (Lumo/Aura size tokens, UI5's compact content density,
+SLDS and Primer small sizes, JET's compact variants on Redwood — Spectra page templates untouched —,
+a tighter theme scale on React Native, smaller rows in IntelliJ). The font size never shrinks.
+`densityToggle = true` adds a **Compact view** switch next to the theme toggle so each user can go
+back to the ordinary density; it is off unless the app turns it on, and the user's choice is kept on
+the device (`localStorage['mateu-density']` on the web). `@Compact` on a page still applies to that
+page in an ordinary app.
+
+YAML: `density: COMPACT` and `densityToggle: true` on a `type: AppShell`. .NET
+`[App(Density = Density.Compact, DensityToggle = true)]`, Python `@app(density="compact",
+density_toggle=True)`, TypeScript `@app({ density: "compact", densityToggle: true })`. On the wire:
+`App.density` (`"compact"` or absent) and `App.densityToggle` (case `density-app`; which density a
+renderer applies: `conformance/client/density.json`).
+
 ## Combining with other patterns
 
 `@Compact` pairs naturally with:
