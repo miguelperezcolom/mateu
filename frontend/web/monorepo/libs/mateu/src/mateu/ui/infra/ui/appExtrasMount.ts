@@ -7,7 +7,6 @@ import { syncLiveUpdates } from '@infra/ui/liveUpdates.ts'
 import { syncPresence } from '@infra/presence/presence.ts'
 import { syncSavedViews } from '@infra/savedViewsServer.ts'
 import { syncAgentChannel } from '@infra/ui/agentChannel.ts'
-import { syncWebMcp } from '@infra/ui/webMcpHost.ts'
 import { dispatchAppHeaderAction } from '@infra/ui/renderers/appHeaderActions.ts'
 import { navigateToRoute } from '@infra/ui/rowRoute.ts'
 import { dirtyGuard } from '@infra/ui/dirtyGuard.ts'
@@ -107,7 +106,7 @@ export function syncAppExtras(host: Host): void {
     // live UI push: what an agent connected through MCP sends to this tab
     syncAgentChannel(md, baseUrl, host)
     // WebMCP (@App(webMcp)): the browser's own agent gets tools to read and operate this screen
-    syncWebMcp(md, host)
+    syncWebMcpLazily(md, host)
 
     // app shortcuts + "?"
     if ((md.shortcuts?.length ?? 0) > 0) {
@@ -142,3 +141,18 @@ export function syncAppExtras(host: Host): void {
 
 /** The app whose shortcuts are active (the palettes read it). */
 export const activeAppShortcuts = (): AppShortcut[] => app?.shortcuts ?? []
+
+type WebMcpHost = typeof import('@infra/ui/webMcpHost.ts')
+let webMcpHost: Promise<WebMcpHost> | undefined
+
+/**
+ * WebMCP's host is a lazy chunk: it loads only for an app with `webMcp` in a browser that has
+ * `document.modelContext`; once loaded it hears every later change (an app switched off stops it).
+ * The calls stay in order: they all wait on the same import.
+ */
+function syncWebMcpLazily(md: App | undefined, host: Element): void {
+    const able = typeof document !== 'undefined' && typeof (document as unknown as { modelContext?: { registerTool?: unknown } }).modelContext?.registerTool === 'function'
+    if (!webMcpHost && !(md?.webMcp && able)) return
+    webMcpHost ??= import('@infra/ui/webMcpHost.ts')
+    void webMcpHost.then(m => m.syncWebMcp(md, host), e => console.warn('mateu: WebMCP could not start', e))
+}
