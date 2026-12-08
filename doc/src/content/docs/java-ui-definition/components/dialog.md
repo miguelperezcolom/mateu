@@ -38,6 +38,7 @@ Dialog.builder()
 | `height` | String | — | CSS height |
 | `resizable` | boolean | false | Lets users resize the dialog |
 | `closeButtonOnHeader` | boolean | false | Adds an × close button to the header |
+| `bind` | String | — | Binds the dialog to a field of the page (or of the level whose action opened it): *Apply* writes what the dialog holds back into the page's state, *Cancel* discards it; nothing is saved until the page's Save. See [Deep nesting](/ux-patterns/deep-nesting/#a-dialog-that-edits-the-record-dialogbind) (`@Experimental`) |
 | `style` | String | — | Inline CSS |
 | `cssClasses` | String | — | CSS class names |
 

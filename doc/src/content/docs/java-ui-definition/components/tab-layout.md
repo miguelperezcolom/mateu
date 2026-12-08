@@ -50,6 +50,7 @@ TabLayout.builder()
 | `badge` | String | — | Small chip next to the label (a count, a status) |
 | `active` | boolean | false | Whether this tab is initially selected |
 | `shortcut` | String | — | Keyboard shortcut that selects the tab (`alt+1`) |
+| `lazy` | boolean | false | The tab's content is drawn the first time it is opened. Declaratively: `@Tab(load = Tab.Load.ON_OPEN)` — see [Deep nesting](/ux-patterns/deep-nesting/#tabs-built-when-opened-tabload--on_open) (`@Experimental`) |
 
 ## Vertical tabs
 
