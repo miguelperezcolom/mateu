@@ -1225,7 +1225,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             return Answer(InvokeFieldAction(nestedType, current, methodId, actionId, rq));
         var method = ActionGuard.ResolveAction(nestedType, current, methodId, null);
         if (method is null) throw ActionGuard.NoSuchAction(actionId);
-        ActionGuard.EnsureMayInvoke(nestedType, method, actionId, nested, rq);
+        ActionGuard.EnsureMayInvoke(nestedType, method, actionId, current, rq);
         // advertised validationRequired (a [Button]/[Toolbar] with no [Action]): the server checks too
         if (method.Find<ActionAttribute>() is null
             && (method.Find<ButtonAttribute>() != null || method.Find<ToolbarAttribute>() != null)
