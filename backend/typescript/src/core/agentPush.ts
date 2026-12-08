@@ -640,8 +640,9 @@ export class AgentSessions {
 
   private evictOne(among?: Session[]): boolean {
     const candidates = (among ?? [...this.sessions.values()]).filter((s) => s.disconnectedAt !== undefined);
-    if (!candidates.length) return false;
-    this.forget(candidates.reduce((a, b) => (b.disconnectedAt! < a.disconnectedAt! ? b : a)));
+    const [first, ...rest] = candidates;
+    if (!first) return false;
+    this.forget(rest.reduce((a, b) => (b.disconnectedAt! < a.disconnectedAt! ? b : a), first));
     return true;
   }
 
