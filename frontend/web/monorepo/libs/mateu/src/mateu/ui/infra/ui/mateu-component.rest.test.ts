@@ -94,6 +94,21 @@ describe('a field announcing its initial value as it mounts', () => {
         seed(el, 'status', 'BACKLOG')
         expect(el.state.status).toBe('DONE')
     })
+
+    it('a REPLACING seed (a matrix selection) updates the value every time and never makes the page dirty', async () => {
+        const dirty = vi.fn()
+        const el = await mount([], { id: '13' })
+        el.addEventListener('dirty', dirty)
+        const replace = (value: unknown) => (el.valueChangedListener as (e: Event) => void)(new CustomEvent('value-changed',
+            { detail: { fieldId: 'grid_selection', value, seed: true, replace: true } }))
+        replace([{ rowId: 'a', columnIds: ['d1'] }])
+        replace([{ rowId: 'b', columnIds: ['d2'] }])
+        expect(el.state.grid_selection).toEqual([{ rowId: 'b', columnIds: ['d2'] }])
+        el.state = { id: '13' }
+        await el.updateComplete
+        expect(el.state.grid_selection).toEqual([{ rowId: 'b', columnIds: ['d2'] }])
+        expect(dirty).not.toHaveBeenCalled()
+    })
 })
 
 describe('a direct @RestAction', () => {

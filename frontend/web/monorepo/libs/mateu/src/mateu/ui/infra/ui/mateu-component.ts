@@ -449,10 +449,17 @@ export class MateuComponent extends ComponentElement {
             const detail = e.detail as {
                 value: any,
                 fieldId: string,
-                seed?: boolean
+                seed?: boolean,
+                // a seed that REPLACES the key's value (a MatrixGrid's `<id>_selection`): still
+                // never dirty, but a later seed is not ignored like a field's default would be
+                replace?: boolean
             }
             if (e.type == 'value-changed' && detail.seed) {
-                this.seedFieldValue(detail.fieldId, detail.value)
+                if (detail.replace && this.state && detail.fieldId in this.state) {
+                    this.adoptEditedState(detail.fieldId, { ...this.state, [detail.fieldId]: detail.value })
+                } else {
+                    this.seedFieldValue(detail.fieldId, detail.value)
+                }
                 this.formerState = { ...this.formerState, [detail.fieldId]: detail.value }
                 return
             }

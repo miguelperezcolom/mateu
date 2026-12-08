@@ -453,6 +453,16 @@ const en = {
     appContextChanging: '{label}: {value}. Reloading the app…',
     // an SSE answer a proxy (a CDN) answered with an error page instead of the stream (SSEService)
     streamCutByProxy: 'The streamed answer did not arrive (HTTP {status}): a proxy between this page and the server, such as a CDN, cut it.',
+    // MatrixGrid (wave 2): selection bar, row filter, add column, legend, a batch edit
+    matrixSelection: 'Selection',
+    matrixSelectedCount: '{count} selected',
+    matrixClearSelection: 'Clear selection',
+    matrixFilterRows: 'Filter rows',
+    matrixAddColumn: 'Add column',
+    matrixLegend: 'Legend',
+    matrixChanged: 'changed',
+    matrixInvalidValue: 'The value is not valid',
+    matrixGrid: 'Matrix',
 }
 
 type Catalogue = Record<keyof typeof en, string>
@@ -865,6 +875,16 @@ const es: Catalogue = {
     appContextChanging: '{label}: {value}. Recargando la aplicación…',
     // an SSE answer a proxy (a CDN) answered with an error page instead of the stream (SSEService)
     streamCutByProxy: 'La respuesta en streaming no llegó (HTTP {status}): un proxy entre esta página y el servidor, como un CDN, la cortó.',
+    // MatrixGrid (wave 2): selection bar, row filter, add column, legend, a batch edit
+    matrixSelection: 'Selección',
+    matrixSelectedCount: '{count} seleccionadas',
+    matrixClearSelection: 'Quitar la selección',
+    matrixFilterRows: 'Filtrar filas',
+    matrixAddColumn: 'Añadir columna',
+    matrixLegend: 'Leyenda',
+    matrixChanged: 'cambiada',
+    matrixInvalidValue: 'El valor no es válido',
+    matrixGrid: 'Matriz',
 }
 
 const fr: Catalogue = {
@@ -1278,6 +1298,16 @@ const fr: Catalogue = {
     userMenuOf: 'Compte : {name}',
     // an SSE answer a proxy (a CDN) answered with an error page instead of the stream (SSEService)
     streamCutByProxy: 'La réponse en continu n\'est pas arrivée (HTTP {status}) : un proxy entre cette page et le serveur, comme un CDN, l\'a coupée.',
+    // MatrixGrid (wave 2): selection bar, row filter, add column, legend, a batch edit
+    matrixSelection: 'Sélection',
+    matrixSelectedCount: '{count} sélectionnées',
+    matrixClearSelection: 'Effacer la sélection',
+    matrixFilterRows: 'Filtrer les lignes',
+    matrixAddColumn: 'Ajouter une colonne',
+    matrixLegend: 'Légende',
+    matrixChanged: 'modifiée',
+    matrixInvalidValue: 'La valeur n\'est pas valide',
+    matrixGrid: 'Matrice',
 }
 
 const de: Catalogue = {
@@ -1691,6 +1721,16 @@ const de: Catalogue = {
     userMenuOf: 'Konto: {name}',
     // an SSE answer a proxy (a CDN) answered with an error page instead of the stream (SSEService)
     streamCutByProxy: 'Die gestreamte Antwort kam nicht an (HTTP {status}): ein Proxy zwischen dieser Seite und dem Server, etwa ein CDN, hat sie abgebrochen.',
+    // MatrixGrid (wave 2): selection bar, row filter, add column, legend, a batch edit
+    matrixSelection: 'Auswahl',
+    matrixSelectedCount: '{count} ausgewählt',
+    matrixClearSelection: 'Auswahl aufheben',
+    matrixFilterRows: 'Zeilen filtern',
+    matrixAddColumn: 'Spalte hinzufügen',
+    matrixLegend: 'Legende',
+    matrixChanged: 'geändert',
+    matrixInvalidValue: 'Der Wert ist ungültig',
+    matrixGrid: 'Matrix',
 }
 
 const pt: Catalogue = {
@@ -2104,6 +2144,16 @@ const pt: Catalogue = {
     userMenuOf: 'Conta: {name}',
     // an SSE answer a proxy (a CDN) answered with an error page instead of the stream (SSEService)
     streamCutByProxy: 'A resposta em streaming não chegou (HTTP {status}): um proxy entre esta página e o servidor, como uma CDN, cortou-a.',
+    // MatrixGrid (wave 2): selection bar, row filter, add column, legend, a batch edit
+    matrixSelection: 'Seleção',
+    matrixSelectedCount: '{count} selecionadas',
+    matrixClearSelection: 'Limpar a seleção',
+    matrixFilterRows: 'Filtrar linhas',
+    matrixAddColumn: 'Adicionar coluna',
+    matrixLegend: 'Legenda',
+    matrixChanged: 'alterada',
+    matrixInvalidValue: 'O valor não é válido',
+    matrixGrid: 'Matriz',
 }
 
 const it: Catalogue = {
@@ -2517,6 +2567,16 @@ const it: Catalogue = {
     userMenuOf: 'Account: {name}',
     // an SSE answer a proxy (a CDN) answered with an error page instead of the stream (SSEService)
     streamCutByProxy: 'La risposta in streaming non è arrivata (HTTP {status}): un proxy tra questa pagina e il server, come una CDN, l\'ha interrotta.',
+    // MatrixGrid (wave 2): selection bar, row filter, add column, legend, a batch edit
+    matrixSelection: 'Selezione',
+    matrixSelectedCount: '{count} selezionate',
+    matrixClearSelection: 'Cancella la selezione',
+    matrixFilterRows: 'Filtra le righe',
+    matrixAddColumn: 'Aggiungi colonna',
+    matrixLegend: 'Legenda',
+    matrixChanged: 'modificata',
+    matrixInvalidValue: 'Il valore non è valido',
+    matrixGrid: 'Matrice',
 }
 
 /** The languages Mateu's chrome speaks. A language outside this list falls back to English. */

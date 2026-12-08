@@ -1,29 +1,58 @@
 import { css, html, LitElement, nothing } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
 import type MatrixGrid from '@mateu/shared/apiClients/dtos/componentmetadata/MatrixGrid'
-import type { MatrixRow } from '@mateu/shared/apiClients/dtos/componentmetadata/MatrixGrid'
+import type { MatrixCell, MatrixRow } from '@mateu/shared/apiClients/dtos/componentmetadata/MatrixGrid'
+import {
+    acceptValue, cellKey, editorOf, emptySelection, isEditableCell, pasteEdits, rowsMatchingFilter, selectClick, selectDrag,
+    selectExtend, selectedCount, selectionEntries, selectionFromEntries, selectToggle, toneByRules, withEdit,
+} from './matrixModel'
+import type { CellRef, MatrixEdits, MatrixSelection, SelectionEntry, SelectionShape } from './matrixModel'
+import { chromeText, chromeTextf } from './chromeTexts'
 
 /**
  * A MATRIX of values (`MatrixGrid` on the wire): rows — metrics or types, grouped in collapsible
- * sections — by columns, typically dates (the shape of an availability grid). A column group (the
- * month) spans its columns; a tone tints a column or a cell; a link cell runs `cellActionId` and a
- * cell of an editable row is edited in place (Enter/F2/double click, Enter or blur commits, Escape
- * cancels) and commits through `editActionId`, both with `{ _rowId, _columnId, _value }`.
- * Collapsing is client-side state. Design-system neutral (Lumo variables with fallbacks).
+ * sections and nested in sub-rows — by columns, typically dates (an availability grid, a month ×
+ * day strip, a spreadsheet). A column group (the month) spans its columns; a tone fills a column or
+ * a cell and a MARK rings it; a link cell runs `cellActionId`; an editable cell is edited in place
+ * (Enter/F2/double click/typing, Enter commits and moves down, Tab right, Escape cancels) and
+ * commits through `editActionId` — or, in `batch` mode, into the host state `<gridId>_edits`.
+ * Cells can be selected (`selection`), the selection is written into the host state as
+ * `<gridId>_selection` (a seed: never dirty) and the "Selection" bar runs actions on it.
+ * The rules (gestures, editors, paste, tone rules, row filter) are `matrixModel.ts`; this element
+ * only draws and wires them. Design-system neutral (Lumo variables with fallbacks).
  */
 
 export type MatrixLine =
-    | { kind: 'section', id: string, title: string, collapsed: boolean }
-    | { kind: 'row', row: MatrixRow, sectionId: string, indented: boolean }
+    | { kind: 'section', id: string, title: string, header?: string | null, collapsed: boolean }
+    | { kind: 'row', row: MatrixRow, sectionId: string, indented: boolean, depth: number, hasChildren: boolean, expanded: boolean }
 
-/** The lines to paint, given which sections are collapsed (pure: tested without a DOM). */
-export const matrixLinesOf = (grid: MatrixGrid, collapsed: ReadonlySet<string>): MatrixLine[] => {
+export interface MatrixLineOptions {
+    /** Rows folded by their toggle (ids). */
+    collapsedRows?: ReadonlySet<string>
+    /** When set (a row filter is typed), only these rows are drawn, unfolded. */
+    keep?: ReadonlySet<string> | null
+}
+
+/** The lines to paint, given which sections and rows are folded (pure: tested without a DOM). */
+export const matrixLinesOf = (grid: MatrixGrid, collapsed: ReadonlySet<string>, options: MatrixLineOptions = {}): MatrixLine[] => {
     const lines: MatrixLine[] = []
+    const keep = options.keep ?? null
+    const folded = options.collapsedRows ?? new Set<string>()
     for (const section of grid.sections ?? []) {
         const titled = !!section.title
-        const isCollapsed = titled && collapsed.has(section.id)
-        if (titled) lines.push({ kind: 'section', id: section.id, title: section.title!, collapsed: isCollapsed })
-        if (!isCollapsed) for (const row of section.rows ?? []) lines.push({ kind: 'row', row, sectionId: section.id, indented: titled })
+        const rows = section.rows ?? []
+        if (keep && !rows.some((r) => keep.has(r.id))) continue
+        const isCollapsed = titled && !keep && collapsed.has(section.id)
+        if (titled) lines.push({ kind: 'section', id: section.id, title: section.title!, header: section.header, collapsed: isCollapsed })
+        if (isCollapsed) continue
+        const visit = (row: MatrixRow, depth: number) => {
+            if (keep && !keep.has(row.id)) return
+            const hasChildren = !!row.children?.length
+            const expanded = hasChildren && (!!keep || !folded.has(row.id))
+            lines.push({ kind: 'row', row, sectionId: section.id, indented: titled, depth, hasChildren, expanded })
+            if (expanded) for (const child of row.children!) visit(child, depth + 1)
+        }
+        for (const row of rows) visit(row, 0)
     }
     return lines
 }
@@ -31,6 +60,14 @@ export const matrixLinesOf = (grid: MatrixGrid, collapsed: ReadonlySet<string>):
 /** The sections that start collapsed. */
 export const initiallyCollapsed = (grid: MatrixGrid): Set<string> =>
     new Set((grid.sections ?? []).filter((s) => s.title && s.collapsed).map((s) => s.id))
+
+/** The rows (with children) that start folded. */
+export const initiallyCollapsedRows = (grid: MatrixGrid): Set<string> => {
+    const out = new Set<string>()
+    const visit = (row: MatrixRow) => { if (row.collapsed && row.children?.length) out.add(row.id); (row.children ?? []).forEach(visit) }
+    for (const s of grid.sections ?? []) (s.rows ?? []).forEach(visit)
+    return out
+}
 
 /** The column groups as spans: [{ label, span }] — empty when no column declares a group. */
 export const columnGroupsOf = (grid: MatrixGrid): { label: string, span: number }[] => {
@@ -51,19 +88,145 @@ const TONES = new Set(['info', 'success', 'warning', 'danger', 'neutral'])
 export const toneOf = (cellTone?: string | null, columnTone?: string | null): string =>
     (cellTone && TONES.has(cellTone) ? cellTone : columnTone && TONES.has(columnTone) ? columnTone : '')
 
+const ICONS: Record<string, string> = {
+    star: '★', lock: '🔒', check: '✓', ok: '✓', warning: '⚠', alert: '⚠', info: 'ⓘ', flag: '⚑',
+    close: '✕', cross: '✕', x: '✕', dot: '•', circle: '●', heart: '♥', bolt: '⚡', clock: '⏱',
+}
+/** A cell icon token as drawn: a glyph of the shared set, else the token itself. */
+export const iconGlyph = (token?: string | null): string => (token ? ICONS[token.toLowerCase()] ?? token : '')
+
+/** The accessible name of a data cell (the drawing contract). */
+export const cellName = (rowLabel: string, columnLabel: string, value: string, tooltip?: string | null, changed = false): string =>
+    `${rowLabel}, ${columnLabel}: ${value}${tooltip ? `, ${tooltip}` : ''}${changed ? `, ${chromeText('matrixChanged')}` : ''}`
+
+interface Editing { rowId: string, columnIndex: number, draft: string, invalid: boolean, typed: boolean }
+
 @customElement('mateu-matrix-grid')
 export class MateuMatrixGrid extends LitElement {
 
     @property({ attribute: false }) grid: MatrixGrid | undefined
+    /** The client-side component id: names the host state keys `<id>_selection` / `<id>_edits`. */
+    @property({ attribute: false }) gridId: string | undefined
+    /** The HOST's state (batch edits and selection live there). */
+    @property({ attribute: false }) state: Record<string, unknown> | undefined
     @state() collapsed = new Set<string>()
-    @state() editing: { rowId: string, columnIndex: number } | undefined
+    @state() collapsedRows = new Set<string>()
+    @state() editing: Editing | undefined
+    @state() selection: MatrixSelection = emptySelection()
+    @state() focusCell: CellRef | undefined
+    @state() filterText = ''
+    /** Batch edits when no host state is bound (a grid outside a mateu-component). */
+    @state() localEdits: MatrixEdits = {}
     private seenGrid: MatrixGrid | undefined
+    private dragFrom: CellRef | undefined
+    private shape: SelectionShape = { rows: [], columns: [] }
+    private visibleRows: MatrixRow[] = []
+    private focusAfterRender = false
+    private readonly stopDrag = () => this.endDrag()
+
+    connectedCallback() {
+        super.connectedCallback()
+        window.addEventListener('pointerup', this.stopDrag)
+    }
+
+    disconnectedCallback() {
+        window.removeEventListener('pointerup', this.stopDrag)
+        super.disconnectedCallback()
+    }
 
     willUpdate(changed: Map<string, unknown>) {
-        // a NEW grid from the server keeps what the user folded; the first one takes its defaults
-        if (changed.has('grid') && this.grid && !this.seenGrid) this.collapsed = initiallyCollapsed(this.grid)
+        // a NEW grid from the server keeps what the user folded and selected; the first one takes its defaults
+        if (changed.has('grid') && this.grid && !this.seenGrid) {
+            this.collapsed = initiallyCollapsed(this.grid)
+            this.collapsedRows = initiallyCollapsedRows(this.grid)
+            const stored = this.state?.[this.key('selection')]
+            if (stored) this.selection = selectionFromEntries(stored)
+        }
         if (changed.has('grid')) { this.seenGrid = this.grid; this.editing = undefined }
+        this.toggleAttribute('has-attributes', !!this.grid?.attributeColumns?.length)
     }
+
+    // ── state keys ───────────────────────────────────────────────────────────────────────────
+
+    private key(suffix: 'selection' | 'edits') { return `${this.gridId ?? 'matrix'}_${suffix}` }
+    private get mode() { return this.grid?.selection ?? 'none' }
+    private get selecting() { const m = this.mode; return m === 'cell' || m === 'range' || m === 'rowRange' }
+    private get batch() { return this.grid?.editMode === 'batch' }
+
+    private get edits(): MatrixEdits {
+        if (!this.batch) return {}
+        if (!this.state) return this.localEdits
+        const e = this.state[this.key('edits')]
+        return e && typeof e === 'object' ? e as MatrixEdits : {}
+    }
+
+    private writeEdits(next: MatrixEdits) {
+        if (!this.state) this.localEdits = next
+        this.dispatchEvent(new CustomEvent('value-changed', {
+            detail: { fieldId: this.key('edits'), value: next },
+            bubbles: true,
+            composed: true,
+        }))
+    }
+
+    // ── selection ────────────────────────────────────────────────────────────────────────────
+
+    private setSelection(next: MatrixSelection, notify = true) {
+        this.selection = next
+        if (notify) this.publishSelection()
+    }
+
+    private publishSelection() {
+        const entries = selectionEntries(this.shape, this.selection)
+        this.dispatchEvent(new CustomEvent('value-changed', {
+            detail: { fieldId: this.key('selection'), value: entries, seed: true, replace: true },
+            bubbles: true,
+            composed: true,
+        }))
+        if (this.grid?.selectionActionId) this.runAction(this.grid.selectionActionId, { _selection: entries })
+    }
+
+    private entries(): SelectionEntry[] { return selectionEntries(this.shape, this.selection) }
+
+    private endDrag() {
+        if (!this.dragFrom) return
+        this.dragFrom = undefined
+        this.publishSelection()
+    }
+
+    private onPointerDown(e: PointerEvent, cell: CellRef) {
+        if (!this.selecting || e.button > 0) return
+        if (e.shiftKey) this.setSelection(selectExtend(this.shape, this.mode, this.selection, cell))
+        else if (e.ctrlKey || e.metaKey) this.setSelection(selectToggle(this.shape, this.mode, this.selection, cell))
+        else {
+            this.dragFrom = cell
+            this.selection = selectClick(this.shape, this.mode, this.selection, cell)
+        }
+    }
+
+    private onPointerEnter(cell: CellRef) {
+        if (!this.dragFrom) return
+        this.selection = selectDrag(this.shape, this.mode, this.selection, this.dragFrom, cell)
+    }
+
+    private clearSelection() { this.setSelection(emptySelection()) }
+
+    // ── actions ──────────────────────────────────────────────────────────────────────────────
+
+    private runAction(actionId: string, parameters: Record<string, unknown>) {
+        this.dispatchEvent(new CustomEvent('action-requested', {
+            detail: { actionId, parameters },
+            bubbles: true,
+            composed: true,
+        }))
+    }
+
+    private dispatch(actionId: string, rowId: string, columnIndex: number, value: string) {
+        const column = this.grid?.columns?.[columnIndex]
+        this.runAction(actionId, { _rowId: rowId, _columnId: column?.id, _value: value })
+    }
+
+    // ── folding ──────────────────────────────────────────────────────────────────────────────
 
     private toggle(id: string) {
         const next = new Set(this.collapsed)
@@ -71,88 +234,313 @@ export class MateuMatrixGrid extends LitElement {
         this.collapsed = next
     }
 
-    private dispatch(actionId: string, rowId: string, columnIndex: number, value: string) {
-        const column = this.grid?.columns?.[columnIndex]
-        this.dispatchEvent(new CustomEvent('action-requested', {
-            detail: { actionId, parameters: { _rowId: rowId, _columnId: column?.id, _value: value } },
-            bubbles: true,
-            composed: true,
-        }))
+    private toggleRow(id: string) {
+        const next = new Set(this.collapsedRows)
+        if (next.has(id)) next.delete(id); else next.add(id)
+        this.collapsedRows = next
     }
 
-    private commit(row: MatrixRow, columnIndex: number, input: HTMLInputElement) {
-        if (!this.editing) return
-        this.editing = undefined
-        const before = row.cells?.[columnIndex]?.value ?? ''
-        if (input.value !== before && this.grid?.editActionId) this.dispatch(this.grid.editActionId, row.id, columnIndex, input.value)
-    }
+    // ── editing ──────────────────────────────────────────────────────────────────────────────
 
-    private renderCell(row: MatrixRow, columnIndex: number) {
+    private canEdit(rowIndex: number, columnIndex: number) {
         const grid = this.grid!
-        const cell = row.cells?.[columnIndex] ?? {}
-        const column = grid.columns?.[columnIndex]
-        const tone = toneOf(cell.tone, column?.tone)
-        const editable = !!(row.editable && grid.editActionId)
-        const label = `${row.label ?? ''}, ${column?.label ?? ''}: ${cell.value ?? ''}`
-        if (this.editing && this.editing.rowId === row.id && this.editing.columnIndex === columnIndex) {
-            return html`<td class="cell ${tone} editing"><input aria-label="${label}" .value="${cell.value ?? ''}"
-                @keydown="${(e: KeyboardEvent) => {
-                    if (e.key === 'Enter') this.commit(row, columnIndex, e.target as HTMLInputElement)
-                    if (e.key === 'Escape') this.editing = undefined
-                }}"
-                @blur="${(e: Event) => this.commit(row, columnIndex, e.target as HTMLInputElement)}" /></td>`
+        if (!grid.editActionId && !this.batch) return false
+        return isEditableCell(this.visibleRows, grid.columns ?? [], rowIndex, columnIndex)
+    }
+
+    private displayed(row: MatrixRow, columnIndex: number): string {
+        const column = this.grid?.columns?.[columnIndex]
+        const edited = column ? this.edits[row.id]?.[column.id] : undefined
+        return edited ?? row.cells?.[columnIndex]?.value ?? ''
+    }
+
+    private startEdit(row: MatrixRow, columnIndex: number, typed?: string) {
+        this.editing = { rowId: row.id, columnIndex, draft: typed ?? this.displayed(row, columnIndex), invalid: false, typed: typed !== undefined }
+    }
+
+    /** Commits the open editor; false (editor kept open, aria-invalid) when the editor refuses the value. */
+    private commit(row: MatrixRow, columnIndex: number, raw: string): boolean {
+        if (!this.editing) return true
+        const grid = this.grid!
+        const column = grid.columns![columnIndex]
+        const accepted = acceptValue(editorOf(row, column), raw)
+        if (!accepted.ok) { this.editing = { ...this.editing, draft: raw, invalid: true }; return false }
+        this.editing = undefined
+        const original = row.cells?.[columnIndex]?.value ?? ''
+        if (this.batch) {
+            const next = withEdit(this.edits, row.id, column.id, accepted.value, original)
+            if (JSON.stringify(next) !== JSON.stringify(this.edits)) this.writeEdits(next)
+        } else if (accepted.value !== original && grid.editActionId) {
+            this.dispatch(grid.editActionId, row.id, columnIndex, accepted.value)
         }
-        const startEdit = () => { this.editing = { rowId: row.id, columnIndex } }
-        if (cell.link && grid.cellActionId) {
-            return html`<td class="cell ${tone}"><button class="link" type="button" aria-label="${label}"
-                @click="${() => this.dispatch(grid.cellActionId!, row.id, columnIndex, cell.value ?? '')}">${cell.value}</button></td>`
+        return true
+    }
+
+    private onEditorKey(e: KeyboardEvent, row: MatrixRow, rowIndex: number, columnIndex: number) {
+        const input = e.target as HTMLInputElement
+        if (e.key === 'Enter') {
+            e.preventDefault()
+            if (this.commit(row, columnIndex, input.value)) this.moveFocus(rowIndex + 1, columnIndex)
+        } else if (e.key === 'Tab' && !e.shiftKey) {
+            e.preventDefault()
+            if (this.commit(row, columnIndex, input.value)) this.moveFocus(rowIndex, columnIndex + 1)
+        } else if (e.key === 'Escape') {
+            e.preventDefault()
+            e.stopPropagation()
+            this.editing = undefined
+            this.moveFocus(rowIndex, columnIndex)
         }
-        return html`<td class="cell ${tone} ${editable ? 'editable' : ''}" tabindex="${editable ? '0' : nothing}"
-            aria-label="${editable ? label : nothing}"
-            @dblclick="${editable ? startEdit : nothing}"
-            @keydown="${editable ? (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); startEdit() } } : nothing}">${cell.value}</td>`
+        e.stopPropagation()
+    }
+
+    private onEditorBlur(row: MatrixRow, columnIndex: number, input: HTMLInputElement) {
+        if (!this.editing || this.editing.rowId !== row.id || this.editing.columnIndex !== columnIndex) return
+        // leaving a refused value behind cancels it: nothing half-typed is kept
+        if (!this.commit(row, columnIndex, input.value)) this.editing = undefined
+    }
+
+    private onPaste(e: ClipboardEvent) {
+        if (!this.batch || this.editing) return
+        const text = e.clipboardData?.getData('text/plain') ?? (e.clipboardData as unknown as { getData?: (t: string) => string })?.getData?.('text') ?? ''
+        if (!text) return
+        const first = this.entries()[0]
+        const anchor = first ? { rowId: first.rowId, columnId: first.columnIds[0] } : this.focusCell
+        if (!anchor) return
+        e.preventDefault()
+        const columns = this.grid!.columns ?? []
+        const next = pasteEdits(this.visibleRows, columns, anchor, text, this.edits,
+            (r, c) => this.visibleRows[r]?.cells?.[c]?.value ?? '')
+        if (JSON.stringify(next) !== JSON.stringify(this.edits)) this.writeEdits(next)
+    }
+
+    // ── keyboard ─────────────────────────────────────────────────────────────────────────────
+
+    private moveFocus(rowIndex: number, columnIndex: number) {
+        const columns = this.grid?.columns ?? []
+        const r = Math.max(0, Math.min(rowIndex, this.visibleRows.length - 1))
+        const c = Math.max(0, Math.min(columnIndex, columns.length - 1))
+        const row = this.visibleRows[r], column = columns[c]
+        if (!row || !column) return
+        this.focusCell = { rowId: row.id, columnId: column.id }
+        this.focusAfterRender = true
+    }
+
+    private onCellKey(e: KeyboardEvent, row: MatrixRow, rowIndex: number, columnIndex: number) {
+        const grid = this.grid!
+        const column = grid.columns![columnIndex]
+        const ref = { rowId: row.id, columnId: column.id }
+        const moves: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
+        const move = moves[e.key]
+        if (move) {
+            e.preventDefault()
+            const r = Math.max(0, Math.min(rowIndex + move[0], this.visibleRows.length - 1))
+            const c = Math.max(0, Math.min(columnIndex + move[1], grid.columns!.length - 1))
+            this.moveFocus(r, c)
+            if (e.shiftKey && this.selecting && this.focusCell) this.setSelection(selectExtend(this.shape, this.mode, this.selection, this.focusCell))
+            return
+        }
+        if (e.key === ' ' && this.selecting) {
+            e.preventDefault()
+            this.setSelection((e.ctrlKey || e.metaKey ? selectToggle : selectClick)(this.shape, this.mode, this.selection, ref))
+            return
+        }
+        if (e.key === 'Escape' && this.selecting && this.selection.cells.size) {
+            e.preventDefault()
+            this.clearSelection()
+            return
+        }
+        const editable = this.canEdit(rowIndex, columnIndex)
+        if ((e.key === 'Enter' || e.key === 'F2') && editable) {
+            e.preventDefault()
+            this.startEdit(row, columnIndex)
+            return
+        }
+        if (e.key === 'Enter' && row.cells?.[columnIndex]?.link && grid.cellActionId) {
+            e.preventDefault()
+            this.dispatch(grid.cellActionId, row.id, columnIndex, row.cells[columnIndex].value ?? '')
+            return
+        }
+        // typing on a focused editable cell starts the edit with that character
+        if (editable && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault()
+            this.startEdit(row, columnIndex, e.key)
+        }
     }
 
     updated(changed: Map<string, unknown>) {
         const input = this.renderRoot.querySelector('td.editing input') as HTMLInputElement | null
-        if (!input) return
-        input.focus()
-        // a cell that has just opened its editor: the old value is selected, so typing replaces it
-        // (a spreadsheet's edit — "4" then "25" is 25, not 425); later renders leave the caret alone
-        if (changed.has('editing')) input.select()
+        if (input) {
+            if (this.shadowRoot?.activeElement !== input) input.focus()
+            // a cell that has just opened its editor: the old value is selected, so typing replaces it
+            // (a spreadsheet's edit — "4" then "25" is 25, not 425); one opened by typing keeps the caret
+            // after the typed character; later renders leave the caret alone
+            if (changed.has('editing') && changed.get('editing') === undefined) {
+                try { if (this.editing?.typed) input.setSelectionRange(input.value.length, input.value.length); else input.select() } catch { /* number inputs have no caret API */ }
+            }
+            return
+        }
+        if (this.focusAfterRender && this.focusCell) {
+            this.focusAfterRender = false
+            const r = this.visibleRows.findIndex((row) => row.id === this.focusCell!.rowId)
+            const c = (this.grid?.columns ?? []).findIndex((col) => col.id === this.focusCell!.columnId)
+            const td = this.renderRoot.querySelector(`td[data-r="${r}"][data-c="${c}"]`) as HTMLElement | null
+            td?.focus()
+        }
+    }
+
+    // ── drawing ──────────────────────────────────────────────────────────────────────────────
+
+    private renderEditor(row: MatrixRow, rowIndex: number, columnIndex: number, name: string, tone: string, mark: string) {
+        const grid = this.grid!
+        const column = grid.columns![columnIndex]
+        const editor = editorOf(row, column)
+        const numeric = editor?.type === 'integer' || editor?.type === 'number'
+        const editing = this.editing!
+        return html`<td class="cell ${tone} ${mark} editing" role="gridcell" aria-label="${name}" data-r="${rowIndex}" data-c="${columnIndex}">
+            <input type="${numeric ? 'number' : 'text'}" aria-label="${name}" .value="${editing.draft}"
+                min="${numeric && editor?.min != null ? editor.min : nothing}"
+                max="${numeric && editor?.max != null ? editor.max : nothing}"
+                step="${numeric ? (editor?.step ?? (editor?.type === 'integer' ? 1 : 'any')) : nothing}"
+                aria-invalid="${editing.invalid ? 'true' : 'false'}"
+                title="${editing.invalid ? chromeText('matrixInvalidValue') : nothing}"
+                @input="${(e: Event) => { this.editing = { ...this.editing!, draft: (e.target as HTMLInputElement).value, invalid: false } }}"
+                @keydown="${(e: KeyboardEvent) => this.onEditorKey(e, row, rowIndex, columnIndex)}"
+                @blur="${(e: Event) => this.onEditorBlur(row, columnIndex, e.target as HTMLInputElement)}" /></td>`
+    }
+
+    private renderCell(row: MatrixRow, rowIndex: number, columnIndex: number, firstFocusable: CellRef | undefined) {
+        const grid = this.grid!
+        const cell: MatrixCell = row.cells?.[columnIndex] ?? {}
+        const column = grid.columns![columnIndex]
+        const ref = { rowId: row.id, columnId: column.id }
+        const key = cellKey(row.id, column.id)
+        const edits = this.edits
+        const isEditing = this.editing && this.editing.rowId === row.id && this.editing.columnIndex === columnIndex
+        const changed = !!edits[row.id] && column.id in edits[row.id]
+        const value = cell.disabled ? '' : (isEditing ? this.editing!.draft : this.displayed(row, columnIndex))
+        const ruleTone = cell.disabled ? '' : toneByRules(grid.toneRules, value, row.id, column.id, '')
+        const tone = toneOf(ruleTone || cell.tone, column.tone)
+        const mark = !cell.disabled && cell.mark && TONES.has(cell.mark) ? `mark-${cell.mark}` : ''
+        const name = cellName(row.label ?? '', column.label ?? column.id, value, cell.tooltip, changed)
+        if (isEditing) return this.renderEditor(row, rowIndex, columnIndex, name, tone, mark)
+        const editable = !cell.disabled && this.canEdit(rowIndex, columnIndex)
+        const past = !!(cell.past || column.past)
+        const selected = this.selection.cells.has(key)
+        const focused = this.focusCell ? this.focusCell.rowId === row.id && this.focusCell.columnId === column.id
+            : firstFocusable?.rowId === row.id && firstFocusable.columnId === column.id
+        // with selection on, every cell is reachable (roving tab stop); without it, editable cells as before
+        const tabindex = this.selecting ? (focused ? '0' : '-1') : (editable ? '0' : nothing)
+        const classes = ['cell', tone, mark, editable ? 'editable' : '', past ? 'past' : '', cell.disabled ? 'disabled' : '',
+            selected ? 'selected' : '', changed ? 'changed' : ''].filter(Boolean).join(' ')
+        const icon = !cell.disabled && cell.icon ? html`<span class="icon" aria-hidden="true">${iconGlyph(cell.icon)}</span>` : nothing
+        const content = cell.link && grid.cellActionId && !cell.disabled
+            ? html`<button class="link" type="button" tabindex="${this.selecting ? '-1' : nothing}" aria-label="${name}"
+                @click="${() => this.dispatch(grid.cellActionId!, row.id, columnIndex, cell.value ?? '')}">${icon}${value}</button>`
+            : html`${icon}<span class="value">${value}</span>`
+        return html`<td class="${classes}" role="gridcell" data-r="${rowIndex}" data-c="${columnIndex}"
+            tabindex="${tabindex}"
+            aria-label="${name}"
+            aria-selected="${this.selecting ? (selected ? 'true' : 'false') : nothing}"
+            aria-disabled="${cell.disabled ? 'true' : nothing}"
+            aria-readonly="${grid.editActionId || this.batch ? (editable ? 'false' : 'true') : nothing}"
+            title="${cell.tooltip ?? nothing}"
+            @focusin="${() => { this.focusCell = ref }}"
+            @pointerdown="${(e: PointerEvent) => this.onPointerDown(e, ref)}"
+            @pointerenter="${() => this.onPointerEnter(ref)}"
+            @dblclick="${editable ? () => this.startEdit(row, columnIndex) : nothing}"
+            @keydown="${(e: KeyboardEvent) => this.onCellKey(e, row, rowIndex, columnIndex)}">${content}</td>`
+    }
+
+    private renderSelectionBar() {
+        if (!this.selecting) return nothing
+        const entries = this.entries()
+        const count = selectedCount(entries)
+        if (!count) return nothing
+        return html`<div class="selection-bar" role="toolbar" aria-label="${chromeText('matrixSelection')}">
+            <span class="count">${chromeTextf('matrixSelectedCount', { count })}</span>
+            ${(this.grid?.selectionActions ?? []).map((a) => html`<button type="button" class="bar-action"
+                @click="${() => this.runAction(a.actionId, { _selection: entries })}">${a.icon ? html`<span class="icon" aria-hidden="true">${iconGlyph(a.icon)}</span>` : nothing}${a.label ?? a.actionId}</button>`)}
+            <button type="button" class="bar-clear" @click="${() => this.clearSelection()}">${chromeText('matrixClearSelection')}</button>
+        </div>`
+    }
+
+    private renderLegend() {
+        const legend = this.grid?.legend ?? []
+        if (!legend.length) return nothing
+        return html`<ul class="legend" aria-label="${chromeText('matrixLegend')}">
+            ${legend.map((item) => {
+                const tone = item.tone && TONES.has(item.tone) ? item.tone : 'neutral'
+                return html`<li><span class="swatch ${item.kind === 'mark' ? `ring mark-${tone}` : tone}" aria-hidden="true"></span>${item.label ?? ''}</li>`
+            })}
+        </ul>`
     }
 
     render() {
         const grid = this.grid
         if (!grid) return nothing
         const columns = grid.columns ?? []
+        const attributeColumns = grid.attributeColumns ?? []
         const groups = columnGroupsOf(grid)
+        const allRows = (grid.sections ?? []).flatMap((s) => s.rows ?? [])
+        const keep = grid.rowFilter && this.filterText.trim() ? rowsMatchingFilter(allRows, this.filterText) : null
+        const lines = matrixLinesOf(grid, this.collapsed, { collapsedRows: this.collapsedRows, keep })
+        const rowLines = lines.filter((l): l is Extract<MatrixLine, { kind: 'row' }> => l.kind === 'row')
+        this.visibleRows = rowLines.map((l) => l.row)
+        const disabled = new Set<string>()
+        for (const row of this.visibleRows) columns.forEach((c, i) => { if (row.cells?.[i]?.disabled) disabled.add(cellKey(row.id, c.id)) })
+        this.shape = { rows: this.visibleRows.map((r) => r.id), columns: columns.map((c) => c.id), disabled }
+        const firstFocusable = this.visibleRows.length && columns.length ? { rowId: this.visibleRows[0].id, columnId: columns[0].id } : undefined
+        const addColumn = grid.addColumnActionId
+            ? html`<th class="add-column" role="columnheader" rowspan="${groups.length ? 2 : nothing}"><button type="button" class="add"
+                    aria-label="${grid.addColumnLabel ?? chromeText('matrixAddColumn')}" title="${grid.addColumnLabel ?? chromeText('matrixAddColumn')}"
+                    @click="${() => this.runAction(grid.addColumnActionId!, {})}">+</button></th>`
+            : nothing
+        const extraCells = (cls: string) => html`${attributeColumns.map((_, i) => html`<td class="${cls} attr" style="left: calc(12rem + ${i * 8}rem)"></td>`)}`
+        const totalAfterHead = columns.length + (grid.addColumnActionId ? 1 : 0)
+        const rowIndexOf = new Map(rowLines.map((l, i) => [l, i]))
         return html`
+            ${grid.rowFilter ? html`<div class="filter"><input type="text" class="row-filter"
+                aria-label="${chromeText('matrixFilterRows')}" placeholder="${chromeText('matrixFilterRows')}"
+                .value="${this.filterText}" @input="${(e: Event) => { this.filterText = (e.target as HTMLInputElement).value }}" /></div>` : nothing}
+            ${this.renderSelectionBar()}
             <div class="scroller">
-                <table>
+                <table role="grid" aria-label="${grid.rowHeaderLabel ?? chromeText('matrixGrid')}"
+                    aria-multiselectable="${this.selecting ? 'true' : nothing}"
+                    @paste="${(e: ClipboardEvent) => this.onPaste(e)}">
                     <thead>
-                        ${groups.length ? html`<tr>
-                            <th class="corner" rowspan="2">${grid.rowHeaderLabel ?? ''}</th>
+                        ${groups.length ? html`<tr role="row">
+                            <th class="corner" role="columnheader" rowspan="2">${grid.rowHeaderLabel ?? ''}</th>
+                            ${attributeColumns.map((a, i) => html`<th class="attr" role="columnheader" rowspan="2" style="left: calc(12rem + ${i * 8}rem)">${a.label ?? a.id}</th>`)}
                             ${groups.map((g) => html`<th class="group" colspan="${g.span}">${g.label}</th>`)}
+                            ${addColumn}
                         </tr>` : nothing}
-                        <tr>
-                            ${groups.length ? nothing : html`<th class="corner">${grid.rowHeaderLabel ?? ''}</th>`}
-                            ${columns.map((c) => html`<th class="col ${toneOf(null, c.tone)}" scope="col">${c.label ?? c.id}</th>`)}
+                        <tr role="row">
+                            ${groups.length ? nothing : html`<th class="corner" role="columnheader">${grid.rowHeaderLabel ?? ''}</th>`}
+                            ${groups.length ? nothing : attributeColumns.map((a, i) => html`<th class="attr" role="columnheader" style="left: calc(12rem + ${i * 8}rem)">${a.label ?? a.id}</th>`)}
+                            ${columns.map((c) => html`<th class="col ${toneOf(null, c.tone)} ${c.past ? 'past' : ''}" role="columnheader" scope="col">${c.label ?? c.id}</th>`)}
+                            ${groups.length ? nothing : addColumn}
                         </tr>
                     </thead>
                     <tbody>
-                        ${matrixLinesOf(grid, this.collapsed).map((line) => line.kind === 'section'
-                            ? html`<tr class="section"><th scope="rowgroup" class="rowhead">
+                        ${lines.map((line) => line.kind === 'section'
+                            ? html`<tr class="section" role="row"><th scope="rowgroup" class="rowhead" role="rowheader">
                                     <button type="button" class="toggle" aria-expanded="${line.collapsed ? 'false' : 'true'}"
-                                            @click="${() => this.toggle(line.id)}"><span class="chevron" aria-hidden="true">${line.collapsed ? '▸' : '▾'}</span>${line.title}</button>
-                                </th>${columns.map(() => html`<td class="cell section-cell"></td>`)}</tr>`
-                            : html`<tr class="${line.row.emphasis ? 'emphasis' : ''}">
-                                    <th scope="row" class="rowhead ${line.indented ? 'indented' : ''}">${line.row.label}</th>
-                                    ${columns.map((_, i) => this.renderCell(line.row, i))}
+                                            @click="${() => this.toggle(line.id)}"><span class="chevron" aria-hidden="true">${line.collapsed ? '▸' : '▾'}</span>${line.title}</button>${line.header ? html`<span class="section-header">${line.header}</span>` : nothing}
+                                </th>${extraCells('cell section-cell')}${Array.from({ length: totalAfterHead }, () => html`<td class="cell section-cell"></td>`)}</tr>`
+                            : html`<tr class="${[line.row.emphasis ? 'emphasis' : '', line.depth > 0 ? 'child' : ''].filter(Boolean).join(' ')}" role="row">
+                                    <th scope="row" role="rowheader" class="rowhead ${line.indented ? 'indented' : ''}"
+                                        style="padding-inline-start: calc(${line.indented ? 1.6 : 0.6}rem + ${line.depth * 1.2}rem)">${line.hasChildren
+                                        ? html`<button type="button" class="toggle row-toggle" aria-expanded="${line.expanded ? 'true' : 'false'}"
+                                                @click="${() => this.toggleRow(line.row.id)}"><span class="chevron" aria-hidden="true">${line.expanded ? '▾' : '▸'}</span>${line.row.label}</button>`
+                                        : line.row.label}</th>
+                                    ${attributeColumns.map((a, i) => html`<td class="attr" role="gridcell" style="left: calc(12rem + ${i * 8}rem)">${line.row.attributes?.[a.id] ?? ''}</td>`)}
+                                    ${columns.map((_, i) => this.renderCell(line.row, rowIndexOf.get(line)!, i, firstFocusable))}
+                                    ${grid.addColumnActionId ? html`<td class="cell add-cell"></td>` : nothing}
                                 </tr>`)}
                     </tbody>
                 </table>
             </div>
+            ${this.renderLegend()}
         `
     }
 
@@ -160,27 +548,59 @@ export class MateuMatrixGrid extends LitElement {
         :host { display: block; max-width: 100%; }
         .scroller { overflow: auto; max-height: 36rem; border: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); border-radius: var(--lumo-border-radius-m, 6px); }
         table { border-collapse: separate; border-spacing: 0; font-size: var(--lumo-font-size-s, 0.875rem); color: var(--lumo-body-text-color, #1a1a1a); }
-        th, td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); white-space: nowrap; background: var(--lumo-base-color, #fff); }
+        th, td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); white-space: nowrap; background-color: var(--lumo-base-color, #fff); }
         thead th { position: sticky; top: 0; z-index: 2; font-weight: 600; text-align: end; }
         thead tr:nth-child(2) th { top: 2rem; }
         thead th.group { text-align: start; }
         th.corner, th.rowhead { position: sticky; left: 0; z-index: 1; text-align: start; min-width: 12rem; }
+        :host([has-attributes]) th.corner, :host([has-attributes]) th.rowhead { width: 12rem; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
         th.corner { z-index: 3; }
-        th.rowhead.indented { padding-inline-start: 1.6rem; font-weight: 500; }
+        th.attr, td.attr { position: sticky; z-index: 1; width: 8rem; min-width: 8rem; max-width: 8rem; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; text-align: start; }
+        thead th.attr { z-index: 3; }
+        th.rowhead.indented { font-weight: 500; }
+        .section-header { margin-inline-start: 0.75rem; font-weight: 400; color: var(--lumo-secondary-text-color, #555); }
         td.cell { text-align: end; min-width: 4.5rem; }
         tr.emphasis td, tr.emphasis th { font-weight: 700; }
-        tr.section th, tr.section td { background: var(--lumo-contrast-5pct, #f5f5f5); }
+        tr.section th, tr.section td { background-color: var(--lumo-contrast-5pct, #f5f5f5); }
+        tr.child th, tr.child td { background-image: linear-gradient(var(--lumo-contrast-5pct, rgba(0,0,0,.04)), var(--lumo-contrast-5pct, rgba(0,0,0,.04))); }
         .toggle { font: inherit; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; display: inline-flex; gap: 0.4rem; }
+        .row-toggle { font-weight: inherit; }
         .chevron { width: 1em; }
         .link { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; color: var(--lumo-primary-text-color, #0b6bcb); text-decoration: underline; }
+        .icon { margin-inline-end: 0.25rem; }
         td.editable { cursor: text; box-shadow: inset 0 -2px 0 var(--lumo-contrast-20pct, rgba(0,0,0,.2)); }
-        td.editing input { width: 4rem; font: inherit; text-align: end; }
-        button:focus-visible, td.editable:focus-visible { outline: 2px solid var(--lumo-primary-color, #0b6bcb); outline-offset: -2px; }
+        td.editing input { width: 4.5rem; font: inherit; text-align: end; }
+        td.editing input[aria-invalid="true"] { outline: 2px solid var(--lumo-error-color, #c62828); }
+        td.past, th.past { color: var(--lumo-disabled-text-color, rgba(0,0,0,.4)); }
+        td.disabled { background-color: var(--lumo-contrast-10pct, rgba(0,0,0,.08)); }
+        td.changed .value { font-style: italic; }
+        td.changed::after { content: '•'; margin-inline-start: 0.2rem; color: var(--lumo-primary-color, #0b6bcb); }
+        td.selected { outline: 2px solid var(--lumo-primary-color, #0b6bcb); outline-offset: -2px;
+            background-image: linear-gradient(var(--lumo-primary-color-10pct, rgba(11,107,203,.12)), var(--lumo-primary-color-10pct, rgba(11,107,203,.12))); }
+        button:focus-visible, td.cell:focus-visible { outline: 2px solid var(--lumo-primary-color, #0b6bcb); outline-offset: -2px; }
         .info { background-color: rgba(0, 110, 200, 0.08); }
         .success { background-color: rgba(30, 140, 60, 0.10); }
         .warning { background-color: rgba(220, 140, 0, 0.16); }
-        .danger { background-color: rgba(200, 40, 30, 0.10); color: #b3261e; }
+        .danger { background-color: rgba(200, 40, 30, 0.10); color: var(--lumo-error-text-color, #b3261e); }
         .neutral { background-color: var(--lumo-contrast-5pct, rgba(0,0,0,.04)); }
+        /* the MARK: an inset ring over the fill, both visible at once */
+        .mark-info { box-shadow: inset 0 0 0 2px rgb(0, 110, 200); }
+        .mark-success { box-shadow: inset 0 0 0 2px rgb(30, 140, 60); }
+        .mark-warning { box-shadow: inset 0 0 0 2px rgb(220, 140, 0); }
+        .mark-danger { box-shadow: inset 0 0 0 2px rgb(200, 40, 30); }
+        .mark-neutral { box-shadow: inset 0 0 0 2px var(--lumo-contrast-50pct, rgba(0,0,0,.5)); }
+        .filter { margin-block-end: 0.5rem; }
+        .row-filter { font: inherit; padding: 0.3rem 0.5rem; min-width: 14rem; border: 1px solid var(--lumo-contrast-30pct, rgba(0,0,0,.3)); border-radius: var(--lumo-border-radius-s, 4px); background: var(--lumo-base-color, #fff); color: inherit; }
+        .selection-bar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-block-end: 0.5rem; padding: 0.35rem 0.6rem;
+            border-radius: var(--lumo-border-radius-m, 6px); background: var(--lumo-primary-color-10pct, rgba(11,107,203,.1)); }
+        .selection-bar .count { font-weight: 600; margin-inline-end: 0.5rem; }
+        .selection-bar button, .add { font: inherit; cursor: pointer; padding: 0.2rem 0.6rem; border-radius: var(--lumo-border-radius-s, 4px);
+            border: 1px solid var(--lumo-contrast-30pct, rgba(0,0,0,.3)); background: var(--lumo-base-color, #fff); color: var(--lumo-body-text-color, #1a1a1a); }
+        th.add-column { text-align: center; }
+        .legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; list-style: none; padding: 0; margin: 0.5rem 0 0; font-size: var(--lumo-font-size-s, 0.875rem); }
+        .legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
+        .swatch { display: inline-block; width: 1rem; height: 1rem; border-radius: 3px; border: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); }
+        .swatch.ring { background: transparent; }
     `
 }
 
