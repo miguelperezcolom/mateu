@@ -5,13 +5,22 @@ import { buildAggregateFooters, groupLabelColumnId, interleaveGroupRows, isGroup
 import { extractListing } from '@rn/renderer/crudListing'
 import { initialSortOf, type Dict, type Row } from '@mr/listing/rows'
 import { columnGeometry } from './listing/geometry'
+import { splitDefs } from './listing/lines'
+import { LinesTable } from './listing/LinesTable'
 import { aggregatable, BodyProps, GroupCell } from './CrudRenderer'
 
 import { tx } from '@mr/i18n/texts'
 // Split out of CrudRenderer.tsx: a design system with its own markup for it overrides only this file.
 
 /** A table: Primer's DataTable, with server sort, selection, group headers (and their actions) and totals. */
-export function ListingTable({ m, defs, rows, live, cellOf, linkColumn, titleId, sort, onSort, selection, actionsOf, metadata }: BodyProps & { actionsOf?: (r: Row) => React.ReactNode }) {
+export function ListingTable(p: BodyProps & { actionsOf?: (r: Row) => React.ReactNode }) {
+  // rows of more than one line (@Line): DataTable has no line of a row's own — the kit's Table does it
+  const lines = splitDefs(p.defs, (fieldId) => p.m.columnMetas.find((cm) => String(cm['id'] ?? '') === fieldId))
+  if (lines.multiLine) return <LinesTable {...p} first={lines.first} extra={lines.extra} />
+  return <SingleLineTable {...p} />
+}
+
+function SingleLineTable({ m, defs, rows, live, cellOf, linkColumn, titleId, sort, onSort, selection, actionsOf, metadata }: BodyProps & { actionsOf?: (r: Row) => React.ReactNode }) {
   const listing = extractListing<ListingData>(live)
   const displayRows = interleaveGroupRows(rows, m.groupBy, listing?.groups) as Row[]
   const labelColumnId = groupLabelColumnId(m.groupBy, defs.map((c) => c.fieldId))

@@ -31,3 +31,8 @@ ui5-dialog.mateu-overlay--collapsed::part(content) { display: none; }
 .mateu-ui5-side-panel.mateu-overlay--flush .mateu-ui5-side-panel__body { padding: 0; }
 .mateu-ui5-side-panel.mateu-overlay--collapsed { height: auto; }
 .mateu-ui5-side-panel.mateu-overlay--collapsed .mateu-ui5-side-panel__body { display: none; }
+
+/* multi-line listing rows (@Line): the row's extra lines are one more cell of the ui5-table-row, on a
+   grid row of its own under line 1 (like Fiori's pop-in) — no rule between them and line 1, the
+   rule (each row's top border) stays between rows; the row's hover/selection tint covers both */
+ui5-table-cell.mateu-row-lines-cell { border-top: none; padding-top: 0; min-width: 0; }

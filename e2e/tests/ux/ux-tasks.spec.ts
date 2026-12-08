@@ -140,6 +140,64 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(page.getByText(`Omega ${tag}`).filter({ visible: true })).toHaveCount(0, { timeout: 15000 });
   });
 
+  test('a multi-line listing row skips empty pairs and keeps long values inside the row', async ({ page }) => {
+    // @Line(2) on six columns (MultiLineBookingsListing): the field report on 3.0.19 — "it's not
+    // clear what belongs to each booking". The extra line of a row draws only the pairs that have a
+    // value (conformance/client/listing-lines.json) and cuts a long one inside the row.
+    await open(page, '/multiline-bookings');
+    await expect(page.getByText('Riu Palace Maspalomas').first()).toBeVisible({ timeout: 15000 });
+    // two of the five bookings have an IATA code, three a voucher: no "Iata:" / "Voucher:" with
+    // nothing after it on the others
+    await expect(page.getByText(/Iata/).filter({ visible: true })).toHaveCount(2);
+    await expect(page.getByText(/Voucher/).filter({ visible: true })).toHaveCount(3);
+    await expect(page.getByText(/Remarks/).filter({ visible: true })).toHaveCount(2);
+    // the long remarks are cut inside the row, never pushed past it, and their whole text is the
+    // pair's tooltip
+    const longPair = page.locator('[title*="written on the booking voucher"]').filter({ visible: true }).first();
+    await expect(longPair).toBeVisible();
+    const box = await longPair.boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  });
+
+  test('a wide compact grouped listing keeps its heading in view and its pairs apart', async ({ page }) => {
+    // The real shape behind the second report (WideMultiLineBookingsListing in WideBookingsApp): a
+    // @Compact page — whose spacing tokens shrink to a pixel — wider than the window, grouped by a
+    // column that sits LAST. The group heading reads from the first column, the label of a pair is
+    // apart from its value, and the page keeps a gutter against the menu.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/wide-bookings-app/bookings');
+    const heading = page.getByText('Currency: EUR (3)').filter({ visible: true }).first();
+    await expect(heading).toBeVisible({ timeout: 15000 });
+    const headingBox = await heading.boundingBox();
+    expect(headingBox!.x + headingBox!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    // «Ref. Agency: FBDGXS» — the value starts clearly after the label's colon, not glued to it
+    const label = page.getByText('Ref. Agency:', { exact: true }).filter({ visible: true }).first();
+    const value = page.getByText('FBDGXS', { exact: true }).filter({ visible: true }).first();
+    const [l, v] = [await label.boundingBox(), await value.boundingBox()];
+    expect(v!.x - (l!.x + l!.width)).toBeGreaterThanOrEqual(3);
+    // the next pair of the line stands apart from this one too
+    const next = page.getByText('Booking date:', { exact: true }).filter({ visible: true }).first();
+    const n = await next.boundingBox();
+    expect(n!.x - (v!.x + v!.width)).toBeGreaterThanOrEqual(8);
+  });
+
+  test('a listing with a long value keeps every column inside its card, headers over their values', async ({ page }) => {
+    // The third report (WideCustomersListing): one long name used to widen its column until the
+    // last column ran off the card with no visible scroll, and the numeric column's header sat left
+    // of its right-aligned values. Now the long value is cut (its tooltip has it all), the last
+    // column is in view and a header ends where its values end.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/wide-bookings-app/customers');
+    const value = page.getByText('465', { exact: true }).filter({ visible: true }).first();
+    await expect(value).toBeVisible({ timeout: 15000 });
+    const last = page.getByText('Market', { exact: true }).filter({ visible: true }).first();
+    const lastBox = await last.boundingBox();
+    expect(lastBox!.x + lastBox!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    const header = page.getByText('Agent id', { exact: true }).filter({ visible: true }).first();
+    const [h, v] = [await header.boundingBox(), await value.boundingBox()];
+    expect(Math.abs((h!.x + h!.width) - (v!.x + v!.width))).toBeLessThanOrEqual(16);
+  });
+
   test('a collection-detail page shows the picked item\'s detail', async ({ page }) => {
     await open(page, '/arch/collection-detail');
     // the items are options (Vaadin), buttons (Redwood), rows… — the user picks one by what it says

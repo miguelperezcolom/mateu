@@ -452,7 +452,9 @@ test('a row\'s extra lines (@Line): columns split by line, values as text (lists
   assert.equal(lineValueText(false), '✗')
   assert.equal(lineValueText(3), '3')
   const [row] = rowLinesRows([{ c: { message: 'Late', badgeClass: 'warn' }, b: 'x' }], split.extra)
-  assert.deepEqual(row.__rowLines.lines.map((l) => [l.key, l.pairs.map((p) => [p.label, p.text, p.cls])]), [['l2', [['c', 'Late', 'warn']]], ['l3', [['B', 'x', '']]]])
+  assert.deepEqual(row.__rowLines.lines.map((l) => [l.key, l.pairs.map((p) => [p.label, p.text, p.cls, p.title])]), [['l2', [['c', 'Late', 'warn', 'c: Late']]], ['l3', [['B', 'x', '', 'B: x']]]])
+  assert.equal(row.__rowLines.count, 2)
+  assert.equal(lineValueText({ amount: null, currency: 'EUR' }), '')
   assert.deepEqual(rowLinesRows([{ a: 1 }], []), [{ a: 1 }])
 })
 
