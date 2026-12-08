@@ -78,7 +78,15 @@ This removes duplicated contracts, duplicated models, and the glue code between 
 
 ## What happens to the BFF
 
-A *backend for frontend* exists for three reasons:
+> A BFF is not really backend: it is the half of the frontend that has to live on the server.
+
+That is why a *backend for frontend* is coupled to its screens: change a screen and the BFF changes with
+it. With Mateu the coupling is still there, but there is only one half to write. The server half is the
+`in/ui` adapter, which you write anyway, and the browser half is the renderer, which is generic and
+knows nothing about your screens. There are no two halves to keep in step and no contract between them
+to version screen by screen.
+
+A BFF exists for three reasons:
 
 - **To shape data for a screen.** It aggregates, trims and reshapes general-purpose APIs into what one
   screen needs.
