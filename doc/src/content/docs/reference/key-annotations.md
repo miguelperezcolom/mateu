@@ -717,7 +717,7 @@ These are also part of the public DSL and are worth knowing:
 - `@Widget`
 - `@Footer`
 - `@Header`
-- `@Section` (incl. `zone` for use with `@Zones`, `sticky = true` to pin the section card, `propertyList = true` to render every field as a read-only label-left/value-right row with dividers, and `frameless = true` to drop the section card and its padding)
+- `@Section` (incl. `zone` for use with `@Zones`, `sticky = true` to pin the section card, `propertyList = true` to render every field as a read-only label-left/value-right row with dividers, `frameless = true` to drop the section card and its padding, and `dense = true` (experimental) for a read-only header of property cells, label above value, four per row)
 - `@Zones` / `@Zone` — side-by-side layout zones (columns of sections); columns stack vertically when they don't fit (responsive)
 - `@Toc` — sticky sections index (table of contents) on a long page; see [Sticky sections index](/ux-patterns/sections-index/)
 - `@Compact` — high-density page preset (`StyleConstants.COMPACT`)
