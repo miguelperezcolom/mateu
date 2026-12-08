@@ -64,7 +64,10 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         header.addStacked(l, 4)
     }
     // Crud toolbar (New, export…) → the native host toolbar when available (tool window title).
-    val toolbar = metadata.arr("toolbar")
+    // `bulkBar` (backoffice §4): the actions that need a selection leave the toolbar for the bulk
+    // bar above the rows; the others stay.
+    val bulkBarAsked = metadata.bool("bulkBar")
+    val (bulkActions, toolbar) = BulkBars.splitToolbar(metadata.arr("toolbar"), bulkBarAsked)
     // A listing inside a page keeps its buttons on its own header: the host toolbar is the page's.
     // §B: the toolbar's expressions see THIS listing's selected rows
     val toolbarListingId = component.text("id").ifBlank { metadata.text("id") }.ifBlank { null }
@@ -184,7 +187,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     // Bulk row selection (@RowsSelection crud): native JTable multi-selection; the selected row
     // objects (as they came off the wire — synthetic group/totals rows excluded) travel in the
     // component state under `crud_selected_items`, where rowsSelectedRequired actions expect them.
-    if (metadata.bool("rowsSelectionEnabled")) {
+    if (metadata.bool("rowsSelectionEnabled") || bulkActions.isNotEmpty()) {
         table.rowSelectionAllowed = true
         table.selectionModel.selectionMode = javax.swing.ListSelectionModel.MULTIPLE_INTERVAL_SELECTION
         table.selectionModel.addListSelectionListener { e ->
@@ -703,6 +706,14 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         resultsHost.add(if (r.enclosingPages > 0) cards else JBScrollPane(cards).apply { border = null }, BorderLayout.CENTER)
     } else {
         resultsHost.add(RowsScrollPane(table), BorderLayout.CENTER)
+    }
+    // the bulk bar, just above the rows, while some are selected (synthetic group/total rows are
+    // not records: they do not count)
+    if (bulkActions.isNotEmpty()) {
+        ctx.currentComponentState["crud_selected_items"] = emptyList<Any?>()
+        resultsHost.add(BulkBar(ctx, bulkActions, toolbarListingId,
+            count = { table.selectedRows.count { model.rowAt(table.convertRowIndexToModel(it)) != null } },
+            clear = { table.clearSelection() }), BorderLayout.NORTH)
     }
     // `preSearch` (the smart-search page's "dashboard"): shown IN PLACE of the results until this
     // listing's first search answers; from then on the results own the spot for good (a later

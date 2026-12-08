@@ -70,6 +70,11 @@ fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: 
 
     val container = verticalPanel(2)
 
+    // Property cell (@Section(dense=true), backoffice §4): read-only, a small muted label ABOVE the
+    // value as plain text (money / bool / status like a property row), no input chrome; the cells
+    // sit in the enclosing FormLayout's (4) columns.
+    if (metadata.bool("propertyCell")) return propertyCell(metadata, label, dataType, rawValue)
+
     // Property-list row (@Section(propertyList=true)): read-only, label left / plain-text value
     // right, divider under the row — same contract as the web renderers' FormField.propertyRow.
     if (metadata.bool("propertyRow")) {
@@ -126,8 +131,10 @@ fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: 
             container.add(caption)
         }
         // @OnRowSelected grids stay read-only selectors (the action drives the master/detail).
+        // A grid with bulk actions (backoffice §4) is a multi-selection grid under its bulk bar.
         val grid = when {
             metadata.text("onItemSelectionActionId").isNotBlank() -> gridField(ctx, metadata, rawValue)
+            BulkBars.actionsOf(metadata).isNotEmpty() -> gridField(ctx, metadata, rawValue)
             enabled -> editableGridField(ctx, fieldId, metadata, rawValue)
             else -> gridField(ctx, metadata, rawValue)
         }
@@ -686,12 +693,27 @@ private fun gridField(ctx: AppContext, metadata: JsonNode, rows: JsonNode): JCom
     // action of that level reads its own grid's rows (HttpRequest.getSelectedRows, A6). A selection
     // is not an edit: written straight into the state, the form does not become dirty.
     val fieldId = metadata.text("fieldId")
+    val bulkActions = BulkBars.actionsOf(metadata)
     if (fieldId.isNotBlank()) {
         table.selectionModel.addListSelectionListener { e ->
             if (e.valueIsAdjusting) return@addListSelectionListener
             ctx.currentComponentState["${fieldId}_selected_items"] = GridSelection.rows(
                 table.selectedRows.map { table.convertRowIndexToModel(it) }, rowList, ctx.mapper)
+            // the bulk bar and its actions' rules follow THIS grid's selection
+            if (bulkActions.isNotEmpty()) ctx.refreshLiveActions()
         }
+    }
+    // Bulk actions (FormFieldDto.bulkActions): several rows can be selected even when the grid is
+    // read-only (Ctrl/Shift-click, Ctrl+A — the platform's multi-selection), and a bulk bar above
+    // the rows, shown while some are, acts on them. The grid starts with nothing selected, and so
+    // does its state key (a re-render after an action does not keep a stale selection).
+    var bulkBar: BulkBar? = null
+    if (bulkActions.isNotEmpty() && fieldId.isNotBlank()) {
+        table.rowSelectionAllowed = true
+        table.selectionModel.selectionMode = javax.swing.ListSelectionModel.MULTIPLE_INTERVAL_SELECTION
+        ctx.currentComponentState["${fieldId}_selected_items"] = emptyList<Any?>()
+        table.accessibleName(metadata.text("label", fieldId))
+        bulkBar = BulkBar(ctx, bulkActions, fieldId, count = { table.selectedRowCount }, clear = { table.clearSelection() })
     }
     val onItemSelection = metadata.text("onItemSelectionActionId")
     if (onItemSelection.isNotBlank()) {
@@ -712,7 +734,12 @@ private fun gridField(ctx: AppContext, metadata: JsonNode, rows: JsonNode): JCom
     wrapper.isOpaque = false
     wrapper.add(table.tableHeader, BorderLayout.NORTH)
     wrapper.add(table, BorderLayout.CENTER)
-    return wrapper
+    if (bulkBar == null) return wrapper
+    return JPanel(BorderLayout(0, JBUI.scale(4))).apply {
+        isOpaque = false
+        add(bulkBar, BorderLayout.NORTH)
+        add(wrapper, BorderLayout.CENTER)
+    }
 }
 
 private fun plainField(ctx: AppContext, fieldId: String, initial: String, enabled: Boolean): JComponent {
@@ -932,3 +959,41 @@ private fun javax.swing.text.JTextComponent.onTextChange(block: () -> Unit) {
         override fun changedUpdate(e: DocumentEvent) = block()
     })
 }
+
+/**
+ * A dense header's property cell (`FormFieldDto.propertyCell`): the label small and muted above the
+ * value, the value as plain text — a status as its chip, a boolean as ✓ / —, money formatted, an
+ * empty value as "—". The label names the value for assistive technology.
+ */
+internal fun propertyCell(metadata: JsonNode, label: String, dataType: String, rawValue: JsonNode): JComponent {
+    val cell = verticalPanel(2)
+    cell.putClientProperty(PROPERTY_CELL, true)
+    val caption = JBLabel(plain(label)).apply {
+        foreground = ToneColors.secondaryText()
+        font = font.deriveFont(font.size2D * 0.85f)
+        alignmentX = Component.LEFT_ALIGNMENT
+    }
+    val status = if (dataType == "status") ReadOnlyFieldDisplay.status(metadata, rawValue) else null
+    val value: JComponent = if (status != null) {
+        JPanel(java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0)).apply {
+            isOpaque = false
+            add(statusBadge(status.first, status.second))
+        }
+    } else {
+        val display = when {
+            dataType in BOOL_TYPES -> if (rawValue.asBoolean(false)) "✓" else "—"
+            else -> ReadOnlyFieldDisplay.text(metadata, rawValue).ifBlank { "—" }
+        }
+        JBLabel(plain(display)).apply { toolTipText = plainTip(display) }
+    }
+    value.alignmentX = Component.LEFT_ALIGNMENT
+    if (label.isNotBlank()) {
+        cell.add(caption)
+        caption.labelling(value)
+    }
+    cell.add(value)
+    return cell
+}
+
+/** Client property of a dense header's property cell. */
+const val PROPERTY_CELL = "mateu.propertyCell"
