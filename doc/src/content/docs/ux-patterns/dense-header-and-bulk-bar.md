@@ -122,7 +122,16 @@ and `bulk-bar-listing`.
 
 ## Other servers
 
-OTHER_SERVERS
+Same wire from .NET, Python and TypeScript:
+
+| | Dense section | Bulk-bar button | Listing bulk bar |
+| --- | --- | --- | --- |
+| .NET | `[Section("Order", Dense = true)]` | `[Button(ForGrid = "lines", Group = "More", Selection = Selection.One)]` | `[BulkBar]` on the listing class |
+| Python | `Section("Order", dense=True)` | `@button(for_grid="lines", group="More", selection="one")` | `def bulk_bar(self) -> bool: return True` |
+| TypeScript | `@section("Order", { dense: true })` | `@button(undefined, { forGrid: "lines", group: "More", selection: "one" })` | `bulkBar(): boolean { return true; }` |
+
+The list parameter receives the grid's selection (`selectedRows` of the request in TypeScript), and
+the server re-checks the selection rule against that grid in every port.
 
 ## Principles served
 
