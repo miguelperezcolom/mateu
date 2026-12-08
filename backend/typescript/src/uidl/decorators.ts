@@ -57,6 +57,8 @@ export function app(titleOrOptions: string | AppOptions = {}, options: AppOption
 export const appContext = (label?: string, options?: EnumLike): AnyDecorator => marker({ appContext: { label, enum: options } });
 
 export const title = (value: string): AnyDecorator => marker({ title: value });
+/** The browser-tab title (`pageTitle` + the SetWindowTitle command), not the heading. */
+export const pageTitle = (value: string): AnyDecorator => marker({ pageTitle: value });
 export const subtitle = (value: string): AnyDecorator => marker({ subtitle: value });
 export const overline = (value: string): AnyDecorator => marker({ overline: value });
 export const titlePlaceholder = (value: string): AnyDecorator => marker({ titlePlaceholder: value });

@@ -22,6 +22,8 @@ import { routedTabKey, shows } from "../routedTabs.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../../dtos/build.js";
 import type { AccessGate, SectionMarker } from "../../uidl/decorators.js";
 import { Component } from "../../uidl/components.js";
+import { supplier } from "../../uidl/suppliers.js";
+import type { PageBanner } from "../../uidl/messages.js";
 import { classMarker, metaOf } from "../../uidl/meta.js";
 import { camelCase, humanize, humanizeConstant } from "../naming.js";
 import {
@@ -293,6 +295,8 @@ export class Mapper {
       f.has("generatedValue") ||
       (f.has("editableOnlyWhenCreating") && mode !== "new") ||
       (mode === "edit" && isTechnicalId(f)) ||
+      // locked for this request (Java's ReadOnlySupplier)
+      Boolean(supplier<(n: string) => boolean>(instance, "isReadOnly")?.(f.name)) ||
       !this.authorized(f.marker<AccessGate>("readOnlyUnless")) ||
       !this.authorized(classMarker<AccessGate>(instance.constructor, "readOnlyUnless"))
     );
@@ -331,12 +335,19 @@ export class Mapper {
         actionId: notice["actionId"],
       } as unknown as Component);
     }
-    const label = this.T(f.marker<string>("label") ?? humanize(f.name));
-    const required = f.has("required");
+    // a LabelSupplier's non-empty answer wins over @label (Java's FieldMetadataExtractor.getLabel)
+    const suppliedLabel = supplier<(n: string) => string | null | undefined>(instance, "labelOf")?.(f.name);
+    const label = suppliedLabel ? suppliedLabel : this.T(f.marker<string>("label") ?? humanize(f.name));
+    const required = f.has("required") || Boolean(supplier<(n: string) => boolean>(instance, "isRequired")?.(f.name));
     const ro = this.isReadOnlyField(f, instance, readOnly);
     const plain = f.has("plainText") || classMarker<boolean>(instance.constructor, "plainText") === true;
     const multiline = f.has("multiline");
-    const stereotype = this.stereotypeOf(f, plain, multiline, instance.constructor);
+    // a StereotypeSupplier's answer wins over the field's own (Java's FieldTypeMapper.getStereotype)
+    const suppliedStereotype = supplier<(n: string) => string | null | undefined>(instance, "stereotypeOf")?.(f.name);
+    const stereotype = suppliedStereotype ? suppliedStereotype : this.stereotypeOf(f, plain, multiline, instance.constructor);
+    const suppliedDescription = supplier<(n: string) => string | null | undefined>(instance, "descriptionOf")?.(f.name);
+    const suppliedStyle = supplier<(n: string) => string | null | undefined>(instance, "styleOf")?.(f.name);
+    const suppliedColspan = supplier<(n: string) => number>(instance, "colspanOf")?.(f.name) ?? 0;
     const attributes: Json[] = [];
     const divStyle = f.marker<string>("divStyle");
     if (divStyle) attributes.push({ key: "divStyle", value: divStyle });
@@ -349,7 +360,7 @@ export class Mapper {
     }
     const fileUpload = f.marker<{ accept?: string }>("fileUpload");
     if (fileUpload?.accept) attributes.push({ key: "accept", value: fileUpload.accept });
-    const style = f.marker<string>("fieldStyle") ?? f.marker<string>("style");
+    const style = suppliedStyle || f.marker<string>("fieldStyle") || f.marker<string>("style");
     const md = meta("FormField", {
       fieldId,
       dataType: this.inferDataType(f.type, f, plain),
@@ -361,8 +372,8 @@ export class Mapper {
       options: this.fieldOptions(f, instance),
       treeLeavesOnly: f.marker<{ leavesOnly: boolean }>("treeSelect")?.leavesOnly || undefined,
       stepButtonsVisible: f.type.kind === "integer" || undefined,
-      colspan: f.marker<number>("colspan") ?? 1,
-      description: f.has("help") ? this.T(f.marker<string>("help")!) : undefined,
+      colspan: suppliedColspan > 0 ? suppliedColspan : (f.marker<number>("colspan") ?? 1),
+      description: suppliedDescription ? suppliedDescription : f.has("help") ? this.T(f.marker<string>("help")!) : undefined,
       placeholder: f.has("placeholder") ? this.T(f.marker<string>("placeholder")!) : undefined,
       sliderMin: f.marker<number>("sliderMin"),
       sliderMax: f.marker<number>("sliderMax") ?? 100,
@@ -1084,6 +1095,18 @@ export class Mapper {
   // ── Page decorations ──────────────────────────────────────────────────────────────────────
 
   banners(cls: Function, instance: object): Json[] {
+    // the banners the page supplies in code win over its @banner methods
+    const supplied = supplier<() => PageBanner[] | null>(instance, "banners");
+    if (supplied) {
+      return (supplied() ?? []).map((b) => ({
+        theme: b.theme,
+        title: b.title,
+        description: b.description || undefined,
+        hasIcon: false,
+        hasCloseButton: b.closeable ? true : undefined,
+        timeoutSeconds: b.timeoutSeconds || undefined,
+      }));
+    }
     return methodsWith(cls, "banner").map((m) => {
       const a = m.markers["banner"] as Json;
       const ret = m.fn.call(instance);
@@ -1114,6 +1137,14 @@ export class Mapper {
   }
 
   badges(cls: Function, instance: object): Json[] {
+    // the badges the page supplies in code win over its @headerBadge fields; a blank one is skipped
+    const supplied = supplier<() => Component[] | null>(instance, "headerBadges");
+    if (supplied) {
+      return (supplied() ?? [])
+        .map((b) => b as unknown as { text?: string; color?: string; pill?: boolean })
+        .filter((b) => b && typeof b.text === "string" && b.text.trim())
+        .map((b) => ({ type: "Badge", text: b.text, color: b.color || "normal", pill: b.pill || undefined }));
+    }
     const out: Json[] = [];
     for (const f of viewFields(cls)) {
       const hb = f.marker<{ label?: string; color?: string }>("headerBadge");
@@ -1170,8 +1201,15 @@ export class Mapper {
         rules.push({ filter: "true", action: "SetDataValue", fieldName: f.name, fieldAttribute: "hidden", expression: hidden, result: "Continue" });
       }
     }
-    const supplier = instance as { rules?: () => Json[] };
-    if (typeof supplier.rules === "function") rules.push(...supplier.rules().map((r) => ({ result: "Continue", ...r })));
+    // fields the form disables for this request (Java's DisabledSupplier → a disabled rule)
+    const disabledBy = supplier<(n: string) => boolean>(instance, "isDisabled");
+    if (disabledBy) {
+      for (const f of viewFields(cls)) {
+        if (disabledBy(f.name)) rules.push({ filter: "true", action: "SetDataValue", fieldName: f.name, fieldAttribute: "disabled", expression: "true", result: "Continue" });
+      }
+    }
+    const ruleSupplier = instance as { rules?: () => Json[] };
+    if (typeof ruleSupplier.rules === "function") rules.push(...ruleSupplier.rules().map((r) => ({ result: "Continue", ...r })));
     return rules;
   }
 
@@ -1195,6 +1233,19 @@ export class Mapper {
   }
 
   // ── Buttons ───────────────────────────────────────────────────────────────────────────────
+
+  /** A supplied button as a page toolbar/button entry (Java's FormMapper.mapToButtonDto): the
+   *  style a well-known id implies (save/create primary, cancel/back tertiary, delete error). */
+  formButton(b: Component): Json {
+    const dto = this.mapComponent(b);
+    const md = this.buttonMetadata({ ...((dto["metadata"] as Json) ?? {}) }, false);
+    const out: Json = { ...md };
+    const id = (out["actionId"] as string) ?? "";
+    if (!out["buttonStyle"] && (id === "save" || id === "create")) out["buttonStyle"] = "primary";
+    else if (!out["buttonStyle"] && (id.startsWith("cancel") || id === "back" || id === "backToList")) out["buttonStyle"] = "tertiary";
+    if (!out["color"] && (id === "delete" || id === "delete-edit" || id.startsWith("delete-"))) out["color"] = "error";
+    return out;
+  }
 
   mapButton(m: MethodInfo): Json {
     const marker = m.markers["button"];
