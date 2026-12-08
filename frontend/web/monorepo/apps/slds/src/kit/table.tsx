@@ -49,7 +49,9 @@ export function DataTable({ data = [], columns = [], getRowId, cellPadding, init
     rows = [...rows].sort((a, b) => String(a?.[f] ?? '').localeCompare(String(b?.[f] ?? ''), undefined, { numeric: true }) * (sort.direction === 'DESC' ? -1 : 1))
   }
   return (
-    <div className="mateu-table-wrap">
+    // a table wider than its card scrolls sideways: the scroll area is a focusable, named region
+    // so keyboard users can scroll it too (axe scrollable-region-focusable)
+    <div className="mateu-table-wrap" tabIndex={0} role="region" aria-labelledby={labelledBy}>
       <table className={cx('slds-table', 'slds-table_cell-buffer', 'slds-table_bordered', cellPadding === 'condensed' && 'mateu-table_condensed')} aria-labelledby={labelledBy} aria-describedby={describedBy}>
         <thead>
           <tr className="slds-line-height_reset">
@@ -142,7 +144,9 @@ export function DataTable({ data = [], columns = [], getRowId, cellPadding, init
 
 function TableRoot({ children, 'aria-labelledby': labelledBy, className, cellPadding }: P) {
   return (
-    <div className="mateu-table-wrap">
+    // a table wider than its card scrolls sideways: the scroll area is a focusable, named region
+    // so keyboard users can scroll it too (axe scrollable-region-focusable)
+    <div className="mateu-table-wrap" tabIndex={0} role="region" aria-labelledby={labelledBy}>
       <table className={cx('slds-table', 'slds-table_cell-buffer', 'slds-table_bordered', cellPadding === 'condensed' && 'mateu-table_condensed', className)} aria-labelledby={labelledBy}>{children}</table>
     </div>
   )

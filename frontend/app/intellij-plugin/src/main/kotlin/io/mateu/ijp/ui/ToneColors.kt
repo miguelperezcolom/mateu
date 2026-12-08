@@ -69,6 +69,19 @@ internal object ToneColors {
         Tone.NEUTRAL -> Color(0x5F, 0x63, 0x68) to Color.WHITE // 6.1:1
     }
 
+    /**
+     * TEXT (or an icon) in a tone on the table's own background — a toned listing cell (`toneWhen`) or
+     * a cell icon. Light and dark variants that keep ≥ 4.5:1 on the theme's table background; the
+     * value is always drawn too, so the colour never carries the meaning alone.
+     */
+    fun text(tone: Tone): Color = when (tone) {
+        Tone.SUCCESS -> JBColor(0x2E7D32, 0x6CC070)
+        Tone.DANGER -> JBColor(0xC9190B, 0xFF7B72)
+        Tone.WARNING -> JBColor(0x8A5300, 0xE5B13A)
+        Tone.INFO -> JBColor(0x1A63C0, 0x6AA7F0)
+        Tone.NEUTRAL -> secondaryText()
+    }
+
     /** WCAG 2.x contrast ratio of two colours. */
     fun contrast(a: Color, b: Color): Double {
         fun lin(c: Int): Double { val s = c / 255.0; return if (s <= 0.03928) s / 12.92 else Math.pow((s + 0.055) / 1.055, 2.4) }

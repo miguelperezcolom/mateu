@@ -46,6 +46,9 @@ object PageLevel {
     }
 
     /** Whether a style string asks for compact mode (StyleConstants.COMPACT carries `--mateu-compact:1`). */
+    /** Marks a tree [compact] already went through. */
+    private const val COMPACTED = "mateu.compacted"
+
     fun isCompact(style: String?): Boolean = style.orEmpty().replace(" ", "").contains("--mateu-compact:1")
 
     /** Whether the index shows: `toc: true` / `false` decide; absent → more than 4 sections. */
@@ -151,7 +154,11 @@ object PageLevel {
      * what the web's `--mateu-compact` custom properties do to every Lumo component.
      */
     fun compact(root: Container) {
+        // once per tree: a @Compact page inside an app drawn compact is not squeezed twice
+        if ((root as? JComponent)?.getClientProperty(COMPACTED) == true) return
+        (root as? JComponent)?.putClientProperty(COMPACTED, true)
         fun walk(c: Component) {
+            if (c !== root && (c as? JComponent)?.getClientProperty(COMPACTED) == true) return
             when (c) {
                 is Box.Filler -> {
                     val h = c.preferredSize.height
@@ -162,7 +169,11 @@ object PageLevel {
                 }
                 is JComponent -> {
                     if (c.getClientProperty(FIELD_CAPTION_MARK) == true) c.font = c.font.deriveFont(c.font.size2D * 0.85f)
-                    if (c is javax.swing.JTable) c.rowHeight = JBUI.scale(22)
+                    // a table of thumbnails keeps the rows its pictures need
+                    if (c is javax.swing.JTable && c.rowHeight <= JBUI.scale(30)) {
+                        c.rowHeight = JBUI.scale(22)
+                        (c as? LinesTable)?.refreshLineHeights()
+                    }
                 }
             }
             // a form grid's row gaps (GridBag insets) tighten too

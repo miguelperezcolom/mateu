@@ -266,6 +266,11 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
         // @AppContext selector changed → rebuild the shell against the new context; open views
         // pick the new appState up on their next request (it travels with every call).
         s.onAppContextChanged = { loadRoot() }
+        // "Compact view" flipped (AppDto.densityToggle): the shell and every open view redraw dense / airy
+        s.onDensityChanged = {
+            loadRoot()
+            viewManager.reloadAll()
+        }
         // The idle warning signed out: back to the app's root, as a fresh start.
         s.onSignedOut = { loadRoot() }
         // The user menu's Sign out (AppDto.user): this UI's session only — the other UIs keep theirs.

@@ -91,7 +91,7 @@ ui5-table-row:has([data-mateu-group-start]) { border-top: 2px solid var(--border
   display: grid; gap: var(--base-size-2, .125rem);
   margin-block-end: var(--base-size-8, .5rem); padding: var(--base-size-6, .375rem) var(--base-size-12, .75rem);
   border: 1px solid var(--borderColor-muted, var(--borderColor-default)); border-radius: var(--borderRadius-medium, .375rem);
-  background: var(--bgColor-muted, transparent); color: var(--fgColor-muted); font-size: var(--text-body-size-small, .875rem);
+  background: var(--bgColor-muted, transparent); color: var(--fgColor-default); font-size: var(--text-body-size-small, .875rem);
 }
 .mateu-summary-band--bottom { margin-block: var(--base-size-8, .5rem) 0; }
 .mateu-summary-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--base-size-4, .25rem); }

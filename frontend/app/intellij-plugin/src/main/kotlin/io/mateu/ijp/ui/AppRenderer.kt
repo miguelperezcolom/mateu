@@ -55,6 +55,11 @@ fun renderApp(r: ComponentRenderer, component: JsonNode, metadata: JsonNode): JC
             ColorSchemeChoice.report(metadata.text("serverSideType").ifBlank { metadata.text("title", "app") },
                 metadata.path("defaultColorScheme").takeIf { it.isTextual }?.asText(), !com.intellij.ui.JBColor.isBright())
         }
+        // App-wide density (AppDto.density / densityToggle): the user's stored choice when the app
+        // offers the switch, else the app's (Density, the density corpus)
+        session.appDensity = metadata.path("density").takeIf { it.isTextual }?.asText()
+        session.densityToggle = metadata.bool("densityToggle")
+        session.density = Density.applied(session.appDensity, session.densityToggle)
         session.appRootRoute = metadata.text("rootRoute")
         session.appServerSideType = metadata.text("serverSideType").ifBlank { null }
         // Keyboard access keys: views assign Alt+letter mnemonics to their buttons and tabs.
@@ -86,6 +91,10 @@ fun renderApp(r: ComponentRenderer, component: JsonNode, metadata: JsonNode): JC
     // The signed-in user (avatar + name → a popup with the e-mail and Sign out), or the bare Sign out.
     if (r.ctx.appShell) {
         sidebar.addStacked(userMenuRow(session, session.appUser), 2)
+    }
+    // `densityToggle`: the "Compact view" switch, stored in the IDE's settings (Density.PREF_KEY)
+    if (r.ctx.appShell && session.densityToggle) {
+        sidebar.addStacked(compactViewToggle(session), 2)
     }
     // Live header values ("Business date: 12 Oct") at the very top, repainted when they change.
     if (r.ctx.appShell && session.headerValues.isNotEmpty()) {
@@ -377,4 +386,20 @@ private fun openChatDialog(session: AppSession, sseUrl: String, uploadUrl: Strin
     dialog.setSize(JBUI.scale(460), JBUI.scale(560))
     dialog.setLocationRelativeTo(null)
     dialog.isVisible = true
+}
+
+
+/** The "Compact view" switch of an app that offers it (`AppDto.densityToggle`). */
+internal fun compactViewToggle(session: AppSession): JComponent {
+    val label = ChromeLanguage.backOfficeTexts().compactView
+    val box = com.intellij.ui.components.JBCheckBox(plain(label), session.compact)
+    box.isOpaque = false
+    box.border = JBUI.Borders.empty(0, 8, 2, 8)
+    box.accessibleName(label)
+    box.addActionListener {
+        Density.store(box.isSelected)
+        session.density = Density.applied(session.appDensity, session.densityToggle)
+        (session.onDensityChanged ?: session.onAppContextChanged)?.invoke()
+    }
+    return box
 }

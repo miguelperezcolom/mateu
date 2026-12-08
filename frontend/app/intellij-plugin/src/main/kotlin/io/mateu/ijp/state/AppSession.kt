@@ -80,6 +80,18 @@ class AppSession(
      *  and tabs Alt+letter mnemonics (see `io.mateu.ijp.ui.AccessKeys`). */
     var accessKeys: Boolean = false
 
+    /** App-wide density (`AppDto.density` / `densityToggle`, see `io.mateu.ijp.ui.Density`): the app's
+     *  declared one, whether it offers the "Compact view" switch, and the density applied. */
+    @Volatile var appDensity: String? = null
+    @Volatile var densityToggle: Boolean = false
+    @Volatile var density: String = "default"
+
+    /** Whether the views are drawn compact (the density applied is `compact`). */
+    val compact: Boolean get() = density == "compact"
+
+    /** Fired when the user flips the "Compact view" switch: the host redraws the shell and its views. */
+    var onDensityChanged: (() -> Unit)? = null
+
     /** Fired after [appMenu]/[appTitle] are (re)published, so the host syncs menu-derived actions. */
     var onAppMenuChanged: (() -> Unit)? = null
 
