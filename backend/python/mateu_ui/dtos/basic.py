@@ -178,6 +178,18 @@ class ButtonMetadata(Wire):
     children: list["ButtonMetadata"] | None = None
     #: A SPLIT button: it runs its own action and its ▾ opens ``children`` (ButtonDto.split).
     split: bool = False
+    #: Draws a separator before the button inside its menu (ButtonDto.separatorBefore).
+    separator_before: bool = False
+    #: The heading of the section the item belongs to inside its menu (ButtonDto.section).
+    section: str | None = None
+    #: Client expression: falsy → disabled (ButtonDto.enabledWhen; re-checked by the server).
+    enabled_when: str | None = None
+    #: Client expression: falsy → not drawn (ButtonDto.visibleWhen).
+    visible_when: str | None = None
+    #: ``${…}`` text shown while disabled (ButtonDto.disabledReason).
+    disabled_reason: str | None = None
+    #: ``${…}`` question asked before dispatching (ButtonDto.confirm).
+    confirm: str | None = None
 
 
 class TabLayoutMetadata(Wire):

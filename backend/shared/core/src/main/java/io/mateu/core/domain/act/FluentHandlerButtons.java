@@ -75,7 +75,35 @@ public final class FluentHandlerButtons {
           }
           return false;
         },
-        new IdentityHashMap<>());
+        new IdentityHashMap<>(),
+        true);
+    return found[0];
+  }
+
+  /**
+   * The first button of the tree — with a handler or not — whose action id is {@code actionId} and
+   * that declares an {@code enabledWhen}, or null: the server re-checks it before the action runs
+   * (hierarchical actions, D-B2).
+   */
+  public static Button findDeclaringEnablement(Object root, String actionId) {
+    if (actionId == null) {
+      return null;
+    }
+    var found = new Button[1];
+    walk(
+        root,
+        root,
+        button -> {
+          if (button.enabledWhen() != null
+              && !button.enabledWhen().isBlank()
+              && actionId.equals(actionIdOf(button))) {
+            found[0] = button;
+            return true;
+          }
+          return false;
+        },
+        new IdentityHashMap<>(),
+        false);
     return found[0];
   }
 
@@ -89,25 +117,35 @@ public final class FluentHandlerButtons {
           ids.add(actionIdOf(button));
           return false;
         },
-        new IdentityHashMap<>());
+        new IdentityHashMap<>(),
+        true);
     return ids;
   }
 
   /** Visits the handler buttons; stops as soon as {@code visitor} answers true. */
   private static boolean walk(
-      Object node, Object root, Predicate<Button> visitor, Map<Object, Boolean> visited) {
+      Object node,
+      Object root,
+      Predicate<Button> visitor,
+      Map<Object, Boolean> visited,
+      boolean handlersOnly) {
     if (node == null || node instanceof String || visited.put(node, Boolean.TRUE) != null) {
       return false;
     }
-    if (node instanceof Button button && hasHandler(button)) {
-      return visitor.test(button);
+    if (node instanceof Button button && (!handlersOnly || hasHandler(button))) {
+      if (visitor.test(button)) {
+        return true;
+      }
+      if (!handlersOnly) {
+        return false;
+      }
     }
     if (node != root && node instanceof ComponentTreeSupplier) {
       return false;
     }
     if (node instanceof Collection<?> items) {
       for (var item : items) {
-        if (walk(item, root, visitor, visited)) {
+        if (walk(item, root, visitor, visited, handlersOnly)) {
           return true;
         }
       }
@@ -115,14 +153,14 @@ public final class FluentHandlerButtons {
     }
     if (node instanceof Map<?, ?> map) {
       for (var value : map.values()) {
-        if (walk(value, root, visitor, visited)) {
+        if (walk(value, root, visitor, visited, handlersOnly)) {
           return true;
         }
       }
       return false;
     }
     if (node instanceof ContentSupplier contentSupplier && !node.getClass().isRecord()) {
-      return walk(contentSupplier.content(), root, visitor, visited);
+      return walk(contentSupplier.content(), root, visitor, visited, handlersOnly);
     }
     var type = node.getClass();
     if (!type.isRecord() || !type.getPackageName().startsWith("io.mateu.uidl")) {
@@ -135,7 +173,7 @@ public final class FluentHandlerButtons {
       } catch (ReflectiveOperationException | RuntimeException e) {
         continue;
       }
-      if (walk(value, root, visitor, visited)) {
+      if (walk(value, root, visitor, visited, handlersOnly)) {
         return true;
       }
     }

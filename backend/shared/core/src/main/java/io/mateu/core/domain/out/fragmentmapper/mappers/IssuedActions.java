@@ -158,7 +158,15 @@ public final class IssuedActions {
       return;
     }
     if (node instanceof io.mateu.uidl.data.ColumnAction action) {
-      ids.add(action.methodNameInCrud());
+      // a submenu runs nothing of its own: its children are the actions it offers
+      if (action.methodNameInCrud() != null && !action.methodNameInCrud().isBlank()) {
+        ids.add(action.methodNameInCrud());
+      }
+      if (action.children() != null) {
+        for (var child : action.children()) {
+          collectRowActions(child, ids, visited, depth + 1);
+        }
+      }
       return;
     }
     var type = node.getClass();

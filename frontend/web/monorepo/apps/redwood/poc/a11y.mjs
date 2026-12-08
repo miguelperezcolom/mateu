@@ -548,3 +548,68 @@ export function silenceNavCollapseIcons(list) {
   }
   return changed
 }
+
+// ── Why a header action is off ──────────────────────────────────────────────────────────────
+// Spectra's headers (oj-sp-smart-filter-search, oj-sp-header-*) take their actions as plain objects
+// ({label, display}) and draw the buttons themselves: there is no place for the REASON a disabled
+// one gives (pageProjection.mjs withSelectionDisplay: "select one order"). Without it the user sees
+// a dead button and a screen reader says only "dimmed". So the reason the action object carries is
+// put on the drawn button as its accessible description and tooltip — nothing of its look changes.
+
+const REASON_MARK = 'data-mateu-reason'
+
+/** The drawn buttons of a header for one action (by its label: the accessible name Spectra gives). */
+function buttonsLabelled(host, label) {
+  const out = []
+  for (const b of host.querySelectorAll('button')) {
+    const name = (b.getAttribute('aria-label') || b.textContent || '').trim()
+    if (name === label) out.push(b)
+  }
+  return out
+}
+
+/** Applies the reasons of the headers' disabled actions under `root`. Returns how many buttons it described. */
+export function applyActionReasons(root) {
+  if (!root || typeof root.querySelectorAll !== 'function') return 0
+  let described = 0
+  const wanted = new Set()
+  for (const host of root.querySelectorAll('[primary-action], [secondary-actions]')) {
+    const actions = [host.primaryAction, ...(Array.isArray(host.secondaryActions) ? host.secondaryActions : [])]
+    for (const a of actions) {
+      if (!a || a.display !== 'disabled' || !a.reason || !a.label) continue
+      for (const b of buttonsLabelled(host, String(a.label))) {
+        wanted.add(b)
+        if (b.getAttribute('aria-description') !== a.reason) b.setAttribute('aria-description', a.reason)
+        if (b.getAttribute('title') !== a.reason) b.setAttribute('title', a.reason)
+        b.setAttribute(REASON_MARK, '')
+        described++
+      }
+    }
+  }
+  // a button that came back on (or whose action changed) loses the reason we gave it
+  for (const b of root.querySelectorAll('[' + REASON_MARK + ']')) {
+    if (wanted.has(b)) continue
+    b.removeAttribute('aria-description')
+    b.removeAttribute('title')
+    b.removeAttribute(REASON_MARK)
+  }
+  return described
+}
+
+let actionReasonsInstalled = false
+
+/** Keeps the headers' disabled actions described (applyActionReasons) as they are drawn and redrawn. */
+export function installActionReasons(doc = typeof document !== 'undefined' ? document : null) {
+  if (actionReasonsInstalled || !doc || !doc.body || typeof MutationObserver === 'undefined') return
+  actionReasonsInstalled = true
+  let queued = false
+  const run = () => { queued = false; applyActionReasons(doc.body) }
+  const schedule = () => {
+    if (queued) return
+    queued = true
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run)
+    else setTimeout(run, 0)
+  }
+  new MutationObserver(schedule).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled', 'aria-label'] })
+  run()
+}

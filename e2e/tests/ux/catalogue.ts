@@ -34,6 +34,9 @@ export const CATALOGUE: string[] = [
   '/matrix-strip',
   '/matrix-editor',
   '/matrix-sheet',
+  // hierarchical actions: a toolbar menu with sections/submenus, a selection-driven listing toolbar, row menus
+  '/hierarchical-actions',
+  '/hierarchical-actions-listing',
   // archetypes
   '/arch/welcome',
   '/arch/welcome-banner',

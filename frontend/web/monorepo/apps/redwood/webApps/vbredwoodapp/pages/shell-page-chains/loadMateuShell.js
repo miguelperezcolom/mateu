@@ -248,6 +248,7 @@ define([
       bridge.installActionOriginTracker();
       // WCAG 1.3.5: a field's autocomplete token reaches its native input (a11y.mjs)
       bridge.installInputPurpose();
+      bridge.installActionReasons();
       // Esc / a click outside a create/edit drawer with unsaved edits asks first (drawers.mjs)
       bridge.installDrawerGuard();
       bridge.mountSkipLink();

@@ -1,0 +1,32 @@
+{
+  "description": "Tab strips whose tabs are URLs (@Tab(key) → Tab.routeKey), at any depth. The tab keys are a SUFFIX of the record level in the URL: /hotels/42/conditions/prices = the outer strip on `conditions`, the strip inside that tab on `prices`. A strip knows its own keys and `ancestors`: the keys of the tabs that hold it, outermost first (a holding tab without a key is skipped). Paths are compared segment by segment (empty segments — a leading, trailing or doubled slash — are ignored; no query, no hash). `selected` = the index of the strip's tab whose key ends the LAST occurrence of `ancestors` followed by that key; -1 when there is none (the strip then opens its `active` tab, else its first). `path` = the URL that selecting `key` pushes: everything before the strip's tab suffix (the last `ancestors + <one of keys>`; else the last `ancestors`; else the whole path, so a deeper tab of another branch is dropped with it), then `ancestors`, then `key`; it starts with `/`.",
+  "selected": [
+    { "name": "one strip: the last segment names its tab", "path": "/vcns/7/gateways", "ancestors": [], "keys": ["subnets", "gateways"], "expected": 1 },
+    { "name": "one strip: the path names no tab", "path": "/vcns/7", "ancestors": [], "keys": ["subnets", "gateways"], "expected": -1 },
+    { "name": "a tab without a key is skipped", "path": "/vcns/7/x", "ancestors": [], "keys": [null, "x"], "expected": 1 },
+    { "name": "a trailing slash is ignored", "path": "/vcns/7/gateways/", "ancestors": [], "keys": ["subnets", "gateways"], "expected": 1 },
+    { "name": "outer strip of a two-level path: its key is followed by the inner one", "path": "/hotels/42/conditions/prices", "ancestors": [], "keys": ["general", "billing", "conditions", "notes"], "expected": 2 },
+    { "name": "inner strip of a two-level path: the key after its holding tab", "path": "/hotels/42/conditions/prices", "ancestors": ["conditions"], "keys": ["prices", "offers", "allotment", "cancellation"], "expected": 0 },
+    { "name": "inner strip when the path stops at the outer tab", "path": "/hotels/42/conditions", "ancestors": ["conditions"], "keys": ["prices", "offers"], "expected": -1 },
+    { "name": "inner strip of ANOTHER outer tab is not selected by a same-named key", "path": "/hotels/42/billing/prices", "ancestors": ["conditions"], "keys": ["prices", "offers"], "expected": -1 },
+    { "name": "three levels: the innermost strip", "path": "/hotels/42/conditions/prices/calendar", "ancestors": ["conditions", "prices"], "keys": ["list", "calendar"], "expected": 1 },
+    { "name": "three levels: the middle strip", "path": "/hotels/42/conditions/prices/calendar", "ancestors": ["conditions"], "keys": ["prices", "offers"], "expected": 0 },
+    { "name": "the outer holding tab has no key: the inner strip has no ancestors", "path": "/hotels/42/offers", "ancestors": [], "keys": ["prices", "offers"], "expected": 1 },
+    { "name": "the last occurrence wins", "path": "/notes/7/notes", "ancestors": [], "keys": ["general", "notes"], "expected": 1 },
+    { "name": "an empty path names nothing", "path": "", "ancestors": [], "keys": ["general"], "expected": -1 },
+    { "name": "doubled slashes are ignored", "path": "//hotels//42//conditions//prices", "ancestors": ["conditions"], "keys": ["prices", "offers"], "expected": 0 }
+  ],
+  "paths": [
+    { "name": "one strip: appends the key to a path that names no tab", "path": "/vcns/7", "ancestors": [], "keys": ["subnets", "gateways"], "key": "gateways", "expected": "/vcns/7/gateways" },
+    { "name": "one strip: replaces the key the path names", "path": "/vcns/7/subnets", "ancestors": [], "keys": ["subnets", "gateways"], "key": "gateways", "expected": "/vcns/7/gateways" },
+    { "name": "a trailing slash is ignored", "path": "/vcns/7/", "ancestors": [], "keys": ["subnets"], "key": "subnets", "expected": "/vcns/7/subnets" },
+    { "name": "outer strip: a deeper tab key goes with the one it replaces", "path": "/hotels/42/conditions/prices", "ancestors": [], "keys": ["general", "billing", "conditions", "notes"], "key": "notes", "expected": "/hotels/42/notes" },
+    { "name": "inner strip: replaces only the inner key", "path": "/hotels/42/conditions/prices", "ancestors": ["conditions"], "keys": ["prices", "offers"], "key": "offers", "expected": "/hotels/42/conditions/offers" },
+    { "name": "inner strip when the path stops at its holding tab", "path": "/hotels/42/conditions", "ancestors": ["conditions"], "keys": ["prices", "offers"], "key": "offers", "expected": "/hotels/42/conditions/offers" },
+    { "name": "inner strip when the path names no tab at all (the outer tab was open by default)", "path": "/hotels/42", "ancestors": ["conditions"], "keys": ["prices", "offers"], "key": "prices", "expected": "/hotels/42/conditions/prices" },
+    { "name": "middle strip of three levels drops the innermost key", "path": "/hotels/42/conditions/prices/calendar", "ancestors": ["conditions"], "keys": ["prices", "offers"], "key": "offers", "expected": "/hotels/42/conditions/offers" },
+    { "name": "innermost strip of three levels", "path": "/hotels/42/conditions/prices/list", "ancestors": ["conditions", "prices"], "keys": ["list", "calendar"], "key": "calendar", "expected": "/hotels/42/conditions/prices/calendar" },
+    { "name": "the root path", "path": "/", "ancestors": [], "keys": ["a", "b"], "key": "b", "expected": "/b" },
+    { "name": "a path without a leading slash still gets one", "path": "hotels/42", "ancestors": [], "keys": ["general"], "key": "general", "expected": "/hotels/42/general" }
+  ]
+}

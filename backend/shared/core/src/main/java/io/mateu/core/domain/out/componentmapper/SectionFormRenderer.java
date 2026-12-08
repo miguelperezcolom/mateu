@@ -608,8 +608,7 @@ final class SectionFormRenderer {
       if (!MetaAnnotations.isPresent(field, Inline.class)) continue;
       var value = getValue(field, ctx.instance());
       if (value == null) value = getValueOrNewInstance(field, ctx.instance(), ctx.httpRequest());
-      var fieldPrefix =
-          ("".equals(ctx.prefix()) ? "" : (ctx.prefix() + "-")) + field.getName() + "-";
+      var fieldPrefix = NestedPrefixes.child(ctx.prefix(), field.getName());
       var actionPrefix = "nested-form-action-" + fieldPrefix;
       if (isToolbar) {
         triggers.addAll(createToolbar(actionPrefix, value, ctx.httpRequest()));

@@ -23,7 +23,7 @@ import { drawsNothing, pageHeaderExtrasOf, switcherOf } from './patternGaps';
 import { useAutoPeers } from './useAutoPeers';
 import { fabBottom, withoutRedundantBack } from '../core/uxRules';
 import { useButtonPress } from './useButtonPress';
-import { ToolbarButton } from './ToolbarButton';
+import { ActionToolbar } from './ToolbarButton';
 import { FIT_CONTENT, InsideVerticalScroll, PageShowsToolbar, SectionIndex, useEmbeddedChrome, type SectionEntry, type SectionRegistry, useBarTitle, useFitsContent, useScreenHasBack } from './ScrollContext';
 import { uniqueButtons } from './patternGaps';
 
@@ -248,12 +248,8 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
             </View>
           )}
           {toolbar.length > 0 && (
-            <View style={styles.toolbar}>
-              {toolbar.map((btn, i) => (
-                // a ButtonGroup is one trigger opening its buttons as a menu; a pressed button shows busy
-                <ToolbarButton key={i} button={btn as Record<string, unknown>} ctx={ctx} runAction={(id, parameters) => void controller.runAction(id, parameters)} />
-              ))}
-            </View>
+            // a ButtonGroup is one trigger opening its buttons as a sheet; what does not fit goes into "More"
+            <ActionToolbar style={styles.toolbar} buttons={toolbar as Record<string, unknown>[]} ctx={ctx} runAction={(id, parameters) => void controller.runAction(id, parameters)} />
           )}
         </View>
       )}
@@ -300,11 +296,7 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
 
 
       {buttons.length > 0 && (
-        <View style={[styles.bottomBar, bodyEmpty && styles.bottomBarFlush]}>
-          {buttons.map((btn, i) => (
-            <ToolbarButton key={i} button={btn as Record<string, unknown>} ctx={ctx} runAction={(id, parameters) => void controller.runAction(id, parameters)} />
-          ))}
-        </View>
+        <ActionToolbar style={[styles.bottomBar, bodyEmpty && styles.bottomBarFlush]} buttons={buttons as Record<string, unknown>[]} ctx={ctx} runAction={(id, parameters) => void controller.runAction(id, parameters)} />
       )}
       {/* AFTER the bottom bar and lifted above it: drawn before it (and at the same height) the
           bar covered the floating button — a tap on it pressed the page's Save instead. */}

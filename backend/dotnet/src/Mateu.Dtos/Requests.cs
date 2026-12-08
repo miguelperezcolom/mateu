@@ -47,6 +47,23 @@ public record ButtonDto(string Label, string ActionId)
     /// (Java's ButtonDto.split). Omitted when false.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Split { get; init; }
+    /// <summary>The heading of the section this item belongs to inside its menu: consecutive
+    /// siblings with the same non-blank section form one (Java's ButtonDto.section). Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Section { get; init; }
+    /// <summary>An expression; falsy → the item is disabled (re-checked by the server before the
+    /// action runs). Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? EnabledWhen { get; init; }
+    /// <summary>An expression; falsy → the item is not drawn. Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? VisibleWhen { get; init; }
+    /// <summary>The <c>${…}</c> text shown while the item is disabled. Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? DisabledReason { get; init; }
+    /// <summary>The <c>${…}</c> question the client asks (OK/Cancel) before dispatching. Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Confirm { get; init; }
 }
 
 // ── ModelView bindable contract (mirrors io.mateu.dtos.ModelViewContractDto) ────
