@@ -234,18 +234,98 @@ class Button(Component):
     #: The button colour (normal | success | error | contrast); None = the renderer's default.
     color: str | None = None
     #: The buttons behind this one's ▾ (a dropdown group or a split button); empty = a plain button.
+    #: A member that has ``buttons`` of its own is a SUBMENU (groups nest to any depth).
     buttons: tuple = ()
+    #: The heading of the section this button belongs to inside its menu (consecutive siblings
+    #: with the same section form one section).
+    section: str | None = None
+    #: A client expression (scope ``state``, ``data``, ``appState``, ``appData``, ``selection``,
+    #: ``selectionCount``): falsy → the button is disabled. Re-checked by the server before its
+    #: action runs.
+    enabled_when: str | None = None
+    #: A client expression: falsy → the button is not drawn.
+    visible_when: str | None = None
+    #: The ``${…}`` text shown (tooltip and accessible description) while the button is disabled.
+    disabled_reason: str | None = None
+    #: A ``${…}`` question asked (OK/Cancel) before the action is dispatched.
+    confirm: str | None = None
+    #: Draws a separator before the button inside its menu.
+    separator_before: bool = False
 
     @staticmethod
-    def group(label: str, *buttons: "Button") -> "Button":
-        """A dropdown: one trigger labelled ``label`` opening ``buttons`` (Java's ``ButtonGroup.of``)."""
-        return Button(label=label, action_id="", buttons=tuple(buttons))
+    def group(
+        label: str,
+        *buttons: "Button | ActionSection | Any",
+        section: str | None = None,
+        enabled_when: str | None = None,
+        visible_when: str | None = None,
+        disabled_reason: str | None = None,
+    ) -> "Button":
+        """A dropdown: one trigger labelled ``label`` opening ``buttons`` (Java's ``ButtonGroup.of``).
+        A member may be another group (a submenu), an :class:`ActionSection` (its items under a
+        heading) or a ``MenuSeparator`` (a separator before the next member)."""
+        return Button(
+            label=label, action_id="", buttons=_action_items(buttons), section=section,
+            enabled_when=enabled_when, visible_when=visible_when, disabled_reason=disabled_reason,
+        )
 
     @staticmethod
-    def split(primary: "Button", *more: "Button") -> "Button":
+    def split(primary: "Button", *more: "Button | ActionSection | Any") -> "Button":
         """A split button: ``primary`` runs from the button, the ▾ opens ``more`` (Java's
-        ``ButtonGroup.split``)."""
-        return _replace(primary, buttons=tuple(more))
+        ``ButtonGroup.split``) — sections, separators and submenus as in :meth:`group`."""
+        return _replace(primary, buttons=_action_items(more))
+
+
+@dataclass(frozen=True)
+class ActionSection:
+    """A named section of a menu (Java's ``ActionSection``): inside :meth:`Button.group` /
+    :meth:`Button.split` its ``items`` are flattened into the menu, each carrying
+    ``section = label`` — the renderer draws the heading."""
+
+    label: str = ""
+    items: tuple = ()
+
+    def __init__(self, label: str = "", *items, **kw):
+        object.__setattr__(self, "label", label)
+        if "items" in kw:
+            items = tuple(kw.pop("items")) + tuple(items)
+        if kw:
+            raise TypeError(f"ActionSection got unexpected arguments: {', '.join(kw)}")
+        object.__setattr__(self, "items", tuple(items))
+
+
+def _action_items(items) -> tuple:
+    """The members of a group as the wire carries them (Java's ``ButtonGroup.items``): an
+    :class:`ActionSection` flattened into its items carrying its label as ``section``, a
+    ``MenuSeparator`` turned into ``separator_before`` on the next item. A leading or trailing
+    separator is dropped."""
+    from .more_components import MenuSeparator
+
+    out: list = []
+    pending = False
+
+    def add(item, section: str | None) -> None:
+        nonlocal pending
+        if isinstance(item, MenuSeparator):
+            pending = True
+            return
+        if isinstance(item, ActionSection):
+            for inner in item.items:
+                add(inner, item.label)
+            return
+        if not isinstance(item, Button):
+            raise TypeError(f"not an action item: {item!r}")
+        changes: dict = {}
+        if section is not None:
+            changes["section"] = section
+        if pending and out:
+            changes["separator_before"] = True
+        pending = False
+        out.append(_replace(item, **changes) if changes else item)
+
+    for item in items:
+        add(item, None)
+    return tuple(out)
 
 
 @dataclass(frozen=True)
@@ -2399,6 +2479,7 @@ __all__ = [
     "ContentSlot",
     "Text",
     "Button",
+    "ActionSection",
     "MetricCard",
     "Scoreboard",
     "DashboardPanel",

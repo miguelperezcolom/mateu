@@ -146,13 +146,16 @@ public abstract class Crud<View, Editor, CreationForm, Filters, Row, IdType> ext
         .forEach(
             method ->
                 toolbar.add(
-                    ToolbarButtons.listToolbarButton(
-                        "action-on-row-" + method.getName(),
-                        io.mateu.core.domain.out.componentmapper.FieldMetadataExtractor.getLabel(
-                            method),
-                        MetaAnnotations.find(method, Toolbar.class),
-                        MetaAnnotations.find(method, ListToolbarButton.class),
-                        MetaAnnotations.find(method, io.mateu.uidl.annotations.Action.class))));
+                    io.mateu.core.domain.ActionEnablement.decorate(
+                        ToolbarButtons.listToolbarButton(
+                            "action-on-row-" + method.getName(),
+                            io.mateu.core.domain.out.componentmapper.FieldMetadataExtractor
+                                .getLabel(method),
+                            MetaAnnotations.find(method, Toolbar.class),
+                            MetaAnnotations.find(method, ListToolbarButton.class),
+                            MetaAnnotations.find(method, io.mateu.uidl.annotations.Action.class)),
+                        method,
+                        httpRequest)));
   }
 
   public boolean readOnly() {

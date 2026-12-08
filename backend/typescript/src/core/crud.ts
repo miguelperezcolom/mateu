@@ -1,6 +1,7 @@
 // CRUDs and capability listings: the listing page, its search, and the record forms (new / view /
 // edit) — Java's ListRouteResolver / PageListingBuilder / CrudFormComponentBuilder, the ports'
 // map_crud / map_listing / map_entity_form and handle_crud / handle_listing.
+import { lookMembers, lookOf } from "./actionEnablement.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
@@ -208,7 +209,8 @@ export class CrudMapper {
           color: look["color"] && look["color"] !== "none" ? look["color"] : undefined,
           size: look["size"] && look["size"] !== "none" ? look["size"] : undefined,
           separatorBefore: look["separatorBefore"] || undefined,
-          rowsSelectedRequired: marker.rowsSelectedRequired || undefined,
+          ...lookMembers(lookOf(m.markers)),
+          rowsSelectedRequired: marker.rowsSelectedRequired || lookMembers(lookOf(m.markers))["rowsSelectedRequired"] || undefined,
         }),
       );
       actions.push(

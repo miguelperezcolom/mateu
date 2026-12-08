@@ -895,6 +895,109 @@ class WireConformanceTest {
     }
   }
 
+  /**
+   * Hierarchical actions (design/backoffice-components.md §B): a group nesting a submenu, a named
+   * section, a separator, enablement with a reason, visibility, confirmation and a split button
+   * whose secondary item carries a section. Fluent, for the same ordering reason as {@link
+   * ButtonGroupsPage}.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/action-tree")
+  public static class ActionTreePage implements ComponentTreeSupplier {
+
+    @Override
+    public String style() {
+      return null;
+    }
+
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      return io.mateu.uidl.fluent.Form.builder()
+          .title("Orders")
+          .toolbar(
+              List.of(
+                  io.mateu.uidl.data.ButtonGroup.menu(
+                      "Documents",
+                      io.mateu.uidl.data.Button.builder()
+                          .label("Invoice")
+                          .actionId("invoice")
+                          .enabledWhen("state.status == 'OPEN'")
+                          .disabledReason("Only open orders can be invoiced")
+                          .build(),
+                      io.mateu.uidl.data.ButtonGroup.menu(
+                          "Print",
+                          new io.mateu.uidl.data.Button("Labels", "printLabels"),
+                          new io.mateu.uidl.data.Button("Delivery note", "printNote")),
+                      io.mateu.uidl.data.ActionSection.of(
+                          "Export",
+                          new io.mateu.uidl.data.Button("CSV", "exportCsv"),
+                          io.mateu.uidl.data.Button.builder()
+                              .label("PDF")
+                              .actionId("exportPdf")
+                              .confirm("Export ${state.code} as PDF?")
+                              .build()),
+                      new io.mateu.uidl.data.MenuSeparator(),
+                      io.mateu.uidl.data.Button.builder()
+                          .label("Archive")
+                          .actionId("archive")
+                          .visibleWhen("appState.role === 'admin'")
+                          .build()),
+                  io.mateu.uidl.data.Button.builder()
+                      .label("Delete")
+                      .actionId("delete")
+                      .enabledWhen("selectionCount >= 1")
+                      .disabledReason("Select at least one row")
+                      .confirm("Delete ${selectionCount} rows?")
+                      .build()))
+          .content(
+              List.of(
+                  io.mateu.uidl.data.ButtonGroup.split(
+                      new io.mateu.uidl.data.Button("Save", "save"),
+                      io.mateu.uidl.data.Button.builder()
+                          .label("Save and close")
+                          .actionId("saveAndClose")
+                          .section("Close")
+                          .build())))
+          .build();
+    }
+
+    public Message invoice() {
+      return Message.success("invoice");
+    }
+
+    public Message printLabels() {
+      return Message.success("printLabels");
+    }
+
+    public Message printNote() {
+      return Message.success("printNote");
+    }
+
+    public Message exportCsv() {
+      return Message.success("exportCsv");
+    }
+
+    public Message exportPdf() {
+      return Message.success("exportPdf");
+    }
+
+    public Message archive() {
+      return Message.success("archive");
+    }
+
+    public Message delete() {
+      return Message.success("delete");
+    }
+
+    public Message save() {
+      return Message.success("save");
+    }
+
+    public Message saveAndClose() {
+      return Message.success("saveAndClose");
+    }
+  }
+
   @SuppressWarnings("unused")
   @UI("/conformance/generic-components")
   @Title("Components")
@@ -3213,6 +3316,7 @@ class WireConformanceTest {
           java.util.Map.entry("app-no-home-content", NoHomeApp.class),
           java.util.Map.entry("crud-search", ProductsCrud.class),
           java.util.Map.entry("action-effects", ActionEffectsPage.class),
+          java.util.Map.entry("action-tree-refused", ActionTreePage.class),
           java.util.Map.entry("collection-detail-tree-view", CatalogueTree.class),
           java.util.Map.entry("drawer", DrawerPage.class),
           java.util.Map.entry("dialog-placement", DialogPlacementPage.class),
@@ -3343,6 +3447,8 @@ class WireConformanceTest {
           "crud-view",
           "generic-components",
           "button-groups",
+          "action-tree",
+          "action-tree-refused",
           "triggers",
           "field-help",
           "field-hints",
@@ -3520,6 +3626,7 @@ class WireConformanceTest {
             FailingActionPage.class,
             GenericComponentsPage.class,
             ButtonGroupsPage.class,
+            ActionTreePage.class,
             TriggersForm.class,
             FieldHelpForm.class,
             FieldActionsForm.class,

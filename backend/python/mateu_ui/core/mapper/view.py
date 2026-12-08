@@ -257,7 +257,8 @@ class ViewMapperMixin(MixinBase):
                 )
                 if a not in known and not from_catalogue and (not is_tree_supplier or handled):
                     known.add(a)
-                    actions.append(Action(id=a))
+                    # a tree-referenced id is not validated (Java's ActionDto default)
+                    actions.append(Action(id=a, validation_required=False))
             if self.action_catalog is not None:
                 from ..action_registry import to_dto
 
@@ -495,32 +496,56 @@ def grouped_toolbar(methods, buttons):
     """The @toolbar buttons (already in order) grouped as Java's PageButtonsBuilder does: methods
     sharing a non-blank ``group`` collapse into ONE entry at the first one's place — a dropdown
     labelled with the group name, or, when a member is ``group_primary``, a SPLIT button (that
-    member with the others as children)."""
+    member with the others as children). A ``/`` in the group nests: ``"Documents/Print"`` is the
+    submenu Print inside the Documents menu (the same rule applied per level)."""
+    entries = []
+    for (name, fn), button in zip(methods, buttons):
+        look = getattr(fn, "__mateu_toolbar_look__", None)
+        group = getattr(look, "group", None) or ""
+        path = [part.strip() for part in group.split("/") if part.strip()]
+        entries.append((name, look, button, path))
+    return _grouped(entries, 0)
+
+
+def _grouped(entries, depth: int):
+    """One level of grouped toolbar entries (Java's PageButtonsBuilder): at the top a member of the
+    group itself marked ``group_primary`` makes it a SPLIT button; a group whose members are all
+    one level deep keeps the shape it had before hierarchical actions (its members' separators
+    dropped), one with submenus keeps every item's separator, each submenu taking its first
+    member's."""
     from ..naming import humanize_constant
 
     order: list[str] = []
     groups: dict[str, list] = {}
-    for (name, fn), button in zip(methods, buttons):
-        look = getattr(fn, "__mateu_toolbar_look__", None)
-        group = getattr(look, "group", None)
-        key = group if group and group.strip() else "__solo__" + name
+    for entry in entries:
+        name, _look, _button, path = entry
+        key = path[depth] if len(path) > depth else "\u0000" + name
         if key not in groups:
             groups[key] = []
             order.append(key)
-        groups[key].append((look, button))
+        groups[key].append(entry)
     out = []
     for key in order:
         members = groups[key]
-        first_look, first = members[0]
-        group = getattr(first_look, "group", None)
-        if not (group and group.strip()):
-            out.append(first)
+        if key.startswith("\u0000"):
+            look, button = members[0][1], members[0][2]
+            out.append(button if depth == 0 else button.model_copy(
+                update={"separator_before": bool(getattr(look, "separator_before", False))}))
             continue
-        primary = next((b for look, b in members if getattr(look, "group_primary", False)), None)
-        rest = [b.model_copy(update={"separator_before": False}) for _, b in members if b is not primary]
+        _, first_look, first, _ = members[0]
         separator = bool(getattr(first_look, "separator_before", False))
-        if primary is not None:
-            out.append(primary.model_copy(update={"children": rest, "split": True, "separator_before": separator}))
+        primary = next(
+            (e for e in members if depth == 0 and len(e[3]) == 1 and getattr(e[1], "group_primary", False)), None
+        )
+        rest = [e for e in members if e is not primary]
+        if all(len(e[3]) == depth + 1 for e in rest):
+            children = [e[2].model_copy(update={"separator_before": False}) for e in rest] if depth == 0 \
+                else [e[2].model_copy(update={"separator_before": bool(getattr(e[1], "separator_before", False))})
+                      for e in rest]
         else:
-            out.append(type(first)(label=humanize_constant(group), action_id="", children=rest, separator_before=separator))
+            children = _grouped(rest, depth + 1)
+        if primary is not None:
+            out.append(primary[2].model_copy(update={"children": children, "split": True, "separator_before": separator}))
+        else:
+            out.append(type(first)(label=humanize_constant(key), action_id="", children=children, separator_before=separator))
     return out

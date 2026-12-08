@@ -6,7 +6,7 @@ import lombok.Builder;
 
 /** A visual divider between entries of a menu. */
 @Builder
-public record MenuSeparator() implements Actionable {
+public record MenuSeparator() implements Actionable, io.mateu.uidl.fluent.UserTrigger {
 
   @Override
   public boolean selected() {

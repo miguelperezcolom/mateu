@@ -581,6 +581,20 @@ public sealed class ListToolbarButtonAttribute(
 {
     public bool ConfirmationRequired { get; } = confirmationRequired;
     public bool RowsSelectedRequired { get; } = rowsSelectedRequired;
+    /// <summary>The heading of the section this button belongs to inside its group's menu.</summary>
+    public string? Section { get; init; }
+    /// <summary>An expression (scope state, data, appState, appData, selection, selectionCount);
+    /// falsy → disabled. Re-checked by the server before the method runs.</summary>
+    public string? EnabledWhen { get; init; }
+    /// <summary>An expression; falsy → the button is not drawn.</summary>
+    public string? VisibleWhen { get; init; }
+    /// <summary>The <c>${…}</c> text shown while the button is disabled; also the server's refusal.</summary>
+    public string? DisabledReason { get; init; }
+    /// <summary>The <c>${…}</c> question the client asks (OK/Cancel) before dispatching.</summary>
+    public string? Confirm { get; init; }
+    /// <summary>How many selected rows the button needs; compiled by the server into
+    /// <see cref="EnabledWhen"/> (and, for <see cref="Uidl.Selection.Many"/>, rowsSelectedRequired).</summary>
+    public Selection Selection { get; init; }
 }
 
 /// <summary>Lets Mateu infer the UX patterns of a form from the amount and structure of the

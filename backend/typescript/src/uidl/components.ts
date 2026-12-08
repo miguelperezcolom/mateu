@@ -62,6 +62,19 @@ export interface ButtonProps extends ComponentProps {
   shortcut?: string;
   route?: string;
   split?: boolean;
+  /** Draws a separator before this item inside its menu (set by {@link menuSeparator} in a group). */
+  separatorBefore?: boolean;
+  /** The heading of the section this item belongs to inside its menu (set by {@link ActionSection}). */
+  section?: string;
+  /** An expression (scope `state`, `data`, `appState`, `appData`, `selection`, `selectionCount`);
+   *  falsy → disabled. The server evaluates it again before the action runs and refuses it when false. */
+  enabledWhen?: string;
+  /** An expression; falsy → the item is not drawn. */
+  visibleWhen?: string;
+  /** The `${…}` text shown while disabled; also the server's refusal when `enabledWhen` is false. */
+  disabledReason?: string;
+  /** The `${…}` question the client asks (OK/Cancel) before dispatching. */
+  confirm?: string;
 }
 export const Button = fluent<ButtonProps>("Button");
 
@@ -189,13 +202,60 @@ export const ConfirmDialog = fluent<
 >("ConfirmDialog");
 
 type ButtonInstance = InstanceType<typeof Button>;
-/** A SPLIT button: `primary` runs its own action, the arrow opens the rest. */
-export function splitButton(primary: ButtonInstance, ...rest: ButtonInstance[]): ButtonInstance {
-  return new Button({ ...primary, children: rest, split: true });
+
+/** A named section inside a menu: its items get `section` = `label` (Java's `ActionSection`). */
+export class ActionSection {
+  readonly items: ActionItem[];
+  constructor(
+    readonly label: string,
+    ...items: ActionItem[]
+  ) {
+    this.items = items;
+  }
 }
-/** A dropdown button group labelled `label`. */
-export function buttonGroup(label: string, ...items: ButtonInstance[]): ButtonInstance {
-  return new Button({ label, children: items });
+
+/** A separator inside a menu: the item after it draws a separator before itself (Java's `MenuSeparator`). */
+export class MenuSeparator {
+  static readonly INSTANCE = new MenuSeparator();
+}
+/** A separator between two items of a menu. */
+export function menuSeparator(): MenuSeparator {
+  return MenuSeparator.INSTANCE;
+}
+
+/** An item of a button group: a button (a nested group is a button with children), a section or a separator. */
+export type ActionItem = ButtonInstance | ActionSection | MenuSeparator;
+
+/** Sections into their items (carrying the section's label), separators into the `separatorBefore`
+ *  of the next item; a trailing separator is dropped. */
+export function flattenActionItems(items: ActionItem[]): ButtonInstance[] {
+  const out: ButtonInstance[] = [];
+  let separator = false;
+  const add = (list: ActionItem[], section: string | undefined) => {
+    for (const item of list) {
+      if (item instanceof MenuSeparator) separator = true;
+      else if (item instanceof ActionSection) add(item.items, item.label);
+      else {
+        let b = item;
+        if (section !== undefined || separator) b = new Button({ ...item, ...(section !== undefined ? { section } : {}), ...(separator ? { separatorBefore: true } : {}) });
+        separator = false;
+        out.push(b);
+      }
+    }
+  };
+  add(items, undefined);
+  return out;
+}
+
+/** A SPLIT button: `primary` runs its own action, the arrow opens the rest (which may nest groups,
+ *  name sections and draw separators). */
+export function splitButton(primary: ButtonInstance, ...rest: ActionItem[]): ButtonInstance {
+  return new Button({ ...primary, children: flattenActionItems(rest), split: true });
+}
+/** A dropdown button group labelled `label`; its items may nest groups (submenus), name sections
+ *  ({@link ActionSection}) and draw separators ({@link menuSeparator}). */
+export function buttonGroup(label: string, ...items: ActionItem[]): ButtonInstance {
+  return new Button({ label, children: flattenActionItems(items) });
 }
 
 /** A view embedded in another page as an island of its own (its own state, actions and data). */

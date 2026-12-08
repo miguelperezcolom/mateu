@@ -506,10 +506,12 @@ test('YAML wiring: the VB chains navigate on a switcher/header route and load so
   const sw = webApp('flows/main/pages/main-start-page-chains/onPageSwitch.js')
   assert.match(sw, /if \(pick\.route\)[\s\S]*application:mateuNavigate[\s\S]*payload: \{ route: pick\.route \}/)
   assert.ok(sw.indexOf('pick.route') < sw.indexOf("chain: 'runMateuAction'"))
-  // a header action button passes its route; a dropdown child's value falls back to its route
+  // a header action button passes its route; a dropdown pick passes the menu model, whose items
+  // carry their action or route (headerActionsOf → actionMenuChoiceOf)
   const listeners = JSON.parse(webApp('pages/shell-page.json')).eventListeners
   assert.equal(listeners.headerActionClicked.chains[0].parameters.route, '{{ $current.data.route }}')
-  assert.match(webApp('pages/shell-page.html'), /<oj-option :value="\[\[ \$current\.data\.actionId \|\| \$current\.data\.route \]\]">/)
+  assert.equal(listeners.headerMenuAction.chains[0].parameters.menuItems, '{{ $current.data.menuItems }}')
+  assert.match(webApp('pages/shell-page.html'), /<!-- @action-menu-items \$current\.data\.menuItems -->/)
   const ha = webApp('pages/shell-page-chains/runMateuHeaderAction.js')
   assert.match(ha, /bridge\.headerActionRouteOf\(\$application\.variables\.mateuHeaderActions/)
   assert.ok(ha.indexOf("chain: 'onMateuNavigate'") < ha.indexOf('bridge.callAppHeaderAction'))

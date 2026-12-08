@@ -71,6 +71,9 @@ function OverlayLayer({ entry, session: fallback, onClose, onContent }: { entry:
 }
 
 const DRAWER_STEPS = ['small', 'medium', 'large', 'xlarge'] as const
+/** A side drawer's width per size — the wire contract (DrawerSize s/m/l/xl), the same in every
+ *  renderer: the kits' own "small" side sheets (16–20rem) could not hold a form's row of buttons. */
+const DRAWER_LENGTHS: Record<(typeof DRAWER_STEPS)[number], string> = { small: '29rem', medium: '40.5rem', large: '60.5rem', xlarge: '90vw' }
 
 /**
  * A Dialog or a Drawer (Primer's side sheet / bottom sheet) with every member the wire gives them:
@@ -120,7 +123,8 @@ function PanelLayer({ entry, meta, type, title, titleShown, subtitle, session, o
       width={drawer ? DRAWER_STEPS[step] : 'large'}
       className={className}
       style={{
-        ...(declaredWidth ? { width: declaredWidth, maxWidth: '100vw' } : {}),
+        ...(declaredWidth ? { width: declaredWidth, maxWidth: '100vw' }
+          : drawer && !bottom ? { width: DRAWER_LENGTHS[DRAWER_STEPS[step]], maxWidth: '100vw' } : {}),
         ...(declaredHeight ? { height: declaredHeight } : {}),
         ...(placed ? { position: 'fixed', margin: 0, top: String(meta['top'] || 'auto'), left: String(meta['left'] || 'auto') } : {}),
         ...(resizable ? { resize: 'both', overflow: 'auto', minWidth: '16rem', minHeight: '8rem' } : {}),

@@ -145,7 +145,7 @@ define([
       // confirmationRequired: the confirmation dialog BEFORE it leaves (with the action's
       // texts); «No», ✕ or Esc leave it unsent. Vaadin does it in the browser; here it was
       // skipped and the action went out without asking.
-      const confirmation = preset ? null : bridge.confirmationOf(transportCtx, id);
+      const confirmation = preset ? null : bridge.confirmationOf(transportCtx, id, undefined, componentState);
       if (confirmation) {
         $page.variables.mateuConfirm = confirmation;
         const answer = bridge.awaitConfirmation();

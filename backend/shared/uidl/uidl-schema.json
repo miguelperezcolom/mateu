@@ -293,6 +293,24 @@
         }
       }
     },
+    "ActionSection" : {
+      "description" : "A named section inside a menu (ButtonGroup.items()): its items are drawn under the heading label, separated from the rest of the menu.",
+      "type" : "object",
+      "required" : [ "type" ],
+      "properties" : {
+        "type" : {
+          "type" : "string",
+          "const" : "ActionSection"
+        },
+        "label" : {
+          "type" : "string"
+        },
+        "items" : {
+          "type" : "array",
+          "items" : { }
+        }
+      }
+    },
     "Actionable" : {
       "description" : "One of the Actionable implementations.",
       "oneOf" : [ {
@@ -556,6 +574,27 @@
           }
         },
         "route" : {
+          "type" : "string"
+        },
+        "section" : {
+          "type" : "string"
+        },
+        "separatorBefore" : {
+          "type" : "boolean"
+        },
+        "disabled" : {
+          "type" : "boolean"
+        },
+        "disabledReason" : {
+          "type" : "string"
+        },
+        "confirm" : {
+          "type" : "string"
+        },
+        "enabledWhen" : {
+          "type" : "string"
+        },
+        "visibleWhen" : {
           "type" : "string"
         }
       }
@@ -1287,6 +1326,21 @@
         "rowsSelectedRequired" : {
           "type" : "boolean"
         },
+        "section" : {
+          "type" : "string"
+        },
+        "enabledWhen" : {
+          "type" : "string"
+        },
+        "visibleWhen" : {
+          "type" : "string"
+        },
+        "disabledReason" : {
+          "type" : "string"
+        },
+        "confirm" : {
+          "type" : "string"
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -1341,6 +1395,22 @@
         },
         "primary" : {
           "$ref" : "#/$defs/Component"
+        },
+        "items" : {
+          "type" : "array",
+          "items" : { }
+        },
+        "section" : {
+          "type" : "string"
+        },
+        "visibleWhen" : {
+          "type" : "string"
+        },
+        "enabledWhen" : {
+          "type" : "string"
+        },
+        "disabledReason" : {
+          "type" : "string"
         },
         "note" : {
           "type" : "string",
@@ -9386,9 +9456,13 @@
     "UserTrigger" : {
       "description" : "One of the UserTrigger implementations.",
       "oneOf" : [ {
+        "$ref" : "#/$defs/ActionSection"
+      }, {
         "$ref" : "#/$defs/Button"
       }, {
         "$ref" : "#/$defs/ButtonGroup"
+      }, {
+        "$ref" : "#/$defs/MenuSeparator"
       } ]
     },
     "VerticalAlignment" : {

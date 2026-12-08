@@ -1,5 +1,6 @@
 import { calendarAtomOf, calendarPageToolbarOf } from '../calendar.mjs'
 import { evaluateExpression } from '../rules.mjs'
+import { actionMenuItemsOf, actionState, hasVisibleAction, menuEntries, selectionOf } from '../actionTree.mjs'
 import { recordMergeAtomOf } from '../recordMerge.mjs'
 import { readTileOrder, orderedTileIndices, tileKeyOf, tileScopeOf } from '../prefs.mjs'
 import { elementModuleUrl, elementAttributeValue } from '../elements.mjs'
@@ -643,6 +644,11 @@ export function heldAppState() {
   return appScope.appState || {}
 }
 
+/** The app-wide scopes (appState, appData) every action rule sees (actionTree.mjs). */
+export function heldAppScope() {
+  return { appState: appScope.appState || {}, appData: appScope.appData || {} }
+}
+
 export function islandContentOf(ctx, opts = {}) {
   if (!ctx || !ctx.tree) return null
   // The active tab is PER STRIP: a map {strip key: tab id} (opts.activeTabs).
@@ -670,34 +676,66 @@ export function islandContentOf(ctx, opts = {}) {
     label: b.label,
     badgeClass: BADGE_CLASSES[b.color] || 'oj-badge oj-badge-neutral oj-badge-subtle',
   })
-  // a group (a Button with `children`, no action of its own) stands for its buttons; a SPLIT
-  // button (`split`: its primary + the rest as children), where it is not drawn as one, for its
-  // primary followed by the rest
+  // what an action's enabledWhen/visibleWhen/disabledReason/confirm see (actionTree.mjs): this
+  // surface's state and data, the app's, and the rows selected in it (selectionOf)
+  const actionScope = { state, data: ctx.data || {}, appState: appScope.appState || {}, appData: appScope.appData || {},
+    selection: selectionOf(state) }
+  // `rowsSelectedRequired` only where this surface knows its selection (a `*_selected_items` in its
+  // state): a content button never sees the listing's own selection, which is checked when it is sent
+  const knowsSelection = Object.keys(state).some((k) => /_selected_items$/.test(k))
+  const enablementOf = (m) => actionState(knowsSelection ? m : { ...m, rowsSelectedRequired: false }, actionScope)
+  // a button's projection, by what it is: hidden → nothing; a SPLIT button (`split`: its primary +
+  // the rest as children) → JET's pair; a GROUP (a Button with `children`, no action of its own) →
+  // a JET menu button with its submenus, sections and dividers; anything else → an oj-button
   const groupMembersOf = (m) => {
+    if (!hasVisibleAction(m, actionScope)) return []
     const kids = Array.isArray(m.children) ? m.children.filter(Boolean) : []
-    if (m.split && kids.length) return [{ ...m, children: [], split: false }, ...kids]
-    return !m.actionId && kids.length ? kids : [m]
+    if (m.split && kids.length) return [splitButtonOf(m)]
+    if (!m.actionId && !m.route && kids.length) return [menuButtonOf(m)]
+    return [buttonOf(m)]
   }
+  // where only plain buttons fit (a hero's band): a group's or split's visible leaves, each a button
+  const flatMembersOf = (m) => {
+    if (!hasVisibleAction(m, actionScope)) return []
+    const kids = Array.isArray(m.children) ? m.children.filter(Boolean) : []
+    if (m.split && kids.length) return [buttonOf({ ...m, children: [], split: false }), ...kids.flatMap(flatMembersOf)]
+    if (!m.actionId && !m.route && kids.length) return kids.flatMap(flatMembersOf)
+    return [buttonOf(m)]
+  }
+  // what a menu item does when picked: navigate (a RouteLink, resolved against the state; an
+  // unresolved one goes nowhere) or run its action
+  const menuTargetOfButton = (e) => {
+    const c = e.node || {}
+    const route = c.route ? buttonRouteOf(c.route, state) : null
+    if (route) return { kind: 'navigate', route: route.startsWith('/') ? route : '/' + route }
+    if (c.route) return null
+    return c.actionId ? { kind: 'action', actionId: c.actionId, parameters: c.parameters || {} } : null
+  }
+  const actionMenuOf = (children) => actionMenuItemsOf(
+    menuEntries((children || []).filter(Boolean).map((c) => (knowsSelection ? c : { ...c, rowsSelectedRequired: false })), actionScope)
+      .map(function interpLabels(e) { return e.kind === 'item' ? { ...e, label: (e.label ? interp(e.label) : '') || e.actionId || '', children: e.children && e.children.map(interpLabels) } : e }),
+    menuTargetOfButton)
   // a SPLIT button in a row of buttons: JET's own pair — the primary oj-button and an icon-only
-  // oj-menu-button named «More actions» whose oj-menu holds the rest (its items run through the
-  // shared menuItemChosen chain, like a MenuBar's submenu)
+  // oj-menu-button named «More actions» whose oj-menu holds the rest, nested (its items run through
+  // the shared menuItemChosen chain, like a MenuBar's submenu)
   const splitButtonOf = (m) => ({
     ...buttonOf(m),
     isSplit: true,
     moreLabel: chromeText('moreActions'),
-    menuItems: m.children.filter(Boolean).map((c, i) => {
-      const route = c.route ? buttonRouteOf(c.route, state) : null
-      return {
-        value: String(i),
-        label: (c.label ? interp(c.label) : '') || c.actionId,
-        isItem: true,
-        isSeparator: false,
-        disabled: !!c.disabled || (!!c.route && route == null) || (!c.actionId && !route),
-        target: route ? { kind: 'navigate', route: route.startsWith('/') ? route : '/' + route }
-          : c.actionId ? { kind: 'action', actionId: c.actionId, parameters: c.parameters || {} } : null,
-      }
-    }),
+    menuItems: actionMenuOf(m.children),
   })
+  const menuButtonOf = (m) => {
+    const st = enablementOf(m)
+    return {
+      isMenu: true,
+      label: (m.label ? interp(m.label) : '') || chromeText('moreActions'),
+      disabled: !st.enabled,
+      reason: st.reason || '',
+      tooltip: st.reason || '',
+      ...buttonLookOf(m),
+      menuItems: actionMenuOf(m.children),
+    }
+  }
   const buttonOf = (m) => {
     // a Button whose actionable is a RouteLink NAVIGATES (the server's ButtonMapper puts the link's
     // route on it): the click goes to that route instead of running actionId on the server, which
@@ -705,11 +743,14 @@ export function islandContentOf(ctx, opts = {}) {
     // resolved against the state; one that is missing or blank leaves the button DISABLED
     // (`/p/${state.id}` with no id is not "/p/"), as on the web (libs/mateu buttonRenderer).
     const route = m.route ? buttonRouteOf(m.route, state) : null
+    // enabledWhen / disabled / rowsSelectedRequired, and why not (the tooltip and accessible description)
+    const st = enablementOf(m)
     return {
       actionId: m.actionId,
       // `Charge ${state.nights} nights`: a label follows the state like a title does
       label: (m.label ? interp(m.label) : '') || m.actionId,
-      disabled: !!m.disabled || (!!m.route && route == null),
+      disabled: !st.enabled || (!!m.route && route == null),
+      ...(st.reason ? { reason: st.reason, tooltip: st.reason } : {}),
       ...buttonLookOf(m),
       parameters: m.parameters || {},
       ...(route ? { route } : {}),
@@ -806,8 +847,7 @@ export function islandContentOf(ctx, opts = {}) {
   const collectButtons = (node, out) => {
     if (!node || typeof node !== 'object') return out
     if (node.metadata && node.metadata.type === 'Button') {
-      for (const member of groupMembersOf(node.metadata)) {
-        const button = buttonOf(member)
+      for (const button of groupMembersOf(node.metadata)) {
         if (editorNodeIds && node.id) button.nodeId = String(node.id)
         out.push(button)
       }
@@ -1115,8 +1155,7 @@ export function islandContentOf(ctx, opts = {}) {
   const buttonRowOf = (node) => {
     const kids = kidsOf(node).filter(Boolean)
     if (!kids.length || !kids.every((k) => k.metadata && k.metadata.type === 'Button')) return null
-    const buttons = kids.flatMap((k) => groupMembersOf(k.metadata).map((b) => {
-      const button = buttonOf(b)
+    const buttons = kids.flatMap((k) => groupMembersOf(k.metadata).map((button) => {
       if (editorNodeIds && k.id) button.nodeId = String(k.id)
       return button
     }))
@@ -1861,8 +1900,8 @@ export function islandContentOf(ctx, opts = {}) {
       // a page with no field has no generic form to draw them). The embedded mediator's island
       // paints its own action row, so it asks for neither.
       const pageButtons = (surfacePage || opts.pageButtons)
-        ? (m.buttons || []).flatMap((b) => (b ? groupMembersOf(b) : [])).filter((b) => b && b.actionId) : []
-      if (pageButtons.length) atom({ isButtons: true, fromPageButtons: true, buttons: pageButtons.map(buttonOf) }, container)
+        ? (m.buttons || []).flatMap((b) => (b ? groupMembersOf(b) : [])).filter((b) => b && (b.actionId || b.isMenu)) : []
+      if (pageButtons.length) atom({ isButtons: true, fromPageButtons: true, buttons: pageButtons }, container)
       return
     }
     if (t === 'CustomComponent' && customComponentRegistered(m.name)) {
@@ -2487,7 +2526,7 @@ export function islandContentOf(ctx, opts = {}) {
       const last = target && target.items.length ? target.items[target.items.length - 1] : null
       // a ButtonGroup in content travels as a Button with `children` (the toolbar group's shape)
       // and no action of its own: its buttons join the row, as a toolbar group's join the header
-      const buttons = m.split && (m.children || []).some(Boolean) ? [splitButtonOf(m)] : groupMembersOf(m).map(buttonOf)
+      const buttons = groupMembersOf(m)
       if (editorNodeIds && node.id) buttons.forEach((b) => { b.nodeId = String(node.id) })
       if (last && last.isButtons && !last.fullWidth && !last.fromRow) last.buttons.push(...buttons)
       else atom({ isButtons: true, buttons }, container)
@@ -2548,7 +2587,8 @@ export function islandContentOf(ctx, opts = {}) {
       const hero = heroAtomOf(m, interp)
       const kids = kidsOf(node)
       const isButtonKid = (k) => k && k.metadata && k.metadata.type === 'Button'
-      hero.buttons = kids.filter(isButtonKid).flatMap((k) => groupMembersOf(k.metadata).map(buttonOf))
+      // (the band draws plain buttons: a group lays its visible leaves out in it)
+      hero.buttons = kids.filter(isButtonKid).flatMap((k) => flatMembersOf(k.metadata))
       atom(hero, container)
       for (const child of kids) if (!isButtonKid(child)) visit(child, container)
       return

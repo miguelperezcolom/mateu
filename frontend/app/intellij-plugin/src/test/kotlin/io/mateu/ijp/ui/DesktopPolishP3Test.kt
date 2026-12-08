@@ -164,9 +164,13 @@ class DesktopPolishP3Test : RenderTestCase() {
         row.doLayout()
         assertEquals(0, b.x)
         assertTrue(b.y > a.y)
-        // the page header's toolbar is such a row
+        // the page header's toolbar is an action bar (§B4: it overflows into "More ▾" instead of
+        // wrapping) whose first button also starts at the edge
         val header = render(context(), """{"type":"Form","title":"Product","toolbar":[{"type":"Button","label":"Edit","actionId":"edit"}]}""")
         val edit = buttons(header).single { it.text == "Edit" }
-        assertTrue((edit.parent as JPanel).layout is FlushFlowLayout)
+        val bar = edit.parent as ActionBar
+        bar.size = bar.preferredSize
+        bar.doLayout()
+        assertEquals(0, edit.x)
     }
 }

@@ -598,10 +598,18 @@ export function menuItemsOf(options, interp = (x) => x) {
   for (const o of options || []) push(o, '')
   return out
 }
-/** What choosing `value` in a menu atom does (null: nothing). */
+/** What choosing `value` in a menu atom does (null: nothing). An action menu nests its submenus
+ *  (actionTree.mjs actionMenuItemsOf: `submenu`, values are paths): the pick is looked up in them too. */
 export function menuChoiceOf(items, value) {
-  const item = (items || []).find((i) => i.value === String(value))
-  return item && !item.disabled ? item.target : null
+  const v = String(value)
+  for (const item of items || []) {
+    if (item.value === v) return !item.disabled ? (item.target || null) : null
+    if (Array.isArray(item.submenu) && item.submenu.length) {
+      const inner = menuChoiceOf(item.submenu, value)
+      if (inner) return inner
+    }
+  }
+  return null
 }
 /** How a page chain carries out a target: the action chain to call (the host's or the island's
  *  dispatcher), the route to navigate to, or the url to open. Pure — the chain only executes it. */

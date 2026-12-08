@@ -160,7 +160,7 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
       const fn = (instance as unknown as Record<string, unknown>)[id];
       if (typeof fn === "function") {
         known.add(id);
-        actions.push({ id, validationRequired: true });
+        actions.push({ id, validationRequired: false });
       }
     }
   } else {

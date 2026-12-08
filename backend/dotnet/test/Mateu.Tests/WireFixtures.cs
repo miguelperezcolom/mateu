@@ -1542,6 +1542,52 @@ public class ButtonGroupsPage : IComponentTreeSupplier
     public string? Style => null;
 }
 
+// Hierarchical actions (design §B): nested groups, a section, a separator, enabledWhen +
+// disabledReason, visibleWhen, confirm, and a split button whose secondary item carries a section.
+[UI("conformance/action-tree")]
+public class ActionTreePage : IComponentTreeSupplier
+{
+    public IComponent Component() => new Form
+    {
+        Title = "Orders",
+        Toolbar =
+        [
+            Button.Group("Documents",
+                new Button("Invoice", "invoice")
+                {
+                    EnabledWhen = "state.status == 'OPEN'", DisabledReason = "Only open orders can be invoiced",
+                },
+                Button.Group("Print", new Button("Labels", "printLabels"), new Button("Delivery note", "printNote")),
+                new ActionSection("Export",
+                    new Button("CSV", "exportCsv"),
+                    new Button("PDF", "exportPdf") { Confirm = "Export ${state.code} as PDF?" }),
+                Button.Separator(),
+                new Button("Archive", "archive") { VisibleWhen = "appState.role === 'admin'" }),
+            new Button("Delete", "delete")
+            {
+                EnabledWhen = "selectionCount >= 1", DisabledReason = "Select at least one row",
+                Confirm = "Delete ${selectionCount} rows?",
+            },
+        ],
+        Content =
+        [
+            Button.Split(new Button("Save", "save"), new ActionSection("Close", new Button("Save and close", "saveAndClose"))),
+        ],
+    };
+
+    public string? Style => null;
+
+    public Message Invoice() => new("invoice");
+    public Message PrintLabels() => new("printLabels");
+    public Message PrintNote() => new("printNote");
+    public Message ExportCsv() => new("exportCsv");
+    public Message ExportPdf() => new("exportPdf");
+    public Message Archive() => new("archive");
+    public Message Delete() => new("delete");
+    public Message Save() => new("save");
+    public Message SaveAndClose() => new("saveAndClose");
+}
+
 // The generic fluent building blocks ported from Java (M-A5), in one component tree.
 [UI("conformance/generic-components"), Title("Components")]
 public class GenericComponentsPage : IComponentTreeSupplier

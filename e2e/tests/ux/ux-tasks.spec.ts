@@ -248,6 +248,48 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(button(page, 'Release rooms')).toBeVisible({ timeout: 15000 });
   });
 
+  test('a toolbar menu reaches an action three levels down and runs it', async ({ page }) => {
+    // hierarchical actions (design/backoffice-components.md §B): Documents › Print › Formats › A4
+    await open(page, '/hierarchical-actions');
+    // the whole name, give or take a submenu arrow drawn as an icon-font glyph (vaadin-menu-bar)
+    // or the state ui5-menu-item reads after it ("Is Active")
+    const named = (name: string) => new RegExp(`^${name}(?:\\s+Is Active)?[\\s\\uE000-\\uF8FF]*$`);
+    const item = (name: string) => page.getByRole('menuitem', { name: named(name) })
+      .or(page.getByRole('button', { name: named(name) }))
+      .filter({ visible: true })
+      .first();
+    const more = page.getByRole('button', { name: /^More/ }).filter({ visible: true }).first();
+    await expect(item('Documents').or(more)).toBeVisible({ timeout: 15000 });
+    if (await item('Documents').isVisible()) {
+      await item('Documents').click();
+      await item('Print').click();
+      await item('Formats').click();
+    } else {
+      // a header that lays out its own actions as a FLAT list (Redwood: Spectra's oj-sp headers take
+      // no submenus, so the tree comes as its leaves behind the header's own overflow)
+      await more.click();
+    }
+    await item('A4').click();
+    await expect(page.getByText('printA4').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+  });
+
+  test('a listing toolbar action waits for a selection and says why', async ({ page }) => {
+    await open(page, '/hierarchical-actions-listing');
+    const openButton = page.getByRole('button', { name: 'Open', exact: true }).filter({ visible: true }).first();
+    await expect(page.getByText('Order one').first()).toBeVisible({ timeout: 15000 });
+    await expect(openButton).toBeDisabled();
+    // the reason is readable: as the button's description (a tooltip shows it on pointing)
+    await expect(openButton).toHaveAccessibleDescription(/select/i);
+    // a design system may draw its own box over the native input (SLDS's span takes the pointer):
+    // then the input is clicked the way its label would
+    const firstRow = page.getByRole('checkbox').nth(1);
+    await firstRow.check({ timeout: 3000 }).catch(() => firstRow.dispatchEvent('click'));
+    await expect(firstRow).toBeChecked();
+    await expect(openButton).toBeEnabled();
+    await openButton.click();
+    await expect(page.getByText('open O-001').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+  });
+
   // 3.0.22 (owner decision): a record opened from a listing keeps the listing's header — the title
   // and actions stay put going list → record — and its body is never wider than its header.
   test('a record opened from its listing keeps the listing\'s header edges', async ({ page }) => {
