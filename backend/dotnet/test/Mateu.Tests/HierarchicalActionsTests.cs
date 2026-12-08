@@ -233,6 +233,65 @@ public class HierarchicalActionsTests
     }
 
     [Fact]
+    public void A_yaml_button_group_reads_items_sections_separators_nested_groups_and_a_split_primary()
+    {
+        var group = Assert.IsType<Button>(YamlComponentBuilder.Parse("""
+            type: ButtonGroup
+            label: Documents
+            section: Paper
+            separatorBefore: true
+            visibleWhen: state.ready
+            enabledWhen: selectionCount > 0
+            disabledReason: Select some rows
+            buttons:
+              - type: Button
+                label: Invoice
+                actionId: invoice
+            items:
+              - type: ActionSection
+                label: Print
+                items:
+                  - type: Button
+                    label: Labels
+                    actionId: printLabels
+                  - type: ButtonGroup
+                    label: Formats
+                    items:
+                      - type: Button
+                        label: A4
+                        actionId: printA4
+              - type: MenuSeparator
+              - type: Button
+                label: Export
+                actionId: export
+            """));
+        Assert.Equal("Documents", group.Label);
+        Assert.Equal("Paper", group.Section);
+        Assert.True(group.SeparatorBefore);
+        Assert.Equal("state.ready", group.VisibleWhen);
+        Assert.Equal("selectionCount > 0", group.EnabledWhen);
+        Assert.Equal("Select some rows", group.DisabledReason);
+        Assert.Equal(["invoice", "printLabels", "", "export"], group.Buttons.Select(b => b.ActionId));
+        Assert.Equal([null, "Print", "Print", null], group.Buttons.Select(b => b.Section));
+        Assert.True(group.Buttons[3].SeparatorBefore);
+        Assert.Equal(["printA4"], group.Buttons[2].Buttons.Select(b => b.ActionId));
+
+        var split = Assert.IsType<Button>(YamlComponentBuilder.Parse("""
+            type: ButtonGroup
+            primary:
+              type: Button
+              label: Save
+              actionId: save
+            items:
+              - type: Button
+                label: Save and close
+                actionId: saveAndClose
+            """));
+        Assert.Equal("save", split.ActionId);
+        Assert.Equal(["saveAndClose"], split.Buttons.Select(b => b.ActionId));
+    }
+
+    [Fact]
     public void Proxy_expression_takes_extra_roots_without_changing_the_old_meaning()
     {
         var state = new Dictionary<string, object?> { ["x"] = 2.0 };
