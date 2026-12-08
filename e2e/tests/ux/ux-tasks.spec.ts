@@ -257,6 +257,8 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(openButton).toBeEnabled();
     await openButton.click();
     await expect(page.getByText('open O-001').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+  });
+
   // 3.0.22 (owner decision): a record opened from a listing keeps the listing's header — the title
   // and actions stay put going list → record — and its body is never wider than its header.
   test('a record opened from its listing keeps the listing\'s header edges', async ({ page }) => {

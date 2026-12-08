@@ -258,6 +258,8 @@ const actionCases = [
 ]
 for (const [group, c, run] of actionCases) {
   try { run(); passed++ } catch (e) { failures.push(`action enablement (${group}): ${c.name}: ${e.message}`) }
+}
+
 // ── page size + quick filters of a listing (conformance/client/listing-controls.json) ────────────
 const listingControls = JSON.parse(readFileSync(corpusFile('listing-controls.json'), 'utf8'))
 const lcPage = listingControls.pageSize

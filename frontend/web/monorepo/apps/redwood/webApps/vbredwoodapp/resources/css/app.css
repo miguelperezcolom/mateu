@@ -2792,6 +2792,8 @@ oj-option.mateu-menu-heading.oj-disabled {
   color: var(--oj-core-text-color-secondary);
   opacity: 1;
   cursor: default;
+}
+
 /* The listing's page-size picker: wide enough for its inside label ("Rows per page", "Filas por
    página"…) — in the pager's flex-initial cell it shrank to the number and cut the label. */
 .mateu-listing-page-size {
