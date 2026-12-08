@@ -157,6 +157,20 @@ join the record's *Save* (the client posts them under `_islands.<field path>` an
 them into the record before building it). Tabs stay eager by default — `ON_OPEN` is the advice for
 tabs holding listings, matrices or calendars. Fluent: `Tab.builder().lazy(true)`.
 
+### In C#, Python and TypeScript
+
+The same four switches, in each port's idiom:
+
+| | Java | C# | Python | TypeScript |
+|---|---|---|---|---|
+| Edit-in-place record page | `@RecordPage(editInPlace = true)` | `[RecordPage(EditInPlace = true)]` | `@record_page(edit_in_place=True)` | `@recordPage({ editInPlace: true })` |
+| Bound dialog / drawer | `Dialog.builder().bind("roomRates")` | `new Dialog { Bind = "roomRates" }` | `Dialog(bind="roomRates")` | `Dialog({ bind: "roomRates", ... })` |
+| Island in the record's Save | `@Inline(participatesInHostSave = true)` | `[Inline(ParticipatesInHostSave = true)]` | `Annotated[..., Inline(participates_in_host_save=True)]` | `@inline({ participatesInHostSave: true })` |
+| Tab built when opened | `@Tab(load = Tab.Load.ON_OPEN)` | `[Tab(Load = TabLoad.OnOpen)]` | `Tab(load=TabLoad.ON_OPEN)` | `@tab("Allotment", { load: "ON_OPEN" })` |
+
+The conformance cases `lazy-tab`, `bound-dialog` and `record-edit-in-place` pin the same wire in
+the four backends.
+
 ## Renderers and backends
 
 Java, .NET and Python mark the open tabs on the wire the same way (conformance cases
