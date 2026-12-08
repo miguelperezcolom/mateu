@@ -72,7 +72,7 @@
   "libs/mateu/src/mateu/ui/infra/ui/mateu-signature-pad.ts": 1,
   "libs/mateu/src/mateu/ui/infra/ui/mateu-stat.ts": 2,
   "libs/mateu/src/mateu/ui/infra/ui/mateu-status-list.ts": 3,
-  "libs/mateu/src/mateu/ui/infra/ui/mateu-table-crud.ts": 5,
+  "libs/mateu/src/mateu/ui/infra/ui/mateu-table-crud.ts": 3,
   "libs/mateu/src/mateu/ui/infra/ui/mateu-task-progress.ts": 1,
   "libs/mateu/src/mateu/ui/infra/ui/mateu-testimonials.ts": 2,
   "libs/mateu/src/mateu/ui/infra/ui/mateu-timeline.ts": 2,

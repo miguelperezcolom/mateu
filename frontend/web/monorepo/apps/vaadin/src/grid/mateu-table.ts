@@ -42,7 +42,7 @@ import { detailIndicatorColumn } from "./detailIndicatorColumn.ts";
 import { badge } from "@infra/ui/badgeStyles.ts";
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
 import { columnRenderer, renderColumnOrGroup, sorterChanged } from "./renderColumn.ts";
-import { splitLines } from "@infra/ui/listingLines.ts";
+import { linePairTitle, rowLines, splitLines } from "@infra/ui/listingLines.ts";
 import { withDefaultColumnSizing } from "@infra/ui/columnSizing.ts";
 import { endsPinned, withRowActionsPinnedToEnd } from "@infra/ui/rowActionColumns.ts";
 import { interpolate } from "@infra/ui/interpolation.ts";
@@ -230,6 +230,9 @@ export class MateuTable extends LitElement {
         this.removeEventListener('action-requested', this._onActionRequested)
         this._resizeObserver?.disconnect()
         this._resizeObserver = undefined
+        this.overflowObserver?.disconnect()
+        this.overflowObserver = undefined
+        this.overflowWatched = undefined
     }
 
     firstUpdated() {
@@ -276,6 +279,45 @@ export class MateuTable extends LitElement {
         this.grid?.recalculateColumnWidths()
         this.pagesRequested = []
         this.publishSelectionForDropZones()
+        this.alignRowLines()
+        this.watchHorizontalOverflow()
+    }
+
+    private overflowObserver?: MutationObserver
+    private overflowWatched?: HTMLElement
+
+    /** Columns wider than the table scroll sideways inside the grid, and an overlay scrollbar
+     *  (macOS, touch) shows nothing until the user scrolls: the cut-off columns looked like the
+     *  page running off its edge. The grid's own `overflow` attribute says which side has more;
+     *  it is mirrored on the host so a fade marks that edge. */
+    private watchHorizontalOverflow() {
+        const grid = this.grid as HTMLElement | undefined
+        if (!grid || this.overflowWatched === grid) return
+        this.overflowObserver?.disconnect()
+        this.overflowWatched = grid
+        const sync = () => {
+            const sides = (grid.getAttribute('overflow') ?? '').split(' ')
+            this.toggleAttribute('data-overflow-end', sides.includes('end'))
+            this.toggleAttribute('data-overflow-start', sides.includes('start'))
+        }
+        this.overflowObserver = new MutationObserver(sync)
+        this.overflowObserver.observe(grid, { attributes: true, attributeFilter: ['overflow'] })
+        sync()
+    }
+
+    /** Multi-line rows: the extra lines start under the first DATA column (after the selection
+     *  checkbox / the @Details chevron), so they read as a sub-line of that row. Measured from the
+     *  first data column's header cell; the grid lays its columns out a frame later. */
+    private alignRowLines() {
+        const grid = this.grid as (HTMLElement & { querySelectorAll: Element['querySelectorAll'] }) | undefined
+        if (!grid?.hasAttribute('data-multiline')) return
+        requestAnimationFrame(() => {
+            const columns = Array.from(grid.querySelectorAll('vaadin-grid-column, vaadin-grid-column-group')) as any[]
+            const first = columns.find(c => c.path || c.localName === 'vaadin-grid-column-group')
+            const cell: HTMLElement | undefined = first?._headerCell ?? first?._cells?.[0]
+            const offset = cell ? Math.max(0, cell.getBoundingClientRect().left - grid.getBoundingClientRect().left) : 0
+            grid.style.setProperty('--mateu-row-lines-indent', `${Math.round(offset)}px`)
+        })
     }
 
     /** @DragRows: the selected rows, published for the drop zones' "Move the selected rows here"
@@ -423,7 +465,7 @@ export class MateuTable extends LitElement {
         const lines = splitLines(this.metadata?.columns ?? [], c =>
             c.metadata?.type === ComponentMetadataType.GridGroupColumn ? undefined : c.metadata as GridColumn)
         const multiLine = lines.extra.length > 0
-        const extraLines = lines.extra.map(line => line.map(c => c.metadata as GridColumn))
+        const extraLineColumns = lines.extra.flat().map(c => c.metadata as GridColumn)
         // columns that declare no width: compact ones fit their content, text ones share the rest
         // by weight (columnSizing.ts — the same rule as the Redwood renderer)
         // the trailing row-action columns are pinned to the end edge: on a wide listing they stay
@@ -435,9 +477,9 @@ export class MateuTable extends LitElement {
         const gridDetailsOpened = multiLine ? loadedRows.filter(row => !isGroupRow(row)) : this.detailsOpenedItems
         const detailsRenderer = multiLine
             ? gridRowDetailsRenderer<any>((item) => isGroupRow(item) ? html`` : html`
-                ${this.renderRowLines(item, extraLines, hasDetail && !this.metadata?.useButtonForDetail)}
+                ${this.renderRowLines(item, extraLineColumns, hasDetail && !this.metadata?.useButtonForDetail)}
                 ${hasDetail && this.isDetailOpen(item) ? this.renderRowDetail(item[this.metadata?.detailPath!]) : nothing}`,
-                [extraLines, this.detailsOpenedItems, this.state, this.data])
+                [extraLineColumns, this.detailsOpenedItems, this.state, this.data])
             : hasDetail ? gridRowDetailsRenderer<any>((item) => this.renderRowDetail(item[this.metadata?.detailPath!])) : undefined
         let theme = '';
         if (this.metadata?.wrapCellContent) {
@@ -557,6 +599,7 @@ export class MateuTable extends LitElement {
                 <span slot="empty-state">${emptyStateTemplate(this.emptyStateMessage??this.metadata?.emptyStateMessage)}</span>
                 ${this.metadata?.columns?.find(column => (column.metadata as GridColumn).tooltipPath)?html`<vaadin-tooltip slot="tooltip" .generator="${this.tooltipGenerator}"></vaadin-tooltip>`:nothing}
             </vaadin-grid>
+            <div class="scroll-cue" aria-hidden="true"></div>
             <slot></slot>
        `
     }
@@ -579,14 +622,19 @@ export class MateuTable extends LitElement {
      * active item, so the @Details toggle is wired here (row routes already resolve the item from
      * a details cell through getEventContext).
      */
-    renderRowLines(item: any, lines: GridColumn[][], togglesDetail: boolean) {
-        // the details area is not a body cell, so the grid's selected-row tint does not reach it:
-        // the lines carry it themselves (checkbox selection, and the record shown in a split view)
+    renderRowLines(item: any, columns: GridColumn[], togglesDetail: boolean) {
+        // the pairs to draw (blank values skipped, a line with no pair dropped): the same rule in
+        // every renderer (libs listingLines.rowLines, conformance/client/listing-lines.json)
+        const lines = rowLines(columns, item, c => c as GridColumn, c => interpolate(c.label ?? c.id ?? '', this.state, this.data))
+        if (lines.length === 0) return html``
+        // the grid tints a selected row's body cells (and, through the details cell's background,
+        // its extra lines). A record shown in a split view is not a grid selection: the lines carry
+        // that tint themselves
         const selectedItems: any[] = this.state?.[this.id + '_selected_items'] ?? []
         const idField = this.identifierFieldName
         const shownId = this.state?._selectedId ?? this.appState?._splitDetailId
-        const selected = selectedItems.some(s => this.sameRow(s, item))
-            || (!!idField && shownId !== undefined && String(item?.[idField]) === String(shownId))
+        const selected = !selectedItems.some(s => this.sameRow(s, item))
+            && !!idField && shownId !== undefined && String(item?.[idField]) === String(shownId)
         return html`<div class="row-lines" ?data-selected="${selected}"
                          @click="${togglesDetail ? (e: MouseEvent) => {
                              const path = e.composedPath() as HTMLElement[]
@@ -594,12 +642,12 @@ export class MateuTable extends LitElement {
                              this.detailsOpenedItems = this.isDetailOpen(item) ? [] : [item]
                          } : nothing}">
             ${lines.map(line => html`<div class="row-line">
-                ${line.map(col => html`<span class="row-line-pair" data-column="${col.id}">
-                    <span class="row-line-label">${interpolate(col.label, this.state, this.data)}:</span>
+                ${line.map(pair => html`<span class="row-line-pair" data-column="${pair.id}" title="${linePairTitle(pair)}">
+                    <span class="row-line-label">${pair.label}:</span>
                     <span class="row-line-value">${columnRenderer(item,
                             { item, index: 0, selected: false, detailsOpened: true, expanded: false, level: 0 } as any,
-                            { path: col.id, dataset: { dataType: col.dataType ?? '', stereotype: col.stereotype ?? '' } } as any,
-                            col, this, this.baseUrl, this.state, this.data, this.appState, this.appData)}</span>
+                            { path: pair.id, dataset: { dataType: pair.column.dataType ?? '', stereotype: pair.column.stereotype ?? '' } } as any,
+                            pair.column, this, this.baseUrl, this.state, this.data, this.appState, this.appData)}</span>
                 </span>`)}
             </div>`)}
         </div>`
@@ -623,6 +671,32 @@ export class MateuTable extends LitElement {
 
     static styles = css`
         ${badge}
+        :host {
+            position: relative;
+        }
+        /* A header lines up with its column's values: in an end-aligned (numeric, money) column the
+           sort arrows go BEFORE the label, so the label ends where the values end (after it, the
+           label sat left of right-aligned numbers). vaadin-grid writes the column's text-align on
+           the cell's content inline. */
+        vaadin-grid-cell-content[style*="text-align: end"] > vaadin-grid-sorter {
+            flex-direction: row-reverse;
+        }
+
+        .scroll-cue {
+            position: absolute;
+            inset-block: 0;
+            inset-inline-end: 0;
+            width: 2.5rem;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.15s;
+            background: linear-gradient(to left, var(--lumo-shade-20pct, rgba(0, 0, 0, 0.12)), transparent);
+            border-start-end-radius: inherit;
+            border-end-end-radius: inherit;
+        }
+        :host([data-overflow-end]) .scroll-cue {
+            opacity: 1;
+        }
         vaadin-grid[data-clickable-rows]::part(row),
         vaadin-grid[data-opens-rows]::part(body-cell) {
             cursor: pointer;
@@ -646,9 +720,23 @@ export class MateuTable extends LitElement {
         vaadin-grid::part(selected-row) {
             background-color: var(--lumo-primary-color-10pct);
         }
-        /* multi-line rows: the extra lines sit right under line 1, inside the same row */
-        /* the details cell's content carries the grid's cell padding: the lines bring their own,
-           so a selected row's tint fills the whole area */
+        /* Multi-line rows (@Line): the lines of ONE row read as one block — the same rules in every
+           renderer (libs listingLines.ts):
+           - no rule between a row's own lines (the grid draws a top border on EVERY cell, the
+             details cell included); the boundary is the next row's top border;
+           - hover / selection / stripes tint the whole block (the details cell is not a body cell:
+             it takes the row's tint layers, which it inherits, the way a body cell paints them);
+           - lines 2+ are a muted, smaller sub-line starting under the first data column, with a
+             rule on its left edge;
+           - a value never overflows: it is cut with an ellipsis, the pair's title is its whole text. */
+        vaadin-grid[data-multiline] {
+            --vaadin-grid-row-hover-background-color: var(--mateu-row-hover-background, color-mix(in srgb, currentColor 4%, transparent));
+        }
+        vaadin-grid[data-multiline]::part(details-cell) {
+            border-top-style: none;
+            background-image: var(--_row-hover-background-image, none), var(--_row-selected-background-image, none),
+                var(--_row-odd-background-image, none), var(--_cell-background-image, none);
+        }
         vaadin-grid[data-multiline] vaadin-grid-cell-content:has(> .row-lines) {
             padding: 0;
         }
@@ -656,35 +744,47 @@ export class MateuTable extends LitElement {
             display: flex;
             flex-direction: column;
             gap: 2px;
-            padding: 0 var(--lumo-space-m) var(--lumo-space-s);
-            font-size: var(--lumo-font-size-s);
-            color: var(--lumo-secondary-text-color);
+            margin-inline-start: var(--mateu-row-lines-indent, 0px);
+            padding: 0 var(--lumo-space-m, var(--vaadin-padding-inline-container, 0.75rem)) var(--lumo-space-s, 0.5rem);
+            padding-inline-start: var(--lumo-space-s, 0.5rem);
+            border-inline-start: 2px solid var(--lumo-contrast-10pct, var(--vaadin-border-color, rgba(0, 0, 0, 0.1)));
+            margin-block-end: var(--lumo-space-xs, 0.25rem);
+            font-size: var(--lumo-font-size-s, 0.875em);
+            line-height: 1.35;
+            color: var(--lumo-secondary-text-color, var(--vaadin-text-color-secondary, #5f6b7a));
         }
         .row-lines[data-selected] {
-            background-color: var(--lumo-primary-color-10pct);
+            background-color: var(--lumo-primary-color-10pct, color-mix(in srgb, currentColor 8%, transparent));
         }
+        /* The gaps are TYPOGRAPHIC (em), not layout spacing: a @Compact page shrinks every
+           --lumo-space-* to a pixel or two, which glued «Label:value» together and packed the
+           pairs into one run of text. */
         .row-line {
             display: flex;
             flex-wrap: wrap;
-            column-gap: var(--lumo-space-l);
-            row-gap: 2px;
+            column-gap: 1.5em;
+            row-gap: 0;
             align-items: baseline;
+            min-width: 0;
         }
         .row-line-pair {
             display: inline-flex;
             align-items: baseline;
-            gap: var(--lumo-space-xs);
+            gap: 0.35em;
             min-width: 0;
-            max-width: 100%;
-        }
-        .row-line-label {
-            color: var(--lumo-secondary-text-color, #5f6b7a);
+            max-width: min(100%, 32rem);
             white-space: nowrap;
         }
+        .row-line-label {
+            white-space: nowrap;
+            flex: none;
+        }
         .row-line-value {
-            color: var(--lumo-body-text-color);
+            display: block;
             min-width: 0;
             overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
         .row-line-value > span {
             display: inline !important;

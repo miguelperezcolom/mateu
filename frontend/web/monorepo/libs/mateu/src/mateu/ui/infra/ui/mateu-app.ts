@@ -198,8 +198,16 @@ export class MateuApp extends ComponentElement {
     @state()
     pageCompact = false
 
+    /** An edgeToEdge @Compact page: no gutter at all. A @Compact page alone keeps the SAME gutter
+     *  as any other page — @Compact condenses the controls, it is not a page width (flush against
+     *  the menu, its title and search box read as part of the sidebar). */
+    @state()
+    pageEdge = false
+
     private _compactHandler = (e: Event) => {
-        this.pageCompact = (e as CustomEvent).detail?.compact ?? false
+        const detail = (e as CustomEvent).detail
+        this.pageCompact = detail?.compact ?? false
+        this.pageEdge = detail?.edge ?? false
     }
 
     /**
@@ -1370,6 +1378,7 @@ export class MateuApp extends ComponentElement {
             padding: 0;
             width: 100%;
         }
+
 
         /* A page that owns the viewport (a message page): no chrome around it — the header bands,
            the menu, the drawer and the shell's FABs are put away (display: none takes them out of

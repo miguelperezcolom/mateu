@@ -821,8 +821,10 @@ export class MateuFilterBar extends LitElement {
             padding: 0.3rem 0.6rem;
             cursor: text;
         }
+        /* the ring is drawn INSIDE the bar: outside it, the listing had to inset the bar to keep it
+           from being clipped, and the bar no longer lined up with the table below */
         .bar:focus-within {
-            box-shadow: 0 0 0 2px var(--lumo-primary-color-50pct, rgba(0, 100, 200, 0.5));
+            box-shadow: inset 0 0 0 2px var(--lumo-primary-color-50pct, rgba(0, 100, 200, 0.5));
         }
         .magnifier {
             flex: none;

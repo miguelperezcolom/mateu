@@ -80,6 +80,13 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   or a dot segment. Run by `rowRoute.conformance.test.ts` (libs/mateu, the reference),
   `poc/test-conformance.mjs` (Redwood), `src/core/rowRoutes.conformance.test.ts` (React Native)
   and `RowRoutesConformanceTest.kt` (IntelliJ).
+- `listing-lines.json` — multi-line listing rows (`@Line(n)` → `GridColumn.line`): the «Label: value»
+  pairs each extra line of a row shows — blank values (null, blank string, empty list, a money
+  without amount, a status without message) are not drawn, nor a line left empty — and their text
+  (enum labels, status message, money, lists, ✓/✗). Run by `listingLines.conformance.test.ts`
+  (libs/mateu, the reference), `poc/test-conformance.mjs` (Redwood),
+  `src/core/listingLines.conformance.test.ts` (React Native) and `ListingLinesConformanceTest.kt`
+  (IntelliJ); the React renderers use the libs module.
 - `sideways.json` — the automatic previous / next of a record opened from a listing (navigation in
   depth §6): the listing's page as remembered when the row was opened (ids in order, optional row
   routes and labels, page, size, total) and the route on screen → the previous / next record's route,
