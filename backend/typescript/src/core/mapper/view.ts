@@ -8,7 +8,7 @@ import { methodsWith, viewFields, type FieldInfo, type MethodInfo } from "../ref
 import { Component } from "../../uidl/components.js";
 import { typeName } from "../registry.js";
 import { clientValidations } from "../validation.js";
-import { COMPACT_STYLE, isNestedFormField, NESTED_ACTION_PREFIX, triggeredActionIds, type Mapper } from "./mapper.js";
+import { COMPACT_STYLE, forGridOf, groupedButtons, isNestedFormField, NESTED_ACTION_PREFIX, sortedByButtonOrder, triggeredActionIds, type Mapper } from "./mapper.js";
 
 /** Whether the view has a method answering `actionId` (its name camelCased). */
 export function hasMethod(instance: object, actionId: string): boolean {
@@ -67,42 +67,6 @@ function offered(mapper: Mapper, m: MethodInfo): boolean {
   return mapper.authorized(m.markers["eyesOnly"] as AccessGate);
 }
 
-/** The toolbar buttons grouped like Java's PageButtonsBuilder (a shared `group` collapses). */
-function groupedToolbar(methods: MethodInfo[], buttons: Json[]): Json[] {
-  const order: string[] = [];
-  const groups = new Map<string, [Json, Json][]>();
-  methods.forEach((m, i) => {
-    const look = (m.markers["toolbar"] ?? {}) as Json;
-    const group = look["group"] as string | undefined;
-    const key = group && group.trim() ? group : "__solo__" + m.name;
-    if (!groups.has(key)) {
-      groups.set(key, []);
-      order.push(key);
-    }
-    groups.get(key)!.push([look, buttons[i]!]);
-  });
-  const out: Json[] = [];
-  for (const key of order) {
-    const members = groups.get(key)!;
-    const [firstLook, first] = members[0]!;
-    const group = firstLook["group"] as string | undefined;
-    if (!(group && group.trim())) {
-      out.push(first);
-      continue;
-    }
-    const primary = members.find(([look]) => look["groupPrimary"])?.[1];
-    const rest = members.filter(([, b]) => b !== primary).map(([, b]) => ({ ...b, separatorBefore: undefined }));
-    const separator = firstLook["separatorBefore"] ? true : undefined;
-    if (primary) out.push({ ...primary, children: rest, split: true, separatorBefore: separator });
-    else out.push({ type: "Button", label: humanizeConstantGroup(group), actionId: "", children: rest, separatorBefore: separator });
-  }
-  return out;
-}
-
-function humanizeConstantGroup(s: string): string {
-  return s.length > 1 ? s[0]!.toUpperCase() + s.slice(1).replace(/_/g, " ").toLowerCase() : s;
-}
-
 export interface MapViewOptions {
   layoutOverride?: ComponentDto;
 }
@@ -123,13 +87,20 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
     .filter((m) => offered(mapper, m))
     .sort((a, b) => (((a.markers["toolbar"] as Json)?.["order"] as number) ?? 0) - (((b.markers["toolbar"] as Json)?.["order"] as number) ?? 0));
   const toolbarButtons = toolbarMethods.map((m) => mapper.mapToolbarButton(m));
-  const toolbar = groupedToolbar(toolbarMethods, toolbarButtons);
-  const pageButtonMethods = methodsWith(cls, "button").filter((m) => offered(mapper, m) && m.markers["toolbar"] === undefined);
-  const buttons = pageButtonMethods.map((m) => mapper.mapButton(m));
+  const toolbar = groupedButtons(toolbarMethods, toolbarButtons, "toolbar");
+  // a bulk-bar button (@button({ forGrid })) is drawn above its grid, not with the page's
+  const buttonMethods = methodsWith(cls, "button").filter((m) => offered(mapper, m) && m.markers["toolbar"] === undefined);
+  const pageButtonMethods = sortedByButtonOrder(buttonMethods.filter((m) => !forGridOf(m)));
+  const pageButtons = pageButtonMethods.map((m) => mapper.mapButton(m));
+  const buttons = groupedButtons(pageButtonMethods, pageButtons, "button");
   const fabs = mapper.fabs(cls);
   let actions: Json[] = [...toolbarMethods, ...pageButtonMethods].map((m, i) =>
-    actionOf(String([...toolbarButtons, ...buttons][i]!["actionId"]), cls, { shortcut: ([...toolbarButtons, ...buttons][i]!["shortcut"] as string) || undefined }),
+    actionOf(String([...toolbarButtons, ...pageButtons][i]!["actionId"]), cls, { shortcut: ([...toolbarButtons, ...pageButtons][i]!["shortcut"] as string) || undefined }),
   );
+  // a bulk-bar action works on its grid's selected rows: no submit of the form
+  for (const m of buttonMethods.filter((x) => forGridOf(x))) {
+    actions.push(actionOf(camelCase(m.name), cls, { validationRequired: false, shortcut: (m.markers["shortcut"] as string) || undefined }));
+  }
   for (const fab of fabs) {
     if (actions.every((a) => a["id"] !== fab["actionId"])) actions.push(actionOf(String(fab["actionId"]), cls, { validationRequired: false }));
   }

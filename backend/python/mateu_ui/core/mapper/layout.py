@@ -679,7 +679,18 @@ class LayoutMapperMixin(MixinBase):
         # left / value right, divider between rows), stacked full-width — so the body is a plain
         # vertical layout instead of the responsive form layout (mirrors Java's
         # SectionFormRenderer.asPropertyList).
-        if section is not None and section.property_list:
+        if section is not None and section.dense:
+            # Section(dense=True): a dense read-only header — the form layout keeps its columns
+            # (4 unless declared), labels never aside, every data field a property CELL (label
+            # above the plain-text value); grids and components untouched (Java's
+            # SectionFormRenderer.asPropertyGrid)
+            columns = section.columns if section.columns >= 1 else DENSE_COLUMNS
+            body = self.client(
+                FormLayoutMetadata(max_columns=columns, labels_aside=False, column_width=column_width),
+                None,
+                self.form_rows([self._as_property_cell(f) for f in fields], columns),
+            )
+        elif section is not None and section.property_list:
             body = ClientSideComponent(
                 metadata=VerticalLayoutMetadata(horizontal_alignment="STRETCH"),
                 children=[self._as_property_row(f) for f in fields],
@@ -809,7 +820,7 @@ class LayoutMapperMixin(MixinBase):
             for name, fn in methods_with(cls, "__mateu_toolbar__"):
                 toolbar.append(self._section_button(prefix, name, fn, "__mateu_toolbar__"))
             for name, fn in methods_with(cls, "__mateu_button__"):
-                if not hasattr(fn, "__mateu_toolbar__"):
+                if not hasattr(fn, "__mateu_toolbar__") and not getattr(fn, "__mateu_for_grid__", None):
                     footer.append(self._section_button(prefix, name, fn, "__mateu_button__"))
         return toolbar, footer
 
@@ -881,6 +892,15 @@ class LayoutMapperMixin(MixinBase):
             metadata=CardMetadata(content=div),
             children=[],
             css_classes="mateu-section",
+        )
+
+    @staticmethod
+    def _as_property_cell(field: ClientSideComponent) -> ClientSideComponent:
+        meta = field.metadata
+        if not isinstance(meta, FormFieldMetadata) or meta.stereotype == "grid" or meta.data_type == "component":
+            return field
+        return field.model_copy(
+            update={"metadata": meta.model_copy(update={"property_cell": True, "read_only": True})}
         )
 
     @staticmethod
@@ -1015,6 +1035,11 @@ def proportional_zone_tracks(tracks: list[str]) -> list[str]:
 
 def _is_sticky(section: Section | None) -> bool:
     return section is not None and section.sticky
+
+
+#: A dense header's columns when ``Section(columns)`` leaves them unset (Java's
+#: SectionFormRenderer.DENSE_COLUMNS).
+DENSE_COLUMNS = 4
 
 
 def _section_columns(section: Section | None, form_columns: int) -> int:

@@ -61,6 +61,11 @@ export abstract class CrudBase<T> {
   canCreate(): boolean {
     return true;
   }
+  /** Draw the selection actions in a BULK BAR above the rows while some are selected (see
+   *  ListingBase.bulkBar). False by default. */
+  bulkBar(): boolean {
+    return false;
+  }
   canEdit(): boolean {
     return true;
   }
@@ -100,6 +105,12 @@ export abstract class ListingBase<T, F = unknown> {
   abstract search(request: SearchRequest<F>): Awaitable<T[] | ListingData<T>>;
   gridLayout(): string {
     return "auto";
+  }
+  /** Draw the toolbar actions that need a selection in a BULK BAR shown above the rows while
+   *  some are selected ("3 selected · [actions] · Clear selection") instead of in the toolbar.
+   *  False by default. */
+  bulkBar(): boolean {
+    return false;
   }
 }
 

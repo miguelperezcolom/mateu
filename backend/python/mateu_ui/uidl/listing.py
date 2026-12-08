@@ -151,6 +151,12 @@ class Crud(Generic[T]):
         ``ListingExporter`` for ``ExportFormat.PDF`` is registered — Mateu ships no PDF engine."""
         return False
 
+    def bulk_bar(self) -> bool:
+        """Override to return True and the toolbar actions that need a selection are drawn in a
+        BULK BAR shown above the rows while some are selected instead of in the toolbar (Java's
+        ``Listing.bulkBar()``). Experimental."""
+        return False
+
     @staticmethod
     def id_of(entity) -> str | None:
         v = getattr(entity, "id", None)
@@ -351,6 +357,12 @@ class Listing(Generic[R]):
         whose row type carries a self-referential children list, and is never auto-selected. The
         Python analogue of ``ListingBackend.gridLayout``."""
         return "auto"
+
+    def bulk_bar(self) -> bool:
+        """Draw the toolbar actions that need a selection in a BULK BAR shown above the rows
+        while some are selected ("3 selected · [actions] · Clear selection") instead of in the
+        toolbar. False by default (Java's ``Listing.bulkBar()``). Experimental."""
+        return False
 
 
 class Filterable(Generic[F]):

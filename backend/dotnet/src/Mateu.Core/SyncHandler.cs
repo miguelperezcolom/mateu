@@ -1176,6 +1176,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // A [Button] / [Toolbar] is advertised validationRequired: the client checks the form's constraints
         // first, and the server does not take its word for it (Java's ServerConstraintCheck).
         if ((method.Find<ButtonAttribute>() != null || method.Find<ToolbarAttribute>() != null)
+            // a grid's bulk bar acts on its selected rows: no submit of the form
+            && !ReflectionMapper.IsBulkBarOnly(method)
             && _mapper.Violations(type, instance) is { Count: > 0 } broken)
             throw new UserFacingException(ReflectionMapper.ValidationTitle, string.Join("\n", broken));
         var result = method.Invoke(instance, BuildArguments(method, rq));
@@ -1229,6 +1231,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // advertised validationRequired (a [Button]/[Toolbar] with no [Action]): the server checks too
         if (method.Find<ActionAttribute>() is null
             && (method.Find<ButtonAttribute>() != null || method.Find<ToolbarAttribute>() != null)
+            && !ReflectionMapper.IsBulkBarOnly(method)
             && _mapper.Violations(type, instance) is { Count: > 0 } broken)
             throw new UserFacingException(ReflectionMapper.ValidationTitle, string.Join("\n", broken));
         return Answer(method.Invoke(current, BuildArguments(method, rq, levelPath)));
@@ -1290,6 +1293,10 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             if (p.GetCustomAttribute<SelectedRowsAttribute>() is { } selection
                 && SelectedRowElementType(p.ParameterType) is { } selectedType)
                 return SelectedRows(selectedType, SelectionOf(rq, levelPath, selection.Grid));
+            // a bulk-bar action ([Button(ForGrid)]): the rows selected in ITS grid
+            if (ReflectionMapper.ForGridOf(method) is { } bulkGrid
+                && SelectedRowElementType(p.ParameterType) is { } bulkRowType)
+                return SelectedRows(bulkRowType, SelectionOf(rq, levelPath, bulkGrid));
             if (clickedRow is { } row && p.ParameterType is { IsClass: true } t && t != typeof(string))
             {
                 var entity = Activator.CreateInstance(t)!;

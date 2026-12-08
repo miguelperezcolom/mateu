@@ -1899,3 +1899,69 @@ public class FieldSuppliersForm : ILabelSupplier, IDescriptionSupplier, IStyleSu
 
     public bool IsHidden(string memberName) => memberName == nameof(Secret);
 }
+
+// A master–detail record (design/backoffice-components.md §4): a DENSE read-only header (four
+// property cells per row, label above value) over a read-only grid of lines whose
+// [Button(ForGrid)] methods form its bulk bar — plain, one asking for confirmation, and a menu
+// with a ONE-row action. A bulk action is not validated and receives the grid's selected rows.
+[UI("conformance/dense-header-bulk-bar"), Title("Order A-1001")]
+public class DenseHeaderOrder
+{
+    [Section("Order", Dense = true)]
+    public string Number { get; set; } = "A-1001";
+    public string Customer { get; set; } = "Northwind";
+    public string Status { get; set; } = "OPEN";
+    public string Currency { get; set; } = "EUR";
+    public string Warehouse { get; set; } = "Madrid";
+    [Label("Sales rep")]
+    public string SalesRep { get; set; } = "Ana";
+
+    [Section("Lines")]
+    [ReadOnly]
+    public List<OrderLine> Lines { get; set; } =
+    [
+        new("L1", "Desk", 2),
+        new("L2", "Chair", 4),
+        new("L3", "Lamp", 1),
+    ];
+
+    [Button(ForGrid = "lines", Order = 1, Selection = Selection.Many)]
+    public Message ConfirmLines(List<OrderLine> picked) =>
+        Message.Success("Confirmed " + string.Join(", ", picked.Select(l => l.Sku)));
+
+    [Button(ForGrid = "lines", Order = 2, Selection = Selection.Many, Confirm = "Cancel ${selectionCount} lines?")]
+    public Message CancelLines(List<OrderLine> picked) => Message.Success($"Cancelled {picked.Count} lines");
+
+    [Button(ForGrid = "lines", Group = "More", Order = 3, Selection = Selection.One)]
+    public Message SplitLine(List<OrderLine> picked) => Message.Success("Split " + picked[0].Sku);
+
+    [Button(ForGrid = "lines", Group = "More", Order = 4)]
+    public Message DuplicateLines(List<OrderLine> picked) => Message.Success($"Duplicated {picked.Count} lines");
+
+    public class OrderLine
+    {
+        public string Sku { get; set; } = "";
+        public string Product { get; set; } = "";
+        public int Quantity { get; set; }
+
+        public OrderLine() { }
+
+        public OrderLine(string sku, string product, int quantity)
+        {
+            Sku = sku;
+            Product = product;
+            Quantity = quantity;
+        }
+    }
+}
+
+// A listing that asks for a BULK BAR ([BulkBar]): its toolbar actions that need a selection are
+// drawn above the rows while some are selected, not in the toolbar.
+[UI("conformance/bulk-bar-listing"), Title("Books"), BulkBar]
+public class BulkBarBooks : IListing<Book>
+{
+    public ListingData<Book> Search(SearchRequest request) => ListingData.From(Books.All());
+
+    [ListToolbarButton(Selection = Selection.Many)]
+    public Message Archive(List<Book> selection) => Message.Success($"{selection.Count} archived");
+}

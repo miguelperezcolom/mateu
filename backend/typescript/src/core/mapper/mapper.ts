@@ -519,7 +519,7 @@ export class Mapper {
       value ? this.formCards(cls, value) : [],
       methodsWith(cls, "toolbar").map((m) => ({ ...this.mapToolbarButton(m), actionId: actionPrefix + camelCase(m.name) })),
       methodsWith(cls, "button")
-        .filter((m) => m.markers["toolbar"] === undefined)
+        .filter((m) => m.markers["toolbar"] === undefined && !forGridOf(m))
         .map((m) => ({ ...this.mapButton(m), actionId: actionPrefix + camelCase(m.name) })),
       value ? this.badges(cls, value) : [],
     ]);
@@ -539,7 +539,7 @@ export class Mapper {
       const cls = value ? (value.constructor as Function) : type;
       const prefix = NESTED_ACTION_PREFIX + this.prefix + f.name + "-";
       for (const m of methodsWith(cls, "toolbar")) toolbar.push(this.sectionButton(prefix, m, "toolbar"));
-      for (const m of methodsWith(cls, "button")) if (m.markers["toolbar"] === undefined) footer.push(this.sectionButton(prefix, m, "button"));
+      for (const m of methodsWith(cls, "button")) if (m.markers["toolbar"] === undefined && !forGridOf(m)) footer.push(this.sectionButton(prefix, m, "button"));
     }
     return [toolbar, footer];
   }
@@ -602,6 +602,8 @@ export class Mapper {
   }
 
   mapGridField(f: FieldInfo, instance: object, readOnly: boolean, prefix = ""): ComponentDto {
+    // a @readOnly() list is a read-only grid (no editing column, no detail form)
+    readOnly = readOnly || f.has("readOnly");
     const fieldId = prefix + f.name;
     const rowType = this.gridRowType(f)!;
     const inline = !readOnly && f.has("inlineEditing");
@@ -670,8 +672,24 @@ export class Mapper {
       minHeightWhenDetailVisible: detail["minHeightWhenDetailVisible"],
       detailPath,
       useButtonForDetail: detailPath !== undefined || undefined,
+      bulkActions: this.bulkActionsOf(f, instance, prefix),
     });
     return client(md, { id: fieldId, style });
+  }
+
+  /**
+   * The grid's BULK BAR (design/backoffice-components.md §4): the `@button({ forGrid: <this field> })`
+   * methods of the form that declares it, grouped and ordered like a button row; undefined when it
+   * has none. Inside a nested form they run through the `nested-form-action-` scheme.
+   */
+  bulkActionsOf(f: FieldInfo, instance: object, prefix: string): Json[] | undefined {
+    const methods = sortedByButtonOrder(methodsWith(instance.constructor as Function, "button").filter((m) => forGridOf(m) === f.name && this.authorized(m.markers["eyesOnly"] as AccessGate)));
+    if (!methods.length) return undefined;
+    const buttons = methods.map((m) => {
+      const b = this.mapButton(m);
+      return prefix ? { ...b, actionId: NESTED_ACTION_PREFIX + prefix + camelCase(m.name) } : b;
+    });
+    return groupedButtons(methods, buttons, "button");
   }
 
   /** A field holding a component (or a function returning one): its content, as a CustomField. */
@@ -965,7 +983,13 @@ export class Mapper {
     // a grid opening a titled section and named like it would repeat the heading
     if (titled && title) fields = dropRepeatedGridLabel(fields, this.T(title));
     let body: ComponentDto;
-    if (section?.propertyList) {
+    if (section?.dense) {
+      // a dense header: property cells (label above value), 4 per row unless declared, never aside
+      const columns = section.columns >= 1 ? section.columns : DENSE_COLUMNS;
+      body = client(meta("FormLayout", { maxColumns: columns, columnWidth: options.columnWidth }), {
+        children: this.formRows(fields.map((f) => asPropertyCell(f)), columns),
+      });
+    } else if (section?.propertyList) {
       body = client(meta("VerticalLayout", { horizontalAlignment: "STRETCH" }), {
         children: fields.map((f) => asPropertyRow(f)),
         style: "width: 100%;",
@@ -1199,10 +1223,12 @@ export class Mapper {
   mapButton(m: MethodInfo): Json {
     const marker = m.markers["button"];
     const label = typeof marker === "string" ? marker : (((marker as Json | undefined)?.["label"] as string | undefined) ?? (m.markers["label"] as string) ?? humanize(m.name));
+    const actionId = camelCase(m.name);
     return {
       type: "Button",
       label: this.T(label),
-      actionId: camelCase(m.name),
+      actionId,
+      buttonStyle: impliedButtonStyle(actionId),
       shortcut: (m.markers["shortcut"] as string) ?? (m.markers["action"] as Json | undefined)?.["shortcut"],
       disabled: !this.authorized(m.markers["disabledUnless"] as AccessGate) || undefined,
       ...lookMembers(lookOf(m.markers)),
@@ -1505,6 +1531,81 @@ function withSectionExtras(card: ComponentDto, section: SectionMarker | null): C
 
 function footerRow(buttons: ComponentDto[]): ComponentDto {
   return client(meta("HorizontalLayout", { spacing: false }), { children: buttons, style: "justify-content: flex-end; width: 100%;" });
+}
+
+/** The style a `@button` declaring none takes from its id (Java's FormMapper.resolveStyle):
+ *  save / create are primary, a leave action (cancel…, back, backToList) tertiary. */
+function impliedButtonStyle(actionId: string): string | undefined {
+  if (actionId === "save" || actionId === "create") return "primary";
+  if (actionId.startsWith("cancel") || actionId === "back" || actionId === "backToList") return "tertiary";
+  return undefined;
+}
+
+/** The grid a `@button({ forGrid })` method acts on; undefined for a page button. */
+export function forGridOf(m: MethodInfo): string | undefined {
+  const marker = m.markers["button"];
+  const grid = marker && typeof marker === "object" ? ((marker as Json)["forGrid"] as string | undefined) : undefined;
+  return grid && grid.trim() ? grid.trim() : undefined;
+}
+
+/** The look object a method's `kind` marker carries (`@button(label, {…})`, `@toolbar({…})`). */
+function markerLook(m: MethodInfo, kind: string): Json {
+  const marker = m.markers[kind];
+  return marker && typeof marker === "object" ? (marker as Json) : {};
+}
+
+/** Methods sorted by their `@button` / `@toolbar` `order` (stable: declaration order on ties). */
+export function sortedByButtonOrder(methods: MethodInfo[], kind = "button"): MethodInfo[] {
+  return [...methods].sort((a, b) => ((markerLook(a, kind)["order"] as number) ?? 0) - ((markerLook(b, kind)["order"] as number) ?? 0));
+}
+
+/** Buttons grouped like Java's PageButtonsBuilder: members sharing a `group` collapse into one
+ *  menu button (a SPLIT button when one of them is `groupPrimary`). */
+export function groupedButtons(methods: MethodInfo[], buttons: Json[], kind = "toolbar"): Json[] {
+  const order: string[] = [];
+  const groups = new Map<string, [Json, Json][]>();
+  methods.forEach((m, i) => {
+    const look = markerLook(m, kind);
+    const group = look["group"] as string | undefined;
+    const key = group && group.trim() ? group : "__solo__" + m.name;
+    if (!groups.has(key)) {
+      groups.set(key, []);
+      order.push(key);
+    }
+    groups.get(key)!.push([look, buttons[i]!]);
+  });
+  const out: Json[] = [];
+  for (const key of order) {
+    const members = groups.get(key)!;
+    const [firstLook, first] = members[0]!;
+    const group = firstLook["group"] as string | undefined;
+    if (!(group && group.trim())) {
+      out.push(first);
+      continue;
+    }
+    const primary = members.find(([look]) => look["groupPrimary"])?.[1];
+    const rest = members.filter(([, b]) => b !== primary).map(([, b]) => ({ ...b, separatorBefore: undefined }));
+    const separator = firstLook["separatorBefore"] ? true : undefined;
+    if (primary) out.push({ ...primary, children: rest, split: true, separatorBefore: separator });
+    else out.push({ type: "Button", label: humanizeConstantGroup(group), actionId: "", children: rest, separatorBefore: separator });
+  }
+  return out;
+}
+
+function humanizeConstantGroup(s: string): string {
+  return s.length > 1 ? s[0]!.toUpperCase() + s.slice(1).replace(/_/g, " ").toLowerCase() : s;
+}
+
+/** A dense header's columns when `@section({ columns })` leaves them unset (Java's DENSE_COLUMNS). */
+export const DENSE_COLUMNS = 4;
+
+/** A dense section's data field as a read-only property CELL (grid / component fields untouched). */
+function asPropertyCell(field: ComponentDto): ComponentDto {
+  const m = (field as Json)["metadata"] as Json;
+  if (m?.["type"] !== "FormField" || m["stereotype"] === "grid" || m["dataType"] === "component") return field;
+  m["propertyCell"] = true;
+  m["readOnly"] = true;
+  return field;
 }
 
 function asPropertyRow(field: ComponentDto): ComponentDto {

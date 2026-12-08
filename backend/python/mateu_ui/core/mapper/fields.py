@@ -263,7 +263,11 @@ class FieldMapperMixin(MixinBase):
             for n, fn in methods_with(nested_cls, "__mateu_toolbar__") + methods_with(nested_cls, "__mateu_button__"):
                 if not hasattr(fn, "__mateu_action__"):
                     add(with_action_options(
-                        Action(id=camel_case(n), validation_required=True,
+                        # a bulk-bar action (@button(for_grid)) is not validated
+                        Action(id=camel_case(n),
+                               validation_required=not (
+                                   getattr(fn, "__mateu_for_grid__", None)
+                                   and not hasattr(fn, "__mateu_toolbar__")),
                                shortcut=getattr(fn, "__mateu_shortcut__", None)),
                         nested_cls, camel_case(n)))
             for n, fn in methods_with(nested_cls, "__mateu_fab__"):
@@ -389,6 +393,9 @@ class FieldMapperMixin(MixinBase):
             row_selection_shortcut=on_row.shortcut if on_row and on_row.shortcut else None,
             # FieldAction(): the grid field's own buttons (Java's GridColumnBuilder)
             field_actions=self.field_buttons(f),
+            # @button(for_grid=<this field>): the grid's BULK BAR (Java's GridColumnBuilder
+            # bulkActionsOf)
+            bulk_actions=self.bulk_bar_buttons(instance, f),
             form_position=detail.position,
             form_style=detail.style,
             form_theme=detail.theme,
@@ -398,6 +405,41 @@ class FieldMapperMixin(MixinBase):
             use_button_for_detail=detail_path is not None,
         )
         return ClientSideComponent(metadata=meta, id=field_id, children=[], style=style)
+
+    def bulk_bar_buttons(self, instance, f) -> list | None:
+        """The BULK BAR of the grid field ``f`` (design/backoffice-components.md §4): the
+        ``@button(for_grid=<f>)`` methods of the form that declares it, ordered and grouped like a
+        button row; inside a nested form they run through the ``nested-form-action-`` scheme, like
+        the grid's row selection. None when it has none (Java's PageButtonsBuilder.getGridActions)."""
+        if instance is None:
+            return None
+        cls = instance if isinstance(instance, type) else type(instance)
+        names = (f.name, camel_case(f.name))
+        from mateu_ui.uidl.suppliers import DisabledSupplier, VisibilitySupplier
+        from ._common import for_current_audience
+        from .view import grouped_toolbar
+
+        methods = [
+            (n, fn)
+            for n, fn in methods_with(cls, "__mateu_button__")
+            if getattr(fn, "__mateu_for_grid__", None) in names
+            and for_current_audience(getattr(fn, "__mateu_audience__", None))
+            and self.authorized(getattr(fn, "__mateu_eyes_only__", None))
+            and not (isinstance(instance, VisibilitySupplier) and instance.is_hidden(n))
+        ]
+        if not methods:
+            return None
+        methods.sort(key=lambda m: getattr(getattr(m[1], "__mateu_button_look__", None), "order", 0))
+        prefix = nested_forms.NESTED_ACTION_PREFIX + nested_forms.field_prefix() if nested_forms.field_prefix() else ""
+        buttons = []
+        for n, fn in methods:
+            b = self.map_button(n, fn)
+            if isinstance(instance, DisabledSupplier) and instance.is_disabled(n):
+                b = b.model_copy(update={"disabled": True})
+            if prefix:
+                b = b.model_copy(update={"action_id": prefix + b.action_id})
+            buttons.append(b)
+        return grouped_toolbar(methods, buttons, "__mateu_button_look__")
 
     @staticmethod
     def _colspan_of(f, instance) -> int:
@@ -427,7 +469,8 @@ class FieldMapperMixin(MixinBase):
             ))
         row_type = self.grid_row_type(f)
         if row_type is not None:
-            return self.map_grid_field(f, row_type, instance, read_only)
+            # ReadOnly() on the grid field: a read-only grid (Java's @ReadOnly on the field)
+            return self.map_grid_field(f, row_type, instance, read_only or f.has(ReadOnly))
         holder = self.map_holder_field(f, instance)
         if holder is not None:
             return holder
@@ -672,7 +715,7 @@ class FieldMapperMixin(MixinBase):
                 for b in (
                     self.map_button(n, fn)
                     for n, fn in methods_with(cls, "__mateu_button__")
-                    if not hasattr(fn, "__mateu_toolbar__")
+                    if not hasattr(fn, "__mateu_toolbar__") and not getattr(fn, "__mateu_for_grid__", None)
                 )
             ]
             badges = self.badges(cls, value) if value is not None else []
@@ -1223,9 +1266,12 @@ class FieldMapperMixin(MixinBase):
     def map_button(self, name: str, fn) -> Button:
         marker = getattr(fn, "__mateu_button__")
         label = marker if isinstance(marker, str) else humanize(name)
+        action_id = camel_case(name)
         return Button(
             label=self.T(label),
-            action_id=camel_case(name),
+            action_id=action_id,
+            # the style its id implies (Java's FormMapper.resolveStyle)
+            button_style=_implied_style(action_id),
             shortcut=getattr(fn, "__mateu_shortcut__", None),
             disabled=not self.authorized(getattr(fn, "__mateu_disabled_unless__", None)),
             **action_enablement.wire_members(fn),
@@ -1263,6 +1309,16 @@ def _declared_method(source, method: str, default: str) -> str:
     if source and (method or "").upper() == default:
         return ""
     return method
+
+
+def _implied_style(action_id: str) -> str | None:
+    """The style a declared button's id implies (Java's FormMapper.resolveStyle): save/create are
+    primary, a leave action (cancel…, back, backToList) is tertiary."""
+    if action_id in ("save", "create"):
+        return "primary"
+    if action_id.startswith("cancel") or action_id in ("back", "backToList"):
+        return "tertiary"
+    return None
 
 
 def _stereotype_name(value) -> str:

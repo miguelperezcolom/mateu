@@ -55,7 +55,7 @@ class ActionHandlerMixin(MixinBase):
         if fn is None:
             action_guard.no_such_action(type_, rq.action_id)
         action_guard.ensure_may_invoke(self.mapper, type_, fn, rq.action_id, instance, layout_override)
-        if getattr(fn, "__mateu_button__", None) or getattr(fn, "__mateu_toolbar__", None):
+        if _validated(fn):
             # a @button / @toolbar is advertised validation_required: the client checks the
             # form's constraints first, and the server does not take its word for it
             from ..validation import VALIDATION_TITLE, describe, form_violations
@@ -133,7 +133,7 @@ class ActionHandlerMixin(MixinBase):
         if fn is None:
             action_guard.no_such_action(type_, rq.action_id)
         action_guard.ensure_may_invoke(self.mapper, nested_type, fn, rq.action_id)
-        if getattr(fn, "__mateu_button__", None) or getattr(fn, "__mateu_toolbar__", None):
+        if _validated(fn):
             # the client validated the whole PAGE (nested fields included) before a
             # validation_required action: the server re-checks the holding view
             from ..validation import VALIDATION_TITLE, describe, form_violations
@@ -242,6 +242,9 @@ class ActionHandlerMixin(MixinBase):
         if not params:
             return []
         clicked = (rq.parameters or {}).get("_clickedRow")
+        # a bulk-bar action (@button(for_grid)): a list[Row] parameter gets the rows selected in
+        # ITS grid (Java's RunMethodActionRunner.createParameters → getSelectedRows(grid, type))
+        grid = getattr(method, "__mateu_for_grid__", None)
         # Under `from __future__ import annotations` (or a quoted hint) the annotation is a STRING:
         # compared as it was, the request was never injected — the method got None.
         try:
@@ -260,6 +263,10 @@ class ActionHandlerMixin(MixinBase):
                 or (ann is inspect.Parameter.empty and p.name == "request")
             ):
                 args.append(rq)
+            elif grid and typing.get_origin(ann) is list:
+                row_args = typing.get_args(ann)
+                row_type = row_args[0] if row_args and isinstance(row_args[0], type) else None
+                args.append(rq.selected_rows(camel_case(grid), row_type if row_type not in (dict, None) else None))
             elif ann is FieldActionEvent:
                 # a field's action is told the field, its value, the language and the origin
                 args.append(field_actions.event_of(rq))
@@ -438,3 +445,12 @@ def _names_method(cls, method_id: str) -> bool:
         if not n.startswith("__")
     )
 
+
+
+def _validated(fn) -> bool:
+    """A ``@button`` / ``@toolbar`` is validated before it runs — except a bulk-bar button
+    (``@button(for_grid)``, not also a ``@toolbar``): acting on a grid's selected rows is no
+    submit of the form (Java's RunMethodActionRunner.isValidationRequired)."""
+    if getattr(fn, "__mateu_toolbar__", None):
+        return True
+    return bool(getattr(fn, "__mateu_button__", None)) and not getattr(fn, "__mateu_for_grid__", None)

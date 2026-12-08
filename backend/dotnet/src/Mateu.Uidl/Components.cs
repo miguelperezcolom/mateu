@@ -1506,6 +1506,9 @@ public sealed record ListingComponent : ComponentBase
     public string? DragType { get; init; }
     /// <summary>Row selection checkboxes.</summary>
     public bool RowsSelectionEnabled { get; init; }
+    /// <summary>The toolbar actions that need a selection are drawn in a bulk bar shown while rows
+    /// are selected (Java's fluent Listing.bulkBar). Experimental.</summary>
+    public bool BulkBar { get; init; }
 }
 
 /// <summary>An outlined card wrapping a component.</summary>

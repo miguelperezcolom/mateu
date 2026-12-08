@@ -250,6 +250,7 @@ export class CrudMapper {
         rowStatusField: rowStatusFieldOf(element),
         compact: compact || undefined,
         rowsSelectionEnabled: true,
+        bulkBar: instance.bulkBar() === true || undefined,
         // @pageSize / PageSizeSupplier: the listing's DEFAULT page size (undefined = 10)
         pageSize: declaredPageSize(instance) || undefined,
       }),
@@ -319,6 +320,7 @@ export class CrudMapper {
         searchable: lt.options.searchable === true,
         canEdit: caps.editable || undefined,
         rowsSelectionEnabled: caps.deletable || undefined,
+        bulkBar: instance.bulkBar() === true || undefined,
         filters: lt.options.filters ? this.listingFilters(lt.options.filters) : [],
         gridLayout: lt.options.gridLayout ?? instance.gridLayout(),
         groupBy: groupByOf(rowType),

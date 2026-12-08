@@ -34,3 +34,11 @@ public enum ColorScheme
     /// <summary>Open in the dark scheme.</summary>
     Dark,
 }
+
+/// <summary>On a listing (an <see cref="IListing{TRow}"/> or a <c>Crud&lt;T&gt;</c>): its toolbar
+/// actions that need a selection are drawn in a BULK BAR shown above the rows while some are
+/// selected ("3 selected · [actions] · Clear selection") instead of disabled in the toolbar —
+/// CrudMetadataDto.bulkBar. (C# analogue of Java's <c>Listing.bulkBar()</c>.) Experimental (bulk
+/// bar, since 3.0.23).</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class BulkBarAttribute : Attribute;

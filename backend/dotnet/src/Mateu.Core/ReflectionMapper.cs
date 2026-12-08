@@ -225,7 +225,9 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         var buttonMethods = toolbarMethods
             .Concat(declaredMethods.Where(m => m.Find<ButtonAttribute>() != null && m.Find<ToolbarAttribute>() == null && Offered(m)))
             .ToList();
-        var buttons = buttonMethods.Skip(toolbarMethods.Count).Select(MapButton).ToList();
+        // a bulk-bar button ([Button(ForGrid)]) is drawn above its grid (the grid field's
+        // bulkActions), not in the page's button row — but it is still advertised below
+        var buttons = GroupedButtons(buttonMethods.Skip(toolbarMethods.Count).Where(m => ForGridOf(m) is null));
         if (instance is IDisabledSupplier disabledSupplier)
         {
             // disabled by the view for this request (Java's PageButtonsBuilder.isDisabled)
@@ -259,7 +261,8 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
                     actions.Add(WithActionOptions(new ActionDto(b.ActionId, ValidationRequired: false), type, b.ActionId));
         actions.AddRange(FieldActions(type).Where(a => actions.All(x => x.Id != a.Id)));
         actions.AddRange(buttonMethods.Select(m =>
-                WithActionOptions(new ActionDto(Naming.CamelCase(m.Name))
+                // a bulk-bar action works on its grid's selected rows: no submit of the form
+                WithActionOptions(new ActionDto(Naming.CamelCase(m.Name), ValidationRequired: !IsBulkBarOnly(m))
                     { RestAction = RestActionOf(m), Shortcut = m.Find<ShortcutAttribute>()?.Keys },
                     type, Naming.CamelCase(m.Name)))
             .Where(a => actions.All(x => x.Id != a.Id)));

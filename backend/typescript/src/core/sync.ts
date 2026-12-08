@@ -66,6 +66,20 @@ export interface ActionRequest {
   selectedRowsOf<T extends object = Record<string, unknown>>(field: string, rowType?: new () => T): T[];
 }
 
+/** The grid a `@button({ forGrid })` method acts on (its bulk bar); undefined for any other. */
+function bulkBarGridOf(markers: Record<string, unknown>): string | undefined {
+  const b = markers["button"];
+  const grid = b && typeof b === "object" ? ((b as Record<string, unknown>)["forGrid"] as string | undefined) : undefined;
+  return grid && grid.trim() ? grid.trim() : undefined;
+}
+
+/** Whether running the method submits (validates) the form: a @button / @toolbar does, a grid's
+ *  bulk-bar button (`forGrid`, acting on its selected rows) does not unless it is also a @toolbar. */
+function validates(markers: Record<string, unknown>): boolean {
+  if (markers["toolbar"] !== undefined) return true;
+  return markers["button"] !== undefined && !bulkBarGridOf(markers);
+}
+
 /** The selection of the grid `field` the client sent: under `path` first, then the bare name. */
 export function selectedRowsState(state: Record<string, unknown>, field: string, path = ""): unknown {
   if (path) {
@@ -295,13 +309,15 @@ export class SyncHandler {
 
   // ── Actions ───────────────────────────────────────────────────────────────────────────────
 
-  /** `nestedPath`: the path of the nested form whose action runs (`conditions-prices-`), or "". */
-  actionRequest(rq: RunActionRq, nestedPath = ""): ActionRequest {
+  /** `nestedPath`: the path of the nested form whose action runs (`conditions-prices-`), or "".
+   *  `grid`: a bulk-bar action's grid, whose selected rows become `selectedRows`. */
+  actionRequest(rq: RunActionRq, nestedPath = "", grid?: string): ActionRequest {
     const parameters = rq.parameters ?? {};
     const clicked = parameters["_clickedRow"];
     const componentState = rq.componentState ?? {};
     return {
       rq,
+      selectedRows: grid ? selectedRowsOf(componentState, nestedPath, grid) : undefined,
       actionId: rq.actionId ?? "",
       parameters,
       componentState,
@@ -382,12 +398,13 @@ export class SyncHandler {
     if (!this.mapper.authorized(markers["eyesOnly"] as AccessGate) || !this.mapper.authorized(markers["disabledUnless"] as AccessGate)) {
       throw new MateuForbiddenException(`action '${actionId}' denied`);
     }
-    ensureEnabled(instance, markers, actionId, rq);
-    if (markers["button"] !== undefined || markers["toolbar"] !== undefined) {
+    const grid = bulkBarGridOf(markers);
+    ensureEnabled(instance, markers, actionId, rq, grid);
+    if (validates(markers)) {
       const broken = formViolations(this.mapper, type, instance);
       if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
     }
-    const result = await fn.call(instance, this.actionRequest(rq));
+    const result = await fn.call(instance, this.actionRequest(rq, "", grid));
     return this.afterAction(type, instance, rq, result, options);
   }
 
@@ -448,12 +465,13 @@ export class SyncHandler {
     const name = Object.getOwnPropertyNames(Object.getPrototypeOf(nested)).find((n) => camelCase(n) === methodId) ?? methodId;
     const markers = methodMarkers(nestedType, name) ?? {};
     if (!this.mapper.authorized(markers["eyesOnly"] as AccessGate) || !this.mapper.authorized(markers["disabledUnless"] as AccessGate)) throw new MateuForbiddenException("denied");
-    ensureEnabled(nested, markers, methodId, rq);
-    if (markers["button"] !== undefined || markers["toolbar"] !== undefined) {
+    const grid = bulkBarGridOf(markers);
+    ensureEnabled(nested, markers, methodId, rq, grid ? nestedPath + grid : undefined);
+    if (validates(markers)) {
       const broken = formViolations(this.mapper, type, instance);
       if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
     }
-    const result = await fn.call(nested, this.actionRequest(rq, nestedPath));
+    const result = await fn.call(nested, this.actionRequest(rq, nestedPath, grid));
     if (result === nested || result === instance) return this.render(type, instance, rq, options);
     if (Array.isArray(result) && (result.includes(nested) || result.includes(instance))) {
       const restItems = result.filter((r) => r !== nested && r !== instance);

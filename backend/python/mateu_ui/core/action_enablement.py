@@ -93,10 +93,15 @@ def begin(rq: Any) -> None:
     _request.set(rq)
 
 
-def selection_of(state: dict | None) -> list:
-    """The selected rows (no listing id on the server): ``crud_selected_items`` when a list, else
-    the first ``*_selected_items`` list by sorted key, else none."""
+def selection_of(state: dict | None, listing_id: str | None = None) -> list:
+    """The selected rows: with a ``listing_id`` (a bulk bar's grid) ``<listing_id>_selected_items``
+    when a list; else ``crud_selected_items`` when a list, else the first ``*_selected_items`` list
+    by sorted key, else none (conformance/client/action-enablement.json ``selectionOf``)."""
     state = state or {}
+    if listing_id:
+        own = state.get(f"{listing_id}_selected_items")
+        if isinstance(own, list):
+            return own
     crud = state.get("crud_selected_items")
     if isinstance(crud, list):
         return crud
@@ -106,10 +111,10 @@ def selection_of(state: dict | None) -> list:
     return []
 
 
-def _scope(state: dict, app_state: dict, header: bool) -> tuple[dict, dict]:
+def _scope(state: dict, app_state: dict, header: bool, listing_id: str | None = None) -> tuple[dict, dict]:
     # an app header action is checked over the same request state as any other (Java's
     # ActionEnablement.check): the shell sends the app state, its component state is empty
-    selection = selection_of(state)
+    selection = selection_of(state, listing_id)
     return state, {"appState": app_state, "selection": selection, "selectionCount": float(len(selection))}
 
 
@@ -124,10 +129,13 @@ def _interpolate(text: str, state: dict, roots: dict) -> str:
     return re.sub(r"\$\{([^}]*)\}", value, text)
 
 
-def ensure_enabled(enabled_when: str | None, disabled_reason: str | None, header: bool = False) -> None:
+def ensure_enabled(
+    enabled_when: str | None, disabled_reason: str | None, header: bool = False, listing_id: str | None = None
+) -> None:
     """Refuses (:class:`UserFacingException`) when ``enabled_when`` is falsy for the request in
     flight; does nothing when there is no expression, it names a client-only root or it is outside
-    the subset the server evaluates."""
+    the subset the server evaluates. ``listing_id`` (a bulk bar's grid) makes ``selection`` that
+    grid's selected rows first."""
     if not enabled_when or not enabled_when.strip():
         return
     if proxy_expression.names_root(enabled_when, CLIENT_ONLY):
@@ -135,7 +143,7 @@ def ensure_enabled(enabled_when: str | None, disabled_reason: str | None, header
     rq = _request.get()
     state = dict(getattr(rq, "component_state", None) or {})
     app_state = dict(getattr(rq, "app_state", None) or {})
-    state, roots = _scope(state, app_state, header)
+    state, roots = _scope(state, app_state, header, listing_id)
     try:
         value = proxy_expression.evaluate(enabled_when, state, None, None, roots)
     except Exception:  # noqa: BLE001 — outside the subset or failing to evaluate: not checked
@@ -221,4 +229,16 @@ def check(mapper, instance, fn, action_id: str | None, layout_override=None) -> 
     declared = declared_enablement(mapper, instance, fn, action_id, layout_override)
     if declared is not None:
         enabled_when, reason, header = declared
-        ensure_enabled(enabled_when, reason, header)
+        ensure_enabled(enabled_when, reason, header, bulk_bar_grid_of(fn))
+
+
+def bulk_bar_grid_of(fn) -> str | None:
+    """The grid a bulk-bar button (``@button(for_grid)``) acts on, as its state key reads (under
+    the nested form it runs in); None for any other button (Java's ActionEnablement.bulkBarGridOf)."""
+    grid = getattr(fn, "__mateu_for_grid__", None) if fn is not None else None
+    if not grid:
+        return None
+    from . import nested_forms
+    from .naming import camel_case
+
+    return nested_forms.action_path() + camel_case(grid)
