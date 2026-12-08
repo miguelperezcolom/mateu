@@ -213,15 +213,6 @@ public abstract class GeneralOverview<Row>
     }
     var rq = httpRequest.runActionRq();
     var route = rq == null ? null : rq.route();
-    System.err.println(
-        "DBG offers route="
-            + route
-            + " req="
-            + httpRequest.getClass()
-            + " trail="
-            + (route == null
-                ? null
-                : io.mateu.core.application.runaction.RouteTrail.of(route, httpRequest)));
     if (route == null
         || io.mateu.core.application.runaction.RouteTrail.of(route, httpRequest).isEmpty()) {
       return false;
