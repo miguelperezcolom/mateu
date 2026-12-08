@@ -222,4 +222,20 @@ public @interface App {
    */
   @Experimental("app-wide page width (3.0.22)")
   PageWidthStyle pageWidth() default PageWidthStyle.AUTO;
+
+  /**
+   * How dense every screen of the app is: {@link Density#COMPACT} condenses forms, listings and the
+   * shell's chrome like {@code @Compact} does for one page. {@link Density#DEFAULT} (the default)
+   * changes nothing. Since 3.0.23.
+   */
+  @Experimental("app-wide density (3.0.23)")
+  Density density() default Density.DEFAULT;
+
+  /**
+   * A "Compact view" switch in the app header (next to the theme toggle) with which each user
+   * chooses the density; the choice is kept by the browser / device and wins over {@link
+   * #density()}. Off by default: the app's density applies to everybody. Since 3.0.23.
+   */
+  @Experimental("app-wide density (3.0.23)")
+  boolean densityToggle() default false;
 }

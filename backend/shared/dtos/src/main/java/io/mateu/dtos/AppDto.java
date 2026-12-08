@@ -220,7 +220,19 @@ public record AppDto(
      * takes it before the renderer infers one — declared page &gt; app default &gt; inferred. Null
      * = no app default (the inference decides, as before).
      */
-    String pageWidth)
+    String pageWidth,
+    /**
+     * How dense every screen is ({@code @App(density)}, YAML {@code AppShell.density}): {@code
+     * "compact"}; null = the design system's ordinary density.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String density,
+    /**
+     * {@code @App(densityToggle)}: the header offers a "Compact view" switch whose choice (kept by
+     * the browser / device) wins over {@link #density}.
+     */
+    boolean densityToggle)
     implements ComponentMetadataDto {
 
   public AppDto {

@@ -1,0 +1,6 @@
+type: AppShell
+title: Back office
+density: COMPACT
+densityToggle: true
+menu:
+  - {type: RouteLink, label: Home, route: home}

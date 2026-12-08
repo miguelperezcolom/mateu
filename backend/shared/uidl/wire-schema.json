@@ -390,6 +390,12 @@
         "defaultColorScheme" : {
           "type" : "string"
         },
+        "density" : {
+          "type" : "string"
+        },
+        "densityToggle" : {
+          "type" : "boolean"
+        },
         "drawerClosed" : {
           "type" : "boolean"
         },
@@ -1827,6 +1833,15 @@
         "groupBy" : {
           "type" : "string"
         },
+        "groupColumns" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string"
+          }
+        },
+        "groupDisplay" : {
+          "type" : "string"
+        },
         "hasActionOnSelectedRow" : {
           "type" : "boolean"
         },
@@ -1878,6 +1893,12 @@
         "rowStripes" : {
           "type" : "boolean"
         },
+        "rowToneWhen" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/ToneRuleDto"
+          }
+        },
         "rowsSelectionEnabled" : {
           "type" : "boolean"
         },
@@ -1900,6 +1921,9 @@
           "type" : "integer"
         },
         "subtitle" : {
+          "type" : "string"
+        },
+        "summaryPosition" : {
           "type" : "string"
         },
         "title" : {
@@ -3047,6 +3071,12 @@
         "frozenToEnd" : {
           "type" : "boolean"
         },
+        "icons" : {
+          "type" : "object",
+          "additionalProperties" : {
+            "$ref" : "#/$defs/IconSpecDto"
+          }
+        },
         "id" : {
           "type" : "string"
         },
@@ -3082,6 +3112,12 @@
         },
         "text" : {
           "type" : "string"
+        },
+        "toneWhen" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/ToneRuleDto"
+          }
         },
         "tones" : {
           "type" : "object",
@@ -3316,6 +3352,20 @@
         }
       },
       "required" : [ "type" ]
+    },
+    "IconSpecDto" : {
+      "type" : "object",
+      "properties" : {
+        "icon" : {
+          "type" : "string"
+        },
+        "label" : {
+          "type" : "string"
+        },
+        "tone" : {
+          "type" : "string"
+        }
+      }
     },
     "IdleSessionDto" : {
       "type" : "object",
@@ -5879,6 +5929,17 @@
           "type" : "string"
         },
         "title" : {
+          "type" : "string"
+        }
+      }
+    },
+    "ToneRuleDto" : {
+      "type" : "object",
+      "properties" : {
+        "expression" : {
+          "type" : "string"
+        },
+        "tone" : {
           "type" : "string"
         }
       }

@@ -1,0 +1,10 @@
+{
+  "route": "/conformance/summary-band",
+  "consumedRoute": "/conformance/summary-band",
+  "actionId": "search",
+  "componentState": {
+    "searchText": "",
+    "page": 0,
+    "size": 10
+  }
+}

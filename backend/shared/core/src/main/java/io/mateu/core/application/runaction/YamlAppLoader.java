@@ -231,6 +231,10 @@ public class YamlAppLoader implements io.mateu.core.infra.dev.SpecsCache {
     if (root.hasNonNull("pageWidth")) {
       builder.pageWidth(pageWidthOf(root.get("pageWidth").asText()));
     }
+    if (root.hasNonNull("density")) {
+      builder.density(densityOf(root.get("density").asText()));
+    }
+    bool(root, "densityToggle", builder::densityToggle);
     if (root.hasNonNull("layout")) {
       builder.layout(
           enumValue(AppLayout.class, root.get("layout").asText(), AppLayout.SINGLE_SLOT));
@@ -391,6 +395,13 @@ public class YamlAppLoader implements io.mateu.core.infra.dev.SpecsCache {
               value,
               io.mateu.uidl.annotations.PageWidthStyle.AUTO);
     };
+  }
+
+  /** A shell's {@code density}: {@code COMPACT}/{@code compact}, else the ordinary density. */
+  public static io.mateu.uidl.annotations.Density densityOf(String raw) {
+    return "compact".equalsIgnoreCase(raw == null ? "" : raw.trim())
+        ? io.mateu.uidl.annotations.Density.COMPACT
+        : io.mateu.uidl.annotations.Density.DEFAULT;
   }
 
   private static <E extends Enum<E>> E enumValue(Class<E> type, String raw, E fallback) {

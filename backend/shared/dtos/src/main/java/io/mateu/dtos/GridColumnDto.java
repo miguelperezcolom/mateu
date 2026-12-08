@@ -38,8 +38,85 @@ public record GridColumnDto(
     /* a status column's badge tone per value (success | warning | danger | info | neutral) */
     java.util.Map<String, String> tones,
     /* what each raw value reads as (an enum column's labels); display only, null = as is */
-    java.util.Map<String, String> valueLabels)
+    java.util.Map<String, String> valueLabels,
+    /* the icon each value is drawn as (@IconFor); null = none */
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        java.util.Map<String, IconSpecDto> icons,
+    /* cell tones by rule: the first expression over the row that holds wins; null = none */
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        java.util.List<ToneRuleDto> toneWhen)
     implements ComponentMetadataDto {
+
+  /** The shape before icons by value and tone rules (3.0.23). */
+  public GridColumnDto(
+      String id,
+      String label,
+      String dataType,
+      String stereotype,
+      String style,
+      String cssClasses,
+      String align,
+      boolean sortable,
+      String sortingProperty,
+      boolean filterable,
+      boolean frozen,
+      boolean frozenToEnd,
+      boolean autoWidth,
+      String flexGrow,
+      boolean resizable,
+      String width,
+      String tooltipPath,
+      String actionId,
+      String text,
+      String captionPath,
+      String leadingPath,
+      Integer priority,
+      boolean identifier,
+      boolean editable,
+      String editorType,
+      java.util.List<OptionDto> editorOptions,
+      Double weight,
+      String aggregate,
+      Integer line,
+      java.util.Map<String, String> tones,
+      java.util.Map<String, String> valueLabels) {
+    this(
+        id,
+        label,
+        dataType,
+        stereotype,
+        style,
+        cssClasses,
+        align,
+        sortable,
+        sortingProperty,
+        filterable,
+        frozen,
+        frozenToEnd,
+        autoWidth,
+        flexGrow,
+        resizable,
+        width,
+        tooltipPath,
+        actionId,
+        text,
+        captionPath,
+        leadingPath,
+        priority,
+        identifier,
+        editable,
+        editorType,
+        editorOptions,
+        weight,
+        aggregate,
+        line,
+        tones,
+        valueLabels,
+        null,
+        null);
+  }
 
   /** The shape before {@code valueLabels} (v3.0 beta): no display labels per value. */
   public GridColumnDto(

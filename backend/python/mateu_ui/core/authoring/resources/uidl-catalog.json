@@ -214,6 +214,12 @@
     }, {
       "name" : "pageWidth",
       "type" : "FIXED | FULL_WIDTH | EDGE_TO_EDGE | AUTO"
+    }, {
+      "name" : "density",
+      "type" : "DEFAULT | COMPACT"
+    }, {
+      "name" : "densityToggle",
+      "type" : "boolean"
     } ]
   }, {
     "type" : "AppState",
@@ -1588,6 +1594,12 @@
       "name" : "valueLabels",
       "type" : "object"
     }, {
+      "name" : "icons",
+      "type" : "object"
+    }, {
+      "name" : "toneWhen",
+      "type" : "list of ToneRule"
+    }, {
       "name" : "fieldType",
       "type" : "string",
       "description" : "The id of a field type of the app's catalogue (specs/ui/types.yaml): its attributes are this field's defaults, and what the field declares itself wins."
@@ -1898,6 +1910,18 @@
     }, {
       "name" : "dragType",
       "type" : "string"
+    }, {
+      "name" : "rowToneWhen",
+      "type" : "list of ToneRule"
+    }, {
+      "name" : "groupDisplay",
+      "type" : "HEADER | SPAN"
+    }, {
+      "name" : "groupColumns",
+      "type" : "list of string"
+    }, {
+      "name" : "summaryPosition",
+      "type" : "TOP | BOTTOM"
     } ]
   }, {
     "type" : "Map",
