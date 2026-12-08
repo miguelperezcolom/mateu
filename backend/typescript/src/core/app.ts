@@ -239,6 +239,7 @@ export class AppMapper {
       globalSearchEnabled: globalSearchEnabled || undefined,
       commandCenterEnabled: commandCenterEnabled || undefined,
       chromeless: options.chromeless || undefined,
+      agentPush: this.mapper.agentPushEnabled || undefined,
       accessKeys: options.accessKeys || undefined,
       themeToggle: options.themeToggle || undefined,
       // the scheme the app opens in until the user flips the toggle (AppDto.defaultColorScheme)

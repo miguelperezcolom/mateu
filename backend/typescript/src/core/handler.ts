@@ -23,8 +23,9 @@ import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { RestSourceRegistry, type RestDataSource, type RestSourceEntry } from "./restSources.js";
 import { callState, RestProxy } from "./proxy.js";
 import { appSourceAnswer, backLinkParent, YamlAppShell } from "./yamlAppShell.js";
-import { increment } from "./sync.js";
+import { increment, type Increment } from "./sync.js";
 import { viewFields } from "./reflection.js";
+import { AGENT_PUSH_ACTIONS, agentPushCommand, BIND_ACTION, CHANNEL_ACTION, channelAction, PAIRING_KEY, SCREEN_ACTION } from "./agentPush.js";
 import { PREVIEW_ACTION, previewResponse, VALIDATE_ACTION, validateResponse } from "./authoring/service.js";
 
 export interface HandlerOptions {
@@ -54,6 +55,8 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   const apps = new AppMapper(handler.mapper, registry);
   handler.ext.add({
     before(rq) {
+      // live UI push: the UI side of the agent channel — app-level, whatever the type and route
+      if (rq.actionId && AGENT_PUSH_ACTIONS.has(rq.actionId)) return agentPushAction(handler, rq);
       // the authoring plane's reserved actions: a YAML page rendered from text, and its validator
       if (rq.actionId === PREVIEW_ACTION || rq.actionId === VALIDATE_ACTION) {
         // a class-level eyesOnly view / a refused YAML route is for the authorized only, whichever
@@ -296,4 +299,17 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   };
   handler.appMapper = apps;
   return handler;
+}
+
+/** `_agent-channel` (the stream's first increment: the session's status), `_agent-pair`
+ *  (`{_agentPairing: {code, expiresInSeconds}}`), `_agent-unpair` (`{_agentPairing: null}`),
+ *  `_agent-screen` / `_agent-bind` (`{}`). The session's owner is the caller's principal NAME. */
+function agentPushAction(handler: SyncHandler, rq: import("./request.js").RunActionRq): Increment {
+  const ctx = currentRequest();
+  const principal = ctx.identity?.name || null;
+  const answer = channelAction(handler.agentPush, rq.actionId ?? "", rq.parameters as Json | undefined, principal, ctx.agentChannel, ctx.clientAddress);
+  if (rq.actionId === CHANNEL_ACTION) return increment({ commands: [agentPushCommand(answer)] });
+  const target = handler.target(rq);
+  if (rq.actionId === SCREEN_ACTION || rq.actionId === BIND_ACTION) return increment({ fragments: [{ targetComponentId: target, data: {}, action: "Replace" }] });
+  return increment({ fragments: [{ targetComponentId: target, data: { [PAIRING_KEY]: answer["pairing"] ?? null }, action: "Replace" }] });
 }

@@ -20,7 +20,7 @@ export function mateuExpress(mateu: MateuHttp, options: AdapterOptions<ExpressRe
       rq.principal = options.identity ? ((await options.identity(req)) ?? null) : null;
       const out = await mateu.handle(rq);
       if (out.status === 404 && !out.body) return next();
-      writeResponse(res, out);
+      await writeResponse(res, out);
     } catch (error) {
       next(error);
     }

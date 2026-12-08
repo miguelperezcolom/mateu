@@ -425,8 +425,10 @@ dashboard and welcome archetypes and the long tail of fluent components; routed 
 authored in code, feature flags, back-link chains and `@subresource` sub-listings; `specs/ui` (mounts,
 `routes.yaml`, YAML pages with actions/triggers/partials/business components, field types, page
 templates, `type: AppShell` shells), the REST source catalogue with environments and the
-`__restfetch__` / `_appsource` proxy. It matches all 142 cases of the conformance corpus. Not yet: the
-bundle exporter, MCP, micro frontends, offline queue, uploads, presence, observability, PWA / mobile
+`__restfetch__` / `_appsource` proxy; the MCP endpoint (operate, the authoring plane with
+`__validate__` / `__preview__` and `mateu_save_spec`, untrusted previews, and live UI push over a
+streamed `_agent-channel`), matching `conformance/mcp` and `conformance/untrusted` exactly. It
+matches all 142 cases of the conformance corpus. Not yet: the bundle exporter, micro frontends, offline queue, uploads, presence, observability, PWA / mobile
 manifest and the test harness.
 
 ## Renderers

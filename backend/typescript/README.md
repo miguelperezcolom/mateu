@@ -88,7 +88,36 @@ authentication middleware established (`req.user`, `c.get("user")`…). Anonymou
 
 Options of `new MateuHttp(classes, options)`: `baseUrl` (the mount), `corsOrigins`, `buildId`
 (`MATEU_BUILD_ID`), `ui` (`MATEU_UI`), `title`, `dev` (`MATEU_ERRORS_DETAILED=true` shows raw errors),
-`translator`, `logger`.
+`mcp` (`MATEU_MCP_ENABLED`), `mcpPush` (`MATEU_MCP_PUSH_ENABLED`), `translator`, `logger`.
+
+## MCP: agents operate, author and push UI
+
+`mcp: true` (or `MATEU_MCP_ENABLED=true`) serves `POST <base>/mateu/mcp`, a JSON-RPC 2.0 MCP endpoint
+(protocol `2024-11-05`), **off by default**. Every tool runs the sync handler AS THE CALLER, so the
+identity, access rules and error boundary are the sync endpoint's:
+
+- **Operate**: `mateu_list_routes`, `mateu_describe_screen`, `mateu_run_action`, `mateu_search` —
+  a flat projection of each screen (fields, actions, listing rows, messages).
+- **Author**: resources `mateu://guide`, `mateu://catalog`, `mateu://schema/specs`,
+  `mateu://schema/uidl` (copies of `backend/shared/uidl`, shipped in the package's `authoring/`), and
+  the tools `mateu_list_components`, `mateu_get_component_schema`, `mateu_validate_uidl` (every
+  problem with its JSONPath and line/column, plus the semantic warnings against this app's
+  catalogues), `mateu_preview_uidl` and — in development mode only (`MATEU_DEV=true`) —
+  `mateu_save_spec`, which writes into the specs directory (symlink-safe; never a catalogue file,
+  a request override, a secret or anything that would run code in the browser).
+- **Live UI push**: with `mcpPush: true` (or `MATEU_MCP_PUSH_ENABLED=true`) an agent sends UI to a UI
+  that is OPEN — `mateu_pair_session` (the one-time code the user sees after "Connect AI"),
+  `mateu_list_sessions`, `mateu_push_ui`, `mateu_navigate`, `mateu_dispatch_event`, and
+  `mateu_get_session_screen` / `mateu_set_session_fields` / `mateu_run_session_action` to read and
+  operate what the user sees. The tab listens on `_agent-channel` (a real SSE stream on
+  `…/mateu/v3/sse`, 20 s heartbeat, reopened every 5 minutes). An agent reaches only a session bound
+  to it (its pairing, or the in-app chat's `X-Mateu-Agent-Key`). Limits:
+  `MATEU_MCP_PUSH_RATE_PER_MINUTE` (30), `MATEU_MCP_PUSH_MAX_SESSIONS` (1000),
+  `MATEU_MCP_PUSH_MAX_SESSIONS_PER_OWNER` (20), `MATEU_MCP_PUSH_ANSWER_TIMEOUT_MS` (10000).
+
+An agent-authored screen rendered through `__preview__` with `_untrusted: true` comes back with
+everything script-capable taken out (`conformance/untrusted`). The tool lists, texts and the push
+scenario match `conformance/mcp` exactly.
 
 ## Serving the web page (`MATEU_UI`)
 
@@ -116,6 +145,6 @@ npm run wire        # regenerate src/dtos/wire.ts from backend/shared/uidl/wire-
 ## Not in v1 yet
 
 Most archetypes beyond what the corpus exercises (GeneralOverview, Foldout, CalendarPage, TodoList…), the static bundle
-exporter, MCP + authoring + live push, micro frontends, offline queue / idempotency keys, uploads,
+exporter, micro frontends, offline queue / idempotency keys, uploads,
 presence, observability, PWA / mobile manifest, the public test harness, long-running SSE streams
-(a streamed action answers one event). See [`reference/parity.md`](../../doc/src/content/docs/reference/parity.md).
+(a streamed action answers one event; only the agent channel streams). See [`reference/parity.md`](../../doc/src/content/docs/reference/parity.md).

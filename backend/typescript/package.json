@@ -15,6 +15,7 @@
   },
   "files": [
     "dist",
+    "authoring",
     "README.md",
     "LICENSE.txt",
     "NOTICE"

@@ -39,6 +39,10 @@ export interface RequestContext {
   environment?: string | null;
   /** The request route, flags and route table the routed tabs read (core/routedTabs.ts). */
   routing?: import("./routedTabs.js").RoutingContext;
+  /** The client address the adapter reports (live UI push caps anonymous sessions by it). */
+  clientAddress?: string | null;
+  /** The stream an `_agent-channel` request opens (only the SSE endpoint has one). */
+  agentChannel?: import("./agentPush.js").AgentChannel;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();

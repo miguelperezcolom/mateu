@@ -1,4 +1,5 @@
 // Fastify: `await app.register(mateuFastify(mateu, { identity: (req) => req.user }))`.
+import { Readable } from "node:stream";
 import type { MateuHttp } from "../http/server.js";
 import type { AdapterOptions } from "./common.js";
 
@@ -7,6 +8,7 @@ interface FastifyLikeRequest {
   url: string;
   headers: Record<string, string | string[] | undefined>;
   body?: unknown;
+  ip?: string;
 }
 interface FastifyLikeReply {
   code(status: number): FastifyLikeReply;
@@ -36,11 +38,14 @@ export function mateuFastify(mateu: MateuHttp, options: AdapterOptions<FastifyLi
         headers: req.headers,
         body: (req.body ?? undefined) as Buffer | undefined,
         principal: options.identity ? ((await options.identity(req)) ?? null) : null,
+        clientAddress: req.ip ?? null,
       });
+      if (out.stream) return reply.code(out.status).headers(out.headers).send(Readable.from(out.stream));
       return reply.code(out.status).headers(out.headers).send(typeof out.body === "string" ? out.body : Buffer.from(out.body));
     };
     const base = mateu.baseUrl;
     app.route({ method: ["POST", "OPTIONS"], url: `${base}/mateu/v3/*`, handler });
+    if (mateu.mcp) app.route({ method: ["POST", "OPTIONS"], url: `${base}/mateu/mcp`, handler });
     app.route({ method: ["GET", "HEAD"], url: "/*", handler });
     if (base) app.route({ method: ["GET", "HEAD"], url: base, handler });
   };

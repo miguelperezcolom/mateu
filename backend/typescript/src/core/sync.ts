@@ -117,6 +117,15 @@ export class SyncHandler {
   authoring: import("./authoring/service.js").AuthoringCatalogues = {};
   /** Whether the app exposes its authoring plane (the MCP endpoint is on): `__validate__` is served on sync too. */
   authoringOpen = false;
+  /** The live UI sessions, when push is on (`enableAgentPush`). */
+  agentPush?: import("./agentPush.js").AgentSessions;
+
+  /** Switches live UI push on: the App says `agentPush: true` and the `_agent-*` actions answer. */
+  enableAgentPush(sessions: import("./agentPush.js").AgentSessions): import("./agentPush.js").AgentSessions {
+    this.agentPush = sessions;
+    this.mapper.agentPushEnabled = true;
+    return sessions;
+  }
 
   constructor(registry: MateuRegistry, options: SyncHandlerOptions = {}) {
     this.registry = registry;
