@@ -284,6 +284,41 @@
      true
     ],
     [
+     "section",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "separator_before",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "disabled",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "disabled_reason",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "confirm",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "enabled_when",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "visible_when",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
      "route",
      "POSITIONAL_OR_KEYWORD",
      true
@@ -5770,6 +5805,14 @@
     ]
    ]
   },
+  "Selection": {
+   "enum": [
+    "ANY",
+    "MANY",
+    "NONE",
+    "ONE"
+   ]
+  },
   "Selector": {
    "class": [],
    "members": {
@@ -7176,6 +7219,36 @@
      "arg",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "section",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "enabled_when",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "visible_when",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "disabled_reason",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "confirm",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "selection",
+     "KEYWORD_ONLY",
+     true
     ]
    ]
   },
@@ -7394,6 +7467,36 @@
     [
      "rows_selected_required",
      "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "section",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "enabled_when",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "visible_when",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "disabled_reason",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "confirm",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "selection",
+     "KEYWORD_ONLY",
      true
     ]
    ]
@@ -8092,6 +8195,36 @@
      "group_primary",
      "KEYWORD_ONLY",
      true
+    ],
+    [
+     "section",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "enabled_when",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "visible_when",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "disabled_reason",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "confirm",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "selection",
+     "KEYWORD_ONLY",
+     true
     ]
    ]
   },
@@ -8361,6 +8494,25 @@
      "disabled",
      "POSITIONAL_OR_KEYWORD",
      true
+    ]
+   ]
+  },
+  "ActionSection": {
+   "class": [
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "items",
+     "VAR_POSITIONAL",
+     false
+    ],
+    [
+     "kw",
+     "VAR_KEYWORD",
+     false
     ]
    ]
   },
@@ -8812,6 +8964,36 @@
      "buttons",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "section",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "enabled_when",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "visible_when",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "disabled_reason",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "confirm",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "separator_before",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ],
    "members": {
@@ -8825,6 +9007,26 @@
       "buttons",
       "VAR_POSITIONAL",
       false
+     ],
+     [
+      "section",
+      "KEYWORD_ONLY",
+      true
+     ],
+     [
+      "enabled_when",
+      "KEYWORD_ONLY",
+      true
+     ],
+     [
+      "visible_when",
+      "KEYWORD_ONLY",
+      true
+     ],
+     [
+      "disabled_reason",
+      "KEYWORD_ONLY",
+      true
      ]
     ],
     "split": [

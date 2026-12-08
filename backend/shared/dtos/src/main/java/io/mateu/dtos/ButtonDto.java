@@ -39,5 +39,25 @@ public record ButtonDto(
      * opens its {@code children}. False with {@code children}: a dropdown whose trigger only opens
      * the menu (a {@code ButtonGroup} with no primary).
      */
-    boolean split)
+    boolean split,
+    /** The heading of the section this item belongs to inside its menu. */
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String section,
+    /** Expression: falsy, the item is disabled (re-checked by the server). */
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String enabledWhen,
+    /** Expression: falsy, the item is not drawn. */
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String visibleWhen,
+    /** Why it is disabled ({@code ${…}}): tooltip and accessible description. */
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String disabledReason,
+    /** A question ({@code ${…}}) the user confirms before the action is sent. */
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String confirm)
     implements ComponentMetadataDto {}

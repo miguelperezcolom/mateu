@@ -69,12 +69,13 @@ fun renderPage(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     return root
 }
 
-internal fun buttonRow(r: ComponentRenderer, buttons: List<JsonNode>): JComponent {
-    val row = JPanel(FlushFlowLayout(JBUI.scale(JBGap)))
-    row.isOpaque = false
-    for (b in buttons) row.add(renderButton(r.ctx, b))
-    return row
-}
+/**
+ * A row of action buttons — a page toolbar, a listing's toolbar (with its [listingId], whose
+ * selection the buttons' expressions see), a form's buttons, a dialog's footer: what does not fit
+ * goes into "More ▾" (§B4, [ActionBar]).
+ */
+internal fun buttonRow(r: ComponentRenderer, buttons: List<JsonNode>, listingId: String? = null): JComponent =
+    ActionBar.of(r.ctx, buttons, listingId)
 
 internal fun renderBanner(banner: JsonNode): JComponent {
     // IJ-08: the theme's own Banner colours (light pastels used to glare out of a dark IDE).

@@ -80,7 +80,16 @@ internal sealed partial class ReflectionMapper
 
     private static AppHeaderActionDto CodeHeaderAction(AppHeaderAction action, string appRoute) =>
         YamlAppShell.HeaderActionOf(action.ActionId, action.Label, action.Icon, action.Route,
-            (action.Children ?? []).Select(c => CodeHeaderAction(c, appRoute)).ToList(), appRoute);
+            (action.Children ?? []).Select(c => CodeHeaderAction(c, appRoute)).ToList(), appRoute) with
+        {
+            Section = Blank(action.Section),
+            SeparatorBefore = action.SeparatorBefore,
+            Disabled = action.Disabled,
+            DisabledReason = Blank(action.DisabledReason),
+            Confirm = Blank(action.Confirm),
+            EnabledWhen = Blank(action.EnabledWhen),
+            VisibleWhen = Blank(action.VisibleWhen),
+        };
 
     /// <summary>The app header's widgets (slot <c>widgets</c>): the code shell's, then an
     /// IWidgetSupplier's — which wins over [Widget] properties, as Java's WidgetSupplier wins over

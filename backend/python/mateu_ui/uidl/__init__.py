@@ -298,6 +298,7 @@ from .method_decorators import (  # noqa: F401
     MenuDisplay,
     MenuLook,
     OfflinePolicy,
+    Selection,
     shortcut,
     wizard_completion_action,
 )
@@ -454,6 +455,7 @@ PageWidthStyle = PageWidth  # Java / .NET PageWidthStyle (Python's @page_width t
 
 __all__ = [
     "ActionRequest",
+    "Selection",
     "FormTemplate",
     "TemplateImage",
     "ItemOverviewPage",

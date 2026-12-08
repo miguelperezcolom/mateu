@@ -211,14 +211,35 @@ internal class SelectedHeightTabbedPane : JBTabbedPane() {
 
 fun renderTabs(r: ComponentRenderer, component: JsonNode, state: JsonNode, data: JsonNode): JComponent {
     val tabs = SelectedHeightTabbedPane()
-    val children = component.path("children")
-    if (children.isArray) {
-        for ((i, tab) in children.withIndex()) {
-            val label = tab.path("metadata").text("label", "Tab ${i + 1}")
-            val body = verticalPanel()
-            val inner = tab.path("children")
+    val children = component.path("children").let { if (it.isArray) it.toList() else emptyList() }
+    val keys = children.map { it.path("metadata").text("routeKey").ifBlank { null } }
+    for ((i, tab) in children.withIndex()) {
+        val label = tab.path("metadata").text("label", "Tab ${i + 1}")
+        val body = verticalPanel()
+        val inner = tab.path("children")
+        r.withinTabKey(keys[i]) {
             if (inner.isArray) for (child in inner) body.addStacked(r.render(child, state, data), JBGap)
-            tabs.addTab(plain(label), body)
+        }
+        tabs.addTab(plain(label), body)
+    }
+    // Initial tab: the one the route names (tab keys are a suffix of the record level, this strip
+    // reached through its ancestors' keys), else the one the wire marks `active` (the server marks
+    // every strip on a deep link's path), else the first — conformance/client/tab-paths.json.
+    val initial = TabPaths.initialIndex(
+        r.ctx.currentRoute, r.enclosingTabKeys(), keys, children.map { it.path("metadata").bool("active") },
+    )
+    if (initial in 0 until tabs.tabCount) tabs.selectedIndex = initial
+    // Selecting a keyed tab makes it the route (the web pushes its URL): the full tab path, this
+    // strip's ancestors' keys before its own — a reload, a bookmark or the next action reopens it.
+    if (keys.any { it != null }) {
+        val ancestors = r.enclosingTabKeys()
+        tabs.addChangeListener {
+            val key = keys.getOrNull(tabs.selectedIndex) ?: return@addChangeListener
+            val current = r.ctx.currentRoute
+            val path = TabPaths.tabPathRoute(current, ancestors, keys, key)
+            // keep the route's own spelling (a mount-relative route has no leading slash)
+            val route = if (current.startsWith("/")) path else path.removePrefix("/")
+            if (route != r.ctx.currentRoute) r.ctx.currentRoute = route
         }
     }
     // Access keys: switching tab changes which buttons are showing — re-assign the screen's letters.
@@ -269,6 +290,8 @@ fun renderAccordion(r: ComponentRenderer, component: JsonNode, state: JsonNode, 
         section.border = JBUI.Borders.customLineBottom(com.intellij.ui.JBColor.border())
         section.addStacked(toggle, 0)
         section.addStacked(body, 0)
+        // A rejected save reveals its field: RevealInvalid opens this panel when the field is in it.
+        body.putClientProperty(RevealInvalid.REVEAL, Runnable { if (opened[0] != i) { opened[0] = i; sync() } })
         toggles += toggle
         bodies += body
         panel.addStacked(section, 0)

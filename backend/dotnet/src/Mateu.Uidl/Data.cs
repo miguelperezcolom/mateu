@@ -157,6 +157,30 @@ public sealed record AppHeaderAction(
     public static AppHeaderAction Menu(string label, string? icon, IReadOnlyList<AppHeaderAction> children) =>
         new(null, label, icon, children);
 
+    /// <summary>The heading of the section this entry belongs to inside its menu: consecutive
+    /// siblings with the same non-blank section form one.</summary>
+    public string? Section { get; init; }
+
+    /// <summary>Draws a separator before this entry inside its menu.</summary>
+    public bool SeparatorBefore { get; init; }
+
+    /// <summary>Rendered disabled (decided on the server, on every shell build).</summary>
+    public bool Disabled { get; init; }
+
+    /// <summary>The <c>${…}</c> text shown while the entry is disabled (tooltip and accessible
+    /// description).</summary>
+    public string? DisabledReason { get; init; }
+
+    /// <summary>The <c>${…}</c> question the client asks (OK/Cancel) before dispatching.</summary>
+    public string? Confirm { get; init; }
+
+    /// <summary>An expression over appState / appData; falsy → disabled. Re-checked by the server
+    /// (appState only) before the action runs.</summary>
+    public string? EnabledWhen { get; init; }
+
+    /// <summary>An expression over appState / appData; falsy → not drawn.</summary>
+    public string? VisibleWhen { get; init; }
+
     /// <summary>Where the button goes instead of dispatching (relative to the app, made absolute
     /// like the menu's); used by a code <c>AppShell</c>'s header actions.</summary>
     public string? Route { get; init; }

@@ -5,9 +5,11 @@ import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
 import { interpolate } from "@infra/ui/interpolation.ts";
 import { formatShortcut } from "@infra/ui/shortcuts.ts";
 import { builtInButtonLabel } from "@infra/ui/builtInButtonLabels.ts";
-import { handleButtonClick, isButtonGroup, isSplitButton, resolvedRoute, routeUnresolved, runGroupMember } from "@infra/ui/renderers/buttonRenderer.ts";
-import { leaveToRoute } from "@infra/ui/rowRoute.ts";
+import { isButtonGroup, isSplitButton, pressButton, resolvedRoute, routeUnresolved, runGroupMember } from "@infra/ui/renderers/buttonRenderer.ts";
 import { chromeText } from "@infra/ui/chromeTexts.ts";
+import { actionState, menuEntries, type ActionScope } from "@infra/ui/actionTree.ts";
+import { actionScopeOf, runActionItem } from "@infra/ui/actionBar.ts";
+import { actionMenuItems, onMenuItemSelected } from "./actionMenu";
 import "@vaadin/menu-bar";
 import "@vaadin/tooltip";
 import "@vaadin/icon";
@@ -22,33 +24,16 @@ import "@vaadin/icons";
  * root item opening the group's buttons; picking one dispatches its action (or follows its route)
  * from the menu bar, exactly like a lone button.
  */
-const renderButtonGroup = (component: ClientSideComponent, state?: ComponentState, data?: ComponentData) => {
+const renderButtonGroup = (component: ClientSideComponent, scope: ActionScope, state?: ComponentState, data?: ComponentData) => {
     const metadata = component.metadata as Button
     const label = builtInButtonLabel(metadata, interpolate(metadata.label, state, data))
+    const own = actionState(metadata, scope)
     const items = [{
         text: label,
-        children: metadata.children.map(child => ({
-            text: builtInButtonLabel(child, interpolate(child.label, state, data)),
-            disabled: child.disabled || routeUnresolved(child, state, data),
-            button: child,
-        })),
+        disabled: !own.enabled,
+        tooltip: own.reason ?? undefined,
+        children: actionMenuItems(metadata.children, scope),
     }]
-    const selected = (e: CustomEvent) => {
-        const child = (e.detail as { value: { button?: Button } }).value?.button
-        if (!child) return
-        const el = e.currentTarget as HTMLElement
-        const route = resolvedRoute(child, state, data)
-        if (route) {
-            leaveToRoute(el, route)
-            return
-        }
-        if (child.route) return
-        el.dispatchEvent(new CustomEvent('action-requested', {
-            detail: { actionId: child.actionId, parameters: child.parameters },
-            bubbles: true,
-            composed: true,
-        }))
-    }
     return html`<vaadin-menu-bar
             id="${component.id}"
             class="mateu-button-group ${component.cssClasses ?? ''}"
@@ -56,8 +41,14 @@ const renderButtonGroup = (component: ClientSideComponent, state?: ComponentStat
             theme="${[metadata.buttonStyle, 'dropdown-indicators'].filter(Boolean).join(' ')}"
             slot="${component.slot ?? nothing}"
             .items=${items}
-            @item-selected=${selected}
-    ></vaadin-menu-bar>`
+            @item-selected=${groupSelected(scope, state, data)}
+    ><vaadin-tooltip slot="tooltip"></vaadin-tooltip></vaadin-menu-bar>`
+}
+
+/** The item-selected handler of a group's menu: the picked item runs from the menu bar, like a lone button would. */
+const groupSelected = (scope: ActionScope, state?: ComponentState, data?: ComponentData) => (e: CustomEvent) => {
+    const el = e.currentTarget as HTMLElement
+    onMenuItemSelected(scope, (node, confirmed) => runGroupMember(el, node as Button, state, data, confirmed))(e)
 }
 
 /** The theme of a vaadin-button / menu bar from a Mateu button's style, colour and size. */
@@ -89,16 +80,21 @@ const splitArrow = (label: string): HTMLElement => {
  * documents for it: Tab reaches the bar, ←/→ move between the two parts, Enter/Space/↓ open the
  * menu, Escape closes it.
  */
-const renderSplitButton = (component: ClientSideComponent, state?: ComponentState, data?: ComponentData) => {
+const renderSplitButton = (component: ClientSideComponent, scope: ActionScope, state?: ComponentState, data?: ComponentData) => {
     const metadata = component.metadata as Button
     const label = builtInButtonLabel(metadata, interpolate(metadata.label, state, data))
     const more = chromeText('moreActions')
+    const own = actionState(metadata, scope)
+    const primary = { ...metadata, children: [], split: false }
     const items = [
         {
             text: label,
-            disabled: metadata.disabled || routeUnresolved(metadata, state, data),
+            disabled: metadata.disabled || routeUnresolved(metadata, state, data) || !own.enabled,
+            tooltip: own.reason ?? undefined,
             className: 'mateu-split-primary',
-            button: { ...metadata, children: [], split: false },
+            // the primary runs as an item of its own menu would: confirm first, then dispatch
+            entry: { kind: 'item', label, actionId: metadata.actionId, route: metadata.route, enabled: own.enabled,
+                reason: own.reason, confirm: own.confirm, node: primary },
         },
         {
             component: splitArrow(more),
@@ -106,17 +102,9 @@ const renderSplitButton = (component: ClientSideComponent, state?: ComponentStat
             // square, like an icon button, in the bar's own look
             theme: [...vaadinButtonTheme(metadata).split(' ').filter(Boolean), 'icon'],
             className: 'mateu-split-more',
-            children: metadata.children.map(child => ({
-                text: builtInButtonLabel(child, interpolate(child.label, state, data)),
-                disabled: child.disabled || routeUnresolved(child, state, data),
-                button: child,
-            })),
+            children: actionMenuItems(metadata.children, scope),
         },
     ]
-    const selected = (e: CustomEvent) => {
-        const button = (e.detail as { value: { button?: Button } }).value?.button
-        if (button) runGroupMember(e.currentTarget as HTMLElement, button, state, data)
-    }
     return html`<vaadin-menu-bar
             id="${component.id}"
             class="mateu-split-button ${component.cssClasses ?? ''}"
@@ -125,14 +113,21 @@ const renderSplitButton = (component: ClientSideComponent, state?: ComponentStat
             slot="${component.slot ?? nothing}"
             data-action-id="${metadata.actionId ?? nothing}"
             .items=${items}
-            @item-selected=${selected}
+            @item-selected=${groupSelected(scope, state, data)}
     ><vaadin-tooltip slot="tooltip"></vaadin-tooltip></vaadin-menu-bar>`
 }
 
-export const renderButton = (component: ClientSideComponent, state?: ComponentState, data?: ComponentData): ReturnType<typeof html> => {
+export const renderButton = (component: ClientSideComponent, state?: ComponentState, data?: ComponentData,
+                             appState?: ComponentState, appData?: ComponentData): ReturnType<typeof html> | typeof nothing => {
     const metadata = component.metadata as Button
-    if (isSplitButton(metadata)) return renderSplitButton(component, state, data)
-    if (isButtonGroup(metadata)) return renderButtonGroup(component, state, data)
+    // what its expressions see (enabledWhen/visibleWhen/disabledReason/confirm): the page's state,
+    // the app's, and the selected rows the page holds
+    const scope = actionScopeOf({ state, data, appState, appData })
+    // a hidden item, or a group with nothing left to show, is not drawn
+    if (!menuEntries([metadata], scope).length) return nothing
+    if (isSplitButton(metadata)) return renderSplitButton(component, scope, state, data)
+    if (isButtonGroup(metadata)) return renderButtonGroup(component, scope, state, data)
+    const own = actionState(metadata, scope)
     // a built-in archetype button whose English label came back untranslated → the UI's language
     const label = builtInButtonLabel(metadata, interpolate(metadata.label, state, data))
     let theme = '';
@@ -149,13 +144,17 @@ export const renderButton = (component: ClientSideComponent, state?: ComponentSt
             id="${component.id}"
             data-action-id="${metadata.actionId}"
             data-route="${resolvedRoute(metadata, state, data) ?? nothing}"
-            @click="${(e:any) => handleButtonClick(e, metadata)}"
+            @click="${(e: Event) => {
+                const el = e.currentTarget as HTMLElement
+                runActionItem(metadata, scope, confirmed => pressButton(el, metadata, confirmed))
+            }}"
             style="${component.style}"
             class="${component.cssClasses}"
             theme="${theme}"
-            ?disabled="${metadata.disabled || routeUnresolved(metadata, state, data)}"
+            ?disabled="${metadata.disabled || routeUnresolved(metadata, state, data) || !own.enabled}"
+            aria-description="${own.reason ?? nothing}"
             data-shortcut="${metadata.shortcut ?? nothing}"
             title="${metadata.shortcut ? `${label} (${formatShortcut(metadata.shortcut)})` : nothing}"
             slot="${component.slot??nothing}"
-    >${metadata.iconOnLeft?html`<vaadin-icon icon="${metadata.iconOnLeft}"></vaadin-icon>`:nothing}${label}${metadata.iconOnRight?html`<vaadin-icon icon="${metadata.iconOnRight}"></vaadin-icon>`:nothing}</vaadin-button>`
+    >${metadata.iconOnLeft?html`<vaadin-icon icon="${metadata.iconOnLeft}"></vaadin-icon>`:nothing}${label}${metadata.iconOnRight?html`<vaadin-icon icon="${metadata.iconOnRight}"></vaadin-icon>`:nothing}${own.reason ? html`<vaadin-tooltip slot="tooltip" text="${own.reason}"></vaadin-tooltip>` : nothing}</vaadin-button>`
 }

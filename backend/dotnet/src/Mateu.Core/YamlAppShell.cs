@@ -225,7 +225,16 @@ internal static class YamlAppShell
 
     private static AppHeaderActionDto HeaderAction(IDictionary<object, object> h, string appRoute) =>
         HeaderActionOf(Str(h, "actionId"), Str(h, "label"), Str(h, "icon"), Str(h, "route"),
-            Maps(h, "children").Select(c => HeaderAction(c, appRoute)).ToList(), appRoute);
+            Maps(h, "children").Select(c => HeaderAction(c, appRoute)).ToList(), appRoute) with
+        {
+            Section = Blank(Str(h, "section")),
+            SeparatorBefore = Bool(h, "separatorBefore"),
+            Disabled = Bool(h, "disabled"),
+            DisabledReason = Blank(Str(h, "disabledReason")),
+            Confirm = Blank(Str(h, "confirm")),
+            EnabledWhen = Blank(Str(h, "enabledWhen")),
+            VisibleWhen = Blank(Str(h, "visibleWhen")),
+        };
 
     /// <summary>A header action, its route made absolute like the menu's — shared by YAML and code
     /// shells.</summary>

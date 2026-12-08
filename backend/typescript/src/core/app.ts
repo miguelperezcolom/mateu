@@ -172,7 +172,19 @@ export class AppMapper {
     const supplier = instance as { appActions?: () => AppHeaderAction[] };
     if (typeof supplier.appActions !== "function") return [];
     const map = (a: AppHeaderAction): Json =>
-      stripUndefined({ actionId: a.actionId ?? undefined, label: a.label, icon: a.icon, children: a.children ? a.children.map(map) : undefined });
+      stripUndefined({
+        actionId: a.actionId ?? undefined,
+        label: a.label,
+        icon: a.icon,
+        children: a.children ? a.children.map(map) : undefined,
+        section: blankToUndefined(a.section),
+        separatorBefore: a.separatorBefore || undefined,
+        disabled: a.disabled || undefined,
+        disabledReason: blankToUndefined(a.disabledReason),
+        confirm: blankToUndefined(a.confirm),
+        enabledWhen: blankToUndefined(a.enabledWhen),
+        visibleWhen: blankToUndefined(a.visibleWhen),
+      });
     return (supplier.appActions() ?? []).map(map);
   }
 
@@ -330,3 +342,6 @@ function asRoutedMaster(handler: SyncHandler, md: Json, cls: Function, mount: st
   md["homeConsumedRoute"] = mount;
 }
 
+function blankToUndefined(s: string | undefined): string | undefined {
+  return s && s.trim() ? s : undefined;
+}

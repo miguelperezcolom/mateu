@@ -113,7 +113,17 @@ private fun renderOne(jsonFile: File, pngPath: String) {
         dump(panel, 0)
         if (ctx.nativeToolbarHost) {
             println("=== published view actions ===")
-            ctx.viewActions.forEach { println("  $it") }
+            ctx.viewActions.forEach { spec ->
+                val node = spec.node
+                val state = node?.let { io.mateu.ijp.ui.ActionTree.actionState(it, ctx.actionScope(spec.listingId)) }
+                println("  $spec" + (state?.let { " enabled=${it.enabled}" + (it.reason?.let { r -> " reason='$r'" } ?: "") } ?: ""))
+                if (spec.group && node != null) {
+                    val entries = io.mateu.ijp.ui.ActionTree.menuEntries(node.path("children").filter { it.isObject }, ctx.actionScope(spec.listingId))
+                    val menu = javax.swing.JPopupMenu()
+                    io.mateu.ijp.ui.ActionMenus.fill(menu, entries) { }
+                    dumpMenu(menu, 2)
+                }
+            }
         }
         println("=== dirty chain: trackDirty=${ctx.trackDirty} dirty=${ctx.dirty}")
 
@@ -172,8 +182,38 @@ private fun dump(c: JComponent, depth: Int) {
         if (!description.isNullOrBlank()) append(" a11yDesc='$description'")
         if (labels != null) append(" labelFor=$labels")
     }
-    println("  ".repeat(depth) + c.javaClass.simpleName + " [${c.width}x${c.height}]" + extra + a11y)
+    val state = if (c is javax.swing.AbstractButton && !c.isEnabled) " DISABLED" else ""
+    val tip = c.toolTipText?.takeIf { it.isNotBlank() }?.let { " tooltip='$it'" } ?: ""
+    println("  ".repeat(depth) + c.javaClass.simpleName + " [${c.width}x${c.height}]" + extra + state + tip + a11y + (if (!c.isVisible) " HIDDEN" else ""))
+    // §B: the menu a group / split / "More ▾" button opens is not in the tree — print it under it
+    for (key in listOf(io.mateu.ijp.ui.BUTTON_GROUP_MENU, io.mateu.ijp.ui.SPLIT_BUTTON_MENU)) {
+        (c.getClientProperty(key) as? javax.swing.JPopupMenu)?.let { dumpMenu(it, depth + 1) }
+    }
     for (child in c.components) if (child is JComponent) dump(child, depth + 1)
+}
+
+/** A popup menu's entries as a screen reader meets them: name, description (the disabled reason), headings. */
+private fun dumpMenu(menu: java.awt.Container, depth: Int) {
+    println("  ".repeat(depth) + "menu:")
+    for (item in menu.components) {
+        val pad = "  ".repeat(depth + 1)
+        when {
+            item is javax.swing.JPopupMenu.Separator -> println(pad + "----")
+            item is javax.swing.JMenuItem -> {
+                val ac = item.accessibleContext
+                val kind = when {
+                    item.getClientProperty(io.mateu.ijp.ui.ActionMenus.HEADING) == true -> "heading"
+                    item is javax.swing.JMenu -> "submenu"
+                    else -> "item"
+                }
+                println(pad + "$kind '${item.text}'" + (if (!item.isEnabled && kind != "heading") " DISABLED" else "") +
+                    (item.toolTipText?.let { " tooltip='$it'" } ?: "") +
+                    (if (item.mnemonic != 0) " mnemonic=${item.mnemonic.toChar()}" else "") +
+                    " a11yName='${ac?.accessibleName}'" + (ac?.accessibleDescription?.let { " a11yDesc='$it'" } ?: ""))
+                if (item is javax.swing.JMenu) dumpMenu(item.popupMenu, depth + 2)
+            }
+        }
+    }
 }
 
 private fun bootstrap() {

@@ -333,8 +333,11 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
                 ? ActionGuard.TreeActionIds(tree).Where(a => ActionGuard.HandlesTreeAction(type, a)
                     || BuiltinArchetypeActions(instance).Contains(a))
                 : ComponentMapper.CollectActionIds(tree).Where(a => !FromCatalogue(a));
+            // a tree supplier's harvested ids carry no client validation (Java's TreeActionHarvester
+            // builds them bare); a YAML layout override keeps the button default
             actions.AddRange(referenced
-                .Where(a => actions.All(x => x.Id != a)).Select(a => new ActionDto(a)));
+                .Where(a => actions.All(x => x.Id != a))
+                .Select(a => new ActionDto(a, ValidationRequired: !treeSupplierView)));
             var unresolved = ActionGuard.TreeActionIds(tree).Where(a => actions.All(x => x.Id != a));
             // a refused catalogue entry counts as owned: never shipped, never followed
             actions.AddRange(ActionRegistry.ReferencedBy(MateuCatalogs.Actions, unresolved,

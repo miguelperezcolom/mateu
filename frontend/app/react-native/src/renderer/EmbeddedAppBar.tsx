@@ -8,11 +8,13 @@ import { buttonA11y, modalA11y } from '../a11y/a11y';
 import { theme, themed } from '../theme';
 import { SessionContextProvider } from '../context/AppContext';
 import { unreadCount } from '../core/inbox';
-import { contextChipText, headerActionLeaves, splitHeaderActions, type EmbeddedAppExtras, type HeaderAction } from '../core/embeddedAppExtras';
+import { contextChipText, splitHeaderActions, type EmbeddedAppExtras } from '../core/embeddedAppExtras';
+import { appScopeOf, headerActionNode, itemConfirmation, menuEntries, runConfirmed, triggerState, type ActionNode } from '../core/actionMenus';
+import { ActionSheet, useActionWords } from './ActionMenu';
 import type { MateuViewController } from '../core/MateuViewController';
 import { ContextSelectors, NotificationBell, type AppContextSelector, type AppMeta } from './AppRenderer';
 
-type Sheet = { kind: 'context' } | { kind: 'inbox' } | { kind: 'actions'; title: string; actions: HeaderAction[] } | null;
+type Sheet = { kind: 'context' } | { kind: 'inbox' } | null;
 
 /**
  * The shell extras of an app EMBEDDED in a page (a MicroFrontend or an island answering an App),
@@ -44,11 +46,24 @@ export function EmbeddedAppBar({ controller, extras }: { controller: MateuViewCo
     setSheet(null);
     void controller.navigate(controller.currentRoute, controller.currentConsumedRoute, controller.currentServerSideType);
   };
-  const run = (actionId?: string | null) => {
+  const words = useActionWords();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const scope = appScopeOf(session.appState);
+  // a header action: asks its `confirm` first, then runs app-level, or opens its `route`
+  const run = (node: ActionNode, confirm: string | null, afterSheet = false) => {
     setSheet(null);
-    if (actionId) void controller.runAppExtrasAction(actionId);
+    setMoreOpen(false);
+    const go = () => void runConfirmed(confirm, (q) => session.confirmAction(itemConfirmation(q, undefined, words)), () => {
+      if (node.actionId) void controller.runAppExtrasAction(node.actionId);
+      else if (node.route) session.openView({ label: node.label ?? '', route: node.route, consumedRoute: '', serverSideType: '' });
+    });
+    if (afterSheet && confirm) setTimeout(go, 400);
+    else go();
   };
-  const { inline, more } = splitHeaderActions(extras.contextActions);
+  const visible = extras.contextActions.filter((a) => triggerState(headerActionNode(a as never), scope).visible);
+  const { inline, more } = splitHeaderActions(visible);
+  // the rest and every menu: ONE sheet (sections, separators, submenus, disabled reasons)
+  const moreEntries = menuEntries(more.map((a) => headerActionNode(a as never)), scope);
   const unread = unreadCount(session.inbox.items());
 
   return (
@@ -64,15 +79,23 @@ export function EmbeddedAppBar({ controller, extras }: { controller: MateuViewCo
               </TouchableOpacity>
             );
           })}
-          {inline.map((action, i) => (
-            <MateuButton key={`a${i}`} label={action.label ?? action.actionId ?? ''} buttonStyle="tertiary" onPress={() => run(action.actionId)} />
-          ))}
-          {more.length > 0 && (
+          {inline.map((action, i) => {
+            const node = headerActionNode(action as never);
+            const st = triggerState(node, scope);
+            const label = action.label ?? action.actionId ?? '';
+            return (
+              <MateuButton key={`a${i}`} label={label} buttonStyle="tertiary" disabled={!st.enabled}
+                accessibilityLabel={!st.enabled && st.reason ? `${label}, ${st.reason}` : undefined}
+                accessibilityHint={st.reason ?? undefined}
+                onPress={() => run(node, st.confirm)} />
+            );
+          })}
+          {moreEntries.length > 0 && (
             <IconButton
               icon="dots-horizontal"
               size={20}
-              accessibilityLabel="More actions"
-              onPress={() => setSheet({ kind: 'actions', title: extras.title ?? 'Actions', actions: more })}
+              accessibilityLabel={words.moreActions}
+              onPress={() => setMoreOpen(true)}
             />
           )}
         </ScrollView>
@@ -101,29 +124,17 @@ export function EmbeddedAppBar({ controller, extras }: { controller: MateuViewCo
                   }}
                 />
               )}
-              {sheet?.kind === 'actions' && (
-                <View>
-                  <PaperText variant="titleMedium" style={styles.sheetTitle} accessibilityRole="header">{sheet.title}</PaperText>
-                  {sheet.actions.map((action, i) => {
-                    const leaves = headerActionLeaves(action);
-                    const grouped = (action.children?.length ?? 0) > 0;
-                    return (
-                      <View key={i}>
-                        {grouped && <Text style={styles.group}>{action.label ?? ''}</Text>}
-                        {leaves.map((leaf, j) => (
-                          <TouchableOpacity key={j} {...buttonA11y({ label: leaf.label ?? leaf.actionId ?? '' })} style={styles.row} onPress={() => run(leaf.actionId)}>
-                            <Text style={styles.rowText}>{leaf.label ?? leaf.actionId}</Text>
-                          </TouchableOpacity>
-                        ))}
-                      </View>
-                    );
-                  })}
-                </View>
-              )}
             </ScrollView>
           </View>
         </View>
       </Modal>
+      <ActionSheet
+        visible={moreOpen}
+        title={extras.title ?? words.moreActions}
+        entries={moreEntries}
+        onClose={() => setMoreOpen(false)}
+        onPick={(item) => run(item.node, item.confirm, true)}
+      />
     </SessionContextProvider>
   );
 }

@@ -140,12 +140,19 @@ export function withRouteScope(scope) {
 /** Evaluates a rule expression against `scope` ({ state, data, appState, appData, component, route }).
  *  Never throws: what it does not understand yields undefined. */
 export function evaluateExpression(expr, rawScope = {}) {
+  return expressionOutcome(expr, rawScope).value
+}
+
+/** Like evaluateExpression, telling a value apart from a failure: `{ ok: true, value }` when the
+ *  expression evaluated (its value may be undefined: `state.missing`), `{ ok: false }` when it could
+ *  not be parsed or evaluated — what an action's `enabledWhen` reads to fail OPEN (actionTree.mjs). */
+export function expressionOutcome(expr, rawScope = {}) {
   const scope = withRouteScope(rawScope)
-  if (expr == null) return undefined
+  if (expr == null) return { ok: true, value: undefined }
   const src = String(expr).trim()
-  if (src === '') return undefined
+  if (src === '') return { ok: true, value: undefined }
   let tokens
-  try { tokens = tokenize(src) } catch (e) { return undefined }
+  try { tokens = tokenize(src) } catch (e) { return { ok: false, value: undefined } }
   let p = 0
   const peek = (v) => tokens[p] && tokens[p].v === v && tokens[p].t === 'op'
   const take = (v) => { if (peek(v)) { p++; return true } return false }
@@ -275,9 +282,9 @@ export function evaluateExpression(expr, rawScope = {}) {
   }
   try {
     const v = ternary()
-    return p === tokens.length ? v : undefined
+    return p === tokens.length ? { ok: true, value: v } : { ok: false, value: undefined }
   } catch (e) {
-    return undefined
+    return { ok: false, value: undefined }
   }
 }
 
