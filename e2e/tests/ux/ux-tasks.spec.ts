@@ -238,6 +238,14 @@ test.describe('ux tasks (any renderer)', () => {
     await open(page, '/hierarchical-actions-listing');
     const openButton = page.getByRole('button', { name: 'Open', exact: true }).filter({ visible: true }).first();
     await expect(page.getByText('Order one').first()).toBeVisible({ timeout: 15000 });
+    // TEMP diagnostics (#1424 renderer-vb): what the page offers when Open is not found
+    if (!(await openButton.isVisible().catch(() => false))) {
+      await page.waitForTimeout(3000);
+      console.log('DIAG url', page.url());
+      console.log('DIAG buttons', JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('button')]
+        .map((b) => [(b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 40), !!b.offsetParent, b.closest('[id]')?.id || '']))));
+      console.log('DIAG aria', (await page.locator('body').ariaSnapshot()).slice(0, 4000));
+    }
     await expect(openButton).toBeDisabled();
     // the reason is readable: as the button's description (a tooltip shows it on pointing)
     await expect(openButton).toHaveAccessibleDescription(/select/i);
