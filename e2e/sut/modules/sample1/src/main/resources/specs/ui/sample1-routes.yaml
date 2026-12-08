@@ -59,3 +59,6 @@ routes:
   # path follows the record: /backoffice/hotel/42/conditions/prices.
   - route: backoffice/hotel/:id
     viewModel: io.mateu.sample1.backoffice.HotelRecord
+  # The Offers island of the reference screen (an editable view saved by the record's Save, A2).
+  - route: backoffice/hotel-offers
+    viewModel: io.mateu.sample1.backoffice.HotelOffersView

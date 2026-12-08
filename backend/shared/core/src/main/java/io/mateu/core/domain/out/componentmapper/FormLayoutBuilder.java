@@ -256,6 +256,7 @@ class FormLayoutBuilder {
                                   .label(getTabName(pair))
                                   .shortcut(pair.first().shortcut())
                                   .routeKey(pair.first().key())
+                                  .lazy(LazyTabs.isLazy(pair.second()))
                                   .badge(
                                       Subresources.badge(
                                           pair.second(),
@@ -273,21 +274,29 @@ class FormLayoutBuilder {
                                               pair,
                                               httpRequest,
                                               () ->
-                                                  TabFormLayoutBuilder.toFormLayout(
-                                                      new TabFields(
-                                                          pair.first().value(),
-                                                          pair.second(),
-                                                          maxColumns),
+                                                  LazyTabs.content(
+                                                      pair.second(),
                                                       prefix,
                                                       instance,
-                                                      baseUrl,
-                                                      route,
-                                                      consumedRoute,
                                                       initiatorComponentId,
                                                       httpRequest,
-                                                      forCreationForm,
-                                                      readOnly,
-                                                      level)),
+                                                      maxColumns,
+                                                      fields ->
+                                                          TabFormLayoutBuilder.toFormLayout(
+                                                              new TabFields(
+                                                                  pair.first().value(),
+                                                                  fields,
+                                                                  maxColumns),
+                                                              prefix,
+                                                              instance,
+                                                              baseUrl,
+                                                              route,
+                                                              consumedRoute,
+                                                              initiatorComponentId,
+                                                              httpRequest,
+                                                              forCreationForm,
+                                                              readOnly,
+                                                              level))),
                                           getTabName(pair)))
                                   .build())
                       .toList())

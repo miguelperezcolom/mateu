@@ -29,4 +29,14 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.FIELD, ElementType.ANNOTATION_TYPE})
 @Documented
-public @interface Inline {}
+public @interface Inline {
+
+  /**
+   * On an embedded orchestrator field (an {@code EditableView} island): the island takes part in
+   * the HOST's save instead of owning its own. It shows its editor without Save/Cancel; its state
+   * is posted with the host's validated actions (under {@code _islands.<field>}) and saved right
+   * before the host's action runs. Default {@code false}: an island owns its save.
+   */
+  @Experimental("one save across levels (since 3.0.23)")
+  boolean participatesInHostSave() default false;
+}

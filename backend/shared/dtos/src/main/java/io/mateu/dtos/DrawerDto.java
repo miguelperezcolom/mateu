@@ -31,5 +31,12 @@ public record DrawerDto(
      * (reflow) instead of floating over it with a backdrop. Implies non-modal.
      */
     boolean layout,
-    Object initialData)
+    Object initialData,
+    /**
+     * The HOST state the drawer edits, as the host's state key prefix ({@code
+     * conditions-prices-roomRates}): it edits a copy, its {@code bound-apply} action writes its
+     * state back into the host under that prefix (leaving the host dirty) and {@code bound-cancel}
+     * drops it. Null: the drawer has its own state.
+     */
+    String boundStatePath)
     implements ComponentMetadataDto {}

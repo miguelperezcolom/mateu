@@ -13,8 +13,16 @@ import lombok.Builder;
  *     it as a history entry. Null when the tab has no URL of its own
  * @param badge a count drawn on the tab (the rows of its EAGER {@code @Subresource} listings); null
  *     for none
+ * @param lazy the tab is built when first opened ({@code @Tab(load = ON_OPEN)}): renderers draw its
+ *     panel the first time it is shown, so the islands inside it load then
  */
 @Builder
 public record TabDto(
-    String id, boolean active, String label, String shortcut, String routeKey, String badge)
+    String id,
+    boolean active,
+    String label,
+    String shortcut,
+    String routeKey,
+    String badge,
+    boolean lazy)
     implements ComponentMetadataDto {}

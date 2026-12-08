@@ -25,6 +25,7 @@ public class DrawerMapper {
         DrawerDto.builder()
             .id(drawer.id())
             .initialData(drawer.initialData())
+            .boundStatePath(BoundOverlays.boundStatePath(drawer.bind(), httpRequest))
             .content(
                 mapComponentToDto(
                     null,
@@ -37,7 +38,9 @@ public class DrawerMapper {
             .footer(
                 mapComponentToDto(
                     null,
-                    drawer.footer(),
+                    drawer.bind() != null && !drawer.bind().isBlank()
+                        ? BoundOverlays.footer(drawer.footer(), httpRequest)
+                        : drawer.footer(),
                     baseUrl,
                     route,
                     consumedRoute,

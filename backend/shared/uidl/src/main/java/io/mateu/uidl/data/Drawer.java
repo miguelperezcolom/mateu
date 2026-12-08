@@ -37,5 +37,53 @@ public record Drawer(
     boolean layout,
     String style,
     String cssClasses,
-    Object initialData)
-    implements Component {}
+    Object initialData,
+    /**
+     * Binds the drawer to a sub-tree of the HOST's state, like {@link Dialog#bind()}: it edits a
+     * copy, Apply writes it back into the host, Cancel drops it. Null: its own state.
+     */
+    @io.mateu.uidl.annotations.Experimental("drawers bound to the host's state (since 3.0.23)")
+        String bind)
+    implements Component {
+
+  public Drawer(
+      String id,
+      String headerTitle,
+      String subtitle,
+      Component header,
+      Component content,
+      Component footer,
+      DrawerPosition position,
+      String width,
+      DrawerSize size,
+      boolean maximizable,
+      boolean collapsible,
+      PeerNav peerNav,
+      boolean noPadding,
+      boolean modeless,
+      boolean layout,
+      String style,
+      String cssClasses,
+      Object initialData) {
+    this(
+        id,
+        headerTitle,
+        subtitle,
+        header,
+        content,
+        footer,
+        position,
+        width,
+        size,
+        maximizable,
+        collapsible,
+        peerNav,
+        noPadding,
+        modeless,
+        layout,
+        style,
+        cssClasses,
+        initialData,
+        null);
+  }
+}

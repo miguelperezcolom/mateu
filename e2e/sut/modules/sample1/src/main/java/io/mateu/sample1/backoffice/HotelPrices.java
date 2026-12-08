@@ -1,6 +1,7 @@
 package io.mateu.sample1.backoffice;
 
 import io.mateu.uidl.annotations.Action;
+import io.mateu.uidl.annotations.Hidden;
 import io.mateu.uidl.annotations.InlineEditing;
 import io.mateu.uidl.annotations.Label;
 import io.mateu.uidl.annotations.Stereotype;
@@ -41,15 +42,21 @@ public class HotelPrices {
         "Applied " + (codes.isEmpty() ? "no rate" : String.join(", ", codes)) + " to " + rates.size() + " rates");
   }
 
+  /** Edited only through the Edit rates dialog, which is BOUND to it (A2). */
+  @Hidden public HotelRateEditor roomRates = new HotelRateEditor();
+
   @Toolbar
   @Action(validationRequired = false)
   @Label("Edit rates")
   public Dialog editRates() {
+    // bound to roomRates: Apply writes the dialog's tables back into the record's state, nothing
+    // is persisted until the record's Save
     return Dialog.builder()
         .id("edit-rates")
         .headerTitle("Edit rates")
         .closeButtonOnHeader(true)
-        .content(new ModelViewComponent(new HotelRateEditor()))
+        .bind("roomRates")
+        .content(new ModelViewComponent(roomRates))
         .build();
   }
 }

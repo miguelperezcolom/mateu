@@ -29,6 +29,14 @@ public abstract class EditableView<V, E> extends MultiView {
 
   @Override
   protected OrchestrationResult resolveInternalRoute(String route, HttpRequest httpRequest) {
+    if (participatesInHostSave(httpRequest) && !readOnly()) {
+      // an island taking part in its host's save (design A2): always its editor, without Save /
+      // Cancel — the host's Save posts its state and saves it (HostSaveIslands)
+      var editor = editor(httpRequest);
+      httpRequest.setAttribute("edit", true);
+      return new OrchestrationResult(
+          "edit", editor, buildEditorComponent(editor, httpRequest, false));
+    }
     if (route.endsWith("/edit")) {
       checkEditable();
       var editor = editor(httpRequest);
@@ -85,6 +93,14 @@ public abstract class EditableView<V, E> extends MultiView {
       result.add(UICommand.pushStateToHistory(getComponentRoute() + route));
     }
     return result;
+  }
+
+  /**
+   * Whether this island takes part in its host's save ({@code @Inline(participatesInHostSave)}).
+   */
+  private static boolean participatesInHostSave(HttpRequest httpRequest) {
+    return io.mateu.core.domain.out.componentmapper.EmbeddedOrchestratorFieldBuilder
+        .isHostSaveRequest(httpRequest);
   }
 
   private static boolean isEmbedded(HttpRequest httpRequest) {
@@ -191,6 +207,10 @@ public abstract class EditableView<V, E> extends MultiView {
   }
 
   private Component buildEditorComponent(E editor, HttpRequest httpRequest) {
+    return buildEditorComponent(editor, httpRequest, true);
+  }
+
+  private Component buildEditorComponent(E editor, HttpRequest httpRequest, boolean ownSave) {
     var inline = isInline(httpRequest);
     String title = getTitle(editor, httpRequest);
     httpRequest.setAttribute("windowTitle", title);
@@ -212,7 +232,10 @@ public abstract class EditableView<V, E> extends MultiView {
                     false)
                 .stream()
                 .toList())
-        .toolbar(List.of(new Button("Cancel", "cancel-edit"), new Button("Save", "save")))
+        .toolbar(
+            ownSave
+                ? List.of(new Button("Cancel", "cancel-edit"), new Button("Save", "save"))
+                : List.of())
         // The editor bubbles save (carrying its own state as initiatorState) up to the mediator,
         // which handles it; see AutoEditableView.save reading getInitiatorState.
         .actions(List.of(Action.builder().id("save").validationRequired(true).bubble(true).build()))

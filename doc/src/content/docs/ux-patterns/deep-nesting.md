@@ -79,10 +79,89 @@ Bind the record to a route with a path parameter (`backoffice/hotel/:id` in `rou
 - **Empty levels are fine.** A level with nothing to do yet (an *Offers* tab with a note) is just a
   tab.
 
+## Editing a deep record: one Save
+
+A deep record is edited as ONE unit: whatever the user changes, on any level, in a dialog or in an
+island, is saved by the record's Save — or discarded together.
+
+### The record page is the edit form (`@RecordPage(editInPlace = true)`)
+
+By default a CRUD opens a record read-only and *Edit* takes the user to `/{id}/edit`. Declare
+`@RecordPage(editInPlace = true)` on the crud (or on the listing a capability crud is built from)
+and the record's page IS its edit form: editable fields, *Save* and *Reload* in the toolbar, the
+unsaved-changes guard on, no read-only view and no extra hop. *Reload* goes back to the record and
+reads it again from the store, discarding the edits. It is opt-in, needs the crud to edit
+(`canEdit()`), and a crud that edits in a drawer (`editInDrawer()`) keeps its drawer.
+
+```java
+@UI("/backoffice/rooms")
+@RecordPage(editInPlace = true)
+public class HotelRooms extends AutoCrud<Room> { ... }
+```
+
+`Crud.editInPlace()` answers the annotation and can be overridden; `reloadLabel()` names the button.
+
+### A dialog that edits the record (`Dialog.bind`)
+
+A dialog opened by a level's button usually edits part of the record (the rates of each room type).
+Bind it to that part and it edits the RECORD's state, not a copy that is lost on close:
+
+```java
+@Hidden public HotelRateEditor roomRates = new HotelRateEditor();
+
+@Toolbar @Action(validationRequired = false)
+public Dialog editRates() {
+  return Dialog.builder()
+      .headerTitle("Edit rates")
+      .bind("roomRates")                          // a field of the level the action runs on
+      .content(new ModelViewComponent(roomRates))
+      .build();
+}
+```
+
+The dialog gets *Cancel* and *Apply* in its footer. *Apply* writes what the dialog holds back into
+the record (`conditions-prices-roomRates-…`), leaves the page with unsaved changes and closes;
+*Cancel* closes and changes nothing. Nothing is persisted until the record's *Save*, which then
+sees the applied values. `Drawer.bind` works the same way. On the wire the overlay carries
+`boundStatePath` (the path in the record's state) and the renderer does the rest — no round trip.
+
+### An island saved by the record's Save (`@Inline(participatesInHostSave = true)`)
+
+A level that owns its own persistence (an `EditableView`) is an island: it loads, acts and saves on
+its own. Mark the field holding it and it joins the record's Save instead:
+
+```java
+@Tab(value = "Offers", key = "offers")
+@Inline(participatesInHostSave = true)
+public HotelOffersView offers = new HotelOffersView();   // extends AutoEditableView<HotelOffers>
+```
+
+The island shows its editor without a *Save* of its own. The record's *Save* posts the island's state
+with the record's (`_islands.<field path>`); the server saves the island first — as its own *Save*
+would, constraints included — and then runs the record's save. A refusal of either stops the save.
+Only islands the record declares may be saved this way.
+
+### Tabs built when opened (`@Tab(load = ON_OPEN)`)
+
+A tab holding something heavy (a calendar, a listing, a matrix) can be built the first time it is
+opened instead of with the page:
+
+```java
+@Tab(value = "Allotment", key = "allotment", load = Tab.Load.ON_OPEN)
+public HotelAllotment allotment = new HotelAllotment();
+```
+
+The tab is marked `lazy` on the wire and its level is sent as an island loaded when the tab is
+shown. Its values still travel with the record, so a save never loses them; once opened, its edits
+join the record's *Save* (the client posts them under `_islands.<field path>` and the server merges
+them into the record before building it). Tabs stay eager by default — `ON_OPEN` is the advice for
+tabs holding listings, matrices or calendars. Fluent: `Tab.builder().lazy(true)`.
+
 ## Renderers and backends
 
 Java, .NET and Python mark the open tabs on the wire the same way (conformance cases
-`nested-tab-keys` and `nested-form-action-deep`), and every renderer — Vaadin, Aura, Redwood, Primer,
+`nested-tab-keys` and `nested-form-action-deep`; edit in place, bound dialogs and lazy tabs:
+`record-edit-in-place`, `bound-dialog`, `lazy-tab`), and every renderer — Vaadin, Aura, Redwood, Primer,
 UI5, SLDS, React Native and the desktop app — selects tabs from the URL with the same rule
 (`conformance/client/tab-paths.json`).
 
@@ -91,5 +170,7 @@ UI5, SLDS, React Native and the desktop app — selects tabs from the URL with t
 The SUT's `/backoffice/hotel/42` (`e2e/sut/modules/sample1/.../backoffice/HotelRecord.java`) is the
 neutral reference this pattern is measured against: record › tabs › sub-tabs › a level with a grid
 and its own action bar, a level with a calendar, its legend and its action bar › a dialog with tabs
-of editable tables. `e2e/tests/shared/deep-nesting.spec.ts` drives it on every adapter, and the
+of editable tables bound to the record, an *Offers* island saved by the record's Save, and an
+*Allotment* tab built when opened; `/backoffice/rooms` is its edit-in-place listing.
+`e2e/tests/shared/deep-nesting.spec.ts` drives it on every adapter, and the
 cross-renderer UX suite runs the same task on every web renderer.

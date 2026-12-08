@@ -1,0 +1,129 @@
+{
+  "fragments" : [ {
+    "action" : "Add",
+    "component" : {
+      "metadata" : {
+        "boundStatePath" : "prices-roomRates",
+        "content" : {
+          "children" : [ {
+            "children" : [ {
+              "cssClasses" : "mateu-section",
+              "metadata" : {
+                "content" : {
+                  "children" : [ {
+                    "children" : [ {
+                      "children" : [ {
+                        "children" : [ {
+                          "metadata" : {
+                            "colspan" : 1,
+                            "dataType" : "integer",
+                            "fieldId" : "doubleRoom",
+                            "label" : "Double room",
+                            "optionsColumns" : 1,
+                            "sliderMax" : 100,
+                            "stepButtonsVisible" : true,
+                            "stereotype" : "regular",
+                            "type" : "FormField"
+                          },
+                          "type" : "ClientSide"
+                        } ],
+                        "metadata" : {
+                          "type" : "FormRow"
+                        },
+                        "type" : "ClientSide"
+                      }, {
+                        "children" : [ {
+                          "metadata" : {
+                            "colspan" : 1,
+                            "dataType" : "integer",
+                            "fieldId" : "singleRoom",
+                            "label" : "Single room",
+                            "optionsColumns" : 1,
+                            "sliderMax" : 100,
+                            "stepButtonsVisible" : true,
+                            "stereotype" : "regular",
+                            "type" : "FormField"
+                          },
+                          "type" : "ClientSide"
+                        } ],
+                        "metadata" : {
+                          "type" : "FormRow"
+                        },
+                        "type" : "ClientSide"
+                      } ],
+                      "metadata" : {
+                        "autoResponsive" : true,
+                        "expandColumns" : true,
+                        "maxColumns" : 1,
+                        "type" : "FormLayout"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "type" : "VerticalLayout"
+                    },
+                    "style" : "width: 100%;",
+                    "type" : "ClientSide"
+                  } ],
+                  "metadata" : {
+                    "type" : "Div"
+                  },
+                  "style" : "flex: 1; min-width: 0; width:100%;",
+                  "type" : "ClientSide"
+                },
+                "type" : "Card",
+                "variants" : [ "outlined" ]
+              },
+              "type" : "ClientSide"
+            } ],
+            "metadata" : {
+              "noBreadcrumbs" : true,
+              "pageTitle" : "W 1 room rates",
+              "pageType" : "form",
+              "title" : "W 1 room rates",
+              "type" : "Page"
+            },
+            "type" : "ClientSide"
+          } ],
+          "initialData" : {
+            "doubleRoom" : 120,
+            "singleRoom" : 90
+          },
+          "pageType" : "form",
+          "route" : "_empty",
+          "type" : "ServerSide"
+        },
+        "footer" : {
+          "children" : [ {
+            "metadata" : {
+              "actionId" : "bound-cancel",
+              "color" : "normal",
+              "label" : "Cancel",
+              "type" : "Button"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "actionId" : "bound-apply",
+              "buttonStyle" : "primary",
+              "color" : "normal",
+              "label" : "Apply",
+              "type" : "Button"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "spacing" : true,
+            "type" : "HorizontalLayout"
+          },
+          "style" : "width: 100%; justify-content: flex-end;",
+          "type" : "ClientSide"
+        },
+        "headerTitle" : "Edit rates",
+        "type" : "Dialog"
+      },
+      "type" : "ClientSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}
