@@ -103,6 +103,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       savedViewStale: 'Some conditions of “{name}” no longer apply: {fields}',
       saveCurrentView: 'Save current view…',
       clearFilters: 'Clear filters',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Search',
+      rowsPerPage: 'Rows per page',
+      quickFilters: 'Quick filters',
       pagingOf: 'of',
       pagingPage: 'Page',
       pagingFirst: 'First page',
@@ -466,6 +470,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       savedViewStale: 'Algunas condiciones de «{name}» ya no se aplican: {fields}',
       saveCurrentView: 'Guardar la vista actual…',
       clearFilters: 'Quitar filtros',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Buscar',
+      rowsPerPage: 'Filas por página',
+      quickFilters: 'Filtros rápidos',
       pagingOf: 'de',
       pagingPage: 'Página',
       pagingFirst: 'Primera página',
@@ -816,6 +824,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       savedViewStale: 'Certaines conditions de « {name} » ne s’appliquent plus : {fields}',
       saveCurrentView: 'Enregistrer la vue actuelle…',
       clearFilters: 'Effacer les filtres',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Rechercher',
+      rowsPerPage: 'Lignes par page',
+      quickFilters: 'Filtres rapides',
       pagingOf: 'sur',
       pagingPage: 'Page',
       pagingFirst: 'Première page',
@@ -1174,6 +1186,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       savedViewStale: 'Einige Bedingungen von „{name}“ gelten nicht mehr: {fields}',
       saveCurrentView: 'Aktuelle Ansicht speichern…',
       clearFilters: 'Filter entfernen',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Suchen',
+      rowsPerPage: 'Zeilen pro Seite',
+      quickFilters: 'Schnellfilter',
       pagingOf: 'von',
       pagingPage: 'Seite',
       pagingFirst: 'Erste Seite',
@@ -1532,6 +1548,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       savedViewStale: 'Algumas condições de “{name}” já não se aplicam: {fields}',
       saveCurrentView: 'Salvar a visualização atual…',
       clearFilters: 'Limpar filtros',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Pesquisar',
+      rowsPerPage: 'Linhas por página',
+      quickFilters: 'Filtros rápidos',
       pagingOf: 'de',
       pagingPage: 'Página',
       pagingFirst: 'Primeira página',
@@ -1890,6 +1910,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       savedViewStale: 'Alcune condizioni di «{name}» non si applicano più: {fields}',
       saveCurrentView: 'Salva la vista attuale…',
       clearFilters: 'Rimuovi filtri',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Cerca',
+      rowsPerPage: 'Righe per pagina',
+      quickFilters: 'Filtri rapidi',
       pagingOf: 'di',
       pagingPage: 'Pagina',
       pagingFirst: 'Prima pagina',
@@ -4239,6 +4263,130 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     if (NOT_A_SCREEN.test(path) || LOOKS_LIKE_FILE.test(path)) return null
     return path + url.search
+  }
+
+
+  // Two listing controls every renderer draws the same way (conformance/client/listing-controls.json,
+  // run by test-conformance.mjs): the PAGE SIZE a search asks for and the QUICK FILTERS.
+  // Pure (no imports, no DOM): it falls into the bridge's shared scope (make-amd.mjs), before the
+  // core pieces that use it. The reference is libs/mateu listingControls.ts.
+  //
+  // Page size: the user's pick (the pager's size picker, a saved view, the URL's ?size=) > the
+  // listing's declared default (CrudlDto.pageSize ← @PageSize / PageSizeSupplier / fluent+YAML
+  // pageSize) > the size the last answer was served at > 10. The URL carries `size` only when it
+  // differs from the listing's default.
+  //
+  // Quick filters: a filter with `mainFilter` is drawn as an inline field above the table, with one
+  // Search button; it is kept out of the "Filter by" panel and draws no chip.
+
+  const LISTING_PAGE_SIZE_FALLBACK = 10
+  const LISTING_PAGE_SIZE_MAX = 500
+  const STANDARD_PAGE_SIZES = [10, 20, 50, 100]
+
+  const positiveIntOf = (v) => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : 0)
+  const urlSizeOf = (v) => (v != null && /^\d+$/.test(String(v)) ? positiveIntOf(parseInt(String(v), 10)) : 0)
+
+  /**
+   * The size a search asks for: `asked` (the user's pick) > `url` (the URL's raw `size` value) >
+   * `declared` (CrudlDto.pageSize) > `served` (page.pageSize of the last answer) > 10, clamped to `max`.
+   */
+  function effectivePageSize({ asked, url, declared, served, max } = {}) {
+    const cap = positiveIntOf(max) || LISTING_PAGE_SIZE_MAX
+    const size = positiveIntOf(asked) || urlSizeOf(url) || positiveIntOf(declared) || positiveIntOf(served)
+      || LISTING_PAGE_SIZE_FALLBACK
+    return Math.min(size, cap)
+  }
+
+  /** The listing's default size: the declared one, else 10. */
+  function defaultPageSizeOf(declared) {
+    return positiveIntOf(declared) || LISTING_PAGE_SIZE_FALLBACK
+  }
+
+  /** What the pager's size picker offers: the standard sizes + the declared default + the current
+   *  size, each once, ascending, none above `max`. */
+  function pageSizeOptionsOf({ declared, current, max } = {}) {
+    const cap = positiveIntOf(max) || LISTING_PAGE_SIZE_MAX
+    const all = STANDARD_PAGE_SIZES.concat([positiveIntOf(declared), positiveIntOf(current)])
+      .filter((n) => n > 0 && n <= cap)
+    return [...new Set(all)].sort((a, b) => a - b)
+  }
+
+  /** The URL's `size` value for a listing at `size`: null when it is the listing's default (a link to
+   *  a listing at its default size stays clean). */
+  function pageSizeUrlParamOf(size, declared) {
+    const n = positiveIntOf(size)
+    return !n || n === defaultPageSizeOf(declared) ? null : String(n)
+  }
+
+  /** The URL's raw `size` value read as a pick: a positive all-digits integer, else 0 (no pick). */
+  function pageSizeOfUrlValue(value) {
+    return Math.min(urlSizeOf(value), LISTING_PAGE_SIZE_MAX)
+  }
+
+  // The user's pick for the listing on screen: set by the pager's picker, a saved view or the URL a
+  // navigation lands on (onMateuNavigate), forgotten by a navigation that names no size.
+  let listingSizePick = 0
+  function pickListingPageSize(size) {
+    listingSizePick = Math.min(positiveIntOf(Number(size)), LISTING_PAGE_SIZE_MAX)
+    return listingSizePick
+  }
+  function pickedListingPageSize() { return listingSizePick }
+
+  // ── quick filters ────────────────────────────────────────────────────────────────────────────────
+
+  const quickFilterIdOf = (f) => (f && f.fieldId) || ''
+  const isRangeFilter = (f) => !!f && (f.isRange || f.stereotype === 'dateRange' || f.stereotype === 'numberRange')
+  const blankFilterValue = (v) => v == null || (Array.isArray(v) ? v.length === 0 : String(v).trim() === '')
+
+  /** A filter drawn inline above the table (FormFieldDto.mainFilter). Works on the wire's FormField
+   *  and on the projected filter descriptor alike. */
+  function isQuickFilter(f) {
+    return !!f && f.mainFilter === true
+  }
+
+  /** The state keys a filter reads: `<id>_from`/`<id>_to` for a range, else its id. */
+  function filterStateKeysOf(f) {
+    const id = quickFilterIdOf(f)
+    if (!id) return []
+    return isRangeFilter(f) ? [id + '_from', id + '_to'] : [id]
+  }
+
+  /** Whether a filter has a value in the state (a range: either end). */
+  function filterAppliedIn(f, state) {
+    const s = state || {}
+    return filterStateKeysOf(f).some((k) => !blankFilterValue(s[k]))
+  }
+
+  /**
+   * The listing's filters split as the bar draws them: `inline` (the quick filters, in declaration
+   * order), `panel` (the rest, the "Filter by" panel), `inlineKeys` (the state keys the inline fields
+   * write) and `chips` (the panel filters applied in `state` — a quick filter never draws one).
+   */
+  function quickFiltersSplitOf(filters, state) {
+    const all = (filters || []).filter((f) => quickFilterIdOf(f))
+    const inline = all.filter(isQuickFilter)
+    const panel = all.filter((f) => !isQuickFilter(f))
+    return {
+      inline,
+      panel,
+      inlineKeys: inline.flatMap(filterStateKeysOf),
+      chips: panel.filter((f) => filterAppliedIn(f, state)),
+    }
+  }
+
+  /** The filter values with every quick filter's keys cleared (the bar's clear-all). */
+  function withoutQuickFilterValues(values, quickFilters) {
+    const out = Object.assign({}, values || {})
+    for (const f of quickFilters || []) for (const k of filterStateKeysOf(f)) delete out[k]
+    return out
+  }
+
+  /** The quick filters' values out of a filter-value map (what the panel's own changes must keep). */
+  function quickFilterValuesOf(values, quickFilters) {
+    const v = values || {}
+    const out = {}
+    for (const f of quickFilters || []) for (const k of filterStateKeysOf(f)) if (!blankFilterValue(v[k])) out[k] = v[k]
+    return out
   }
 
 
@@ -7545,8 +7693,50 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // owner decision 2026-11-01): collection and dashboard pages are about their data and want the room.
   const PAGE_TYPE_WIDTHS = { collection: 'fullWidth', dashboard: 'fullWidth' }
 
+  // The app's default page width (@App(pageWidth) / AppShell.pageWidth → App.pageWidth, 3.0.22): set
+  // by the reducer from the bootstrap App, applied between a page's own declaration and the type
+  // default — declared page > app default > inferred, as on the web (libs/mateu resolvePageWidth).
+  const APP_PAGE_WIDTHS = new Set(['fixed', 'fullWidth', 'edgeToEdge'])
+  let appPageWidth = null
+
+  function setAppPageWidth(width) {
+    appPageWidth = APP_PAGE_WIDTHS.has(width) ? width : null
+  }
+
+  /** The app's default for this page, or null: edge-to-edge never bleeds a FORM (full width instead). */
+  function appPageWidthFor(ctx) {
+    if (!appPageWidth) return null
+    return appPageWidth === 'edgeToEdge' && String((ctx && ctx.pageType) || '').toLowerCase() === 'form' ? 'fullWidth' : appPageWidth
+  }
+
+  /** The width a page resolves to: declared > the app's default > its type's > fixed. */
+  function resolvedPageWidthOf(ctx) {
+    return (ctx && ctx.pageWidth) || appPageWidthFor(ctx)
+      || PAGE_TYPE_WIDTHS[String((ctx && ctx.pageType) || '').toLowerCase()] || 'fixed'
+  }
+
+  const WIDTH_ORDER = { fixed: 0, fullWidth: 1, edgeToEdge: 2 }
+
+  /**
+   * A record opened from a listing (3.0.22, libs/mateu recordPageFrame): its HEADER is as wide as
+   * the listing's — or as its body, when that is wider, so a body is never wider than its header —
+   * and its body keeps its own width. `ctx.listingFrame` is the listing's page type/width, kept by
+   * the reducer when a record (detail/form) replaces a listing or a crud's MEDIATOR on the host.
+   * Null for any other page.
+   */
+  function recordFrameOf(ctx) {
+    const listing = ctx && ctx.listingFrame
+    if (!listing) return null
+    const type = String(ctx.pageType || '').toLowerCase()
+    if (type !== 'detail' && type !== 'form') return null
+    const body = resolvedPageWidthOf(ctx)
+    const around = resolvedPageWidthOf(listing)
+    const header = WIDTH_ORDER[around] > WIDTH_ORDER[body] ? around : body
+    return { header, body }
+  }
+
   function pageStyleOf(ctx) {
-    const width = (ctx && ctx.pageWidth) || PAGE_TYPE_WIDTHS[String((ctx && ctx.pageType) || '').toLowerCase()] || 'fixed'
+    const width = resolvedPageWidthOf(ctx)
     if (width === 'edgeToEdge') return { maxWidth: 'none', margin: '0', padding: '0' }
     if (width === 'fullWidth') return { maxWidth: 'none', margin: '0', padding: '24px' }
     // the right gutter (aligned with the shell's floating chrome, see above) …
@@ -11813,6 +12003,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): listings: the table, paging, sort, selection, filters and the smart search bar.
 
   /** RENDER helper: first node of the SURFACE with the given metadata.type. It never crosses into
@@ -12099,7 +12290,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       showCards: listing.cardLayout && !preSearch,
       ...(preSearch ? {
         tableClass: listing.tableClass + ' oj-helper-hidden',
-        paging: { ...listing.paging, visible: false },
+        paging: { ...listing.paging, visible: false, shown: false },
       } : {}),
     }
   }
@@ -12399,10 +12590,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const rowsOpen = !!md.rowRoute || navigable || !!md.detailPath || masterDetail
     const tableClass = (lines.extra.length ? 'oj-sm-12 mateu-multiline-table mateu-lines-' + Math.min(lines.extra.length, 4)
       : 'oj-sm-12') + (rowsOpen ? ' ' + ROWS_OPEN_CLASS : '') + (headerless ? ' ' + NO_HEADER_CLASS : '')
+    // PAGE SIZE (listingControls.mjs): the user's pick > the declared default (CrudlDto.pageSize) >
+    // the size the answer was served at > 10
+    const pageSize = effectivePageSize({ asked: pickedListingPageSize(), declared: md.pageSize, served: page.pageSize })
+    // QUICK FILTERS (mainFilter): inline fields above the table, out of the smart search's panel
+    const filterSplit = quickFiltersSplitOf(filtersOf(ctx))
     return {
       // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
       // table footer with the range and the controls; precomputed (VB CSP)
-      paging: listingPagingOf(page, md.pageSize || 20, opts.lang),
+      paging: withPageSizePicker(listingPagingOf(page, pageSize, opts.lang), pageSize, md.pageSize, opts.lang),
       title: interpolate(String(md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
       subtitle: interpolate(String(md.subtitle || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
       // the collection's counter («5 hotels»), painted above its rows (the listing page shows its
@@ -12419,7 +12615,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       listingId: crudNode.id || '',
       identifierField: ((md.columns || []).map((col) => col.metadata || col).find((col) => col && col.identifier) || {}).id || '',
       searchable: !!md.searchable,
-      pageSize: md.pageSize || 20,
+      pageSize,
+      // the listing's own default (the URL names a size only when it differs from it)
+      declaredPageSize: md.pageSize > 0 ? md.pageSize : 0,
+      servedPageSize: page.pageSize > 0 ? page.pageSize : 0,
       emptyStateMessage: listingEmptyMessageOf(loaded, md),
       columns: finishColumnSizing(columns, fitColumns),
       fitColumns,
@@ -12491,7 +12690,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // the View of the bookings listing) → oj-sp-filter-chip chips next to the smart search;
       // the filters travel as select FormFields in the metadata (sometimes in the mediator,
       // not in the Crud node — the whole tree is searched)
-      filters: filtersOf(ctx),
+      filters: filterSplit.panel,
+      // the QUICK filters (FormFieldDto.mainFilter): their descriptors and the inputs drawn inline
+      // above the table (a range = two inputs), with one Search button — listingControls.mjs
+      quickFilterDescriptors: filterSplit.inline,
+      quickFilters: quickFilterInputsOf(filterSplit.inline, opts.lang),
+      hasQuickFilters: filterSplit.inline.length > 0,
+      quickFiltersLabel: chromeText('quickFilters', null, chromeLanguage(opts.lang)),
     }
   }
 
@@ -12519,6 +12724,108 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         ...(route ? { route } : {}),
       }
     })
+  }
+
+  /** The pager with its page-size picker (listingControls.mjs pageSizeOptionsOf): the options as
+   *  oj-select-one wants them and whether the footer shows at all — also with a single page, as long
+   *  as another size could show more (or fewer) rows, or the user picked one. */
+  function withPageSizePicker(paging, size, declared, lang) {
+    const options = pageSizeOptionsOf({ declared, current: size })
+    const smallest = options.length ? options[0] : size
+    const sizePicker = options.length > 1 && (paging.visible || size !== defaultPageSizeOf(declared)
+      || (paging.total != null && paging.total > smallest))
+    return {
+      ...paging,
+      sizeValue: size,
+      sizeOptions: options.map((n) => ({ value: n, label: String(n) })),
+      sizePicker,
+      sizeLabel: chromeText('rowsPerPage', null, chromeLanguage(lang)),
+      shown: paging.visible || sizePicker,
+    }
+  }
+
+  /** The size a search asks for, for the listing projected before (the pick may have changed since). */
+  function listingSearchSizeOf(listing) {
+    const l = listing || {}
+    return effectivePageSize({ asked: pickedListingPageSize(), declared: l.declaredPageSize, served: l.servedPageSize })
+  }
+
+  /**
+   * The inline inputs of the quick filters: one per filter, two for a range (`<id>_from`/`<id>_to`).
+   * Each names the state key it writes (`key`) and the widget it is (precomputed flags: VB CSP).
+   */
+  function quickFilterInputsOf(descriptors, lang) {
+    const l = chromeLanguage(lang)
+    const input = (f, key, label, kind) => ({
+      fieldId: f.fieldId,
+      key,
+      // `caption`, not `label`: the page's field-widget checks read `label-hint="[[ $current.data.label ]]"` as a form field
+      caption: label,
+      quickText: kind === 'text',
+      quickNumber: kind === 'number',
+      quickDate: kind === 'date',
+      quickDateTime: kind === 'datetime-local',
+      quickSelect: kind === 'select',
+      quickMulti: kind === 'multi',
+      options: kind === 'select' && f.isBool
+        ? [{ value: 'true', label: chromeText('yes', null, l) }, { value: 'false', label: chromeText('no', null, l) }]
+        : (f.options || []).map((o) => ({ value: String(o.value), label: o.label })),
+    })
+    return (descriptors || []).flatMap((f) => {
+      if (f.isRange) {
+        const kind = f.inputType === 'text' ? 'text' : f.inputType
+        return [input(f, f.fromKey, f.label + ' · ' + chromeText('rangeFrom', null, l), kind),
+          input(f, f.toKey, f.label + ' · ' + chromeText('rangeTo', null, l), kind)]
+      }
+      if (f.isMulti) return [input(f, f.fieldId, f.label, 'multi')]
+      if (f.isOptions || f.isBool) return [input(f, f.fieldId, f.label, 'select')]
+      return [input(f, f.fieldId, f.label, f.inputType === 'number' ? 'number' : 'text')]
+    })
+  }
+
+  /** What a quick input shows for the applied values: a multi-select's list, a number as a number
+   *  (the URL brings strings), the rest as it is; null when unset. */
+  function quickFilterValueOf(values, input) {
+    const v = (values || {})[input && input.key]
+    if (isBlank(v)) return input && input.quickMulti ? [] : null
+    if (input.quickMulti) return multiValuesOf(v)
+    if (input.quickNumber) {
+      const n = Number(v)
+      return Number.isFinite(n) ? n : null
+    }
+    if (input.quickSelect) return String(v)
+    return v
+  }
+
+  /** The filter values after a quick input changed: a blank value leaves the map. */
+  function withQuickFilterEdit(values, key, value) {
+    const out = Object.assign({}, values || {})
+    if (!key) return out
+    if (isBlank(value)) delete out[key]
+    else out[key] = Array.isArray(value) ? value.map(String) : value
+    return out
+  }
+
+  /** Every filter of a listing, quick ones included (saved views, the quick views of Ask Oracle). */
+  function allListingFiltersOf(listing) {
+    const l = listing || {}
+    return (l.filters || []).concat(l.quickFilterDescriptors || [])
+  }
+
+  /**
+   * The filter values after the smart search's chips changed (filterStateOfSmartFilters → `state`):
+   * the panel's values come from the chips, the quick filters' are KEPT (they draw no chip) — unless
+   * the bar was cleared all at once (two or more conditions before, none after: its clear-all), which
+   * clears the quick filters too.
+   */
+  function filterValuesAfterSmartChange(listing, previousValues, previousText, state, chipCount) {
+    const l = listing || {}
+    const quick = l.quickFilterDescriptors || []
+    const before = smartFilterValueOf(l.filters || [], previousValues || {}, previousText || '').length
+      + Object.keys(quickFilterValuesOf(previousValues, quick)).length
+    const clearedAll = before >= 2 && !chipCount
+    const values = Object.assign({}, (state && state.values) || {})
+    return clearedAll ? withoutQuickFilterValues(values, quick) : Object.assign(values, quickFilterValuesOf(previousValues, quick))
   }
 
   // the footer texts, from the interface catalogue (i18n.mjs)
@@ -12590,7 +12897,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const state = Object.assign({}, hostState || {}, {
       searchText: opts.searchText == null ? '' : opts.searchText,
       page: opts.page > 0 ? opts.page : 0,
-      size: opts.size > 0 ? opts.size : 20,
+      size: opts.size > 0 ? opts.size : effectivePageSize({}),
     })
     const applied = opts.filters || {}
     for (const key of Object.keys(applied)) state[key] = applied[key]
@@ -13578,6 +13885,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       isText: kind === 'text',
       fromKey: f.fieldId + '_from',
       toKey: f.fieldId + '_to',
+      // FormFieldDto.mainFilter: a QUICK filter, drawn inline above the table (listingControls.mjs)
+      mainFilter: f.mainFilter === true,
     }
   }
 
@@ -13740,11 +14049,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ? paging.sort.filter((x) => x && x.field && x.direction).map((x) => x.field + ':' + x.direction).join(',')
       : ''
     if (sort) parts.push('sort=' + encodeURIComponent(sort).replace(/%2C/gi, ',').replace(/%3A/gi, ':'))
+    // the page size only when it differs from the listing's default (listingControls.mjs)
+    const size = paging && paging.size ? pageSizeUrlParamOf(paging.size, paging.defaultSize) : null
+    if (size) parts.push('size=' + size)
     return parts.length ? bare + '?' + parts.join('&') : bare
   }
 
   /** The page and sort a listing's query carries (`page=2&sort=name:descending`) →
-   *  { page, sort: [{field, direction}] }; the first page and no sort if absent. */
+   *  { page, sort: [{field, direction}] }; the first page and no sort if absent. A `size` the user
+   *  picked (`size=50`) is there as `size` (listingControls.mjs). */
   function listingUrlPagingOf(query) {
     const out = { page: 0, sort: [] }
     for (const part of String(query || '').replace(/^\?/, '').split('&')) {
@@ -13756,6 +14069,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (key === 'page') {
         const n = parseInt(value, 10)
         if (n > 0) out.page = n
+      } else if (key === 'size') {
+        // the user's pick the link carries (all digits, positive, clamped) — 0 = none
+        const size = pageSizeOfUrlValue(value)
+        if (size) out.size = size
       } else if (key === 'sort') {
         out.sort = value.split(',').map((x) => {
           const [field, written] = x.split(':')
@@ -13767,6 +14084,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       }
     }
     return out
+  }
+
+  /** A navigation's page, sort and size: the size the URL names becomes the user's pick for the
+   *  listing it lands on (none named = the listing's own default again). */
+  function navigationPagingOf(query) {
+    const paging = listingUrlPagingOf(query)
+    pickListingPageSize(paging.size)
+    return paging
   }
 
   const declaresIds = (filters) => (filters || []).some((f) => f && f.fieldId === IDS_PARAM)
@@ -14142,6 +14467,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the reducer: increments → contexts/stack/shell, mediators, overlays.
 
   /** OnLoad triggers of the context (e.g. the listing fires 'search' on load). */
@@ -14407,6 +14733,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // The BOOTSTRAP App (root ClientSide type App) configures the chrome. A mediator
       // App does NOT go through here: it arrives wrapped in a ServerSide (child0) and is content.
       if (fr.component?.type === 'ClientSide' && md.type === 'App') {
+        // @App(pageWidth): the width of every page that declares none (overviews.mjs pageStyleOf)
+        setAppPageWidth(md.pageWidth)
         shell = {
           title: md.title,
           menu: md.menu || [],
@@ -14561,6 +14889,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // SmartSearchPage…: no Page node to carry a title) is named by it on every repaint, not only
       // on the increment that brought it
       if (id === HOST_ID) {
+        // a record (detail/form) replacing a listing — or a crud's MEDIATOR — on the host keeps the
+        // listing's width: its header takes it (overviews.mjs recordFrameOf); the record's own editor
+        // or view replacing it keeps it too. Anything else drops it.
+        const recordType = ss && (ss.pageType === 'detail' || ss.pageType === 'form')
+        const listingFrame = !ss ? prev.listingFrame
+          : !recordType ? undefined
+            : (mediatorOf(prev) || prev.pageType === 'collection') ? { pageType: prev.pageType, pageWidth: prev.pageWidth }
+              : prev.listingFrame
+        if (listingFrame) contexts[id].listingFrame = listingFrame
+        else delete contexts[id].listingFrame
         const own = ss ? hostWindowTitleOf(increment) : null
         if (own != null) contexts[id].windowTitle = own
         else if (ss) delete contexts[id].windowTitle
@@ -29785,11 +30123,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const TOC_EMPTY = { on: false, entries: [], cls: '' }
   const TOC_CLASS = 'mateu-has-toc'
 
-  /** Is this the @Zones row (a HorizontalLayout of flex-basis columns)? A horizontal form has no index. */
+  /**
+   * Is this the @Zones row? A horizontal form has no index. Since coherence-plan #9 the row is a
+   * ResponsiveGrid of columns that stacks below a width (stackBelow, no named areas — an @Aside page's
+   * "main aside" grid is a page frame, not a row); older servers sent a HorizontalLayout of flex-basis
+   * columns. Missing the grid shape gave a four-zone record page an index (3.0.19 field report).
+   */
   function isZonedRow(n) {
-    if (!n || !n.metadata || n.metadata.type !== 'HorizontalLayout') return false
+    if (!n || !n.metadata) return false
     const kids = n.children || []
-    return kids.length >= 2 && kids.every((k) => /flex:\s*1 1 calc\(/.test(String((k && k.style) || '')))
+    if (kids.length < 2) return false
+    if (n.metadata.type === 'ResponsiveGrid') {
+      return !!n.metadata.stackBelow && !String(n.metadata.gridTemplateAreas || '').trim()
+    }
+    return n.metadata.type === 'HorizontalLayout'
+      && kids.every((k) => /flex:\s*1 1 calc\(/.test(String((k && k.style) || '')))
   }
 
   /** Is this a content page with a detail slot (@Aside → ContentLayout: a grid with an `aside` area)? */
@@ -31574,7 +31922,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
   // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts
-  // source sha256 9e1fd158c068a65a6af7009190a9a4ca08ddc2c16261108c445efcd810c9e31e
+  // source sha256 462b7050e229bedf00bd58f3fa928cad097620db24d248a290398a3a11ee9cea
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -32606,6 +32954,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
                           logo: shell.logo,
                           favicon: shell.favicon,
                           themeToggle: flag('themeToggle'),
+                          // 'light' | 'dark'; 'system' (or nothing) = the device decides
+                          defaultColorScheme: shell.defaultColorScheme === 'light' || shell.defaultColorScheme === 'dark' ? shell.defaultColorScheme : undefined,
                           // the header switches a shell authors (AppMapper: chromeless implies the command center)
                           commandCenterEnabled: flag('commandCenter') || flag('chromeless'),
                           chromeless: flag('chromeless'),
@@ -32616,6 +32966,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
                           cssClasses: typeof shell.cssClasses === 'string' ? shell.cssClasses : undefined,
                           // The brand accent (`accentColor:`), as the server's AppMapper sends it: blank → none.
                           accentColor: typeof shell.accentColor === 'string' && shell.accentColor.trim() ? shell.accentColor.trim() : undefined,
+                          // The app's default page width (`pageWidth:` — FULL_WIDTH or fullWidth), as AppMapper sends it.
+                          pageWidth: appPageWidthOf(shell.pageWidth),
                           menu: menu.map(menuOption),
                           totalMenuOptions: menu.length,
                           // the shell's own `homeRoute:` wins, as in the server's YamlAppLoader; else the first entry
@@ -32657,6 +33009,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               appData: undefined,
               appState: undefined,
           }
+      }
+
+      /** A shell's `pageWidth:` as its wire name — the enum name or the wire name; anything else (AUTO,
+       *  blank) = none, as the server's YamlAppLoader reads it (3.0.22). */
+      function appPageWidthOf(raw         )                     {
+          if (typeof raw !== 'string') return undefined
+          const value = raw.trim()
+          const names                         = { FIXED: 'fixed', FULL_WIDTH: 'fullWidth', EDGE_TO_EDGE: 'edgeToEdge' }
+          if (Object.values(names).includes(value)) return value
+          return names[value]
       }
 
     }
@@ -35091,10 +35453,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       host.querySelector('#mateu-su-prompt').textContent = stepUpPromptOf(challenge)
       host.querySelector('.mateu-step-up-cancel').textContent = chromeText('stepUpCancel')
       confirm.textContent = chromeText('stepUpConfirm')
-      const password = challenge.input === 'password', code = challenge.input === 'code'
-      input.type = password ? 'password' : 'text'
+      const masked = challenge.input === 'password', code = challenge.input === 'code'
+      input.type = masked ? 'password' : 'text'
       if (code) input.inputMode = 'numeric'
-      input.autocomplete = password ? 'current-password' : code ? 'one-time-code' : 'off'
+      input.autocomplete = masked ? 'current-password' : code ? 'one-time-code' : 'off'
       if (error) {
         const shown = host.querySelector('#mateu-su-error')
         shown.textContent = error
@@ -40569,7 +40931,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * content overlaps it by 40px (the band peeks out from behind its start).
    */
   function pageWidthOf({ host, drawerNav }) {
-    return drawerNav ? 'edgeToEdge' : ((host && host.pageWidth) || 'fixed')
+    return drawerNav ? 'edgeToEdge' : ((host && host.pageWidth) || appPageWidthFor(host) || 'fixed')
   }
   /** The marker the server stamps into a @Compact page's style (StyleConstants.COMPACT). */
   const COMPACT_STYLE_MARKER = '--mateu-compact:1'
@@ -40602,12 +40964,19 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function pageLayoutOf({ host, drawerNav, iopOn = false, bleedingHeader, band }) {
     const pageStyle = drawerNav ? pageStyleOf({ pageWidth: 'edgeToEdge' }) : pageStyleOf(host)
     const pw = pageWidthOf({ host, drawerNav })
+    // a record opened from a listing: the header band as wide as the listing's (recordFrameOf)
+    const frame = drawerNav ? null : recordFrameOf(host)
+    const headerStyle = frame && frame.header !== frame.body ? pageStyleOf({ pageWidth: frame.header }) : null
     const out = {
       mateuShellPageLayout: pw === 'fixed' ? 'fixedWidth' : pw,
       mateuPageMaxWidth: pageStyle.maxWidth,
-      mateuPageMargin: pageStyle.margin,
+      // the header band's box: the page's, or — a record under a wider listing — the listing's
+      mateuHeaderMaxWidth: headerStyle ? headerStyle.maxWidth : pageStyle.maxWidth,
+      // …and its body keeps its own width, LEFT-aligned under the title (not centred: it would drift
+      // away from the header)
+      mateuPageMargin: headerStyle ? '0 auto 0 0' : pageStyle.margin,
       mateuPagePadding: bleedingHeader ? '0' : pageStyle.padding,
-      mateuBandBoxMargin: '0 auto',
+      mateuBandBoxMargin: headerStyle ? headerStyle.margin.replace(/^0 auto$/, '0') : '0 auto',
       // @Compact: the content container takes the Redwood high-density class (app.css maps it onto
       // Redwood's own tokens — the small control height, the 1x form-layout spacing); PRECOMPUTED,
       // the VB expression evaluator has no ternaries
@@ -40625,13 +40994,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       out.mateuShellPageLayout = 'edgeToEdge'
       out.mateuPageHostClass = 'mateu-message-card-host'
       out.mateuPageMaxWidth = message.width || ''
+      out.mateuHeaderMaxWidth = message.width || ''
       out.mateuPageMargin = ''
       out.mateuPagePadding = ''
       return { vars: out, pageWidth: 'edgeToEdge' }
     }
     if (band) {
-      out.mateuBandBoxMargin = pageStyle.margin
-      const parts = (pageStyle.margin || '0').split(' ')
+      if (!headerStyle) out.mateuBandBoxMargin = pageStyle.margin
+      const parts = (out.mateuPageMargin || '0').split(' ')
       parts[0] = '-40px'
       if (parts.length === 1) parts.push('auto')
       out.mateuPageMargin = parts.join(' ')
@@ -42604,6 +42974,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // localStorage['mateu-theme'] (left untouched: the Vaadin renderer of the same app, on the same
   // origin, still reads it). A page that came up dark — that old choice, or an embedding host page
   // with JET's inverted scheme on <html> — is turned back to light at boot.
+  //
+  // The same goes for the app's DEFAULT colour scheme (@App(defaultColorScheme) / YAML AppShell
+  // `defaultColorScheme:` → the App DTO's defaultColorScheme member, and the served page's
+  // mateu-color-scheme meta tag): N/A here by design — the wire member is read by no Redwood code
+  // and the meta by no Redwood script, so a `dark` default still paints light.
 
   // the classes the old dark mode put on <html>: JET's inverted colour scheme (classic + Core Pack)
   const DARK_CLASSES = ['oj-color-invert', 'oj-c-colorscheme-dark', 'mateu-theme-dark']
@@ -44914,6 +45289,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     listingQueryOf,
     listingUrlOf,
     listingUrlPagingOf,
+    // the listing's page size (picker, URL, saved view) and its quick filters (listingControls.mjs)
+    navigationPagingOf,
+    pickListingPageSize,
+    listingSearchSizeOf,
+    quickFilterValueOf,
+    withQuickFilterEdit,
+    filterValuesAfterSmartChange,
+    allListingFiltersOf,
     smartFiltersOf,
     filterStateOfSmartFilters,
     fieldListOf,
