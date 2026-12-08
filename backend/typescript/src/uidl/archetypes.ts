@@ -7,7 +7,7 @@ import { humanize } from "../core/naming.js";
 import { viewFields } from "../core/reflection.js";
 import { classMarker } from "./meta.js";
 
-interface PanelMarker {
+export interface PanelMarker {
   title?: string;
   subtitle?: string;
   colSpan?: number;
@@ -16,7 +16,7 @@ interface PanelMarker {
   open?: boolean;
 }
 
-function componentFields(instance: object): [string, Record<string, unknown>, Component][] {
+export function componentFields(instance: object): [string, Record<string, unknown>, Component][] {
   const out: [string, Record<string, unknown>, Component][] = [];
   for (const f of viewFields(instance.constructor)) {
     const value = (instance as Record<string, unknown>)[f.name];
@@ -25,7 +25,7 @@ function componentFields(instance: object): [string, Record<string, unknown>, Co
   return out;
 }
 
-function panelTitle(name: string, markers: Record<string, unknown>, panel: PanelMarker): string {
+export function panelTitle(name: string, markers: Record<string, unknown>, panel: PanelMarker): string {
   return panel.title || (markers["label"] as string) || humanize(name);
 }
 
@@ -44,34 +44,40 @@ export abstract class Dashboard {
   }
 
   component(): Component {
-    const items: Component[] = [];
-    let pending: Component[] = [];
-    const flush = () => {
-      if (pending.length) items.push(new Scoreboard({ metrics: pending }));
-      pending = [];
-    };
-    for (const [name, markers, value] of componentFields(this)) {
-      if (value.wireType === "MetricCard") {
-        pending.push(value);
-        continue;
-      }
-      flush();
-      const panel = markers["panel"] as PanelMarker | undefined;
-      if (panel) {
-        items.push(
-          new DashboardPanel({ id: name, title: panelTitle(name, markers, panel), subtitle: panel.subtitle || undefined, colSpan: panel.colSpan ?? 1, rowSpan: panel.rowSpan ?? 1, content: value }),
-        );
-      } else items.push(value);
+    return composeDashboard(this, { columns: this.columns(), reorderable: this.reorderable() });
+  }
+}
+
+/** The Dashboard composition of any instance's component fields — shared by the archetype and
+ *  page inference (Java's DashboardComposer). */
+export function composeDashboard(instance: object, options: { columns?: number; reorderable?: boolean } = {}): Component {
+  const items: Component[] = [];
+  let pending: Component[] = [];
+  const flush = () => {
+    if (pending.length) items.push(new Scoreboard({ metrics: pending }));
+    pending = [];
+  };
+  for (const [name, markers, value] of componentFields(instance)) {
+    if (value.wireType === "MetricCard") {
+      pending.push(value);
+      continue;
     }
     flush();
-    const columns = this.columns();
-    return new ResponsiveGrid({
-      columns: columns > 0 ? Array.from({ length: columns }, () => "minmax(0, 1fr)") : undefined,
-      content: items,
-      reorderable: this.reorderable() || undefined,
-      style: "align-items: stretch;",
-    });
+    const panel = markers["panel"] as PanelMarker | undefined;
+    if (panel) {
+      items.push(
+        new DashboardPanel({ id: name, title: panelTitle(name, markers, panel), subtitle: panel.subtitle || undefined, colSpan: panel.colSpan ?? 1, rowSpan: panel.rowSpan ?? 1, content: value }),
+      );
+    } else items.push(value);
   }
+  flush();
+  const columns = options.columns ?? 0;
+  return new ResponsiveGrid({
+    columns: columns > 0 ? Array.from({ length: columns }, () => "minmax(0, 1fr)") : undefined,
+    content: items,
+    reorderable: options.reorderable || undefined,
+    style: "align-items: stretch;",
+  });
 }
 
 /** A welcome landing page: Button fields are the hero's CTAs, @panel fields highlight tiles. */
@@ -92,17 +98,23 @@ export abstract class Welcome {
   }
 
   component(): Component {
-    const ctas: Component[] = [];
-    const tiles: Component[] = [];
-    for (const [name, markers, value] of componentFields(this)) {
-      const panel = markers["panel"] as PanelMarker | undefined;
-      if (value.wireType === "Button") ctas.push(value);
-      else if (panel) tiles.push(new DashboardPanel({ id: name, title: panelTitle(name, markers, panel), subtitle: panel.subtitle || undefined, colSpan: panel.colSpan ?? 1, rowSpan: panel.rowSpan ?? 1, content: value }));
-      else tiles.push(value);
-    }
-    const hero = new HeroSection({ title: this.heroTitle(), subtitle: this.heroSubtitle(), image: this.heroImage(), centered: true, children: ctas });
-    return new VerticalLayout({ children: tiles.length ? [hero, new ResponsiveGrid({ content: tiles, style: "align-items: stretch;" })] : [hero] });
+    return composeWelcome(this, { title: this.heroTitle(), subtitle: this.heroSubtitle(), image: this.heroImage() });
   }
+}
+
+/** The Welcome composition: Button fields are the hero's CTAs, the rest highlight tiles (Java's
+ *  WelcomeComposer) — shared by the archetype and page inference. */
+export function composeWelcome(instance: object, hero: { title?: string; subtitle?: string; image?: string }): Component {
+  const ctas: Component[] = [];
+  const tiles: Component[] = [];
+  for (const [name, markers, value] of componentFields(instance)) {
+    const panel = markers["panel"] as PanelMarker | undefined;
+    if (value.wireType === "Button") ctas.push(value);
+    else if (panel) tiles.push(new DashboardPanel({ id: name, title: panelTitle(name, markers, panel), subtitle: panel.subtitle || undefined, colSpan: panel.colSpan ?? 1, rowSpan: panel.rowSpan ?? 1, content: value }));
+    else tiles.push(value);
+  }
+  const heroSection = new HeroSection({ title: hero.title, subtitle: hero.subtitle, image: hero.image, centered: true, children: ctas });
+  return new VerticalLayout({ children: tiles.length ? [heroSection, new ResponsiveGrid({ content: tiles, style: "align-items: stretch;" })] : [heroSection] });
 }
 
 /** A status chip of a collection row (only its label travels: the chips joined with " · "). */

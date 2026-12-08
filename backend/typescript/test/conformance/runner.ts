@@ -18,12 +18,12 @@ export const MEDIATED = new Set([
   "wizard-labels", "crud-generated-new", "crud-generated-edit", "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new",
   "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "crud", "crud-grouped", "listing-navigable", "wizard", "wizard-step-2",
   "crud-new", "crud-edit", "crud-view", "editable-view", "editable-view-edit", "view-toolbar-button", "bulk-actions", "crud-nested-form",
-  "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
+  "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing", "foldout-detail",
 ]);
 export const MEDIATED_FORMS = new Set([
   "crud-generated-new", "crud-generated-edit", "crud-hidden-in-edit", "crud-hidden-in-new", "crud-hidden-constraints-edit",
   "crud-hidden-constraints-new", "crud-new", "crud-edit", "crud-view", "editable-view", "editable-view-edit", "view-toolbar-button",
-  "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
+  "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing", "foldout-detail",
 ]);
 export const FORM_STATE_PINNED = new Set(["routed-tabs-crud-new", "crud-generated-new", "crud-generated-edit"]);
 export const ACTIONS_UNPINNED = new Set(["collection-detail", "collection-detail-tree", "collection-detail-tree-view"]);

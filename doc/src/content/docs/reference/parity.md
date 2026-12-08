@@ -420,12 +420,18 @@ sort and paging, bulk and record-view buttons, hidden-in surfaces); capability l
 and menus (declared or built in code, context selectors, header actions, app FABs, back link); the
 security defaults (CORS off, strict actions, `eyesOnly` / `readOnlyUnless` / `disabledUnless`
 against the identity the host authenticated); `X-Mateu-Build`; serving a renderer jar with gzipped
-assets; adapters for node:http, Express, Fastify, Hono and Web `fetch`; wizards, the CollectionDetail,
-dashboard and welcome archetypes and the long tail of fluent components; routed tabs, route chains
+assets; adapters for node:http, Express, Fastify, Hono and Web `fetch`; wizards and the page
+archetypes — Dashboard, Welcome, CollectionDetail, Foldout (and `@foldoutDetail` record pages),
+ItemOverview, GeneralOverview (record switcher, info panel, `?record=` in the URL), TodoList,
+CalendarPage (month/week/day views, day cells, event and day clicks), SmartSearchPage, HeroSearch /
+HeroSearchListing, GanttPage, DataManagement (docked end/bottom panels) and the CSV ImportWizard —
+page inference (a plain class with MetricCard fields composes a dashboard, one made only of buttons
+and presentational components a welcome landing; `@autoPage(false)` /
+`MATEU_PAGE_INFERENCE_ENABLED=false` opt out) and the long tail of fluent components; routed tabs, route chains
 authored in code, feature flags, back-link chains and `@subresource` sub-listings; `specs/ui` (mounts,
 `routes.yaml`, YAML pages with actions/triggers/partials/business components, field types, page
 templates, `type: AppShell` shells), the REST source catalogue with environments and the
-`__restfetch__` / `_appsource` proxy. It matches all 142 cases of the conformance corpus. Not yet: the
+`__restfetch__` / `_appsource` proxy. It matches 150 of the 162 cases of the conformance corpus (the other 12 are the known gaps its conformance test lists). Not yet: the
 bundle exporter, MCP, micro frontends, offline queue, uploads, presence, observability, PWA / mobile
 manifest and the test harness.
 

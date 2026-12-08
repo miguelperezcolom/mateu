@@ -20,7 +20,6 @@ export const KNOWN_GAPS = new Map<string, string>([
   ["audit-history", "the auditable crud (History button + versions dialog) is not in this port yet"],
   ["audit-history-dialog", "the auditable crud (History button + versions dialog) is not in this port yet"],
   ["audit-history-search", "the auditable crud (History button + versions dialog) is not in this port yet"],
-  ["foldout-detail", "the Foldout record page (overview + fold-out panels) is not in this port yet"],
 ]);
 
 describe("wire conformance corpus", () => {

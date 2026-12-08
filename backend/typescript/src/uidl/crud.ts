@@ -1,3 +1,4 @@
+import type { Component } from "./components.js";
 // CRUDs and capability listings.
 //
 //   class ProductsCrud extends Crud(Product) { fetch() {…} get(id) {…} save(p) {…} delete(id) {…} }
@@ -83,6 +84,29 @@ export function Crud<T extends object>(entity: Ctor<T>) {
   return C;
 }
 
+/**
+ * A search-first page over a writable entity crud: a centered hero header over the crud listing,
+ * results as cards, starting EMPTY — the user searches (Python's HeroSearch, a Crud). For a
+ * read-only page over a declarative listing with its own filters, use {@link HeroSearchListing}.
+ */
+export function HeroSearch<T extends object>(entity: Ctor<T>) {
+  abstract class H extends Crud<T>(entity) {
+    static override readonly mateuPageType: string = "landing";
+    static readonly heroSearch = true;
+    heroTitle(): string | undefined {
+      return undefined;
+    }
+    heroSubtitle(): string | undefined {
+      return undefined;
+    }
+    /** A background image URL, rendered with a dark overlay. */
+    heroImage(): string | undefined {
+      return undefined;
+    }
+  }
+  return H;
+}
+
 export function crudElementType(cls: Function | undefined): Ctor | undefined {
   if (!cls || !(cls.prototype instanceof CrudBase)) return undefined;
   return (cls as unknown as { entity?: Ctor }).entity;
@@ -152,4 +176,24 @@ export function HeroSearchListing<T extends object, F = unknown>(row: Ctor<T>, o
     }
   }
   return H;
+}
+
+/**
+ * A smart search page (the Redwood "Smart Search" template): a standalone, search-first page — an
+ * optional intro line under the title, the smart search bar (typed filter facets and chips) and the
+ * results. Read-only and starts EMPTY (the user searches). Java's SmartSearchPage.
+ */
+export function SmartSearchPage<T extends object, F = unknown>(row: Ctor<T>, options: ListingOptions<F> = {}) {
+  abstract class S extends Listing<T, F>(row, { searchable: true, ...options }) {
+    static readonly smartSearch = true;
+    /** An intro line under the page title, above the smart search bar. */
+    pageSubtitle(): string | undefined {
+      return undefined;
+    }
+    /** What the page shows BEFORE the first search (a dashboard, tips…); replaced by the results. */
+    preSearchContent(): Component | undefined {
+      return undefined;
+    }
+  }
+  return S;
 }

@@ -1,4 +1,5 @@
 // A plain view → its ServerSideComponent (Java's ReflectionPageMapper / Python's map_view).
+import { inferredTree } from "../pageInference.js";
 import { dedupeTitle } from "../routedTabs.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../../dtos/build.js";
 import type { AccessGate } from "../../uidl/decorators.js";
@@ -24,6 +25,11 @@ import { recordTitle, titledByData } from "./titles.js";
 export interface ComponentTreeSupplier {
   component(): unknown;
   style?(): string | null | undefined;
+}
+
+/** The action ids an archetype answers itself (a static `mateuActions` list). */
+export function builtInActionIds(cls: Function): readonly string[] {
+  return (cls as unknown as { mateuActions?: readonly string[] }).mateuActions ?? [];
 }
 
 export function isTreeSupplier(instance: object): instance is ComponentTreeSupplier {
@@ -145,13 +151,15 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
     actions = [...fieldActions, { id: "*", validationRequired: false }, ...actions.slice(fieldActions.length)];
   }
 
-  const treeSupplier = !options.layoutOverride && isTreeSupplier(instance);
+  // page inference: a plain class whose shape spells an archetype is composed as it
+  const inferred = !options.layoutOverride && !isTreeSupplier(instance) ? inferredTree(cls, instance) : undefined;
+  const treeSupplier = !options.layoutOverride && (isTreeSupplier(instance) || inferred !== undefined);
   let children: ComponentDto[];
   let tree: unknown = undefined;
   if (options.layoutOverride) {
     children = [options.layoutOverride];
   } else if (treeSupplier) {
-    tree = (instance as ComponentTreeSupplier).component();
+    tree = inferred ?? (instance as ComponentTreeSupplier).component();
     children = tree ? [mapper.mapComponent(tree as never)] : [];
     const known = new Set(actions.map((a) => a["id"]));
     for (const id of collectActionIds(tree)) {
@@ -215,7 +223,12 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
   let serverStyle: string | undefined;
   if (treeSupplier) {
     serverChildren = children;
-    serverStyle = typeof (instance as ComponentTreeSupplier).style === "function" ? ((instance as ComponentTreeSupplier).style!() ?? undefined) : "max-width:900px;margin: auto;";
+    serverStyle =
+      typeof (instance as ComponentTreeSupplier).style === "function"
+        ? ((instance as ComponentTreeSupplier).style!() ?? undefined)
+        : inferred !== undefined
+          ? (classMarker<string>(cls, "style") ?? undefined)
+          : "max-width:900px;margin: auto;";
   } else {
     const declaredStyle = classMarker<string>(cls, "style");
     const pageStyle = compact ? COMPACT_STYLE + (declaredStyle ?? "") : declaredStyle;
@@ -228,6 +241,24 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
       known.add(id);
       actions.push({ id, validationRequired: false });
     }
+  }
+  // an archetype re-rendered by any field change (GeneralOverview's record switcher): the AutoSave
+  // trigger the renderers honour, and the action it fires advertised (Python's
+  // __mateu_refresh_action__)
+  const refresh = (cls as unknown as { mateuRefresh?: { actionId: string; debounceMillis: number } }).mateuRefresh;
+  if (refresh) {
+    triggers.push({ type: "AutoSave", actionId: refresh.actionId, debounceMillis: refresh.debounceMillis });
+    if (!known.has(refresh.actionId)) {
+      known.add(refresh.actionId);
+      actions.push({ id: refresh.actionId, validationRequired: false });
+    }
+  }
+  // an archetype's built-in actions, answered whatever its tree draws right now (a calendar's
+  // goCalendarToDate has no control of its own)
+  for (const id of builtInActionIds(cls)) {
+    if (known.has(id)) continue;
+    known.add(id);
+    actions.push({ id, validationRequired: false });
   }
   let initialData: Json = {};
   if (tree !== undefined) {

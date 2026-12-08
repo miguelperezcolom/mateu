@@ -115,7 +115,6 @@ npm run wire        # regenerate src/dtos/wire.ts from backend/shared/uidl/wire-
 
 ## Not in v1 yet
 
-Most archetypes beyond what the corpus exercises (GeneralOverview, Foldout, CalendarPage, TodoList…), the static bundle
-exporter, MCP + authoring + live push, micro frontends, offline queue / idempotency keys, uploads,
+The static bundle exporter, MCP + authoring + live push, micro frontends, offline queue / idempotency keys, uploads,
 presence, observability, PWA / mobile manifest, the public test harness, long-running SSE streams
 (a streamed action answers one event). See [`reference/parity.md`](../../doc/src/content/docs/reference/parity.md).

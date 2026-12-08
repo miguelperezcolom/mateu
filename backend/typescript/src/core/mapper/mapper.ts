@@ -735,6 +735,9 @@ export class Mapper {
   // ── Layout ────────────────────────────────────────────────────────────────────────────────
 
   formCards(cls: Function, instance: object, readOnly = false, columnWidth?: string): ComponentDto[] {
+    // the record shown read-only by a page that asked for it (a crud's view page, an editable view
+    // in view mode) — not a class merely declaring readOnly: @foldoutDetail only draws record views
+    const recordView = readOnly;
     readOnly = readOnly || classMarker<boolean>(cls, "readOnly") === true;
     const fields = viewFields(cls).filter((f) => this.visible(f) && (readOnly || !f.has("version")));
     if (fields.some((f) => f.has("tab") || isSubresource(f))) {
@@ -759,6 +762,13 @@ export class Mapper {
     const aside = this.labelsAside(cls, fields, maxColumns);
     const declaredZones = classMarker<[string, string][]>(cls, "zones");
     if (declaredZones && sections.length > 1) return [this.buildZones(declaredZones, sections, instance, readOnly)];
+    // @foldoutDetail: the read-only record as an overview plus one foldout panel per remaining
+    // section (zones win; editing and creating keep the regular form) — Java's FoldoutDetailRenderer
+    const foldout = classMarker<FoldoutDetailMarker>(cls, "foldoutDetail");
+    if (foldout && recordView && sections.length > 1) {
+      const drawn = this.foldoutDetail(foldout, sections, instance, maxColumns);
+      if (drawn) return [drawn];
+    }
     if (classMarker<boolean>(cls, "foldedLayout") && sections.length > 1) {
       return [
         client(meta("HorizontalLayout", { spacing: true, wrap: true }), {
@@ -794,6 +804,49 @@ export class Mapper {
     });
     if (titled) return [client(meta("VerticalLayout", { spacing: true }), { children: cards, style: "width: 100%;" })];
     return cards;
+  }
+
+  /**
+   * `@foldoutDetail`: the record as a FoldoutLayout — the overview (the sections it names, else the
+   * first one with something to show, each a property list headed by its title when there are
+   * several) plus one panel per remaining section with content. Empty fields and the sections they
+   * leave empty are left out; undefined when no section has content. Java's FoldoutDetailRenderer.
+   */
+  foldoutDetail(foldout: FoldoutDetailMarker, sections: FormSection[], instance: object, maxColumns: number): ComponentDto | undefined {
+    const shown: [number, FormSection, FieldInfo[]][] = [];
+    sections.forEach((s, i) => {
+      const kept = s.fields.filter((f) => !foldoutEmpty(f, instance));
+      if (kept.length) shown.push([i, s, kept]);
+    });
+    if (!shown.length) return undefined;
+    const overview = foldout.overview.length ? foldout.overview.flatMap((t) => shown.filter((s) => s[1].title === t)) : [shown[0]!];
+    const overviewChildren: ComponentDto[] = [];
+    for (const [, s, fields] of overview) {
+      if (overview.length > 1 && s.title && s.title.trim()) {
+        overviewChildren.push(client(meta("Text", { text: this.T(s.title), container: "h5" }), { style: "margin: 0.5rem 0 0 0;" }));
+      }
+      overviewChildren.push(
+        client(meta("VerticalLayout"), {
+          children: [client(meta("VerticalLayout", { horizontalAlignment: "STRETCH" }), { children: this.mapFields(fields, instance, true).map(asPropertyRow), style: "width: 100%;" })],
+          style: "width: 100%;",
+        }),
+      );
+    }
+    const overviewIds = new Set(overview.map((s) => s[0]));
+    const children: ComponentDto[] = [slotted(singleOrStack(overviewChildren), "overview")];
+    const infos: Json[] = [];
+    for (const [i, s, fields] of shown) {
+      if (overviewIds.has(i)) continue;
+      const [toolbar, footer] = this.inlineTriggers(fields, instance);
+      const body = client(meta("VerticalLayout"), {
+        children: [client(meta("FormLayout", { maxColumns }), { children: this.formRows(this.mapFields(fields, instance, true), maxColumns) })],
+        style: "width: 100%;",
+      });
+      const content = [...(toolbar.length ? [rightRow(toolbar)] : []), body, ...(footer.length ? [rightRow(footer)] : [])];
+      children.push(slotted(singleOrStack(content), `panel-${infos.length}`));
+      infos.push(stripUndefined({ title: s.title ? this.T(s.title) : s.title ?? undefined, open: !foldout.folded.includes(s.title ?? ""), width: panelWidthOf(s.marker, fields) }));
+    }
+    return client(meta("FoldoutLayout", { panels: infos, orientation: foldout.orientation }), { id: "_foldout", children });
   }
 
   tabbedBody(cls: Function, allFields: FieldInfo[], instance: object, readOnly: boolean): ComponentDto[] {
@@ -1325,6 +1378,48 @@ export class Mapper {
         delete md["listingType"];
         return { metadata: meta("Crud", md), children, sizing: "fill" };
       }
+      case "FoldoutLayout": {
+        // the overview and each panel's content (and folded summary) travel as slotted children;
+        // the panels' headers in metadata (Java's FoldoutLayoutMapper)
+        const kids: ComponentDto[] = [];
+        const overview = props["overview"] as ComponentDto | undefined;
+        if (overview) kids.push({ ...overview, slot: "overview" });
+        const panels = ((props["panels"] as Json[]) ?? []).map((p, i) => {
+          if (p["content"]) kids.push({ ...(p["content"] as ComponentDto), slot: `panel-${i}` });
+          if (p["summary"]) kids.push({ ...(p["summary"] as ComponentDto), slot: `summary-${i}` });
+          return stripUndefined({ title: p["title"], subtitle: p["subtitle"], icon: p["icon"], open: p["open"] !== false, width: p["width"], autoOpen: p["autoOpen"] ? true : undefined });
+        });
+        const badges = props["badges"] as unknown[] | undefined;
+        return {
+          metadata: meta("FoldoutLayout", {
+            panels,
+            headerTitle: props["headerTitle"],
+            badges: badges?.length ? badges : undefined,
+            orientation: props["orientation"] ?? "vertical",
+            navigation: props["navigation"],
+            overviewEditActionId: props["overviewEditActionId"],
+          }),
+          children: [...kids, ...children],
+        };
+      }
+      case "Calendar": {
+        const isoDate = (v: unknown) => (v === undefined || v === null ? undefined : String(v).slice(0, 10));
+        return {
+          metadata: meta("Calendar", {
+            ...props,
+            month: isoDate(props["month"]),
+            events: ((props["events"] as Json[]) ?? []).map((e) => stripUndefined({ ...e, date: isoDate(e["date"]), endDate: isoDate(e["endDate"]) })),
+            days: props["days"] ? (props["days"] as Json[]).map((d) => stripUndefined({ ...d, date: isoDate(d["date"]) })) : undefined,
+          }),
+          children,
+        };
+      }
+      case "Gantt": {
+        const isoDate = (v: unknown) => (v === undefined || v === null ? undefined : String(v).slice(0, 10));
+        return { metadata: meta("Gantt", { ...props, tasks: ((props["tasks"] as Json[]) ?? []).map((t) => stripUndefined({ ...t, start: isoDate(t["start"]), end: isoDate(t["end"]) })) }), children };
+      }
+      case "TaskQueue":
+        return { metadata: meta("TaskQueue", props), children };
       case "ConfirmDialog":
         return { metadata: meta("ConfirmDialog", { openedCondition: "true", ...props }), children };
       case "Text":
@@ -1505,6 +1600,48 @@ function withSectionExtras(card: ComponentDto, section: SectionMarker | null): C
 
 function footerRow(buttons: ComponentDto[]): ComponentDto {
   return client(meta("HorizontalLayout", { spacing: false }), { children: buttons, style: "justify-content: flex-end; width: 100%;" });
+}
+
+interface FoldoutDetailMarker {
+  overview: string[];
+  folded: string[];
+  orientation: string;
+}
+
+/** A @foldoutDetail panel's widths (Java's FoldoutDetailRenderer NARROW / MEDIUM / WIDE). */
+const PANEL_WIDTHS: Record<string, string> = { NARROW: "20rem", MEDIUM: "28rem", WIDE: "44rem" };
+
+/** A foldout panel's width: the section's `panelWidth` when it fixes one; otherwise wide for a
+ *  list, a mapping or a component, narrow for up to four fields, medium for more. */
+function panelWidthOf(section: SectionMarker | null, fields: FieldInfo[]): string {
+  const declared = section?.panelWidth ?? "AUTO";
+  if (PANEL_WIDTHS[declared]) return PANEL_WIDTHS[declared]!;
+  if (fields.some((f) => ["list", "map", "component"].includes(f.type.kind))) return PANEL_WIDTHS["WIDE"]!;
+  return fields.length <= 4 ? PANEL_WIDTHS["NARROW"]! : PANEL_WIDTHS["MEDIUM"]!;
+}
+
+/** Whether a field has nothing to show in a foldout: null, a blank string, an empty list or map. */
+function foldoutEmpty(f: FieldInfo, instance: object): boolean {
+  const value = (instance as Record<string, unknown>)[f.name];
+  if (value === null || value === undefined) return true;
+  if (typeof value === "string") return !value.trim();
+  if (Array.isArray(value)) return value.length === 0;
+  if (value instanceof Map || value instanceof Set) return value.size === 0;
+  if (typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) return Object.keys(value).length === 0;
+  return false;
+}
+
+function slotted(component: ComponentDto, slot: string): ComponentDto {
+  (component as Json)["slot"] = slot;
+  return component;
+}
+
+function singleOrStack(children: ComponentDto[]): ComponentDto {
+  return children.length === 1 ? children[0]! : client(meta("VerticalLayout"), { children, style: "width: 100%;" });
+}
+
+function rightRow(buttons: ComponentDto[]): ComponentDto {
+  return client(meta("HorizontalLayout", { spacing: true }), { children: buttons, style: "justify-content: flex-end; width: 100%;" });
 }
 
 function asPropertyRow(field: ComponentDto): ComponentDto {

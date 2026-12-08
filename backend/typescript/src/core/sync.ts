@@ -1,6 +1,8 @@
 // Handles one POST …/mateu/v3/sync/{route} → a UIIncrement. The TypeScript port of the ports'
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
+import { inferredTree } from "./pageInference.js";
+import { builtInActionIds } from "./mapper/view.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
 import { WIRE_VERSION } from "../dtos/wire.js";
 import type { AccessGate } from "../uidl/decorators.js";
@@ -162,6 +164,9 @@ export class SyncHandler {
     if (special) return special;
     const instance = this.newInstance(type);
     this.bindState(instance, rq.componentState ?? {});
+    // an archetype whose data depends on the inbound request (Python's `http_request`)
+    const bind = (instance as { mateuBindRequest?: (rq: RunActionRq) => void }).mateuBindRequest;
+    if (typeof bind === "function") bind.call(instance, rq);
     if (!rq.actionId) return this.render(type, instance, rq, options);
     return this.runAction(type, instance, rq, options);
   }
@@ -247,7 +252,7 @@ export class SyncHandler {
 
   async render(type: Function, instance: object, rq: RunActionRq, options: MapViewOptions = {}): Promise<Increment> {
     const route = rq.consumedRoute !== undefined && rq.consumedRoute !== null ? rq.consumedRoute : "_empty";
-    const composed = !options.layoutOverride && isTreeSupplier(instance);
+    const composed = !options.layoutOverride && (isTreeSupplier(instance) || inferredTree(type, instance) !== undefined);
     const view = mapView(this.mapper, type, instance, route, options);
     return this.fragmentResponse(this.mapper.T(recordTitle(type, instance)), view, rq, this.lookupLabels(type, instance), !composed || ownMarker(type, "title") !== undefined);
   }
@@ -346,6 +351,9 @@ export class SyncHandler {
       if (sel) ids.add(camelCase(sel.method));
     }
     for (const id of triggeredActionIds(type)) ids.add(id);
+    const refresh = (type as unknown as { mateuRefresh?: { actionId: string } }).mateuRefresh;
+    if (refresh) ids.add(refresh.actionId);
+    for (const id of builtInActionIds(type)) ids.add(id);
     const appActions = (instance as { appActions?: () => { actionId: string | null; children?: unknown[] }[] }).appActions;
     if (typeof appActions === "function") {
       const walk = (list: { actionId: string | null; children?: unknown[] }[]) => {
@@ -356,9 +364,10 @@ export class SyncHandler {
       };
       walk(appActions.call(instance));
     }
-    if (isTreeSupplier(instance)) {
+    const inferred = isTreeSupplier(instance) ? undefined : inferredTree(type, instance);
+    if (isTreeSupplier(instance) || inferred) {
       try {
-        walkIds(instance.component(), ids);
+        walkIds(inferred ?? (instance as { component(): unknown }).component(), ids);
       } catch {
         /* a tree that cannot be built advertises nothing */
       }

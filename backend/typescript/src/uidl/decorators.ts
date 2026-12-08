@@ -92,6 +92,26 @@ export const emits = (name: string): AnyDecorator => marker({ emits: name });
 export const autoSave = (options: { debounceMillis?: number; action?: string } = {}): AnyDecorator =>
   marker({ autoSave: { debounceMillis: options.debounceMillis ?? 800, action: options.action ?? "save" } });
 
+export interface FoldoutDetailOptions {
+  /** The sections the overview is made of (default: the first one with something to show). */
+  overview?: string[];
+  /** The sections whose panel starts closed. */
+  folded?: string[];
+  orientation?: "vertical" | "horizontal";
+}
+/**
+ * The READ-ONLY view of a record of this class (a crud's view page, an editable view in view mode)
+ * drawn as a foldout: an overview made of the sections named in `overview` plus one lateral panel
+ * per remaining section. A field with no value is left out, and so is a section left empty; a
+ * section named in `folded` starts closed. Editing and creating keep the regular form. Panel
+ * widths follow `@section(…, { panelWidth })`. Java's @FoldoutDetail.
+ */
+export function foldoutDetail(options: FoldoutDetailOptions = {}): AnyDecorator {
+  const orientation = options.orientation ?? "vertical";
+  if (orientation !== "vertical" && orientation !== "horizontal") throw new Error(`@foldoutDetail(orientation): ${String(orientation)} is not vertical or horizontal`);
+  return marker({ foldoutDetail: { overview: options.overview ?? [], folded: options.folded ?? [], orientation } });
+}
+
 /** `@zones(["left", "64%"], ["right", "36%"])`: sections lay out side by side. */
 export function zones(...declared: [name: string, width: string][]): AnyDecorator {
   return marker({ zones: declared });
@@ -203,7 +223,13 @@ export interface SectionOptions {
   sticky?: boolean;
   columns?: number;
   style?: string;
+  /** The section's width when drawn as a panel beside others (the foldout panels of a
+   *  `@foldoutDetail` class): "AUTO" (by its content, the default), "NARROW", "MEDIUM" or "WIDE". */
+  panelWidth?: PanelWidth;
 }
+/** How wide a section is when drawn as a panel beside others (Java's PanelWidth). */
+export type PanelWidth = "AUTO" | "NARROW" | "MEDIUM" | "WIDE";
+export const PanelWidth = { AUTO: "AUTO", NARROW: "NARROW", MEDIUM: "MEDIUM", WIDE: "WIDE" } as const;
 export interface SectionMarker extends Required<SectionOptions> {
   caption: string;
 }
@@ -219,6 +245,7 @@ export function section(caption: string, options: SectionOptions = {}): AnyDecor
     sticky: options.sticky ?? false,
     columns: options.columns ?? 0,
     style: options.style ?? "",
+    panelWidth: options.panelWidth ?? "AUTO",
   };
   return marker({ section: s });
 }
