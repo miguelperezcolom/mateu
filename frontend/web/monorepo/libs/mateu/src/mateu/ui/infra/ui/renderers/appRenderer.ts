@@ -459,7 +459,7 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
     if (metadata.chromeless) {
         return html`
             <div class="app chromeless">
-                <div role="main" class="${'app-content' + (container.pageCompact ? ' no-padding' : '')}" style="height: 100%;">
+                <div role="main" class="${'app-content' + contentPaddingClass(container)}" style="height: 100%;">
                     <div class="m-md">
                         <div class="m-scroll" style="height: 100%;">
                             <mateu-api-caller>
@@ -586,7 +586,7 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                                 ${container.renderSideNav(items, undefined)}
                             </nav>
                         </aside>
-                        <div role="main" class="${'app-content' + (container.pageCompact ? ' no-padding' : '')}" style="flex: 1; min-width: 0;">
+                        <div role="main" class="${'app-content' + contentPaddingClass(container)}" style="flex: 1; min-width: 0;">
                             <div class="m-md">
                                 <div class="m-scroll" style="height: 100%;">
                                     <mateu-api-caller>
@@ -808,7 +808,7 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                             ${renderChatToggle(metadata, container)}${renderContextSelectors(metadata, container)}${renderThemeToggle(metadata, container)}
                         </div>
                     </div>
-                    <div role="main" class="${'app-content' + (container.pageCompact ? ' no-padding' : '')}">
+                    <div role="main" class="${'app-content' + contentPaddingClass(container)}">
                         <div class="m-md">
                             <div class="m-scroll" style="height: 100%;">
                                 <mateu-api-caller>
@@ -867,7 +867,7 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                             </div>
                         </div>
                     </div>
-                    <div role="main" class="${'app-content' + (container.pageCompact ? ' no-padding' : '')}">
+                    <div role="main" class="${'app-content' + contentPaddingClass(container)}">
                         <div class="m-md">
                             <div class="m-scroll" style="height: 100%;">
                                 <mateu-api-caller>
@@ -905,3 +905,8 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
             <slot></slot>
        `
 }
+
+/** The content area's gutter: every page has the shell's — a @Compact one too —; only an edgeToEdge
+ *  @Compact page drops it (its rows run to the edges). */
+const contentPaddingClass = (container: { pageCompact?: boolean, pageEdge?: boolean }): string =>
+    container.pageCompact && container.pageEdge ? ' no-padding' : ''

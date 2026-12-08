@@ -11,7 +11,10 @@ import { writeColumnPrefs } from '@infra/columnPrefsStore.ts'
 import { tx } from '@mr/i18n/texts'
 import { useController } from '@mr/render/ViewHost'
 import { filterKeysOf, listingStateFromUrl, writeListingUrl } from '@mr/listing/listingUrl'
+import { effectivePageSize } from '@rn/core/listingControls'
 import type { Dict, Row } from '@mr/listing/rows'
+import { pageReplayOf } from '@rn/core/collectionPages'
+import type { PageReplay } from '@rn/core/collectionMemory'
 
 type Controller = ReturnType<typeof useController>
 
@@ -119,7 +122,23 @@ function useRestRows(controller: Controller, args: {
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listingKey, restRequest, JSON.stringify(route)])
-  return { rest: !!rowsSource, restError, refresh }
+  /** How this listing asks for another page, as it would now (a record's prev / next across pages). */
+  const replay = (search: () => PageReplay): PageReplay => (rowsSource
+    ? pageReplayOf({
+      listingId: id,
+      rowsSource,
+      viaProxy: sources.viaProxy(rowsSource),
+      totalPath: restTotalPath ?? null,
+      pageSize: restPageSize,
+      restState: restState(),
+      route,
+      columnIds,
+      filters,
+      search: controller.requestShapeOf('search'),
+      restfetch: controller.requestShapeOf('__restfetch__'),
+    })
+    : search())
+  return { rest: !!rowsSource, restError, refresh, replay }
 }
 
 /**
@@ -165,10 +184,10 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
     ...rowRouteFields(metadata['rowRoute']),
     ...(typeof metadata['detailPath'] === 'string' ? [metadata['detailPath']] : []),
   ].filter((f): f is string => typeof f === 'string' && !!f))]
-  const { rest, restError, refresh } = useRestRows(controller, { id, metadata, state, columnIds, filters, setLive, route: routeScopeOf({ data }) as Dict })
+  const { rest, restError, refresh, replay: replayOf } = useRestRows(controller, { id, metadata, state, columnIds, filters, setLive, route: routeScopeOf({ data }) as Dict })
 
   const runSearch = (replaceUrl = false) => {
-    if (ownsUrl) writeListingUrl(controller.currentComponentState, filterKeys, replaceUrl)
+    if (ownsUrl) writeListingUrl(controller.currentComponentState, filterKeys, replaceUrl, metadata['pageSize'])
     if (rest) return refresh()
     void controller.runAction('search')
   }
@@ -180,6 +199,8 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
     if (opening.layout) applyLayout(controller, opening.layout, metadata['pageSize'])
     applySearchToState(controller.currentComponentState, searchText, filterValues)
     if (fromUrl?.page) controller.currentComponentState['page'] = fromUrl.page
+    // the URL's size wins over the declared default (conformance/client/listing-controls.json)
+    if (fromUrl?.size) controller.currentComponentState['size'] = effectivePageSize({ url: fromUrl.size, declared: metadata['pageSize'] })
     if (fromUrl?.sort) controller.currentComponentState['sort'] = fromUrl.sort
     runSearch(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -196,6 +217,24 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
   const search = (values: Dict = filterValues, text: string = searchText) => {
     seed()
     applySearchToState(controller.currentComponentState, text, values)
+    runSearch()
+  }
+  /** One filter's value, without searching (a quick filter: its Search button runs the search). */
+  const setFilterValue = (key: string, value: unknown) => {
+    const blank = value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0)
+    setFilterValues((v) => {
+      const next = { ...v }
+      if (blank) delete next[key]
+      else next[key] = value
+      return next
+    })
+    if (blank) delete controller.currentComponentState[key]
+  }
+  /** The user's pick in the size picker: wins over the declared default; back to the first page. */
+  const setPageSize = (size: number) => {
+    seed()
+    controller.currentComponentState['size'] = effectivePageSize({ asked: size, declared: metadata['pageSize'] })
+    controller.currentComponentState['page'] = 0
     runSearch()
   }
   const setFilters = (values: Dict) => {
@@ -247,8 +286,14 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
     controller.currentComponentState['page'] = 0
     runSearch()
   }
+  /** How to ask this listing for another page: its REST source, or its view's server `search`. */
+  const replay = (): PageReplay => replayOf(() => pageReplayOf({
+    listingId: id, pageSize: Number(metadata['pageSize'] ?? 0) || 0, restState: {}, columnIds,
+    search: controller.requestShapeOf('search'),
+  }))
   return {
-    live, restError, searchText, setSearchText, filterValues, setFilters, applyView, search, toPage, sortBy,
+    replay,
+    live, restError, searchText, setSearchText, filterValues, setFilters, setFilterValue, setPageSize, applyView, search, toPage, sortBy,
     initialSort: controller.currentComponentState['sort'] ?? fromUrl?.sort,
     pageSize: controller.currentComponentState['size'],
   }

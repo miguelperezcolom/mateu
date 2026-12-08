@@ -59,7 +59,8 @@ test('aggregate formatting: money like the money cells, count as integer, else â
 });
 
 test('the group label sits in the groupBy column when visible, else the first column', () => {
-  assert.equal(groupLabelColumnId('city', ['id', 'city']), 'city');
+  assert.equal(groupLabelColumnId('city', ['id', 'city']), 'id');
+  assert.equal(groupLabelColumnId('city', ['city', 'id']), 'city');
   assert.equal(groupLabelColumnId('city', [undefined, 'id', 'amount']), 'id');
   assert.equal(groupLabelColumnId(undefined, ['id']), 'id');
 });
@@ -69,6 +70,10 @@ test('group header cells: label (count), aggregates per aggregated column, blank
   assert.equal(groupRowCellText(marker, { id: 'city' }, 'city'), 'Palma (2)');
   assert.equal(groupRowCellText(marker, { id: 'amount', aggregate: 'sum', dataType: 'money' }, 'city'), '15,00');
   assert.equal(groupRowCellText(marker, { id: 'id' }, 'city'), '');
+  // the heading in another column than the group's names the group column
+  assert.equal(groupRowCellText(marker, { id: 'id' }, 'id', 'City'), 'City: Palma (2)');
+  assert.equal(groupRowCellText(marker, { id: 'city' }, 'city', 'City'), 'Palma (2)');
+  assert.equal(groupRowCellText(marker, { id: 'id' }, 'id'), 'Palma (2)');
 });
 
 test('footers: totals of the whole filtered set, "Total" label, none when nothing aggregates', () => {

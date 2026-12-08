@@ -577,6 +577,11 @@
      "ai",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "default_color_scheme",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -1111,6 +1116,13 @@
      "POSITIONAL_OR_KEYWORD",
      true
     ]
+   ]
+  },
+  "ColorScheme": {
+   "enum": [
+    "DARK",
+    "LIGHT",
+    "SYSTEM"
    ]
   },
   "Colspan": {
@@ -3170,6 +3182,12 @@
     ]
    ]
   },
+  "LevelKind": {
+   "enum": [
+    "COLLECTION",
+    "RECORD"
+   ]
+  },
   "Line": {
    "class": [
     [
@@ -4465,6 +4483,12 @@
      false
     ]
    ]
+  },
+  "PageSizeSupplier": {
+   "class": [],
+   "members": {
+    "page_size": []
+   }
   },
   "PageTitleSupplier": {
    "class": [],
@@ -7017,6 +7041,11 @@
      "page_width",
      "KEYWORD_ONLY",
      true
+    ],
+    [
+     "default_color_scheme",
+     "KEYWORD_ONLY",
+     true
     ]
    ]
   },
@@ -7341,6 +7370,15 @@
     ]
    ]
   },
+  "level": {
+   "function": [
+    [
+     "kind",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
   "list_toolbar_button": {
    "function": [
     [
@@ -7551,6 +7589,15 @@
    "function": [
     [
      "value",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
+  "page_size": {
+   "function": [
+    [
+     "rows",
      "POSITIONAL_OR_KEYWORD",
      false
     ]

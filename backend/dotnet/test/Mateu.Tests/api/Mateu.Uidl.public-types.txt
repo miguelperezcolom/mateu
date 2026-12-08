@@ -85,6 +85,7 @@ Mateu.Uidl.Chip
 Mateu.Uidl.CloseOverlay
 Mateu.Uidl.CollectionDetailPage
 Mateu.Uidl.CollectionDetail`1
+Mateu.Uidl.ColorScheme
 Mateu.Uidl.ColspanAttribute
 Mateu.Uidl.ColumnMapping
 Mateu.Uidl.ColumnWidthAttribute
@@ -265,6 +266,7 @@ Mateu.Uidl.IFormTemplate
 Mateu.Uidl.IFragmentCachePolicySupplier
 Mateu.Uidl.IFragmentCacheStore
 Mateu.Uidl.IGanttPage
+Mateu.Uidl.IGeneralOverview
 Mateu.Uidl.IGlobalSearchSupplier
 Mateu.Uidl.IGridContent
 Mateu.Uidl.IGroupActionVisibility
@@ -290,6 +292,7 @@ Mateu.Uidl.IOfflineDatasetSupplier
 Mateu.Uidl.IOfflineManifestSupplier
 Mateu.Uidl.IOptionsSupplier
 Mateu.Uidl.IOverlineSupplier
+Mateu.Uidl.IPageSizeSupplier
 Mateu.Uidl.IPageTitleSupplier
 Mateu.Uidl.IPageWidthSupplier
 Mateu.Uidl.IPeerNavigationSupplier
@@ -352,6 +355,8 @@ Mateu.Uidl.LayoutDelta
 Mateu.Uidl.LayoutDelta+FieldOverride
 Mateu.Uidl.Ledger
 Mateu.Uidl.LedgerLine
+Mateu.Uidl.LevelAttribute
+Mateu.Uidl.LevelKind
 Mateu.Uidl.LineAttribute
 Mateu.Uidl.LinkToAttribute
 Mateu.Uidl.ListToolbarButtonAttribute
@@ -439,6 +444,7 @@ Mateu.Uidl.PageBanner
 Mateu.Uidl.PageBanners
 Mateu.Uidl.PageFab
 Mateu.Uidl.PageResult`1
+Mateu.Uidl.PageSizeAttribute
 Mateu.Uidl.PageTemplateAttribute
 Mateu.Uidl.PageTitleAttribute
 Mateu.Uidl.PageType

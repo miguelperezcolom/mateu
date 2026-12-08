@@ -97,10 +97,10 @@ function askStepUp(challenge, error) {
     host.querySelector('#mateu-su-prompt').textContent = stepUpPromptOf(challenge)
     host.querySelector('.mateu-step-up-cancel').textContent = chromeText('stepUpCancel')
     confirm.textContent = chromeText('stepUpConfirm')
-    const password = challenge.input === 'password', code = challenge.input === 'code'
-    input.type = password ? 'password' : 'text'
+    const masked = challenge.input === 'password', code = challenge.input === 'code'
+    input.type = masked ? 'password' : 'text'
     if (code) input.inputMode = 'numeric'
-    input.autocomplete = password ? 'current-password' : code ? 'one-time-code' : 'off'
+    input.autocomplete = masked ? 'current-password' : code ? 'one-time-code' : 'off'
     if (error) {
       const shown = host.querySelector('#mateu-su-error')
       shown.textContent = error

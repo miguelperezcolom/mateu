@@ -123,7 +123,7 @@ define([
       const fromQuery = bridge.splitListingQuery(target.filters);
       // …and the page and sort (?page=2&sort=name:descending): back from a record, a reload
       // or a shared link return to THAT page with THAT sort
-      const pagingFromQuery = bridge.listingUrlPagingOf(target.full.split('?')[1] || '');
+      const pagingFromQuery = bridge.navigationPagingOf(target.full.split('?')[1] || ''); // + ?size= (the pick)
       let pendingSearchText = null;
       if (Object.keys(fromQuery.values).length || fromQuery.searchText) {
         $application.variables.mateuFilterValues = fromQuery.values;
@@ -213,7 +213,7 @@ define([
       for (const triggerActionId of bridge.onLoadTriggers(loaded)) {
         const listing = bridge.listingOf(loaded);
         const componentState = Object.assign(
-          {}, loaded.state, { page: pagingFromQuery.page, size: (listing && listing.pageSize) || 20 });
+          {}, loaded.state, { page: pagingFromQuery.page, size: bridge.listingSearchSizeOf(listing) });
         if (pagingFromQuery.sort.length) componentState.sort = pagingFromQuery.sort;
         for (const key of Object.keys(quickNav)) {
           componentState[key] = quickNav[key];
@@ -562,7 +562,7 @@ define([
       // breadcrumbs: without a back button, the parent of the automatic trail)
       const pageHeader = bridge.pageHeaderOf({
         // a YAML collection detail paints its listing inside the template: no listing header band
-        host, hostEntity, summary, hostToolbar, showHeader, pageWidth: pw, gopOn, iopOn, listing: (archetypes.cd || archetypes.dm || archetypes.vars.mateuHs) ? null : listingSummary,
+        host, hostEntity, summary, hostToolbar, showHeader, pageWidth: pw, gopOn, iopOn, route: target.full, listing: (archetypes.cd || archetypes.dm || archetypes.vars.mateuHs) ? null : listingSummary,
       });
       vars.mateuPageHeader = pageHeader.header;
       vars.mateuPageHeaderTranslations = pageHeader.translations;

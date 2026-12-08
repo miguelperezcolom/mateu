@@ -103,6 +103,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       savedViewStale: 'Some conditions of “{name}” no longer apply: {fields}',
       saveCurrentView: 'Save current view…',
       clearFilters: 'Clear filters',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Search',
+      rowsPerPage: 'Rows per page',
+      quickFilters: 'Quick filters',
       pagingOf: 'of',
       pagingPage: 'Page',
       pagingFirst: 'First page',
@@ -253,6 +257,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Slides',
       pages: 'Pages',
       breadcrumb: 'Breadcrumb',
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: 'Switch {label}',
+      findRecord: 'Find…',
+      recentRecords: 'Recent',
+      noRecordMatches: 'No matches',
       directory: 'Directory',
       heatmap: 'Heatmap',
       processDiagram: 'Process diagram: {names}',
@@ -461,6 +470,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       savedViewStale: 'Algunas condiciones de «{name}» ya no se aplican: {fields}',
       saveCurrentView: 'Guardar la vista actual…',
       clearFilters: 'Quitar filtros',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Buscar',
+      rowsPerPage: 'Filas por página',
+      quickFilters: 'Filtros rápidos',
       pagingOf: 'de',
       pagingPage: 'Página',
       pagingFirst: 'Primera página',
@@ -603,6 +616,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Diapositivas',
       pages: 'Páginas',
       breadcrumb: 'Ruta de navegación',
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: 'Cambiar {label}',
+      findRecord: 'Buscar…',
+      recentRecords: 'Recientes',
+      noRecordMatches: 'Sin coincidencias',
       directory: 'Directorio',
       heatmap: 'Mapa de calor',
       processDiagram: 'Diagrama del proceso: {names}',
@@ -806,6 +824,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       savedViewStale: 'Certaines conditions de « {name} » ne s’appliquent plus : {fields}',
       saveCurrentView: 'Enregistrer la vue actuelle…',
       clearFilters: 'Effacer les filtres',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Rechercher',
+      rowsPerPage: 'Lignes par page',
+      quickFilters: 'Filtres rapides',
       pagingOf: 'sur',
       pagingPage: 'Page',
       pagingFirst: 'Première page',
@@ -945,6 +967,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Diapositives',
       pages: 'Pages',
       breadcrumb: "Fil d'Ariane",
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: 'Changer {label}',
+      findRecord: 'Rechercher…',
+      recentRecords: 'Récents',
+      noRecordMatches: 'Aucun résultat',
       directory: 'Annuaire',
       heatmap: 'Carte de chaleur',
       processDiagram: 'Diagramme de processus : {names}',
@@ -1159,6 +1186,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       savedViewStale: 'Einige Bedingungen von „{name}“ gelten nicht mehr: {fields}',
       saveCurrentView: 'Aktuelle Ansicht speichern…',
       clearFilters: 'Filter entfernen',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Suchen',
+      rowsPerPage: 'Zeilen pro Seite',
+      quickFilters: 'Schnellfilter',
       pagingOf: 'von',
       pagingPage: 'Seite',
       pagingFirst: 'Erste Seite',
@@ -1298,6 +1329,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Folien',
       pages: 'Seiten',
       breadcrumb: 'Brotkrümelnavigation',
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: '{label} wechseln',
+      findRecord: 'Suchen…',
+      recentRecords: 'Zuletzt besucht',
+      noRecordMatches: 'Keine Treffer',
       directory: 'Verzeichnis',
       heatmap: 'Heatmap',
       processDiagram: 'Prozessdiagramm: {names}',
@@ -1512,6 +1548,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       savedViewStale: 'Algumas condições de “{name}” já não se aplicam: {fields}',
       saveCurrentView: 'Salvar a visualização atual…',
       clearFilters: 'Limpar filtros',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Pesquisar',
+      rowsPerPage: 'Linhas por página',
+      quickFilters: 'Filtros rápidos',
       pagingOf: 'de',
       pagingPage: 'Página',
       pagingFirst: 'Primeira página',
@@ -1651,6 +1691,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Slides',
       pages: 'Páginas',
       breadcrumb: 'Trilha de navegação',
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: 'Trocar {label}',
+      findRecord: 'Procurar…',
+      recentRecords: 'Recentes',
+      noRecordMatches: 'Nenhum resultado',
       directory: 'Diretório',
       heatmap: 'Mapa de calor',
       processDiagram: 'Diagrama de processo: {names}',
@@ -1865,6 +1910,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       savedViewStale: 'Alcune condizioni di «{name}» non si applicano più: {fields}',
       saveCurrentView: 'Salva la vista attuale…',
       clearFilters: 'Rimuovi filtri',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Cerca',
+      rowsPerPage: 'Righe per pagina',
+      quickFilters: 'Filtri rapidi',
       pagingOf: 'di',
       pagingPage: 'Pagina',
       pagingFirst: 'Prima pagina',
@@ -2004,6 +2053,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Diapositive',
       pages: 'Pagine',
       breadcrumb: 'Percorso di navigazione',
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: 'Cambia {label}',
+      findRecord: 'Cerca…',
+      recentRecords: 'Recenti',
+      noRecordMatches: 'Nessun risultato',
       directory: 'Rubrica',
       heatmap: 'Mappa di calore',
       processDiagram: 'Diagramma di processo: {names}',
@@ -4212,6 +4266,130 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // Two listing controls every renderer draws the same way (conformance/client/listing-controls.json,
+  // run by test-conformance.mjs): the PAGE SIZE a search asks for and the QUICK FILTERS.
+  // Pure (no imports, no DOM): it falls into the bridge's shared scope (make-amd.mjs), before the
+  // core pieces that use it. The reference is libs/mateu listingControls.ts.
+  //
+  // Page size: the user's pick (the pager's size picker, a saved view, the URL's ?size=) > the
+  // listing's declared default (CrudlDto.pageSize ← @PageSize / PageSizeSupplier / fluent+YAML
+  // pageSize) > the size the last answer was served at > 10. The URL carries `size` only when it
+  // differs from the listing's default.
+  //
+  // Quick filters: a filter with `mainFilter` is drawn as an inline field above the table, with one
+  // Search button; it is kept out of the "Filter by" panel and draws no chip.
+
+  const LISTING_PAGE_SIZE_FALLBACK = 10
+  const LISTING_PAGE_SIZE_MAX = 500
+  const STANDARD_PAGE_SIZES = [10, 20, 50, 100]
+
+  const positiveIntOf = (v) => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : 0)
+  const urlSizeOf = (v) => (v != null && /^\d+$/.test(String(v)) ? positiveIntOf(parseInt(String(v), 10)) : 0)
+
+  /**
+   * The size a search asks for: `asked` (the user's pick) > `url` (the URL's raw `size` value) >
+   * `declared` (CrudlDto.pageSize) > `served` (page.pageSize of the last answer) > 10, clamped to `max`.
+   */
+  function effectivePageSize({ asked, url, declared, served, max } = {}) {
+    const cap = positiveIntOf(max) || LISTING_PAGE_SIZE_MAX
+    const size = positiveIntOf(asked) || urlSizeOf(url) || positiveIntOf(declared) || positiveIntOf(served)
+      || LISTING_PAGE_SIZE_FALLBACK
+    return Math.min(size, cap)
+  }
+
+  /** The listing's default size: the declared one, else 10. */
+  function defaultPageSizeOf(declared) {
+    return positiveIntOf(declared) || LISTING_PAGE_SIZE_FALLBACK
+  }
+
+  /** What the pager's size picker offers: the standard sizes + the declared default + the current
+   *  size, each once, ascending, none above `max`. */
+  function pageSizeOptionsOf({ declared, current, max } = {}) {
+    const cap = positiveIntOf(max) || LISTING_PAGE_SIZE_MAX
+    const all = STANDARD_PAGE_SIZES.concat([positiveIntOf(declared), positiveIntOf(current)])
+      .filter((n) => n > 0 && n <= cap)
+    return [...new Set(all)].sort((a, b) => a - b)
+  }
+
+  /** The URL's `size` value for a listing at `size`: null when it is the listing's default (a link to
+   *  a listing at its default size stays clean). */
+  function pageSizeUrlParamOf(size, declared) {
+    const n = positiveIntOf(size)
+    return !n || n === defaultPageSizeOf(declared) ? null : String(n)
+  }
+
+  /** The URL's raw `size` value read as a pick: a positive all-digits integer, else 0 (no pick). */
+  function pageSizeOfUrlValue(value) {
+    return Math.min(urlSizeOf(value), LISTING_PAGE_SIZE_MAX)
+  }
+
+  // The user's pick for the listing on screen: set by the pager's picker, a saved view or the URL a
+  // navigation lands on (onMateuNavigate), forgotten by a navigation that names no size.
+  let listingSizePick = 0
+  function pickListingPageSize(size) {
+    listingSizePick = Math.min(positiveIntOf(Number(size)), LISTING_PAGE_SIZE_MAX)
+    return listingSizePick
+  }
+  function pickedListingPageSize() { return listingSizePick }
+
+  // ── quick filters ────────────────────────────────────────────────────────────────────────────────
+
+  const quickFilterIdOf = (f) => (f && f.fieldId) || ''
+  const isRangeFilter = (f) => !!f && (f.isRange || f.stereotype === 'dateRange' || f.stereotype === 'numberRange')
+  const blankFilterValue = (v) => v == null || (Array.isArray(v) ? v.length === 0 : String(v).trim() === '')
+
+  /** A filter drawn inline above the table (FormFieldDto.mainFilter). Works on the wire's FormField
+   *  and on the projected filter descriptor alike. */
+  function isQuickFilter(f) {
+    return !!f && f.mainFilter === true
+  }
+
+  /** The state keys a filter reads: `<id>_from`/`<id>_to` for a range, else its id. */
+  function filterStateKeysOf(f) {
+    const id = quickFilterIdOf(f)
+    if (!id) return []
+    return isRangeFilter(f) ? [id + '_from', id + '_to'] : [id]
+  }
+
+  /** Whether a filter has a value in the state (a range: either end). */
+  function filterAppliedIn(f, state) {
+    const s = state || {}
+    return filterStateKeysOf(f).some((k) => !blankFilterValue(s[k]))
+  }
+
+  /**
+   * The listing's filters split as the bar draws them: `inline` (the quick filters, in declaration
+   * order), `panel` (the rest, the "Filter by" panel), `inlineKeys` (the state keys the inline fields
+   * write) and `chips` (the panel filters applied in `state` — a quick filter never draws one).
+   */
+  function quickFiltersSplitOf(filters, state) {
+    const all = (filters || []).filter((f) => quickFilterIdOf(f))
+    const inline = all.filter(isQuickFilter)
+    const panel = all.filter((f) => !isQuickFilter(f))
+    return {
+      inline,
+      panel,
+      inlineKeys: inline.flatMap(filterStateKeysOf),
+      chips: panel.filter((f) => filterAppliedIn(f, state)),
+    }
+  }
+
+  /** The filter values with every quick filter's keys cleared (the bar's clear-all). */
+  function withoutQuickFilterValues(values, quickFilters) {
+    const out = Object.assign({}, values || {})
+    for (const f of quickFilters || []) for (const k of filterStateKeysOf(f)) delete out[k]
+    return out
+  }
+
+  /** The quick filters' values out of a filter-value map (what the panel's own changes must keep). */
+  function quickFilterValuesOf(values, quickFilters) {
+    const v = values || {}
+    const out = {}
+    for (const f of quickFilters || []) for (const k of filterStateKeysOf(f)) if (!blankFilterValue(v[k])) out[k] = v[k]
+    return out
+  }
+
+
   // GENERATED: vaadin:<name> → the Redwood gallery icon font (oj-ux-ico-<value>), only names the font has
   // (gallery 2604.0.2). Exact names, a few common suffixes stripped (-o, -small…) and hand synonyms.
   // Regenerate with the script described in DESIGN-NOTES («Icons»); a name not here falls back to GENERIC_ICON.
@@ -6255,8 +6433,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** oj-flex class of each child of a grid (CSS auto-placement: in order, wrapping to a new row
    *  when the span does not fit). null if the grid has a single track (or it is unknown): it stacks. */
-  function gridColClasses(template, colSpans, count) {
+  function gridColClasses(template, colSpans, count, gap) {
     const weights = gridTrackWeights(template)
+    const gutter = gutterClassOf(gap)
     if (weights.length < 2) return null
     const total = weights.reduce((a, b) => a + b, 0)
     // a track's edges rounded to twelfths (not each share on its own): a full row always adds up to
@@ -6268,10 +6447,23 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const span = Math.max(1, Math.min(weights.length, (colSpans && colSpans[i]) || 1))
       if (cursor + span > weights.length) cursor = 0
       const twelfths = Math.max(1, Math.min(12, edge(cursor + span) - edge(cursor)))
-      classes.push('oj-flex-item oj-sm-12 oj-md-' + twelfths + (twelfths < 12 ? ' oj-sm-padding-2x-end' : ''))
+      classes.push('oj-flex-item oj-sm-12 oj-md-' + twelfths + (twelfths < 12 ? ' ' + gutter : ''))
       cursor = (cursor + span) % weights.length
     }
     return classes
+  }
+
+  /**
+   * The gutter after a grid column, as JET's padding class: the wire's ResponsiveGrid `gap` in steps of
+   * 4px (`2rem` → 8x, what a zoned row of property lists asks for: one column's value used to run into
+   * the next one's label), 2x when the grid names none.
+   */
+  function gutterClassOf(gap) {
+    const m = /^\s*(\d+(?:\.\d+)?)(px|rem|em)?\s*$/.exec(String(gap == null ? '' : gap))
+    if (!m) return 'oj-sm-padding-2x-end'
+    const px = Number(m[1]) * (m[2] === 'rem' || m[2] === 'em' ? 16 : 1)
+    const steps = Math.max(1, Math.min(12, Math.round(px / 4)))
+    return 'oj-sm-padding-' + steps + 'x-end'
   }
 
   /** The MIME type of a drag type: this way the target knows, while dragging (when it still
@@ -9459,7 +9651,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const autoTemplate = m.gridTemplateColumns
           || (m.gridTemplateAreas && String(m.gridTemplateAreas).trim() ? '' : AUTO_FIT_DEFAULT)
         const autoFit = autoFitColClass(autoTemplate)
-        const tracked = gridColClasses(m.gridTemplateColumns, spans, kids.length)
+        const tracked = gridColClasses(m.gridTemplateColumns, spans, kids.length, m.gap)
         // auto-fit tiles keep each child's own width: a panel's colSpan, the KPI band the whole row (a
         // Dashboard with columns() = 0 squeezed its KPI band and every panel into one narrow cell)
         const classes = tracked || (autoFit ? kids.map((_, i) => (spans[i] > 1 ? autoFitColClass(autoTemplate, spans[i]) : autoFit)) : null)
@@ -11683,6 +11875,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const hostExtras = pageHeaderExtrasOf(host)
     const placeholder = !declaredTitle && hostExtras.titlePlaceholder
     const declaredCrumbs = hostExtras.breadcrumbs.map((c) => (c.route ? { text: c.text, route: c.route } : { text: c.text }))
+    // the title the user sees here names this level in a deeper page's trail later (breadcrumbs.mjs)
+    const ownTitle = declaredTitle || crudTitleOf(host)
+    if (ownTitle && !placeholder) noteSeenTitle(route, ownTitle)
+    const noCrumbs = pageMetadata.noBreadcrumbs || (reg.shell && reg.shell.noBreadcrumbs)
+    // the server's trail of the levels navigated (`_trail`, RouteTrail): drawn as the breadcrumb
+    const fromServer = !noCrumbs && !declaredCrumbs.length && host.data && Array.isArray(host.data._trail)
+      ? serverTrail(menu, host.data._trail, { title: ownTitle })
+      : []
     return {
       // a listing's Page carries no title: it travels in the Crud metadata, and if it is not
       // there either, in the menu label
@@ -11700,10 +11900,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         || (hasHeadingText(host.tree) ? '' : typeTitleOf(host.tree && host.tree.serverSideType)) || ''),
       // the automatic trail (breadcrumbs.mjs): the header takes its «go to parent» from it. Turned off with
       // @NoBreadcrumbs on the page or on the shell
-      trail: pageMetadata.noBreadcrumbs || (reg.shell && reg.shell.noBreadcrumbs)
+      trail: noCrumbs
         ? []
         // a page that declares its trail (BreadcrumbsSupplier) is where IT says it is
-        : (declaredCrumbs.length ? declaredCrumbs : autoTrail(menu, route, { title: declaredTitle || crudTitleOf(host) })),
+        : (declaredCrumbs.length ? declaredCrumbs
+          : fromServer.length ? fromServer
+            : autoTrail(menu, route, { title: declaredTitle || crudTitleOf(host) })),
+      // the server's trail, drawn as the breadcrumb row above the header (pageHeaderOf)
+      drawnTrail: fromServer,
+      // …and its levels as they came (`siblings` kept): the level switcher's ▾ and recents read them
+      trailLevels: host.data && Array.isArray(host.data._trail) ? host.data._trail.filter((l) => l && typeof l === 'object') : [],
       text: formMetadata ? '' : String(state.message == null ? '' : state.message),
       formMetadata,
       fields,
@@ -11713,6 +11919,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       actions: host.tree ? withoutSectionButtons(actionsOf(host.tree), sections) : [],
     }
   }
+
 
 
 
@@ -12010,7 +12217,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       showCards: listing.cardLayout && !preSearch,
       ...(preSearch ? {
         tableClass: listing.tableClass + ' oj-helper-hidden',
-        paging: { ...listing.paging, visible: false },
+        paging: { ...listing.paging, visible: false, shown: false },
       } : {}),
     }
   }
@@ -12308,10 +12515,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const rowsOpen = !!md.rowRoute || navigable || !!md.detailPath || masterDetail
     const tableClass = (lines.extra.length ? 'oj-sm-12 mateu-multiline-table mateu-lines-' + Math.min(lines.extra.length, 4)
       : 'oj-sm-12') + (rowsOpen ? ' ' + ROWS_OPEN_CLASS : '') + (headerless ? ' ' + NO_HEADER_CLASS : '')
+    // PAGE SIZE (listingControls.mjs): the user's pick > the declared default (CrudlDto.pageSize) >
+    // the size the answer was served at > 10
+    const pageSize = effectivePageSize({ asked: pickedListingPageSize(), declared: md.pageSize, served: page.pageSize })
+    // QUICK FILTERS (mainFilter): inline fields above the table, out of the smart search's panel
+    const filterSplit = quickFiltersSplitOf(filtersOf(ctx))
     return {
       // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
       // table footer with the range and the controls; precomputed (VB CSP)
-      paging: listingPagingOf(page, md.pageSize || 20, opts.lang),
+      paging: withPageSizePicker(listingPagingOf(page, pageSize, opts.lang), pageSize, md.pageSize, opts.lang),
       title: interpolate(String(md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
       subtitle: interpolate(String(md.subtitle || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
       // the collection's counter («5 hotels»), painted above its rows (the listing page shows its
@@ -12323,8 +12535,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // what the template reads besides the row: the listing's state and data (whose _routeParams
       // is the `route` scope) — the chain resolves it against the route on screen (rowRouteTargetOf)
       rowRouteScope: md.rowRoute ? rowRouteScopeOf(ctx) : null,
+      // what a remembered collection keeps of its rows (collectionMemory.mjs): the listing's id and its
+      // identifier column (the label of each row in the automatic previous / next)
+      listingId: crudNode.id || '',
+      identifierField: ((md.columns || []).map((col) => col.metadata || col).find((col) => col && col.identifier) || {}).id || '',
       searchable: !!md.searchable,
-      pageSize: md.pageSize || 20,
+      pageSize,
+      // the listing's own default (the URL names a size only when it differs from it)
+      declaredPageSize: md.pageSize > 0 ? md.pageSize : 0,
+      servedPageSize: page.pageSize > 0 ? page.pageSize : 0,
       emptyStateMessage: listingEmptyMessageOf(loaded, md),
       columns: finishColumnSizing(columns, fitColumns),
       fitColumns,
@@ -12402,8 +12621,116 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // the View of the bookings listing) → oj-sp-filter-chip chips next to the smart search;
       // the filters travel as select FormFields in the metadata (sometimes in the mediator,
       // not in the Crud node — the whole tree is searched)
-      filters: filtersOf(ctx),
+      filters: filterSplit.panel,
+      // the QUICK filters (FormFieldDto.mainFilter): their descriptors and the inputs drawn inline
+      // above the table (a range = two inputs), with one Search button — listingControls.mjs
+      quickFilterDescriptors: filterSplit.inline,
+      quickFilters: quickFilterInputsOf(filterSplit.inline, opts.lang),
+      hasQuickFilters: filterSplit.inline.length > 0,
+      quickFiltersLabel: chromeText('quickFilters', null, chromeLanguage(opts.lang)),
     }
+  }
+
+  /** The pager with its page-size picker (listingControls.mjs pageSizeOptionsOf): the options as
+   *  oj-select-one wants them and whether the footer shows at all — also with a single page, as long
+   *  as another size could show more (or fewer) rows, or the user picked one. */
+  function withPageSizePicker(paging, size, declared, lang) {
+    const options = pageSizeOptionsOf({ declared, current: size })
+    const smallest = options.length ? options[0] : size
+    const sizePicker = options.length > 1 && (paging.visible || size !== defaultPageSizeOf(declared)
+      || (paging.total != null && paging.total > smallest))
+    return {
+      ...paging,
+      sizeValue: size,
+      sizeOptions: options.map((n) => ({ value: n, label: String(n) })),
+      sizePicker,
+      sizeLabel: chromeText('rowsPerPage', null, chromeLanguage(lang)),
+      shown: paging.visible || sizePicker,
+    }
+  }
+
+  /** The size a search asks for, for the listing projected before (the pick may have changed since). */
+  function listingSearchSizeOf(listing) {
+    const l = listing || {}
+    return effectivePageSize({ asked: pickedListingPageSize(), declared: l.declaredPageSize, served: l.servedPageSize })
+  }
+
+  /**
+   * The inline inputs of the quick filters: one per filter, two for a range (`<id>_from`/`<id>_to`).
+   * Each names the state key it writes (`key`) and the widget it is (precomputed flags: VB CSP).
+   */
+  function quickFilterInputsOf(descriptors, lang) {
+    const l = chromeLanguage(lang)
+    const input = (f, key, label, kind) => ({
+      fieldId: f.fieldId,
+      key,
+      // `caption`, not `label`: the page's field-widget checks read `label-hint="[[ $current.data.label ]]"` as a form field
+      caption: label,
+      quickText: kind === 'text',
+      quickNumber: kind === 'number',
+      quickDate: kind === 'date',
+      quickDateTime: kind === 'datetime-local',
+      quickSelect: kind === 'select',
+      quickMulti: kind === 'multi',
+      options: kind === 'select' && f.isBool
+        ? [{ value: 'true', label: chromeText('yes', null, l) }, { value: 'false', label: chromeText('no', null, l) }]
+        : (f.options || []).map((o) => ({ value: String(o.value), label: o.label })),
+    })
+    return (descriptors || []).flatMap((f) => {
+      if (f.isRange) {
+        const kind = f.inputType === 'text' ? 'text' : f.inputType
+        return [input(f, f.fromKey, f.label + ' · ' + chromeText('rangeFrom', null, l), kind),
+          input(f, f.toKey, f.label + ' · ' + chromeText('rangeTo', null, l), kind)]
+      }
+      if (f.isMulti) return [input(f, f.fieldId, f.label, 'multi')]
+      if (f.isOptions || f.isBool) return [input(f, f.fieldId, f.label, 'select')]
+      return [input(f, f.fieldId, f.label, f.inputType === 'number' ? 'number' : 'text')]
+    })
+  }
+
+  /** What a quick input shows for the applied values: a multi-select's list, a number as a number
+   *  (the URL brings strings), the rest as it is; null when unset. */
+  function quickFilterValueOf(values, input) {
+    const v = (values || {})[input && input.key]
+    if (isBlank(v)) return input && input.quickMulti ? [] : null
+    if (input.quickMulti) return multiValuesOf(v)
+    if (input.quickNumber) {
+      const n = Number(v)
+      return Number.isFinite(n) ? n : null
+    }
+    if (input.quickSelect) return String(v)
+    return v
+  }
+
+  /** The filter values after a quick input changed: a blank value leaves the map. */
+  function withQuickFilterEdit(values, key, value) {
+    const out = Object.assign({}, values || {})
+    if (!key) return out
+    if (isBlank(value)) delete out[key]
+    else out[key] = Array.isArray(value) ? value.map(String) : value
+    return out
+  }
+
+  /** Every filter of a listing, quick ones included (saved views, the quick views of Ask Oracle). */
+  function allListingFiltersOf(listing) {
+    const l = listing || {}
+    return (l.filters || []).concat(l.quickFilterDescriptors || [])
+  }
+
+  /**
+   * The filter values after the smart search's chips changed (filterStateOfSmartFilters → `state`):
+   * the panel's values come from the chips, the quick filters' are KEPT (they draw no chip) — unless
+   * the bar was cleared all at once (two or more conditions before, none after: its clear-all), which
+   * clears the quick filters too.
+   */
+  function filterValuesAfterSmartChange(listing, previousValues, previousText, state, chipCount) {
+    const l = listing || {}
+    const quick = l.quickFilterDescriptors || []
+    const before = smartFilterValueOf(l.filters || [], previousValues || {}, previousText || '').length
+      + Object.keys(quickFilterValuesOf(previousValues, quick)).length
+    const clearedAll = before >= 2 && !chipCount
+    const values = Object.assign({}, (state && state.values) || {})
+    return clearedAll ? withoutQuickFilterValues(values, quick) : Object.assign(values, quickFilterValuesOf(previousValues, quick))
   }
 
   // the footer texts, from the interface catalogue (i18n.mjs)
@@ -12475,7 +12802,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const state = Object.assign({}, hostState || {}, {
       searchText: opts.searchText == null ? '' : opts.searchText,
       page: opts.page > 0 ? opts.page : 0,
-      size: opts.size > 0 ? opts.size : 20,
+      size: opts.size > 0 ? opts.size : effectivePageSize({}),
     })
     const applied = opts.filters || {}
     for (const key of Object.keys(applied)) state[key] = applied[key]
@@ -12846,41 +13173,68 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { first, extra: [...byLine.keys()].sort((a, b) => a - b).map((k) => byLine.get(k)) }
   }
 
-  /** The text of a value in an extra line: a status by its message, money as «amount currency». */
+  /** The text of a value in an extra line (conformance/client/listing-lines.json, the reference is
+   *  libs/mateu listingLines.ts lineValueText): a status by its message, money as «amount currency»
+   *  (no amount → blank), an option-ish object by its label/text/name, a list joined by ", ",
+   *  true/false as ✓/✗. */
   function lineValueText(v) {
     if (v == null) return ''
-    if (Array.isArray(v)) return v.map(lineValueText).filter(Boolean).join(', ')
     if (typeof v === 'object') {
+      if (Array.isArray(v)) return v.map(lineValueText).filter(Boolean).join(', ')
       if (v.message !== undefined) return String(v.message == null ? '' : v.message)
-      if (v.amount !== undefined) return [v.amount, v.currency].filter((x) => x != null).join(' ')
-      return String(v.label || v.text || v.name || '')
+      if (v.amount !== undefined) return v.amount === null ? '' : [v.amount, v.currency].filter((x) => x != null).join(' ')
+      if (v.label !== undefined) return String(v.label == null ? '' : v.label)
+      if (v.text !== undefined) return String(v.text == null ? '' : v.text)
+      if (v.name !== undefined) return String(v.name == null ? '' : v.name)
+      return ''
     }
     if (typeof v === 'boolean') return v ? '✓' : '✗'
     return String(v)
   }
 
-  /** On each row, <ROW_LINES_FIELD> = {lines: [{key, pairs: [{key, label, text, cls}]}]}: what the
-   *  cellLines template paints (VB CSP: precomputed). A status carries its badge (cls). */
+  /** The text of a cell on an extra line: the column's label for an enum value (valueLabels), else
+   *  lineValueText, trimmed. '' = blank: the pair is not drawn. */
+  function lineCellText(c, v) {
+    const labels = c && c.valueLabels
+    if (labels && v != null && typeof v !== 'object') {
+      const label = labels[String(v)]
+      if (label != null && String(label).trim() !== '') return String(label)
+    }
+    return lineValueText(v).trim()
+  }
+
+  /** The tooltip of a pair: «Label: full text» — the value is cut with an ellipsis on screen. */
+  const linePairTitle = (pair) => (pair.label ? pair.label + ': ' + pair.text : pair.text)
+
+  /**
+   * The extra lines of ONE row (conformance/client/listing-lines.json): per line > 1 (ascending) its
+   * «Label: value» pairs in wire order, WITHOUT the pairs whose value is blank; a line left with no
+   * pair is dropped. `extra` = rowLinesSplit(...).extra. Each pair: {id, key, label, text, title, cls}
+   * (cls = a status's badge class).
+   */
+  function rowLinesOf(row, extra) {
+    return (extra || [])
+      .map((line) => line.map((col) => col.metadata || col).flatMap((c) => {
+        const id = String(c.id == null ? '' : c.id)
+        const v = row ? row[id] : undefined
+        const text = lineCellText(c, v)
+        if (text === '') return []
+        const label = String(c.label || c.id || '')
+        const cls = (v && typeof v === 'object' && v.badgeClass) || ''
+        return [{ id, key: id, label, text, title: linePairTitle({ label, text }), cls, valueCls: 'mateu-row-line-value' + (cls ? ' ' + cls : '') }]
+      }))
+      .filter((pairs) => pairs.length > 0)
+  }
+
+  /** On each row, <ROW_LINES_FIELD> = {lines: [{key, pairs: [{key, label, text, title, cls, valueCls}]}], count}:
+   *  what the cellLines template paints (VB CSP: precomputed). `count` = how many lines the ROW draws
+   *  (0 when all its extra pairs are blank) — the CSS reserves that much room under the row and no more. */
   function rowLinesRows(rows, extra) {
     if (!extra || !extra.length) return rows
-    const lines = extra.map((line) => line.map((col) => col.metadata || col))
-    return rows.map((row) => ({
-      ...row,
-      [ROW_LINES_FIELD]: {
-        lines: lines.map((cols, i) => ({
-          key: 'l' + (i + 2),
-          pairs: cols.map((c) => {
-            const v = row[c.id]
-            return {
-              key: c.id,
-              label: c.label || c.id,
-              text: lineValueText(v),
-              cls: (v && typeof v === 'object' && v.badgeClass) || '',
-            }
-          }),
-        })),
-      },
-    }))
+    return rows.map((row) => {
+      const lines = rowLinesOf(row, extra).map((pairs, i) => ({ key: 'l' + (i + 2), pairs }))
+      return { ...row, [ROW_LINES_FIELD]: { lines, count: lines.length } }
+    })
   }
 
   /**
@@ -13097,9 +13451,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const SLACK = 1.04
   const COMPACT_MIN = 56
   const COMPACT_MAX = 400
-  // a growing column never starts narrower than this, nor (from its content) wider than GROW_MIN_MAX
+  // a growing column never starts narrower than this
   const GROW_MIN = 120
-  const GROW_MIN_MAX = 240
   // an in-cell editor needs room for its input
   const EDITOR_MIN = 128
 
@@ -13151,7 +13504,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       return { kind: 'fit', px, def: { width: px + 'px' } }
     }
     const weight = grow != null ? grow : (typeof c.weight === 'number' && c.weight > 0 ? c.weight : 1)
-    let min = Math.max(GROW_MIN, Math.ceil(header * SLACK + 4), Math.ceil(Math.min(cells * SLACK + 4, GROW_MIN_MAX)))
+    // a text column starts from its HEADER, never from its values (the web renderer's rule,
+    // libs columnSizing.ts): a long value used to push its minimum to 240px, and nine columns ran off
+    // the card — now it is cut with an ellipsis (clipCellRows) and its tooltip has it all
+    let min = Math.max(GROW_MIN, Math.ceil(header * SLACK + 4))
     if (c.editable) min = Math.max(min, 2 * EDITOR_MIN)
     return { kind: 'grow', px: min, def: { minWidth: min + 'px', weight } }
   }
@@ -13372,6 +13728,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       isText: kind === 'text',
       fromKey: f.fieldId + '_from',
       toKey: f.fieldId + '_to',
+      // FormFieldDto.mainFilter: a QUICK filter, drawn inline above the table (listingControls.mjs)
+      mainFilter: f.mainFilter === true,
     }
   }
 
@@ -13534,11 +13892,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ? paging.sort.filter((x) => x && x.field && x.direction).map((x) => x.field + ':' + x.direction).join(',')
       : ''
     if (sort) parts.push('sort=' + encodeURIComponent(sort).replace(/%2C/gi, ',').replace(/%3A/gi, ':'))
+    // the page size only when it differs from the listing's default (listingControls.mjs)
+    const size = paging && paging.size ? pageSizeUrlParamOf(paging.size, paging.defaultSize) : null
+    if (size) parts.push('size=' + size)
     return parts.length ? bare + '?' + parts.join('&') : bare
   }
 
   /** The page and sort a listing's query carries (`page=2&sort=name:descending`) →
-   *  { page, sort: [{field, direction}] }; the first page and no sort if absent. */
+   *  { page, sort: [{field, direction}] }; the first page and no sort if absent. A `size` the user
+   *  picked (`size=50`) is there as `size` (listingControls.mjs). */
   function listingUrlPagingOf(query) {
     const out = { page: 0, sort: [] }
     for (const part of String(query || '').replace(/^\?/, '').split('&')) {
@@ -13550,6 +13912,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (key === 'page') {
         const n = parseInt(value, 10)
         if (n > 0) out.page = n
+      } else if (key === 'size') {
+        // the user's pick the link carries (all digits, positive, clamped) — 0 = none
+        const size = pageSizeOfUrlValue(value)
+        if (size) out.size = size
       } else if (key === 'sort') {
         out.sort = value.split(',').map((x) => {
           const [field, written] = x.split(':')
@@ -13561,6 +13927,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       }
     }
     return out
+  }
+
+  /** A navigation's page, sort and size: the size the URL names becomes the user's pick for the
+   *  listing it lands on (none named = the listing's own default again). */
+  function navigationPagingOf(query) {
+    const paging = listingUrlPagingOf(query)
+    pickListingPageSize(paging.size)
+    return paging
   }
 
   const declaresIds = (filters) => (filters || []).some((f) => f && f.fieldId === IDS_PARAM)
@@ -16254,7 +16628,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const groups = (listing && listing.groups) || []
     if (!groupBy || !groups.length) return rows
     const cols = aggregatableColumns(md)
-    const labelCol = cols.some((c) => c.id === groupBy) ? groupBy : (cols[0] && cols[0].id)
+    // the heading goes in the FIRST drawn column (a multi-line listing draws its line-1 columns),
+    // so it reads from the start of the row — a group column at the end of a wide table left the
+    // heading row looking empty, its text scrolled out of view (libs/mateu listingGroups.ts). In
+    // another column than the group's, the heading names it: «Currency: EUR (3)».
+    const drawn = cols.filter((c) => !(Number(c.line) > 1))
+    const labelCol = (drawn[0] || cols[0] || {}).id
+    const groupCol = cols.find((c) => c.id === groupBy)
+    const named = labelCol !== groupBy && groupCol && groupCol.label ? String(groupCol.label).trim() : ''
     const out = []
     let last
     // one key function for the group a row is in AND the rows a group counts: a row with no value is
@@ -16266,11 +16647,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const g = groups.find((x) => String(x.value) === key)
           || { value: key, count: rows.filter((r) => keyOf(r) === key).length, aggregates: {} }
         const groupRow = { _rowNumber: '__mateuGroup:' + i + ':' + key, _group: true, _tone: 'group' }
+        // a date / date-time group reads like its cells (the UI's locale), not as the raw ISO value
+        const typed = groupCol || cols.find((c) => c.id === labelCol) || {}
+        const value = typeof g.value === 'string' && /^(date|dateTime|time)$/.test(typed.dataType || '')
+          ? temporalText(g.value, typed.dataType) : g.value
         for (const c of cols) {
-          // a date / date-time group reads like its cells (the UI's locale), not as the raw ISO value
-          const value = typeof g.value === 'string' && /^(date|dateTime|time)$/.test(c.dataType || '')
-            ? temporalText(g.value, c.dataType) : g.value
-          groupRow[c.id] = c.id === labelCol ? value + ' (' + g.count + ')'
+          groupRow[c.id] = c.id === labelCol ? (named ? named + ': ' : '') + value + ' (' + g.count + ')'
             : c.aggregate ? formatAggregate((g.aggregates || {})[c.id], c) : ''
           // a column that paints its LABEL cell (a date, an amount, an enum — listing.mjs
           // labelCellRows) reads <id>__labelCell: without it the group row was blank there (the
@@ -18265,6 +18647,619 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // Sideways navigation from a remembered collection: the automatic previous / next record.
+  //
+  // A 1:1 port of libs/mateu `infra/ui/sideways.ts` (the reference), held to the same corpus,
+  // conformance/client/sideways.json (run by test-conformance.mjs). Pure: no DOM, no storage.
+  //
+  // When a row is opened from a collection, the client remembers that collection's page as it was on
+  // screen — the ordered ids of its rows (and each row's route, when the listing opens rows by a
+  // `rowRoute`), the page number, the page size and the total when the listing knows it. A record page
+  // that declares no peer navigation of its own (`PeerNavigationSupplier`, `peerNav:`) then gets
+  // previous / next from it: the rows on either side of the one on screen, or — at the edge of the
+  // page — a step to the adjacent page, which the renderer asks the collection's own search for and
+  // then lands on its first (next) or last (previous) row (landingOf).
+  //
+  // How the record on screen is found among the remembered rows:
+  // - by its route, when the rows carry routes (a `rowRoute` listing): the row whose route is the
+  //   route on screen (query and trailing `/` ignored, a leading `/` implied);
+  // - else by its id: the LAST path segment of the route on screen that equals one of the ids (a CRUD
+  //   record `/orders/1002`, `/orders/1002/edit`). A peer's route is then the route on screen with that
+  //   segment replaced by the peer's id, percent-encoded.
+  // Not found → no sideways navigation at all (the page on screen is not one of those rows).
+  //
+  // The private helpers carry a `sideways` prefix: every bridge module falls into ONE scope.
+
+  const sidewaysSegmentsOf = (route) => String(route).split(/[?#]/)[0].split('/').filter((s) => s !== '')
+
+  /** A route spelled one way: `/a/b`, no query, no trailing `/`. */
+  function normalizeRoute(route) {
+    return '/' + sidewaysSegmentsOf(String(route == null ? '' : route)).join('/')
+  }
+
+  const sidewaysDecoded = (segment) => {
+    try {
+      return decodeURIComponent(segment)
+    } catch (e) {
+      return segment
+    }
+  }
+
+  function sidewaysMatchOf(page, current) {
+    const here = normalizeRoute(current)
+    const routes = page.routes || []
+    for (let i = 0; i < page.ids.length; i++) {
+      const route = routes[i]
+      if (route && normalizeRoute(route) === here) return { index: i, segment: -1 }
+    }
+    const segments = sidewaysSegmentsOf(current)
+    for (let s = segments.length - 1; s >= 0; s--) {
+      const index = page.ids.indexOf(sidewaysDecoded(segments[s]))
+      if (index >= 0) return { index, segment: s }
+    }
+    return undefined
+  }
+
+  /** The route of the row at `index`: its own, else the route on screen with the id segment replaced. */
+  function sidewaysRouteAt(page, index, current, segment) {
+    const own = page.routes ? page.routes[index] : undefined
+    if (own) return normalizeRoute(own)
+    if (segment < 0) return null
+    const segments = sidewaysSegmentsOf(current)
+    segments[segment] = encodeURIComponent(page.ids[index])
+    return '/' + segments.join('/')
+  }
+
+  const sidewaysLabelAt = (page, index) => {
+    const label = page.labels ? page.labels[index] : undefined
+    return label === undefined || label === null || label === '' ? null : String(label)
+  }
+
+  /** Whether pages follow this one. */
+  function hasNextPage(page) {
+    if (page.size <= 0) return false
+    if (page.total !== undefined && page.total !== null) return (page.page + 1) * page.size < page.total
+    return page.ids.length >= page.size
+  }
+
+  /** Previous / next of the record on screen (`current`, mount-relative), from the remembered page. */
+  function sidewaysOf(page, current) {
+    const none = { prev: null, next: null }
+    if (!page || !Array.isArray(page.ids) || page.ids.length === 0) return none
+    const match = sidewaysMatchOf(page, current)
+    if (!match) return none
+    const step = (index) => {
+      const route = sidewaysRouteAt(page, index, current, match.segment)
+      return route ? { route, label: sidewaysLabelAt(page, index) } : null
+    }
+    const prev = match.index > 0
+      ? step(match.index - 1)
+      : page.page > 0 ? { page: page.page - 1, pick: 'last' } : null
+    const next = match.index < page.ids.length - 1
+      ? step(match.index + 1)
+      : hasNextPage(page) ? { page: page.page + 1, pick: 'first' } : null
+    return { prev, next }
+  }
+
+  /**
+   * After a page step: the page now remembered and the route of the record to land on (its first row
+   * going forward, its last going back) — or null when the page came back empty, or the record on
+   * screen is no longer among the remembered rows.
+   */
+  function landingOf(page, current, step, fetched) {
+    const match = sidewaysMatchOf(page, current)
+    if (!match || !fetched || !Array.isArray(fetched.ids) || fetched.ids.length === 0) return null
+    const next = {
+      ids: fetched.ids.map(String),
+      routes: fetched.routes == null ? null : fetched.routes,
+      labels: fetched.labels == null ? null : fetched.labels,
+      page: step.page,
+      size: page.size,
+      total: fetched.total != null ? fetched.total : page.total != null ? page.total : null,
+    }
+    const index = step.pick === 'first' ? 0 : next.ids.length - 1
+    const route = sidewaysRouteAt(next, index, current, match.segment)
+    return route ? { route, page: next } : null
+  }
+
+  /** Redwood only (not in the reference): whether the record on screen is one of the remembered rows —
+   *  what links a record opened by the crud's `view` action (its route known only once it shows). */
+  function isAmongRemembered(page, current) {
+    return !!page && Array.isArray(page.ids) && page.ids.length > 0 && !!sidewaysMatchOf(page, current)
+  }
+
+
+  // The switcher on a record level of the trail (design/navigation-in-depth.md §7) — GitHub's
+  // `owner / repo ▾`: a record crumb opens a list of the other records of that level, and picking one
+  // replaces that level's segment, keeping the deeper path when it still exists
+  // (`/customers/acme/orders` → `/customers/globex/orders`).
+  //
+  // A 1:1 port of libs/mateu `infra/ui/levelSwitcher.ts` (the reference), held to the same corpus,
+  // conformance/client/level-switcher.json (run by test-conformance.mjs). Pure: no DOM, no storage.
+  //
+  // The rules:
+  // - Which levels switch (switchableLevels): a `record` level right below a `collection` level (its
+  //   siblings are that collection's rows), or any level the server gave `siblings` of its own.
+  // - Where a pick goes (switchTarget): the picked record's route, plus every deeper level that is a
+  //   `collection`, up to the first deeper `record` level (dropped: it belonged to the old record).
+  //   The picked route's query is kept; the old URL's is not.
+  // - The siblings (siblingsOf): the rows of the page remembered for the collection the record was
+  //   opened from, each at its own route, else at the level's route with its LAST segment replaced by
+  //   the row's id, percent-encoded.
+  // - What the list shows (switcherEntries): the server's siblings, then the remembered ones, then the
+  //   recent records of that level, each route once (first wins), filtered by the text typed
+  //   (case-insensitive, label or id), the one on screen marked `current`.
+  // - Recent records (withRecent): per level — keyed by the route of the collection above it
+  //   (levelKeyOf) — newest first, each route once, at most LEVEL_MAX_RECENTS.
+  //
+  // The private helpers carry a `level` prefix: every bridge module falls into ONE scope.
+
+
+  const LEVEL_MAX_RECENTS = 8
+
+  const levelSegmentsOf = (route) => String(route == null ? '' : route).split(/[?#]/)[0].split('/').filter((s) => s !== '')
+
+  const levelQueryOf = (route) => {
+    const text = String(route == null ? '' : route)
+    const at = text.indexOf('?')
+    if (at < 0) return ''
+    return text.slice(at + 1).split('#')[0]
+  }
+
+  const levelDecoded = (segment) => {
+    try { return decodeURIComponent(segment) } catch (e) { return segment }
+  }
+
+  /** A route spelled one way, keeping its query: `/a/b?x=1`. */
+  const levelWithQuery = (route) => {
+    const query = levelQueryOf(route)
+    return normalizeRoute(route) + (query ? '?' + query : '')
+  }
+
+  const levelIdOfRoute = (route) => {
+    const segments = levelSegmentsOf(route)
+    return levelDecoded(segments[segments.length - 1] || '')
+  }
+
+  const levelLabelOrNull = (label) => (label === undefined || label === null || label === '' ? null : label)
+
+  /** The trail levels that offer a switcher (indexes into the trail). */
+  function switchableLevels(trail) {
+    const out = []
+    const levels = Array.isArray(trail) ? trail : []
+    for (let i = 0; i < levels.length; i++) {
+      const level = levels[i] || {}
+      if (Array.isArray(level.siblings) && level.siblings.length > 0) out.push(i)
+      else if (level.kind === 'record' && i > 0 && (levels[i - 1] || {}).kind === 'collection') out.push(i)
+    }
+    return out
+  }
+
+  /**
+   * Where picking `chosen` at level `index` goes: the chosen route, plus the deeper levels that are
+   * collections, up to the first deeper record level.
+   */
+  function switchTarget(trail, index, chosen) {
+    const base = levelSegmentsOf(chosen)
+    const kept = []
+    for (let j = index + 1; j < trail.length; j++) {
+      if (trail[j].kind !== 'collection') break
+      const parent = levelSegmentsOf(trail[j - 1].route)
+      const own = levelSegmentsOf(trail[j].route)
+      const extendsParent = own.length > parent.length && parent.every((s, k) => own[k] === s)
+      if (!extendsParent) break
+      kept.push(...own.slice(parent.length))
+    }
+    const query = levelQueryOf(chosen)
+    return '/' + [...base, ...kept].join('/') + (query ? '?' + query : '')
+  }
+
+  /** The rows of a remembered page as records of the level whose record is at `levelRoute`. */
+  function siblingsOf(page, levelRoute) {
+    if (!page || !Array.isArray(page.ids)) return []
+    const segments = levelSegmentsOf(levelRoute)
+    return page.ids.map((rawId, i) => {
+      const id = String(rawId)
+      const own = page.routes ? page.routes[i] : null
+      let route
+      if (own) {
+        route = levelWithQuery(own)
+      } else {
+        const swapped = [...segments]
+        if (swapped.length === 0) swapped.push('')
+        swapped[swapped.length - 1] = encodeURIComponent(id)
+        route = '/' + swapped.join('/')
+      }
+      const label = page.labels ? page.labels[i] : undefined
+      return { route, label: label === undefined || label === null || label === '' ? null : String(label), id }
+    })
+  }
+
+  /** The switcher's list: server siblings, remembered siblings, recents — once each, filtered. */
+  function switcherEntries(p) {
+    const here = levelWithQuery(p.current)
+    const seen = new Set()
+    const out = []
+    const q = String(p.query == null ? '' : p.query).trim().toLowerCase()
+    const add = (route, label, id, recent) => {
+      const key = levelWithQuery(route)
+      if (seen.has(key)) return
+      seen.add(key)
+      const text = label === undefined || label === null || label === '' ? id : String(label)
+      if (q && !text.toLowerCase().includes(q) && !id.toLowerCase().includes(q)) return
+      out.push({ route: key, text, current: key === here, recent })
+    }
+    for (const d of p.declared || []) add(d.route, d.label, levelIdOfRoute(d.route), false)
+    for (const s of p.siblings || []) add(s.route, s.label, s.id, false)
+    for (const r of p.recents || []) add(r.route, r.label, levelIdOfRoute(r.route), true)
+    return out
+  }
+
+  /** The recent records of a level with `visited` first (each route once, at most `max`). */
+  function withRecent(recents, visited, max = LEVEL_MAX_RECENTS) {
+    const key = levelWithQuery(visited.route)
+    const label = visited.label === undefined || visited.label === '' ? null : visited.label
+    const rest = (recents || []).filter((r) => levelWithQuery(r.route) !== key)
+      .map((r) => ({ route: levelWithQuery(r.route), label: r.label === undefined || r.label === '' ? null : r.label }))
+    return [{ route: key, label }, ...rest].slice(0, Math.max(0, max == null ? LEVEL_MAX_RECENTS : max))
+  }
+
+  /** The key a level's recents are kept under: the route of the level above it (its collection). */
+  function levelKeyOf(trail, index) {
+    if (index <= 0) return normalizeRoute((trail[index] && trail[index].route) || '') + '#'
+    return normalizeRoute(trail[index - 1].route)
+  }
+
+  /** Whether the switcher has anything to offer besides the record on screen. */
+  function switcherHasChoices(entries, searchable) {
+    return !!searchable || (entries || []).some((e) => !e.current)
+  }
+
+  // ── beyond the reference: what the renderer adds around the rule ────────────────────────────────
+
+  /**
+   * The list once the collection's own search ANSWERED the text typed: the answer's rows are not
+   * filtered again (they ARE the answer to that text); the server's and the recent ones still are.
+   * Same order and first-wins as switcherEntries.
+   */
+  function switcherEntriesAnswered(p) {
+    const all = switcherEntries({ ...p, query: '' })
+    const matching = new Set(switcherEntries(p).map((e) => e.route))
+    const answered = new Set((p.siblings || []).map((s) => levelWithQuery(s.route)))
+    return all.filter((e) => matching.has(e.route) || (!e.recent && answered.has(e.route)))
+  }
+
+  /** Whether the last level of a trail is a record (what the recents of a level remember). */
+  function trailEndsOnRecord(trail) {
+    const last = Array.isArray(trail) && trail.length ? trail[trail.length - 1] : null
+    return !!last && (last.kind === 'record' || (Array.isArray(last.siblings) && last.siblings.length > 0))
+  }
+
+  /**
+   * Which trail level a drawn crumb is, when the drawn trail is `crumbCount` crumbs long: the first
+   * trail level may have been replaced by the menu path to it (breadcrumbs.mjs serverTrail), so the
+   * crumbs before the trail's own are the menu's; the LAST of them stands for level 0. -1 = none.
+   */
+  function levelOfCrumb(crumbIndex, crumbCount, trailLength) {
+    if (!(trailLength > 0) || crumbCount < trailLength) return -1
+    const offset = crumbCount - trailLength
+    const level = crumbIndex - offset
+    return level >= 0 && level < trailLength ? level : -1
+  }
+
+
+  // Navigation in depth (design/navigation-in-depth.md §5–6): what a COLLECTION the user opened a row
+  // from is remembered as — the same behaviour as libs/mateu, the reference.
+  //
+  //  - Back finds the collection as the user left it: when a row is opened (rowRoute or the crud's
+  //    `view`), the collection's URL WITH its own query (filters, search, page, sort — listingUrlOf)
+  //    keys an entry holding the window's scroll and the id of the row opened. Shown again with its
+  //    rows loaded, the collection gets that scroll back ONCE and the row focused and highlighted
+  //    (collectionReturn.mjs does the DOM part); the return is consumed.
+  //  - The automatic previous / next: the entry also keeps the loaded page (ids in order, each row's
+  //    route when rows open by rowRoute, a label per row, page / size / total — a RememberedPage of
+  //    core/sideways.mjs) and what re-runs that listing's search for another page. A record page
+  //    LINKED to the entry (opened from it, or reached by these arrows) and declaring no peerNav of
+  //    its own gets previous / next from it (sidewaysOf). A record reached any other way — a cold deep
+  //    link — is linked to nothing and shows nothing automatic (decision 4).
+  //
+  // Kept in sessionStorage (this tab, like the web renderer), bounded; pure but for that storage,
+  // which a test injects (setCollectionStorage). Every name is prefixed: the bridge is ONE scope.
+
+
+  const COLLECTION_MEMORY_KEY = 'mateu-collection-memory'
+  /** How many collections (and how many record links) are kept: the oldest go first. */
+  const COLLECTION_MEMORY_MAX = 20
+  const COLLECTION_LINKS_MAX = 200
+  /** A search snapshot bigger than this (its view's tree, mostly) is not kept: the arrows then stop at
+   *  the edge of the remembered page instead of filling the tab's storage. */
+  const COLLECTION_SEARCH_MAX_CHARS = 300000
+
+  /** The markers an automatic arrow carries as its route: resolved when pressed (collectionReturn). */
+  const COLLECTION_GENERATED_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+  const SIDEWAYS_PREV = 'mateu-sideways:prev'
+  const SIDEWAYS_NEXT = 'mateu-sideways:next'
+  const isSidewaysMarker = (route) => route === SIDEWAYS_PREV || route === SIDEWAYS_NEXT
+
+  let collectionStoreOverride
+  let collectionMemoryFallback = null
+
+  /** Test seam: the storage to use (null = none, kept in memory); undefined = sessionStorage again. */
+  function setCollectionStorage(store) {
+    collectionStoreOverride = store
+    collectionMemoryFallback = null
+  }
+
+  function collectionStore() {
+    if (collectionStoreOverride !== undefined) return collectionStoreOverride
+    try { return globalThis.sessionStorage || null } catch (e) { return null }
+  }
+
+  const emptyCollectionMemory = () => ({ collections: {}, links: {}, awaiting: null })
+
+  function readCollectionMemory() {
+    const store = collectionStore()
+    if (store) {
+      try {
+        const raw = store.getItem(COLLECTION_MEMORY_KEY)
+        if (raw) {
+          const parsed = JSON.parse(raw)
+          if (parsed && typeof parsed === 'object') {
+            return { collections: parsed.collections || {}, links: parsed.links || {}, awaiting: parsed.awaiting || null }
+          }
+        }
+      } catch (e) { /* unreadable: start again */ }
+    }
+    return collectionMemoryFallback ? JSON.parse(JSON.stringify(collectionMemoryFallback)) : emptyCollectionMemory()
+  }
+
+  /** Keeps the newest `max` keys of a map whose values carry `at`. */
+  function collectionNewest(map, max, at) {
+    const keys = Object.keys(map)
+    if (keys.length <= max) return map
+    const kept = keys.sort((a, b) => at(map[b]) - at(map[a])).slice(0, max)
+    return Object.fromEntries(kept.map((k) => [k, map[k]]))
+  }
+
+  function writeCollectionMemory(memory) {
+    memory.collections = collectionNewest(memory.collections, COLLECTION_MEMORY_MAX, (e) => (e && e.at) || 0)
+    memory.links = collectionNewest(memory.links, COLLECTION_LINKS_MAX, (l) => (l && l.at) || 0)
+    for (const [route, link] of Object.entries(memory.links)) if (!memory.collections[link.key]) delete memory.links[route]
+    const store = collectionStore()
+    if (store) {
+      try {
+        store.setItem(COLLECTION_MEMORY_KEY, JSON.stringify(memory))
+        collectionMemoryFallback = null
+        return
+      } catch (e) {
+        // over the quota: the search snapshots go (the arrows stop at the page edge), the rest stays
+        try {
+          const lean = { ...memory, collections: Object.fromEntries(Object.entries(memory.collections)
+            .map(([k, v]) => [k, { ...v, search: null }])) }
+          store.setItem(COLLECTION_MEMORY_KEY, JSON.stringify(lean))
+          collectionMemoryFallback = null
+          return
+        } catch (again) { /* no storage at all: memory only */ }
+      }
+    }
+    collectionMemoryFallback = JSON.parse(JSON.stringify(memory))
+  }
+
+  /** Test seam: forgets everything. */
+  function forgetCollections() {
+    collectionMemoryFallback = null
+    const store = collectionStore()
+    if (store) { try { store.removeItem(COLLECTION_MEMORY_KEY) } catch (e) { /* none */ } }
+  }
+
+  /** The key of a collection: its route spelled one way (`/a/b`) plus its own query, as written. */
+  function collectionKeyOf(url) {
+    const text = String(url == null ? '' : url)
+    const at = text.indexOf('?')
+    const query = at >= 0 ? text.slice(at + 1).split('#')[0] : ''
+    return normalizeRoute(at >= 0 ? text.slice(0, at) : text) + (query ? '?' + query : '')
+  }
+
+  const collectionText = (value) => {
+    if (value == null) return ''
+    if (typeof value === 'object') return String(value.raw ?? value.message ?? value.value ?? '')
+    return String(value)
+  }
+
+  /** A row's id among the remembered ones: its `id`, else its key on the table. */
+  function collectionRowIdOf(row) {
+    if (!row || typeof row !== 'object') return ''
+    const id = collectionText(row.id)
+    return id !== '' ? id : collectionText(row._rowNumber)
+  }
+
+  /**
+   * The page a projected listing (listingOf) has on screen, as core/sideways remembers it: the rows
+   * that open (not a group row, not a tree's group node), their ids, routes (`routeOf(row)`, when the
+   * listing opens rows by rowRoute) and labels (the identifier column), page, size and total.
+   */
+  function rememberedPageOf(listing, routeOf) {
+    if (!listing) return null
+    const rows = (listing.rows || []).filter((r) => r && !r._group && r.viewable !== false)
+    const paging = listing.paging || {}
+    const byRoute = !!listing.rowRoute && typeof routeOf === 'function'
+    const label = (row) => {
+      const field = listing.identifierField
+      const text = field ? collectionText(row[field]) : ''
+      return text === '' ? null : text
+    }
+    return {
+      ids: rows.map(collectionRowIdOf),
+      routes: byRoute ? rows.map((r) => routeOf(r) || null) : null,
+      labels: rows.map(label),
+      page: paging.pageNumber > 0 ? paging.pageNumber : 0,
+      size: paging.pageSize > 0 ? paging.pageSize : (listing.pageSize > 0 ? listing.pageSize : 20),
+      total: paging.total == null ? null : paging.total,
+    }
+  }
+
+  /** The rows a page search answered (listingOf of the reduced answer), as landingOf takes them. */
+  function fetchedPageOf(listing, routeOf) {
+    const page = rememberedPageOf(listing, routeOf)
+    return page ? { ids: page.ids, routes: page.routes, labels: page.labels, total: page.total } : { ids: [] }
+  }
+
+  /** A search snapshot worth keeping (null when too big to keep). */
+  function keptSearchOf(search) {
+    if (!search) return null
+    try {
+      return JSON.stringify(search).length <= COLLECTION_SEARCH_MAX_CHARS ? search : null
+    } catch (e) {
+      return null
+    }
+  }
+
+  /**
+   * A row was opened from a collection: remembers it. `url` = the collection's route with its query,
+   * `recordRoute` = where the row goes when known (rowRoute); a row opened by the crud's `view` gets
+   * its record linked when it shows (recordShown).
+   */
+  function rememberCollectionRow({ url, listingId = '', scrollY = 0, rowId = '', page = null, search = null, recordRoute = '' } = {}, now = Date.now()) {
+    const key = collectionKeyOf(url)
+    const memory = readCollectionMemory()
+    memory.collections[key] = {
+      listingId: String(listingId || ''), scrollY: Number(scrollY) || 0, rowId: String(rowId == null ? '' : rowId),
+      page, search: keptSearchOf(search),
+      // the return is armed once the collection has been LEFT (a record shown): until then a repaint
+      // of the collection itself must not restore anything
+      pending: true, armed: false, at: now,
+    }
+    memory.awaiting = recordRoute ? null : key
+    if (recordRoute) memory.links[normalizeRoute(recordRoute)] = { key, at: now }
+    writeCollectionMemory(memory)
+    return key
+  }
+
+  /** Links a record route to a remembered collection (an arrow is taking the user there). */
+  function linkRecordToCollection(route, key, rowId, now = Date.now()) {
+    const memory = readCollectionMemory()
+    const entry = memory.collections[key]
+    if (!entry) return false
+    memory.links[normalizeRoute(route)] = { key, at: now }
+    if (rowId != null && rowId !== '') entry.rowId = String(rowId)
+    entry.at = now
+    writeCollectionMemory(memory)
+    return true
+  }
+
+  /** After a page step: the collection now remembers the page landed on. */
+  function rememberLandedPage(key, page, now = Date.now()) {
+    const memory = readCollectionMemory()
+    const entry = memory.collections[key]
+    if (!entry || !page) return false
+    entry.page = page
+    entry.at = now
+    writeCollectionMemory(memory)
+    return true
+  }
+
+  /**
+   * A page that is NOT a collection is on screen (`route`, mount-relative): a record linked to a
+   * collection arms that collection's return; a record opened by the crud's `view` (its route known
+   * only now) is linked when it is one of the rows remembered. Whatever shows, the wait for the
+   * `view`'s record ends here. The collection entry, or null.
+   */
+  function recordShown(route, now = Date.now()) {
+    const memory = readCollectionMemory()
+    const here = normalizeRoute(route)
+    let link = collectionLinkOf(memory, here)
+    if (!link && memory.awaiting) {
+      const waiting = memory.collections[memory.awaiting]
+      if (waiting && isAmongRemembered(waiting.page, here)) {
+        link = { key: memory.awaiting, at: now }
+        memory.links[here] = link
+      }
+    }
+    const hadAwaiting = memory.awaiting != null
+    memory.awaiting = null
+    const entry = link ? memory.collections[link.key] : null
+    if (entry) entry.armed = true
+    if (entry || hadAwaiting) writeCollectionMemory(memory)
+    return entry ? { key: link.key, entry } : null
+  }
+
+  /** The link of a record route: its own, else — rows opened by the crud's `view`, found by an id
+   *  segment — the nearest linked route above it (the record's edit page `/orders/2/edit` is still
+   *  record `/orders/2`). Rows that open their own route are matched by that route only: a page below
+   *  one (`/orders/2/lines/1`) is another collection's record. */
+  function collectionLinkOf(memory, route) {
+    const segments = normalizeRoute(route).split('/').filter((s) => s !== '')
+    for (let n = segments.length; n > 0; n--) {
+      const link = memory.links['/' + segments.slice(0, n).join('/')]
+      if (!link) continue
+      const entry = memory.collections[link.key]
+      if (n === segments.length || (entry && entry.page && !entry.page.routes)) return link
+    }
+    return null
+  }
+
+  /** The collection a record route is linked to: { key, entry } or null. */
+  function collectionOfRecord(route) {
+    const memory = readCollectionMemory()
+    const link = collectionLinkOf(memory, route)
+    const entry = link ? memory.collections[link.key] : null
+    return entry ? { key: link.key, entry } : null
+  }
+
+  /**
+   * The automatic peer navigation of a record (`route`) linked to a remembered collection, in the
+   * shape of a declared peerNav — routes are the SIDEWAYS_* markers, resolved when pressed — or null
+   * (not linked, or no neighbour either way).
+   */
+  function automaticPeerNavOf(route) {
+    const found = route ? collectionOfRecord(route) : null
+    if (!found) return null
+    const { prev, next } = sidewaysOf(found.entry.page, route)
+    // a page step can only be taken when the collection's search was kept
+    const usable = (step) => !!step && (step.route != null || !!found.entry.search)
+    if (!usable(prev) && !usable(next)) return null
+    return {
+      prevRoute: usable(prev) ? SIDEWAYS_PREV : '',
+      nextRoute: usable(next) ? SIDEWAYS_NEXT : '',
+      prevLabel: usable(prev) && prev.label ? prev.label : '',
+      nextLabel: usable(next) && next.label ? next.label : '',
+      automatic: true,
+    }
+  }
+
+  /** The return awaiting this collection (`url`, with its query): the entry when one is armed, else null. */
+  function pendingReturnOf(url, listingId) {
+    if (url == null) return null
+    const entry = readCollectionMemory().collections[collectionKeyOf(url)]
+    if (!entry || !entry.pending || !entry.armed) return null
+    // another listing at the same URL is not the one remembered — unless its id is one generated per
+    // answer (a UUID), which names no listing across two loads
+    if (listingId != null && entry.listingId && String(listingId) !== entry.listingId
+        && !COLLECTION_GENERATED_ID.test(entry.listingId)) return null
+    return entry
+  }
+
+  /** The return has been made (scroll and row restored): not again until another row is opened. */
+  function consumeReturn(url) {
+    const memory = readCollectionMemory()
+    const entry = memory.collections[collectionKeyOf(url)]
+    if (!entry || !entry.pending) return false
+    entry.pending = false
+    writeCollectionMemory(memory)
+    return true
+  }
+
+  /** The route a navigation event names (spSelectionChanged / mateuNavigate / a requested route). */
+  function navigationRouteOfEvent(event) {
+    const detail = (event && (event.detail || event)) || {}
+    const route = detail.currentId != null ? detail.currentId
+      : detail.selectedValue != null ? detail.selectedValue
+        : detail.value != null ? detail.value : detail.route
+    return route == null ? '' : String(route)
+  }
+
+
 
 
   // The automatic trail of a screen — the SAME rule as the web renderer
@@ -18391,6 +19386,64 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (trail[i].route) return trail[i]
     }
     return undefined
+  }
+
+  // ── the server's trail (navigation in depth, phase 2) ─────────────────────────────────────────
+  // A screen reached down a nested route table carries `_trail` in its data: one {route, label?, kind}
+  // per level of the path the user navigated, outermost first (RouteTrail on the server). The SAME rule
+  // as libs/mateu's trailCrumbs, pinned by conformance/client/trail-crumbs.json.
+
+  // the title of every page the user saw, by route: what names a level the server could not label
+  const seenTitles = new Map()
+
+  /** Remembers the title of the page shown at `route` (no-op for an empty one). */
+  function noteSeenTitle(route, title) {
+    const key = crumbRoute(route)
+    const text = crumbText(title)
+    if (key && text) seenTitles.set(key, text)
+  }
+
+  const lastSegmentOf = (route) => {
+    const segments = crumbRoute(route).split('/').filter(Boolean)
+    const last = segments.length ? segments[segments.length - 1] : ''
+    try { return decodeURIComponent(last) } catch (e) { return last }
+  }
+
+  /**
+   * The crumbs of a server trail: each level's label, else (the current level) the page's title,
+   * else the title seen at that route, else its id. Every crumb but the last links to its level.
+   * `seen` (route → title) defaults to the titles this session remembered. Pure given `seen`.
+   */
+  function trailCrumbs(trail, page = {}, seen) {
+    const levels = Array.isArray(trail) ? trail.filter((l) => l && typeof l === 'object') : []
+    if (levels.length < 2) return []
+    const seenOf = (route) => {
+      const key = crumbRoute(route)
+      if (seen) {
+        for (const [k, v] of Object.entries(seen)) if (crumbRoute(k) === key && crumbText(v)) return crumbText(v)
+        return ''
+      }
+      return seenTitles.get(key) || ''
+    }
+    return levels.map((level, i) => {
+      const last = i === levels.length - 1
+      const label = crumbText(level.label)
+      const text = label || (last ? crumbText(page.title) : '') || seenOf(level.route) || lastSegmentOf(level.route)
+      return last ? { text } : { text, route: crumbRoute(level.route) }
+    })
+  }
+
+  /**
+   * The trail as the header draws it: trailCrumbs, with the FIRST level replaced by the menu path to
+   * it when the shell's menu holds exactly that route (the menu-path prefix).
+   */
+  function serverTrail(menu, trail, page = {}) {
+    const crumbs = trailCrumbs(trail, page)
+    if (crumbs.length === 0) return crumbs
+    const first = crumbRoute(trail[0].route)
+    const { crumbs: menuCrumbs, matched, pending } = menuTrail(menu, first)
+    if (!matched || pending || matched !== first || menuCrumbs.length === 0) return crumbs
+    return [...menuCrumbs, ...crumbs.slice(1)]
   }
 
 
@@ -20880,6 +21933,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   let hasNavigated = false
 
+  // Who else may take the focus of a navigation: a collection coming back gives it to the row that
+  // was opened (collectionReturn.mjs collectionReturnTakesFocus, wired by make-amd), not the heading.
+  let navigationFocusOverride = null
+
+  /** Sets (or clears, null) what may keep announceNavigation from moving the focus to the heading. */
+  function setNavigationFocusOverride(fn) { navigationFocusOverride = typeof fn === 'function' ? fn : null }
+
   /**
    * Announces arrival on a screen and leaves focus on it.
    *
@@ -20895,7 +21955,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function announceNavigation(title) {
     announce(title)
     const active = typeof document === 'undefined' ? null : document.activeElement
-    if (hasNavigated && !focusIsInChat(active) && !overlayIsOpen(typeof document === 'undefined' ? null : document)) focusContentSoon()
+    if (hasNavigated && !focusIsInChat(active) && !overlayIsOpen(typeof document === 'undefined' ? null : document)
+        && !(navigationFocusOverride && navigationFocusOverride())) focusContentSoon()
     hasNavigated = true
   }
 
@@ -30357,7 +31418,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
   // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts
-  // source sha256 1d1debb8b7e68a1553e5f92ef048ac5f75b542db6b3d2ee4645381c6d75f7fc7
+  // source sha256 462b7050e229bedf00bd58f3fa928cad097620db24d248a290398a3a11ee9cea
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -31389,6 +32450,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
                           logo: shell.logo,
                           favicon: shell.favicon,
                           themeToggle: flag('themeToggle'),
+                          // 'light' | 'dark'; 'system' (or nothing) = the device decides
+                          defaultColorScheme: shell.defaultColorScheme === 'light' || shell.defaultColorScheme === 'dark' ? shell.defaultColorScheme : undefined,
                           // the header switches a shell authors (AppMapper: chromeless implies the command center)
                           commandCenterEnabled: flag('commandCenter') || flag('chromeless'),
                           chromeless: flag('chromeless'),
@@ -33248,6 +34311,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
   // trailing '/'s off, in linear time (a /\/+$/ regex backtracks on a long run of slashes)
   const trimSlashesAtEnd = (s) => {
     let end = s.length
@@ -33536,6 +34601,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** A header arrow (`peerNav`): another mount's path loads in the browser, anything else navigates
    *  inside the app like a breadcrumb. */
   function requestPeerNavigation(route, reg, doc = typeof document !== 'undefined' ? document : null) {
+    // an AUTOMATIC arrow (a record opened from a collection, collectionMemory.mjs) is resolved there
+    if (stepSideways(route, doc)) return
     if (leftMountFor({ route }, reg)) return
     if (doc) doc.dispatchEvent(new CustomEvent('navigation-requested', { detail: { route }, bubbles: true, composed: true }))
   }
@@ -33550,13 +34617,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * Another screen starts at its top. The window kept the scroll of the one before: leaving a long
    * wizard from its last step (its buttons are at the bottom), the reservation's page opened scrolled
    * down, its top under the pinned header. Not on back/forward or a deep link (fromUrl: the browser
-   * restores its own position), nor a live reload (the same screen, where it was), nor embedded in a
+   * restores its own position), nor going back to a collection a row was opened from (it gets its
+   * remembered scroll — collectionReturn.mjs), nor a live reload (the same screen, where it was), nor embedded in a
    * host page (the scroll is the host's). True when it scrolled.
    */
-  function scrollToTopOnNavigate({ fromUrl, liveState } = {}, win = typeof window !== 'undefined' ? window : null) {
+  function scrollToTopOnNavigate({ fromUrl, liveState, event } = {}, win = typeof window !== 'undefined' ? window : null) {
     if (fromUrl || liveState || isEmbedded() || !win || typeof win.scrollTo !== 'function') return false
+    // back to a collection a row was opened from: it gets its own scroll back (collectionReturn.mjs)
+    if (returnsToRememberedCollection(event)) return false
     win.scrollTo(0, 0)
     return true
+  }
+
+  /** Whether a navigation (its event) goes back to a collection remembered with a return pending. */
+  function returnsToRememberedCollection(event) {
+    const route = navigationRouteOfEvent(event)
+    return !!route && !!pendingReturnOf(route)
   }
 
   /**
@@ -33873,10 +34949,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       host.querySelector('#mateu-su-prompt').textContent = stepUpPromptOf(challenge)
       host.querySelector('.mateu-step-up-cancel').textContent = chromeText('stepUpCancel')
       confirm.textContent = chromeText('stepUpConfirm')
-      const password = challenge.input === 'password', code = challenge.input === 'code'
-      input.type = password ? 'password' : 'text'
+      const masked = challenge.input === 'password', code = challenge.input === 'code'
+      input.type = masked ? 'password' : 'text'
       if (code) input.inputMode = 'numeric'
-      input.autocomplete = password ? 'current-password' : code ? 'one-time-code' : 'off'
+      input.autocomplete = masked ? 'current-password' : code ? 'one-time-code' : 'off'
       if (error) {
         const shown = host.querySelector('#mateu-su-error')
         shown.textContent = error
@@ -35401,6 +36477,650 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       console.warn(routeCollisionMessage(collision))
     }
     return spliceRemote(menu, answers, sections)
+  }
+
+
+  // Navigation in depth, the DOM and transport half of collectionMemory.mjs (which decides; this acts):
+  //
+  //  - rememberRowOpen: the row-click chain (mateuRowClicked) tells what was opened — the collection's
+  //    URL, the window's scroll, the row, the page on screen and a snapshot of what re-runs that
+  //    listing's search for another page (the host context it searches with, its search state).
+  //  - the return: once a remembered collection is on screen again with its rows painted
+  //    (noteListingOnScreen, from the bridge's afterReduce hook), its scroll is restored ONCE and the
+  //    row that was opened is focused and highlighted (mateu-row-returned). The focus is the row's:
+  //    a11y's announceNavigation leaves it there (navigationFocusOverride) instead of the heading.
+  //  - stepSideways: an automatic arrow of the page header (SIDEWAYS_PREV / SIDEWAYS_NEXT, see
+  //    pageHeaderOf) — the neighbour's route, or at a page edge the collection's own search for the
+  //    adjacent page (the same `search` the listing makes: its REST rowsSource or the server's) and
+  //    the landing on its first / last row (core/sideways landingOf).
+
+
+
+
+
+
+
+
+
+  /** The class that marks the row a return focused (app.css). */
+  const RETURNED_ROW_CLASS = 'mateu-row-returned'
+
+  const returnWindow = () => (typeof window !== 'undefined' ? window : null)
+
+  /** Where a projected listing's row goes, read as on the collection's own screen (`screenRoute`). */
+  function collectionRowRouteOf(listing, screenRoute) {
+    return (row) => (listing && listing.rowRoute ? rowRouteOf(listing.rowRoute, row, listing.rowRouteScope || {}, screenRoute) : '')
+  }
+
+  /** A copy that survives JSON (what sessionStorage keeps), or null. */
+  function collectionClone(value) {
+    try { return JSON.parse(JSON.stringify(value)) } catch (e) { return null }
+  }
+
+  /**
+   * What re-runs this listing's search for another page: the backend, the route and the host context
+   * it searches with, and its search state (text, filters, sort, size — the page is set per call), as
+   * runMateuSearch builds it.
+   */
+  function collectionSearchOf(vars, constants, listing, screenRoute) {
+    const reg = vars && vars.mateuRegistry
+    const host = reg && reg.contexts ? reg.contexts[HOST_ID] : null
+    if (!host || !listing) return null
+    const ctx = collectionClone({ id: host.id, tree: host.tree, state: host.state, data: host.data, outbound: host.outbound })
+    if (!ctx) return null
+    return {
+      base: baseOf(reg) || mateuBase(constants && constants.mateuBaseUrl),
+      route: vars.mateuSelectedRoute || '',
+      screenRoute,
+      appState: collectionClone(vars.mateuAppState || {}) || {},
+      componentState: collectionClone(listingSearchStateOf(host.state, {
+        searchText: vars.mateuLastSearchText || '',
+        page: 0,
+        size: listing.pageSize,
+        filters: vars.mateuFilterValues || {},
+        sort: vars.mateuListingSort || [],
+      })) || {},
+      ctx,
+    }
+  }
+
+  /**
+   * A row of the page's listing is being opened (mateuRowClicked): `recordRoute` = its rowRoute target
+   * ('' when it opens by the crud's `view`). A whole URL leaves the app: nothing to come back to.
+   */
+  function rememberRowOpen(vars, constants, listing, row, recordRoute = '', win = returnWindow()) {
+    if (!listing || !row || (recordRoute && isExternalRoute(recordRoute))) return null
+    const loc = win && win.location
+    const url = loc ? currentRouteOf(loc) : (vars && vars.mateuSelectedRoute) || ''
+    const screenRoute = loc ? currentRoutePathOf(loc) : url.split('?')[0]
+    return rememberCollectionRow({
+      url,
+      listingId: listing.listingId || '',
+      scrollY: win ? (win.scrollY || win.pageYOffset || 0) : 0,
+      rowId: collectionRowIdOf(row),
+      page: rememberedPageOf(listing, collectionRowRouteOf(listing, screenRoute)),
+      search: collectionSearchOf(vars, constants, listing, screenRoute),
+      recordRoute,
+    })
+  }
+
+  // ── the return ─────────────────────────────────────────────────────────────────────────────────
+
+  let listingOnScreen = null
+  let returnPoll = null
+  // the collection just given back (its key and when): the focus is the row's for a moment longer
+  let recentReturn = null
+
+  /** The URLs the collection on screen may be known by: the one loaded (with its query) and the browser's. */
+  function urlsOnScreen(win) {
+    const out = []
+    if (win && win.__mateuLoadedFull != null) out.push(String(win.__mateuLoadedFull))
+    if (win && win.location) out.push(currentRouteOf(win.location))
+    return out
+  }
+
+  function pendingOnScreen(win) {
+    const listingId = listingOnScreen ? listingOnScreen.listingId : null
+    for (const url of urlsOnScreen(win)) {
+      const entry = pendingReturnOf(url, listingId)
+      if (entry) return { url, entry }
+    }
+    return null
+  }
+
+  /** The bridge's afterReduce hook: the page's listing as projected (null = none). Starts a return when
+   *  a remembered collection is the one on screen. */
+  function noteListingOnScreen(listing, win = returnWindow()) {
+    listingOnScreen = listing || null
+    if (listingOnScreen && (listingOnScreen.rows || []).length && pendingOnScreen(win)) restoreCollectionSoon(win)
+  }
+
+  /** Where the remembered row is among the rows on screen: { index, key } or null. */
+  function returnedRowOf(rows, rowId) {
+    const list = rows || []
+    const index = list.findIndex((r) => r && !r._group && collectionRowIdOf(r) === String(rowId))
+    return index < 0 ? null : { index, key: list[index]._rowNumber }
+  }
+
+  /** Focuses + highlights the returned row in the DOM (table or card). True when it was found. */
+  function focusReturnedRow(doc, rows, rowId) {
+    const at = returnedRowOf(rows, rowId)
+    if (!at) return false
+    const table = doc.querySelector('#mateuTable')
+    if (table) {
+      const trs = [...table.querySelectorAll('tbody tr')]
+      // the page is painted whole (no virtualisation): the row is at its index once all are painted
+      if (trs.length !== rows.length) return false
+      const tr = trs[at.index]
+      tr.classList.add(RETURNED_ROW_CLASS)
+      try { table.currentRow = { rowKey: at.key, rowIndex: at.index } } catch (e) { /* not ready */ }
+      const cell = tr.querySelector('td')
+      if (cell) {
+        if (!cell.hasAttribute('tabindex')) cell.setAttribute('tabindex', '-1')
+        try { cell.focus({ preventScroll: true }) } catch (e) { cell.focus() }
+      }
+      return true
+    }
+    const card = doc.querySelector('.mateu-listing-card[data-row-key="' + String(at.key).replace(/["\\]/g, '\\$&') + '"]')
+    if (!card) return false
+    card.classList.add(RETURNED_ROW_CLASS)
+    try { card.focus({ preventScroll: true }) } catch (e) { card.focus() }
+    return true
+  }
+
+  /**
+   * Restores the remembered collection on screen once its rows are painted: the scroll, then the row
+   * (focused, highlighted, kept in view). Retries over a few seconds (VB paints asynchronously) and
+   * gives up as soon as the user scrolls, types or clicks — never fighting them.
+   */
+  function restoreCollectionSoon(win = returnWindow(), { every = 60, settle = 3000 } = {}) {
+    const doc = win && win.document
+    if (!doc || returnPoll) return false
+    const started = Date.now()
+    let stopped = false
+    const events = ['wheel', 'touchstart', 'keydown', 'mousedown']
+    const stop = () => { stopped = true }
+    events.forEach((e) => doc.addEventListener(e, stop, { capture: true, passive: true, once: true }))
+    const done = () => {
+      returnPoll = null
+      events.forEach((e) => doc.removeEventListener(e, stop, { capture: true }))
+    }
+    const tick = () => {
+      const pending = stopped ? null : pendingOnScreen(win)
+      if (!pending || Date.now() - started > settle) return done()
+      const rows = listingOnScreen ? listingOnScreen.rows || [] : []
+      const root = doc.scrollingElement || doc.documentElement
+      const tallEnough = !root || typeof root.scrollHeight !== 'number' || root.scrollHeight >= pending.entry.scrollY + (win.innerHeight || 0) - 1
+      const painted = rows.length > 0 && (doc.querySelector('#mateuTable tbody tr') || doc.querySelector('.mateu-listing-card'))
+      if (painted && (tallEnough || Date.now() - started > settle / 2)) {
+        if (typeof win.scrollTo === 'function') win.scrollTo(0, pending.entry.scrollY)
+        if (focusReturnedRow(doc, rows, pending.entry.rowId) || Date.now() - started > settle / 2) {
+          const focused = doc.querySelector('.' + RETURNED_ROW_CLASS)
+          // the row stays in view (a scroll the page can no longer reach, a shorter page)
+          if (focused && typeof focused.getBoundingClientRect === 'function') {
+            const box = focused.getBoundingClientRect()
+            if ((box.top < 0 || box.bottom > (win.innerHeight || 0)) && typeof focused.scrollIntoView === 'function') {
+              focused.scrollIntoView({ block: 'nearest' })
+            }
+          }
+          consumeReturn(pending.url)
+          recentReturn = { key: collectionKeyOf(pending.url), at: Date.now() }
+          return done()
+        }
+      }
+      returnPoll = win.setTimeout(tick, every)
+    }
+    returnPoll = win.setTimeout(tick, 0)
+    return true
+  }
+
+  /**
+   * a11y's announceNavigation asks before moving the focus to the new screen's heading: not when the
+   * screen is a remembered collection coming back — the focus goes to the row that was opened.
+   */
+  function collectionReturnTakesFocus(win = returnWindow()) {
+    if (pendingOnScreen(win)) return true
+    if (!recentReturn || Date.now() - recentReturn.at > 2000) return false
+    return urlsOnScreen(win).some((url) => collectionKeyOf(url) === recentReturn.key)
+  }
+
+  /** Test seam. */
+  function resetCollectionReturn() {
+    listingOnScreen = null
+    recentReturn = null
+    returnPoll = null
+  }
+
+  // ── the automatic arrows ───────────────────────────────────────────────────────────────────────
+
+  /** The id of the remembered row a route is (by its own route, else by an id segment), or ''. */
+  function rowIdAtRoute(page, route) {
+    if (!page || !Array.isArray(page.ids)) return ''
+    const here = normalizeRoute(route)
+    const routes = page.routes || []
+    for (let i = 0; i < page.ids.length; i++) if (routes[i] && normalizeRoute(routes[i]) === here) return page.ids[i]
+    const segments = here.split('/').filter((s) => s !== '')
+    for (let s = segments.length - 1; s >= 0; s--) {
+      let segment = segments[s]
+      try { segment = decodeURIComponent(segment) } catch (e) { /* as written */ }
+      if (page.ids.includes(segment)) return segment
+    }
+    return ''
+  }
+
+  /**
+   * The collection's own search for page `page` (a snapshot from collectionSearchOf), as landingOf
+   * takes it. With `searchText` (the level switcher's box) it asks that text instead of the one
+   * remembered: in the state a REST source interpolates and, for the server's `search`, in the
+   * component state and in `_searchState`.
+   */
+  async function fetchCollectionPage(search, page, run = runMateuAction, searchText) {
+    const ctx = collectionClone(search.ctx)
+    const asked = searchText == null ? {} : { searchText: String(searchText) }
+    const componentState = { ...(search.componentState || {}), ...asked, page }
+    const extra = { appState: search.appState || {} }
+    if (searchText != null) extra.parameters = { _searchState: { ...componentState } }
+    const increment = await run(search.base, ctx, search.route, 'search', componentState, extra)
+    const reg = reduceContexts({ contexts: { [HOST_ID]: ctx }, stack: [], shell: null }, increment || { fragments: [] })
+    const listing = listingOf(reg.contexts[HOST_ID])
+    return fetchedPageOf(listing, collectionRowRouteOf(listing, search.screenRoute || ''))
+  }
+
+  /**
+   * Where an automatic arrow goes from `current` (mount-relative): the neighbour's route, or the
+   * landing of a page step (after fetching that page). Remembers the page landed on and links the
+   * record it goes to; '' when there is nowhere to go.
+   */
+  async function sidewaysTargetOf(marker, current, fetchPage = fetchCollectionPage) {
+    const found = collectionOfRecord(current)
+    if (!found) return ''
+    const ways = sidewaysOf(found.entry.page, current)
+    const step = marker === SIDEWAYS_PREV ? ways.prev : marker === SIDEWAYS_NEXT ? ways.next : null
+    if (!step) return ''
+    let route = step.route || ''
+    let page = found.entry.page
+    if (!route) {
+      if (!found.entry.search) return ''
+      const fetched = await fetchPage(found.entry.search, step.page)
+      const landing = landingOf(found.entry.page, current, step, fetched)
+      if (!landing) return ''
+      rememberLandedPage(found.key, landing.page)
+      route = landing.route
+      page = landing.page
+    }
+    linkRecordToCollection(route, found.key, rowIdAtRoute(page, route))
+    return route
+  }
+
+  /**
+   * requestPeerNavigation's hook: an automatic arrow (a SIDEWAYS_* marker) is resolved and navigated
+   * here — true when it was one (handled, even if it goes nowhere), false for a declared peer route.
+   */
+  function stepSideways(marker, doc = typeof document !== 'undefined' ? document : null, win = returnWindow()) {
+    if (!isSidewaysMarker(marker)) return false
+    const current = win && win.location ? currentRoutePathOf(win.location) : ''
+    sidewaysTargetOf(marker, current).then((route) => {
+      if (route && doc) doc.dispatchEvent(new CustomEvent('navigation-requested', { detail: { route }, bubbles: true, composed: true }))
+    }, (e) => {
+      try { console.warn('mateu: the adjacent page of the collection could not be loaded', e) } catch (ignored) { /* no console */ }
+    })
+    return true
+  }
+
+
+  // The breadcrumb's level switcher on the page (design/navigation-in-depth.md §7): the state and the
+  // DOM around the rule of core/levelSwitcher.mjs.
+  //
+  //  - Recents: per level key (levelKeyOf), for this tab — sessionStorage `mateu-level-recents`, at most
+  //    LEVEL_RECENTS_MAX_KEYS keys —, updated every time a page whose trail ends on a record is shown
+  //    (noteLevelVisit, from pageHeaderOf), with that level's label, else the page's title.
+  //  - The ▾ of a crumb (withLevelSwitchers, from pageHeaderOf): only on a switchable level whose list
+  //    has something besides the record on screen — or that can ask its collection's search.
+  //  - The panel (installLevelSwitchers, wired once by loadMateuShell): plain markup with Redwood's
+  //    tokens, like the trail it hangs from (Spectra has no breadcrumbs, hence no switcher). A text box
+  //    filters at once; after a pause it also asks the collection's own search (collectionReturn
+  //    fetchCollectionPage) when the collection the record was opened from was remembered with it.
+  //    Picking a record navigates like a crumb (navigation-requested → onMateuNavigate, which asks about
+  //    unsaved changes) to switchTarget; a record taken from the remembered collection is linked to it,
+  //    so the automatic previous / next keeps working at that level.
+  //
+  // Every name is prefixed: the bridge is ONE scope.
+
+
+
+
+
+  const LEVEL_RECENTS_KEY = 'mateu-level-recents'
+  const LEVEL_RECENTS_MAX_KEYS = 30
+  /** The pause after typing before the collection's own search is asked (ms). */
+  const LEVEL_SEARCH_DELAY = 300
+
+  // ── the recents ────────────────────────────────────────────────────────────────────────────────
+
+  let levelRecentsStoreOverride
+  let levelRecentsFallback = {}
+
+  /** Test seam: the storage to use (null = none, kept in memory); undefined = sessionStorage again. */
+  function setLevelRecentsStorage(store) {
+    levelRecentsStoreOverride = store
+    levelRecentsFallback = {}
+  }
+
+  function levelRecentsStore() {
+    if (levelRecentsStoreOverride !== undefined) return levelRecentsStoreOverride
+    try { return globalThis.sessionStorage || null } catch (e) { return null }
+  }
+
+  function readLevelRecents() {
+    const store = levelRecentsStore()
+    if (store) {
+      try {
+        const parsed = JSON.parse(store.getItem(LEVEL_RECENTS_KEY) || 'null')
+        if (parsed && typeof parsed === 'object') return parsed
+      } catch (e) { /* unreadable: start again */ }
+      return {}
+    }
+    return levelRecentsFallback
+  }
+
+  function writeLevelRecents(all) {
+    const keys = Object.keys(all)
+    if (keys.length > LEVEL_RECENTS_MAX_KEYS) {
+      keys.sort((a, b) => ((all[b] && all[b].at) || 0) - ((all[a] && all[a].at) || 0))
+      for (const k of keys.slice(LEVEL_RECENTS_MAX_KEYS)) delete all[k]
+    }
+    const store = levelRecentsStore()
+    if (store) {
+      try { store.setItem(LEVEL_RECENTS_KEY, JSON.stringify(all)); return } catch (e) { /* full: memory only */ }
+    }
+    levelRecentsFallback = all
+  }
+
+  /** The recent records of a level key ([{route, label}], newest first). */
+  function levelRecentsOf(key) {
+    const entry = readLevelRecents()[key]
+    return entry && Array.isArray(entry.recents) ? entry.recents : []
+  }
+
+  /** A page is shown: when its trail ends on a record, that record joins its level's recents. */
+  function noteLevelVisit(trail, title, now = Date.now()) {
+    if (!trailEndsOnRecord(trail)) return false
+    const index = trail.length - 1
+    const level = trail[index]
+    const label = String(level.label || '').trim() || String(title || '').trim() || null
+    const key = levelKeyOf(trail, index)
+    const all = readLevelRecents()
+    const before = all[key] && Array.isArray(all[key].recents) ? all[key].recents : []
+    all[key] = { at: now, recents: withRecent(before, { route: level.route, label }) }
+    writeLevelRecents(all)
+    return true
+  }
+
+  // ── the ▾ of the crumbs ────────────────────────────────────────────────────────────────────────
+
+  // the trail on screen: the panel reads it when a ▾ is pressed
+  let levelTrailOnScreen = []
+
+  /** The trail levels of a page as the header reads them (objects only, `siblings` kept). */
+  function trailLevelsOf(trail) {
+    return Array.isArray(trail) ? trail.filter((l) => l && typeof l === 'object') : []
+  }
+
+  /** Whether the collection a record route was opened from can be asked with a search text. */
+  const levelSearchOf = (route) => {
+    const found = collectionOfRecord(route)
+    return found && found.entry && found.entry.search ? found : null
+  }
+
+  /** What the switcher of level `index` lists now (query = the text typed; answer = the search's rows). */
+  function levelEntriesOf(trail, index, { query = '', answer = null } = {}) {
+    const level = trail[index]
+    const found = collectionOfRecord(level.route)
+    const p = {
+      current: level.route,
+      declared: Array.isArray(level.siblings) ? level.siblings : null,
+      siblings: answer || siblingsOf(found && found.entry ? found.entry.page : null, level.route),
+      recents: levelRecentsOf(levelKeyOf(trail, index)),
+      query,
+    }
+    return answer ? switcherEntriesAnswered(p) : switcherEntries(p)
+  }
+
+  /**
+   * The drawn crumbs (headerCrumbsOf) with the ▾ of the switchable levels: `hasSwitch`, its name
+   * (`switchLabel`, «Switch ACME Corp») and the level (`switchLevel`). `trail` = the server's trail the
+   * crumbs were drawn from ([] for a declared trail: nothing to switch).
+   */
+  function withLevelSwitchers(crumbs, trail, lang) {
+    const levels = trailLevelsOf(trail)
+    levelTrailOnScreen = levels
+    const switchable = new Set(switchableLevels(levels))
+    return (crumbs || []).map((crumb, c) => {
+      const level = levelOfCrumb(c, crumbs.length, levels.length)
+      const offers = level >= 0 && switchable.has(level)
+        && switcherHasChoices(levelEntriesOf(levels, level), !!levelSearchOf(levels[level].route))
+      return offers
+        ? { ...crumb, hasSwitch: true, switchLevel: String(level), switchLabel: chromeText('switchLevel', { label: crumb.text }, lang) }
+        : { ...crumb, hasSwitch: false, switchLevel: '', switchLabel: '' }
+    })
+  }
+
+  /** Test seam: the trail the ▾ read. */
+  function levelTrailShown() {
+    return levelTrailOnScreen
+  }
+
+  // ── the panel ──────────────────────────────────────────────────────────────────────────────────
+
+  const LEVEL_PANEL_CLASS = 'mateu-level-switcher'
+  let levelPanelSeq = 0
+
+  /**
+   * Wires the ▾ buttons of the trail (delegated: VB repaints the crumbs). `fetchPage` = the collection's
+   * own search (tests pass a double), `delay` = the pause before asking it.
+   */
+  function installLevelSwitchers(doc = typeof document !== 'undefined' ? document : null,
+    { fetchPage = fetchCollectionPage, delay = LEVEL_SEARCH_DELAY } = {}) {
+    if (!doc || doc.__mateuLevelSwitchers) return false
+    doc.__mateuLevelSwitchers = true
+    let open = null
+    const win = doc.defaultView || (typeof window !== 'undefined' ? window : null)
+    const timers = {
+      set: (fn, ms) => (win && win.setTimeout ? win.setTimeout(fn, ms) : setTimeout(fn, ms)),
+      clear: (t) => (win && win.clearTimeout ? win.clearTimeout(t) : clearTimeout(t)),
+    }
+
+    const close = (focusBack) => {
+      if (!open) return
+      const { panel, button, timer } = open
+      if (timer) timers.clear(timer)
+      open = null
+      panel.remove()
+      button.setAttribute('aria-expanded', 'false')
+      if (focusBack && typeof button.focus === 'function') button.focus()
+    }
+
+    const paint = () => {
+      const o = open
+      if (!o) return
+      const entries = levelEntriesOf(o.trail, o.index, { query: o.query, answer: o.answer })
+      o.entries = entries
+      if (o.active >= entries.length) o.active = entries.length - 1
+      if (o.active < 0 && entries.length) o.active = Math.max(0, entries.findIndex((e) => e.current))
+      o.list.textContent = ''
+      const own = entries.filter((e) => !e.recent)
+      const recent = entries.filter((e) => e.recent)
+      const option = (entry) => {
+        const at = entries.indexOf(entry)
+        const li = doc.createElement('li')
+        li.setAttribute('role', 'option')
+        li.setAttribute('id', o.id + '-o' + at)
+        li.setAttribute('aria-selected', entry.current ? 'true' : 'false')
+        li.setAttribute('data-level-entry', String(at))
+        li.className = 'mateu-level-switcher-option' + (entry.current ? ' mateu-level-switcher-current' : '')
+          + (at === o.active ? ' mateu-level-switcher-active' : '')
+        li.textContent = entry.text
+        return li
+      }
+      for (const e of own) o.list.appendChild(option(e))
+      if (recent.length) {
+        const group = doc.createElement('li')
+        group.setAttribute('role', 'group')
+        group.setAttribute('aria-labelledby', o.id + '-recent')
+        const heading = doc.createElement('div')
+        heading.setAttribute('role', 'presentation')
+        heading.setAttribute('id', o.id + '-recent')
+        heading.className = 'mateu-level-switcher-heading oj-typography-body-xs oj-text-color-secondary'
+        heading.textContent = chromeText('recentRecords')
+        group.appendChild(heading)
+        const inner = doc.createElement('ul')
+        inner.setAttribute('role', 'none')
+        for (const e of recent) inner.appendChild(option(e))
+        group.appendChild(inner)
+        o.list.appendChild(group)
+      }
+      o.empty.hidden = entries.length > 0
+      if (o.active >= 0 && entries.length) o.input.setAttribute('aria-activedescendant', o.id + '-o' + o.active)
+      else o.input.removeAttribute('aria-activedescendant')
+    }
+
+    const pick = (at) => {
+      const o = open
+      if (!o) return
+      const entry = o.entries[at]
+      if (!entry) return
+      if (entry.current) { close(true); return }
+      const { trail, index } = o
+      // a record taken from the remembered collection: linked to it, so previous / next follow there
+      if (!entry.recent) {
+        const declared = switcherEntries({ current: '', declared: trail[index].siblings || [] }).some((d) => d.route === entry.route)
+        const found = declared ? null : collectionOfRecord(trail[index].route)
+        if (found) {
+          const pool = o.answer || siblingsOf(found.entry.page, trail[index].route)
+          const sibling = pool.find((s) => s.route === entry.route)
+          if (sibling) linkRecordToCollection(entry.route, found.key, sibling.id)
+        }
+      }
+      const route = switchTarget(trail, index, entry.route)
+      close(false)
+      doc.dispatchEvent(new CustomEvent('navigation-requested', { detail: { route }, bubbles: true, composed: true }))
+    }
+
+    const ask = () => {
+      const o = open
+      if (!o) return
+      o.timer = null
+      const found = levelSearchOf(o.trail[o.index].route)
+      if (!found) return
+      const text = o.query
+      const seq = ++o.seq
+      Promise.resolve().then(() => fetchPage(found.entry.search, 0, undefined, text)).then((fetched) => {
+        if (open !== o || o.seq !== seq) return
+        o.answer = text.trim() ? siblingsOf(fetched, o.trail[o.index].route) : null
+        o.active = -1
+        paint()
+      }, (e) => {
+        try { console.warn('mateu: the level switcher could not search its collection', e) } catch (ignored) { /* no console */ }
+      })
+    }
+
+    const openFor = (button) => {
+      const index = Number(button.getAttribute('data-mateu-level'))
+      const trail = levelTrailOnScreen
+      if (!(index >= 0) || !trail[index]) return
+      const id = 'mateu-level-switcher-' + (++levelPanelSeq)
+      const panel = doc.createElement('div')
+      panel.className = LEVEL_PANEL_CLASS + ' oj-bg-neutral-0'
+      panel.setAttribute('id', id)
+      const input = doc.createElement('input')
+      input.setAttribute('type', 'text')
+      input.className = 'mateu-level-switcher-input oj-typography-body-md'
+      input.setAttribute('aria-label', chromeText('findRecord'))
+      input.setAttribute('placeholder', chromeText('findRecord'))
+      input.setAttribute('autocomplete', 'off')
+      input.setAttribute('aria-controls', id + '-list')
+      const list = doc.createElement('ul')
+      list.setAttribute('role', 'listbox')
+      list.setAttribute('id', id + '-list')
+      list.setAttribute('aria-label', button.getAttribute('aria-label') || '')
+      list.className = 'mateu-level-switcher-list'
+      const empty = doc.createElement('div')
+      empty.className = 'mateu-level-switcher-empty oj-typography-body-sm oj-text-color-secondary'
+      empty.textContent = chromeText('noRecordMatches')
+      empty.hidden = true
+      panel.appendChild(input)
+      panel.appendChild(list)
+      panel.appendChild(empty)
+      const box = typeof button.getBoundingClientRect === 'function' ? button.getBoundingClientRect() : null
+      if (box) {
+        panel.style.top = Math.round(box.bottom + 4) + 'px'
+        panel.style.left = Math.round(box.left) + 'px'
+      }
+      doc.body.appendChild(panel)
+      button.setAttribute('aria-expanded', 'true')
+      button.setAttribute('aria-controls', id)
+      open = { panel, button, input, list, empty, id, trail, index, query: '', answer: null, entries: [], active: -1, timer: null, seq: 0 }
+      paint()
+      try { input.focus() } catch (e) { /* not focusable */ }
+    }
+
+    doc.addEventListener('click', (e) => {
+      const t = e.target && e.target.closest ? e.target : null
+      if (!t) return
+      const button = t.closest('.mateu-level-switch')
+      if (button) {
+        e.preventDefault()
+        const same = open && open.button === button
+        close(false)
+        if (!same) openFor(button)
+        return
+      }
+      if (!open) return
+      const option = t.closest('[data-level-entry]')
+      if (option && open.panel.contains(option)) { pick(Number(option.getAttribute('data-level-entry'))); return }
+      if (!open.panel.contains(t)) close(false)
+    }, true)
+
+    doc.addEventListener('input', (e) => {
+      if (!open || e.target !== open.input) return
+      open.query = String(open.input.value == null ? '' : open.input.value)
+      // the answer belonged to the previous text: until the new one arrives, the local filter rules
+      open.answer = null
+      open.active = -1
+      paint()
+      if (open.timer) timers.clear(open.timer)
+      open.timer = levelSearchOf(open.trail[open.index].route) ? timers.set(ask, delay) : null
+    }, true)
+
+    doc.addEventListener('keydown', (e) => {
+      if (!open || !open.panel.contains(e.target)) return
+      const n = open.entries.length
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        close(true)
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        if (!n) return
+        const step = e.key === 'ArrowDown' ? 1 : -1
+        open.active = open.active < 0 ? (step > 0 ? 0 : n - 1) : (open.active + step + n) % n
+        paint()
+      } else if (e.key === 'Enter') {
+        e.preventDefault()
+        if (open.active >= 0) pick(open.active)
+      } else if (e.key === 'Tab') {
+        close(false)
+      }
+    }, true)
+
+    // a navigation (any): the panel belonged to the page that is going
+    if (win && typeof win.addEventListener === 'function') win.addEventListener('popstate', () => close(false))
+    return true
+  }
+
+  /** Test seam: whether a panel is open. */
+  function levelSwitcherOpen(doc = typeof document !== 'undefined' ? document : null) {
+    return !!(doc && doc.querySelector('.' + LEVEL_PANEL_CLASS))
   }
 
 
@@ -38134,6 +39854,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
   // THE PAGE PROJECTION — what the two big page chains (shell onMateuNavigate: a navigation;
   // content runMateuAction: an action's answer) assign to the VB variables once the registry is
   // reduced. Both chains used to carry their own inline copy of it (~300 lines each, already
@@ -38499,7 +40221,27 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     })
   }
 
-  function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeader, pageWidth, gopOn, iopOn = false, listing }) {
+  /**
+   * The page's peer navigation: the one it DECLARES (PeerNavigationSupplier / `peerNav:`), else — a
+   * record reached from a remembered collection (collectionMemory.mjs) — the automatic previous / next
+   * through that collection's rows, whose routes are markers resolved when pressed (collectionReturn
+   * stepSideways). Only a record of a remembered collection has them — a listing page never is one.
+   * `route` = the route being shown (mount-relative; the browser's when not given).
+   */
+  function pagePeerNavOf(host, extras, { listing, route } = {}) {
+    const here = route != null && route !== '' ? route
+      : (typeof location !== 'undefined' ? currentRoutePathOf(location) : '')
+    // a page on screen: a collection it was opened from gets its return armed, a `view` its link —
+    // a record that holds a listing of its own too (an order and its lines)
+    if (here) recordShown(here)
+    if (extras.peerNav || !here) return extras.peerNav || null
+    // a record page that holds a listing of its own (a customer and its orders) is still a record of
+    // the collection it was opened from; a page that IS a listing is never one (no arrows: null)
+    const auto = automaticPeerNavOf(here)
+    return auto || null
+  }
+
+  function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeader, pageWidth, gopOn, iopOn = false, listing, route }) {
     const showBand = showHeader && pageWidth !== 'edgeToEdge'
     const showListBand = !!listing && pageWidth !== 'edgeToEdge'
     const primaryBtn = primaryToolbarButton(hostToolbar)
@@ -38518,12 +40260,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const [firstBadge, ...moreBadges] = extras.badges
     // inside a nested app level the tab's own title follows the master's (withinAppLevels)
     const baseSubtitle = hostEntity ? hostEntity.subtitle : (pageSubtitleOf(host) || summary.levelSubtitle || '')
-    const peer = extras.peerNav
+    const peer = pagePeerNavOf(host, extras, { listing, route })
     // oj-sp's timestamp element only takes a DATE (headerTimestampOf); a timestamp that is TEXT ends
     // the subtitle line instead — on the header's own row, scrolling and sticking with it
     const stamp = headerTimestampOf(extras.timestamp)
     // the other badges are chips of their own under the header (moreBadges), not subtitle text
     const subtitle = [baseSubtitle].concat([stamp.text]).filter((t) => t).join(' · ')
+    // the server's trail drawn (not a declared one): its record levels get the level switcher's ▾,
+    // and a record on screen joins its level's recents
+    const drawnLevels = extras.breadcrumbs.length || !(summary.drawnTrail || []).length ? [] : (summary.trailLevels || [])
+    noteLevelVisit(summary.trailLevels || [], declaredTitle)
+    const switchableCrumbs = withLevelSwitchers(
+      headerCrumbsOf(extras.breadcrumbs.length ? extras.breadcrumbs : (summary.drawnTrail || [])), drawnLevels)
     const header = {
       // with an EntityHeader (a record's card) the band stays FIXED on scroll and compacts
       bandClass: hostEntity ? 'oj-bg-neutral-30 oj-sm-padding-10x-bottom mateu-sticky-header' : 'oj-bg-neutral-30 oj-sm-padding-10x-bottom',
@@ -38539,7 +40287,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       overline: extras.overline,
       // the trail a page DECLARES (BreadcrumbsSupplier), above the header: Spectra has no breadcrumbs
       // component (its go-to-parent stays the parent crumb); the last crumb is where we are
-      crumbs: headerCrumbsOf(extras.breadcrumbs),
+      // …else the server's trail of the levels navigated (summarizeHost: RouteTrail's `_trail`)
+      // …each switchable record level with its ▾ (levelSwitcherPanel.mjs)
+      crumbs: switchableCrumbs,
       // "last updated": oj-sp's own timestamp element, only ever with a date (else '' — and the
       // text went to the subtitle)
       timestamp: stamp.iso,
@@ -38556,6 +40306,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         : { label: '', display: 'disabled' },
       prevRoute: peer ? peer.prevRoute : '',
       nextRoute: peer ? peer.nextRoute : '',
+      // the arrows of a record page whose header is its listing's band (a customer and its orders):
+      // the smart-filter-search header has none, so the band draws two buttons, named like Vaadin's
+      listPeer: !!peer && !!listing && !!(peer.prevRoute || peer.nextRoute),
+      prevName: peer && peer.prevLabel ? chromeText('previousItem') + ': ' + peer.prevLabel : chromeText('previousItem'),
+      nextName: peer && peer.nextLabel ? chromeText('nextItem') + ': ' + peer.nextLabel : chromeText('nextItem'),
       // without an EntityHeader, the Page's @KPIs are its facts; oj-sp's contextualInfo takes only
       // {label, value} — a fact's action button rides beside it (factActions, put in by the DOM side)
       facts: contextualInfoOf(headerFacts),
@@ -38575,6 +40330,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       showInline: showHeader && !showBand && !gopOn && !iopOn,
       showListBand,
       showListInline: !!listing && !showListBand,
+      // a page holding a LISTING (an order with its lines) paints the listing's band, not the general
+      // header band: the trail goes there, above the smart filter search — once, never in both bands
+      listCrumbs: showListBand && !(showBand && !gopOn && !iopOn)
+        ? switchableCrumbs
+        : [],
       primary: primaryBtn ? { label: primaryBtn.label, display: primaryBtn.disabled ? 'disabled' : 'on' } : { label: '', display: 'off' },
       primaryId: primaryBtn ? primaryBtn.actionId : '',
       // a primary / back that NAVIGATES (RouteLink button): headerPrimary / headerGoToParent go there
@@ -40690,6 +42450,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // localStorage['mateu-theme'] (left untouched: the Vaadin renderer of the same app, on the same
   // origin, still reads it). A page that came up dark — that old choice, or an embedding host page
   // with JET's inverted scheme on <html> — is turned back to light at boot.
+  //
+  // The same goes for the app's DEFAULT colour scheme (@App(defaultColorScheme) / YAML AppShell
+  // `defaultColorScheme:` → the App DTO's defaultColorScheme member, and the served page's
+  // mateu-color-scheme meta tag): N/A here by design — the wire member is read by no Redwood code
+  // and the meta by no Redwood script, so a `dark` default still paints light.
 
   // the classes the old dark mode put on <html>: JET's inverted colour scheme (classic + Core Pack)
   const DARK_CLASSES = ['oj-color-invert', 'oj-c-colorscheme-dark', 'mateu-theme-dark']
@@ -42217,7 +43982,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installActionOriginTracker', 'installInputPurpose',
     'trackPressedControls', 'installRecordMerges', 'installFactActions', 'installToc', 'installScoreboards', 'installPaymentPickers', 'installRowClickSelectionGuard',
     'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection',
-    'installFieldActions',
+    'installFieldActions', 'installLevelSwitchers',
   ])
 
   /** The sinks that run a page action (an Element event, a rule, a calendar day, a drop…). */
@@ -42646,6 +44411,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // reglas del cliente: cada reducción fija su contexto (las del host, con su estado)
   // el selector de columnas: listingOf aplica las preferencias de la ruta en pantalla
   setColumnPrefsReader(() => readColumnPrefs(listingScope()));
+  // a collection coming back keeps the focus on the row that was opened, not the heading (a11y.mjs)
+  setNavigationFocusOverride(() => collectionReturnTakesFocus());
   setAfterReduceHook((reg) => {
     setRulesContexts(reg);
     // the periodic refresh reads its triggers' conditions against the latest state (polling.mjs)
@@ -42660,6 +44427,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // los tonos de fila (@RowStatus) y las filas de grupo del listado del host
     const listing = listingOf(reg.contexts[HOST_ID]);
     setListingTones(listing ? listing.rows : []);
+    // a remembered collection on screen again gets its scroll and opened row back (collectionReturn.mjs)
+    noteListingOnScreen(listing);
     // @App(presence): the record on screen is watched (presence.mjs)
     notePresencePage(presencePageOf(reg.contexts[HOST_ID]), presenceCurrentRoute());
     // the drop zones' «move the selected rows here» follows a repaint (dnd.mjs)
@@ -42813,6 +44582,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     installPlanningRange,
     installPlanningTools,
     installActionPanels,
+    // the breadcrumb's level switcher (levelSwitcherPanel.mjs): the ▾ of a record crumb and its panel
+    installLevelSwitchers,
     installRecordMerges,
     setRecordMergeSink,
     recordMergeAtomOf,
@@ -42900,6 +44671,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     triggerDownload,
     autoTrail,
     parentCrumb,
+    trailCrumbs,
+    serverTrail,
+    noteSeenTitle,
     collectFields,
     collectActions,
     collectIslands,
@@ -42946,6 +44720,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     appLevelOf,
     rowRouteOf,
     rowRouteTargetOf,
+    // navigation in depth: a row opened from a collection is remembered (collectionReturn.mjs)
+    rememberRowOpen,
     listingOf,
     rowClickOpensRecord,
     // a docked panel with no toggle action closes on the client (spPages.mjs)
@@ -42989,6 +44765,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     listingQueryOf,
     listingUrlOf,
     listingUrlPagingOf,
+    // the listing's page size (picker, URL, saved view) and its quick filters (listingControls.mjs)
+    navigationPagingOf,
+    pickListingPageSize,
+    listingSearchSizeOf,
+    quickFilterValueOf,
+    withQuickFilterEdit,
+    filterValuesAfterSmartChange,
+    allListingFiltersOf,
     smartFiltersOf,
     filterStateOfSmartFilters,
     fieldListOf,

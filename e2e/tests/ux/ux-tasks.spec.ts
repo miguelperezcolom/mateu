@@ -16,6 +16,33 @@ const open = async (page: Page, route: string) => {
   const renderer = rendererOf(test.info());
   await renderer.open(page, new URL(route, test.info().project.use.baseURL!).toString());
 };
+/** The text of the focused element (through shadow roots), the row it is in and the hosts it sits
+ *  in — a grid cell's text is slotted, so what is around it is read too. */
+const focusedText = (page: Page) => page.evaluate(() => {
+  let el: Element | null = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  if (!el) return '';
+  const textOf = (e: Element): string => {
+    const slots = e.querySelectorAll('slot');
+    const slotted = Array.from(slots).flatMap(s => (s as HTMLSlotElement).assignedNodes({ flatten: true }))
+      .map(n => n.textContent ?? '').join(' ');
+    // textContent, not innerText: a design-system row's cells can be laid out where innerText reads nothing
+    return `${e.textContent ?? ''} ${slotted}`;
+  };
+  const row = el.closest('tr, [role="row"], li') ?? el;
+  // a design-system row (ui5-table-row…) keeps its cells in light DOM slotted into its shadow root:
+  // the hosts the focused element sits in carry the text
+  const hosts: string[] = [];
+  let root = el.getRootNode() as ShadowRoot | Document;
+  for (let i = 0; i < 3 && root instanceof ShadowRoot; i++) {
+    const host = root.host;
+    // only a row's own host: a page-level host would hold every row's text
+    if (/row|item/.test(host.localName) || /^(row|listitem|option)$/.test(host.getAttribute('role') ?? '')) hosts.push(textOf(host));
+    root = root.host.getRootNode() as ShadowRoot | Document;
+  }
+  return `${textOf(el)} ${textOf(row)} ${hosts.join(' ')}`;
+});
+
 const stamp = () => Date.now().toString(36).slice(-5);
 
 test.describe('ux tasks (any renderer)', () => {
@@ -113,6 +140,64 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(page.getByText(`Omega ${tag}`).filter({ visible: true })).toHaveCount(0, { timeout: 15000 });
   });
 
+  test('a multi-line listing row skips empty pairs and keeps long values inside the row', async ({ page }) => {
+    // @Line(2) on six columns (MultiLineBookingsListing): the field report on 3.0.19 — "it's not
+    // clear what belongs to each booking". The extra line of a row draws only the pairs that have a
+    // value (conformance/client/listing-lines.json) and cuts a long one inside the row.
+    await open(page, '/multiline-bookings');
+    await expect(page.getByText('Riu Palace Maspalomas').first()).toBeVisible({ timeout: 15000 });
+    // two of the five bookings have an IATA code, three a voucher: no "Iata:" / "Voucher:" with
+    // nothing after it on the others
+    await expect(page.getByText(/Iata/).filter({ visible: true })).toHaveCount(2);
+    await expect(page.getByText(/Voucher/).filter({ visible: true })).toHaveCount(3);
+    await expect(page.getByText(/Remarks/).filter({ visible: true })).toHaveCount(2);
+    // the long remarks are cut inside the row, never pushed past it, and their whole text is the
+    // pair's tooltip
+    const longPair = page.locator('[title*="written on the booking voucher"]').filter({ visible: true }).first();
+    await expect(longPair).toBeVisible();
+    const box = await longPair.boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  });
+
+  test('a wide compact grouped listing keeps its heading in view and its pairs apart', async ({ page }) => {
+    // The real shape behind the second report (WideMultiLineBookingsListing in WideBookingsApp): a
+    // @Compact page — whose spacing tokens shrink to a pixel — wider than the window, grouped by a
+    // column that sits LAST. The group heading reads from the first column, the label of a pair is
+    // apart from its value, and the page keeps a gutter against the menu.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/wide-bookings-app/bookings');
+    const heading = page.getByText('Currency: EUR (3)').filter({ visible: true }).first();
+    await expect(heading).toBeVisible({ timeout: 15000 });
+    const headingBox = await heading.boundingBox();
+    expect(headingBox!.x + headingBox!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    // «Ref. Agency: FBDGXS» — the value starts clearly after the label's colon, not glued to it
+    const label = page.getByText('Ref. Agency:', { exact: true }).filter({ visible: true }).first();
+    const value = page.getByText('FBDGXS', { exact: true }).filter({ visible: true }).first();
+    const [l, v] = [await label.boundingBox(), await value.boundingBox()];
+    expect(v!.x - (l!.x + l!.width)).toBeGreaterThanOrEqual(3);
+    // the next pair of the line stands apart from this one too
+    const next = page.getByText('Booking date:', { exact: true }).filter({ visible: true }).first();
+    const n = await next.boundingBox();
+    expect(n!.x - (v!.x + v!.width)).toBeGreaterThanOrEqual(8);
+  });
+
+  test('a listing with a long value keeps every column inside its card, headers over their values', async ({ page }) => {
+    // The third report (WideCustomersListing): one long name used to widen its column until the
+    // last column ran off the card with no visible scroll, and the numeric column's header sat left
+    // of its right-aligned values. Now the long value is cut (its tooltip has it all), the last
+    // column is in view and a header ends where its values end.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/wide-bookings-app/customers');
+    const value = page.getByText('465', { exact: true }).filter({ visible: true }).first();
+    await expect(value).toBeVisible({ timeout: 15000 });
+    const last = page.getByText('Market', { exact: true }).filter({ visible: true }).first();
+    const lastBox = await last.boundingBox();
+    expect(lastBox!.x + lastBox!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    const header = page.getByText('Agent id', { exact: true }).filter({ visible: true }).first();
+    const [h, v] = [await header.boundingBox(), await value.boundingBox()];
+    expect(Math.abs((h!.x + h!.width) - (v!.x + v!.width))).toBeLessThanOrEqual(16);
+  });
+
   test('a collection-detail page shows the picked item\'s detail', async ({ page }) => {
     await open(page, '/arch/collection-detail');
     // the items are options (Vaadin), buttons (Redwood), rows… — the user picks one by what it says
@@ -140,6 +225,90 @@ test.describe('ux tasks (any renderer)', () => {
     expect(body.left, 'the body starts inside the header').toBeGreaterThanOrEqual(record.left - 2);
     expect(body.right, 'the body is never wider than the header').toBeLessThanOrEqual(record.right + 2);
   });
+
+  test('open a row, go to the next and previous record, and Back finds the list as it was', async ({ page }) => {
+    // navigation in depth §5–§6 (design/navigation-in-depth.md): the record page declares no peer
+    // navigation; its previous / next come from the listing the user opened it from — across the
+    // listing's pages — and Back finds the listing with the opened row focused
+    test.setTimeout(90000);
+    await open(page, '/sideways');
+    const listUrl = page.url();
+    await page.getByText('Sideways item 03', { exact: true }).first().click();
+    await expect.poll(() => page.url(), { timeout: 15000 }).not.toBe(listUrl);
+    const next = page.getByRole('button', { name: /^Next(:|$)/ }).first();
+    const previous = page.getByRole('button', { name: /^Previous(:|$)/ }).first();
+    await expect(next).toBeEnabled({ timeout: 15000 });
+    await next.click();
+    await expect(page.getByText('Sideways item 04').first()).toBeVisible({ timeout: 15000 });
+    await previous.click();
+    await expect(page.getByText('Sideways item 03').first()).toBeVisible({ timeout: 15000 });
+    // the last row of the first page (10 a page): next asks the listing's search for page 2
+    await open(page, '/sideways');
+    await page.getByText('Sideways item 10', { exact: true }).first().click();
+    await expect(next).toBeEnabled({ timeout: 15000 });
+    await next.click();
+    await expect(page.getByText('Sideways item 11').first()).toBeVisible({ timeout: 15000 });
+    // Back through the records to the listing: the row opened from it has the focus
+    for (let i = 0; i < 6 && page.url() !== listUrl; i++) await page.goBack();
+    await expect.poll(() => page.url(), { timeout: 15000 }).toBe(listUrl);
+    await expect.poll(() => focusedText(page), { timeout: 15000 }).toContain('Sideways item 10');
+  });
+
+  test('a record reached by a link, not from its listing, has no automatic previous / next', async ({ page }) => {
+    await open(page, '/sideways');
+    const listUrl = page.url();
+    await page.getByText('Sideways item 05', { exact: true }).first().click();
+    await expect.poll(() => page.url(), { timeout: 15000 }).not.toBe(listUrl);
+    await expect(page.getByRole('button', { name: /^Next(:|$)/ }).first()).toBeEnabled({ timeout: 15000 });
+    const record = page.url();
+    // a cold deep link in a fresh tab: no collection was opened in it
+    const fresh = await page.context().newPage();
+    const renderer = rendererOf(test.info());
+    await renderer.open(fresh, record);
+    await expect(fresh.getByText('Sideways item 05').first()).toBeVisible({ timeout: 15000 });
+    await expect(fresh.getByRole('button', { name: /^(Next|Previous)(:|$)/ })).toHaveCount(0);
+    await fresh.close();
+  });
+
+  test('drill down three levels, step sideways, switch the customer in the trail and keep the level', async ({ page }) => {
+    // navigation in depth §5–§7 (design/navigation-in-depth.md): customers → a customer → its order →
+    // Back; previous / next among the customers the listing showed; the ▾ on the customer's crumb
+    // swaps ACME for Globex and keeps the level below it (ACME's orders → Globex's orders)
+    test.setTimeout(120000);
+    await open(page, '/dd/customers');
+    await page.getByText('ACME Corp', { exact: true }).first().click();
+    await expect.poll(() => page.url(), { timeout: 15000 }).toMatch(/\/dd\/customers\/acme$/);
+    await expect(page.getByText('Springfield').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+    await page.getByText('1001', { exact: true }).first().click();
+    await expect(page.getByRole('heading', { name: 'Order 1001' }).first()).toBeVisible({ timeout: 15000 });
+    // Back finds the customer as it was
+    await page.goBack();
+    await expect.poll(() => page.url(), { timeout: 15000 }).toMatch(/\/dd\/customers\/acme$/);
+    await expect(page.getByText('Springfield').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+    // sideways: the next customer of the listing, and back
+    const next = page.getByRole('button', { name: /^Next(:|$)/ }).first();
+    await expect(next).toBeEnabled({ timeout: 15000 });
+    await next.click();
+    await expect(page.getByText('Cypress Creek').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+    await page.getByRole('button', { name: /^Previous(:|$)/ }).first().click();
+    await expect(page.getByText('Springfield').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+    // down to the order, then up to the customer's orders through the trail
+    await page.getByText('1001', { exact: true }).first().click();
+    await expect(page.getByRole('heading', { name: 'Order 1001' }).first()).toBeVisible({ timeout: 15000 });
+    const crumbs = page.getByRole('navigation', { name: /breadcrumb/i }).filter({ visible: true }).first();
+    await crumbs.getByText('Orders of acme', { exact: true }).click();
+    await expect.poll(() => page.url(), { timeout: 15000 }).toMatch(/\/dd\/customers\/acme\/orders$/);
+    // the switcher on the customer's crumb
+    await button(page, /^Switch ACME Corp$/).click();
+    // a combobox (Vaadin, Primer…), a textbox or a search box (a ui5-input of type Search) — named "Find…"
+    await page.getByRole('combobox', { name: /^Find/ }).or(page.getByRole('textbox', { name: /^Find/ }))
+      .or(page.getByRole('searchbox', { name: /^Find/ })).first().fill('glo');
+    await page.getByRole('option', { name: /Globex/ }).first().click();
+    await expect.poll(() => page.url(), { timeout: 15000 }).toMatch(/\/dd\/customers\/globex\/orders$/);
+    await expect(page.getByText('Orders of globex').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('2001', { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+  });
+
 });
 
 /**

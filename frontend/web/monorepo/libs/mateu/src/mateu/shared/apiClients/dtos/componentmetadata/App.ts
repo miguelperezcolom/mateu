@@ -49,6 +49,8 @@ export default interface App extends ComponentMetadata {
     conversationsUrl?: string
     fabs: Fab[] | undefined
     themeToggle: boolean
+    /** @App(defaultColorScheme) / YAML defaultColorScheme: 'light' | 'dark'; absent = the device decides (colorScheme.ts) */
+    defaultColorScheme?: string
     contextSelectors: AppContextSelector[] | undefined
     contextActions: AppHeaderAction[] | undefined
     rootRoute: string | undefined

@@ -80,6 +80,11 @@ export class SyncHandler {
   restSources?: import("./restSources.js").RestSourceRegistry;
   /** The deployment's feature flags (FeatureFlags classes in the registry). */
   featureFlags: FeatureFlags[] = [];
+  /**
+   * The `type: AppShell` definition bound to the root of the mount at `baseUrl` (else the root
+   * `""`), or undefined — what presents a YAML-only mount (Java's YamlMounts).
+   */
+  mountShell: (baseUrl: string) => Json | undefined = () => undefined;
 
   constructor(registry: MateuRegistry, options: SyncHandlerOptions = {}) {
     this.registry = registry;
@@ -107,7 +112,7 @@ export class SyncHandler {
     const routing = { route, flags: this.featureFlags, routes: this.routes, registry: this.registry };
     const answer = await withOverride({ routing }, async () => {
       const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
-      return withRouteParams(inc, this.routes, route);
+      return withRouteParams(inc, this.routes, route, this.registry);
     });
     const messages = answer["messages"] as Json[] | undefined;
     if (messages) answer["messages"] = messages.map(wireMessage);

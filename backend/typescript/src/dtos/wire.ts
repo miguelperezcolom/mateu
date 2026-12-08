@@ -133,6 +133,7 @@ export interface AppDto {
   contextSelectors?: Array<AppContextSelectorDto>;
   conversationsUrl?: string;
   cssClasses?: string;
+  defaultColorScheme?: string;
   drawerClosed?: boolean;
   fabs?: Array<FabDto>;
   favicon?: string;

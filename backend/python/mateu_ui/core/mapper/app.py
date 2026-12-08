@@ -28,6 +28,7 @@ from mateu_ui.uidl import (
     LiveHeaderValues,
     AppVariant,
     AppSupplier,
+    ColorScheme,
     GlobalSearchSupplier,
     HomeRouteSupplier,
     MenuSupplier,
@@ -199,6 +200,12 @@ class AppMapperMixin(MixinBase):
             access_keys=bool(getattr(cls, "__mateu_app_access_keys__", False)),
             # The header's light/dark switch: opt-in, mirrors AppDto.themeToggle.
             theme_toggle=bool(getattr(cls, "__mateu_app_theme_toggle__", False)),
+            # The scheme the app opens in until the user flips the toggle (AppDto.defaultColorScheme)
+            default_color_scheme=(
+                ColorScheme.to_wire(shell.default_color_scheme)
+                if (shell and shell.default_color_scheme)
+                else getattr(cls, "__mateu_app_default_color_scheme__", None)
+            ),
             # "Open on mobile" (experimental): opt-in, mirrors AppDto.mobileQr.
             mobile_qr=bool(getattr(cls, "__mateu_app_mobile_qr__", False)),
             # @app(layout, accent_color, ask_label, ask_icon) (mirror AppDto's members)

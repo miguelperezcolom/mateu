@@ -12,6 +12,7 @@ import { RestProxy, restfetchError, ProxyError } from "./proxy.js";
 import type { RestDataSource, RestSourceRegistry } from "./restSources.js";
 import { increment, type Increment } from "./sync.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
+import { colorSchemeWireValue } from "./colorSchemes.js";
 import { forTheClient } from "./restSources.js";
 
 const text = (v: unknown): string | undefined => (v === null || v === undefined ? undefined : String(v));
@@ -319,6 +320,7 @@ export class YamlAppShell {
       followingLabel: blank(ai["followingLabel"]),
       conversationsUrl: blank(ai["conversations"]),
       themeToggle: n["themeToggle"] === true || undefined,
+      defaultColorScheme: colorSchemeWireValue(n["defaultColorScheme"]),
       commandCenterEnabled: commandCenter || undefined,
       chromeless: chromeless || undefined,
       accessKeys: n["accessKeys"] === true || undefined,

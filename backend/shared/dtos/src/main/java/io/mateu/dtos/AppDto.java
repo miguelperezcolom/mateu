@@ -209,6 +209,12 @@ public record AppDto(
      */
     boolean savedViewsOnServer,
     /**
+     * The colour scheme the app opens in until the user flips the theme toggle
+     * ({@code @App(defaultColorScheme)}, YAML {@code defaultColorScheme}): {@code "light"} or
+     * {@code "dark"}; null = follow the device. The user's stored choice always wins.
+     */
+    String defaultColorScheme,
+    /**
      * The app's default page width ({@code @App(pageWidth)}, YAML {@code AppShell.pageWidth}) as a
      * wire name ({@code fixed}|{@code fullWidth}|{@code edgeToEdge}): a page that declares no width
      * takes it before the renderer infers one — declared page &gt; app default &gt; inferred. Null

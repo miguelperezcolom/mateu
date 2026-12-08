@@ -59,3 +59,24 @@ describe('listingLines', () => {
         expect(lineValueText(['a', 'b'])).toBe('a, b')
     })
 })
+
+describe('listingLines — the pairs an extra line shows', () => {
+    it('a blank value is not a pair, 0 and false are', async () => {
+        const { isBlankLineValue } = await import('./listingLines')
+        for (const v of [null, undefined, '', '  ', [], {}, { message: '' }, { amount: null, currency: 'EUR' }]) expect(isBlankLineValue(v)).toBe(true)
+        for (const v of [0, false, 'x', ['a'], { message: 'ok' }]) expect(isBlankLineValue(v)).toBe(false)
+    })
+
+    it('reads the columns through a wrapper and interpolates the label', async () => {
+        const { rowLines } = await import('./listingLines')
+        const wrapped = [{ metadata: { id: 'a' } }, { metadata: { id: 'b', label: 'B ${x}', line: 2 } }]
+        const lines = rowLines(wrapped, { a: 1, b: 2 }, w => w.metadata, c => String(c.label).replace('${x}', 'y'))
+        expect(lines).toEqual([[{ column: wrapped[1], id: 'b', label: 'B y', text: '2' }]])
+    })
+
+    it('the tooltip is the whole pair', async () => {
+        const { linePairTitle } = await import('./listingLines')
+        expect(linePairTitle({ label: 'Remarks', text: 'long' })).toBe('Remarks: long')
+        expect(linePairTitle({ label: '', text: 'long' })).toBe('long')
+    })
+})

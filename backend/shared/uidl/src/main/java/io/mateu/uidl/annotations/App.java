@@ -56,6 +56,17 @@ public @interface App {
   boolean themeToggle() default false;
 
   /**
+   * The colour scheme the app opens in until the user flips the theme toggle: {@link
+   * io.mateu.uidl.fluent.ColorScheme#system} (the default) follows the device, {@code light} /
+   * {@code dark} force one. The user's own choice (kept by the browser / device) always wins. The
+   * served page applies it before its first paint, so there is no flash of the other scheme.
+   * Ignored by renderers that are light only (Redwood, SLDS).
+   */
+  @Experimental("default colour scheme (since 3.0.21)")
+  io.mateu.uidl.fluent.ColorScheme defaultColorScheme() default
+      io.mateu.uidl.fluent.ColorScheme.system;
+
+  /**
    * Show the always-present "command center" FAB (the Ask-Oracle pattern): a floating button that
    * opens a full-screen palette unifying navigation (the whole menu), global entity search (when
    * the app implements {@link io.mateu.uidl.interfaces.GlobalSearchSupplier}), recent screens and

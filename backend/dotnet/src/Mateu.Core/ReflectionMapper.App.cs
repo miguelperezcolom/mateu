@@ -179,6 +179,8 @@ internal sealed partial class ReflectionMapper
             AccessKeys = app.AccessKeys,
             // The header's light/dark switch: opt-in, mirrors AppDto.themeToggle.
             ThemeToggle = app.ThemeToggle,
+            // the scheme the app opens in until the user flips the toggle (AppDto.defaultColorScheme)
+            DefaultColorScheme = ColorSchemes.WireValue(shell?.DefaultColorScheme ?? app.DefaultColorScheme),
             // E2 patterns: app-wide shortcuts, live header values, the idle-session warning
             Shortcuts = MapShortcuts(appType, appRoute),
             HeaderValues = MapHeaderValues(appType, app),

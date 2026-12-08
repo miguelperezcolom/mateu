@@ -1,0 +1,234 @@
+{
+  "about": "The switcher on a record level of the trail (design/navigation-in-depth.md §7, GitHub's `owner / repo ▾`). `switchable`: the trail levels (indexes) that offer a switcher — a `record` level right below a `collection` level, or any level carrying `siblings` from the server. `targets`: where picking `chosen` at level `index` goes — the chosen route plus every deeper level that is a `collection` (its segments past its parent's), up to the first deeper `record` level (dropped: it belonged to the old record); the chosen route's query is kept, the old URL's is not; spelled `/a/b`. `siblings`: the rows of a remembered page (ids, optional routes and labels) as records of the level at `levelRoute` — each at its own route (normalized, query kept), else the level's route with its LAST segment replaced by the id, percent-encoded. `entries`: the list shown — server `declared` siblings, then remembered `siblings`, then `recents`, each route once (first wins), filtered by `query` (case-insensitive, on the text or the id), the route on screen marked `current`; `text` is the label, else the id (the last segment, decoded); `recent` marks a line that is there only because it was visited. `recents`: the recent records of a level after visiting one — it first, each route once, at most `max` (8 by default). `levelKeys`: the key a level's recents are kept under — the route of the level above it, normalized. Run by libs/mateu (levelSwitcher.conformance.test.ts, the reference), Redwood (poc/test-conformance.mjs), React Native (src/core/levelSwitcher.conformance.test.ts) and IntelliJ (LevelSwitcherConformanceTest.kt).",
+  "switchable": [
+    {
+      "name": "a record below a collection switches; collections and the first record do not",
+      "trail": [
+        { "route": "/customers", "kind": "collection" },
+        { "route": "/customers/acme", "kind": "record" },
+        { "route": "/customers/acme/orders", "kind": "collection" },
+        { "route": "/customers/acme/orders/1234", "kind": "record" },
+        { "route": "/customers/acme/orders/1234/lines/3", "kind": "record" }
+      ],
+      "expected": [1, 3]
+    },
+    {
+      "name": "a record level with no collection above it does not switch",
+      "trail": [
+        { "route": "/settings", "kind": "record" },
+        { "route": "/settings/profile", "kind": "record" }
+      ],
+      "expected": []
+    },
+    {
+      "name": "a level the server gave siblings switches whatever its kind",
+      "trail": [
+        { "route": "/requisitions", "kind": "collection" },
+        { "route": "/requisitions/overview?record=r2", "siblings": [{ "route": "/requisitions/overview?record=r1", "label": "R-1" }, { "route": "/requisitions/overview?record=r2", "label": "R-2" }] }
+      ],
+      "expected": [1]
+    },
+    {
+      "name": "levels with no kind never switch on their own",
+      "trail": [
+        { "route": "/a" },
+        { "route": "/a/b" }
+      ],
+      "expected": []
+    }
+  ],
+  "targets": [
+    {
+      "name": "the deeper collection is kept: ACME's orders become Globex's orders",
+      "trail": [
+        { "route": "/customers", "kind": "collection" },
+        { "route": "/customers/acme", "kind": "record" },
+        { "route": "/customers/acme/orders", "kind": "collection" }
+      ],
+      "index": 1,
+      "chosen": "/customers/globex",
+      "expected": "/customers/globex/orders"
+    },
+    {
+      "name": "a deeper record belonged to the old record: dropped, with everything below it",
+      "trail": [
+        { "route": "/customers", "kind": "collection" },
+        { "route": "/customers/acme", "kind": "record" },
+        { "route": "/customers/acme/orders", "kind": "collection" },
+        { "route": "/customers/acme/orders/1234", "kind": "record" },
+        { "route": "/customers/acme/orders/1234/lines", "kind": "collection" }
+      ],
+      "index": 1,
+      "chosen": "/customers/globex",
+      "expected": "/customers/globex/orders"
+    },
+    {
+      "name": "switching the deepest record keeps nothing below it",
+      "trail": [
+        { "route": "/customers", "kind": "collection" },
+        { "route": "/customers/acme", "kind": "record" },
+        { "route": "/customers/acme/orders", "kind": "collection" },
+        { "route": "/customers/acme/orders/1234", "kind": "record" }
+      ],
+      "index": 3,
+      "chosen": "/customers/acme/orders/1235",
+      "expected": "/customers/acme/orders/1235"
+    },
+    {
+      "name": "a middle record keeps the collections below it, several segments each",
+      "trail": [
+        { "route": "/customers", "kind": "collection" },
+        { "route": "/customers/acme", "kind": "record" },
+        { "route": "/customers/acme/sales/orders", "kind": "collection" },
+        { "route": "/customers/acme/sales/orders/open", "kind": "collection" }
+      ],
+      "index": 1,
+      "chosen": "customers/globex/",
+      "expected": "/customers/globex/sales/orders/open"
+    },
+    {
+      "name": "a deeper level that does not extend its parent's route stops the walk",
+      "trail": [
+        { "route": "/customers", "kind": "collection" },
+        { "route": "/customers/acme", "kind": "record" },
+        { "route": "/reports", "kind": "collection" }
+      ],
+      "index": 1,
+      "chosen": "/customers/globex",
+      "expected": "/customers/globex"
+    },
+    {
+      "name": "the chosen route's query is kept",
+      "trail": [
+        { "route": "/requisitions", "kind": "collection" },
+        { "route": "/requisitions/overview?record=r2" }
+      ],
+      "index": 1,
+      "chosen": "/requisitions/overview?record=r1",
+      "expected": "/requisitions/overview?record=r1"
+    }
+  ],
+  "siblings": [
+    {
+      "name": "rows opened by route keep their own routes",
+      "page": { "ids": ["acme", "globex"], "routes": ["customers/acme", "/customers/globex/"], "labels": ["ACME Corp", "Globex"] },
+      "levelRoute": "/customers/acme",
+      "expected": [
+        { "route": "/customers/acme", "label": "ACME Corp", "id": "acme" },
+        { "route": "/customers/globex", "label": "Globex", "id": "globex" }
+      ]
+    },
+    {
+      "name": "rows opened by action: the level's last segment is swapped, percent-encoded",
+      "page": { "ids": ["3", "a b"], "labels": [null, ""] },
+      "levelRoute": "/products/4",
+      "expected": [
+        { "route": "/products/3", "label": null, "id": "3" },
+        { "route": "/products/a%20b", "label": null, "id": "a b" }
+      ]
+    },
+    {
+      "name": "no page, no siblings",
+      "page": null,
+      "levelRoute": "/products/4",
+      "expected": []
+    }
+  ],
+  "entries": [
+    {
+      "name": "siblings then recents, each route once, the record on screen marked",
+      "current": "/customers/acme",
+      "siblings": [
+        { "route": "/customers/acme", "label": "ACME Corp", "id": "acme" },
+        { "route": "/customers/globex", "label": "Globex", "id": "globex" }
+      ],
+      "recents": [
+        { "route": "/customers/globex", "label": "Globex" },
+        { "route": "/customers/initech", "label": "Initech" }
+      ],
+      "expected": [
+        { "route": "/customers/acme", "text": "ACME Corp", "current": true, "recent": false },
+        { "route": "/customers/globex", "text": "Globex", "current": false, "recent": false },
+        { "route": "/customers/initech", "text": "Initech", "current": false, "recent": true }
+      ]
+    },
+    {
+      "name": "the server's siblings come first and win",
+      "current": "/r/overview?record=r2",
+      "declared": [
+        { "route": "/r/overview?record=r1", "label": "R-1" },
+        { "route": "/r/overview?record=r2", "label": "R-2" }
+      ],
+      "recents": [
+        { "route": "r/overview?record=r1", "label": "old name" }
+      ],
+      "expected": [
+        { "route": "/r/overview?record=r1", "text": "R-1", "current": false, "recent": false },
+        { "route": "/r/overview?record=r2", "text": "R-2", "current": true, "recent": false }
+      ]
+    },
+    {
+      "name": "the text typed filters on the label or the id, ignoring case",
+      "current": "/customers/acme",
+      "siblings": [
+        { "route": "/customers/acme", "label": "ACME Corp", "id": "acme" },
+        { "route": "/customers/globex", "label": "Globex", "id": "globex" },
+        { "route": "/customers/c-42", "label": "Initech", "id": "c-42" }
+      ],
+      "query": "  C-4 ",
+      "expected": [
+        { "route": "/customers/c-42", "text": "Initech", "current": false, "recent": false }
+      ]
+    },
+    {
+      "name": "a line with no label reads its id, decoded",
+      "current": "/products/4",
+      "recents": [
+        { "route": "/products/a%20b" }
+      ],
+      "expected": [
+        { "route": "/products/a%20b", "text": "a b", "current": false, "recent": true }
+      ]
+    }
+  ],
+  "recents": [
+    {
+      "name": "the visited record goes first; an earlier visit of it moves up",
+      "recents": [
+        { "route": "/customers/globex", "label": "Globex" },
+        { "route": "/customers/acme", "label": "ACME" }
+      ],
+      "visited": { "route": "customers/acme/", "label": "ACME Corp" },
+      "expected": [
+        { "route": "/customers/acme", "label": "ACME Corp" },
+        { "route": "/customers/globex", "label": "Globex" }
+      ]
+    },
+    {
+      "name": "at most max, the oldest dropped",
+      "recents": [
+        { "route": "/c/2", "label": "Two" },
+        { "route": "/c/1", "label": null }
+      ],
+      "visited": { "route": "/c/3" },
+      "max": 2,
+      "expected": [
+        { "route": "/c/3", "label": null },
+        { "route": "/c/2", "label": "Two" }
+      ]
+    }
+  ],
+  "levelKeys": [
+    {
+      "name": "a level's recents live under the route of the collection above it",
+      "trail": [
+        { "route": "/customers", "kind": "collection" },
+        { "route": "/customers/acme", "kind": "record" },
+        { "route": "/customers/acme/orders/", "kind": "collection" },
+        { "route": "/customers/acme/orders/1234", "kind": "record" }
+      ],
+      "index": 3,
+      "expected": "/customers/acme/orders"
+    }
+  ]
+}

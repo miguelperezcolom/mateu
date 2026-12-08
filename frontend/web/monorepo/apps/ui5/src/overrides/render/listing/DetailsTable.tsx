@@ -3,16 +3,19 @@ import { Label, Panel, Text } from '@ui5/webcomponents-react'
 import type { ColDef } from '@rn/renderer/crudListing'
 import { RowDetail } from '@mr/views/render/listing/layouts'
 import { NUMERIC, type Dict, type Row } from '@mr/listing/rows'
+import { defsByLine } from '@mr/views/render/listing/lines'
 
 /**
  * A listing whose rows carry @Details (`detailPath`): each row a Fiori expandable panel — its
  * columns as label/value pairs in the panel header, its detail in the panel body, collapsed until
  * the user opens it (a ui5-table row cannot span its columns for a detail line).
  */
-export function DetailsTable({ rows, defs, detailPath, cellOf, actionsOf, labelledBy, state, data }: {
-  rows: Row[]; defs: ColDef[]; detailPath: string; cellOf: (r: Row, c: ColDef) => React.ReactNode
+export function DetailsTable({ rows, defs: allDefs, metaOf = () => undefined, detailPath, cellOf, actionsOf, labelledBy, state, data }: {
+  rows: Row[]; defs: ColDef[]; metaOf?: (fieldId: string) => Dict | undefined; detailPath: string; cellOf: (r: Row, c: ColDef) => React.ReactNode
   actionsOf?: (r: Row) => React.ReactNode; labelledBy?: string; state: Dict; data?: unknown
 }) {
+  // @Line: the pairs line by line (line 1 first)
+  const defs = defsByLine(allDefs, metaOf)
   return (
     <div className="mateu-details-list" role="list" aria-labelledby={labelledBy}>
       {rows.map((row, i) => {

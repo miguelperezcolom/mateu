@@ -1,0 +1,123 @@
+{
+  "about": "Automatic previous / next of a record opened from a collection (design/navigation-in-depth.md §6). `collection` is the page remembered when the row was opened: the rows' `ids` in order, optionally each row's `routes` (a rowRoute listing) and `labels`, the `page` (from 0), the page `size` and the `total` when known. `current` is the route on screen, mount-relative. The record on screen is found by its route when rows carry routes (query and trailing slash ignored), else by the LAST path segment equal to one of the ids; not found = no sideways navigation. A peer's route is its own, else the route on screen with the id segment replaced (percent-encoded). At the edge of the page the step is the adjacent page — `{page, pick: first|last}` — when there is one: previous while page > 0; next while (page+1)*size < total, or, with no total, while the page is full. `expected` routes are spelled `/a/b`. `landings` pin what happens after a page step: the rows the collection's search answered for that page, and the route landed on (its first row going forward, its last going back), null for an empty page. Run by libs/mateu (sideways.conformance.test.ts, the reference), Redwood (poc/test-conformance.mjs), React Native (src/core/sideways.conformance.test.ts) and IntelliJ (SidewaysConformanceTest.kt).",
+  "sideways": [
+    {
+      "name": "a record in the middle of the page, rows opened by route",
+      "collection": { "ids": ["1001", "1002", "1003"], "routes": ["/customers/acme/orders/1001", "/customers/acme/orders/1002", "/customers/acme/orders/1003"], "labels": ["Order 1001", "Order 1002", "Order 1003"], "page": 0, "size": 10, "total": 3 },
+      "current": "/customers/acme/orders/1002",
+      "expected": { "prev": { "route": "/customers/acme/orders/1001", "label": "Order 1001" }, "next": { "route": "/customers/acme/orders/1003", "label": "Order 1003" } }
+    },
+    {
+      "name": "the first record of the first page has no previous",
+      "collection": { "ids": ["1001", "1002"], "routes": ["/o/1001", "/o/1002"], "page": 0, "size": 10, "total": 2 },
+      "current": "/o/1001",
+      "expected": { "prev": null, "next": { "route": "/o/1002", "label": null } }
+    },
+    {
+      "name": "the last record of the last page has no next",
+      "collection": { "ids": ["1001", "1002"], "routes": ["/o/1001", "/o/1002"], "page": 0, "size": 10, "total": 2 },
+      "current": "/o/1002",
+      "expected": { "prev": { "route": "/o/1001", "label": null }, "next": null }
+    },
+    {
+      "name": "bare row routes and a trailing slash or a query on screen still match",
+      "collection": { "ids": ["a", "b"], "routes": ["people/a", "people/b"], "page": 0, "size": 5, "total": 2 },
+      "current": "/people/a/?tab=2",
+      "expected": { "prev": null, "next": { "route": "/people/b", "label": null } }
+    },
+    {
+      "name": "rows opened by action: the id segment of the route on screen is swapped",
+      "collection": { "ids": ["3", "4", "5"], "page": 0, "size": 3, "total": 9 },
+      "current": "/products/4",
+      "expected": { "prev": { "route": "/products/3", "label": null }, "next": { "route": "/products/5", "label": null } }
+    },
+    {
+      "name": "the id is the LAST segment that matches: a sub-route of the record keeps its tail",
+      "collection": { "ids": ["3", "4"], "page": 0, "size": 10, "total": 2 },
+      "current": "/products/3/edit",
+      "expected": { "prev": null, "next": { "route": "/products/4/edit", "label": null } }
+    },
+    {
+      "name": "a peer id is percent-encoded as a path segment",
+      "collection": { "ids": ["a b", "c/d"], "page": 0, "size": 10, "total": 2 },
+      "current": "/things/a%20b",
+      "expected": { "prev": null, "next": { "route": "/things/c%2Fd", "label": null } }
+    },
+    {
+      "name": "the last row of a page with more pages steps to the next page, first row",
+      "collection": { "ids": ["1", "2", "3"], "page": 0, "size": 3, "total": 7 },
+      "current": "/items/3",
+      "expected": { "prev": { "route": "/items/2", "label": null }, "next": { "page": 1, "pick": "first" } }
+    },
+    {
+      "name": "the first row of a later page steps to the previous page, last row",
+      "collection": { "ids": ["4", "5", "6"], "page": 1, "size": 3, "total": 7 },
+      "current": "/items/4",
+      "expected": { "prev": { "page": 0, "pick": "last" }, "next": { "route": "/items/5", "label": null } }
+    },
+    {
+      "name": "no total: a full page may have a next one",
+      "collection": { "ids": ["1", "2"], "page": 0, "size": 2 },
+      "current": "/items/2",
+      "expected": { "prev": { "route": "/items/1", "label": null }, "next": { "page": 1, "pick": "first" } }
+    },
+    {
+      "name": "no total: a short page is the last one",
+      "collection": { "ids": ["5"], "page": 2, "size": 2 },
+      "current": "/items/5",
+      "expected": { "prev": { "page": 1, "pick": "last" }, "next": null }
+    },
+    {
+      "name": "the page on screen is not one of the rows: nothing",
+      "collection": { "ids": ["1", "2"], "routes": ["/o/1", "/o/2"], "page": 0, "size": 10, "total": 2 },
+      "current": "/customers/acme",
+      "expected": { "prev": null, "next": null }
+    },
+    {
+      "name": "a single row: nothing either side",
+      "collection": { "ids": ["1"], "page": 0, "size": 10, "total": 1 },
+      "current": "/o/1",
+      "expected": { "prev": null, "next": null }
+    },
+    {
+      "name": "an empty page: nothing",
+      "collection": { "ids": [], "page": 0, "size": 10, "total": 0 },
+      "current": "/o/1",
+      "expected": { "prev": null, "next": null }
+    }
+  ],
+  "landings": [
+    {
+      "name": "forward to the next page lands on its first row (by route)",
+      "collection": { "ids": ["1", "2"], "routes": ["/o/1", "/o/2"], "page": 0, "size": 2, "total": 5 },
+      "current": "/o/2",
+      "step": { "page": 1, "pick": "first" },
+      "fetched": { "ids": ["3", "4"], "routes": ["/o/3", "/o/4"], "total": 5 },
+      "expected": "/o/3"
+    },
+    {
+      "name": "back to the previous page lands on its last row (by id)",
+      "collection": { "ids": ["4", "5", "6"], "page": 1, "size": 3, "total": 7 },
+      "current": "/items/4",
+      "step": { "page": 0, "pick": "last" },
+      "fetched": { "ids": ["1", "2", "3"], "total": 7 },
+      "expected": "/items/3"
+    },
+    {
+      "name": "the id segment is swapped where it was, a sub-route kept",
+      "collection": { "ids": ["1", "2"], "page": 0, "size": 2 },
+      "current": "/items/2/edit",
+      "step": { "page": 1, "pick": "first" },
+      "fetched": { "ids": ["3"] },
+      "expected": "/items/3/edit"
+    },
+    {
+      "name": "an empty page lands nowhere",
+      "collection": { "ids": ["1", "2"], "page": 0, "size": 2 },
+      "current": "/items/2",
+      "step": { "page": 1, "pick": "first" },
+      "fetched": { "ids": [] },
+      "expected": null
+    }
+  ]
+}

@@ -208,6 +208,31 @@ def page_template(page_type: PageType) -> Callable[[type], type]:
     return deco
 
 
+class LevelKind(Enum):
+    """What a level of the navigation path is (see :func:`level`): a COLLECTION (a list or a tree
+    of records) or one RECORD. The member values are the wire names in the trail. The Python
+    analogue of Java's LevelKind. EXPERIMENTAL."""
+
+    COLLECTION = "collection"
+    RECORD = "record"
+
+
+def level(kind: LevelKind) -> Callable[[type], type]:
+    """Class-level: what the view model of a route is as a level of the navigation path — a
+    collection or a record — for the trail (the breadcrumb of the levels the user navigated). A
+    route's ``kind:`` in routes.yaml wins over it; without either, a route whose last segment is a
+    path parameter is a record and any other a collection. The level's name in the trail is its
+    ``@title`` (the route's ``title:`` wins). The Python analogue of Java's @Level. EXPERIMENTAL."""
+
+    value = coerce_enum(kind, LevelKind, "@level(kind)").value
+
+    def deco(cls: type) -> type:
+        setattr(cls, "__mateu_level__", value)
+        return cls
+
+    return deco
+
+
 def rest_listing(
     url: str = "",
     method: str = "GET",
@@ -369,6 +394,23 @@ class BackLink(str, Enum):
     PARENT = "PARENT"
 
 
+class ColorScheme(str, Enum):
+    """The colour scheme an ``@app`` opens in until the user flips the theme toggle — the Python
+    mirror of Java's ``ColorScheme`` enum. ``SYSTEM`` (the default) follows the device; the user's
+    stored choice always wins. A ``str`` enum, so ``"dark"`` works too."""
+
+    LIGHT = "light"
+    DARK = "dark"
+    SYSTEM = "system"
+
+    @staticmethod
+    def to_wire(scheme) -> str | None:
+        """``"light"`` / ``"dark"`` on the wire; ``SYSTEM`` / ``None`` / anything else → ``None``."""
+        raw = scheme.value if isinstance(scheme, ColorScheme) else scheme
+        raw = raw.strip().lower() if isinstance(raw, str) else None
+        return raw if raw in ("light", "dark") else None
+
+
 class AppVariant(str, Enum):
     """The navigation chrome of an ``@app`` — the Python mirror of Java's ``AppVariant`` enum. A
     ``str`` enum, so a plain string still works wherever a variant is expected. ``AUTO`` ("") lets
@@ -414,6 +456,7 @@ def app(
     back_link: str | BackLink = BackLink.BREADCRUMBS,
     presence: bool = False,
     page_width: str | PageWidth | None = None,
+    default_color_scheme: str | ColorScheme = ColorScheme.SYSTEM,
 ) -> Callable[[type], type]:
     """Application shell. ``variant`` = "" for auto (Java's @App(AUTO) decision table: grouped
     menu → MENU_ON_TOP, more than 7 top-level entries → HAMBURGER_MENU, flat leaf menu → TABS),
@@ -466,6 +509,11 @@ def app(
     changes ride the app event stream (one per browser); kept in memory per process unless
     ``add_mateu(presence_store=…)`` gives a ``PresenceStore``. Mirrors Java's ``@App(presence)``.
 
+    ``default_color_scheme=ColorScheme.DARK`` (or ``"light"``) is the scheme the app opens in until
+    the user flips the theme toggle; ``SYSTEM`` (the default) follows the device, and the user's
+    stored choice always wins. The served page carries it as ``<meta name="mateu-color-scheme">``
+    so it paints before the first frame. Mirrors Java's ``@App(defaultColorScheme)``.
+
     ``back_link=BackLink.PARENT`` replaces the breadcrumb trail with ONE "← Parent" link to the
     nearest route above the app that resolves to a screen, labelled with its title (Java's
     ``@App(backLink = PARENT)``).
@@ -478,6 +526,7 @@ def app(
     app_page_width = (
         None if page_width is None else coerce_enum(page_width, PageWidth, "@app(page_width)").value
     )
+    scheme = coerce_enum(default_color_scheme, ColorScheme, "@app(default_color_scheme)")
     if layout not in ("SINGLE_SLOT", "SPLIT"):
         raise ValueError(f"@app(layout): {layout!r} is not SINGLE_SLOT or SPLIT")
 
@@ -491,6 +540,7 @@ def app(
         setattr(cls, "__mateu_app_chromeless__", chromeless)
         setattr(cls, "__mateu_app_access_keys__", access_keys)
         setattr(cls, "__mateu_app_theme_toggle__", theme_toggle)
+        setattr(cls, "__mateu_app_default_color_scheme__", ColorScheme.to_wire(scheme))
         setattr(cls, "__mateu_app_mobile_qr__", mobile_qr)
         setattr(cls, "__mateu_app_requires__", list(requires) if requires else [])
         setattr(cls, "__mateu_app_live_updates__", live_updates)

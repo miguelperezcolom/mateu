@@ -8,6 +8,7 @@ import { currentRoutePathOf, urlOfRoute } from '../mount.mjs'
 import { optionsOf } from './rowEditor.mjs'
 import { aggregateFootersOf, groupedRows, toneRows } from './boards.mjs'
 import { chromeText, chromeLanguage, dateConverterOptions, moneyText, temporalText } from '../i18n.mjs'
+import { defaultPageSizeOf, effectivePageSize, pageSizeOfUrlValue, pageSizeOptionsOf, pageSizeUrlParamOf, pickListingPageSize, pickedListingPageSize, quickFiltersSplitOf, quickFilterValuesOf, withoutQuickFilterValues } from '../listingControls.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): listings: the table, paging, sort, selection, filters and the smart search bar.
 
 /** RENDER helper: first node of the SURFACE with the given metadata.type. It never crosses into
@@ -293,7 +294,7 @@ export function listingOf(ctx, opts = {}) {
     showCards: listing.cardLayout && !preSearch,
     ...(preSearch ? {
       tableClass: listing.tableClass + ' oj-helper-hidden',
-      paging: { ...listing.paging, visible: false },
+      paging: { ...listing.paging, visible: false, shown: false },
     } : {}),
   }
 }
@@ -591,10 +592,15 @@ export function listingBaseOf(ctx, opts = {}) {
   const rowsOpen = !!md.rowRoute || navigable || !!md.detailPath || masterDetail
   const tableClass = (lines.extra.length ? 'oj-sm-12 mateu-multiline-table mateu-lines-' + Math.min(lines.extra.length, 4)
     : 'oj-sm-12') + (rowsOpen ? ' ' + ROWS_OPEN_CLASS : '') + (headerless ? ' ' + NO_HEADER_CLASS : '')
+  // PAGE SIZE (listingControls.mjs): the user's pick > the declared default (CrudlDto.pageSize) >
+  // the size the answer was served at > 10
+  const pageSize = effectivePageSize({ asked: pickedListingPageSize(), declared: md.pageSize, served: page.pageSize })
+  // QUICK FILTERS (mainFilter): inline fields above the table, out of the smart search's panel
+  const filterSplit = quickFiltersSplitOf(filtersOf(ctx))
   return {
     // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
     // table footer with the range and the controls; precomputed (VB CSP)
-    paging: listingPagingOf(page, md.pageSize || 20, opts.lang),
+    paging: withPageSizePicker(listingPagingOf(page, pageSize, opts.lang), pageSize, md.pageSize, opts.lang),
     title: interpolate(String(md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
     subtitle: interpolate(String(md.subtitle || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
     // the collection's counter («5 hotels»), painted above its rows (the listing page shows its
@@ -606,8 +612,15 @@ export function listingBaseOf(ctx, opts = {}) {
     // what the template reads besides the row: the listing's state and data (whose _routeParams
     // is the `route` scope) — the chain resolves it against the route on screen (rowRouteTargetOf)
     rowRouteScope: md.rowRoute ? rowRouteScopeOf(ctx) : null,
+    // what a remembered collection keeps of its rows (collectionMemory.mjs): the listing's id and its
+    // identifier column (the label of each row in the automatic previous / next)
+    listingId: crudNode.id || '',
+    identifierField: ((md.columns || []).map((col) => col.metadata || col).find((col) => col && col.identifier) || {}).id || '',
     searchable: !!md.searchable,
-    pageSize: md.pageSize || 20,
+    pageSize,
+    // the listing's own default (the URL names a size only when it differs from it)
+    declaredPageSize: md.pageSize > 0 ? md.pageSize : 0,
+    servedPageSize: page.pageSize > 0 ? page.pageSize : 0,
     emptyStateMessage: listingEmptyMessageOf(loaded, md),
     columns: finishColumnSizing(columns, fitColumns),
     fitColumns,
@@ -685,8 +698,116 @@ export function listingBaseOf(ctx, opts = {}) {
     // the View of the bookings listing) → oj-sp-filter-chip chips next to the smart search;
     // the filters travel as select FormFields in the metadata (sometimes in the mediator,
     // not in the Crud node — the whole tree is searched)
-    filters: filtersOf(ctx),
+    filters: filterSplit.panel,
+    // the QUICK filters (FormFieldDto.mainFilter): their descriptors and the inputs drawn inline
+    // above the table (a range = two inputs), with one Search button — listingControls.mjs
+    quickFilterDescriptors: filterSplit.inline,
+    quickFilters: quickFilterInputsOf(filterSplit.inline, opts.lang),
+    hasQuickFilters: filterSplit.inline.length > 0,
+    quickFiltersLabel: chromeText('quickFilters', null, chromeLanguage(opts.lang)),
   }
+}
+
+/** The pager with its page-size picker (listingControls.mjs pageSizeOptionsOf): the options as
+ *  oj-select-one wants them and whether the footer shows at all — also with a single page, as long
+ *  as another size could show more (or fewer) rows, or the user picked one. */
+export function withPageSizePicker(paging, size, declared, lang) {
+  const options = pageSizeOptionsOf({ declared, current: size })
+  const smallest = options.length ? options[0] : size
+  const sizePicker = options.length > 1 && (paging.visible || size !== defaultPageSizeOf(declared)
+    || (paging.total != null && paging.total > smallest))
+  return {
+    ...paging,
+    sizeValue: size,
+    sizeOptions: options.map((n) => ({ value: n, label: String(n) })),
+    sizePicker,
+    sizeLabel: chromeText('rowsPerPage', null, chromeLanguage(lang)),
+    shown: paging.visible || sizePicker,
+  }
+}
+
+/** The size a search asks for, for the listing projected before (the pick may have changed since). */
+export function listingSearchSizeOf(listing) {
+  const l = listing || {}
+  return effectivePageSize({ asked: pickedListingPageSize(), declared: l.declaredPageSize, served: l.servedPageSize })
+}
+
+/**
+ * The inline inputs of the quick filters: one per filter, two for a range (`<id>_from`/`<id>_to`).
+ * Each names the state key it writes (`key`) and the widget it is (precomputed flags: VB CSP).
+ */
+export function quickFilterInputsOf(descriptors, lang) {
+  const l = chromeLanguage(lang)
+  const input = (f, key, label, kind) => ({
+    fieldId: f.fieldId,
+    key,
+    // `caption`, not `label`: the page's field-widget checks read `label-hint="[[ $current.data.label ]]"` as a form field
+    caption: label,
+    quickText: kind === 'text',
+    quickNumber: kind === 'number',
+    quickDate: kind === 'date',
+    quickDateTime: kind === 'datetime-local',
+    quickSelect: kind === 'select',
+    quickMulti: kind === 'multi',
+    options: kind === 'select' && f.isBool
+      ? [{ value: 'true', label: chromeText('yes', null, l) }, { value: 'false', label: chromeText('no', null, l) }]
+      : (f.options || []).map((o) => ({ value: String(o.value), label: o.label })),
+  })
+  return (descriptors || []).flatMap((f) => {
+    if (f.isRange) {
+      const kind = f.inputType === 'text' ? 'text' : f.inputType
+      return [input(f, f.fromKey, f.label + ' · ' + chromeText('rangeFrom', null, l), kind),
+        input(f, f.toKey, f.label + ' · ' + chromeText('rangeTo', null, l), kind)]
+    }
+    if (f.isMulti) return [input(f, f.fieldId, f.label, 'multi')]
+    if (f.isOptions || f.isBool) return [input(f, f.fieldId, f.label, 'select')]
+    return [input(f, f.fieldId, f.label, f.inputType === 'number' ? 'number' : 'text')]
+  })
+}
+
+/** What a quick input shows for the applied values: a multi-select's list, a number as a number
+ *  (the URL brings strings), the rest as it is; null when unset. */
+export function quickFilterValueOf(values, input) {
+  const v = (values || {})[input && input.key]
+  if (isBlank(v)) return input && input.quickMulti ? [] : null
+  if (input.quickMulti) return multiValuesOf(v)
+  if (input.quickNumber) {
+    const n = Number(v)
+    return Number.isFinite(n) ? n : null
+  }
+  if (input.quickSelect) return String(v)
+  return v
+}
+
+/** The filter values after a quick input changed: a blank value leaves the map. */
+export function withQuickFilterEdit(values, key, value) {
+  const out = Object.assign({}, values || {})
+  if (!key) return out
+  if (isBlank(value)) delete out[key]
+  else out[key] = Array.isArray(value) ? value.map(String) : value
+  return out
+}
+
+/** Every filter of a listing, quick ones included (saved views, the quick views of Ask Oracle). */
+export function allListingFiltersOf(listing) {
+  const l = listing || {}
+  return (l.filters || []).concat(l.quickFilterDescriptors || [])
+}
+
+/**
+ * The filter values after the smart search's chips changed (filterStateOfSmartFilters → `state`):
+ * the panel's values come from the chips, the quick filters' are KEPT (they draw no chip) — unless
+ * the bar was cleared all at once (two or more conditions before, none after: its clear-all), which
+ * clears the quick filters too.
+ */
+export function filterValuesAfterSmartChange(listing, previousValues, previousText, state, chipCount) {
+  const l = listing || {}
+  const quick = l.quickFilterDescriptors || []
+  const before = smartFilterValueOf(l.filters || [], previousValues || {}, previousText || '').length
+    + Object.keys(quickFilterValuesOf(previousValues, quick)).length
+  const clearedAll = before >= 2 && !chipCount
+  const values = Object.assign({}, (state && state.values) || {})
+  return clearedAll ? withoutQuickFilterValues(values, quick) : Object.assign(values, quickFilterValuesOf(previousValues, quick))
 }
 
 // the footer texts, from the interface catalogue (i18n.mjs)
@@ -758,7 +879,7 @@ export function listingSearchStateOf(hostState, opts = {}) {
   const state = Object.assign({}, hostState || {}, {
     searchText: opts.searchText == null ? '' : opts.searchText,
     page: opts.page > 0 ? opts.page : 0,
-    size: opts.size > 0 ? opts.size : 20,
+    size: opts.size > 0 ? opts.size : effectivePageSize({}),
   })
   const applied = opts.filters || {}
   for (const key of Object.keys(applied)) state[key] = applied[key]
@@ -1129,41 +1250,68 @@ export function rowLinesSplit(columns) {
   return { first, extra: [...byLine.keys()].sort((a, b) => a - b).map((k) => byLine.get(k)) }
 }
 
-/** The text of a value in an extra line: a status by its message, money as «amount currency». */
+/** The text of a value in an extra line (conformance/client/listing-lines.json, the reference is
+ *  libs/mateu listingLines.ts lineValueText): a status by its message, money as «amount currency»
+ *  (no amount → blank), an option-ish object by its label/text/name, a list joined by ", ",
+ *  true/false as ✓/✗. */
 export function lineValueText(v) {
   if (v == null) return ''
-  if (Array.isArray(v)) return v.map(lineValueText).filter(Boolean).join(', ')
   if (typeof v === 'object') {
+    if (Array.isArray(v)) return v.map(lineValueText).filter(Boolean).join(', ')
     if (v.message !== undefined) return String(v.message == null ? '' : v.message)
-    if (v.amount !== undefined) return [v.amount, v.currency].filter((x) => x != null).join(' ')
-    return String(v.label || v.text || v.name || '')
+    if (v.amount !== undefined) return v.amount === null ? '' : [v.amount, v.currency].filter((x) => x != null).join(' ')
+    if (v.label !== undefined) return String(v.label == null ? '' : v.label)
+    if (v.text !== undefined) return String(v.text == null ? '' : v.text)
+    if (v.name !== undefined) return String(v.name == null ? '' : v.name)
+    return ''
   }
   if (typeof v === 'boolean') return v ? '✓' : '✗'
   return String(v)
 }
 
-/** On each row, <ROW_LINES_FIELD> = {lines: [{key, pairs: [{key, label, text, cls}]}]}: what the
- *  cellLines template paints (VB CSP: precomputed). A status carries its badge (cls). */
+/** The text of a cell on an extra line: the column's label for an enum value (valueLabels), else
+ *  lineValueText, trimmed. '' = blank: the pair is not drawn. */
+export function lineCellText(c, v) {
+  const labels = c && c.valueLabels
+  if (labels && v != null && typeof v !== 'object') {
+    const label = labels[String(v)]
+    if (label != null && String(label).trim() !== '') return String(label)
+  }
+  return lineValueText(v).trim()
+}
+
+/** The tooltip of a pair: «Label: full text» — the value is cut with an ellipsis on screen. */
+export const linePairTitle = (pair) => (pair.label ? pair.label + ': ' + pair.text : pair.text)
+
+/**
+ * The extra lines of ONE row (conformance/client/listing-lines.json): per line > 1 (ascending) its
+ * «Label: value» pairs in wire order, WITHOUT the pairs whose value is blank; a line left with no
+ * pair is dropped. `extra` = rowLinesSplit(...).extra. Each pair: {id, key, label, text, title, cls}
+ * (cls = a status's badge class).
+ */
+export function rowLinesOf(row, extra) {
+  return (extra || [])
+    .map((line) => line.map((col) => col.metadata || col).flatMap((c) => {
+      const id = String(c.id == null ? '' : c.id)
+      const v = row ? row[id] : undefined
+      const text = lineCellText(c, v)
+      if (text === '') return []
+      const label = String(c.label || c.id || '')
+      const cls = (v && typeof v === 'object' && v.badgeClass) || ''
+      return [{ id, key: id, label, text, title: linePairTitle({ label, text }), cls, valueCls: 'mateu-row-line-value' + (cls ? ' ' + cls : '') }]
+    }))
+    .filter((pairs) => pairs.length > 0)
+}
+
+/** On each row, <ROW_LINES_FIELD> = {lines: [{key, pairs: [{key, label, text, title, cls, valueCls}]}], count}:
+ *  what the cellLines template paints (VB CSP: precomputed). `count` = how many lines the ROW draws
+ *  (0 when all its extra pairs are blank) — the CSS reserves that much room under the row and no more. */
 export function rowLinesRows(rows, extra) {
   if (!extra || !extra.length) return rows
-  const lines = extra.map((line) => line.map((col) => col.metadata || col))
-  return rows.map((row) => ({
-    ...row,
-    [ROW_LINES_FIELD]: {
-      lines: lines.map((cols, i) => ({
-        key: 'l' + (i + 2),
-        pairs: cols.map((c) => {
-          const v = row[c.id]
-          return {
-            key: c.id,
-            label: c.label || c.id,
-            text: lineValueText(v),
-            cls: (v && typeof v === 'object' && v.badgeClass) || '',
-          }
-        }),
-      })),
-    },
-  }))
+  return rows.map((row) => {
+    const lines = rowLinesOf(row, extra).map((pairs, i) => ({ key: 'l' + (i + 2), pairs }))
+    return { ...row, [ROW_LINES_FIELD]: { lines, count: lines.length } }
+  })
 }
 
 /**
@@ -1380,9 +1528,8 @@ const BUTTON_PAD = 28
 const SLACK = 1.04
 const COMPACT_MIN = 56
 const COMPACT_MAX = 400
-// a growing column never starts narrower than this, nor (from its content) wider than GROW_MIN_MAX
+// a growing column never starts narrower than this
 const GROW_MIN = 120
-const GROW_MIN_MAX = 240
 // an in-cell editor needs room for its input
 const EDITOR_MIN = 128
 
@@ -1434,7 +1581,10 @@ export function columnSizingOf(c, rows, field, footerText) {
     return { kind: 'fit', px, def: { width: px + 'px' } }
   }
   const weight = grow != null ? grow : (typeof c.weight === 'number' && c.weight > 0 ? c.weight : 1)
-  let min = Math.max(GROW_MIN, Math.ceil(header * SLACK + 4), Math.ceil(Math.min(cells * SLACK + 4, GROW_MIN_MAX)))
+  // a text column starts from its HEADER, never from its values (the web renderer's rule,
+  // libs columnSizing.ts): a long value used to push its minimum to 240px, and nine columns ran off
+  // the card — now it is cut with an ellipsis (clipCellRows) and its tooltip has it all
+  let min = Math.max(GROW_MIN, Math.ceil(header * SLACK + 4))
   if (c.editable) min = Math.max(min, 2 * EDITOR_MIN)
   return { kind: 'grow', px: min, def: { minWidth: min + 'px', weight } }
 }
@@ -1655,6 +1805,8 @@ export function filterDescriptorOf(f, data) {
     isText: kind === 'text',
     fromKey: f.fieldId + '_from',
     toKey: f.fieldId + '_to',
+    // FormFieldDto.mainFilter: a QUICK filter, drawn inline above the table (listingControls.mjs)
+    mainFilter: f.mainFilter === true,
   }
 }
 
@@ -1817,11 +1969,15 @@ export function listingUrlOf(route, values, searchText, paging) {
     ? paging.sort.filter((x) => x && x.field && x.direction).map((x) => x.field + ':' + x.direction).join(',')
     : ''
   if (sort) parts.push('sort=' + encodeURIComponent(sort).replace(/%2C/gi, ',').replace(/%3A/gi, ':'))
+  // the page size only when it differs from the listing's default (listingControls.mjs)
+  const size = paging && paging.size ? pageSizeUrlParamOf(paging.size, paging.defaultSize) : null
+  if (size) parts.push('size=' + size)
   return parts.length ? bare + '?' + parts.join('&') : bare
 }
 
 /** The page and sort a listing's query carries (`page=2&sort=name:descending`) →
- *  { page, sort: [{field, direction}] }; the first page and no sort if absent. */
+ *  { page, sort: [{field, direction}] }; the first page and no sort if absent. A `size` the user
+ *  picked (`size=50`) is there as `size` (listingControls.mjs). */
 export function listingUrlPagingOf(query) {
   const out = { page: 0, sort: [] }
   for (const part of String(query || '').replace(/^\?/, '').split('&')) {
@@ -1833,6 +1989,10 @@ export function listingUrlPagingOf(query) {
     if (key === 'page') {
       const n = parseInt(value, 10)
       if (n > 0) out.page = n
+    } else if (key === 'size') {
+      // the user's pick the link carries (all digits, positive, clamped) — 0 = none
+      const size = pageSizeOfUrlValue(value)
+      if (size) out.size = size
     } else if (key === 'sort') {
       out.sort = value.split(',').map((x) => {
         const [field, written] = x.split(':')
@@ -1844,6 +2004,14 @@ export function listingUrlPagingOf(query) {
     }
   }
   return out
+}
+
+/** A navigation's page, sort and size: the size the URL names becomes the user's pick for the
+ *  listing it lands on (none named = the listing's own default again). */
+export function navigationPagingOf(query) {
+  const paging = listingUrlPagingOf(query)
+  pickListingPageSize(paging.size)
+  return paging
 }
 
 export const declaresIds = (filters) => (filters || []).some((f) => f && f.fieldId === IDS_PARAM)

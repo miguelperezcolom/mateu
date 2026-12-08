@@ -8,8 +8,10 @@ import {
   templatedMessageOf, appPageWidthFor,
 } from './reduceContexts.mjs'
 import { parentCrumb } from './breadcrumbs.mjs'
-import { urlOfRoute } from './mount.mjs'
+import { currentRoutePathOf, urlOfRoute } from './mount.mjs'
+import { automaticPeerNavOf, recordShown } from './collectionMemory.mjs'
 import { chromeText } from './i18n.mjs'
+import { noteLevelVisit, withLevelSwitchers } from './levelSwitcherPanel.mjs'
 import { withoutOverlays } from './shellFlows.mjs'
 
 // THE PAGE PROJECTION — what the two big page chains (shell onMateuNavigate: a navigation;
@@ -377,7 +379,27 @@ export function headerCrumbsOf(breadcrumbs) {
   })
 }
 
-export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeader, pageWidth, gopOn, iopOn = false, listing }) {
+/**
+ * The page's peer navigation: the one it DECLARES (PeerNavigationSupplier / `peerNav:`), else — a
+ * record reached from a remembered collection (collectionMemory.mjs) — the automatic previous / next
+ * through that collection's rows, whose routes are markers resolved when pressed (collectionReturn
+ * stepSideways). Only a record of a remembered collection has them — a listing page never is one.
+ * `route` = the route being shown (mount-relative; the browser's when not given).
+ */
+export function pagePeerNavOf(host, extras, { listing, route } = {}) {
+  const here = route != null && route !== '' ? route
+    : (typeof location !== 'undefined' ? currentRoutePathOf(location) : '')
+  // a page on screen: a collection it was opened from gets its return armed, a `view` its link —
+  // a record that holds a listing of its own too (an order and its lines)
+  if (here) recordShown(here)
+  if (extras.peerNav || !here) return extras.peerNav || null
+  // a record page that holds a listing of its own (a customer and its orders) is still a record of
+  // the collection it was opened from; a page that IS a listing is never one (no arrows: null)
+  const auto = automaticPeerNavOf(here)
+  return auto || null
+}
+
+export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeader, pageWidth, gopOn, iopOn = false, listing, route }) {
   const showBand = showHeader && pageWidth !== 'edgeToEdge'
   const showListBand = !!listing && pageWidth !== 'edgeToEdge'
   const primaryBtn = primaryToolbarButton(hostToolbar)
@@ -396,12 +418,18 @@ export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeade
   const [firstBadge, ...moreBadges] = extras.badges
   // inside a nested app level the tab's own title follows the master's (withinAppLevels)
   const baseSubtitle = hostEntity ? hostEntity.subtitle : (pageSubtitleOf(host) || summary.levelSubtitle || '')
-  const peer = extras.peerNav
+  const peer = pagePeerNavOf(host, extras, { listing, route })
   // oj-sp's timestamp element only takes a DATE (headerTimestampOf); a timestamp that is TEXT ends
   // the subtitle line instead — on the header's own row, scrolling and sticking with it
   const stamp = headerTimestampOf(extras.timestamp)
   // the other badges are chips of their own under the header (moreBadges), not subtitle text
   const subtitle = [baseSubtitle].concat([stamp.text]).filter((t) => t).join(' · ')
+  // the server's trail drawn (not a declared one): its record levels get the level switcher's ▾,
+  // and a record on screen joins its level's recents
+  const drawnLevels = extras.breadcrumbs.length || !(summary.drawnTrail || []).length ? [] : (summary.trailLevels || [])
+  noteLevelVisit(summary.trailLevels || [], declaredTitle)
+  const switchableCrumbs = withLevelSwitchers(
+    headerCrumbsOf(extras.breadcrumbs.length ? extras.breadcrumbs : (summary.drawnTrail || [])), drawnLevels)
   const header = {
     // with an EntityHeader (a record's card) the band stays FIXED on scroll and compacts
     bandClass: hostEntity ? 'oj-bg-neutral-30 oj-sm-padding-10x-bottom mateu-sticky-header' : 'oj-bg-neutral-30 oj-sm-padding-10x-bottom',
@@ -417,7 +445,9 @@ export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeade
     overline: extras.overline,
     // the trail a page DECLARES (BreadcrumbsSupplier), above the header: Spectra has no breadcrumbs
     // component (its go-to-parent stays the parent crumb); the last crumb is where we are
-    crumbs: headerCrumbsOf(extras.breadcrumbs),
+    // …else the server's trail of the levels navigated (summarizeHost: RouteTrail's `_trail`)
+    // …each switchable record level with its ▾ (levelSwitcherPanel.mjs)
+    crumbs: switchableCrumbs,
     // "last updated": oj-sp's own timestamp element, only ever with a date (else '' — and the
     // text went to the subtitle)
     timestamp: stamp.iso,
@@ -434,6 +464,11 @@ export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeade
       : { label: '', display: 'disabled' },
     prevRoute: peer ? peer.prevRoute : '',
     nextRoute: peer ? peer.nextRoute : '',
+    // the arrows of a record page whose header is its listing's band (a customer and its orders):
+    // the smart-filter-search header has none, so the band draws two buttons, named like Vaadin's
+    listPeer: !!peer && !!listing && !!(peer.prevRoute || peer.nextRoute),
+    prevName: peer && peer.prevLabel ? chromeText('previousItem') + ': ' + peer.prevLabel : chromeText('previousItem'),
+    nextName: peer && peer.nextLabel ? chromeText('nextItem') + ': ' + peer.nextLabel : chromeText('nextItem'),
     // without an EntityHeader, the Page's @KPIs are its facts; oj-sp's contextualInfo takes only
     // {label, value} — a fact's action button rides beside it (factActions, put in by the DOM side)
     facts: contextualInfoOf(headerFacts),
@@ -453,6 +488,11 @@ export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeade
     showInline: showHeader && !showBand && !gopOn && !iopOn,
     showListBand,
     showListInline: !!listing && !showListBand,
+    // a page holding a LISTING (an order with its lines) paints the listing's band, not the general
+    // header band: the trail goes there, above the smart filter search — once, never in both bands
+    listCrumbs: showListBand && !(showBand && !gopOn && !iopOn)
+      ? switchableCrumbs
+      : [],
     primary: primaryBtn ? { label: primaryBtn.label, display: primaryBtn.disabled ? 'disabled' : 'on' } : { label: '', display: 'off' },
     primaryId: primaryBtn ? primaryBtn.actionId : '',
     // a primary / back that NAVIGATES (RouteLink button): headerPrimary / headerGoToParent go there

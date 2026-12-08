@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { declaresSizing, defaultSizingOf, isCompactColumn, withDefaultColumnSizing } from './columnSizing'
+import { declaresSizing, defaultSizingOf, textColumnStartWidth, isCompactColumn, withDefaultColumnSizing } from './columnSizing'
 
 const col = (metadata: any) => ({ id: metadata.id, metadata: { type: 'GridColumn', ...metadata } })
 
@@ -22,13 +22,21 @@ describe('columnSizing', () => {
         // the wire marks every width-less column autoWidth: it is not a declaration
         expect(defaultSizingOf({ id: 'price', stereotype: 'money', autoWidth: true } as any))
             .toEqual({ id: 'price', stereotype: 'money', autoWidth: true, flexGrow: '0' })
-        expect(defaultSizingOf({ id: 'name', dataType: 'string', autoWidth: true } as any))
-            .toEqual({ id: 'name', dataType: 'string', autoWidth: true, flexGrow: '1' })
-        // a YAML column comes with autoWidth false: a text column still starts from its content
+        // a text column starts from its HEADER, not its values (a long value would push the other
+        // columns off the card), and grows
+        expect(defaultSizingOf({ id: 'name', label: 'Name', dataType: 'string', autoWidth: true } as any))
+            .toEqual({ id: 'name', label: 'Name', dataType: 'string', autoWidth: false, width: 'max(6rem, calc(4ch + 3rem))', flexGrow: '1' })
+        // a YAML column comes with autoWidth false: the same
         expect(defaultSizingOf({ id: 'email', dataType: 'string', autoWidth: false } as any))
-            .toEqual({ id: 'email', dataType: 'string', autoWidth: true, flexGrow: '1' })
+            .toEqual({ id: 'email', dataType: 'string', autoWidth: false, width: 'max(6rem, calc(0ch + 3rem))', flexGrow: '1' })
         expect(defaultSizingOf({ id: 'notes', dataType: 'string', weight: 2 } as any).flexGrow).toBe('2')
         expect(defaultSizingOf({ id: 'notes', dataType: 'string', weight: 0.5 } as any).flexGrow).toBe('0.5')
+    })
+
+    it('a text column starts from its header: at least 6rem, a long label at most 40 characters', () => {
+        expect(textColumnStartWidth('Billing name')).toBe('max(6rem, calc(12ch + 3rem))')
+        expect(textColumnStartWidth(undefined)).toBe('max(6rem, calc(0ch + 3rem))')
+        expect(textColumnStartWidth('x'.repeat(90))).toBe('max(6rem, calc(40ch + 3rem))')
     })
 
     it('a declared width or flexGrow wins, exactly as before', () => {
@@ -51,7 +59,7 @@ describe('columnSizing', () => {
             col({ id: 'status', dataType: 'status', autoWidth: true }),
         ])
         expect(sized.map(n => [n.metadata.id, n.metadata.autoWidth, n.metadata.flexGrow]))
-            .toEqual([['id', true, '0'], ['name', true, '1'], ['price', true, '0'], ['status', true, '0']])
+            .toEqual([['id', true, '0'], ['name', false, '1'], ['price', true, '0'], ['status', true, '0']])
     })
 
     it('inside column groups too, and the wire nodes are not mutated', () => {

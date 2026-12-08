@@ -11,6 +11,7 @@ import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
 import { currentRequest, type RunActionRq } from "./request.js";
 import { increment, type Increment, type SyncHandler } from "./sync.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
+import { colorSchemeWireValue } from "./colorSchemes.js";
 import { chainLinks, defaultChildPath, tabLabel, visibleChildrenOf } from "./routedTabs.js";
 
 export function isApp(cls: Function | undefined): boolean {
@@ -228,6 +229,8 @@ export class AppMapper {
       chromeless: options.chromeless || undefined,
       accessKeys: options.accessKeys || undefined,
       themeToggle: options.themeToggle || undefined,
+      // the scheme the app opens in until the user flips the toggle (AppDto.defaultColorScheme)
+      defaultColorScheme: colorSchemeWireValue(shell?.defaultColorScheme ?? options.defaultColorScheme),
       layout: options.layout ?? "SINGLE_SLOT",
       accentColor: options.accentColor,
       // the code shell's own page width wins over @app({ pageWidth }) (Java's AppMapper.getPageWidth)

@@ -78,6 +78,7 @@ import {
   Dialog,
   Text,
   mainFilter,
+  pageSize,
   hiddenInList,
   hiddenInView,
   hiddenInEditor,
@@ -436,7 +437,7 @@ class NoHomeApp {
 }
 
 @ui("/conformance/app-branding")
-@app("Branded app", { layout: "SPLIT", accentColor: "#00796b", askLabel: "Ask Mateu", askIcon: "vaadin:question" })
+@app("Branded app", { layout: "SPLIT", accentColor: "#00796b", askLabel: "Ask Mateu", askIcon: "vaadin:question", defaultColorScheme: "dark" })
 class BrandedApp {
   @menuItem("Home")
   home(): void {}
@@ -714,6 +715,7 @@ const BOOKS = [Book.of("b1", "El Quijote", 863), Book.of("b2", "Rayuela", 600)];
 
 @ui("/conformance/listing-filters")
 @title("Books")
+@pageSize(50)
 class FilteredBooks extends Listing(Book, { searchable: true, filters: BookFilters }) {
   search(): Book[] {
     return [...BOOKS];
@@ -1556,6 +1558,7 @@ const cases: Record<string, Function> = {
   "definition-triggers": YamlCase,
   "definition-path-params": YamlCase,
   "definition-path-params-seeded": YamlCase,
+  "trail-deep-path": YamlCase,
   "yaml-partial": YamlCase,
   "yaml-component-ref": YamlCase,
   "yaml-eyes-only": YamlCase,

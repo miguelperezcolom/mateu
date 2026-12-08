@@ -725,6 +725,9 @@
         "presence" : {
           "type" : "boolean"
         },
+        "defaultColorScheme" : {
+          "$ref" : "#/$defs/ColorScheme"
+        },
         "pageWidth" : {
           "$ref" : "#/$defs/PageWidthStyle"
         },
@@ -1934,6 +1937,10 @@
           }
         }
       }
+    },
+    "ColorScheme" : {
+      "type" : "string",
+      "enum" : [ "system", "light", "dark" ]
     },
     "ColumnAlignment" : {
       "type" : "string",

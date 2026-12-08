@@ -1,11 +1,16 @@
 import { NUMERIC, type Dict } from '@mr/listing/rows'
+import { declaresSizing, isCompactColumn, textColumnStartWidth } from '@infra/ui/columnSizing'
 
 /**
  * A column's geometry on Primer's DataTable, from what the wire says (GridColumnDto):
  * - `@ColumnWidth("9rem")` (width + flexGrow 0) → exactly that width; with a flexGrow it is the
  *   column's minimum and it still grows;
  * - `@ColumnWidth("auto")` (autoWidth) → as wide as its widest cell;
- * - nothing → shares the room left ('grow').
+ * - nothing → the web renderer's DEFAULT rule (libs columnSizing.ts): a compact column (identifier,
+ *   number, date, status…) fits its content ('auto'); a text column starts from what its HEADER
+ *   needs and shares the room left ('growCollapse' + minWidth) — its values do not widen it: a long
+ *   one is cut with an ellipsis and its tooltip has it all (the wire marks every width-less column
+ *   `autoWidth`, which is not a declaration).
  * `align` (start | center | end) wins over the numeric-right default; DataTable aligns start or end
  * only, so a centred column is centred by its cell (`centered`).
  */
@@ -17,6 +22,11 @@ export function columnGeometry(meta: Dict, dataType: string): { width?: string; 
     : declared === 'start' || declared === 'left' || declared === 'center' ? 'start'
       : NUMERIC.has(dataType) ? 'end' : undefined
   const centered = declared === 'center'
+  if (!declaresSizing(meta as never)) {
+    return isCompactColumn({ ...meta, dataType: meta['dataType'] ?? dataType } as never)
+      ? { width: 'auto', align, centered }
+      : { width: 'growCollapse', minWidth: textColumnStartWidth(meta['label'] as string | undefined), align, centered }
+  }
   if (meta['autoWidth'] === true) return { width: 'auto', align, centered }
   if (width && width !== 'auto') return flexGrow && flexGrow > 0 ? { width: 'grow', minWidth: width, align, centered } : { width, align, centered }
   if (width === 'auto') return { width: 'auto', align, centered }

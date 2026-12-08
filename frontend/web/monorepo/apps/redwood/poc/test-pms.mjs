@@ -555,8 +555,10 @@ test('plantilla: los widgets nuevos están en cada superficie de átomos y en la
   const page = webApp('flows/main/pages/main-start-page.html')
   const surfaces = (page.match(/<!-- @atoms /g) || []).length
   // (a field's oj-checkboxset opens a line of its own; the Checklist atom's one does not)
+  // the listing's quick filters (one copy per listing body) draw a multi-select of their own
+  const quickFilterRows = page.split('mateu-quick-filters"').length - 1
   for (const tag of ['<oj-radioset', '<oj-select-many', '<oj-checkboxset\n', '<mateu-capture-field', '<oj-slider', '<mateu-rich-text-field', '<mateu-color-field'])
-    assert.equal(page.split(tag).length - 1, surfaces + FIELD_COPIES_OUTSIDE_ATOMS, tag)
+    assert.equal(page.split(tag).length - 1, surfaces + FIELD_COPIES_OUTSIDE_ATOMS + (tag === '<oj-select-many' ? quickFilterRows : 0), tag)
   // each copy keeps ITS change listener
   assert.match(page, /<oj-select-many[^>]*\n[^]*?on-value-changed="\[\[ \$listeners\.mateuRowFieldChanged \]\]"/)
   const imports = JSON.parse(webApp('flows/main/pages/main-start-page.json')).imports.components
@@ -775,13 +777,16 @@ test('folio real agrupado por código: filas de grupo con subtotales y el total 
   const l = listingOf(reg.contexts[HOST_ID])
   const groups = l.rows.filter((r) => r._group)
   assert.equal(groups.length, 4)
-  assert.match(groups[0].code, /^1000 · Accommodation \(\d+\)$/)
+  // the heading sits in the FIRST drawn column (the group column `code` is not the first one) and
+  // names the group column
+  const first = l.columns[0].field ?? l.columns[0].id
+  assert.match(groups[0][first], /^[^:]+: 1000 · Accommodation \(\d+\)$/, JSON.stringify(groups[0]))
   assert.ok(groups[0].amount, 'el grupo lleva el subtotal de amount')
   assert.equal(groups[0]._tone, 'group')
   assert.ok(l.hasTotals && l.totals.amount && l.totals.tax)
   assert.ok(l.columns.some((c) => c.footerTemplate === 'footerTotal'))
   // the group row goes BEFORE its own rows
-  assert.ok(!l.rows[1]._group && l.rows[1].code === groups[0].code.replace(/ \(\d+\)$/, ''))
+  assert.ok(!l.rows[1]._group && groups[0][first].endsWith(': ' + l.rows[1].code + ' (' + groups[0][first].match(/\((\d+)\)$/)[1] + ')'))
 })
 
 test('a group of rows with no value (the server did not list it) counts its rows, not 0', () => {
@@ -789,6 +794,18 @@ test('a group of rows with no value (the server did not list it) counts its rows
   const rows = [{ status: 'OPEN', n: 1 }, { status: null, n: 2 }, { n: 3 }]
   const heads = groupedRows(rows, md, { groups: [{ value: 'OPEN', count: 1, aggregates: {} }] }).filter((r) => r._group)
   assert.deepEqual(heads.map((r) => r.status), ['OPEN (1)', ' (2)'])
+})
+
+test('a group column that is not the first: the heading sits in the first drawn column and names it', () => {
+  const md = { groupBy: 'currency', columns: [
+    { metadata: { id: 'ref', label: 'Ref' } }, { metadata: { id: 'note', label: 'Note', line: 2 } },
+    { metadata: { id: 'amount', label: 'Amount', aggregate: 'sum', dataType: 'money' } },
+    { metadata: { id: 'currency', label: 'Currency' } }] }
+  const rows = [{ ref: 'A', amount: 1, currency: 'EUR' }, { ref: 'B', amount: 2, currency: 'CZK' }]
+  const heads = groupedRows(rows, md, { groups: [{ value: 'EUR', count: 1, aggregates: { amount: 1 } }, { value: 'CZK', count: 1, aggregates: {} }] })
+    .filter((r) => r._group)
+  assert.deepEqual(heads.map((r) => [r.ref, r.currency]), [['Currency: EUR (1)', ''], ['Currency: CZK (1)', '']])
+  assert.ok(heads[0].amount && !heads[1].amount, 'the subtotal stays in its own column')
 })
 
 test('tonos de fila (@RowStatus): nombre, constante de enum o Status; y la plantilla los pinta', () => {
@@ -1144,6 +1161,10 @@ test('MetricCard: tendencia con flecha y color; ResponsiveGrid: pesos de pista y
   // span 2 + span 2 in 3 tracks: the second does not fit → new row
   assert.deepEqual(gridColClasses('1fr 1fr 1fr', [2, 2, 1], 3).map((c) => c.match(/oj-md-(\d+)/)[1]), ['8', '8', '4'])
   assert.equal(gridColClasses('1fr', [], 2), null)
+  // the gutter after each column is the wire's gap (a zoned row of property lists: 2rem), 2x when none
+  assert.ok(gridColClasses('34fr 22fr 22fr 22fr', [], 4, '2rem').every((c) => c.includes('oj-sm-padding-8x-end')))
+  assert.ok(gridColClasses('64fr 36fr', [], 2).every((c) => c.includes('oj-sm-padding-2x-end')))
+  assert.ok(gridColClasses('64fr 36fr', [], 2, 'var(--x)').every((c) => c.includes('oj-sm-padding-2x-end')))
   assert.match(panelColClass(2, 3), /oj-md-8/)
 })
 
