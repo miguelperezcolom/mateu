@@ -211,19 +211,6 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFilter(e.target.value)} />
         </div>
       )}
-      {count > 0 && (
-        <div role="toolbar" aria-label={tx('matrixSelection')} className="mv-matrix-selection">
-          <Text weight="semibold" size="small" aria-live="polite">{tx('matrixSelected', { n: count })}</Text>
-          <ButtonGroup>
-            {(m.selectionActions ?? []).filter((a) => (a.actionId ?? '').trim()).map((a) => (
-              <Button key={a.actionId!} size="small" onClick={() => void controller.runAction(String(a.actionId), { _selection: entries })}>
-                {a.label || a.actionId}
-              </Button>
-            ))}
-          </ButtonGroup>
-          <Button size="small" variant="invisible" onClick={() => applySelection(emptySelection())}>{tx('matrixClearSelection')}</Button>
-        </div>
-      )}
       <div className="mv-matrix mv-box" onPaste={paste}>
         <table role="grid" aria-label={m.rowHeaderLabel || undefined} aria-multiselectable={selecting ? true : undefined}>
           <thead>
@@ -348,6 +335,19 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
           </tbody>
         </table>
       </div>
+      {count > 0 && (
+        <div role="toolbar" aria-label={tx('matrixSelection')} className="mv-matrix-selection">
+          <Text weight="semibold" size="small" aria-live="polite">{tx('matrixSelected', { n: count })}</Text>
+          <ButtonGroup>
+            {(m.selectionActions ?? []).filter((a) => (a.actionId ?? '').trim()).map((a) => (
+              <Button key={a.actionId!} size="small" onClick={() => void controller.runAction(String(a.actionId), { _selection: entries })}>
+                {a.label || a.actionId}
+              </Button>
+            ))}
+          </ButtonGroup>
+          <Button size="small" variant="invisible" onClick={() => applySelection(emptySelection())}>{tx('matrixClearSelection')}</Button>
+        </div>
+      )}
       {legend.length > 0 && (
         <ul className="mv-matrix-legend" aria-label={tx('matrixLegend')}>
           {legend.map((item, i) => (
