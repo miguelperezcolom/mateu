@@ -1,8 +1,8 @@
-fastapi>=0.110
-uvicorn>=0.27
-pydantic>=2.6
-pyyaml>=6
+fastapi>=0.165.1
+uvicorn>=0.55.0
+pydantic>=2.14.4
+pyyaml>=6.0.4
 PyJWT>=2.15.1
 # dev
-pytest>=8
-httpx>=0.27
+pytest>=9.2.0
+httpx>=0.29.0
