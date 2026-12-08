@@ -76,6 +76,44 @@ This removes duplicated contracts, duplicated models, and the glue code between 
 
 ---
 
+## What happens to the BFF
+
+A *backend for frontend* exists for three reasons:
+
+- **To shape data for a screen.** It aggregates, trims and reshapes general-purpose APIs into what one
+  screen needs.
+- **To keep credentials off the browser.** Tokens, API keys and calls to internal services stay on the
+  server.
+- **To give the frontend a stable contract.** The frontend team and the backend teams agree on one API
+  between them.
+
+With Mateu you do not write that layer, because each of those jobs already has a place:
+
+| BFF job | Where it goes with Mateu |
+|---|---|
+| Shaping data for a screen | The `in/ui` adapter. It calls use cases and query services and answers what the screen draws. The wire model is screen-shaped by construction, so there is no general API in between to adapt. |
+| Keeping credentials off the browser | The host framework authenticates the user (see [Security](/java-user-manual/advanced/security/)). A REST source marked `proxy` is called from the server, with its `${secret.X}` values injected there, so neither the secret nor the internal call reaches the browser (see [Proxy mode](/concepts/data-sources/#proxy-mode)). |
+| A stable frontend contract | Mateu's wire model. It is the same for every app and every renderer, versioned and pinned by a generated schema, so you never design one screen by screen. |
+
+Three situations look like they still need a BFF:
+
+- **A screen that combines data from several services.** Each service owns its UI module, and the shell
+  composes them with `RemoteMenu` or a [`MicroFrontend`](/java-ui-definition/components/micro-frontend/).
+  With `resolve = SERVER`, the host composes them on the server before answering. If the combination is
+  real business logic, it belongs in a use case of a composition service, not in a BFF.
+- **A UI authored in YAML or shipped as a static bundle.** Here the screens call a REST API through
+  `sources.yaml`. That is the service's own API, the one other clients use too, and the proxied sources
+  cover the credential job. The contract that API must satisfy is
+  [derived from the UI](/java-user-manual/build/derived-openapi/), rather than written by hand for it.
+- **A third-party API with an awkward shape.** Prefer an adapter behind a port in the service that owns
+  the screen (an *out* adapter called by a query service). A REST source can select fields from a
+  response, but it does not transform values, by design.
+
+> The BFF was the UI adapter, written by hand. Here the UI adapter is the inbound adapter itself, so the
+> extra layer has nothing left to do.
+
+---
+
 ## CQRS fit
 
 Mateu works naturally with CQRS. The write side uses DDD aggregates; the read side uses query services and DTOs.
