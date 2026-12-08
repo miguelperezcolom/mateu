@@ -139,10 +139,14 @@ The C#, Python and TypeScript backends offer the same members and helpers (`Matr
 
 ## Where it works
 
-- **Redwood (Oracle VB)** — painted by JET's own **`oj-data-grid`** over a `RowDataGridProvider`: the sections are tree rows with JET's disclosure icons, the month a nested column header, and editing is the grid's cell edit mode (F2 / Enter / typing; non-editable cells are read-only through `cell.editable`).
-- **Vaadin** — the shared `mateu-matrix-grid` element (sticky headers and row labels; double click, Enter or F2 to edit, with the cell's value selected so typing replaces it, as in a spreadsheet; Escape cancels).
-- **React Native** and the **IntelliJ plugin** — a fixed label column with horizontally scrolling cells / a `JBTable` with a row header.
-- Also available from the C# (`new MatrixGrid { … }`) and Python (`fluent.MatrixGrid(…)`) backends.
+Every renderer draws the whole matrix surface, the wave 2 additions included (two-state cells, legend, tooltips, greyed past days, sub-rows, range selection with its actions, batch edits that ride the page's Save, row filter and "add column"):
+
+- **Vaadin** and **Vaadin Aura** — the shared `mateu-matrix-grid` element (sticky headers and row labels; double click, Enter or F2 to edit, with the cell's value selected so typing replaces it, as in a spreadsheet; Escape cancels; drag or Shift+click selects a range, Ctrl/Cmd+click toggles a cell; paste a block from a spreadsheet).
+- **Primer**, **UI5** and **SLDS** — the React renderers' matrix, same gestures and the same accessible names.
+- **Redwood (Oracle VB)** — painted by JET's own **`oj-data-grid`** over a `RowDataGridProvider`: the sections are tree rows with JET's disclosure icon (exposed as a button named after its row), the month a nested column header, and editing is the grid's cell edit mode (F2 / Enter / typing; non-editable cells are read-only through `cell.editable`). Range selection follows JET's rectangles and Ctrl-toggle; "add column" sits in a bar above the grid.
+- **React Native** — a fixed label column with horizontally scrolling cells; selection by tap and long press; no paste.
+- **IntelliJ plugin** — a `JBTable` with a row header (the sub-row toggle is that header cell); "add column" sits in a toolbar above the grid; Enter on a cell that is not being edited moves down, as in Swing tables; past cells cannot be selected.
+- Also available from the C# (`new MatrixGrid { … }`), Python (`fluent.MatrixGrid(…)`) and TypeScript backends.
 
 ## Related
 
