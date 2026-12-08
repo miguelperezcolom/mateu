@@ -166,6 +166,7 @@ export interface AppDto {
   notificationsSource?: RestDataSourceDto;
   offline?: boolean;
   osNotifications?: boolean;
+  pageWidth?: string;
   presence?: boolean;
   pushNotifications?: boolean;
   requiredCapabilities?: Array<string>;

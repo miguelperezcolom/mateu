@@ -21,6 +21,9 @@ export interface AppOptions {
   subtitle?: string;
   homeRoute?: string;
   accentColor?: string;
+  /** The width of every page that declares none (`@pageWidth`), before the renderer infers one —
+   *  declared page > app default > inferred (Java's `@App(pageWidth)`, since 3.0.22). */
+  pageWidth?: "fixed" | "fullWidth" | "edgeToEdge";
   askLabel?: string;
   askIcon?: string;
   backLink?: "parent" | "none";

@@ -86,6 +86,9 @@ export default interface App extends ComponentMetadata {
     askIcon?: string
     /** @App(accentColor): the app's brand accent, a CSS colour (not the primary colour); absent = none */
     accentColor?: string
+    /** @App(pageWidth) / YAML `AppShell.pageWidth`: the width (fixed|fullWidth|edgeToEdge) of every
+     * page that declares none, before the renderer infers one; absent = the inference decides. */
+    pageWidth?: string
 
     /** @App(backLink = PARENT): the route and label of the "← Parent" link (else undefined). */
     backRoute?: string

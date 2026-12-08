@@ -842,6 +842,9 @@ class CrudMapperMixin(MixinBase):
                 title=title,
                 toolbar=toolbar,
                 title_is_text=True if titled_by_data(element, entity) else None,
+                # the record's own @toc, else the crud's: @toc(False) on a record opened from a
+                # row turns its index off (Java's DeclaredPageMetadata, 3.0.22)
+                toc=declared_toc(element, crud_type),
             ),
             None,
             self.detail_content(entity, mode)
@@ -871,7 +874,9 @@ class CrudMapperMixin(MixinBase):
             triggers=[],
             # Hidden()/Disabled() on entity fields rule the detail form too.
             rules=self.map_rules(element, entity),
-            page_width=getattr(crud_type, "__mateu_page_width__", None),
+            # the record's own @page_width, else the crud's (Java's DeclaredPageMetadata)
+            page_width=getattr(element, "__mateu_page_width__", None)
+            or getattr(crud_type, "__mateu_page_width__", None),
             page_type=form_page_type,
             # a create/edit form guards its unsaved changes, like Java's CRUD forms (the dirty
             # guard is automatic there): leaving it half-typed asked nothing
@@ -1141,3 +1146,13 @@ def _with_main_filters(filters_type, filters: list) -> list:
     return [
         f.model_copy(update={"main_filter": True}) if f.field_id in main else f for f in filters
     ]
+
+
+def declared_toc(*classes) -> bool | None:
+    """The first ``@toc`` declared among ``classes`` (None = the renderer's auto rule) — what a
+    record page built by hand carries (Java's DeclaredPageMetadata.toc)."""
+    for cls in classes:
+        value = getattr(cls, "__mateu_toc__", None) if cls is not None else None
+        if value is not None:
+            return value
+    return None

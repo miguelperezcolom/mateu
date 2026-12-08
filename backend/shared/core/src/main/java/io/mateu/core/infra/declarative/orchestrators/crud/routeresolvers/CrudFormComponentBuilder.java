@@ -4,6 +4,7 @@ import static io.mateu.core.domain.out.componentmapper.PageFormBuilder.getView;
 import static io.mateu.core.domain.out.componentmapper.ReflectionPageMapper.getTitle;
 import static io.mateu.core.infra.declarative.FormViewModel.createBadges;
 
+import io.mateu.core.domain.out.componentmapper.DeclaredPageMetadata;
 import io.mateu.core.domain.out.fragmentmapper.mappers.ValidationMapper;
 import io.mateu.core.infra.declarative.orchestrators.crud.Crud;
 import io.mateu.core.infra.reflection.MetaAnnotations;
@@ -91,6 +92,9 @@ public class CrudFormComponentBuilder {
         PageView.builder()
             .title(title)
             .style(orchestrator.getStyleForView())
+            // the form's own @Toc / @PageWidth, else the crud's (DeclaredPageMetadata)
+            .toc(DeclaredPageMetadata.toc(editor, orchestrator))
+            .pageWidth(DeclaredPageMetadata.pageWidth(editor, orchestrator))
             .badges(createBadges(viewModel))
             .content(
                 getView(

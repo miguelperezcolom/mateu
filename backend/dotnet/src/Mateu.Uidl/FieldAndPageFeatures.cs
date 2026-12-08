@@ -371,7 +371,16 @@ public sealed class StaticViewAttribute : Attribute;
 /// in Redwood) and centers it; FullWidth keeps side margins (24px, growing to 96px on wide
 /// screens) but is never capped; EdgeToEdge
 /// touches the viewport edges. (C# analogue of Java's PageWidthStyle.)</summary>
-public enum PageWidthStyle { Fixed, FullWidth, EdgeToEdge }
+public enum PageWidthStyle
+{
+    Fixed,
+    FullWidth,
+    EdgeToEdge,
+    /// <summary>No opinion: the app's default ([App(PageWidth = …)]) applies, else the renderer
+    /// infers the width. The default of [App(PageWidth)]; on a page the same as declaring nothing.
+    /// (Java's PageWidthStyle.AUTO, since 3.0.22.)</summary>
+    Auto,
+}
 
 /// <summary>Explicitly sets how the page's content column is sized within the viewport (the first
 /// parameter of the Oracle Redwood page templates). When absent, the <see cref="IPageWidthSupplier"/>

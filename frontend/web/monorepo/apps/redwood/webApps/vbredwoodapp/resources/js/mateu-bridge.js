@@ -7693,8 +7693,50 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // owner decision 2026-11-01): collection and dashboard pages are about their data and want the room.
   const PAGE_TYPE_WIDTHS = { collection: 'fullWidth', dashboard: 'fullWidth' }
 
+  // The app's default page width (@App(pageWidth) / AppShell.pageWidth → App.pageWidth, 3.0.22): set
+  // by the reducer from the bootstrap App, applied between a page's own declaration and the type
+  // default — declared page > app default > inferred, as on the web (libs/mateu resolvePageWidth).
+  const APP_PAGE_WIDTHS = new Set(['fixed', 'fullWidth', 'edgeToEdge'])
+  let appPageWidth = null
+
+  function setAppPageWidth(width) {
+    appPageWidth = APP_PAGE_WIDTHS.has(width) ? width : null
+  }
+
+  /** The app's default for this page, or null: edge-to-edge never bleeds a FORM (full width instead). */
+  function appPageWidthFor(ctx) {
+    if (!appPageWidth) return null
+    return appPageWidth === 'edgeToEdge' && String((ctx && ctx.pageType) || '').toLowerCase() === 'form' ? 'fullWidth' : appPageWidth
+  }
+
+  /** The width a page resolves to: declared > the app's default > its type's > fixed. */
+  function resolvedPageWidthOf(ctx) {
+    return (ctx && ctx.pageWidth) || appPageWidthFor(ctx)
+      || PAGE_TYPE_WIDTHS[String((ctx && ctx.pageType) || '').toLowerCase()] || 'fixed'
+  }
+
+  const WIDTH_ORDER = { fixed: 0, fullWidth: 1, edgeToEdge: 2 }
+
+  /**
+   * A record opened from a listing (3.0.22, libs/mateu recordPageFrame): its HEADER is as wide as
+   * the listing's — or as its body, when that is wider, so a body is never wider than its header —
+   * and its body keeps its own width. `ctx.listingFrame` is the listing's page type/width, kept by
+   * the reducer when a record (detail/form) replaces a listing or a crud's MEDIATOR on the host.
+   * Null for any other page.
+   */
+  function recordFrameOf(ctx) {
+    const listing = ctx && ctx.listingFrame
+    if (!listing) return null
+    const type = String(ctx.pageType || '').toLowerCase()
+    if (type !== 'detail' && type !== 'form') return null
+    const body = resolvedPageWidthOf(ctx)
+    const around = resolvedPageWidthOf(listing)
+    const header = WIDTH_ORDER[around] > WIDTH_ORDER[body] ? around : body
+    return { header, body }
+  }
+
   function pageStyleOf(ctx) {
-    const width = (ctx && ctx.pageWidth) || PAGE_TYPE_WIDTHS[String((ctx && ctx.pageType) || '').toLowerCase()] || 'fixed'
+    const width = resolvedPageWidthOf(ctx)
     if (width === 'edgeToEdge') return { maxWidth: 'none', margin: '0', padding: '0' }
     if (width === 'fullWidth') return { maxWidth: 'none', margin: '0', padding: '24px' }
     // the right gutter (aligned with the shell's floating chrome, see above) …
@@ -14268,6 +14310,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the reducer: increments → contexts/stack/shell, mediators, overlays.
 
   /** OnLoad triggers of the context (e.g. the listing fires 'search' on load). */
@@ -14533,6 +14576,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // The BOOTSTRAP App (root ClientSide type App) configures the chrome. A mediator
       // App does NOT go through here: it arrives wrapped in a ServerSide (child0) and is content.
       if (fr.component?.type === 'ClientSide' && md.type === 'App') {
+        // @App(pageWidth): the width of every page that declares none (overviews.mjs pageStyleOf)
+        setAppPageWidth(md.pageWidth)
         shell = {
           title: md.title,
           menu: md.menu || [],
@@ -14687,6 +14732,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // SmartSearchPage…: no Page node to carry a title) is named by it on every repaint, not only
       // on the increment that brought it
       if (id === HOST_ID) {
+        // a record (detail/form) replacing a listing — or a crud's MEDIATOR — on the host keeps the
+        // listing's width: its header takes it (overviews.mjs recordFrameOf); the record's own editor
+        // or view replacing it keeps it too. Anything else drops it.
+        const recordType = ss && (ss.pageType === 'detail' || ss.pageType === 'form')
+        const listingFrame = !ss ? prev.listingFrame
+          : !recordType ? undefined
+            : (mediatorOf(prev) || prev.pageType === 'collection') ? { pageType: prev.pageType, pageWidth: prev.pageWidth }
+              : prev.listingFrame
+        if (listingFrame) contexts[id].listingFrame = listingFrame
+        else delete contexts[id].listingFrame
         const own = ss ? hostWindowTitleOf(increment) : null
         if (own != null) contexts[id].windowTitle = own
         else if (ss) delete contexts[id].windowTitle
@@ -29564,11 +29619,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const TOC_EMPTY = { on: false, entries: [], cls: '' }
   const TOC_CLASS = 'mateu-has-toc'
 
-  /** Is this the @Zones row (a HorizontalLayout of flex-basis columns)? A horizontal form has no index. */
+  /**
+   * Is this the @Zones row? A horizontal form has no index. Since coherence-plan #9 the row is a
+   * ResponsiveGrid of columns that stacks below a width (stackBelow, no named areas — an @Aside page's
+   * "main aside" grid is a page frame, not a row); older servers sent a HorizontalLayout of flex-basis
+   * columns. Missing the grid shape gave a four-zone record page an index (3.0.19 field report).
+   */
   function isZonedRow(n) {
-    if (!n || !n.metadata || n.metadata.type !== 'HorizontalLayout') return false
+    if (!n || !n.metadata) return false
     const kids = n.children || []
-    return kids.length >= 2 && kids.every((k) => /flex:\s*1 1 calc\(/.test(String((k && k.style) || '')))
+    if (kids.length < 2) return false
+    if (n.metadata.type === 'ResponsiveGrid') {
+      return !!n.metadata.stackBelow && !String(n.metadata.gridTemplateAreas || '').trim()
+    }
+    return n.metadata.type === 'HorizontalLayout'
+      && kids.every((k) => /flex:\s*1 1 calc\(/.test(String((k && k.style) || '')))
   }
 
   /** Is this a content page with a detail slot (@Aside → ContentLayout: a grid with an `aside` area)? */
@@ -31353,7 +31418,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
   // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts
-  // source sha256 e71e5a06733bfb7b482e6fdff528e38285c636a3296b9b68c2aa3c9293f60cf3
+  // source sha256 462b7050e229bedf00bd58f3fa928cad097620db24d248a290398a3a11ee9cea
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -32397,6 +32462,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
                           cssClasses: typeof shell.cssClasses === 'string' ? shell.cssClasses : undefined,
                           // The brand accent (`accentColor:`), as the server's AppMapper sends it: blank → none.
                           accentColor: typeof shell.accentColor === 'string' && shell.accentColor.trim() ? shell.accentColor.trim() : undefined,
+                          // The app's default page width (`pageWidth:` — FULL_WIDTH or fullWidth), as AppMapper sends it.
+                          pageWidth: appPageWidthOf(shell.pageWidth),
                           menu: menu.map(menuOption),
                           totalMenuOptions: menu.length,
                           // the shell's own `homeRoute:` wins, as in the server's YamlAppLoader; else the first entry
@@ -32438,6 +32505,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               appData: undefined,
               appState: undefined,
           }
+      }
+
+      /** A shell's `pageWidth:` as its wire name — the enum name or the wire name; anything else (AUTO,
+       *  blank) = none, as the server's YamlAppLoader reads it (3.0.22). */
+      function appPageWidthOf(raw         )                     {
+          if (typeof raw !== 'string') return undefined
+          const value = raw.trim()
+          const names                         = { FIXED: 'fixed', FULL_WIDTH: 'fullWidth', EDGE_TO_EDGE: 'edgeToEdge' }
+          if (Object.values(names).includes(value)) return value
+          return names[value]
       }
 
     }
@@ -40330,7 +40407,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * content overlaps it by 40px (the band peeks out from behind its start).
    */
   function pageWidthOf({ host, drawerNav }) {
-    return drawerNav ? 'edgeToEdge' : ((host && host.pageWidth) || 'fixed')
+    return drawerNav ? 'edgeToEdge' : ((host && host.pageWidth) || appPageWidthFor(host) || 'fixed')
   }
   /** The marker the server stamps into a @Compact page's style (StyleConstants.COMPACT). */
   const COMPACT_STYLE_MARKER = '--mateu-compact:1'
@@ -40363,12 +40440,19 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function pageLayoutOf({ host, drawerNav, iopOn = false, bleedingHeader, band }) {
     const pageStyle = drawerNav ? pageStyleOf({ pageWidth: 'edgeToEdge' }) : pageStyleOf(host)
     const pw = pageWidthOf({ host, drawerNav })
+    // a record opened from a listing: the header band as wide as the listing's (recordFrameOf)
+    const frame = drawerNav ? null : recordFrameOf(host)
+    const headerStyle = frame && frame.header !== frame.body ? pageStyleOf({ pageWidth: frame.header }) : null
     const out = {
       mateuShellPageLayout: pw === 'fixed' ? 'fixedWidth' : pw,
       mateuPageMaxWidth: pageStyle.maxWidth,
-      mateuPageMargin: pageStyle.margin,
+      // the header band's box: the page's, or — a record under a wider listing — the listing's
+      mateuHeaderMaxWidth: headerStyle ? headerStyle.maxWidth : pageStyle.maxWidth,
+      // …and its body keeps its own width, LEFT-aligned under the title (not centred: it would drift
+      // away from the header)
+      mateuPageMargin: headerStyle ? '0 auto 0 0' : pageStyle.margin,
       mateuPagePadding: bleedingHeader ? '0' : pageStyle.padding,
-      mateuBandBoxMargin: '0 auto',
+      mateuBandBoxMargin: headerStyle ? headerStyle.margin.replace(/^0 auto$/, '0') : '0 auto',
       // @Compact: the content container takes the Redwood high-density class (app.css maps it onto
       // Redwood's own tokens — the small control height, the 1x form-layout spacing); PRECOMPUTED,
       // the VB expression evaluator has no ternaries
@@ -40386,13 +40470,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       out.mateuShellPageLayout = 'edgeToEdge'
       out.mateuPageHostClass = 'mateu-message-card-host'
       out.mateuPageMaxWidth = message.width || ''
+      out.mateuHeaderMaxWidth = message.width || ''
       out.mateuPageMargin = ''
       out.mateuPagePadding = ''
       return { vars: out, pageWidth: 'edgeToEdge' }
     }
     if (band) {
-      out.mateuBandBoxMargin = pageStyle.margin
-      const parts = (pageStyle.margin || '0').split(' ')
+      if (!headerStyle) out.mateuBandBoxMargin = pageStyle.margin
+      const parts = (out.mateuPageMargin || '0').split(' ')
       parts[0] = '-40px'
       if (parts.length === 1) parts.push('auto')
       out.mateuPageMargin = parts.join(' ')

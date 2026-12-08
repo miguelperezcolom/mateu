@@ -99,6 +99,11 @@ export function usePageLayout(rootRef: React.RefObject<HTMLElement | null>, head
   useEffect(() => {
     if (!opts.toc) return
     const spy = () => {
+      // the pinned header draws a backdrop only while the page scrolls under it (page.css): at rest
+      // it reads like a listing's header, not a box over the canvas (3.0.19 field report)
+      const header = headerRef.current
+      const body = rootRef.current?.querySelector('.mateu-page-body')
+      if (header) header.toggleAttribute('data-stuck', !!body && body.getBoundingClientRect().top < header.getBoundingClientRect().bottom - 1)
       if (locked.current) return
       const line = pinnedBottom() + GAP + 1
       const all = sections()
@@ -129,7 +134,7 @@ export function usePageLayout(rootRef: React.RefObject<HTMLElement | null>, head
       window.removeEventListener('touchstart', unlock)
       window.removeEventListener('keydown', unlock)
     }
-  }, [opts.toc, pinnedBottom, sections, scrollerOfPage, opts.layoutKey])
+  }, [opts.toc, pinnedBottom, sections, scrollerOfPage, opts.layoutKey, headerRef, rootRef])
 
   const jump = useCallback((i: number) => {
     const el = sections()[i]

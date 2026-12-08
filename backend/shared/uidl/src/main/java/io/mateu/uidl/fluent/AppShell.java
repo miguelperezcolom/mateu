@@ -107,7 +107,13 @@ public record AppShell(
      * The colour scheme the app opens in until the user flips the theme toggle — the twin of
      * {@code @App(defaultColorScheme)} (YAML {@code defaultColorScheme: dark}). Null: the class.
      */
-    ColorScheme defaultColorScheme)
+    ColorScheme defaultColorScheme,
+    /**
+     * The page width of every page that declares none — the twin of {@code @App(pageWidth)} (YAML
+     * {@code pageWidth: FULL_WIDTH}). Null or {@code AUTO}: the class, else the renderer infers it.
+     * When both are present the shell's own value wins.
+     */
+    io.mateu.uidl.annotations.PageWidthStyle pageWidth)
     implements Component, PageMainContent {
 
   public AppShell {
@@ -124,6 +130,94 @@ public record AppShell(
         variant != null ? variant : hasRemoteMenu(menu) ? AppVariant.MENU_ON_TOP : AppVariant.TABS;
     layout = layout != null ? layout : AppLayout.SINGLE_SLOT;
     route = route != null ? route : "";
+  }
+
+  /** The shell before the app-wide page width (3.0.22) — kept for binary compatibility. */
+  public AppShell(
+      String clientSideComponentId,
+      String route,
+      String homeRoute,
+      String homeBaseUrl,
+      String homeServerSideType,
+      String homeUriPrefix,
+      String homeConsumedRoute,
+      String serverSideType,
+      String favicon,
+      String pageTitle,
+      String title,
+      String subtitle,
+      List<Actionable> menu,
+      AppVariant variant,
+      AppLayout layout,
+      List<Component> widgets,
+      boolean drawerClosed,
+      String style,
+      String cssClasses,
+      String logo,
+      String accentColor,
+      io.mateu.uidl.annotations.BackLink backLink,
+      List<Action> actions,
+      Boolean themeToggle,
+      Boolean commandCenter,
+      Boolean chromeless,
+      Boolean accessKeys,
+      List<io.mateu.uidl.data.AppShortcutEntry> shortcuts,
+      List<io.mateu.uidl.data.HeaderValue> headerValues,
+      Boolean liveUpdates,
+      Integer idleTimeoutMinutes,
+      Integer idleWarningSeconds,
+      String idleSignOutUrl,
+      Boolean mobileQr,
+      List<io.mateu.uidl.data.AppContextSelector> contextSelectors,
+      List<io.mateu.uidl.data.AppHeaderAction> headerActions,
+      io.mateu.uidl.data.AppNotificationsSource notifications,
+      io.mateu.uidl.data.AppGlobalSearchSource globalSearch,
+      io.mateu.uidl.data.AppAiChat ai,
+      Boolean presence,
+      ColorScheme defaultColorScheme) {
+    this(
+        clientSideComponentId,
+        route,
+        homeRoute,
+        homeBaseUrl,
+        homeServerSideType,
+        homeUriPrefix,
+        homeConsumedRoute,
+        serverSideType,
+        favicon,
+        pageTitle,
+        title,
+        subtitle,
+        menu,
+        variant,
+        layout,
+        widgets,
+        drawerClosed,
+        style,
+        cssClasses,
+        logo,
+        accentColor,
+        backLink,
+        actions,
+        themeToggle,
+        commandCenter,
+        chromeless,
+        accessKeys,
+        shortcuts,
+        headerValues,
+        liveUpdates,
+        idleTimeoutMinutes,
+        idleWarningSeconds,
+        idleSignOutUrl,
+        mobileQr,
+        contextSelectors,
+        headerActions,
+        notifications,
+        globalSearch,
+        ai,
+        presence,
+        defaultColorScheme,
+        null);
   }
 
   /** The shell before its default colour scheme (3.0.20) — kept for binary compatibility. */
@@ -209,6 +303,7 @@ public record AppShell(
         globalSearch,
         ai,
         presence,
+        null,
         null);
   }
 
@@ -293,6 +388,7 @@ public record AppShell(
         notifications,
         globalSearch,
         ai,
+        null,
         null,
         null);
   }

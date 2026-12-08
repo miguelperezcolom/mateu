@@ -54,8 +54,9 @@ Three notes on how to read the table:
   says why. Styling follows each design system's tokens.
 - **Page width is a template parameter.** `@PageWidth(FIXED | FULL_WIDTH | EDGE_TO_EDGE)` (or the
   `PageWidthSupplier` hook — `Foldout` declares edge-to-edge) decides how the content column is
-  sized: capped and centered, fluid with side margins, or touching the viewport edges. When
-  neither is set, the renderer decides, first rule that applies: full-bleed content (a gantt,
+  sized: capped and centered, fluid with side margins, or touching the viewport edges. Next comes
+  the app's default, `@App(pageWidth = …)` (see [page types](/ux/page-types/#an-app-wide-default)).
+  When none is set, the renderer decides, first rule that applies: full-bleed content (a gantt,
   planning board, kanban, BPMN/workflow, map or foldout) → edge-to-edge, except on a **form**
   page, which never bleeds and gets full width instead; a **collection** or **dashboard** page
   (listings, boards, search pages, KPI pages) → full width; a form, process or landing page →

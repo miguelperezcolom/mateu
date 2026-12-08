@@ -1569,6 +1569,7 @@ const cases: Record<string, Function> = {
   "definition-proxied-bulk": YamlCase,
   "app-source-proxied": YamlCase,
   "app-source-no-such-role": YamlCase,
+  "app-page-width": YamlCase,
   "button-groups": ButtonGroupsPage,
   "generic-components": GenericComponentsPage,
   "rest-source": RestSourceForm,

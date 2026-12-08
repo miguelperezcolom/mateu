@@ -3,6 +3,7 @@ package io.mateu.core.infra.declarative;
 import static io.mateu.core.domain.out.componentmapper.PageFormBuilder.getView;
 import static io.mateu.uidl.Humanizer.toUpperCaseFirst;
 
+import io.mateu.core.domain.out.componentmapper.DeclaredPageMetadata;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.Hidden;
 import io.mateu.uidl.annotations.Title;
@@ -44,6 +45,8 @@ public class FormViewModel
         .kpis(createKpis(this))
         // .subtitle("This is a subtitle")
         .style(style())
+        .toc(DeclaredPageMetadata.toc(this))
+        .pageWidth(DeclaredPageMetadata.pageWidth(this))
         .content(
             getView(
                     this,

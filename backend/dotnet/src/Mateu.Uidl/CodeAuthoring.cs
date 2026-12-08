@@ -206,6 +206,10 @@ public sealed record AppShell(string? Title = null, IReadOnlyList<MenuItemDto>? 
     /// attribute decides.</summary>
     public Mateu.Uidl.BackLink? BackLink { get; init; }
 
+    /// <summary>The page width of every page that declares none — the twin of
+    /// <c>[App(PageWidth)]</c>; null (or Auto) = the attribute decides.</summary>
+    public Mateu.Uidl.PageWidthStyle? PageWidth { get; init; }
+
     // ── everything else Java's fluent AppShell carries (the code twin of a YAML type: AppShell).
     //    A null member is not authored: the [App] class (or the renderer) decides. ───────────────
 

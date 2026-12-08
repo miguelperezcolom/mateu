@@ -455,6 +455,7 @@ def app(
     ask_icon: str = "",
     back_link: str | BackLink = BackLink.BREADCRUMBS,
     presence: bool = False,
+    page_width: str | PageWidth | None = None,
     default_color_scheme: str | ColorScheme = ColorScheme.SYSTEM,
 ) -> Callable[[type], type]:
     """Application shell. ``variant`` = "" for auto (Java's @App(AUTO) decision table: grouped
@@ -515,8 +516,16 @@ def app(
 
     ``back_link=BackLink.PARENT`` replaces the breadcrumb trail with ONE "← Parent" link to the
     nearest route above the app that resolves to a screen, labelled with its title (Java's
-    ``@App(backLink = PARENT)``)."""
+    ``@App(backLink = PARENT)``).
+
+    ``page_width=PageWidth.FULL_WIDTH`` (since 3.0.22) is the width of every page of the app that
+    declares none (``@page_width``): applied between a page's own declaration and the renderer's
+    inference — declared page > app default > inferred. None (the default) keeps the inference
+    (Java's ``@App(pageWidth)``)."""
     back = coerce_enum(back_link, BackLink, "@app(back_link)")
+    app_page_width = (
+        None if page_width is None else coerce_enum(page_width, PageWidth, "@app(page_width)").value
+    )
     scheme = coerce_enum(default_color_scheme, ColorScheme, "@app(default_color_scheme)")
     if layout not in ("SINGLE_SLOT", "SPLIT"):
         raise ValueError(f"@app(layout): {layout!r} is not SINGLE_SLOT or SPLIT")
@@ -545,6 +554,7 @@ def app(
             "accent_color": accent_color.strip() or None,
             "ask_label": ask_label.strip() or None,
             "ask_icon": ask_icon.strip() or None,
+            "page_width": app_page_width,
         })
         # coherence-plan #5: @app(route="/x") declares BOTH that the class is an app AND its route —
         # the single decorator, equivalent to @ui("/x") @app(...). Blank = the route comes from a

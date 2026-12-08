@@ -504,6 +504,12 @@ public sealed class AppAttribute(string title) : Attribute
     /// (C# analogue of Java's @App(accentColor).)</summary>
     public string AccentColor { get; set; } = "";
 
+    /// <summary>The page width of every page of this app that declares none ([PageWidth] /
+    /// IPageWidthSupplier): applied between a page's own declaration and the renderer's inference —
+    /// declared page &gt; app default &gt; inferred. Auto (the default) keeps the inference.
+    /// (C# analogue of Java's @App(pageWidth), since 3.0.22.)</summary>
+    public PageWidthStyle PageWidth { get; set; } = PageWidthStyle.Auto;
+
     /// <summary>The AI assistant's entry label and icon; blank = the renderer's. (C# analogue of
     /// Java's @App(askLabel, askIcon).)</summary>
     public string AskLabel { get; set; } = "";

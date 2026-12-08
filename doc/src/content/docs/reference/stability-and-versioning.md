@@ -258,7 +258,7 @@ same concepts.
 - `io.mateu.core.infra.declarative.orchestrators.wizard.Wizard`: `beforeStepNavigate`, `display`, `stepSkippable`
 - `io.mateu.uidl.annotations.AI`: `conversations`, `followLabel`, `followingLabel`
 - `io.mateu.uidl.annotations.Action`: `offline`
-- `io.mateu.uidl.annotations.App`: `accessKeys`, `defaultColorScheme`, `idleSignOutUrl`, `idleTimeoutMinutes`, `idleWarningSeconds`, `inbox`, `liveUpdates`, `mobileQr`, `osNotifications`, `presence`
+- `io.mateu.uidl.annotations.App`: `accessKeys`, `defaultColorScheme`, `idleSignOutUrl`, `idleTimeoutMinutes`, `idleWarningSeconds`, `inbox`, `liveUpdates`, `mobileQr`, `osNotifications`, `pageWidth`, `presence`
 - `io.mateu.uidl.annotations.Button`: `groupPrimary`
 - `io.mateu.uidl.annotations.FileUpload`: `INLINE`, `maxBytes`, `multiple`, `storage`
 - `io.mateu.uidl.annotations.Menu`: `display`, `image`

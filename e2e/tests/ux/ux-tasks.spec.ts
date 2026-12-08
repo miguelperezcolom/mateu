@@ -209,6 +209,23 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(page.getByText('Select an item').filter({ visible: true })).toHaveCount(0, { timeout: 15000 });
   });
 
+  // 3.0.22 (owner decision): a record opened from a listing keeps the listing's header — the title
+  // and actions stay put going list → record — and its body is never wider than its header.
+  test('a record opened from its listing keeps the listing\'s header edges', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/record-shell/tasks');
+    const listing = await headerEdges(page, 'Record tasks');
+    await page.getByText('Quarterly report', { exact: true }).first().click();
+    await expect(page.getByText('EMEA').first()).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(800);
+    const record = await headerEdges(page, 'Quarterly report');
+    expect(Math.abs(record.left - listing.left), `left edge: listing ${listing.left}, record ${record.left}`).toBeLessThanOrEqual(2);
+    expect(Math.abs(record.right - listing.right), `right edge: listing ${listing.right}, record ${record.right}`).toBeLessThanOrEqual(2);
+    const body = await boxOfTexts(page, ['Owner', 'Priority', 'EMEA']);
+    expect(body.left, 'the body starts inside the header').toBeGreaterThanOrEqual(record.left - 2);
+    expect(body.right, 'the body is never wider than the header').toBeLessThanOrEqual(record.right + 2);
+  });
+
   test('open a row, go to the next and previous record, and Back finds the list as it was', async ({ page }) => {
     // navigation in depth §5–§6 (design/navigation-in-depth.md): the record page declares no peer
     // navigation; its previous / next come from the listing the user opened it from — across the
@@ -293,3 +310,52 @@ test.describe('ux tasks (any renderer)', () => {
   });
 
 });
+
+/**
+ * The header row of the page titled `title`: the closest element (across shadow roots) holding both
+ * the title heading and the rightmost action beside it — its left and right edges.
+ */
+async function headerEdges(page: Page, title: string): Promise<{ left: number; right: number }> {
+  await expect(page.getByRole('heading', { name: title }).first()).toBeVisible({ timeout: 15000 });
+  return page.evaluate((title) => {
+    const all: Element[] = [];
+    const walk = (root: Document | ShadowRoot) => {
+      for (const el of Array.from(root.querySelectorAll('*'))) {
+        all.push(el);
+        if ((el as HTMLElement).shadowRoot) walk((el as HTMLElement).shadowRoot!);
+      }
+    };
+    walk(document);
+    const visible = (e: Element) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+    const heading = all.find((e) => (/^(H[1-6]|UI5-TITLE)$/.test(e.tagName) || e.getAttribute('role') === 'heading')
+      && visible(e) && (e.textContent ?? '').trim() === title)!;
+    const h = heading.getBoundingClientRect();
+    const middle = (r: DOMRect) => r.top + r.height / 2;
+    // the header's actions: beside the title, or on the row above it (Redwood's band puts them
+    // beside the «Back to list» link, over the title)
+    const actions = all.filter((e) => e.matches('button, vaadin-button, ui5-button, oj-button, [role=button]') && visible(e)
+      && middle(e.getBoundingClientRect()) > h.top - 80 && middle(e.getBoundingClientRect()) < h.bottom + 12);
+    const last = actions.sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right)[0];
+    const up = (e: Element): Element | null => (e as HTMLElement).assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host ?? null);
+    const ancestors = new Set<Element>();
+    for (let e: Element | null = heading; e; e = up(e)) ancestors.add(e);
+    let row: Element | null = last ?? heading;
+    while (row && !ancestors.has(row)) row = up(row);
+    const r = (row ?? heading).getBoundingClientRect();
+    return { left: Math.round(r.left), right: Math.round(r.right) };
+  }, title);
+}
+
+/** The box around the given texts (the record's fields). */
+async function boxOfTexts(page: Page, texts: string[]): Promise<{ left: number; right: number }> {
+  let left = Infinity;
+  let right = -Infinity;
+  for (const text of texts) {
+    const box = await page.getByText(text, { exact: true }).first().boundingBox();
+    if (!box) continue;
+    left = Math.min(left, box.x);
+    right = Math.max(right, box.x + box.width);
+  }
+  return { left: Math.round(left), right: Math.round(right) };
+}
+

@@ -57,7 +57,7 @@ import {
   listingPagingOf, targetPageOf, listingSearchStateOf, listingSortOf, ROW_LINES_FIELD, rowLinesSplit, rowLinesRows, lineOfColumn,
   ojIconOf, ojIconOrGenericOf, GENERIC_ICON, navTargetOf,
   selectionOfKeySet, selectedRowsOf, withListingSelection,
-  overlayOf, eventTriggersOf, shellNavOf, foldoutOf, wizardOf, bannersOf, pageStyleOf,
+  overlayOf, eventTriggersOf, shellNavOf, foldoutOf, wizardOf, bannersOf, pageStyleOf, setAppPageWidth,
   welcomeOf, welcomeKeyOf, welcomeLookOf, WELCOME_LOOKS, stableHashOf, generalOverviewOf, itemOverviewOf, taskQueueOf, emptyStateOf, notFoundOf,
   islandContentOf, tabStripOf, withActiveTab, tabBarIdsOf, collectIslands as collectIslandsFn, mergeNestedContent, hostContentOf,
   entityHeaderOf, pageKpisOf, pageSubtitleOf, itemOverviewPageOf, primaryToolbarButton,
@@ -1148,6 +1148,23 @@ test('bannersOf mapea Page.banners al messages-banner; pageStyleOf aplica la ana
   assert.deepEqual(pageStyleOf({ pageType: 'COLLECTION' }), { maxWidth: 'none', margin: '0', padding: '24px' })
   assert.equal(pageStyleOf({ pageType: 'form' }).maxWidth, fixedStyle.maxWidth)
   assert.equal(pageStyleOf({ pageType: 'dashboard', pageWidth: 'fixed' }).maxWidth, fixedStyle.maxWidth)
+  // the app's default (@App(pageWidth), 3.0.22) comes between the page's declaration and the type's
+  setAppPageWidth('fullWidth')
+  try {
+    assert.deepEqual(pageStyleOf({ pageType: 'detail' }), { maxWidth: 'none', margin: '0', padding: '24px' })
+    assert.equal(pageStyleOf({ pageType: 'detail', pageWidth: 'fixed' }).maxWidth, fixedStyle.maxWidth)
+    setAppPageWidth('edgeToEdge')
+    // edge-to-edge never bleeds a form: full width instead
+    assert.deepEqual(pageStyleOf({ pageType: 'form' }), { maxWidth: 'none', margin: '0', padding: '24px' })
+    assert.deepEqual(pageStyleOf({ pageType: 'detail' }), { maxWidth: 'none', margin: '0', padding: '0' })
+    setAppPageWidth('bogus')
+    assert.equal(pageStyleOf({ pageType: 'form' }).maxWidth, fixedStyle.maxWidth)
+    // the bootstrap App sets it
+    reduceContexts(empty(), { fragments: [{ component: { type: 'ClientSide', metadata: { type: 'App', title: 'T', menu: [], pageWidth: 'fullWidth' } } }] })
+    assert.equal(pageStyleOf({ pageType: 'form' }).maxWidth, 'none')
+  } finally {
+    setAppPageWidth(null)
+  }
 })
 
 // 22) Composed archetypes: welcome, general overview and item overview are projected from the core.
@@ -6909,6 +6926,19 @@ test('@Toc: tri-state — false suppresses, absent is AUTO (5+ titled sections, 
   page.metadata.toc = true
   assert.equal(tocProjectionOf(zoned).on, true)
   assert.equal(tocProjectionOf(zoned).entries.length, 7)
+  // today's @Zones row (coherence-plan #9) is a ResponsiveGrid of columns stacking below a width —
+  // four zones on a record page and no declaration: no index (3.0.19 field report)
+  page.metadata.toc = undefined
+  page.children = [{ type: 'ClientSide', id: 'zoned-row-0', metadata: { type: 'ResponsiveGrid', columns: [], stackBelow: '40rem' }, children: [
+    { type: 'ClientSide', metadata: { type: 'VerticalLayout' }, children: sections.slice(0, 2) },
+    { type: 'ClientSide', metadata: { type: 'VerticalLayout' }, children: sections.slice(2, 4) },
+    { type: 'ClientSide', metadata: { type: 'VerticalLayout' }, children: sections.slice(4, 6) },
+    { type: 'ClientSide', metadata: { type: 'VerticalLayout' }, children: sections.slice(6) },
+  ] }]
+  assert.equal(tocProjectionOf(zoned).on, false, 'a ResponsiveGrid zone row is read across')
+  page.metadata.toc = false
+  assert.equal(tocProjectionOf(zoned).on, false)
+  // a named-areas grid (an @Aside page frame) is not a zone row: the aside rule decides there
   // a form with one section (overlay lab), the events lab, a page with no tree: off
   assert.equal(tocProjectionOf(reduceContexts(empty(), fx('sut-overlay-lab')).contexts[HOST_ID]).on, false)
   assert.equal(tocProjectionOf(reduceContexts(empty(), fx('sut-events-lab')).contexts[HOST_ID]).on, false)

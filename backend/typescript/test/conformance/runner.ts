@@ -84,7 +84,9 @@ export async function actual(fixtures: Fixtures, kase: string): Promise<unknown>
   const requestFile = join(CORPUS, kase, "request.json");
   const req: Json = existsSync(requestFile) ? JSON.parse(readFileSync(requestFile, "utf8")) : {};
   if (view === YamlCase) {
-    const handler = createSyncHandler(new MateuRegistry(fixtures.classes), { specsDirectory: specs, environment: (req["environment"] as string) ?? null });
+    // a YAML case is served from its own specs alone, as Java boots a Mateu for it: none of the
+    // fixture routes may answer for it (an app at the root would)
+    const handler = createSyncHandler(new MateuRegistry([]), { specsDirectory: specs, environment: (req["environment"] as string) ?? null });
     const inc = await withRequest({}, () =>
       handler.handle({
         route: (req["route"] as string) ?? "",

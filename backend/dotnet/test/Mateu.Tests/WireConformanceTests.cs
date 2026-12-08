@@ -364,6 +364,7 @@ public class WireConformanceTests
         { "definition-proxied-bulk", typeof(YamlCase) },
         { "app-source-proxied", typeof(YamlCase) },
         { "app-source-no-such-role", typeof(YamlCase) },
+        { "app-page-width", typeof(YamlCase) },
         { "definition-path-params", typeof(YamlCase) },
         { "definition-path-params-seeded", typeof(YamlCase) },
         { "inline-form", typeof(Wire.InlineForm) },

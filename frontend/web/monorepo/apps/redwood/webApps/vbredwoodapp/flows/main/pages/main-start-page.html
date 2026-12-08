@@ -22,7 +22,7 @@
 <oj-bind-for-each data="[[ $application.variables.mateuAppLevels ]]">
   <template>
     <div class="oj-sm-padding-6x-horizontal oj-sm-padding-4x-top mateu-app-level"
-      :style.max-width="[[ $application.variables.mateuPageMaxWidth ]]"
+      :style.max-width="[[ $application.variables.mateuHeaderMaxWidth ]]"
       :style.margin="[[ $application.variables.mateuBandBoxMargin ]]">
       <oj-bind-if test="[[ !!$current.data.backRoute ]]">
         <oj-button chroming="borderless" display="all" class="mateu-app-back"
@@ -50,7 +50,7 @@
 </oj-bind-for-each>
 <oj-bind-if test="[[ $application.variables.mateuPageHeader.showListBand ]]">
   <div class="oj-bg-neutral-30 oj-sm-padding-10x-bottom">
-    <div :style.max-width="[[ $application.variables.mateuPageMaxWidth ]]"
+    <div :style.max-width="[[ $application.variables.mateuHeaderMaxWidth ]]"
       :style.margin="[[ $application.variables.mateuBandBoxMargin ]]">
       <!-- the trail (declared, else the server's `_trail`) of a page that holds a listing: its
            header is the listing's band, so the trail goes here (pageHeaderOf listCrumbs) -->
@@ -99,7 +99,7 @@
        (oj-sp-header-general-overview-bg-light = #F1EFED = oj-bg-neutral-30); with a record
        sheet, fixed on scroll (mateu-sticky-header) -->
   <div :class="[[ $application.variables.mateuPageHeader.bandClass || 'oj-bg-neutral-30 oj-sm-padding-10x-bottom' ]]">
-    <div :style.max-width="[[ $application.variables.mateuPageMaxWidth ]]"
+    <div :style.max-width="[[ $application.variables.mateuHeaderMaxWidth ]]"
       :style.margin="[[ $application.variables.mateuBandBoxMargin ]]">
       <!-- the trail a page DECLARES (BreadcrumbsSupplier), else the server's trail of the levels the
            user navigated (`_trail`): Spectra has no breadcrumbs component -->

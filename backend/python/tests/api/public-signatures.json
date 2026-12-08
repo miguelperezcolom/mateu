@@ -454,6 +454,11 @@
      true
     ],
     [
+     "page_width",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
      "home_base_url",
      "POSITIONAL_OR_KEYWORD",
      true
@@ -7029,6 +7034,11 @@
     ],
     [
      "presence",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "page_width",
      "KEYWORD_ONLY",
      true
     ],

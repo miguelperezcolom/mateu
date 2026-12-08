@@ -2847,6 +2847,12 @@ oj-select-many .oj-select-clear-entry {
   vertical-align: middle;
   margin-block: -4px;
 }
+/* the header's «Back to list» link (Spectra's go-to-parent, a 20px text line) */
+.oj-sp-header-general-overview-header-navigation a.oj-sp-link-standalone {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}
 /* the foldout's paging dots (21×21, side by side) */
 oj-sp-foldout-layout .pagination-dot {
   min-width: 24px;

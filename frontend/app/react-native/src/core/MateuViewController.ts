@@ -65,6 +65,10 @@ export interface RenderedView {
   error: string | null;
   /** Bumped on every (re)render so React hosts can key remounts. */
   version: number;
+  /** What the answer's envelope (the ServerSide component the tree came in) said of the page —
+   *  its page type and declared width — and whether the view answers for an orchestrator it was
+   *  reached through (a crud's record, an editable view's model). The web hosts size the page with it; the phone ignores it. */
+  envelope?: { pageType?: string; pageWidth?: string; viaMediator: boolean };
 }
 
 /** Crud-mediator submits (validationRequired on the mediator — see CrudActionsBuilder). */
@@ -1422,9 +1426,19 @@ export class MateuViewController {
         // UIFragmentDto.state, and reading initialData alone rendered those fields empty (RN-02).
         this.currentComponentState = serverSideState(component, state);
         this.fieldErrors = {};
-        this.view = { ...this.view, component: children.length === 1 ? children[0] : { children }, data };
+        const envelope = {
+          pageType: str(component['pageType']) || undefined,
+          pageWidth: str(component['pageWidth']) || undefined,
+          // a crud's record (view / editor / new) and an editable view's model answer for the
+          // orchestrator the load was addressed to: another class than the one asked for, below
+          // the orchestrator's route
+          viaMediator: !!this.navigationServerSideType && !!sst && sst !== this.navigationServerSideType
+            && this.currentConsumedRoute !== '',
+        };
+        this.view = { ...this.view, component: children.length === 1 ? children[0] : { children }, data, envelope };
         this.applyRules(); // initial pass: conditional visibility/disabling on first render
         this.publish({
+          envelope,
           component: children.length === 1 ? children[0] : { children },
           state: { ...this.currentComponentState },
           data,

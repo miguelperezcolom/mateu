@@ -597,6 +597,11 @@
       "type": "string",
       "defaultValue": "1408px"
     },
+    "mateuHeaderMaxWidth": {
+      "type": "string",
+      "defaultValue": "1408px",
+      "description": "max-width of the header band's box: the page's, or a record's listing's (3.0.22)"
+    },
     "mateuPageHostClass": {
       "type": "string",
       "defaultValue": "",

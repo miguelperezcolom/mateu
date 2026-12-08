@@ -1,11 +1,11 @@
 import {
   wizardForwardOf, welcomeOf, welcomeKeyOf, welcomeLookOf, generalOverviewOf, itemOverviewOf, dashboardOf, todoListOf, fieldListOf,
   formSectionsOf, actionsOf, islandContentOf, mergeNestedContent, entityHeaderOf, hostContentOf,
-  primaryToolbarButton, backToolbarButton, pageSubtitleOf, pageKpisOf, pageStyleOf, findByType, ojIconOrGenericOf,
+  primaryToolbarButton, backToolbarButton, pageSubtitleOf, pageKpisOf, pageStyleOf, recordFrameOf, findByType, ojIconOrGenericOf,
   pageSwitcherOf, pageHeaderNodeOf, pageHeaderExtrasOf, headerTimestampOf, contextualInfoOf, factActionsJsonOf,
   drawerOverlayOf, dialogOverlayOf, dataManagementPageOf, collectionDetailPageOf, itemOverviewPageHeaderOf,
   templatedCollectionDetailOf, templatedMultimediaOf, templatedGuidedProcessOf, templatedHeroSearchOf, withFormActions,
-  templatedMessageOf,
+  templatedMessageOf, appPageWidthFor,
 } from './reduceContexts.mjs'
 import { parentCrumb } from './breadcrumbs.mjs'
 import { currentRoutePathOf, urlOfRoute } from './mount.mjs'
@@ -565,7 +565,7 @@ export function hostContentBesideHeader(blocks, header, hostToolbar) {
  * content overlaps it by 40px (the band peeks out from behind its start).
  */
 export function pageWidthOf({ host, drawerNav }) {
-  return drawerNav ? 'edgeToEdge' : ((host && host.pageWidth) || 'fixed')
+  return drawerNav ? 'edgeToEdge' : ((host && host.pageWidth) || appPageWidthFor(host) || 'fixed')
 }
 /** The marker the server stamps into a @Compact page's style (StyleConstants.COMPACT). */
 export const COMPACT_STYLE_MARKER = '--mateu-compact:1'
@@ -598,12 +598,19 @@ export function pageDensityOf(host) {
 export function pageLayoutOf({ host, drawerNav, iopOn = false, bleedingHeader, band }) {
   const pageStyle = drawerNav ? pageStyleOf({ pageWidth: 'edgeToEdge' }) : pageStyleOf(host)
   const pw = pageWidthOf({ host, drawerNav })
+  // a record opened from a listing: the header band as wide as the listing's (recordFrameOf)
+  const frame = drawerNav ? null : recordFrameOf(host)
+  const headerStyle = frame && frame.header !== frame.body ? pageStyleOf({ pageWidth: frame.header }) : null
   const out = {
     mateuShellPageLayout: pw === 'fixed' ? 'fixedWidth' : pw,
     mateuPageMaxWidth: pageStyle.maxWidth,
-    mateuPageMargin: pageStyle.margin,
+    // the header band's box: the page's, or — a record under a wider listing — the listing's
+    mateuHeaderMaxWidth: headerStyle ? headerStyle.maxWidth : pageStyle.maxWidth,
+    // …and its body keeps its own width, LEFT-aligned under the title (not centred: it would drift
+    // away from the header)
+    mateuPageMargin: headerStyle ? '0 auto 0 0' : pageStyle.margin,
     mateuPagePadding: bleedingHeader ? '0' : pageStyle.padding,
-    mateuBandBoxMargin: '0 auto',
+    mateuBandBoxMargin: headerStyle ? headerStyle.margin.replace(/^0 auto$/, '0') : '0 auto',
     // @Compact: the content container takes the Redwood high-density class (app.css maps it onto
     // Redwood's own tokens — the small control height, the 1x form-layout spacing); PRECOMPUTED,
     // the VB expression evaluator has no ternaries
@@ -621,13 +628,14 @@ export function pageLayoutOf({ host, drawerNav, iopOn = false, bleedingHeader, b
     out.mateuShellPageLayout = 'edgeToEdge'
     out.mateuPageHostClass = 'mateu-message-card-host'
     out.mateuPageMaxWidth = message.width || ''
+    out.mateuHeaderMaxWidth = message.width || ''
     out.mateuPageMargin = ''
     out.mateuPagePadding = ''
     return { vars: out, pageWidth: 'edgeToEdge' }
   }
   if (band) {
-    out.mateuBandBoxMargin = pageStyle.margin
-    const parts = (pageStyle.margin || '0').split(' ')
+    if (!headerStyle) out.mateuBandBoxMargin = pageStyle.margin
+    const parts = (out.mateuPageMargin || '0').split(' ')
     parts[0] = '-40px'
     if (parts.length === 1) parts.push('auto')
     out.mateuPageMargin = parts.join(' ')

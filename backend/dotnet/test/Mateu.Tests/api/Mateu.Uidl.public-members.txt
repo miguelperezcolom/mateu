@@ -4,6 +4,7 @@ Mateu.Core.AppShell property Mateu.Uidl.AppGlobalSearchSource GlobalSearch { get
 Mateu.Core.AppShell property Mateu.Uidl.AppNotificationsSource Notifications { get;init; }
 Mateu.Core.AppShell property Mateu.Uidl.BackLink? BackLink { get;init; }
 Mateu.Core.AppShell property Mateu.Uidl.ColorScheme? DefaultColorScheme { get;init; }
+Mateu.Core.AppShell property Mateu.Uidl.PageWidthStyle? PageWidth { get;init; }
 Mateu.Core.AppShell property System.Boolean? AccessKeys { get;init; }
 Mateu.Core.AppShell property System.Boolean? Chromeless { get;init; }
 Mateu.Core.AppShell property System.Boolean? CommandCenter { get;init; }
@@ -187,6 +188,7 @@ Mateu.Uidl.AppAiChat property System.String Upload { get;init; }
 Mateu.Uidl.AppAttribute ctor(System.String)
 Mateu.Uidl.AppAttribute property Mateu.Uidl.BackLink BackLink { get;set; }
 Mateu.Uidl.AppAttribute property Mateu.Uidl.ColorScheme DefaultColorScheme { get;set; }
+Mateu.Uidl.AppAttribute property Mateu.Uidl.PageWidthStyle PageWidth { get;set; }
 Mateu.Uidl.AppAttribute property System.Boolean AccessKeys { get;set; }
 Mateu.Uidl.AppAttribute property System.Boolean Chromeless { get;set; }
 Mateu.Uidl.AppAttribute property System.Boolean CommandCenter { get;set; }
@@ -2042,6 +2044,7 @@ Mateu.Uidl.PageType enum Landing
 Mateu.Uidl.PageType enum Process
 Mateu.Uidl.PageWidthAttribute ctor(Mateu.Uidl.PageWidthStyle)
 Mateu.Uidl.PageWidthAttribute property Mateu.Uidl.PageWidthStyle Value { get; }
+Mateu.Uidl.PageWidthStyle enum Auto
 Mateu.Uidl.PageWidthStyle enum EdgeToEdge
 Mateu.Uidl.PageWidthStyle enum Fixed
 Mateu.Uidl.PageWidthStyle enum FullWidth

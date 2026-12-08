@@ -95,6 +95,10 @@ class AppMetadata(Wire):
     #: @app(accent_color=...): the app's brand colour (a CSS colour) — the native apps derive
     #: their theme from it (mirrors AppDto.accentColor). None = the renderer's.
     accent_color: str | None = None
+    #: @app(page_width=...) / a YAML shell's ``pageWidth:``: the width (fixed | fullWidth |
+    #: edgeToEdge) of every page that declares none, before the renderer infers one (mirrors
+    #: AppDto.pageWidth). None = the inference decides.
+    page_width: str | None = None
     #: @app(ask_label=..., ask_icon=...): the text / icon of the AI "ask" entry (mirrors
     #: AppDto.askLabel / askIcon). None = the renderer's own.
     ask_label: str | None = None
