@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useId, useLay
 import { createPortal } from 'react-dom'
 import { trapFocus } from '@infra/a11y/focusTrap.ts'
 import { Button, cx, type P } from './core'
-import { CheckIcon, ChevronDownIcon, SearchIcon, XIcon } from './icons'
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon, SearchIcon, XIcon } from './icons'
 import { tx } from '@mr/i18n/texts'
 
 /**
@@ -152,7 +152,13 @@ const MenuContext = createContext<MenuCtx | null>(null)
 type ListKind = 'menu' | 'listbox' | 'list'
 const ListContext = createContext<{ kind: ListKind; selection?: 'single' | 'multiple'; close?: () => void }>({ kind: 'list' })
 
-function ActionMenuRoot({ open: controlled, onOpenChange, anchorRef, children }: P) {
+function ActionMenuRoot(props: P) {
+  // a menu INSIDE a menu is a submenu (hierarchical actions): an item that opens it to its side
+  const parent = useContext(ListContext)
+  return parent.kind === 'menu' ? <SubMenu>{props.children}</SubMenu> : <TopMenu {...props} />
+}
+
+function TopMenu({ open: controlled, onOpenChange, anchorRef, children }: P) {
   const [own, setOwn] = useState(false)
   const open = controlled ?? own
   const ownAnchor = useRef<HTMLElement | null>(null)
@@ -222,11 +228,89 @@ function MenuOverlay({ children, width, align = 'start', className }: P) {
   )
 }
 
+/** Places a submenu beside its item: to the right, flipped left when the window has no room. */
+function useSidePlacement(open: boolean, anchor: React.RefObject<HTMLElement | null>, layer: React.RefObject<HTMLElement | null>) {
+  const [pos, setPos] = useState<React.CSSProperties>({ visibility: 'hidden' })
+  useLayoutEffect(() => {
+    if (!open) return
+    const a = anchor.current
+    const l = layer.current
+    if (!a || !l) return
+    const r = a.getBoundingClientRect()
+    const w = l.offsetWidth
+    const h = l.offsetHeight
+    const left = r.right + w > window.innerWidth - 8 ? Math.max(8, r.left - w) : r.right
+    const top = Math.max(8, Math.min(r.top - 4, window.innerHeight - h - 8))
+    setPos({ position: 'fixed', top, left, visibility: 'visible', margin: 0 })
+  }, [open, anchor, layer])
+  return pos
+}
+
+/**
+ * A submenu (the Menus blueprint's `slds-has-submenu`): its item says it has a popup; → / Enter /
+ * Space open it with the focus on its first item, ← / Esc close it with the focus back on the item;
+ * choosing in it closes the whole menu.
+ */
+function SubMenu({ children }: P) {
+  const parent = useContext(ListContext)
+  const kids = React.Children.toArray(children).filter(React.isValidElement) as React.ReactElement<P>[]
+  const opener = kids.find((k) => k.type === MenuAnchor || k.type === MenuButton)?.props.children
+  const label = React.isValidElement(opener) ? (opener.props as P).children : opener
+  const overlay = kids.find((k) => k.type === MenuOverlay)
+  const [open, setOpen] = useState(false)
+  const anchor = useRef<HTMLAnchorElement | null>(null)
+  const layer = useRef<HTMLDivElement | null>(null)
+  const id = useId()
+  const pos = useSidePlacement(open, anchor, layer)
+  const close = useCallback((refocus: boolean) => {
+    setOpen(false)
+    if (refocus) requestAnimationFrame(() => anchor.current?.focus())
+  }, [])
+  const onDismissKey = useDismiss(open, close, anchor, layer)
+  useEffect(() => {
+    if (!open) return
+    requestAnimationFrame(() => focusables(layer.current).find((el) => el.matches('[role^="menuitem"]'))?.focus())
+  }, [open])
+  return (
+    <li className="slds-dropdown__item slds-has-submenu" role="presentation">
+      <a ref={anchor} href="#" role="menuitem" tabIndex={-1} aria-haspopup="true" aria-expanded={open} aria-controls={open ? id : undefined}
+        onClick={(e) => { e.preventDefault(); setOpen((o) => !o) }}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            e.stopPropagation()
+            setOpen(true)
+          }
+        }}>
+        <span className="slds-truncate">{label}</span>
+        <ChevronRightIcon size={12} className="slds-icon slds-icon_x-small slds-icon-text-default slds-m-left_small" />
+      </a>
+      {open && createPortal(
+        <div ref={layer} id={id} data-mateu-layer="" className="slds-dropdown slds-dropdown_submenu mateu-layer"
+          style={{ ...pos, minWidth: '12rem', maxWidth: 'calc(100vw - 16px)', maxHeight: 'calc(100vh - 32px)', overflow: 'auto' }}
+          onKeyDown={(e) => {
+            onDismissKey(e)
+            if (e.key === 'ArrowLeft') {
+              e.preventDefault()
+              e.stopPropagation()
+              close(true)
+            }
+          }}>
+          <ListContext.Provider value={{ kind: 'menu', close: () => { setOpen(false); parent.close?.() } }}>{overlay?.props.children}</ListContext.Provider>
+        </div>,
+        document.body,
+      )}
+    </li>
+  )
+}
+
 export const ActionMenu = Object.assign(ActionMenuRoot, { Button: MenuButton, Anchor: MenuAnchor, Overlay: MenuOverlay })
 
 /** Arrow keys between a list's items (a menu or a listbox: one tab stop, roving). */
 function rove(e: React.KeyboardEvent<HTMLElement>, selector: string) {
-  const items = [...e.currentTarget.querySelectorAll<HTMLElement>(selector)].filter((el) => el.getAttribute('aria-disabled') !== 'true')
+  // an INACTIVE item (disabled with a reason) stays reachable: its reason is read on focus
+  const items = [...e.currentTarget.querySelectorAll<HTMLElement>(selector)]
+    .filter((el) => el.closest('ul') === e.currentTarget && (el.getAttribute('aria-disabled') !== 'true' || el.hasAttribute('data-inactive')))
   if (!items.length) return
   const i = items.indexOf(document.activeElement as HTMLElement)
   let next = -1
@@ -234,8 +318,17 @@ function rove(e: React.KeyboardEvent<HTMLElement>, selector: string) {
   else if (e.key === 'ArrowUp') next = i < 0 ? items.length - 1 : (i - 1 + items.length) % items.length
   else if (e.key === 'Home') next = 0
   else if (e.key === 'End') next = items.length - 1
+  else if (e.key.length === 1 && /\S/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    // type-ahead: the next item whose text starts with the key
+    const k = e.key.toLowerCase()
+    for (let n = 1; n <= items.length; n++) {
+      const j = (Math.max(i, -1) + n) % items.length
+      if ((items[j].textContent ?? '').trim().toLowerCase().startsWith(k)) { next = j; break }
+    }
+  }
   if (next < 0) return
   e.preventDefault()
+  e.stopPropagation()
   items[next].focus()
 }
 
@@ -281,15 +374,19 @@ function splitItem(children: React.ReactNode) {
 
 export interface ActionListItemProps {
   children?: React.ReactNode; onSelect?: (e: React.SyntheticEvent) => void; selected?: boolean; active?: boolean; disabled?: boolean; variant?: string
+  /** inactive (hierarchical actions): disabled but still reachable, with the reason it gives */
+  inactiveText?: string
   role?: string; id?: string; className?: string; href?: string; onMouseEnter?: (e: React.MouseEvent) => void; 'aria-selected'?: boolean; 'aria-label'?: string
   [data: `data-${string}`]: unknown
 }
 
-function ActionListItem({ children, onSelect, selected, active, disabled, variant, role, id, className, href, onMouseEnter, ...rest }: ActionListItemProps) {
+function ActionListItem({ children, onSelect, selected, active, disabled, variant, role, id, className, href, onMouseEnter, inactiveText, ...rest }: ActionListItemProps) {
   const list = useContext(ListContext)
-  const { lead, trail, desc, label } = splitItem(children)
+  const split = splitItem(children)
+  const { lead, trail, label } = split
+  const desc = inactiveText ?? split.desc
   const activate = (e: React.SyntheticEvent) => {
-    if (disabled) return
+    if (disabled || inactiveText) return
     onSelect?.(e)
     if (list.kind === 'menu' && list.selection !== 'multiple') list.close?.()
   }
@@ -303,7 +400,8 @@ function ActionListItem({ children, onSelect, selected, active, disabled, varian
     const itemRole = list.selection === 'single' ? 'menuitemradio' : list.selection === 'multiple' ? 'menuitemcheckbox' : 'menuitem'
     return (
       <li className={cx('slds-dropdown__item', selected && 'slds-is-selected', className)} role="presentation">
-        <a href={href ?? '#'} role={itemRole} tabIndex={-1} id={id} aria-disabled={disabled || undefined}
+        <a href={href ?? '#'} role={itemRole} tabIndex={-1} id={id} aria-disabled={disabled || !!inactiveText || undefined}
+          data-inactive={inactiveText ? '' : undefined} aria-describedby={inactiveText && id ? `${id}-why` : undefined}
           aria-checked={list.selection ? !!selected : undefined} onMouseEnter={onMouseEnter}
           onClick={(e) => { if (!href) e.preventDefault(); activate(e) }} onKeyDown={onKey}
           className={variant === 'danger' ? 'slds-text-color_error' : undefined} {...rest}>
@@ -312,7 +410,7 @@ function ActionListItem({ children, onSelect, selected, active, disabled, varian
             {lead && <span className="slds-m-right_x-small mateu-item-lead">{lead}</span>}
             {label}
           </span>
-          {desc && <span className="slds-text-body_small slds-text-color_weak mateu-item-desc">{desc}</span>}
+          {desc && <span id={inactiveText && id ? `${id}-why` : undefined} className="slds-text-body_small slds-text-color_weak mateu-item-desc">{desc}</span>}
           {trail && <span className="slds-m-left_small mateu-item-trail">{trail}</span>}
         </a>
       </li>

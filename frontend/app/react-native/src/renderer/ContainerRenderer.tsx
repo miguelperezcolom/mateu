@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { ScrollView, View, StyleSheet, useWindowDimensions } from 'react-native';
 import { TouchableOpacity } from '../ui/Touchable';
 import { accordionLook, drawsNothing, segmentsFit, tabLayoutLook } from './patternGaps';
@@ -6,6 +6,7 @@ import { Text } from '../ui/Text';
 import { ComponentRenderer } from './ComponentRenderer';
 import { interpolate } from '../core/expressions';
 import { progressFraction } from '../core/uxRules';
+import { tabHoldingField, tabPathIndex } from '../core/tabRoutes';
 import { useViewController } from './MateuViewHost';
 import { theme, themed } from '../theme';
 import { Card, List, ProgressBar, SegmentedButtons, Text as PaperText } from 'react-native-paper';
@@ -146,11 +147,37 @@ export function CardRenderer({ component, state }: { component: unknown; state: 
 const CARD_BOX = new Set(['background', 'background-color', 'border-radius']);
 
 // ── Tabs ──────────────────────────────────────────────────────────────────────
+/** The route keys of the tabs holding the strip being drawn, outermost first (tabRoutes.ts). */
+const TabKeyScope = createContext<string[]>([]);
+
 export function TabsRenderer({ component, state }: { component: unknown; state: Dict }) {
   const m = meta(component);
   const tabs = childrenOf(component);
-  // @Tab(open=true) marks the initially-selected tab (first-declared wins, else index 0)
-  const [selected, setSelected] = useState(() => Math.max(0, tabs.findIndex((t) => meta(t)['active'] === true)));
+  const controller = useViewController();
+  const ancestors = useContext(TabKeyScope);
+  const routeKeys = tabs.map((t) => (meta(t)['routeKey'] as string | undefined) ?? undefined);
+  // the tab holding the first field a rejected save refused (A3): selected before it takes the focus
+  const revealed = () => {
+    const fieldId = controller.revealRequest?.fieldId;
+    return fieldId && controller.fieldErrors[fieldId] !== undefined ? tabHoldingField(tabs, fieldId) : -1;
+  };
+  // Initial selection: the refused field's tab, else the tab the route names (its @Tab(key) after
+  // the keys of the tabs holding this strip — a deep link /hotels/42/conditions/prices), else the
+  // tab marked `active` (@Tab(open=true), or the server's mark for the route), else the first.
+  const [selected, setSelected] = useState(() => {
+    const reveal = revealed();
+    if (reveal >= 0) return reveal;
+    const routed = tabPathIndex(controller.currentRoute, ancestors, routeKeys);
+    return routed >= 0 ? routed : Math.max(0, tabs.findIndex((t) => meta(t)['active'] === true));
+  });
+  // a later refusal while this strip stays mounted: reveal its field too
+  const revealSeq = controller.revealRequest?.seq;
+  const [seenReveal, setSeenReveal] = useState(revealSeq);
+  if (revealSeq !== seenReveal) {
+    setSeenReveal(revealSeq);
+    const reveal = revealed();
+    if (reveal >= 0 && reveal !== selected) setSelected(reveal);
+  }
   const active = tabs[selected] as Dict | undefined;
   const { width: windowWidth } = useWindowDimensions();
   // the width the tab strip really has (a TabLayout inside a card has less than the window): the
@@ -160,7 +187,7 @@ export function TabsRenderer({ component, state }: { component: unknown; state: 
   const badges = tabs.map((t) => meta(t)['badge']).map((b) => (b == null || b === '' ? '' : String(b)));
   const look = tabLayoutLook(m['variant']);
   // @Tab(shortcut): the key selects its tab, in place (the web's data-shortcut on vaadin-tab)
-  const keyShortcuts = useViewController().session.keyShortcuts;
+  const keyShortcuts = controller.session.keyShortcuts;
   const tabShortcuts = tabs.map((t) => (meta(t)['shortcut'] as string | undefined) ?? '').join('\n');
   useEffect(
     () => keyShortcuts?.register(...tabShortcuts.split('\n').map((shortcut, i) => ({ shortcut, scope: 'screen' as const, run: () => setSelected(i) }))),
@@ -211,7 +238,11 @@ export function TabsRenderer({ component, state }: { component: unknown; state: 
         </ScrollView>
       )}
       <View style={[styles.tabContent, look.bordered ? styles.tabContentBordered : null]}>
-        {active && <Children component={active} state={state} />}
+        {active && (
+          <TabKeyScope.Provider value={routeKeys[selected] ? [...ancestors, routeKeys[selected] as string] : ancestors}>
+            <Children component={active} state={state} />
+          </TabKeyScope.Provider>
+        )}
       </View>
     </View>
   );

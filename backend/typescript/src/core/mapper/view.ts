@@ -159,7 +159,7 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
       const fn = (instance as unknown as Record<string, unknown>)[id];
       if (typeof fn === "function") {
         known.add(id);
-        actions.push({ id, validationRequired: true });
+        actions.push({ id, validationRequired: false });
       }
     }
   } else {
@@ -348,8 +348,20 @@ function pageBlocksOf(mapper: Mapper, cls: Function, instance: object, marker: s
   return out.length ? out : undefined;
 }
 
-/** The actions of the view's nested data objects (nested-form-action-<field>-<method>). */
+/** How deep nested forms are walked for their actions (Java's ActionMapper). */
+const MAX_NESTED_FORM_DEPTH = 6;
+
+/**
+ * The actions of the view's nested data objects, at any depth: each nested class's actions in
+ * Java's FieldActionCollector order (its @action methods, its fields' actions, its @button /
+ * @toolbar methods, its FABs), then its own nested forms' ones, each id prefixed with the path of
+ * fields down to it (`nested-form-action-conditions-prices-applyRate`).
+ */
 export function nestedFormActions(mapper: Mapper, cls: Function, instance: object | null): Json[] {
+  return nestedFormActionsAt(mapper, cls, instance, 0, [cls]).map((a) => ({ ...a, id: NESTED_ACTION_PREFIX + a["id"] }));
+}
+
+function nestedFormActionsAt(mapper: Mapper, cls: Function, instance: object | null, depth: number, visiting: Function[]): Json[] {
   const out: Json[] = [];
   for (const f of viewFields(cls)) {
     if (!isNestedFormField(f)) continue;
@@ -369,7 +381,12 @@ export function nestedFormActions(mapper: Mapper, cls: Function, instance: objec
     for (const m of methodsWith(nestedCls, "fab")) {
       if (!["action", "button", "toolbar"].some((k) => m.markers[k] !== undefined)) add({ id: camelCase(m.name), validationRequired: false });
     }
-    const prefix = NESTED_ACTION_PREFIX + f.name + "-";
+    // the nested form's own nested forms, at any depth: a sub-tab's action bar is advertised like a
+    // first-level one (a class nested in itself stops the walk)
+    if (depth < MAX_NESTED_FORM_DEPTH && nestedCls && !visiting.includes(nestedCls)) {
+      for (const a of nestedFormActionsAt(mapper, nestedCls, value, depth + 1, [...visiting, nestedCls])) add(a);
+    }
+    const prefix = f.name + "-";
     out.push(...own.map((a) => ({ ...a, id: prefix + a["id"] })));
   }
   return out;

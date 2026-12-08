@@ -945,18 +945,25 @@ public class ActionInstanceCreator {
       }
       var actions = supplier.appActions(command.httpRequest());
       // dropdown header actions dispatch their CHILDREN's ids — flatten before matching
-      return actions != null
-          && actions.stream()
-              .flatMap(
-                  a ->
-                      a.children() == null
-                          ? java.util.stream.Stream.of(a)
-                          : java.util.stream.Stream.concat(
-                              java.util.stream.Stream.of(a), a.children().stream()))
-              .anyMatch(a -> actionId.equals(a.actionId()));
+      return actions != null && anyHeaderAction(actions, actionId);
     } catch (Exception e) {
       return false;
     }
+  }
+
+  /** Whether a header action at any depth (dropdowns nest) dispatches {@code actionId}. */
+  private static boolean anyHeaderAction(
+      java.util.List<io.mateu.uidl.data.AppHeaderAction> actions, String actionId) {
+    for (var a : actions) {
+      if (a == null) {
+        continue;
+      }
+      if (actionId.equals(a.actionId())
+          || (a.children() != null && anyHeaderAction(a.children(), actionId))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static boolean isMenuRuleAction(

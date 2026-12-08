@@ -36,4 +36,21 @@ export default interface Button extends ComponentMetadata {
      * opens the menu (a ButtonGroup with no primary). */
     split?: boolean
 
+    /** The heading of the section this item belongs to inside its menu (consecutive siblings
+     * sharing it form one section, drawn under the heading, separated from the rest). */
+    section?: string
+
+    /** Expression (scope: state, data, appState, appData, selection, selectionCount): falsy →
+     * the item is disabled. The server re-checks it before running the action. */
+    enabledWhen?: string
+
+    /** Expression, same scope: falsy → the item is not drawn. */
+    visibleWhen?: string
+
+    /** Why the item is disabled (`${…}` interpolated): its tooltip and accessible description. */
+    disabledReason?: string
+
+    /** A question (`${…}` interpolated) the user confirms before the action is sent. */
+    confirm?: string
+
 }

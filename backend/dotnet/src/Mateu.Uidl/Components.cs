@@ -1272,8 +1272,8 @@ public sealed record Anchor(string Text, string Url) : ComponentBase
 /// <see cref="Buttons"/> is a GROUP (Java's ButtonGroup): with no action of its own a dropdown
 /// labelled <see cref="Label"/> opening them; with its own <see cref="ActionId"/> a SPLIT button —
 /// it runs its action from the button and an adjacent ▾ opens the rest. Build them with
-/// <see cref="Group"/> and <see cref="Split"/>.</summary>
-public sealed record Button(string Label, string ActionId) : ComponentBase
+/// <c>Group</c> and <c>Split</c>.</summary>
+public sealed record Button(string Label, string ActionId) : ComponentBase, IActionItem
 {
     public bool Primary { get; init; }
 
@@ -1288,6 +1288,42 @@ public sealed record Button(string Label, string ActionId) : ComponentBase
     /// <summary>A split button: <paramref name="primary"/> runs from the button, the ▾ opens
     /// <paramref name="more"/> (Java's <c>ButtonGroup.split</c>).</summary>
     public static Button Split(Button primary, params Button[] more) => primary with { Buttons = more };
+
+    /// <summary>A dropdown whose <paramref name="items"/> may nest groups (submenus), name
+    /// sections (<see cref="ActionSection"/>) and draw separators (<see cref="Separator"/>) — the
+    /// items are flattened into <see cref="Buttons"/> (Java's <c>ButtonGroup.items</c>).</summary>
+    public static Button Group(string label, params IActionItem[] items) =>
+        new(label, "") { Buttons = ActionItems.Flatten(items) };
+
+    /// <summary>A split button whose ▾ items may nest groups, name sections and draw separators.</summary>
+    public static Button Split(Button primary, params IActionItem[] items) =>
+        primary with { Buttons = ActionItems.Flatten(items) };
+
+    /// <summary>A separator between two items of a menu: the next item gets
+    /// <see cref="SeparatorBefore"/> (Java's <c>MenuSeparator</c>).</summary>
+    public static MenuSeparator Separator() => MenuSeparator.Instance;
+
+    /// <summary>Draws a separator before this item inside its menu.</summary>
+    public bool SeparatorBefore { get; init; }
+
+    /// <summary>The heading of the section this item belongs to inside its menu: consecutive
+    /// siblings with the same non-blank section form one (set by <see cref="ActionSection"/>).</summary>
+    public string? Section { get; init; }
+
+    /// <summary>An expression (scope <c>state</c>, <c>data</c>, <c>appState</c>, <c>appData</c>,
+    /// <c>selection</c>, <c>selectionCount</c>); falsy → the item is disabled. The server evaluates it
+    /// again before the action runs and refuses it when false.</summary>
+    public string? EnabledWhen { get; init; }
+
+    /// <summary>An expression; falsy → the item is not drawn.</summary>
+    public string? VisibleWhen { get; init; }
+
+    /// <summary>The <c>${…}</c> text shown while the item is disabled (tooltip and accessible
+    /// description); also the server's refusal when <see cref="EnabledWhen"/> is false.</summary>
+    public string? DisabledReason { get; init; }
+
+    /// <summary>The <c>${…}</c> question the client asks (OK/Cancel) before dispatching.</summary>
+    public string? Confirm { get; init; }
 
     /// <summary>Rendered disabled (e.g. a YAML <c>disabledUnless:</c> the caller does not satisfy, a
     /// button naming a declared action the caller may not run, or a Toggle.Disabled affordance).</summary>
@@ -1306,6 +1342,61 @@ public sealed record Button(string Label, string ActionId) : ComponentBase
     /// <c>actionable: {type: RouteLink, route: products}</c>). Relative to the mount; may carry
     /// <c>${state.x}</c> templates the browser interpolates. Null = the button runs <see cref="ActionId"/>.</summary>
     public string? Route { get; init; }
+}
+
+/// <summary>An item of a button group: a <see cref="Button"/> (a nested group is a Button with
+/// Buttons), an <see cref="ActionSection"/> or a <see cref="MenuSeparator"/>.</summary>
+public interface IActionItem;
+
+/// <summary>A named section inside a menu: its items get <see cref="Button.Section"/> =
+/// <see cref="Label"/> (Java's <c>ActionSection</c>).</summary>
+public sealed record ActionSection(string Label, IReadOnlyList<IActionItem> Items) : IActionItem
+{
+    public ActionSection(string label, params IActionItem[] items) : this(label, (IReadOnlyList<IActionItem>)items) { }
+}
+
+/// <summary>A separator inside a menu: the item after it draws a separator before itself (Java's
+/// <c>MenuSeparator</c>). Build it with <see cref="Button.Separator"/>.</summary>
+public sealed record MenuSeparator : IActionItem
+{
+    public static readonly MenuSeparator Instance = new();
+}
+
+/// <summary>Flattens action items into the buttons of a group.</summary>
+public static class ActionItems
+{
+    /// <summary>Sections into their items (carrying the section's label), separators into the
+    /// <see cref="Button.SeparatorBefore"/> of the next item; a trailing separator is dropped.</summary>
+    public static IReadOnlyList<Button> Flatten(IEnumerable<IActionItem> items)
+    {
+        var output = new List<Button>();
+        var separator = false;
+        Add(items, null);
+        return output;
+
+        void Add(IEnumerable<IActionItem> list, string? section)
+        {
+            foreach (var item in list)
+            {
+                switch (item)
+                {
+                    case MenuSeparator:
+                        separator = true;
+                        break;
+                    case ActionSection s:
+                        Add(s.Items, s.Label);
+                        break;
+                    case Button b:
+                        var button = b;
+                        if (section is not null) button = button with { Section = section };
+                        if (separator) button = button with { SeparatorBefore = true };
+                        separator = false;
+                        output.Add(button);
+                        break;
+                }
+            }
+        }
+    }
 }
 
 /// <summary>A column of a <see cref="ListingComponent"/> (YAML <c>type: GridColumn</c>): the row

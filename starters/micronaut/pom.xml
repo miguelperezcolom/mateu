@@ -7,7 +7,7 @@
     <parent>
         <groupId>io.micronaut.platform</groupId>
         <artifactId>micronaut-parent</artifactId>
-        <version>5.2.7</version>
+        <version>5.2.9</version>
         <relativePath/>
     </parent>
 
@@ -31,7 +31,7 @@
         <!-- The latest Mateu release on Maven Central. To build against your local checkout instead,
              install the backend (cd backend && mvn install -DskipTests) and pass
              -Dmateu.version=0.0.1-MATEU -->
-        <mateu.version>3.0.4</mateu.version>
+        <mateu.version>3.0.22</mateu.version>
     </properties>
 
     <dependencies>

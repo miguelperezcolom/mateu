@@ -56,14 +56,46 @@ internal sealed class ProxyExpression
     private readonly Func<string, string?>? _secrets;
     private bool _skip;
 
+    private readonly IReadOnlyDictionary<string, object?>? _roots;
+
     private ProxyExpression(string src, IReadOnlyDictionary<string, object?> state,
-        IReadOnlyDictionary<string, object?> route, Func<string, string?>? secrets)
+        IReadOnlyDictionary<string, object?> route, Func<string, string?>? secrets,
+        IReadOnlyDictionary<string, object?>? roots = null)
     {
         _src = src;
         _tokens = Tokenize(src);
         _state = state;
         _route = route;
         _secrets = secrets;
+        _roots = roots;
+    }
+
+    /// <summary>The value of <paramref name="expression"/> with extra ROOT names besides <c>state</c>
+    /// — e.g. <c>appState</c>, <c>selection</c>, <c>selectionCount</c> for a button's
+    /// <c>enabledWhen</c> re-checked on the server. A root named here wins over a client-only one and
+    /// over a bare state key; every other name keeps its usual meaning.</summary>
+    public static object? EvaluateWithRoots(string expression, IReadOnlyDictionary<string, object?>? state,
+        IReadOnlyDictionary<string, object?>? roots)
+    {
+        var e = new ProxyExpression(expression, state ?? new Dictionary<string, object?>(),
+            new Dictionary<string, object?>(), null, roots);
+        var value = e.Expression(0);
+        if (e._pos < e._tokens.Count)
+            throw new UnsupportedException("unexpected '" + e._tokens[e._pos] + "' in ${" + expression + "}");
+        return value;
+    }
+
+    /// <summary>Whether <paramref name="expression"/> reads one of <paramref name="roots"/> as a root
+    /// name (not as a member: <c>state.data</c> does not name <c>data</c>).</summary>
+    /// <exception cref="UnsupportedException">the expression does not even tokenize</exception>
+    public static bool NamesRoot(string expression, IEnumerable<string> roots)
+    {
+        var tokens = Tokenize(expression);
+        var names = roots.ToHashSet();
+        for (var i = 0; i < tokens.Count; i++)
+            if (names.Contains(tokens[i]) && (i == 0 || tokens[i - 1] is not ("." or "?.")))
+                return true;
+        return false;
     }
 
     /// <summary>The value <paramref name="expression"/> names against the state (and the server's
@@ -296,6 +328,8 @@ internal sealed class ProxyExpression
             if (double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)) return d;
             throw new UnsupportedException("'" + t + "' is not a number in ${" + _src + "}");
         }
+        if (_roots is not null && (char.IsLetter(t[0]) || t[0] is '_' or '$') && _roots.TryGetValue(t, out var root))
+            return _skip ? Undefined : Norm(root);
         switch (t)
         {
             case "true": return true;

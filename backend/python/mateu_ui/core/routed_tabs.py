@@ -547,11 +547,60 @@ def pending_app_ancestor(routes, registry, route: str | None, consumed: str | No
     return cls, pending[1]
 
 
+#: The keys of the tabs holding the form being mapped, outermost first (Java's
+#: ``TabPaths.ENCLOSING_TAB_KEYS``): a strip inside the Conditions tab has ``("conditions",)``.
+_enclosing: ContextVar[tuple] = ContextVar("mateu_enclosing_tab_keys", default=())
+
+
+def _segments(path: str | None) -> list[str]:
+    clean = (path or "").split("?", 1)[0].split("#", 1)[0]
+    return [s for s in clean.split("/") if s]
+
+
+def selected_index(path: str | None, ancestors, keys) -> int:
+    """The index of the strip's tab the path names — the key ending the LAST occurrence of
+    ``ancestors + key`` among the path's segments — or -1 (Java's ``TabPaths.selectedIndex``,
+    pinned by ``conformance/client/tab-paths.json``)."""
+    segments = _segments(path)
+    outer = [k for k in (ancestors or []) if k]
+    for i in range(len(segments) - 1, -1, -1):
+        index = next((j for j, k in enumerate(keys) if k and k == segments[i]), -1)
+        if index >= 0 and i - len(outer) >= 0 and segments[i - len(outer):i] == outer:
+            return index
+    return -1
+
+
+def enclosing_tab_keys() -> tuple:
+    """The keys of the tabs holding the form being mapped, outermost first."""
+    return _enclosing.get()
+
+
+class within_tab:
+    """Context manager: map a tab's content with its key added to the enclosing tab keys (a tab
+    without a key adds none) — the strips inside it name it as their ancestor."""
+
+    def __init__(self, key: str | None):
+        self._key = key
+        self._token = None
+
+    def __enter__(self):
+        if self._key and self._key.strip():
+            self._token = _enclosing.set(_enclosing.get() + (self._key,))
+        return self
+
+    def __exit__(self, *exc):
+        if self._token is not None:
+            _enclosing.reset(self._token)
+        return False
+
+
 def routed_tab_key(keys: list[str | None]) -> str | None:
-    """The tab key the request route ends with, or None: ``/vcn/7/gateways`` opens Gateways."""
+    """The tab key the request route names, or None: ``/vcn/7/gateways`` opens Gateways; in a
+    strip held by the tab ``conditions``, ``/hotels/42/conditions/prices`` opens Prices (the keys
+    are a suffix of the record level, outermost first — Java's ``FormLayoutBuilder.routedTabKey``
+    + ``TabPaths``)."""
     route = request_route()
     if not route or not route.strip():
         return None
-    path = route.split("?", 1)[0].rstrip("/")
-    last = path[path.rfind("/") + 1:]
-    return next((k for k in keys if k and k.strip() and k == last), None)
+    index = selected_index(route, enclosing_tab_keys(), keys)
+    return None if index < 0 else keys[index]

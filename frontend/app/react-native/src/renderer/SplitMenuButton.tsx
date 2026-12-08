@@ -1,29 +1,34 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Menu } from 'react-native-paper';
 import { MateuButton } from '../ui/controls';
 import { interpolate } from '../core/expressions';
-import { useButtonPress } from './useButtonPress';
+import { menuEntries, triggerState, type ActionNode, type ActionScope } from '../core/actionMenus';
+import { ActionSheet, useActionRunner, useActionWords } from './ActionMenu';
+
+type Dict = Record<string, unknown>;
 
 /**
  * A SPLIT button (a ButtonGroup with a primary): the primary as a button of its own, joined to a
- * ▾ button named "More actions" that opens a Paper Menu of the other buttons — each run like a
- * button of its own (an action, or a route it navigates to).
+ * ▾ button named "More actions" that opens the other buttons as an action sheet (sections,
+ * separators, submenus, disabled reasons, confirmations) — each run like a button of its own.
  */
-export function SplitMenuButton({ primary, more, ctx, run, pending }: {
-  primary: Record<string, unknown>;
-  more: Record<string, unknown>[];
-  ctx: { state?: Record<string, unknown>; data?: unknown };
+export function SplitMenuButton({ primary, more, ctx, scope, run, pending }: {
+  primary: Dict;
+  more: Dict[];
+  ctx: { state?: unknown; data?: unknown };
+  scope: ActionScope;
   /** runs a part that is an action (not a route) */
-  run: (actionId: string, parameters?: Record<string, unknown>) => void;
+  run: (actionId: string, parameters?: Dict) => void;
   pending?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const pressButton = useButtonPress();
-  const id = String(primary['actionId'] ?? primary['id'] ?? '');
-  const label = interpolate(String(primary['label'] ?? id), ctx as never);
-  const press = pressButton(primary, ctx as never, () => run(id, primary['parameters'] as Record<string, unknown> | undefined), label);
-  const disabled = primary['disabled'] === true;
+  const runNode = useActionRunner(ctx);
+  const words = useActionWords();
+  const primaryNode = primary as unknown as ActionNode;
+  const state = triggerState(primaryNode, scope);
+  if (!state.visible) return null;
+  const label = interpolate(String(primary['label'] ?? primary['actionId'] ?? ''), ctx as never);
+  const entries = menuEntries(more as unknown as ActionNode[], scope);
   return (
     <View style={styles.row} accessibilityRole="none">
       <MateuButton
@@ -31,43 +36,33 @@ export function SplitMenuButton({ primary, more, ctx, run, pending }: {
         buttonStyle={primary['buttonStyle'] as string | undefined}
         color={primary['color'] as string | undefined}
         size={primary['size'] as string | undefined}
-        disabled={disabled || press.disabled || pending}
+        disabled={!state.enabled || pending}
         loading={pending}
+        accessibilityLabel={!state.enabled && state.reason ? `${label}, ${state.reason}` : undefined}
+        accessibilityHint={state.reason ?? undefined}
         style={styles.primary}
-        onPress={press.onPress}
+        onPress={() => runNode(primaryNode, state.confirm, run)}
       />
-      <Menu
+      {entries.length > 0 && (
+        <MateuButton
+          label=""
+          buttonStyle={primary['buttonStyle'] as string | undefined}
+          color={primary['color'] as string | undefined}
+          size={primary['size'] as string | undefined}
+          iconRight={open ? 'menu-up' : 'menu-down'}
+          accessibilityLabel={words.moreActions}
+          compact
+          style={styles.more}
+          onPress={() => setOpen(true)}
+        />
+      )}
+      <ActionSheet
         visible={open}
-        onDismiss={() => setOpen(false)}
-        anchor={(
-          <MateuButton
-            label=""
-            buttonStyle={primary['buttonStyle'] as string | undefined}
-            color={primary['color'] as string | undefined}
-            size={primary['size'] as string | undefined}
-            iconRight={open ? 'menu-up' : 'menu-down'}
-            disabled={disabled}
-            accessibilityLabel="More actions"
-            compact
-            style={styles.more}
-            onPress={() => setOpen(true)}
-          />
-        )}
-      >
-        {more.map((m, i) => {
-          const mid = String(m['actionId'] ?? m['id'] ?? '');
-          const text = interpolate(String(m['label'] ?? mid), ctx as never);
-          const mpress = pressButton(m, ctx as never, () => run(mid, m['parameters'] as Record<string, unknown> | undefined), text);
-          return (
-            <Menu.Item
-              key={i}
-              title={text}
-              disabled={m['disabled'] === true || mpress.disabled}
-              onPress={() => { setOpen(false); mpress.onPress?.(); }}
-            />
-          );
-        })}
-      </Menu>
+        title={label}
+        entries={entries}
+        onClose={() => setOpen(false)}
+        onPick={(item) => { setOpen(false); runNode(item.node, item.confirm, run, true); }}
+      />
     </View>
   );
 }

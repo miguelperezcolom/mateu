@@ -124,6 +124,7 @@ class AppContext(val session: AppSession) {
         currentComponentState[fieldId] = value
         markUserEdit()
         refreshLiveLabels()
+        refreshLiveActions()
         // Rules react to edits (conditional visibility/disabling); re-render only on real changes.
         if (applyRules()) rerenderCurrentForm()
         // @AutoSave: fire the configured action once the user has been idle for the debounce window.
@@ -147,6 +148,47 @@ class AppContext(val session: AppSession) {
         liveLabels.removeAll { it.get() == null }
         liveLabels.add(java.lang.ref.WeakReference(button))
     }
+
+    /**
+     * Controls drawn from an action tree (design/backoffice-components.md §B): their `visibleWhen` /
+     * `enabledWhen` / `disabledReason` follow the state as the user edits and selects rows, like the
+     * web's re-render. Each entry re-evaluates itself; weakly held — a re-rendered screen drops them.
+     */
+    private val liveActions = ArrayList<java.lang.ref.WeakReference<javax.swing.JComponent>>()
+
+    /** Client property of a live action control holding its refresh. */
+    private val LIVE_ACTION_REFRESH = "mateu.liveActionRefresh"
+
+    fun registerLiveAction(component: javax.swing.JComponent, refresh: () -> Unit) {
+        component.putClientProperty(LIVE_ACTION_REFRESH, refresh)
+        liveActions.removeAll { it.get() == null }
+        liveActions.add(java.lang.ref.WeakReference(component))
+        refresh()
+    }
+
+    /** Re-evaluates every live action control (an edit, a selection change). */
+    fun refreshLiveActions() {
+        if (liveActions.isEmpty()) return
+        liveActions.removeAll { ref ->
+            val c = ref.get() ?: return@removeAll true
+            @Suppress("UNCHECKED_CAST")
+            val refresh = c.getClientProperty(LIVE_ACTION_REFRESH) as? () -> Unit ?: return@removeAll true
+            refresh()
+            false
+        }
+    }
+
+    /**
+     * What an action's expressions see right now (§B scope): the screen's live state, the app
+     * state and the selected rows — those of [listingId] when the button belongs to a listing.
+     */
+    fun actionScope(listingId: String? = null, data: Any? = null): io.mateu.ijp.ui.ActionTree.Scope =
+        io.mateu.ijp.ui.ActionTree.Scope(
+            state = currentComponentState,
+            data = data,
+            appState = appState,
+            selection = io.mateu.ijp.ui.ActionTree.selectionOf(currentComponentState, listingId),
+        )
 
     private fun refreshLiveLabels() {
         if (liveLabels.isEmpty()) return
@@ -211,9 +253,9 @@ class AppContext(val session: AppSession) {
     }
 
     /** Claim [buttons] for the native host toolbar; false → the renderer keeps them inline. */
-    fun publishToolbar(buttons: List<JsonNode>): Boolean {
+    fun publishToolbar(buttons: List<JsonNode>, listingId: String? = null): Boolean {
         if (!nativeToolbarHost) return false
-        val specs = ToolbarSpecs.of(buttons) { jsonToParams(it) }
+        val specs = ToolbarSpecs.of(buttons, listingId) { jsonToParams(it) }
         // Idempotent: an in-place re-render of the same view (state-only update, validation error)
         // republishes the same buttons — replace, don't accumulate.
         viewActions.removeAll(specs)
@@ -912,14 +954,13 @@ class AppContext(val session: AppSession) {
     private fun focusFirstInvalidField(fieldId: String?) {
         if (fieldId == null) return
         val root = contentPane ?: return
-        fun find(c: java.awt.Container): JComponent? {
-            for (child in c.components) {
-                if (child is JComponent && child.getClientProperty("mateu.fieldId") == fieldId) return child
-                if (child is java.awt.Container) find(child)?.let { return it }
-            }
-            return null
+        // A field in a tab that is not selected (at any depth), in a collapsed panel or in a folded
+        // foldout panel: unfold it, select every tab on the way and open the panels, outermost
+        // first, then focus it.
+        io.mateu.ijp.ui.RevealInvalid.locate(root) { it.getClientProperty("mateu.fieldId") == fieldId }?.let {
+            io.mateu.ijp.ui.RevealInvalid.reveal(it)
+            javax.swing.SwingUtilities.invokeLater { it.requestFocusInWindow() }
         }
-        find(root)?.let { javax.swing.SwingUtilities.invokeLater { it.requestFocusInWindow() } }
     }
 
     private fun registerShortcutActions(actionNodes: JsonNode) {
@@ -1006,6 +1047,8 @@ class AppContext(val session: AppSession) {
 
         val fragments = increment.path("fragments")
         if (fragments.isArray) for (fragment in fragments) applyFragment(fragment)
+        // a state-only answer re-renders nothing: the §B controls still follow it
+        if (fragments.isArray && !fragments.isEmpty) SwingUtilities.invokeLater { refreshLiveActions() }
 
         // Messages are semantics (MessageDto: severity, persistence, actions, key): the host shows
         // them as IDE notifications. Their actions — Undo among them (style `undo`) — run on THIS

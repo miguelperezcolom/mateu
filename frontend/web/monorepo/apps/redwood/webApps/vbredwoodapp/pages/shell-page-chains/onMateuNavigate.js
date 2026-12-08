@@ -418,7 +418,7 @@ define([
       const hostEntity = contentPlan.hostEntity;
       // new screen, new tab: the active one is CLIENT state and does not survive a
       // navigation (tab 3 of the previous screen means nothing on this one)
-      vars.mateuActiveTabs = {};
+      vars.mateuActiveTabs = {}; bridge.clearGridSelections(); // …nor the row picked on its grids
       let hostBlocks = contentPlan.hostBlocks;
       // the @Subresources in view (those of the active tab) are loaded and become its table
       if (hostBlocks) {

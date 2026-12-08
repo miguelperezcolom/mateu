@@ -20,9 +20,27 @@ define([
      * @param {Object} params
      * @param {string} params.actionId
      * @param {string} [params.route]  a YAML header action's route (AppHeaderActionDto.route)
+     * @param {string} [params.confirm] the question it asks first (AppHeaderActionDto.confirm)
+     * @param {Array}  [params.menuItems] a dropdown's menu model (bridge headerActionsOf) …
+     * @param {string} [params.value]   … and the picked item's value, resolved by the bridge
      */
-    async run(context, { actionId, route }) {
+    async run(context, { actionId, route, confirm, menuItems, value }) {
       const { $application, $page } = context;
+
+      // a pick in a dropdown (submenus, sections): the menu model names its action/route and question
+      if (menuItems) {
+        const pick = bridge.actionMenuChoiceOf(menuItems, value);
+        if (!pick) return;
+        ({ actionId, route, confirm } = pick);
+      }
+
+      // its own question before it runs; «No», ✕ or Esc run nothing
+      if (confirm) {
+        $page.variables.mateuHeaderConfirm = { ...bridge.confirmationDefaultsOf(), message: confirm };
+        const answer = bridge.awaitConfirmation();
+        await Actions.callComponentMethod(context, { selector: '#mateuHeaderConfirm', method: 'open' });
+        if (!(await answer)) return;
+      }
 
       // the built-in sign-in's "Sign out" (bridge signIn.mjs): local, never sent to the server
       if (actionId === bridge.SIGN_OUT_ACTION) {

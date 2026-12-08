@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { Stack } from '@kit'
-import { buttonActionId } from '@rn/core/uxRules'
+import { actionScopeOf } from '@rn/core/actionMenus'
 import { withSelectionGate } from '@infra/ui/selectionGate.ts'
 import { useController } from '@mr/render/ViewHost'
-import { useButtonPress } from '@mr/render/useButtonPress'
-import { ActionButton } from './PageRenderer'
+import { ActionBar, useActionRunner } from './actions/ActionMenus'
 import { type Dict, type Row } from '@mr/listing/rows'
 import { ImportDialog } from './listing/ImportDialog'
 import type { Model } from './CrudRenderer'
@@ -16,22 +15,21 @@ import type { Model } from './CrudRenderer'
  */
 export function ListingButtons({ m, state, selected }: { m: Model; state: Dict; selected: Row[] }) {
   const controller = useController()
-  const press = useButtonPress()
   const [importing, setImporting] = useState(false)
+  const ctx = { state }
+  const onRun = useActionRunner(ctx, (actionId, parameters) => {
+    // Import (UploadEnabled): the file first, then `process-import` with its id
+    if (actionId === 'import') return setImporting(true)
+    void controller.runAction(actionId, { ...(parameters ?? {}), crud_selected_items: selected })
+  })
   if (!m.toolbar.length) return null
+  // enabledWhen / visibleWhen see THIS listing's selection; a bulk action is disabled while no row
+  // is selected (the server's gate stays the backstop)
+  const scope = actionScopeOf(ctx, m.id, selected)
+  const buttons = m.toolbar.map((raw) => withSelectionGate(raw as never, selected) as Dict)
   return (
     <Stack direction="horizontal" gap="condensed" wrap="wrap" align="center" className="mateu-listing-buttons">
-      {m.toolbar.map((raw, i) => {
-        // a bulk action is disabled while no row is selected (the server's gate stays the backstop)
-        const b = withSelectionGate(raw as never, selected) as Dict
-        const run = () => {
-          // Import (UploadEnabled): the file first, then `process-import` with its id
-          if (buttonActionId(b as never) === 'import') return setImporting(true)
-          void controller.runAction(buttonActionId(b as never), { crud_selected_items: selected })
-        }
-        const { onPress, disabled } = press(b, { state }, run, String(b['label'] ?? ''))
-        return <ActionButton key={i} button={b} onPress={onPress} disabled={disabled} label={String(b['label'])} />
-      })}
+      <ActionBar buttons={buttons} ctx={ctx} scope={scope} onRun={onRun} share={0.6} />
       {importing && (
         <ImportDialog
           onClose={() => setImporting(false)}

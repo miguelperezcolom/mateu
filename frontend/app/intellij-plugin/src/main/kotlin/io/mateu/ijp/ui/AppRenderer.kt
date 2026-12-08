@@ -166,6 +166,12 @@ fun renderApp(r: ComponentRenderer, component: JsonNode, metadata: JsonNode): JC
         }
         sidebar.addStacked(JSeparator(), 4)
     }
+    // App header actions (AppActionsSupplier → AppDto.contextActions, §B): buttons / menus at the
+    // top of the navigator, app-level like the web's header — sections, submenus, reasons, confirm.
+    appHeaderActions(r.ctx, metadata)?.let { actions ->
+        sidebar.addStacked(actions, 2)
+        sidebar.addStacked(JSeparator(), 4)
+    }
     sidebar.addStacked(buildSidebar(session, metadata.path("menu"), embedded?.let { e -> { item: JsonNode -> e.open(item) } }), 0)
     // AI chat (App.sseUrl): the assistant opens in a modeless dialog from the navigator.
     val sseUrl = metadata.text("sseUrl")

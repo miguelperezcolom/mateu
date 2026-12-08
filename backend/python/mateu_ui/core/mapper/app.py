@@ -295,6 +295,13 @@ class AppMapperMixin(MixinBase):
             return header_action_of(
                 self, text(a.action_id), a.label or "", text(a.icon), text(getattr(a, "route", None)),
                 [header_action(c) for c in a.children] if a.children else None, mount,
+                section=getattr(a, "section", None),
+                separator_before=bool(getattr(a, "separator_before", False)),
+                disabled=bool(getattr(a, "disabled", False)),
+                disabled_reason=getattr(a, "disabled_reason", None),
+                confirm=getattr(a, "confirm", None),
+                enabled_when=getattr(a, "enabled_when", None),
+                visible_when=getattr(a, "visible_when", None),
             )
 
         update: dict = {}
@@ -591,6 +598,13 @@ class AppMapperMixin(MixinBase):
             children=[self._map_header_action(child) for child in action.children]
             if action.children is not None
             else None,
+            section=getattr(action, "section", None),
+            separator_before=bool(getattr(action, "separator_before", False)),
+            disabled=bool(getattr(action, "disabled", False)),
+            disabled_reason=getattr(action, "disabled_reason", None),
+            confirm=getattr(action, "confirm", None),
+            enabled_when=getattr(action, "enabled_when", None),
+            visible_when=getattr(action, "visible_when", None),
         )
 
     def map_context_selectors(self, cls) -> list[AppContextSelector]:

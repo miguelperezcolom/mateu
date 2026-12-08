@@ -14,6 +14,9 @@ import { islandSession } from '../core/MateuSession';
 import { resolvedPreviewOf } from '../core/resolvedMicroFrontends';
 import { buttonGroupMembers, splitButtonParts } from '../core/buttonGroup';
 import { SplitMenuButton } from './SplitMenuButton';
+import { ActionMenuButton } from './ActionMenu';
+import { uiLocale } from '../core/money';
+import { actionMenuWords, actionScopeOf, itemConfirmation, runConfirmed, triggerState, type ActionNode } from '../core/actionMenus';
 import { RichText } from './FieldWidgets';
 import { textEmphasis } from './displayFigures';
 import { ChartRenderer } from './ChartRenderer';
@@ -193,36 +196,32 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
       );
 
     case 'Button': {
-      // a ButtonGroup in content: its buttons side by side, each one a button of its own
-      const members = buttonGroupMembers(metadata);
-      if (members) {
-        return (
-          <View style={styles.buttonGroup} accessibilityLabel={(metadata['label'] as string | undefined) ?? undefined}>
-            {members.map((member, i) => (
-              <ComponentRenderer
-                key={`${String(component['id'] ?? 'group')}-${i}`}
-                component={{ type: 'ClientSide', id: `${String(component['id'] ?? 'group')}-${i}`, metadata: member, children: [] }}
-                state={state}
-                data={data}
-              />
-            ))}
-          </View>
-        );
-      }
       // A content button runs its action only when somebody claims it (the view advertises it, it
       // bubbles to the crud/opener, or a flow runs it) — the web's rule. A YAML `{type: Button,
       // label: Primary}` with no action carries only the label's echo: sent, it answered 403.
       const runClaimed = (a: string, p?: Record<string, unknown>) => {
         if (controller.claimsButtonAction(a)) void controller.runAction(a, p);
       };
+      // its enabledWhen / visibleWhen / disabledReason / confirm (hierarchical actions, core actionTree)
+      const actionScope = actionScopeOf(textCtx);
+      // a ButtonGroup in content: ONE trigger opening its buttons as an action sheet (the web's dropdown)
+      if (buttonGroupMembers(metadata)) {
+        return (
+          <ActionMenuButton trigger={metadata as unknown as ActionNode} scope={actionScope} ctx={textCtx} run={runClaimed}
+            buttonStyle={metadata['buttonStyle'] as string | undefined} color={metadata['color'] as string | undefined}
+            size={metadata['size'] as string | undefined} />
+        );
+      }
       // a split button in content: the primary + a ▾ opening the rest
       const split = splitButtonParts(metadata);
       if (split) {
         return (
-          <SplitMenuButton primary={split.primary} more={split.more} ctx={{ state, data }}
+          <SplitMenuButton primary={split.primary} more={split.more} ctx={textCtx} scope={actionScope}
             run={runClaimed} />
         );
       }
+      const actState = triggerState(metadata as unknown as ActionNode, actionScope);
+      if (!actState.visible) return null;
       const id =(metadata['actionId'] as string) ?? (metadata['id'] as string) ?? '';
       const label = interpolate((metadata['label'] as string) ?? id, textCtx);
       // Button.parameters travel with the dispatched action (e.g. the conflict dialog's
@@ -233,13 +232,15 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
       // A button with a `route` NAVIGATES (like the web): its ${…} must all resolve to a value,
       // else the button is disabled — never a navigation to "/p/" nor a fall-through to the action.
       const press = pressButton(metadata, { state, data }, () => runClaimed(id, parameters), label);
-      const disabled = metadata['disabled'] === true || press.disabled;
+      const disabled = !actState.enabled || press.disabled;
+      const confirmed = (go: () => void) => () => void runConfirmed(actState.confirm,
+        (q) => controller.session.confirmAction(itemConfirmation(q, metadata, actionMenuWords(uiLocale()))), go);
       const onPress = popoverTrigger
         ? () => {
             popoverTrigger();
-            if (metadata['route'] || controller.advertises(id)) press.onPress();
+            if (metadata['route'] || controller.advertises(id)) confirmed(press.onPress)();
           }
-        : press.onPress;
+        : confirmed(press.onPress);
       return (
         // while its action is in flight the button shows busy and takes no second press
         <PendingAware actionId={id}>
@@ -253,6 +254,8 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
               iconRight={materialIconOf(metadata['iconOnRight'] as string | undefined)}
               disabled={disabled || pending}
               loading={pending}
+              accessibilityLabel={!actState.enabled && actState.reason ? `${label}, ${actState.reason}` : undefined}
+              accessibilityHint={actState.reason ?? undefined}
               onPress={onPress}
               style={{ alignSelf: wireButtonAlignSelf(inFullWidth) }}
             />
@@ -618,5 +621,4 @@ const styles = themed(() => StyleSheet.create({
   imageRound: { width: 112, height: 112, borderRadius: 56, alignSelf: 'center', backgroundColor: theme.background },
   imagePhoto: { width: '100%', aspectRatio: 4 / 3, borderRadius: theme.radiusSm, backgroundColor: theme.background },
   wireButton: { alignSelf: 'flex-start' },
-  buttonGroup: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignSelf: 'flex-start' },
 }));

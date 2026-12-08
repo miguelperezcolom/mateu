@@ -373,8 +373,8 @@ internal sealed partial class ReflectionMapper
         // Only a tab explicitly marked [Tab(Open=true)] carries active on the wire; with none opened
         // the renderer defaults to the first tab (Java parity: the corpus emits no active by default).
         // a tab whose Show flag is off is not offered at all, its fields with it (Java's
-        // FormLayoutBuilder + FeatureFlagGate); the tab the URL names (its Key as the route's last
-        // segment) is the open one
+        // FormLayoutBuilder + FeatureFlagGate); the tab the URL names (its Key after the keys of the
+        // tabs holding this form, TabPaths) is the open one
         groups = groups.Where(g => RoutedTabs.Shows(g.Show)).ToList();
         var routedKey = RoutedTabs.RoutedTabKey(groups.Select(g => g.Key));
         var columns = FormColumns(type);
@@ -382,15 +382,20 @@ internal sealed partial class ReflectionMapper
         {
             var label = T(g.Name);
             var count = g.Props.Count(p => p.Find<SubresourceAttribute>() is not null);
-            var fields = new List<ClientSideComponentDto>();
-            foreach (var p in g.Props)
+            // the strips inside this tab name it as their ancestor (a nested tab path in the URL)
+            var fields = TabPaths.Within(g.Key, () =>
             {
-                if (p.Find<SubresourceAttribute>() is not null || (IsOrchestratorType(p.PropertyType) && !IsEmbeddedView(p.PropertyType)))
-                    fields.Add(MapOrchestratorField(p, instance, columns, (label, count, g.Props.Count)));
-                else
-                    // MapFields: a [SeparatorBefore] inside a tab paints its divider too
-                    fields.AddRange(MapFields([p], instance, readOnly));
-            }
+                var mapped = new List<ClientSideComponentDto>();
+                foreach (var p in g.Props)
+                {
+                    if (p.Find<SubresourceAttribute>() is not null || (IsOrchestratorType(p.PropertyType) && !IsEmbeddedView(p.PropertyType)))
+                        mapped.Add(MapOrchestratorField(p, instance, columns, (label, count, g.Props.Count)));
+                    else
+                        // MapFields: a [SeparatorBefore] inside a tab paints its divider too
+                        mapped.AddRange(MapFields([p], instance, readOnly));
+                }
+                return mapped;
+            });
             // a grid opening the tab and named like it would repeat the tab's title
             fields = RepeatedGridLabel.Dropped(fields, label);
             return (ComponentDto)Client(
@@ -946,7 +951,7 @@ internal sealed partial class ReflectionMapper
     {
         var toolbar = m.Find<ToolbarAttribute>()!;
         var label = toolbar.Label ?? m.Find<LabelAttribute>()?.Value ?? Naming.Humanize(m.Name);
-        return new ButtonDto(T(label), Naming.CamelCase(m.Name))
+        return ActionEnablement.Dressed(new ButtonDto(T(label), Naming.CamelCase(m.Name))
         {
             ButtonStyle = Unset(toolbar.ButtonStyle),
             Color = Unset(toolbar.ButtonColor),
@@ -954,37 +959,52 @@ internal sealed partial class ReflectionMapper
             SeparatorBefore = toolbar.SeparatorBefore,
             Shortcut = m.Find<ShortcutAttribute>()?.Keys,
             Disabled = !Authorized(m.Find<DisabledUnlessAttribute>()),
-        };
+        }, m);
     }
 
     /// <summary>The [Toolbar] methods (already in order) as the header toolbar, grouped as Java's
     /// PageButtonsBuilder does: methods sharing a non-blank <c>Group</c> collapse into ONE entry
     /// at the first one's place — a dropdown labelled with the group name, or, when a member is
-    /// <c>GroupPrimary</c>, a SPLIT button (that member with the others as children).</summary>
-    private List<ButtonDto> GroupedToolbar(List<MethodInfo> methods)
+    /// <c>GroupPrimary</c>, a SPLIT button (that member with the others as children). A <c>/</c> in
+    /// the group nests (<c>"Documents/Print"</c>: the submenu "Print" inside "Documents"), the same
+    /// rule applied at every level.</summary>
+    private List<ButtonDto> GroupedToolbar(List<MethodInfo> methods) =>
+        GroupLevel(methods.Select(m => (m, PathOf(m.Find<ToolbarAttribute>()!.Group))).ToList(), 0, top: true);
+
+    private static string[] PathOf(string? group) =>
+        (group ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private List<ButtonDto> GroupLevel(List<(MethodInfo Method, string[] Path)> members, int depth, bool top)
     {
         var order = new List<string>();
-        var groups = new Dictionary<string, List<MethodInfo>>();
-        foreach (var m in methods)
+        var groups = new Dictionary<string, List<(MethodInfo Method, string[] Path)>>();
+        foreach (var member in members)
         {
-            var group = m.Find<ToolbarAttribute>()!.Group;
-            var key = string.IsNullOrWhiteSpace(group) ? "__solo__" + m.Name : group;
-            if (!groups.TryGetValue(key, out var members)) { groups[key] = members = []; order.Add(key); }
-            members.Add(m);
+            var key = member.Path.Length <= depth ? "__solo__" + member.Method.Name : member.Path[depth];
+            if (!groups.TryGetValue(key, out var list)) { groups[key] = list = []; order.Add(key); }
+            list.Add(member);
         }
-        var toolbar = new List<ButtonDto>();
+        var output = new List<ButtonDto>();
         foreach (var key in order)
         {
-            var members = groups[key];
-            var first = members[0].Find<ToolbarAttribute>()!;
-            if (string.IsNullOrWhiteSpace(first.Group)) { toolbar.Add(MapToolbarButton(members[0])); continue; }
-            var primary = members.FirstOrDefault(m => m.Find<ToolbarAttribute>()!.GroupPrimary);
-            var rest = members.Where(m => m != primary).Select(m => MapToolbarButton(m) with { SeparatorBefore = false }).ToList();
-            toolbar.Add(primary is not null
-                ? MapToolbarButton(primary) with { Children = rest, Split = true, SeparatorBefore = first.SeparatorBefore }
-                : new ButtonDto(Naming.HumanizeConstant(first.Group!), "") { Children = rest, SeparatorBefore = first.SeparatorBefore });
+            var list = groups[key];
+            var first = list[0].Method.Find<ToolbarAttribute>()!;
+            if (list[0].Path.Length <= depth)
+            {
+                var solo = MapToolbarButton(list[0].Method);
+                output.Add(top ? solo : solo with { SeparatorBefore = false });
+                continue;
+            }
+            // the members directly in THIS group: the first GroupPrimary makes it a split button
+            var primary = list.FirstOrDefault(x => x.Path.Length == depth + 1
+                                                   && x.Method.Find<ToolbarAttribute>()!.GroupPrimary).Method;
+            var rest = GroupLevel(list.Where(x => x.Method != primary).ToList(), depth + 1, top: false);
+            var separator = top && first.SeparatorBefore;
+            output.Add(primary is not null
+                ? MapToolbarButton(primary) with { Children = rest, Split = true, SeparatorBefore = separator }
+                : new ButtonDto(Naming.HumanizeConstant(key), "") { Children = rest, SeparatorBefore = separator });
         }
-        return toolbar;
+        return output;
     }
 
     /// <summary>A [Toolbar] appearance member: blank or "none" means unset, so the renderer keeps
@@ -1016,17 +1036,18 @@ internal sealed partial class ReflectionMapper
             var actionId = prefix + Naming.CamelCase(m.Name);
             var declared = m.Find<LabelAttribute>()?.Value;
             var label = plain ? declared ?? Naming.CamelCase(m.Name) : T(declared ?? Naming.Humanize(m.Name));
-            buttons.Add(new ButtonDto(label, actionId)
+            var button = ActionEnablement.Dressed(new ButtonDto(label, actionId)
             {
                 ButtonStyle = Unset(look?.ButtonStyle),
                 Color = Unset(look?.ButtonColor),
                 Size = Unset(look?.ButtonSize),
                 SeparatorBefore = look?.SeparatorBefore ?? false,
                 RowsSelectedRequired = bulk.RowsSelectedRequired,
-            });
+            }, m);
+            buttons.Add(button);
             var action = new ActionDto(actionId, ValidationRequired: false,
                 ConfirmationRequired: bulk.ConfirmationRequired,
-                RowsSelectedRequired: bulk.RowsSelectedRequired,
+                RowsSelectedRequired: button.RowsSelectedRequired,
                 Bubble: bubble);
             actions.Add(m.Find<ActionOptionsAttribute>() is { } options ? ActionOptionsOf(action, options) : action);
         }
@@ -1038,11 +1059,11 @@ internal sealed partial class ReflectionMapper
         var label = m.Find<ButtonAttribute>()?.Label
                     ?? m.Find<LabelAttribute>()?.Value
                     ?? Naming.Humanize(m.Name);
-        return new ButtonDto(T(label), Naming.CamelCase(m.Name))
+        return ActionEnablement.Dressed(new ButtonDto(T(label), Naming.CamelCase(m.Name))
         {
             Shortcut = m.Find<ShortcutAttribute>()?.Keys,
             Disabled = !Authorized(m.Find<DisabledUnlessAttribute>()),
-        };
+        }, m);
     }
 
     // Group fields into FormRow components of at most `maxColumns` (here 2).
