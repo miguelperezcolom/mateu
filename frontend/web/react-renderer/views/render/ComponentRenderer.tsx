@@ -95,6 +95,16 @@ const page: Draw = ({ component, m, state, data }) => <PageRenderer component={c
 // the form's columns (the server inferred or was told how many): a responsive grid
 const formLayout: Draw = ({ component, m, state, data }) => {
   const columns = Math.max(1, Number(m['maxColumns'] ?? m['columns'] ?? 1) || 1)
+  // a dense header (@Section(dense)): its property cells flow as ONE grid, four a row wide (or the
+  // section's columns), fewer when narrow — the rows the server grouped them in are not kept
+  const cells = propertyCellsOf(component)
+  if (cells) {
+    return (
+      <div className="mateu-property-cells" style={columns !== 4 ? { gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, max(10rem, calc((100% - ${columns - 1} * var(--base-size-24)) / ${columns}))), 1fr))` } : undefined}>
+        {cells.map((cell, i) => <ComponentRenderer key={i} component={cell} state={state} data={data} />)}
+      </div>
+    )
+  }
   // labelsAside (the dense back-office idiom, inferred or declared): label left in a 10rem column
   return (
     <div className={m['labelsAside'] === true ? 'mateu-labels-aside' : undefined} style={{
@@ -570,6 +580,12 @@ function ContentButton({ metadata, state, data }: { metadata: Dict; state: Dict;
 }
 
 /** How many of the form layout's columns a child takes: the whole row, its declared colspan, or one. */
+/** The fields of a form layout made only of property cells (directly or in its rows); else null. */
+function propertyCellsOf(component: unknown): unknown[] | null {
+  const flat = childrenOf(component).flatMap((child) => (meta(child)['type'] === 'FormRow' ? childrenOf(child) : [child]))
+  return flat.length > 0 && flat.every((f) => meta(f)['type'] === 'FormField' && meta(f)['propertyCell'] === true) ? flat : null
+}
+
 function spanOf(child: unknown, columns: number): string | undefined {
   if (spansAll(child)) return '1 / -1'
   const span = Number(meta(child)['colspan'] ?? 0)

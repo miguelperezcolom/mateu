@@ -22,7 +22,8 @@ import { useListing } from '@mr/listing/useListing'
 import { tableLookClasses } from './listing/geometry'
 import { mayTakeFocusOnItsOwn, watchForInteraction } from '@infra/a11y/initialFocus.ts'
 import { ListingActions } from './ListingToolbar'
-import { ListingButtons } from './ListingButtons'
+import { ListingButtons, ListingBulkBar } from './ListingButtons'
+import { asksForBulkBar, splitBulkToolbar } from '@rn/core/bulkBar'
 import { SELECTION_CHANGED_EVENT } from '@infra/ui/selectionGate.ts'
 import { ListingTable } from './ListingTable'
 import { ListingPager, useLoadedRows } from './ListingPager'
@@ -58,7 +59,11 @@ function listingModel(component: Dict, metadata: Dict, state: Dict, data?: unkno
     actionColumns: columnMetas.filter((cm) => ROW_ACTION_TYPES.has(String(cm['dataType'] ?? '')) && cm['id'] !== 'select'),
     // a selector listing (a lookup's dialog): its `select` column is how a row is chosen
     selector: columnMetas.some((cm) => cm['id'] === 'select'),
-    toolbar: ((metadata['toolbar'] as Dict[] | undefined) ?? []).filter((b) => b?.['label']),
+    // with `bulkBar` (§4) the actions that need a selection are drawn in the bulk bar, not the toolbar
+    ...(() => {
+      const split = splitBulkToolbar(((metadata['toolbar'] as Dict[] | undefined) ?? []).filter((b) => b?.['label']), asksForBulkBar(metadata))
+      return { toolbar: split.toolbar, bulk: split.bulk }
+    })(),
     selectable: metadata['rowsSelectionEnabled'] === true,
     filters: ((metadata['filters'] as Dict[] | undefined) ?? []).filter((f) => f?.['fieldId']),
     groupBy: String(metadata['groupBy'] ?? ''),
@@ -163,13 +168,14 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
         actions={<ListingButtons m={m} state={state} selected={selection.rows} />}
         toolbar={<ListingActions m={m} listing={listing} scope={scope} columnPrefs={columnPrefs} state={state} selected={selection.rows} titleId={titleId} total={paging.totalElements} />}>
         <AppliedFilters m={m} listing={listing} />
+        {m.bulk.length > 0 && <ListingBulkBar m={m} state={state} selected={selection.rows} onClear={selection.clear} />}
         {showPreSearch ? (
           <div style={{ gridArea: 'table' }}>{m.preSearch.map((p, i) => <ComponentRenderer key={`p${i}`} component={p} state={state} data={data} />)}</div>
         ) : (
           // one wrapper in the frame's table area: whatever the layout (table, cards, list…), the rows
           // keep the same distance from the toolbar above them
           <div ref={bodyRef} className="mateu-listing-body" style={{ gridArea: 'table', minWidth: 0 }}>
-            <ListingBody
+            <ListingBody key={selection.epoch}
               m={m} metadata={metadata} state={state} data={data} defs={defs} rows={dataRows} live={listing.live}
               restError={listing.restError} cellOf={cellOf} linkColumn={linkColumn} titleId={titleId}
               openRow={openRow} opensRow={opensRow} selectedRow={selectedRow} sort={listing.initialSort} onSort={listing.sortBy} selection={selection} onMore={listing.toPage}
@@ -300,7 +306,10 @@ function useSelection(m: Model, controller: Controller, metadata: Dict) {
     if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent(SELECTION_CHANGED_EVENT))
     if (listened) void controller.runAction(listened)
   }
-  return { rows, ids, change, enabled: m.selectable || !!m.dragType }
+  // Clear selection (the bulk bar): the rows' own checkboxes start again empty
+  const [epoch, setEpoch] = useState(0)
+  const clear = () => { change([]); setEpoch((e) => e + 1) }
+  return { rows, ids, change, clear, epoch, enabled: m.selectable || !!m.dragType || m.bulk.length > 0 }
 }
 type Selection = ReturnType<typeof useSelection>
 export type Listing = ReturnType<typeof useListing>

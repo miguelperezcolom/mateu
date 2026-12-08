@@ -456,7 +456,8 @@ export const Checkbox = React.forwardRef<HTMLElement, AnyProps & { checked?: boo
       <CheckBox
         ref={ref as never}
         id={id ?? f?.id}
-        checked={!!checked}
+        // UI5 draws the partial mark only on a checked box
+        checked={!!checked || !!indeterminate}
         indeterminate={indeterminate || undefined}
         disabled={disabled || f?.disabled || undefined}
         required={required || f?.required || undefined}
@@ -466,11 +467,23 @@ export const Checkbox = React.forwardRef<HTMLElement, AnyProps & { checked?: boo
         accessibleName={rest['aria-label'] as string | undefined}
         accessibleNameRef={rest['aria-labelledby'] as string | undefined}
         valueState={valueStateOf(f) as never}
-        onChange={(e: Event) => onChange?.(asChange(e.target, value, (e.target as HTMLInputElement).checked))}
+        onChange={(e: Event) => {
+          const box = e.target as HTMLInputElement
+          // UI5 redraws its root (and so its aria-checked) on a later frame: say the new state now,
+          // so what is announced — and what a test reads right after the click — is the state set
+          reflectChecked(box)
+          onChange?.(asChange(box, value, box.checked))
+        }}
       />
     )
   },
 )
+
+/** A UI5 checkbox's inner `role=checkbox` takes its new state at once (UI5 would on its next render). */
+function reflectChecked(box: HTMLInputElement) {
+  const root = (box as unknown as HTMLElement).shadowRoot?.querySelector('[role="checkbox"]')
+  if (root && !(box as unknown as { indeterminate?: boolean }).indeterminate) root.setAttribute('aria-checked', String(!!box.checked))
+}
 
 export const Radio = React.forwardRef<HTMLElement, AnyProps & { checked?: boolean; onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void; value: string; name?: string; disabled?: boolean }>(
   function Radio({ checked, onChange, value, name, disabled, id, ...rest }, ref) {

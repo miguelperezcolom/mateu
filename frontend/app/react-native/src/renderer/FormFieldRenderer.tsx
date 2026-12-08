@@ -44,6 +44,10 @@ import { flattenColumnGroups } from './columnGroups';
 import { uploadConfigOf } from '../core/fileUploads.ts';
 import { fieldActionAccessibleName, fieldActionLabel, fieldActionRun, fieldActionsOf, type FieldAction } from '../core/fieldActions.ts';
 import { materialIconOf } from '../ui/wireIcons';
+import { bulkActionsOf, bulkBarWords, gridSelects, keptSelection, selectAllState, selectionKeyOf, toggledAll, toggledRow } from '../core/bulkBar';
+import { actionScopeOf } from '../core/actionMenus';
+import { BulkBar } from './BulkBar';
+import { uiLocale } from '../core/money';
 
 interface Option {
   children?: Option[];
@@ -100,6 +104,8 @@ interface FieldMeta {
   /** Property-list sections (@Section(propertyList=true)): read-only row, label left / value
    *  right, divider between rows. */
   propertyRow?: boolean;
+  propertyCell?: boolean;
+  bulkActions?: Record<string, unknown>[];
   /** @OnRowSelected on grid fields: routed action id run with parameters._clickedRow. */
   onItemSelectionActionId?: string | null;
   /** @FieldAction: the field's own buttons, drawn after its input (FormFieldDto.fieldActions). */
@@ -181,6 +187,23 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
 
   // Property-list row (@Section(propertyList=true)): read-only, label left / plain-text value
   // right, divider under the row — same contract as the web renderers' FormField.propertyRow.
+  // Dense header cell (design/backoffice-components.md §4): read-only, the label ABOVE the value,
+  // muted; the form lays them out two a row on a phone, four on a tablet (FormLayout/propertyCells).
+  if (metadata.propertyCell) {
+    const isBool = dataType === 'bool' || dataType === 'boolean' || rawValue === true || rawValue === false;
+    const status = dataType === 'status' ? readOnlyStatus(metadata, rawValue) : null;
+    const text = isBool
+      ? (rawValue === true || rawValue === 'true' ? '✓' : '—')
+      : readOnlyFieldText(metadata, rawValue) || '—';
+    const shown = !!label && label !== 'null';
+    return (
+      <View style={styles.propertyCell} accessible accessibilityLabel={`${shown ? label + ', ' : ''}${status ? status.label : text}`}>
+        {shown && <Text style={styles.propertyCellLabel}>{label}</Text>}
+        {status ? <StatusChip label={status.label} tone={status.tone} /> : <Text style={styles.propertyCellValue}>{text}</Text>}
+      </View>
+    );
+  }
+
   if (metadata.propertyRow) {
     const isBool = dataType === 'bool' || dataType === 'boolean' || rawValue === true || rawValue === false;
     // money formatted, an option's label instead of its code, a status as its tone chip
@@ -222,6 +245,20 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
     // Grid: an array-of-rows field (nested collection). Read-only shows the table; editable
     // opens a row form on tap (mobile-friendly counterpart of the web's inline editors).
     if (stereotype === 'grid' || (dataType === 'array' && (metadata.columns?.length ?? 0) > 0)) {
+      // with bulk actions (§4): rows are selected (a checkbox, or a long press) and the bar acts on them
+      if (gridSelects(metadata)) {
+        return (
+          <GridWithBulkBar
+            fieldId={fieldId}
+            buttons={bulkActionsOf(metadata)}
+            state={state}
+            columns={flattenColumnGroups(metadata.columns ?? []).map((c) => c.metadata).filter(Boolean) as GridColumnMeta[]}
+            rows={Array.isArray(rawValue) ? (rawValue as Record<string, unknown>[]) : []}
+            editable={editable}
+            onChange={(rows) => commit(fieldId, rows)}
+          />
+        );
+      }
       return (
         <GridField
           columns={flattenColumnGroups(metadata.columns ?? []).map((c) => c.metadata).filter(Boolean) as GridColumnMeta[]}
@@ -665,14 +702,71 @@ function ReadOnlyValue({ label, text, multiline }: { label: string; text: string
 
 /** Table for an array field. Columns come from the wire GridColumn metadata; when a fragment
  *  omits them (edit-mode responses), they derive from the first row's keys. */
-function GridField({ columns, rows, editable, onChange, onRowSelected }: {
+/**
+ * A grid field with bulk actions (design/backoffice-components.md §4) on a phone: selection mode —
+ * a checkbox on each row (a long press on a row selects it too), the selection written to
+ * `<fieldId>_selected_items` where the server reads it, and the bulk bar under the rows while any
+ * are selected ("{n} selected", the actions — the rest under "More" —, "Clear selection").
+ */
+function GridWithBulkBar({ fieldId, buttons, state, columns, rows, editable, onChange }: {
+  fieldId: string;
+  buttons: Record<string, unknown>[];
+  state: Record<string, unknown>;
+  columns: GridColumnMeta[];
+  rows: Record<string, unknown>[];
+  editable: boolean;
+  onChange: (rows: Record<string, unknown>[]) => void;
+}) {
+  const controller = useViewController();
+  const key = selectionKeyOf(fieldId);
+  const [selected, setSelected] = useState<Record<string, unknown>[]>([]);
+  const select = (next: Record<string, unknown>[]) => {
+    controller.currentComponentState[key] = next;
+    setSelected(next);
+  };
+  // new rows (an action re-rendered the screen): the same rows stay selected, the rest drop out
+  useEffect(() => {
+    setSelected((s) => {
+      const kept = keptSelection(s, rows);
+      if (kept.length === s.length && kept.every((r, i) => r === s[i])) return s;
+      controller.currentComponentState[key] = kept;
+      return kept;
+    });
+  }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ctx = { state, appState: controller.session.appState };
+  return (
+    <View>
+      <GridField columns={columns} rows={rows} editable={editable} onChange={onChange} selection={selected} onSelectionChange={select} />
+      <BulkBar
+        count={selected.length}
+        buttons={buttons}
+        ctx={ctx}
+        scope={actionScopeOf(ctx, fieldId, selected)}
+        runAction={(actionId, parameters) => {
+          controller.currentComponentState[key] = selected;
+          void controller.runAction(actionId, parameters);
+        }}
+        onClear={() => select([])}
+      />
+    </View>
+  );
+}
+
+function GridField({ columns, rows, editable, onChange, onRowSelected, selection, onSelectionChange }: {
   columns: GridColumnMeta[];
   rows: Record<string, unknown>[];
   editable: boolean;
   onChange: (rows: Record<string, unknown>[]) => void;
   /** @OnRowSelected: tapping a row runs the developer action with _clickedRow (works read-only). */
   onRowSelected?: (row: Record<string, unknown>) => void;
+  /** rows selected (a grid with bulk actions): a checkbox per row, select-all in the header */
+  selection?: Record<string, unknown>[];
+  onSelectionChange?: (rows: Record<string, unknown>[]) => void;
 }) {
+  const selects = !!onSelectionChange;
+  const picked = selection ?? [];
+  const all = selectAllState(picked, rows);
+  const words = bulkBarWords(uiLocale());
   // editingIndex: -1 closed, rows.length = new row
   const [editingIndex, setEditingIndex] = useState(-1);
 
@@ -705,6 +799,13 @@ function GridField({ columns, rows, editable, onChange, onRowSelected }: {
   return (
     <View style={styles.gridBox}>
       <View style={[styles.gridRow, styles.gridHeader]}>
+        {selects && (
+          <TouchableOpacity accessibilityRole="checkbox" accessibilityLabel={words.selectAll}
+            accessibilityState={{ checked: all === 'on' ? true : all === 'mixed' ? 'mixed' : false }}
+            disabled={rows.length === 0} onPress={() => onSelectionChange!(toggledAll(picked, rows))} style={styles.gridSelect}>
+            <MIcon name={all === 'on' ? 'checkbox-marked' : all === 'mixed' ? 'minus-box' : 'checkbox-blank-outline'} size={22} color={all === 'off' ? theme.faint : theme.primary} />
+          </TouchableOpacity>
+        )}
         {cols.map((c) => (
           <Text key={c.id} style={[styles.gridCell, styles.gridHeaderText]} numberOfLines={1}>
             {c.label || c.id}
@@ -715,13 +816,25 @@ function GridField({ columns, rows, editable, onChange, onRowSelected }: {
       {rows.map((row, i) => (
         <TouchableOpacity {...buttonA11y()}
           key={i}
-          style={[styles.gridRow, i % 2 === 1 && styles.gridRowAlt]}
-          disabled={!editable && !onRowSelected}
+          style={[styles.gridRow, i % 2 === 1 && styles.gridRowAlt, selects && picked.includes(row) && styles.gridRowSelected]}
+          disabled={!editable && !onRowSelected && !selects}
+          // selection mode: a long press selects the row; once some are selected a tap toggles too
+          onLongPress={selects ? () => onSelectionChange!(toggledRow(picked, row)) : undefined}
           // an EDITABLE grid (@InlineEditing) edits the tapped row; the default "<field>_selected"
           // selection action the server sends with it answers nothing on a phone — it used to take
           // the tap, so the row form never opened
-          onPress={() => { if (editable) setEditingIndex(i); if (onRowSelected) onRowSelected(row); }}
+          onPress={() => {
+            if (selects && picked.length > 0) { onSelectionChange!(toggledRow(picked, row)); return; }
+            if (editable) setEditingIndex(i); if (onRowSelected) onRowSelected(row);
+          }}
         >
+          {selects && (
+            <TouchableOpacity accessibilityRole="checkbox" accessibilityLabel={words.selectRow.replace('{n}', String(i + 1))}
+              accessibilityState={{ checked: picked.includes(row) }}
+              onPress={() => onSelectionChange!(toggledRow(picked, row))} style={styles.gridSelect}>
+              <MIcon name={picked.includes(row) ? 'checkbox-marked' : 'checkbox-blank-outline'} size={22} color={picked.includes(row) ? theme.primary : theme.faint} />
+            </TouchableOpacity>
+          )}
           {cols.map((c) => (
             <Text key={c.id} style={styles.gridCell} numberOfLines={1}>
               {cellText(row[c.id])}
@@ -1013,6 +1126,9 @@ const styles = themed(() => StyleSheet.create({
   readOnlyValue: { fontSize: 16, color: theme.ink, paddingVertical: 6 },
   readOnlyEmpty: { color: theme.faint },
   // Property-list rows (@Section(propertyList=true))
+  propertyCell: { gap: 2, paddingVertical: 4 },
+  propertyCellLabel: { fontSize: 12, color: theme.faint },
+  propertyCellValue: { fontSize: 16, fontWeight: '600', color: theme.ink },
   propertyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, paddingVertical: 7, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border },
   propertyRowLabel: { fontSize: 14, color: theme.faint, flexShrink: 0 },
   // flush right on one line; a longer value wraps as a block whose lines start at the same edge
@@ -1066,6 +1182,8 @@ const styles = themed(() => StyleSheet.create({
   gridRow: { flexDirection: 'row', paddingHorizontal: 8, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: theme.divider },
   gridRowAlt: { backgroundColor: theme.background },
   gridHeader: { backgroundColor: theme.divider },
+  gridSelect: { width: 36, minHeight: 24, alignItems: 'center', justifyContent: 'center' },
+  gridRowSelected: { backgroundColor: theme.primaryContainer },
   gridHeaderText: { fontWeight: '600', color: theme.ink },
   gridCell: { flex: 1, fontSize: 14, color: theme.ink, paddingHorizontal: 4 },
   gridEmpty: { padding: 12, fontSize: 14, color: theme.faint, fontStyle: 'italic' },

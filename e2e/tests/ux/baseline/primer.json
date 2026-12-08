@@ -37,6 +37,7 @@
  "/arch/todo|dark|1440|a11y|label-content-name-mismatch": "9× <li tabindex=\"0\" aria-labelledby=\"_r_e_--label _r_e_--trailing-visual\" aria-describedby=\"_r_e_--bloc",
  "/arch/todo|light|1440|a11y|label-content-name-mismatch": "9× <li tabindex=\"0\" aria-labelledby=\"_r_2_--label _r_2_--trailing-visual\" aria-describedby=\"_r_2_--bloc",
  "/arch/todo|light|390|a11y|label-content-name-mismatch": "9× <li tabindex=\"0\" aria-labelledby=\"_r_2_--label _r_2_--trailing-visual\" aria-describedby=\"_r_2_--bloc",
+ "/backoffice/order-lines|light|390|targets|target-under-24px": "button[button] \"Sku\"",
  "/bulk-actions|light|390|targets|target-under-24px": "button[button] \"Id\"",
  "/capability-books|light|390|targets|target-under-24px": "button[button] \"Code\"",
  "/hierarchical-actions-listing|light|390|targets|target-under-24px": "button[button] \"Id\"",

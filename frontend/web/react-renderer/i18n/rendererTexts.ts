@@ -122,6 +122,11 @@ const en = {
   people: 'People',
   tabs: 'Tabs',
   sectionN: 'Section {n}',
+  selectedCount: '{count} selected',
+  clearSelection: 'Clear selection',
+  bulkBarName: 'Actions on the selected rows',
+  selectAllRows: 'Select all rows',
+  selectRowN: 'Select row {n}',
 }
 
 export type RendererTextKey = keyof typeof en
@@ -242,6 +247,11 @@ const es: Catalogue = {
   people: 'Personas',
   tabs: 'Pestañas',
   sectionN: 'Sección {n}',
+  selectedCount: '{count} seleccionados',
+  clearSelection: 'Borrar la selección',
+  bulkBarName: 'Acciones sobre las filas seleccionadas',
+  selectAllRows: 'Seleccionar todas las filas',
+  selectRowN: 'Seleccionar la fila {n}',
 }
 
 const fr: Catalogue = {
@@ -359,6 +369,11 @@ const fr: Catalogue = {
   people: 'Personnes',
   tabs: 'Onglets',
   sectionN: 'Section {n}',
+  selectedCount: '{count} sélectionnés',
+  clearSelection: 'Effacer la sélection',
+  bulkBarName: 'Actions sur les lignes sélectionnées',
+  selectAllRows: 'Sélectionner toutes les lignes',
+  selectRowN: 'Sélectionner la ligne {n}',
 }
 
 const de: Catalogue = {
@@ -476,6 +491,11 @@ const de: Catalogue = {
   people: 'Personen',
   tabs: 'Registerkarten',
   sectionN: 'Abschnitt {n}',
+  selectedCount: '{count} ausgewählt',
+  clearSelection: 'Auswahl aufheben',
+  bulkBarName: 'Aktionen für die ausgewählten Zeilen',
+  selectAllRows: 'Alle Zeilen auswählen',
+  selectRowN: 'Zeile {n} auswählen',
 }
 
 const pt: Catalogue = {
@@ -593,6 +613,11 @@ const pt: Catalogue = {
   people: 'Pessoas',
   tabs: 'Separadores',
   sectionN: 'Secção {n}',
+  selectedCount: '{count} selecionados',
+  clearSelection: 'Limpar a seleção',
+  bulkBarName: 'Ações nas linhas selecionadas',
+  selectAllRows: 'Selecionar todas as linhas',
+  selectRowN: 'Selecionar a linha {n}',
 }
 
 const it: Catalogue = {
@@ -710,6 +735,11 @@ const it: Catalogue = {
   people: 'Persone',
   tabs: 'Schede',
   sectionN: 'Sezione {n}',
+  selectedCount: '{count} selezionati',
+  clearSelection: 'Cancella la selezione',
+  bulkBarName: 'Azioni sulle righe selezionate',
+  selectAllRows: 'Seleziona tutte le righe',
+  selectRowN: 'Seleziona la riga {n}',
 }
 
 export type RendererLanguage = 'en' | 'es' | 'fr' | 'de' | 'pt' | 'it'

@@ -1,0 +1,18 @@
+/* The bulk bar (§4): a tinted strip just above the rows while rows are selected. */
+.mateu-bulk-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--base-size-8) var(--base-size-12);
+  padding: var(--base-size-8) var(--base-size-12);
+  margin-block-end: var(--base-size-8);
+  border: var(--borderWidth-thin) solid var(--borderColor-accent-muted, var(--borderColor-default));
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-accent-muted, var(--bgColor-muted));
+}
+.mateu-bulk-bar__count { white-space: nowrap; }
+.mateu-bulk-bar__actions { display: flex; align-items: center; gap: var(--base-size-8); flex: 1 1 12rem; min-width: 0; flex-wrap: nowrap; }
+/* the design systems' own bars keep the strip's place and tint (their own classes paint the rest) */
+.mateu-bulk-bar--ui5 { background: var(--sapInfobar_NonInteractive_Background, var(--bgColor-accent-muted)); border-radius: var(--borderRadius-medium); }
+.mateu-bulk-bar--slds { border-radius: var(--slds-g-radius-border-2, 0.25rem); }
+.mateu-bulk-bar--slds .mateu-bulk-bar__count { margin: 0; }

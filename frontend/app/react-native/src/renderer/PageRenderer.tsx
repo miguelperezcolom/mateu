@@ -26,6 +26,7 @@ import { useButtonPress } from './useButtonPress';
 import { ActionToolbar } from './ToolbarButton';
 import { FIT_CONTENT, InsideVerticalScroll, PageShowsToolbar, SectionIndex, useEmbeddedChrome, type SectionEntry, type SectionRegistry, useBarTitle, useFitsContent, useScreenHasBack } from './ScrollContext';
 import { uniqueButtons } from './patternGaps';
+import { bulkBarActionIds, withoutBulkActions } from '../core/bulkBar';
 
 interface ButtonDto {
   actionId?: string;
@@ -110,7 +111,8 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
   // the same button twice (a listing's toolbar folded in more than once) is one button
   // …and «Back to list» stands down when the screen already has a back arrow (RN-26)
   const screenHasBack = useScreenHasBack();
-  const toolbar = chrome === 'NONE' ? [] : withoutRedundantBack(uniqueButtons((metadata['toolbar'] as ButtonDto[]) ?? []), screenHasBack);
+  // …and what a listing of the page draws in its bulk bar (§4) is drawn there, not here
+  const toolbar = chrome === 'NONE' ? [] : withoutBulkActions(withoutRedundantBack(uniqueButtons((metadata['toolbar'] as ButtonDto[]) ?? []), screenHasBack) as unknown as Record<string, unknown>[], bulkBarActionIds(component)) as unknown as ButtonDto[];
   const buttons = (metadata['buttons'] as ButtonDto[]) ?? [];
   const badges = noHeader ? [] : (metadata['badges'] as { text?: string; color?: string }[]) ?? [];
   const kpis = noHeader ? [] : (metadata['kpis'] as { title?: string; text?: string }[]) ?? [];
