@@ -28,6 +28,8 @@ export interface AppOptions {
   commandCenter?: boolean;
   chromeless?: boolean;
   accessKeys?: boolean;
+  /** @experimental The screen offers WebMCP tools to the browser's agent (wire `webMcp`). */
+  webMcp?: boolean;
   logo?: string;
   favicon?: string;
   drawerClosed?: boolean;

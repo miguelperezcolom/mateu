@@ -227,6 +227,7 @@ export class AppMapper {
       commandCenterEnabled: commandCenterEnabled || undefined,
       chromeless: options.chromeless || undefined,
       accessKeys: options.accessKeys || undefined,
+      webMcp: options.webMcp || undefined,
       themeToggle: options.themeToggle || undefined,
       layout: options.layout ?? "SINGLE_SLOT",
       accentColor: options.accentColor,
