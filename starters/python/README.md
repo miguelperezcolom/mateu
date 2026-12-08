@@ -17,7 +17,7 @@ is the renderer, a jar on Maven Central — download the one of the same version
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 
-V=3.0.19
+V=3.0.22
 curl -LO https://repo1.maven.org/maven2/io/mateu/mateu-vaadin/$V/mateu-vaadin-$V.jar
 MATEU_UI=mateu-vaadin-$V.jar uvicorn main:app --port 8080
 ```
