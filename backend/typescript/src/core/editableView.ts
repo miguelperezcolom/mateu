@@ -1,6 +1,7 @@
 // Editable views: routing, the view ↔ editor toggle and the read-only gate (the ports'
 // handle_orchestrated_view).
 import { client, meta, newId, stripUndefined, type Json } from "../dtos/build.js";
+import * as idempotency from "./idempotency.js";
 import { classMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, UserFacingException } from "../uidl/messages.js";
 import type { EditableView } from "../uidl/editableViews.js";
@@ -24,6 +25,8 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
   const sub = trimSlashes(normalizeRoute(rq.route).slice(normalizeRoute(baseRoute).length));
   const editable = () => {
     if (view.readOnly()) throw new MateuForbiddenException(`edit: ${typeName(cls)} is read-only`);
+    // editable: a repeated Idempotency-Key may now be answered from memory
+    idempotency.checkpoint();
   };
   // an island taking part in its host's save: always its editor, without Save / Cancel — the
   // host's Save posts its state and saves it (Java's EditableView.resolveInternalRoute)
