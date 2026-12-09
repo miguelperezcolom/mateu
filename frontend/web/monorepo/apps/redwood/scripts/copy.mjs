@@ -140,6 +140,15 @@ const copyTree = (from, to, rel = '') => {
 }
 copyTree(src, dest)
 walk(dest, transform)
+// the OFFLINE module (offline-module/: libs/mateu's Vite build — `npm run offline`) goes in as Vite wrote
+// it, at _redwood/resources/offline: it is kept out of the VB app's sources because the VB build's
+// optimizer reads every .js there as a classic script (it fails on `import.meta`)
+const offlineSource = join(here, '..', 'offline-module')
+if (existsSync(offlineSource)) {
+  const offlineDest = join(dest, APP_DIR, 'resources', 'offline')
+  rmSync(offlineDest, { recursive: true, force: true })
+  cpSync(offlineSource, offlineDest, { recursive: true, filter: (p) => !p.endsWith('.map') })
+}
 const template = indexPage(readBuildFacts(readFileSync(join(src, 'index.html'), 'utf8')), { appDir: APP_DIR, hash: SOURCE_HASH })
 writeFileSync(join(dest, '_index.html'), template)
 // the DEPLOYABLE page: the same one with no backend to fill it, for a CDN / static host

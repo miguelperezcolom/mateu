@@ -7,6 +7,8 @@ import { againstBase } from './backendUrl.ts';
 import { interpolateBody } from './jsonTemplate.ts';
 import { serverActivity, type ServerActivity } from './serverActivity.ts';
 import { ExternalServiceError } from './requestPolicy.ts';
+// the hook every catalogue-source call goes through (no imports of its own: light to load)
+import { interceptRestSource, type RestSourceCall } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/http/restInterceptor.ts';
 
 type Json = Record<string, any>;
 
@@ -308,6 +310,39 @@ export function sampledResponse(source: Json | undefined, method?: string): unkn
   return sharedRestSources.sampledResponse(source, method);
 }
 
+/**
+ * The call of a catalogue source as the REST interceptor sees it (libs/mateu
+ * `infra/http/restInterceptor.ts`, protocol.md §7) — the same shape the web builds in
+ * `fetchExternalJson` / `proxiedCallOf`. Null for a source declared inline (no `ref`): only named
+ * sources are intercepted.
+ */
+export function restSourceCallOf(
+  declared: Json | undefined,
+  state: Json,
+  proxied: boolean,
+  sources: RestSourceCatalogue = sharedRestSources,
+  url = '',
+): RestSourceCall | null {
+  const ref = declared?.['ref'];
+  if (typeof ref !== 'string' || ref === '') return null;
+  const source = sources.resolve(declared!);
+  return {
+    ref,
+    method: String(source['method'] ?? 'GET').toUpperCase(),
+    url,
+    state,
+    itemsPath: (source['itemsPath'] as string | undefined) ?? undefined,
+    totalPath: sources.serverTotalPath(declared) ?? null,
+    proxied,
+    template: { url: source['url'] as string | undefined, body: source['body'] as string | undefined },
+  };
+}
+
+/** `online` through the registered interceptor when the call names a catalogue source. */
+export function throughRestInterceptor(call: RestSourceCall | null, online: () => Promise<unknown>): Promise<unknown> {
+  return call ? interceptRestSource(call, online) : online();
+}
+
 /** Interpolate url/headers/body of a RestDataSource and fetch it. `resolve` runs `${state.x}`
  *  interpolation. Resolves a `ref` against the catalogue first (the app's own: pass its session's
  *  `sources`; the process-wide one by default). Throws on a non-2xx response. */
@@ -316,6 +351,7 @@ export async function fetchExternalJson(
   resolve: (t: unknown) => string,
   resolveUrl: (t: unknown) => string = resolve,
   sources: RestSourceCatalogue = sharedRestSources,
+  state: Json = {},
 ): Promise<unknown> {
   const source = sources.resolve(declared);
   // SAMPLE mode: a sampled source is not fetched — a read gets a copy of the sample, a write null.
@@ -334,12 +370,14 @@ export async function fetchExternalJson(
     init.body = interpolateBody(String(source['body']), (source['headers'] as Json) ?? undefined, (t) => resolve(t));
   }
   // a screen waits for it: counted by the "waiting for the server" indicator until its body is read
-  return sources.activity.track(async () => {
+  const online = () => sources.activity.track(async () => {
     const res = await fetch(url, init);
     // the SERVICE's status: its 401 is not the user's session (requestPolicy ExternalServiceError)
     if (!res.ok) throw new ExternalServiceError(res.status);
     return jsonBodyOf(res);
   });
+  // a named source may be answered on the device (offline YAML pages, protocol.md §7)
+  return throughRestInterceptor(restSourceCallOf(declared, state, false, sources, url), online);
 }
 
 /**

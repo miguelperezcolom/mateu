@@ -42,4 +42,32 @@ class ChromeLanguageTest : TestCase() {
             if (lang != "en") assertFalse("$lang still English", NoticeTexts.markAllRead(l) == "Mark all read")
         }
     }
+
+    fun testTheListingControlsSpeakEveryLanguage() {
+        assertEquals(ChromeLanguage.LANGUAGES.toSet(), ListingTexts.TABLE.keys)
+        for (lang in ChromeLanguage.LANGUAGES) {
+            val t = ListingTexts.of(tag(lang))
+            assertTrue("$lang: blank", t.search.isNotBlank() && t.rowsPerPage.isNotBlank())
+            if (lang != "en") assertFalse("$lang still English", t.rowsPerPage == "Rows per page")
+        }
+        assertEquals("Buscar", ListingTexts.of(tag("es-ES")).search)
+        assertEquals("Search", ListingTexts.of(tag("ja")).search)
+    }
+
+    fun testTheLevelSwitcherSpeaksEveryLanguage() {
+        assertEquals(ChromeLanguage.LANGUAGES.toSet(), ChromeLanguage.SWITCHER_TEXTS.keys)
+        assertEquals("Switch ACME Corp", ChromeLanguage.switcherTexts(tag("en")).switchLevel("ACME Corp"))
+        assertEquals("ACME Corp wechseln", ChromeLanguage.switcherTexts(tag("de-AT")).switchLevel("ACME Corp"))
+        assertEquals("Buscar…", ChromeLanguage.switcherTexts(tag("es")).findRecord)
+        assertEquals("Récents", ChromeLanguage.switcherTexts(tag("fr")).recentRecords)
+        assertEquals("Nenhum resultado", ChromeLanguage.switcherTexts(tag("pt-BR")).noRecordMatches)
+        assertEquals("No matches", ChromeLanguage.switcherTexts(tag("ja")).noRecordMatches)
+        val en = ChromeLanguage.switcherTexts(tag("en"))
+        for (lang in ChromeLanguage.LANGUAGES) {
+            val t = ChromeLanguage.switcherTexts(tag(lang))
+            assertTrue("$lang: no {label}", t.switchLevel("X").contains("X"))
+            for (word in listOf(t.findRecord, t.recentRecords, t.noRecordMatches)) assertTrue("$lang: blank", word.isNotBlank())
+            if (lang != "en") assertFalse("$lang still English", t.noRecordMatches == en.noRecordMatches)
+        }
+    }
 }

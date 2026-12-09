@@ -435,6 +435,7 @@ export function shellHeaderExtras(shell: FluentNode): Record<string, unknown> {
         uploadUrl: aiText('upload'),
         followLabel: aiText('followLabel'),
         followingLabel: aiText('followingLabel'),
+        conversationsUrl: aiText('conversations'),
         contextSelectors,
         contextActions: objects(shell.headerActions).map(headerAction),
         notificationsEnabled: !!notifications?.source,
@@ -475,6 +476,8 @@ export function expandAppShell(shell: FluentNode): UIIncrement {
                     logo: shell.logo,
                     favicon: shell.favicon,
                     themeToggle: flag('themeToggle'),
+                    // 'light' | 'dark'; 'system' (or nothing) = the device decides
+                    defaultColorScheme: shell.defaultColorScheme === 'light' || shell.defaultColorScheme === 'dark' ? shell.defaultColorScheme : undefined,
                     // the header switches a shell authors (AppMapper: chromeless implies the command center)
                     commandCenterEnabled: flag('commandCenter') || flag('chromeless'),
                     chromeless: flag('chromeless'),
@@ -485,6 +488,8 @@ export function expandAppShell(shell: FluentNode): UIIncrement {
                     cssClasses: typeof shell.cssClasses === 'string' ? shell.cssClasses : undefined,
                     // The brand accent (`accentColor:`), as the server's AppMapper sends it: blank → none.
                     accentColor: typeof shell.accentColor === 'string' && shell.accentColor.trim() ? shell.accentColor.trim() : undefined,
+                    // The app's default page width (`pageWidth:` — FULL_WIDTH or fullWidth), as AppMapper sends it.
+                    pageWidth: appPageWidthOf(shell.pageWidth),
                     menu: menu.map(menuOption),
                     totalMenuOptions: menu.length,
                     // the shell's own `homeRoute:` wins, as in the server's YamlAppLoader; else the first entry
@@ -526,4 +531,14 @@ export function expandAppShell(shell: FluentNode): UIIncrement {
         appData: undefined,
         appState: undefined,
     }
+}
+
+/** A shell's `pageWidth:` as its wire name — the enum name or the wire name; anything else (AUTO,
+ *  blank) = none, as the server's YamlAppLoader reads it (3.0.22). */
+function appPageWidthOf(raw: unknown): string | undefined {
+    if (typeof raw !== 'string') return undefined
+    const value = raw.trim()
+    const names: Record<string, string> = { FIXED: 'fixed', FULL_WIDTH: 'fullWidth', EDGE_TO_EDGE: 'edgeToEdge' }
+    if (Object.values(names).includes(value)) return value
+    return names[value]
 }

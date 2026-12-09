@@ -53,7 +53,11 @@ public class FakeHttpRequest implements HttpRequest {
       return principal;
     }
     var roles = headers.get(TestIdentities.ROLES_HEADER);
-    return roles == null ? null : TestIdentities.principalWithRoles(roles.split(","));
+    var name = headers.get(TestIdentities.NAME_HEADER);
+    if (roles == null) return null;
+    return name != null
+        ? TestIdentities.principalNamed(name, roles.split(","))
+        : TestIdentities.principalWithRoles(roles.split(","));
   }
 
   @Override

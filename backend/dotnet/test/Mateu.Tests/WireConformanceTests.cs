@@ -142,6 +142,11 @@ public class WireConformanceTests
                 Parameters = req["parameters"] is JsonObject parameters
                     ? JsonSerializer.Deserialize<Dictionary<string, object?>>(parameters.ToJsonString())!
                     : new Dictionary<string, object?>(),
+                // where the action came from, as the client tells it (click, shortcut…)
+                Origin = req["origin"] is JsonObject origin
+                    ? JsonSerializer.Deserialize<ActionOriginDto>(origin.ToJsonString(),
+                        new JsonSerializerOptions(JsonSerializerDefaults.Web))
+                    : null,
             };
         }
         UIIncrementDto increment;
@@ -156,6 +161,10 @@ public class WireConformanceTests
         }
         var json = JsonSerializer.Serialize(increment, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         var normalised = Normalise(JsonNode.Parse(json))!;
+        // the page's actions of the ActionsUnpinned cases stay out on every side
+        if (@case is not null && ActionsUnpinned.Contains(@case) && normalised["fragments"] is JsonArray pages)
+            foreach (var fragment in pages.OfType<JsonObject>())
+                (fragment["component"] as JsonObject)?.Remove("actions");
         if (@case is not null && MediatedForms.Contains(@case) && normalised["fragments"] is JsonArray forms)
             foreach (var fragment in forms.OfType<JsonObject>())
                 (fragment["component"] as JsonObject)?.Remove("route");
@@ -174,18 +183,27 @@ public class WireConformanceTests
     /// position in its own state), .NET lists next/back/skip/the completion and keeps
     /// <c>__step</c> — so its actions and state stay out as well.</para>
     private static readonly HashSet<string> Mediated =
-        ["crud", "crud-grouped", "listing-navigable", "wizard", "wizard-step-2", "crud-new", "crud-edit", "crud-view",
+        ["crud", "crud-grouped", "listing-navigable", "wizard", "wizard-step-2", "wizard-accordion", "wizard-accumulative", "crud-new", "crud-edit", "crud-view",
          "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new",
          "crud-hidden-constraints-edit", "crud-hidden-constraints-new",
-         "editable-view", "editable-view-edit", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
+         "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
          "wizard-labels", "crud-generated-new", "crud-generated-edit"];
+
+    /// <summary>Cases whose page advertises several bare action methods side by side — the
+    /// CollectionDetail archetype's search / view / selectCollectionItem / filterCollection. Java
+    /// advertises them in the JVM's method order, which is unspecified, so the page's
+    /// <c>actions</c> stay out on every side (as for the wizard); each server's own tests assert
+    /// the four ids as a set. Everything else — the listing, the rows, the state
+    /// (<c>_selectedId</c>) — is pinned. Mirrors Java's <c>ACTIONS_UNPINNED</c> and Python's.</summary>
+    private static readonly HashSet<string> ActionsUnpinned =
+        ["collection-detail", "collection-detail-tree", "collection-detail-tree-view"];
 
     /// <summary>The CRUD's record forms: Java's mediator answers them on the CRUD's own route, the
     /// ports on the record's (<c>/new</c>, <c>/P-001/edit</c>) — the mediator protocol, left out on
     /// every side (Java's <c>MEDIATED_FORMS</c>).</summary>
     private static readonly HashSet<string> MediatedForms =
         ["crud-new", "crud-edit", "crud-view", "crud-hidden-in-edit", "crud-hidden-in-new",
-         "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "editable-view", "editable-view-edit", "view-toolbar-button",
+         "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button",
          "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
          "crud-generated-new", "crud-generated-edit"];
 
@@ -255,13 +273,21 @@ public class WireConformanceTests
         { "static-view", typeof(StaticAbout) },
         { "small-enum-radio", typeof(SmallEnumRadio) },
         { "dashboard", typeof(DashboardPage) },
+        { "collection-detail", typeof(Wire.HotelCollection) },
+        { "collection-detail-tree", typeof(Wire.CatalogueTree) },
+        { "collection-detail-tree-view", typeof(Wire.CatalogueTree) },
         { "app-in-code", typeof(AppInCode) },
+        { "app-in-code-full", typeof(AppInCodeFull) },
+        { "app-widgets", typeof(WidgetsApp) },
+        { "app-widget-supplier", typeof(WidgetSupplierApp) },
+        { "page-favicon", typeof(PageFavicon) },
         { "validation", typeof(ValidatedForm) },
         { "validation-text", typeof(ValidatedTextForm) },
         { "validation-locked", typeof(LockedFieldsForm) },
         { "validation-unless", typeof(LockedByPermissionForm) },
         { "validation-read-only-view", typeof(ReadOnlyValidatedView) },
         { "stereotypes", typeof(Stereotypes) },
+        { "multiline-field", typeof(MultilineFieldForm) },
         { "lookup", typeof(LookupForm) },
         { "tree-select", typeof(TreeSelectForm) },
         { "notice", typeof(NoticePage) },
@@ -272,6 +298,9 @@ public class WireConformanceTests
         { "grid-field", typeof(GridField) },
         { "status-list", typeof(StatusListPage) },
         { "compact", typeof(CompactPage) },
+        { "page-suppliers", typeof(PageSuppliersPage) },
+        { "page-title", typeof(PageTitlePage) },
+        { "field-suppliers", typeof(FieldSuppliersForm) },
         { "access-annotations", typeof(AccessAnnotations) },
         { "crud", typeof(ProductsCrud) },
         { "listing-filters", typeof(FilteredBooks) },
@@ -291,11 +320,18 @@ public class WireConformanceTests
         { "rejected-save", typeof(Wire.RejectedSaveForm) },
         { "error-boundary", typeof(Wire.FailingActionPage) },
         { "wizard-step-2", typeof(Wire.SignUpWizard) },
+        { "wizard-accordion", typeof(Wire.AccordionSignUpWizard) },
+        { "wizard-accumulative", typeof(Wire.AccumulativeSignUpWizard) },
         { "crud-new", typeof(ProductsCrud) },
         { "crud-edit", typeof(ProductsCrud) },
         { "crud-view", typeof(ProductsCrud) },
         { "generic-components", typeof(Wire.GenericComponentsPage) },
         { "button-groups", typeof(Wire.ButtonGroupsPage) },
+        { "action-tree", typeof(Wire.ActionTreePage) },
+        { "action-tree-refused", typeof(Wire.ActionTreePage) },
+        { "field-actions", typeof(Wire.FieldActionsForm) },
+        { "field-action-run", typeof(Wire.FieldActionsForm) },
+        { "multilingual-field", typeof(Wire.MultilingualFieldForm) },
         { "more-components", typeof(Wire.MoreComponentsPage) },
         { "dialog-placement", typeof(Wire.DialogPlacementPage) },
         { "action-extras", typeof(Wire.ActionExtrasPage) },
@@ -313,6 +349,7 @@ public class WireConformanceTests
         { "auto-save", typeof(Wire.AutoSaveForm) },
         { "editable-view", typeof(Wire.ProfileView) },
         { "editable-view-edit", typeof(Wire.ProfileView) },
+        { "foldout-detail", typeof(Wire.FoldoutDetailView) },
         { "view-toolbar-button", typeof(Wire.ViewToolbarProductsCrud) },
         { "grid-field-detail", typeof(Wire.GridFieldDetail) },
         { "fluent-crudl-options", typeof(Wire.FluentCrudlOptionsPage) },
@@ -329,12 +366,16 @@ public class WireConformanceTests
         { "definition-proxied-bulk", typeof(YamlCase) },
         { "app-source-proxied", typeof(YamlCase) },
         { "app-source-no-such-role", typeof(YamlCase) },
+        { "app-page-width", typeof(YamlCase) },
         { "definition-path-params", typeof(YamlCase) },
         { "definition-path-params-seeded", typeof(YamlCase) },
         { "inline-form", typeof(Wire.InlineForm) },
         { "inline-form-action", typeof(Wire.InlineForm) },
         { "bulk-actions", typeof(Wire.BulkProductsCrud) },
         { "bulk-actions-listing", typeof(Wire.BulkBooks) },
+        { "audit-history", typeof(Wire.AuditedPrices) },
+        { "audit-history-dialog", typeof(Wire.AuditedPrices) },
+        { "audit-history-search", typeof(Wire.AuditedPrices) },
         { "bulk-actions-unlabeled", typeof(Wire.UnlabeledBulkBooks) },
         { "wizard-completion-error", typeof(Wire.RefusedSignUpWizard) },
         { "crud-nested-form", typeof(Wire.PurchaseOrdersCrud) },
@@ -351,6 +392,7 @@ public class WireConformanceTests
         { "routed-tabs-keys", typeof(Wire.RtVcnPage) },
         { "routed-tabs-key-in-url", typeof(Wire.RtVcnPage) },
         { "routed-tabs-deep-link", typeof(Wire.RtCustomerMaster) },
+        { "trail-deep-path", typeof(YamlCase) },
         { "routed-tabs-crud-listing", typeof(Wire.RtAccountOrders) },
         { "routed-tabs-crud-search", typeof(Wire.RtAccountOrders) },
         { "routed-tabs-crud-new", typeof(Wire.RtAccountOrders) },
@@ -359,10 +401,13 @@ public class WireConformanceTests
         { "subresource-inline-trap", typeof(Wire.RtInlineTrap) },
         { "subresource-listing", typeof(Wire.RtSubnets) },
         { "subresource-search", typeof(Wire.RtSubnets) },
+        { "nested-tab-keys", typeof(Wire.NtHotel) },
+        { "nested-form-action-deep", typeof(Wire.NtHotel) },
         // the parity cases of 3.0 GA (ParityFixtures.cs, Java's ParityConformanceFixtures)
         { "page-decorations", typeof(Wire.PageDecorationsPage) },
         { "page-decorations-supplied", typeof(Wire.SuppliedDecorationsPage) },
         { "tab-shortcuts", typeof(Wire.TabShortcuts) },
+        { "tabs-in-sections", typeof(Wire.TabsInSections) },
         { "listing-column-options", typeof(Wire.ShipmentsListing) },
         { "listing-mapped-values", typeof(Wire.TicketsListing) },
         { "crud-generated-new", typeof(Wire.CasesCrud) },

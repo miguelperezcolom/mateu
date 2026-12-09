@@ -18,6 +18,17 @@ class Label:
     value: str
 
 
+class PanelWidth(str, Enum):
+    """How wide a section is when it is drawn as a panel beside others — the foldout panels of a
+    ``@foldout_detail`` class. ``AUTO`` sizes it by its content: narrow for a few short fields,
+    medium for a longer form, wide for a list, a table or a component (Java's ``PanelWidth``)."""
+
+    AUTO = "AUTO"
+    NARROW = "NARROW"
+    MEDIUM = "MEDIUM"
+    WIDE = "WIDE"
+
+
 @dataclass(frozen=True)
 class Section:
     caption: str
@@ -49,6 +60,10 @@ class Section:
     columns: int = 0
     #: Extra CSS for the section's content (Java's @Section(style)).
     style: str = ""
+    #: The section's width when it is drawn as a panel beside others (a ``@foldout_detail``
+    #: class's foldout panels). ``PanelWidth.AUTO``, the default, sizes it by its content; the
+    #: others fix it (Java's @Section(panelWidth)).
+    panel_width: PanelWidth = PanelWidth.AUTO
 
 
 @dataclass(frozen=True)
@@ -167,6 +182,53 @@ class Autocomplete:
     field's ``autocomplete``."""
 
     value: str
+
+
+@dataclass(frozen=True)
+class Multilingual:
+    """A text written in several languages (Java's ``@Multilingual``; EXPERIMENTAL): on a
+    ``dict[str, str]`` field (language code → text), drawn as ONE field with a language switch, a
+    "show all" view and — while the app registers a :class:`~mateu_ui.uidl.TextTranslator` — a
+    Translate action and an "auto" switch. The languages are ``languages``, else the app's
+    (a ``LanguagesSupplier``, else ``add_mateu(languages=…)`` / ``MATEU_LANGUAGES``), else English;
+    the first one is the main one, the one ``Required()`` requires. ``translatable=False`` offers no
+    translation; ``auto_translate=True`` starts the "auto" switch on."""
+
+    languages: tuple[str, ...] = ()
+    multiline: bool = False
+    translatable: bool = True
+    auto_translate: bool = False
+
+
+@dataclass(frozen=True)
+class FieldAction:
+    """A button of the field itself (Java's ``@FieldAction``): drawn with the field and running
+    the view's method named ``method`` — which may take a :class:`FieldActionEvent` (the field,
+    the value the browser held, the language on screen and the action's origin) and answers like
+    any action. Several on one field are allowed, in declaration order. The button reads
+    ``label`` (the method's name humanized when None — ``clean_up`` → "Clean up") with the
+    optional ``icon``; it dispatches ``fieldaction-<field>-<method>`` (camelCase names). The
+    method needs no ``@action``: declaring it on the field is what makes it callable. A field the
+    caller may not see (``EyesOnly``) runs none. Experimental."""
+
+    method: str
+    label: str | None = None
+    icon: str | None = None
+
+
+@dataclass(frozen=True)
+class FieldActionEvent:
+    """What a field's action (:class:`FieldAction`) is told (Java's ``FieldActionEvent``): the
+    field (``field_id``), the value the browser held when the button was pressed (``value`` —
+    what the user typed, which may not be in the view's state yet), the language on screen
+    (``language``) and where the press came from (``origin``: ``origin.trigger`` = click,
+    shortcut, agent…; ``unknown`` when the client said nothing). Client data: never an
+    authorisation input. Experimental."""
+
+    field_id: str | None
+    value: object
+    language: str | None
+    origin: object
 
 
 @dataclass(frozen=True)
@@ -632,3 +694,10 @@ class GeneratedValue:
 class EditableOnlyWhenCreating:
     """Editable on a creation form only: read-only on an edit, and a save of an edit keeps the
     stored value whatever the client sends (Java's ``@EditableOnlyWhenCreating``)."""
+
+
+@dataclass(frozen=True)
+class Widget:
+    """On a field of the ``@app`` class whose value is a component: drawn in the app header (slot
+    ``widgets``). A ``WidgetSupplier`` app class wins over these. The Python analogue of Java's
+    ``@Widget``."""

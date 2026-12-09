@@ -180,6 +180,39 @@ class SelfReferencing:
         self.node = Node()
 
 
+class DeepRow:
+    code: str = ""
+
+
+class DeepLevel:
+    season: str = "High"
+    rows: list[DeepRow] = None  # type: ignore[assignment]
+
+    def __init__(self):
+        self.rows = []
+
+    @toolbar
+    def apply(self, request):
+        picked = [r.code for r in request.selected_rows("rows", DeepRow)]
+        return Message(f"applied:{','.join(picked)}:{self.season}")
+
+
+class DeepMiddle:
+    level: DeepLevel = None  # type: ignore[assignment]
+
+    def __init__(self):
+        self.level = DeepLevel()
+
+
+@ui("/deep-nesting")
+@title("Deep")
+class DeepHost:
+    middle: DeepMiddle = None  # type: ignore[assignment]
+
+    def __init__(self):
+        self.middle = DeepMiddle()
+
+
 MODULE = sys.modules[__name__]
 
 
@@ -278,7 +311,7 @@ def test_the_inline_toolbar_sits_on_the_section_title_row_and_its_buttons_below(
         n for n in walk(wire)
         if isinstance(n.get("metadata"), dict) and n["metadata"].get("type") == "HorizontalLayout"
     ]
-    title_row = next(r for r in rows if r.get("style") == "align-items: center; width: 100%;")
+    title_row = next(r for r in rows if r.get("style") == "align-items: center; flex-wrap: wrap; width: 100%;")
     assert [c["metadata"].get("text") or c["metadata"].get("actionId") for c in title_row["children"]] == [
         "Address", "nested-form-action-address-verify"]
     footer = next(r for r in rows if r.get("style") == "justify-content: flex-end; width: 100%;")
@@ -406,3 +439,43 @@ def test_the_constraints_of_an_inline_object_travel_under_the_prefixed_id():
     component = load(RequiredInside)["fragments"][0]["component"]
     validations = [v for v in component["validations"] if v["fieldId"] == "address-street"]
     assert validations and "state['address-street']" in validations[0]["condition"]
+
+
+# ── any depth (design/backoffice-components.md A6) ─────────────────────────────
+
+
+def test_a_level_two_forms_deep_names_its_fields_with_single_dashes_and_advertises_its_actions():
+    wire = load(DeepHost)
+    assert "middle-level-season" in field_ids(wire)
+    ids = [a["id"] for a in wire["fragments"][0]["component"]["actions"]]
+    assert "nested-form-action-middle-level-apply" in ids
+    assert "nested-form-action-middle-level-rows_create" in ids
+
+
+@pytest.mark.parametrize("action_id", [
+    "nested-form-action-middle-level-apply",
+    "nested-form-action-middle--level-apply",  # the old double-dash spelling
+])
+def test_a_deep_action_runs_on_its_level_with_its_own_grids_selection(action_id):
+    wire = run(DeepHost, action_id, {
+        "middle-level-season": "Low",
+        "middle-level-rows_selected_items": [{"code": "NRF"}],
+        "rows_selected_items": [{"code": "WRONG"}],
+    })
+    assert messages(wire) == ["applied:NRF:Low"]
+
+
+def test_a_deep_action_falls_back_to_the_grids_bare_name():
+    wire = run(DeepHost, "nested-form-action-middle-level-apply", {"rows_selected_items": [{"code": "A"}]})
+    assert messages(wire) == ["applied:A:High"]
+
+
+@pytest.mark.parametrize("action_id", [
+    "nested-form-action-middle-nobody-apply",
+    "nested-form-action-middle-level-secret",
+    "nested-form-action-nobody-level-apply",
+])
+def test_a_deep_path_naming_no_field_is_refused(action_id):
+    with pytest.raises(Exception) as e:
+        run(DeepHost, action_id)
+    assert type(e.value).__name__ == "MateuForbiddenException", repr(e.value)

@@ -30,7 +30,7 @@ import { KANBAN_ACTION, kanbanKeyOf, kanbanNodesOf, kanbanItemsOf } from './core
 import { collectFields } from './core/tree.mjs'
 import { pageHeaderNodeOf, RECORD_SWITCHER_OPTIONS } from './core/pageHeader.mjs'
 import { declaredActionOf, LOOKUP_LOADED } from './core/rowEditor.mjs'
-import { evaluateExpression } from './rules.mjs'
+import { evaluateExpression, withRouteScope } from './rules.mjs'
 import { underPublicBase } from './mount.mjs'
 import { duplicateAnswer, isDuplicateAnswer, fetchDirect } from './resilience.mjs'
 
@@ -197,6 +197,9 @@ export function mapItemsToRows(json, itemsPath, columnIds, pathOf = (id) => id, 
   const shape = (items) => items.map((item) => {
     const row = {}
     for (const id of columnIds) row[id] = getByPath(item, pathOf(id))
+    // `viewable: false` is part of the listing row contract (a tree's group node: it expands, it
+    // does not open) — carried though it is no column, or a click on a group opened its route
+    if (item && item[ROW_VIEWABLE] === false) row[ROW_VIEWABLE] = false
     if (childrenId) {
       const kids = getByPath(item, pathOf(childrenId))
       if (Array.isArray(kids)) row[childrenId] = shape(kids)
@@ -205,6 +208,9 @@ export function mapItemsToRows(json, itemsPath, columnIds, pathOf = (id) => id, 
   })
   return shape(arr)
 }
+
+/** The row field that says a row does not open (a tree's group node). */
+export const ROW_VIEWABLE = 'viewable'
 
 /** The field a tree listing (`gridLayout: tree`) nests each row's next level under. */
 export const TREE_CHILDREN = 'children'
@@ -231,8 +237,9 @@ const REST_PLAIN_PATH = /^\s*[A-Za-z_$][\w$]*(\s*(\.\s*[A-Za-z_$][\w$]*|\[\s*['"
  * `encodeURIComponent(…)`) is EVALUATED, like libs/mateu's interpolateUrl — read as a path it came
  * out empty, so a listing's page, size, search and filters never reached its source.
  */
-function restScopeValue(expr, scope) {
-  if (!REST_PLAIN_PATH.test(String(expr))) return evaluateExpression(expr, scope || {})
+function restScopeValue(expr, rawScope) {
+  const scope = withRouteScope(rawScope)
+  if (!REST_PLAIN_PATH.test(String(expr))) return evaluateExpression(expr, scope)
   const path = String(expr).trim().replace(/\[\s*['"]([^'"\]]+)['"]\s*\]/g, '.$1')
   const parts = path.split('.').filter((p) => p !== '')
   if (!parts.length) return undefined
@@ -326,7 +333,7 @@ export function interpolateRestUrl(text, scope) {
     const raw = restScopeValue(valueExpr, scope)
     const value = explicitlyEncoded != null ? jsText(raw) : restText(raw)
     if (originOpen || (first && lit === '')) {
-      if (/^\s*state\b/.test(valueExpr)) throw new Error('A client state value cannot choose the origin of a URL: ' + src)
+      if (/^\s*(state|route)\b/.test(valueExpr)) throw new Error('A client state value cannot choose the origin of a URL: ' + src)
       out += explicitlyEncoded != null ? encodeURIComponent(value) : value
     } else if (/[?#]/.test(literal)) {
       out += encodeURIComponent(value)
@@ -396,14 +403,102 @@ export async function fetchRestJson(declared, scope = {}, fetchImpl = defaultRes
   if (!res.ok) {
     const err = new Error('External REST fetch failed: ' + res.status)
     err.status = res.status
-    // what the service said about it, for the user's toast
-    try { err.detail = typeof res.text === 'function' ? serviceMessageOf(await res.text()) : undefined } catch (e) { err.detail = undefined }
+    // what the service said about it, for the user's toast — and the fields it names, for the form
+    try {
+      const text = typeof res.text === 'function' ? await res.text() : undefined
+      err.detail = serviceMessageOf(text)
+      err.fieldErrors = serviceFieldErrorsOf(text)
+    } catch (e) { err.detail = undefined }
     throw err
   }
   if (res.status === 204 || res.status === 205) return null
   if (typeof res.text !== 'function') return res.json()
   const text = await res.text()
   return text.trim() === '' ? null : JSON.parse(text)
+}
+
+const FIELD_CONTAINERS = ['errors', 'invalid-params', 'invalidParams', 'fieldErrors', 'violations', 'detail']
+const FIELD_KEYS = ['field', 'name', 'property', 'propertyPath', 'param', 'pointer', 'path', 'loc']
+const FIELD_MESSAGE_KEYS = ['message', 'reason', 'detail', 'msg', 'defaultMessage', 'title']
+const LOC_ROOTS = ['body', 'query', 'path', 'header', 'cookie']
+
+/**
+ * The fields a failed call's error body names (field → its first message), undefined when none:
+ * `errors`, `invalid-params`, `invalidParams`, `fieldErrors`, `violations` and a `detail` LIST, the
+ * first that yields any — RFC 7807/9457 and its dialects. The rule of libs/mateu fieldErrorsOf and
+ * the server's ServiceFieldErrors, pinned by conformance/client/service-errors.json.
+ */
+export function serviceFieldErrorsOf(body) {
+  let json = body
+  if (typeof body === 'string') {
+    const text = body.trim()
+    if (text.charAt(0) !== '{') return undefined
+    try { json = JSON.parse(text) } catch (e) { return undefined }
+  }
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return undefined
+  const clip = (t) => {
+    // eslint-disable-next-line no-control-regex
+    const clean = String(t).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim()
+    if (!clean) return undefined
+    return clean.length > 300 ? clean.slice(0, 299) + '…' : clean
+  }
+  const normalized = (raw) => {
+    let n = String(raw).trim()
+    if (n.charAt(0) === '#') n = n.slice(1)
+    if (n.charAt(0) === '/') n = n.slice(1).split('/').join('.')
+    else if (n.indexOf('$.') === 0) n = n.slice(2)
+    else if (n === '$') n = ''
+    return n.trim() ? n : undefined
+  }
+  const nameOf = (node, loc) => {
+    if (loc && Array.isArray(node)) {
+      const parts = node.map((p) => String(p))
+      if (parts.length && LOC_ROOTS.indexOf(parts[0]) >= 0) parts.shift()
+      return parts.length ? parts.join('.') : undefined
+    }
+    return typeof node === 'string' ? normalized(node) : undefined
+  }
+  const read = (value) => {
+    const out = {}
+    const put = (f, m) => { if (f && m && !(f in out)) out[f] = m }
+    if (Array.isArray(value)) {
+      for (const e of value) {
+        if (Object.keys(out).length >= 50) break
+        if (!e || typeof e !== 'object' || Array.isArray(e)) continue
+        let field
+        for (const k of FIELD_KEYS) { field = nameOf(e[k], k === 'loc'); if (field) break }
+        let message
+        for (const k of FIELD_MESSAGE_KEYS) { if (typeof e[k] === 'string') message = clip(e[k]); if (message) break }
+        put(field, message)
+      }
+    } else if (value && typeof value === 'object') {
+      for (const key of Object.keys(value)) {
+        if (Object.keys(out).length >= 50) break
+        const v = value[key]
+        let message
+        if (typeof v === 'string') message = clip(v)
+        else if (Array.isArray(v)) { for (const m of v) { if (typeof m === 'string') message = clip(m); if (message) break } }
+        put(normalized(key), message)
+      }
+    }
+    return out
+  }
+  for (const key of FIELD_CONTAINERS) {
+    const value = json[key]
+    if (value == null || (key === 'detail' && !Array.isArray(value))) continue
+    const out = read(value)
+    if (Object.keys(out).length) return out
+  }
+  return undefined
+}
+
+/** The form field a service's field name lands on: same id, else ignoring case, else dots as `a-b`. */
+export function fieldErrorTargetOf(name, fieldIds) {
+  if (fieldIds.indexOf(name) >= 0) return name
+  const lower = String(name).toLowerCase()
+  const dashed = lower.split('.').join('-')
+  return fieldIds.find((id) => String(id).toLowerCase() === lower)
+    || fieldIds.find((id) => String(id).toLowerCase() === dashed)
 }
 
 /**
@@ -832,8 +927,27 @@ export async function runRestAction(ctx, actionId, rest, componentState, opts = 
   const isProxy = viaProxy(rest.source) && !!opts.server
   // what the service said (its error body: e.detail direct, _restfetchError.detail proxied) when it
   // said something, else the generic text
-  const failure = (status, detail) => restIncrement([], [{ variant: 'error',
-    text: (typeof detail === 'string' && detail.trim()) ? detail : 'Request failed' + (status > 0 ? ' (HTTP ' + status + ')' : '') }])
+  // a validation answer naming the form's fields marks them (refusedFieldsOf reads `data.errors`, as
+  // for a save the Mateu server refused); a field the form lacks is named in the message
+  const failure = (status, detail, fieldErrors) => {
+    const named = fieldErrors && typeof fieldErrors === 'object' ? Object.keys(fieldErrors) : []
+    if (kind === 'action' && named.length) {
+      const ids = (ctx && ctx.tree ? collectFields(ctx.tree).map((f) => f.fieldId) : []).concat(Object.keys(state))
+      const errors = {}
+      const unplaced = []
+      for (const name of named) {
+        const text = String(fieldErrors[name])
+        const id = fieldErrorTargetOf(name, ids)
+        if (id) errors[id] = [text]
+        else unplaced.push(name + ': ' + text)
+      }
+      const text = ['There are validation errors'].concat(unplaced).join('\n')
+      return restIncrement(Object.keys(errors).length ? [{ targetComponentId: target, data: { errors } }] : [],
+        [{ variant: 'error', text }])
+    }
+    return restIncrement([], [{ variant: 'error',
+      text: (typeof detail === 'string' && detail.trim()) ? detail : 'Request failed' + (status > 0 ? ' (HTTP ' + status + ')' : '') }])
+  }
   const success = (json, mergeResult) => {
     const fragments = []
     let merged = state
@@ -870,7 +984,7 @@ export async function runRestAction(ctx, actionId, rest, componentState, opts = 
     if (!inc || isDuplicateAnswer(inc)) return duplicateAnswer()
     const appData = (inc && inc.appData) || {}
     const err = appData._restfetchError
-    if (err) return failure(typeof err.status === 'number' ? err.status : 0, err.detail)
+    if (err) return failure(typeof err.status === 'number' ? err.status : 0, err.detail, err.fieldErrors)
     return success(appData._restfetch, mergeResult)
   }
 
@@ -882,7 +996,7 @@ export async function runRestAction(ctx, actionId, rest, componentState, opts = 
       await Promise.all(rows.map((row) => fetchRestJson(rest.source, { state: { ...state, ...row }, row, data, appState: opts.appState || {} }, opts.fetchImpl)))
       return success(null, false)
     } catch (e) {
-      return failure(e && e.status, e && e.detail)
+      return failure(e && e.status, e && e.detail, e && e.fieldErrors)
     }
   }
   try {
@@ -891,7 +1005,7 @@ export async function runRestAction(ctx, actionId, rest, componentState, opts = 
     return success(json, true)
   } catch (e) {
     try { console.warn('mateu: rest action failed', e) } catch (ignored) { /* no console */ }
-    return failure(e && e.status, e && e.detail)
+    return failure(e && e.status, e && e.detail, e && e.fieldErrors)
   }
 }
 

@@ -10,6 +10,8 @@ import { ContextPickers } from './header/ContextPickers'
 import { HeaderValues, useLiveUpdates } from './header/LiveHeader'
 import { AgentOperatingNotice, useAgentChannel } from './header/AgentPush'
 import { useColorControl } from './header/theme'
+import { OfflineBand } from './offline/OfflineSlots'
+import { useSavedViewsServer } from '../../shell/savedViews'
 
 const MobileQrDialog = React.lazy(() => import('./header/MobileQr'))
 
@@ -31,11 +33,16 @@ export function useAppShell({ session, app, current, onNavigate }: {
   const agentMeta = useMemo(() => ({ ...app, ...target }), [app, target])
   // live UI push: the channel a paired AI agent sends screens through (only when the app turned it on)
   useAgentChannel(session, agentMeta)
+  // saved listing views: on the server for a signed-in caller (AppDto.savedViewsOnServer)
+  useSavedViewsServer(session, app)
   const live = useMemo(() => ({ ...target, liveUpdates: app['liveUpdates'] === true, presence: app['presence'] === true }), [target, app])
   useLiveUpdates(session, live)
 
   const themeToggle = app['themeToggle'] === true
   useEffect(() => { color?.setToggleOffered(themeToggle) }, [color, themeToggle])
+  // @App(defaultColorScheme): the scheme the app opens in while the user has not chosen
+  const defaultColorScheme = app['defaultColorScheme']
+  useEffect(() => { color?.setAppDefault(defaultColorScheme) }, [color, defaultColorScheme])
 
   const menu = useMemo(() => visibleItems(app['menu'] as MenuItem[] | undefined), [app])
   const currentRoute = current?.route ?? ''
@@ -71,13 +78,14 @@ export type AppShellState = ReturnType<typeof useAppShell>
 
 /**
  * Under the shell's header, the same in every renderer: the "an AI agent is operating this screen"
- * strip, the phone QR dialog, and — on a narrow screen — the header values and @AppContext pickers
+ * strip, the offline line (an app that works offline), the phone QR dialog, and — on a narrow screen — the header values and @AppContext pickers
  * on a band of their own.
  */
 export function ShellBand({ session, app, s }: { session: MateuSession; app: Dict; s: AppShellState }) {
   return (
     <>
       <AgentOperatingNotice session={session} app={s.agentMeta} />
+      <OfflineBand session={session} />
       {s.qr && (
         <React.Suspense fallback={null}>
           <MobileQrDialog appTitle={s.title} baseUrl={session.api.baseUrl} onClose={() => s.setQr(false)} />

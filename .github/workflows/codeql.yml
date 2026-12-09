@@ -21,6 +21,13 @@ on:
 
 # Least privilege by default; the analyze job escalates to what CodeQL needs (security-events: write
 # to upload the results) in its own block below.
+# A newer push to the same pull request supersedes the older run: cancel it, or every push of a
+# busy day queues a full run behind the others (2026-12-06: ~50 superseded runs held the runners).
+# Pushes to master/tags and release calls are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-codeql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -75,7 +82,7 @@ jobs:
 
     # Initializes the CodeQL tools for scanning.
     - name: Initialize CodeQL
-      uses: github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+      uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
       with:
         languages: ${{ matrix.language }}
         build-mode: ${{ matrix.build-mode }}
@@ -105,6 +112,6 @@ jobs:
       run: dotnet build backend/dotnet/Mateu.sln -c Release
 
     - name: Perform CodeQL Analysis
-      uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+      uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
       with:
         category: "/language:${{matrix.language}}"

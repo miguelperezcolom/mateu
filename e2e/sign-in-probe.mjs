@@ -194,9 +194,13 @@ try {
     const redirect = await browser.newContext()
     const page3 = await redirect.newPage()
     await page3.goto(APP + '/orders')
+    // the URL the browser was SENT to: once there, this probe's server answers with the app's page,
+    // which drops the login flow's ?continue (routeQuery.ts) as soon as it boots — so page.url()
+    // read after the navigation races the boot
+    const sentTo = page3.waitForRequest((r) => r.isNavigationRequest() && new URL(r.url()).pathname === '/oauth2/authorization/github', { timeout: 15000 })
     await page3.locator('mateu-sign-in button.provider').nth(1).click()
-    await page3.waitForURL((u) => u.pathname === '/oauth2/authorization/github', { timeout: 15000 })
-    check('a redirect provider goes to its url with continue=', new URL(page3.url()).searchParams.get('continue') === APP + '/orders', page3.url())
+    const redirectUrl = (await sentTo).url()
+    check('a redirect provider goes to its url with continue=', new URL(redirectUrl).searchParams.get('continue') === APP + '/orders', redirectUrl)
     await redirect.close()
 } catch (error) {
     check('the probe ran to the end', false, String(error?.stack ?? error))

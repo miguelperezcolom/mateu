@@ -34,9 +34,12 @@ export function sectionsOf(children: unknown[]): { entries: TocEntry[]; stacked:
   return { entries, stacked }
 }
 
-/** Whether the index shows: `toc` true = any section, false = never, absent = more than four stacked. */
+/** Whether the index shows: `toc` true = any section, false = never, absent = more than four stacked and none across. */
 export function showsToc(toc: unknown, sections: { entries: TocEntry[]; stacked: number }): boolean {
   if (toc === true || toc === false) return showsSectionIndex(toc, sections.entries.length)
+  // a page with sections side by side (@Zones columns, @FoldedLayout) is read across: no auto
+  // index, however many full-width bands it also stacks (3.0.22)
+  if (sections.stacked < sections.entries.length) return false
   return showsSectionIndex(undefined, sections.stacked)
 }
 

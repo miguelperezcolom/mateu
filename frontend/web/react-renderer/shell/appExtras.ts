@@ -2,6 +2,7 @@ import type { MateuSession } from '@rn/core/MateuSession'
 import { fetchExternalJson } from '@rn/core/restFetch'
 import { interpolate, interpolateUrl } from '@rn/core/expressions'
 import { announceCapabilityMismatch } from '@infra/capabilities/capabilities.ts'
+import { setAppPageWidth } from '@infra/ui/layout/pageWidth.ts'
 
 type Dict = Record<string, unknown>
 
@@ -17,6 +18,8 @@ export type StaticBundleLike = object
  *  - `appDataSource`: the app-scope data (`${appData.x}` on any screen), fetched ONCE per source.
  *  - `locale` (the app's Translator): `<html lang>` — what screen readers, hyphenation, the number and
  *    date formats and the core's own texts (renderFailure, loading…) read; the browser's otherwise.
+ *  - `pageWidth` (@App(pageWidth)): the width of every page that declares none (before the
+ *    inference) — the views read it (page/pageWidth.ts).
  *  - `requiredCapabilities`: the capability handshake — a missing one is said (console + a
  *    `mateu-capability-mismatch` event the host page can hear), never blocking.
  */
@@ -24,6 +27,7 @@ export function applyAppExtras(session: MateuSession, app: Dict, changed: () => 
   applyLanguage(typeof app['locale'] === 'string' ? app['locale'] : undefined)
   applyAccent(typeof app['accentColor'] === 'string' ? app['accentColor'] : undefined, accentCss)
   applyFavicon(typeof app['favicon'] === 'string' ? app['favicon'] : undefined)
+  setAppPageWidth(typeof app['pageWidth'] === 'string' ? app['pageWidth'] : undefined)
   announceCapabilityMismatch(Array.isArray(app['requiredCapabilities']) ? (app['requiredCapabilities'] as string[]) : [], document)
   loadAppData(session, app['appDataSource'] as Dict | null | undefined, changed)
 }

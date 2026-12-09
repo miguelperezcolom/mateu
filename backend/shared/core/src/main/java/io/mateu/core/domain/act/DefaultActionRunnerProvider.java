@@ -55,8 +55,12 @@ public class DefaultActionRunnerProvider implements ActionRunnerProvider {
     }
     // the audit history (its button and its dialog's listing) is the audit runner's, whatever
     // the view's own handlers claim: a crud claims every id and knew no "history"
+    // so is step-up's confirmation (`_step-up-verify`, infra's StepUpVerifyActionRunner): it
+    // answers
+    // for the action that asked for it, never the view's own handler
     if (instance instanceof ActionHandler handlesActions
-        && !AuditActionRunner.claims(instance, actionId, httpRequest)) {
+        && !AuditActionRunner.claims(instance, actionId, httpRequest)
+        && !"_step-up-verify".equals(actionId)) {
       if (handlesActions.supportsAction(actionId)) {
         return new ActionRunner() {
           @Override

@@ -341,7 +341,8 @@ export default abstract class ConnectedElement extends LitElement {
                     this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                         detail: {
                             actionId: data.actionId,
-                            parameters: {}
+                            parameters: {},
+                            _origin: { kind: 'system' }
                         },
                         bubbles: true,
                         composed: true

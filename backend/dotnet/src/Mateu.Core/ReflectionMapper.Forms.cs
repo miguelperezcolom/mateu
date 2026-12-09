@@ -36,6 +36,10 @@ internal sealed partial class ReflectionMapper
         });
         // The crud's [ViewToolbarButton] methods lead the view page's toolbar (Java's ViewToolbarBuilder)
         if (mode == "view") toolbar.InsertRange(0, ViewToolbarButtons(crudType));
+        // [SplitCrud]: the list stays beside the record — no Back to list on its view page and no
+        // Cancel on its creation form (Java's ViewToolbarBuilder / CrudFormComponentBuilder)
+        if (crudType.IsDefined(typeof(SplitCrudAttribute), true))
+            toolbar.RemoveAll(b => b.ActionId is "cancel-view" or "cancel-new");
         // The edit drawer's "Save and next" (CrudDisplay.SaveAndNext, the Redwood
         // spPrimaryActionAndNext): saves and moves the drawer on to the next row — beside Save
         // (mirrors Java's CrudFormComponentBuilder).
@@ -48,8 +52,12 @@ internal sealed partial class ReflectionMapper
         var page = Client(new PageMetadataDto(title, null, null, toolbar, [])
             {
                 TitleIsText = TitledByData(element, entity) ? true : null,
+                // the record's own [Toc] / [PageWidth], else the crud's: [Toc(false)] on a record
+                // opened from a row turns its index off (Java's DeclaredPageMetadata, 3.0.22)
+                Toc = DeclaredToc(element, crudType),
+                PageWidth = DeclaredPageWidth(element, crudType),
             }, null,
-            InCrudForm(mode, () => DetailContent(entity, mode) ?? FormCards(element, entity, readOnly: mode == "view")))
+            InCrudForm(mode, () => DetailContent(entity, mode) ?? FormCards(element, entity, readOnly: mode == "view", recordView: mode == "view")))
             with { Style = "max-width:900px;margin: auto;" };
         // The entity's field values ARE the form state: seed them into initialData (and, via
         // FragmentResponse, the fragment state) so a view/edit form arrives prefilled — the values
@@ -120,16 +128,20 @@ internal sealed partial class ReflectionMapper
     // (LayoutInference, ported from the Java reference) may regroup them: a heavy unstructured
     // editable form folds its optional fields into a "More options" accordion, and a heavy
     // read-only view with many sections is presented as adaptable tabs.
-    private List<ComponentDto> FormCards(Type type, object instance, bool readOnly = false)
+    private List<ComponentDto> FormCards(Type type, object instance, bool readOnly = false, bool recordView = false)
     {
         // The optimistic-lock [Version] is plumbing, not an input: it rides in the state (the save
         // compares it) but an editable form never shows it — it was an editable number, so a user
         // could type their way past the conflict check (Java's FormFieldFilter.hiddenInEditor).
         var props = EditableProperties(type).Where(Visible)
+            // hidden by the form for this request: out of the layout, its value kept in the state
+            // (Java's VisibilitySupplier)
+            .Where(p => instance is not IVisibilitySupplier visibility || !visibility.IsHidden(p.Name))
             .Where(p => readOnly || p.Find<VersionAttribute>() is null).ToList();
-        // A tabbed form is wrapped in an (untitled) mateu-section Card just like a plain one — the
-        // TabLayout is the card's body (Java parity: Card → Div → VerticalLayout → TabLayout).
-        if (props.Any(p => p.Find<TabAttribute>() != null || p.Find<SubresourceAttribute>() != null))
+        // A tabbed form WITHOUT sections is wrapped in an (untitled) mateu-section Card just like a
+        // plain one — the TabLayout is the card's body (Java parity: Card → Div → VerticalLayout →
+        // TabLayout). With sections, a [Tab] groups the fields of ITS section only (below).
+        if (!props.Any(p => p.Find<SectionAttribute>() != null) && props.Any(p => p.Find<TabAttribute>() != null || p.Find<SubresourceAttribute>() != null))
             return [SectionCardOfBody(TabbedBody(type, props, instance, readOnly))];
 
         var sections = new List<(string? Title, List<PropertyInfo> Props)>();
@@ -166,6 +178,13 @@ internal sealed partial class ReflectionMapper
         if (zones.Count > 0 && sections.Count > 1)
             return [BuildZones(type, zones, sections, sectionZones, sectionAttrs, instance, readOnly)];
 
+        // [FoldoutDetail]: the record shown read-only (a crud's view page, an editable view in view
+        // mode) as an overview plus one foldout panel per remaining section (zones win; editing and
+        // creating keep the regular form) — Java's SectionFormRenderer → FoldoutDetailRenderer
+        if (recordView && sections.Count > 1 && type.Find<FoldoutDetailAttribute>() is { } foldout
+            && FoldoutDetail(foldout, type, sections, sectionAttrs, instance) is { } drawn)
+            return [drawn];
+
         // [FoldedLayout]: the section cards side by side in one horizontal row (zones win). The
         // row wraps and each column has a basis and a floor, so at phone width the sections stack
         // instead of the second one being cut off at the screen edge (mirrors Java's
@@ -195,7 +214,8 @@ internal sealed partial class ReflectionMapper
         var titled = sections.Count > 1;
         var cards = sections.Select((s, i) => (ComponentDto)SectionCard(
             s.Title, MapFields(s.Props, instance, readOnly, SectionColumns(sectionAttrs[i], type)),
-            sectionAttrs[i], type, s.Props, titled)).ToList();
+            sectionAttrs[i], type, s.Props, titled,
+            bodyOverride: TabbedSectionBody(type, s.Props, instance, readOnly))).ToList();
         if (titled)
             return [new ClientSideComponentDto(
                 new VerticalLayoutMetadataDto { Spacing = true }, null, cards, "width: 100%;", null, null)];
@@ -219,7 +239,8 @@ internal sealed partial class ReflectionMapper
         ComponentDto CardOf(int i) =>
             SectionCard(sections[i].Title,
                 MapFields(sections[i].Props, instance, readOnly, SectionColumns(sectionAttrs[i], type)),
-                sectionAttrs[i], type, sections[i].Props, titled: true);
+                sectionAttrs[i], type, sections[i].Props, titled: true,
+                bodyOverride: TabbedSectionBody(type, sections[i].Props, instance, readOnly));
 
         var blocks = new List<ComponentDto>();
         var pending = new List<int>();
@@ -281,9 +302,14 @@ internal sealed partial class ReflectionMapper
         // Zone widths become grid tracks; stackBelow collapses the row to one column on narrow
         // containers (mirrors Java's flushZonedRow — the old flex-wrap point was ~20rem/column).
         return new ClientSideComponentDto(
-            new ResponsiveGridMetadataDto(string.Join(" ", ProportionalZoneTracks(tracks)), null, null, "40rem"), null, columns,
+            new ResponsiveGridMetadataDto(string.Join(" ", ProportionalZoneTracks(tracks)), ZoneGap, null, "40rem"), null, columns,
             "width: 100%; align-items: start;", null, null);
     }
+
+    /// <summary>The gutter between the columns of a zoned row: their property rows run label-left /
+    /// value-right, so with a narrow gap one column's value ran into the next one's label (mirrors
+    /// Java's SectionFormRenderer.ZONE_GAP).</summary>
+    internal const string ZoneGap = "2rem";
 
     private static readonly System.Text.RegularExpressions.Regex PercentageTrack =
         new(@"^\d*\.?\d+%$");
@@ -303,6 +329,18 @@ internal sealed partial class ReflectionMapper
     /// <summary>A tabbed form's body: the properties declared BEFORE the first [Tab] in a form layout
     /// of their own above the tab strip, then the tabs (Java's FormTabArranger noTabFields +
     /// FormLayoutBuilder).</summary>
+    /// <summary>The body of a section whose properties carry [Tab]s (Java's SectionFormRenderer →
+    /// FormLayoutBuilder per section): its untabbed fields and its tab strip; null for a plain
+    /// section.</summary>
+    private ClientSideComponentDto? TabbedSectionBody(Type type, List<PropertyInfo> props, object instance, bool readOnly)
+    {
+        if (!props.Any(p => p.Find<TabAttribute>() != null || p.Find<SubresourceAttribute>() != null)) return null;
+        var parts = TabbedBody(type, props, instance, readOnly);
+        return parts.Count == 1 && parts[0] is ClientSideComponentDto only
+            ? only
+            : Client(new VerticalLayoutMetadataDto(), null, parts) with { Style = "width: 100%;" };
+    }
+
     private List<ComponentDto> TabbedBody(Type type, List<PropertyInfo> props, object instance, bool readOnly)
     {
         // every [Subresource] that opens no [Tab] of its own moves into the tab it names (Java's
@@ -350,8 +388,8 @@ internal sealed partial class ReflectionMapper
         // Only a tab explicitly marked [Tab(Open=true)] carries active on the wire; with none opened
         // the renderer defaults to the first tab (Java parity: the corpus emits no active by default).
         // a tab whose Show flag is off is not offered at all, its fields with it (Java's
-        // FormLayoutBuilder + FeatureFlagGate); the tab the URL names (its Key as the route's last
-        // segment) is the open one
+        // FormLayoutBuilder + FeatureFlagGate); the tab the URL names (its Key after the keys of the
+        // tabs holding this form, TabPaths) is the open one
         groups = groups.Where(g => RoutedTabs.Shows(g.Show)).ToList();
         var routedKey = RoutedTabs.RoutedTabKey(groups.Select(g => g.Key));
         var columns = FormColumns(type);
@@ -359,15 +397,22 @@ internal sealed partial class ReflectionMapper
         {
             var label = T(g.Name);
             var count = g.Props.Count(p => p.Find<SubresourceAttribute>() is not null);
-            var fields = new List<ClientSideComponentDto>();
-            foreach (var p in g.Props)
+            // the strips inside this tab name it as their ancestor (a nested tab path in the URL)
+            var fields = TabPaths.Within(g.Key, () =>
             {
-                if (p.Find<SubresourceAttribute>() is not null || (IsOrchestratorType(p.PropertyType) && !IsEmbeddedView(p.PropertyType)))
-                    fields.Add(MapOrchestratorField(p, instance, columns, (label, count, g.Props.Count)));
-                else
-                    // MapFields: a [SeparatorBefore] inside a tab paints its divider too
-                    fields.AddRange(MapFields([p], instance, readOnly));
-            }
+                var mapped = new List<ClientSideComponentDto>();
+                foreach (var p in g.Props)
+                {
+                    if (p.Find<SubresourceAttribute>() is not null || (IsOrchestratorType(p.PropertyType) && !IsEmbeddedView(p.PropertyType)))
+                        mapped.Add(MapOrchestratorField(p, instance, columns, (label, count, g.Props.Count)));
+                    else
+                        // MapFields: a [SeparatorBefore] inside a tab paints its divider too
+                        mapped.AddRange(MapFields([p], instance, readOnly));
+                }
+                return mapped;
+            });
+            // a grid opening the tab and named like it would repeat the tab's title
+            fields = RepeatedGridLabel.Dropped(fields, label);
             return (ComponentDto)Client(
                 new TabMetadataDto(label)
                 {
@@ -406,7 +451,7 @@ internal sealed partial class ReflectionMapper
                 MaxColumns = columns,
                 LabelsAside = LabelsAsideInference.LabelsAside(s.Props, columns, type, T),
             }, null,
-                FormRows(MapFields(s.Props, instance, readOnly), columns))])).ToList();
+                FormRows(RepeatedGridLabel.Dropped(MapFields(s.Props, instance, readOnly), T(s.Title ?? "")), columns))])).ToList();
         var meta = new TabLayoutMetadataDto { GroupRelationship = "alternative", Adaptable = true };
         return Client(meta, "_tabs", tabs);
     }
@@ -448,15 +493,17 @@ internal sealed partial class ReflectionMapper
     private ClientSideComponentDto SectionCard(
         string? title, List<ClientSideComponentDto> fields, SectionAttribute? section = null,
         Type? formType = null, IReadOnlyList<PropertyInfo>? props = null, bool titled = false,
-        int? columnsOverride = null)
+        int? columnsOverride = null, ClientSideComponentDto? bodyOverride = null)
     {
+        // a grid opening a titled section and named like it would repeat the heading
+        if (titled && !string.IsNullOrWhiteSpace(title)) fields = RepeatedGridLabel.Dropped(fields, T(title!));
         // [Section(Columns = n)] wins over the form's count (Java's SectionFormRenderer.sectionColumns)
         var columns = columnsOverride ?? (section?.Columns >= 1 ? section.Columns : FormColumns(formType));
         // [Section(PropertyList = true)]: every data field becomes a read-only property row
         // (label left / value right, divider between rows), stacked full-width — so the body is a
         // plain vertical layout instead of the responsive form layout (mirrors Java's
         // SectionFormRenderer.asPropertyList).
-        var body = section?.PropertyList == true
+        var body = bodyOverride ?? (section?.PropertyList == true
             ? Client(new VerticalLayoutMetadataDto { HorizontalAlignment = "STRETCH" }, null,
                 fields.Select(f => f.Metadata is FormFieldMetadataDto ff && ff.Stereotype != "grid"
                     ? f with { Metadata = ff with { PropertyRow = true, ReadOnly = true, Colspan = 1 } }
@@ -468,7 +515,7 @@ internal sealed partial class ReflectionMapper
                 // [Compact] tightens the responsive minimum column width so more columns fit
                 // (mirrors Java's PageFormBuilder compact columnWidth).
                 ColumnWidth = formType?.Find<CompactAttribute>() != null ? "7em" : null,
-            }, null, FormRows(fields, columns));
+            }, null, FormRows(fields, columns)));
         // [Section(EditAction/AddAction/ViewMoreAction)]: "Add"/"Edit" on the title row, "View
         // more" under the content — plain buttons composed server-side (mirrors Java's
         // SectionAffordances). A section declaring none is untouched.
@@ -608,8 +655,12 @@ internal sealed partial class ReflectionMapper
                 ActionLabel = string.IsNullOrEmpty(notice.ActionLabel) ? null : T(notice.ActionLabel),
                 ActionId = string.IsNullOrEmpty(notice.ActionId) ? null : notice.ActionId,
             }) with { Id = fieldId };
-        var label = T(p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name));
-        var required = p.Find<RequiredAttribute>() != null;
+        // an ILabelSupplier's non-empty answer wins over [Label] (Java's FieldMetadataExtractor.getLabel)
+        var label = instance is ILabelSupplier labelSupplier && labelSupplier.Label(p.Name) is { Length: > 0 } suppliedLabel
+            ? suppliedLabel
+            : T(p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name));
+        var required = p.Find<RequiredAttribute>() != null
+                       || (instance is IRequiredSupplier requiredSupplier && requiredSupplier.IsRequired(p.Name));
         var t = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
         // an IOptionsSupplier view wins (its options may carry Children → tree selects);
         // enums keep contributing their constants
@@ -625,7 +676,18 @@ internal sealed partial class ReflectionMapper
         var plainText = p.Find<PlainTextAttribute>() != null
                         || p.DeclaringType?.Find<PlainTextAttribute>() != null;
         var multiline = p.Find<MultilineAttribute>() != null;
-        var stereotype = StereotypeOf(p, plainText, multiline);
+        // an IStereotypeSupplier's answer wins over the field's own (Java's FieldTypeMapper.getStereotype)
+        var stereotype = instance is IStereotypeSupplier stereotypeSupplier
+                         && stereotypeSupplier.Stereotype(p.Name) is { Length: > 0 } suppliedStereotype
+            ? suppliedStereotype
+            : StereotypeOf(p, plainText, multiline);
+        // an IDescriptionSupplier's / IStyleSupplier's / IColspanSupplier's answer wins over
+        // [Help] / [Style] / [Colspan] (Java's FieldMetadataExtractor)
+        var suppliedDescription = (instance as IDescriptionSupplier)?.Description(p.Name);
+        var style = (instance as IStyleSupplier)?.Style(p.Name) is { Length: > 0 } suppliedStyle
+            ? suppliedStyle : p.Find<Mateu.Uidl.StyleAttribute>()?.Value;
+        var colspan = (instance as IColspanSupplier)?.Colspan(p.Name) is > 0 and var suppliedColspan
+            ? suppliedColspan : p.Find<ColspanAttribute>()?.Value ?? 1;
 
         // [ReadOnly] on the property locks it (Java's field-level @ReadOnly → readOnly on the wire);
         // [ReadOnlyUnless] (field or class level): read-only unless the caller is authorized.
@@ -639,6 +701,8 @@ internal sealed partial class ReflectionMapper
             // A plain-text field carries the "plainText" stereotype, not a readOnly flag — Java does
             // not set readOnly on it (the money-field golden's plainText total has no readOnly).
             ReadOnly = readOnly || p.Find<ReadOnlyAttribute>() != null || readOnlyByPermission
+                       // locked for this request (Java's ReadOnlySupplier)
+                       || (instance is IReadOnlySupplier readOnlySupplier && readOnlySupplier.IsReadOnly(p.Name))
                        // generated by the server; editable on the creation form only (Java's
                        // PageFormBuilder.isReadOnly)
                        || p.Find<GeneratedValueAttribute>() != null || LockedOutsideCreation(p),
@@ -650,9 +714,11 @@ internal sealed partial class ReflectionMapper
             StepButtonsVisible = t == typeof(byte) || t == typeof(short) || t == typeof(int) || t == typeof(long),
             // [Colspan(n)] wins; otherwise 1 — an intrinsically wide widget (textarea, rich text…)
             // is widened to the full row by FormRows, which knows the section's column count.
-            Colspan = p.Find<ColspanAttribute>()?.Value ?? 1,
+            Colspan = colspan,
             // [Help]: the field's help text (Java's @Help → FormFieldDto.description)
-            Description = p.Find<HelpAttribute>() is { } help ? T(help.Value) : null,
+            Description = suppliedDescription is { Length: > 0 }
+                ? suppliedDescription
+                : p.Find<HelpAttribute>() is { } help ? T(help.Value) : null,
             SliderMin = p.Find<SliderMinAttribute>()?.Value ?? 0,
             SliderMax = p.Find<SliderMaxAttribute>()?.Value ?? 100,
             Link = LinkOf(p, instance),
@@ -669,14 +735,18 @@ internal sealed partial class ReflectionMapper
             // [OptionsLayout(Columns)]: the options laid out in columns (Java's getOptionsColumns)
             OptionsColumns = p.Find<OptionsLayoutAttribute>()?.Columns ?? 1,
             // [Style]: the field's own style, on the field and its wrapper (Java's FieldMapper)
-            Style = p.Find<Mateu.Uidl.StyleAttribute>()?.Value,
+            Style = style,
+            // [FieldAction]: the buttons drawn with the field (Java's FieldActionsReader.buttonsOf)
+            FieldActions = FieldActionIds.ButtonsOf(p, FieldPrefix, T),
         };
         // [Autocomplete]: the input's purpose (WCAG 1.3.5); an editable email field infers "email"
         meta = meta with { Autocomplete = InputPurpose.Of(p.Find<AutocompleteAttribute>()?.Value, meta.Stereotype, meta.ReadOnly) };
         // an upload field of a registered IFileStorage, editable: where and how it uploads
         if (stereotype == "fileUpload")
             meta = meta with { Attributes = [.. meta.Attributes, .. UploadAttributes(p, fieldId, meta.ReadOnly || plainText)] };
-        return Client(meta, fieldId, []) with { Style = p.Find<Mateu.Uidl.StyleAttribute>()?.Value };
+        if (stereotype == "multilingual")
+            meta = meta with { Attributes = MultilingualAttributes(p, fieldId, meta.Attributes, meta.ReadOnly) };
+        return Client(meta, fieldId, []) with { Style = style };
     }
 
     /// <summary>The upload options of a fileUpload field (design/uploads/file-uploads-contract.md §1):
@@ -701,6 +771,25 @@ internal sealed partial class ReflectionMapper
         attributes.Add(new PairDto("uploadTicket", uploads.Issue(store.Name, fieldId, maxBytes,
             declared?.Accept ?? "", multiple, uploads.Caller())));
         if (store.DirectUploads) attributes.Add(new PairDto("uploadDirect", "true"));
+        return attributes;
+    }
+
+    /// <summary>A multilingual field's per-request attributes (Java's MultilingualAttributes): its
+    /// <c>languages</c> — the declared ones, else the app's — and, for an editable field of the view
+    /// itself with more than one language while a translator is registered, <c>translateActionId</c>.</summary>
+    private static List<PairDto> MultilingualAttributes(PropertyInfo p, string fieldId, IEnumerable<PairDto> declared,
+        bool readOnly)
+    {
+        var attributes = declared.ToList();
+        var support = MultilingualSupport.Current;
+        var languages = support.LanguagesOf(p);
+        var joined = string.Join(",", languages);
+        var index = attributes.FindIndex(a => a.Key == "languages");
+        if (index >= 0) attributes[index] = new PairDto("languages", joined);
+        else attributes.Add(new PairDto("languages", joined));
+        if (support.Translator is not null && !readOnly && languages.Count > 1
+            && p.Find<MultilingualAttribute>() is { Translatable: true } && !fieldId.Contains('-'))
+            attributes.Add(new PairDto("translateActionId", MultilingualSupport.ActionPrefix + fieldId));
         return attributes;
     }
 
@@ -733,6 +822,16 @@ internal sealed partial class ReflectionMapper
         if (p.Find<DivStyleAttribute>() is { } divStyle) attributes.Add(new PairDto("divStyle", divStyle.Value));
         if (p.Find<FileUploadAttribute>() is { Accept.Length: > 0 } fileUpload)
             attributes.Add(new PairDto("accept", fileUpload.Accept));
+        // [Multilingual]: its own languages and how it is drawn (the app's languages and the
+        // translate action are added per request, MultilingualAttributes)
+        if (p.Find<MultilingualAttribute>() is { } multilingual)
+        {
+            if (multilingual.Languages.Length > 0)
+                attributes.Add(new PairDto("languages", string.Join(",", multilingual.Languages)));
+            if (multilingual.Multiline) attributes.Add(new PairDto("multiline", "true"));
+            if (multilingual.AutoTranslate) attributes.Add(new PairDto("autoTranslate", "true"));
+            if (!multilingual.Translatable) attributes.Add(new PairDto("translatable", "false"));
+        }
         return attributes;
     }
 
@@ -762,6 +861,7 @@ internal sealed partial class ReflectionMapper
     {
         if (p.Find<StereotypeAttribute>()?.Value is { } s) return s;
         if (p.Find<BulletedListAttribute>() != null) return "bulletedList";
+        if (p.Find<MultilingualAttribute>() != null) return "multilingual";
         if (p.Find<SignatureAttribute>() != null) return "signature";
         if (p.Find<PhotoCaptureAttribute>() != null) return "camera";
         if (p.Find<FileUploadAttribute>() != null) return "fileUpload";
@@ -866,7 +966,7 @@ internal sealed partial class ReflectionMapper
     {
         var toolbar = m.Find<ToolbarAttribute>()!;
         var label = toolbar.Label ?? m.Find<LabelAttribute>()?.Value ?? Naming.Humanize(m.Name);
-        return new ButtonDto(T(label), Naming.CamelCase(m.Name))
+        return ActionEnablement.Dressed(new ButtonDto(T(label), Naming.CamelCase(m.Name))
         {
             ButtonStyle = Unset(toolbar.ButtonStyle),
             Color = Unset(toolbar.ButtonColor),
@@ -874,37 +974,52 @@ internal sealed partial class ReflectionMapper
             SeparatorBefore = toolbar.SeparatorBefore,
             Shortcut = m.Find<ShortcutAttribute>()?.Keys,
             Disabled = !Authorized(m.Find<DisabledUnlessAttribute>()),
-        };
+        }, m);
     }
 
     /// <summary>The [Toolbar] methods (already in order) as the header toolbar, grouped as Java's
     /// PageButtonsBuilder does: methods sharing a non-blank <c>Group</c> collapse into ONE entry
     /// at the first one's place — a dropdown labelled with the group name, or, when a member is
-    /// <c>GroupPrimary</c>, a SPLIT button (that member with the others as children).</summary>
-    private List<ButtonDto> GroupedToolbar(List<MethodInfo> methods)
+    /// <c>GroupPrimary</c>, a SPLIT button (that member with the others as children). A <c>/</c> in
+    /// the group nests (<c>"Documents/Print"</c>: the submenu "Print" inside "Documents"), the same
+    /// rule applied at every level.</summary>
+    private List<ButtonDto> GroupedToolbar(List<MethodInfo> methods) =>
+        GroupLevel(methods.Select(m => (m, PathOf(m.Find<ToolbarAttribute>()!.Group))).ToList(), 0, top: true);
+
+    private static string[] PathOf(string? group) =>
+        (group ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private List<ButtonDto> GroupLevel(List<(MethodInfo Method, string[] Path)> members, int depth, bool top)
     {
         var order = new List<string>();
-        var groups = new Dictionary<string, List<MethodInfo>>();
-        foreach (var m in methods)
+        var groups = new Dictionary<string, List<(MethodInfo Method, string[] Path)>>();
+        foreach (var member in members)
         {
-            var group = m.Find<ToolbarAttribute>()!.Group;
-            var key = string.IsNullOrWhiteSpace(group) ? "__solo__" + m.Name : group;
-            if (!groups.TryGetValue(key, out var members)) { groups[key] = members = []; order.Add(key); }
-            members.Add(m);
+            var key = member.Path.Length <= depth ? "__solo__" + member.Method.Name : member.Path[depth];
+            if (!groups.TryGetValue(key, out var list)) { groups[key] = list = []; order.Add(key); }
+            list.Add(member);
         }
-        var toolbar = new List<ButtonDto>();
+        var output = new List<ButtonDto>();
         foreach (var key in order)
         {
-            var members = groups[key];
-            var first = members[0].Find<ToolbarAttribute>()!;
-            if (string.IsNullOrWhiteSpace(first.Group)) { toolbar.Add(MapToolbarButton(members[0])); continue; }
-            var primary = members.FirstOrDefault(m => m.Find<ToolbarAttribute>()!.GroupPrimary);
-            var rest = members.Where(m => m != primary).Select(m => MapToolbarButton(m) with { SeparatorBefore = false }).ToList();
-            toolbar.Add(primary is not null
-                ? MapToolbarButton(primary) with { Children = rest, Split = true, SeparatorBefore = first.SeparatorBefore }
-                : new ButtonDto(Naming.HumanizeConstant(first.Group!), "") { Children = rest, SeparatorBefore = first.SeparatorBefore });
+            var list = groups[key];
+            var first = list[0].Method.Find<ToolbarAttribute>()!;
+            if (list[0].Path.Length <= depth)
+            {
+                var solo = MapToolbarButton(list[0].Method);
+                output.Add(top ? solo : solo with { SeparatorBefore = false });
+                continue;
+            }
+            // the members directly in THIS group: the first GroupPrimary makes it a split button
+            var primary = list.FirstOrDefault(x => x.Path.Length == depth + 1
+                                                   && x.Method.Find<ToolbarAttribute>()!.GroupPrimary).Method;
+            var rest = GroupLevel(list.Where(x => x.Method != primary).ToList(), depth + 1, top: false);
+            var separator = top && first.SeparatorBefore;
+            output.Add(primary is not null
+                ? MapToolbarButton(primary) with { Children = rest, Split = true, SeparatorBefore = separator }
+                : new ButtonDto(Naming.HumanizeConstant(key), "") { Children = rest, SeparatorBefore = separator });
         }
-        return toolbar;
+        return output;
     }
 
     /// <summary>A [Toolbar] appearance member: blank or "none" means unset, so the renderer keeps
@@ -936,17 +1051,18 @@ internal sealed partial class ReflectionMapper
             var actionId = prefix + Naming.CamelCase(m.Name);
             var declared = m.Find<LabelAttribute>()?.Value;
             var label = plain ? declared ?? Naming.CamelCase(m.Name) : T(declared ?? Naming.Humanize(m.Name));
-            buttons.Add(new ButtonDto(label, actionId)
+            var button = ActionEnablement.Dressed(new ButtonDto(label, actionId)
             {
                 ButtonStyle = Unset(look?.ButtonStyle),
                 Color = Unset(look?.ButtonColor),
                 Size = Unset(look?.ButtonSize),
                 SeparatorBefore = look?.SeparatorBefore ?? false,
                 RowsSelectedRequired = bulk.RowsSelectedRequired,
-            });
+            }, m);
+            buttons.Add(button);
             var action = new ActionDto(actionId, ValidationRequired: false,
                 ConfirmationRequired: bulk.ConfirmationRequired,
-                RowsSelectedRequired: bulk.RowsSelectedRequired,
+                RowsSelectedRequired: button.RowsSelectedRequired,
                 Bubble: bubble);
             actions.Add(m.Find<ActionOptionsAttribute>() is { } options ? ActionOptionsOf(action, options) : action);
         }
@@ -958,21 +1074,129 @@ internal sealed partial class ReflectionMapper
         var label = m.Find<ButtonAttribute>()?.Label
                     ?? m.Find<LabelAttribute>()?.Value
                     ?? Naming.Humanize(m.Name);
-        return new ButtonDto(T(label), Naming.CamelCase(m.Name))
+        return ActionEnablement.Dressed(new ButtonDto(T(label), Naming.CamelCase(m.Name))
         {
             Shortcut = m.Find<ShortcutAttribute>()?.Keys,
             Disabled = !Authorized(m.Find<DisabledUnlessAttribute>()),
-        };
+        }, m);
     }
 
     // Group fields into FormRow components of at most `maxColumns` (here 2).
     /// <summary>Whether two [Section] declarations describe the same section (every attribute equal).</summary>
+    /// <summary>[FoldoutDetail]: the record as a FoldoutLayout — the overview (the sections it
+    /// names, else the first one with something to show, each a property list headed by its title
+    /// when there are several) plus one panel per remaining section with content. Empty fields and
+    /// the sections they leave empty are left out. Null when no section has content (the caller
+    /// draws the regular form). Mirrors Java's FoldoutDetailRenderer.</summary>
+    private ClientSideComponentDto? FoldoutDetail(
+        FoldoutDetailAttribute foldout, Type type, List<(string? Title, List<PropertyInfo> Props)> sections,
+        List<SectionAttribute?> sectionAttrs, object instance)
+    {
+        var shown = new List<(int Index, string? Title, List<PropertyInfo> Props)>();
+        for (var i = 0; i < sections.Count; i++)
+        {
+            var kept = sections[i].Props.Where(p => !FoldoutEmpty(p, instance)).ToList();
+            if (kept.Count > 0) shown.Add((i, sections[i].Title, kept));
+        }
+        if (shown.Count == 0) return null;
+        var overview = foldout.Overview.Length > 0
+            ? foldout.Overview.SelectMany(t => shown.Where(s => s.Title == t)).ToList()
+            : [shown[0]];
+        var overviewChildren = new List<ComponentDto>();
+        foreach (var (_, title, props) in overview)
+        {
+            if (overview.Count > 1 && !string.IsNullOrWhiteSpace(title))
+                overviewChildren.Add(Client(new TextMetadataDto(T(title)) { Container = "h5" }, null, [])
+                    with { Style = "margin: 0.5rem 0 0 0;" });
+            var rows = MapFields(props, instance, readOnly: true).Select(f =>
+                f.Metadata is FormFieldMetadataDto ff && ff.Stereotype != "grid"
+                    ? f with { Metadata = ff with { PropertyRow = true, ReadOnly = true, Colspan = 1 } }
+                    : (ComponentDto)f).ToList();
+            overviewChildren.Add(Client(new VerticalLayoutMetadataDto(), null,
+            [
+                Client(new VerticalLayoutMetadataDto { HorizontalAlignment = "STRETCH" }, null, rows)
+                    with { Style = "width: 100%;" },
+            ]) with { Style = "width: 100%;" });
+        }
+        var overviewIds = overview.Select(o => o.Index).ToHashSet();
+        var children = new List<ComponentDto> { SingleOrStack(overviewChildren) with { Slot = "overview" } };
+        var infos = new List<FoldoutPanelInfoDto>();
+        foreach (var (i, title, props) in shown)
+        {
+            if (overviewIds.Contains(i)) continue;
+            var columns = SectionColumns(sectionAttrs[i], type);
+            var (toolbar, buttons) = InlineTriggers(props);
+            var body = Client(new VerticalLayoutMetadataDto(), null,
+            [
+                Client(new FormLayoutMetadataDto { MaxColumns = columns }, null,
+                    FormRows(MapFields(props, instance, readOnly: true), columns)),
+            ]) with { Style = "width: 100%;" };
+            var content = new List<ComponentDto>();
+            if (toolbar.Count > 0) content.Add(RightRow(toolbar));
+            content.Add(body);
+            if (buttons.Count > 0) content.Add(RightRow(buttons));
+            children.Add(SingleOrStack(content) with { Slot = $"panel-{infos.Count}" });
+            infos.Add(new FoldoutPanelInfoDto(title is null ? null : T(title), null, null,
+                !foldout.Folded.Contains(title), PanelWidthOf(sectionAttrs[i], props)));
+        }
+        return new ClientSideComponentDto(
+            new FoldoutLayoutMetadataDto(infos) { Orientation = foldout.Orientation },
+            "_foldout", children, null, null, null);
+
+        ClientSideComponentDto SingleOrStack(List<ComponentDto> items) =>
+            items.Count == 1 && items[0] is ClientSideComponentDto single
+                ? single
+                : Client(new VerticalLayoutMetadataDto(), null, items) with { Style = "width: 100%;" };
+
+        ClientSideComponentDto RightRow(List<ComponentDto> items) =>
+            Client(new HorizontalLayoutMetadataDto { Spacing = true }, null, items)
+                with { Style = "justify-content: flex-end; width: 100%;" };
+    }
+
+    /// <summary>A [FoldoutDetail] panel's width: the section's PanelWidth when it fixes one;
+    /// otherwise wide for a collection or a component, narrow for up to four fields, medium for
+    /// more (Java's FoldoutDetailRenderer: 20rem / 28rem / 44rem).</summary>
+    internal static string PanelWidthOf(SectionAttribute? section, IReadOnlyList<PropertyInfo> props)
+    {
+        switch (section?.PanelWidth ?? PanelWidth.Auto)
+        {
+            case PanelWidth.Narrow: return "20rem";
+            case PanelWidth.Medium: return "28rem";
+            case PanelWidth.Wide: return "44rem";
+        }
+        foreach (var p in props)
+        {
+            var t = p.PropertyType;
+            if (t != typeof(string) && (typeof(System.Collections.IEnumerable).IsAssignableFrom(t)
+                || typeof(Delegate).IsAssignableFrom(t) || typeof(IComponent).IsAssignableFrom(t)))
+                return "44rem";
+        }
+        return props.Count <= 4 ? "20rem" : "28rem";
+    }
+
+    /// <summary>Whether a property has nothing to show in a foldout: null, a blank string or an
+    /// empty collection. A value that cannot be read counts as something to show.</summary>
+    private static bool FoldoutEmpty(PropertyInfo p, object instance)
+    {
+        object? value;
+        try { value = p.GetValue(instance); }
+        catch (Exception) { return false; }
+        return value switch
+        {
+            null => true,
+            string text => string.IsNullOrWhiteSpace(text),
+            System.Collections.ICollection c => c.Count == 0,
+            _ => false,
+        };
+    }
+
     private static bool SameSection(SectionAttribute a, SectionAttribute b) =>
         a.Caption == b.Caption && a.Zone == b.Zone
         && a.PropertyList == b.PropertyList && a.Frameless == b.Frameless
         && a.EditAction == b.EditAction && a.AddAction == b.AddAction
         && a.ViewMoreAction == b.ViewMoreAction
-        && a.Sticky == b.Sticky && a.Columns == b.Columns && a.Style == b.Style;
+        && a.Sticky == b.Sticky && a.Columns == b.Columns && a.Style == b.Style
+        && a.PanelWidth == b.PanelWidth;
 
     // ── Section affordances ([Section(EditAction/AddAction/ViewMoreAction)], Java's
     // SectionAffordances): the named methods' wire ids are their camelCase names.
@@ -1021,7 +1245,7 @@ internal sealed partial class ReflectionMapper
         };
         return Client(new HorizontalLayoutMetadataDto(), null, [heading, .. buttons]) with
         {
-            Style = "align-items: center; width: 100%;",
+            Style = "align-items: center; flex-wrap: wrap; width: 100%;",
         };
     }
 
@@ -1122,6 +1346,8 @@ internal sealed partial class ReflectionMapper
 
     private static string InferDataType(Type t, PropertyInfo? p = null, bool plainText = false)
     {
+        // a multilingual text (a dictionary language → text) is one text field (Java: a Map is "string")
+        if (p?.Find<MultilingualAttribute>() != null) return "string";
         // A list-of-values field (e.g. [BulletedList]) is an array on the wire (Java parity).
         if (t.IsGenericType && typeof(System.Collections.IEnumerable).IsAssignableFrom(t) && t != typeof(string))
             return "array";

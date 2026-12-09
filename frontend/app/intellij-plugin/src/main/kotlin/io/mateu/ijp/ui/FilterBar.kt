@@ -25,18 +25,33 @@ import javax.swing.JPanel
  * component state on every search ([collectInto] — range bounds as `<field>_from`/`_to`,
  * multi-select values as a list), exactly the wire shapes `FilterCriteriaBuilder` expects.
  */
-class FilterBar(ctx: AppContext, filters: List<JsonNode>, onApply: () -> Unit) {
+class FilterBar(
+    ctx: AppContext,
+    filters: List<JsonNode>,
+    /**
+     * QUICK filters (`mainFilter`, [ListingControls]): the widgets drawn inline above the table, always
+     * visible, followed by one [searchLabel] button that runs the search — no toggle, no Apply / Clear.
+     */
+    private val inline: Boolean = false,
+    searchLabel: String = "Search",
+    onApply: () -> Unit,
+) {
 
     private val collectors = ArrayList<(MutableMap<String, Any?>) -> Unit>()
     private val clearers = ArrayList<() -> Unit>()
     private val appliers = ArrayList<(Map<String, Any?>) -> Unit>()
     private val activeCount: () -> Int
+    /** The state keys this bar's filters write (a range's `_from` / `_to`), dropped before collecting. */
+    private val ownKeys: List<String> = filters.filter { ListingControls.idOf(it).isNotBlank() }.flatMap(ListingControls::keysOf)
 
-    val panel: JPanel = JPanel(GridLayout(0, 3, JBUI.scale(JBGap), JBUI.scale(4))).apply {
+    val panel: JPanel = (if (inline) JPanel(FlushFlowLayout(JBUI.scale(JBGap))) else JPanel(GridLayout(0, 3, JBUI.scale(JBGap), JBUI.scale(4)))).apply {
         isOpaque = false
         border = JBUI.Borders.empty(4, 0)
-        isVisible = false
+        isVisible = inline
     }
+
+    /** Also cleared by this bar's Clear (the panel's clear-all clears the quick filters too). */
+    var alsoClear: (() -> Unit)? = null
 
     val toggle: JButton = JButton("Filters")
 
@@ -72,11 +87,20 @@ class FilterBar(ctx: AppContext, filters: List<JsonNode>, onApply: () -> Unit) {
         }
         activeCount = { actives.count { it() } }
 
+        if (inline) {
+            val searchCell = verticalPanel(2).apply { isOpaque = false }
+            searchCell.add(JBLabel(" "))
+            val searchButton = JButton(plain(searchLabel)).apply { addActionListener { onApply() } }
+            searchButton.alignmentX = Component.LEFT_ALIGNMENT
+            searchCell.add(searchButton)
+            panel.add(searchCell)
+        } else {
         val buttons = JPanel(FlushFlowLayout(JBUI.scale(4))).apply { isOpaque = false }
         buttons.add(JButton("Apply").apply { addActionListener { onApply(); refreshToggle() } })
         buttons.add(JButton("Clear").apply {
             addActionListener {
                 clearers.forEach { it() }
+                alsoClear?.invoke()
                 onApply()
                 refreshToggle()
             }
@@ -92,10 +116,19 @@ class FilterBar(ctx: AppContext, filters: List<JsonNode>, onApply: () -> Unit) {
             panel.parent?.revalidate()
             panel.parent?.repaint()
         }
+        }
+    }
+
+    /** Empty every widget (no search). */
+    fun clear() {
+        clearers.forEach { it() }
+        refreshToggle()
     }
 
     /** Write the current filter values into [state] (absent widgets contribute nothing). */
     fun collectInto(state: MutableMap<String, Any?>) {
+        // a cleared widget must not leave its previous value behind in the state
+        for (k in ownKeys) state.remove(k)
         for (c in collectors) c(state)
         refreshToggle()
     }

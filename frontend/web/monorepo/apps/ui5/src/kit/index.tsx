@@ -13,7 +13,7 @@ import React, { createContext, useContext, useEffect, useId, useMemo, useRef, us
 import {
   Avatar as Ui5Avatar, Bar, BusyIndicator, Button as Ui5Button, CheckBox, Dialog as Ui5Dialog,
   IllustratedMessage, Input, Label as Ui5Label, Link as Ui5Link, List, ListItemGroup, ListItemStandard,
-  Menu, MenuItem, MenuSeparator, MessageStrip, Option, ProgressIndicator, RadioButton,
+  Menu, MenuItem, MenuItemGroup, MenuSeparator, MessageStrip, Option, ProgressIndicator, RadioButton,
   ResponsivePopover, SegmentedButton, SegmentedButtonItem, Select as Ui5Select, Switch, Tab,
   TabContainer, Tag, TextArea, Title, Token as Ui5Token, Tokenizer, Tree, TreeItem,
 } from '@ui5/webcomponents-react'
@@ -107,7 +107,7 @@ const TITLE_SIZE: Record<string, string> = { small: 'H5', medium: 'H4', large: '
 
 /** A ui5-title: the level the document outline needs, the size the design asks for. */
 export function Heading({ as = 'h2', variant, children, className, style, id }: AnyProps & { as?: string; variant?: string; className?: string; style?: React.CSSProperties; id?: string }) {
-  const level = String(as).toUpperCase().replace(/^H/, 'H') as 'H1'
+  const level = String(as).toUpperCase() as 'H1'
   const size = (variant ? TITLE_SIZE[variant] : level) as 'H1'
   return <Title level={/^H[1-6]$/.test(level) ? level : 'H2'} size={size} className={className} style={style} id={id} wrappingType="Normal">{children}</Title>
 }
@@ -141,6 +141,9 @@ type ButtonProps = AnyProps & {
   count?: number; alignContent?: string; autoFocus?: boolean; href?: string
 }
 
+// what a popup a button opens can be (ARIA's aria-haspopup tokens); anything else (`true`) reads as a menu
+const POPUP_KINDS = new Set(['dialog', 'grid', 'listbox', 'menu', 'tree'])
+
 /** A ui5-button: Emphasized for the primary action, Negative for a destructive one, Transparent in a toolbar. */
 export const Button = React.forwardRef<HTMLElement, ButtonProps>(function Button(
   { variant = 'default', leadingVisual, trailingVisual, trailingAction, block, disabled, loading, inactive, onClick, type, count, className, style, children, id, title, autoFocus, href, as, ...rest }, ref,
@@ -164,7 +167,7 @@ export const Button = React.forwardRef<HTMLElement, ButtonProps>(function Button
       tooltip={title}
       accessibleName={rest['aria-label'] as string | undefined}
       accessibilityAttributes={rest['aria-haspopup'] || rest['aria-expanded'] !== undefined
-        ? { hasPopup: rest['aria-haspopup'] ? 'menu' : undefined, expanded: rest['aria-expanded'] as boolean | undefined } as never
+        ? { hasPopup: rest['aria-haspopup'] ? (POPUP_KINDS.has(String(rest['aria-haspopup'])) ? String(rest['aria-haspopup']) : 'menu') : undefined, expanded: rest['aria-expanded'] as boolean | undefined } as never
         : undefined}
       className={className}
       style={{ ...(block ? { width: '100%' } : {}), ...style }}
@@ -276,7 +279,8 @@ export function Banner({ title, description, variant = 'info', onDismiss, primar
   )
 }
 Banner.PrimaryAction = function BannerAction({ onClick, children }: AnyProps & { onClick?: () => void }) {
-  return <Ui5Link onClick={() => onClick?.()} style={{ marginInlineStart: '0.5rem' }}>{children}</Ui5Link>
+  // an action, not a destination: ui5's own advice for an action-only link (role button)
+  return <Ui5Link accessibleRole="Button" onClick={() => onClick?.()} style={{ marginInlineStart: '0.5rem' }}>{children}</Ui5Link>
 }
 Banner.SecondaryAction = Banner.PrimaryAction
 
@@ -581,7 +585,7 @@ type ItemProps = AnyProps & {
   href?: string; inactiveText?: string
 }
 
-function ActionListItem({ onSelect, selected, active, disabled, variant, href, children, ...rest }: ItemProps) {
+function ActionListItem({ onSelect, selected, active, disabled, variant, href, inactiveText, children, ...rest }: ItemProps) {
   const menu = useContext(MenuContext)
   const selection = useContext(ListSelectionContext)
   const text = textOf(children)
@@ -590,8 +594,14 @@ function ActionListItem({ onSelect, selected, active, disabled, variant, href, c
   const run = () => { if (href) window.location.assign(href); else onSelect?.(new Event('select')) }
   if (menu) {
     return (
-      <MenuItem ref={(el: HTMLElement | null) => menu.register(el, run)} text={text} additionalText={desc || undefined} icon={icon ?? (selection && selected ? 'accept' : undefined)}
-        disabled={disabled || undefined} checked={selection ? !!selected : undefined} accessibleName={rest['aria-label'] as string | undefined} />
+      // named by its text (ui5 names it by nothing it can see through its slot); a choice among
+      // several sits in a check group (ActionList), which draws its own mark and makes it a menuitemradio
+      // an INACTIVE item (hierarchical actions: disabled with a reason) stays in the menu, dimmed,
+      // its reason beside it and in its name
+      <MenuItem ref={(el: HTMLElement | null) => menu.register(el, inactiveText ? () => {} : run)} text={text}
+        additionalText={inactiveText || desc || undefined} icon={icon} tooltip={inactiveText || undefined}
+        disabled={disabled || !!inactiveText || undefined} checked={selection ? !!selected : undefined}
+        accessibleName={(rest['aria-label'] as string | undefined) ?? (inactiveText ? `${text}, ${inactiveText}` : text || undefined)} />
     )
   }
   return (
@@ -607,7 +617,8 @@ function ActionListGroup({ children, title }: AnyProps & { title?: string; selec
   const heading = childrenOfType(children, ActionListGroupHeading)[0]
   const headerText = title ?? textOf(heading?.props.children)
   const items = React.Children.toArray(children).filter((c) => !(React.isValidElement(c) && c.type === ActionListGroupHeading))
-  if (menu) return <>{headerText ? <MenuSeparator /> : null}{items}</>
+  // ui5-menu has no group header: the section's name is a separator + a dimmed, inert line
+  if (menu) return <>{headerText ? <><MenuSeparator /><MenuItem text={headerText} disabled data-mateu-heading="" /></> : null}{items}</>
   return <ListItemGroup headerText={headerText}>{items}</ListItemGroup>
 }
 function ActionListGroupHeading({ children }: AnyProps & { as?: string }) { return <>{children}</> }
@@ -619,7 +630,14 @@ function ActionListDivider() {
 /** Actions or choices: menu items inside an action menu, a ui5-list anywhere else. */
 export function ActionList({ children, selectionVariant, 'aria-label': label, showDividers: _d, className, style, role: _r }: AnyProps & { selectionVariant?: string; 'aria-label'?: string; showDividers?: boolean; className?: string; style?: React.CSSProperties; role?: string }) {
   const menu = useContext(MenuContext)
-  if (menu) return <ListSelectionContext.Provider value={selectionVariant}>{children}</ListSelectionContext.Provider>
+  if (menu) {
+    const checkMode = selectionVariant === 'single' ? 'Single' : selectionVariant === 'multiple' ? 'Multiple' : null
+    return (
+      <ListSelectionContext.Provider value={selectionVariant}>
+        {checkMode ? <MenuItemGroup checkMode={checkMode}>{children}</MenuItemGroup> : children}
+      </ListSelectionContext.Provider>
+    )
+  }
   return (
     <ListSelectionContext.Provider value={selectionVariant}>
       <List accessibleName={label} separators="Inner" className={className} style={style}
@@ -643,11 +661,23 @@ const ActionMenuContext = createContext<ActionMenuState | null>(null)
 
 /** A menu on its opener: a ui5-button (or the element the view anchors it to) and a ui5-menu. */
 export function ActionMenu({ children, open, onOpenChange }: AnyProps & { open?: boolean; onOpenChange?: (o: boolean) => void; anchorRef?: unknown }) {
+  const parentMenu = useContext(MenuContext)
   const [own, setOwn] = useState(false)
   const id = `m${useId().replace(/:/g, '')}`
   const isOpen = open ?? own
   const setOpen = (o: boolean) => { setOwn(o); onOpenChange?.(o) }
+  // a menu INSIDE a menu (a submenu): one ui5-menu-item holding the sub-items — ui5-menu opens it
+  // with → / hover and closes it with ← / Esc itself; its items still run through the root menu
+  if (parentMenu) return <SubMenu>{children}</SubMenu>
   return <ActionMenuContext.Provider value={{ open: isOpen, setOpen, openerId: id }}>{children}</ActionMenuContext.Provider>
+}
+function SubMenu({ children }: AnyProps) {
+  const kids = React.Children.toArray(children).filter(React.isValidElement) as React.ReactElement<Dict>[]
+  const anchor = kids.find((k) => k.type === ActionMenu.Anchor || k.type === ActionMenu.Button)
+  const overlay = kids.find((k) => k.type === ActionMenu.Overlay)
+  const opener = anchor?.props['children'] as React.ReactNode
+  const label = React.isValidElement(opener) ? textOf((opener as React.ReactElement<Dict>).props['children'] as React.ReactNode) : textOf(opener)
+  return <MenuItem text={label} accessibleName={label || undefined}>{overlay?.props['children'] as React.ReactNode}</MenuItem>
 }
 ActionMenu.Button = React.forwardRef<HTMLElement, ButtonProps>(function ActionMenuButton(props, ref) {
   const m = useContext(ActionMenuContext)!
@@ -731,7 +761,7 @@ export function SelectPanel({ title, open, onOpenChange, items, selected, onSele
         <Input value={filter} placeholder={placeholder} accessibleName={inputLabel} showClearIcon style={{ width: '100%' }}
           onInput={(e: Event) => { const v = (e.target as HTMLInputElement).value; setOwn(v); onFilterChange?.(v) }} />
         {loading ? <BusyIndicator active size="S" /> : null}
-        <List selectionMode={multiple ? 'Multiple' : 'SingleSelect' as never} style={{ maxHeight: '20rem', overflow: 'auto' }}
+        <List selectionMode={multiple ? 'Multiple' : 'Single'} style={{ maxHeight: '20rem', overflow: 'auto' }}
           onSelectionChange={(e: CustomEvent<{ selectedItems: HTMLElement[] }>) => {
             const ids = new Set(e.detail.selectedItems.map((el) => el.getAttribute('data-id')))
             const picked = items.filter((it) => ids.has(String(it.id)))
@@ -885,7 +915,7 @@ export function UnderlineNav({ children, 'aria-label': label }: AnyProps & { 'ar
 }
 UnderlineNav.Item = NavTab
 
-function TreeItemNode({ children }: AnyProps & { expanded?: boolean; defaultExpanded?: boolean; onSelect?: () => void; current?: boolean; onExpandedChange?: (e: boolean) => void }) { return <>{children}</> }
+function TreeItemNode({ children }: AnyProps & { id?: string; expanded?: boolean; defaultExpanded?: boolean; onSelect?: () => void; current?: boolean; onExpandedChange?: (e: boolean) => void }) { return <>{children}</> }
 function TreeSubTree({ children }: AnyProps) { return <>{children}</> }
 
 const treeItems = (children: React.ReactNode, handlers: Map<string, () => void>, path = 't'): React.ReactNode[] =>
@@ -896,7 +926,9 @@ const treeItems = (children: React.ReactNode, handlers: Map<string, () => void>,
     const sub = childrenOfType(it.props.children, TreeSubTree)[0]
     const trailing = textOf(childrenOfType(it.props.children, TrailingVisual)[0]?.props.children)
     return (
-      <TreeItem key={key} data-key={key} text={textOf(it.props.children)} additionalText={trailing || undefined}
+      <TreeItem key={key} data-key={key} id={(it.props as Dict)['id'] as string | undefined}
+        // the node's own label: its subtree is not part of it
+        text={textOf(React.Children.toArray(it.props.children).filter((c) => !(React.isValidElement(c) && c.type === TreeSubTree)))} additionalText={trailing || undefined}
         expanded={((it.props as Dict)['expanded'] ?? (it.props as Dict)['defaultExpanded']) !== false || undefined} selected={!!(it.props as Dict)['current'] || undefined}>
         {sub ? treeItems(sub.props.children, handlers, key) : null}
       </TreeItem>
@@ -908,7 +940,25 @@ export function TreeView({ children, 'aria-label': label }: AnyProps & { 'aria-l
   const handlers = new Map<string, () => void>()
   const items = treeItems(children, handlers)
   return (
-    <Tree accessibleName={label} onItemClick={(e: CustomEvent<{ item: HTMLElement }>) => handlers.get(e.detail.item.getAttribute('data-key') ?? '')?.()}>
+    // "Single" selection (a highlight, no radio): the open node is SELECTED, so ui5 exposes it as
+    // aria-selected — in "None" it only looked selected. A node that does not open (a group) never
+    // keeps the selection a click gave it: the previous one comes back.
+    <Tree accessibleName={label} selectionMode="Single"
+      onSelectionChange={(e: CustomEvent<{ targetItem?: HTMLElement & { selected?: boolean }; previouslySelectedItems?: (HTMLElement & { selected?: boolean })[] }>) => {
+        const target = e.detail?.targetItem
+        if (!target || handlers.get(target.getAttribute('data-key') ?? '')) return
+        target.selected = false
+        for (const item of e.detail?.previouslySelectedItems ?? []) item.selected = true
+      }}
+      onItemClick={(e: CustomEvent<{ item: HTMLElement & { expanded?: boolean } }>) => {
+      const item = e.detail.item
+      const handler = handlers.get(item.getAttribute('data-key') ?? '')
+      if (handler) return handler()
+      // a node that does not open is never the selected one (no selection change)…
+      e.preventDefault()
+      // …and a group (`viewable: false`) unfolds on a click, like its toggle
+      if (item.querySelector(':scope > [ui5-tree-item]')) item.expanded = !item.expanded
+    }}>
       {items}
     </Tree>
   )

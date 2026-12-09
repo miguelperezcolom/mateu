@@ -275,7 +275,7 @@ object AgentScreenQueries {
                                 ctx.currentComponentState.putIfAbsent("sort", emptyList<Any>())
                                 ctx.currentComponentState.putIfAbsent("searchText", "")
                             }
-                            ctx.runAction(actionId, params.ifEmpty { null }) { done.countDown() }
+                            ctx.runAction(actionId, params.ifEmpty { null }, origin = io.mateu.ijp.api.ActionOrigin.AGENT) { done.countDown() }
                         }
                     }
                 }
@@ -292,11 +292,11 @@ object AgentScreenQueries {
             val columns = meta.path("columns").map { c -> (c.path("metadata").takeIf { it.isObject } ?: c) }
                 .map { RowOpen.Column(it.text("dataType"), it.text("stereotype"), it.text("actionId"), it.path("editable").asBoolean(false)) }
             val open = RowOpen.openOf(meta.text("rowRoute"), columns) ?: return false
-            when (val target = RowOpen.targetOf(open, row)) {
+            when (val target = RowOpen.targetOf(open, row, RowOpen.Scope(state = ctx.currentComponentState, route = ctx.routeScope), ctx.currentRoute)) {
                 is RowOpen.Target.Route -> later(done) { ctx.openRoute(target.route); done.countDown() }
                 is RowOpen.Target.Action -> later(done) {
                     @Suppress("UNCHECKED_CAST")
-                    ctx.runAction(target.actionId, mapper.convertValue(row, Map::class.java) as Map<String, Any?>) { done.countDown() }
+                    ctx.runAction(target.actionId, mapper.convertValue(row, Map::class.java) as Map<String, Any?>, origin = io.mateu.ijp.api.ActionOrigin.AGENT) { done.countDown() }
                 }
                 else -> return false
             }

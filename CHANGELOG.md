@@ -8,6 +8,353 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Fixed — multi-line listing rows read as one row
+
+- A listing row whose columns run over several lines (`@Line(n)`) read as several rows: a rule
+  between a row's own lines, every `Label:` drawn even with no value, and a long value running out
+  of the row ("it's not clear what belongs to each booking", 3.0.19). Now, in every renderer: a
+  row's lines are one block (the rule is between rows; hover and selection tint the whole block),
+  lines 2+ are a muted, smaller sub-line starting under the first data column, a pair with a blank
+  value is not drawn (nor a line left empty) and a long value is cut with an ellipsis, its whole
+  `Label: value` as the tooltip. Which pairs are shown and their text is pinned by the new client
+  corpus `conformance/client/listing-lines.json` (libs/mateu `listingLines.rowLines`, the reference;
+  Redwood, React Native and IntelliJ run it).
+- Primer, Fiori (UI5), SLDS, React Native and the IntelliJ desktop app now draw `@Line` rows (they
+  showed every column on line 1).
+- On a `@Compact` page (Vaadin, Aura) the pairs of line 2 were glued together («Ref. Agency:FBDGXS»,
+  one pair running into the next): their gaps came from the spacing tokens a compact page shrinks to
+  a pixel or two. They are typographic (em) now.
+- A group heading row (`@GroupBy`) looked EMPTY when the group column was not the first one and the
+  table was wider than the page: its only text sat in the group column, scrolled out of view. The
+  heading is now always in the first column, naming the group column when it is another one
+  («Currency: EUR (3)») — libs/mateu `listingGroups` (Vaadin, Aura, the React renderers through the
+  React Native copy), Redwood and IntelliJ.
+- A `@Compact` page keeps the same gutter as any other page (it had none: title and search box sat
+  flush against the sidebar — `@Compact` condenses the controls, it is not a page width); only an
+  edge-to-edge compact page drops it. A Vaadin/Aura table wider than its page fades at the edge that
+  has more columns (an overlay scrollbar shows nothing until the user scrolls).
+- One long value no longer pushes a listing's last columns off its card: a TEXT column starts from
+  what its header needs and shares the width left (a long value ends in an ellipsis, the whole value
+  in its tooltip) instead of growing to its widest value — Vaadin/Aura (libs `columnSizing`), Primer,
+  Fiori, SLDS (cells are one line now; the `wrapCellContent` look still wraps) and Redwood (the
+  values no longer raise a column's minimum).
+- A numeric column's header ends where its right-aligned values end (its sort arrow goes before the
+  label) — Vaadin/Aura, SLDS and Redwood; and the Vaadin/Aura search bar lines up with the table
+  (it was 3px in, room for a focus ring now drawn inside the bar).
+
+### Added — navigating datasets in depth, phases 4–6: the level switcher (experimental)
+
+- A record crumb right below a collection carries a **▾** (GitHub's `owner / repo ▾`): the rows of
+  the listing it was opened from, that listing's own search for the text typed, and the records of
+  that level visited recently. Picking one swaps that level and keeps the collections below it
+  (`/customers/acme/orders` → `/customers/globex/orders`); a deeper record is dropped. Every
+  renderer: Vaadin/Aura, Redwood, Primer, UI5, SLDS, React Native, IntelliJ. One rule,
+  `conformance/client/level-switcher.json`, run by libs/mateu, Redwood, React Native and IntelliJ.
+- A trail level may carry `siblings` (`[{route, label}]`): a `GeneralOverview` that is a level of a
+  trail hands its records to its crumb and stops drawing its own context switcher (Java, .NET,
+  Python). Outside a trail nothing changes.
+- A cross-renderer UX task drills customers → ACME → order, goes Back, steps sideways and switches
+  the customer in the trail (`e2e/tests/ux/ux-tasks.spec.ts`).
+- Fixed while writing that task: a listing page (the listing IS the view) draws the trail on
+  Primer, UI5 and SLDS too; Redwood shows the automatic previous / next on a record page that holds
+  a listing of its own (a customer and its orders); a listing that reads `${route.x}` fetches its
+  rows again when the same element is reached under another route (Vaadin/Aura); the automatic
+  arrows read "Next: Globex" on the React renderers, like Vaadin.
+
+### Added — navigating datasets in depth, phase 3: Back and sideways (experimental)
+
+- **Back finds a listing as the user left it**: when a row is opened, the client remembers for that
+  listing (keyed by its URL with its own query; sessionStorage on the web, per session on React Native
+  and IntelliJ) the scroll position and the row opened. Back restores the scroll and focuses and
+  marks that row, once — Vaadin, Aura, Redwood, Primer, UI5, SLDS, React Native, IntelliJ.
+- **Automatic previous / next**: a record page that declares no peer navigation and was opened from a
+  listing gets ‹ › arrows from that listing's page as remembered (its filters, sort and page); at a
+  page edge the arrow asks the listing's own search for the adjacent page (a REST source again, or
+  the server `search`) and lands on its first or last record. Declared `PeerNavigationSupplier` /
+  `peerNav:` still win; a cold deep link shows nothing. The rule is pinned by the new client corpus
+  `conformance/client/sideways.json`, run by libs/mateu, Redwood, React Native and IntelliJ.
+- Fixed: a listing reading `${route.x}` that was drawn again from the cached structure (Back to a
+  page seen before) fetched its rows before the route scope arrived and stayed empty
+  (`/api/customers//orders` → 404); it now fetches again once the route scope is known.
+- `demo/demo-drilldown`: 40 customers (Back keeps the scroll) and a dozen ACME orders five to a page
+  (the arrows cross pages).
+### Added — navigating datasets in depth, phase 2: the trail (experimental)
+
+- **The trail**: a page reached through nested routes carries `_trail` in its view's data — one
+  `{route, label, kind}` per level of the path (`Customers › ACME Corp › Orders › Order 1001`),
+  built by the server from the route chain (Java `RouteTrail`, .NET `SyncHandler.Trail`, Python
+  `routed_tabs.trail_of`). A level is named only from cheap sources: the route's new `title:`, else
+  its layout's title, else its view model's title — text, or a template over `${route.x}`. A title
+  that reads data is left to the client, which names the level with the title the user saw on its
+  page, else its id. `kind:` (`collection` | `record`) on the route, `@Level(LevelKind)` (.NET
+  `[Level]`, Python `@level`) on a view model, else inferred. New conformance case
+  `trail-deep-path`; the routed-tabs goldens carry the trail.
+- Every renderer draws it as its breadcrumb — Vaadin and Aura (page headers and a listing that is
+  the page), Redwood, Primer, UI5, SLDS, React Native, IntelliJ — with the menu path kept in front
+  when the first level is a menu entry; declared breadcrumbs still win. Pinned by the new client
+  corpus `conformance/client/trail-crumbs.json`.
+- Web: a structure painted from the client cache keeps its route scope (`_routeParams`), so its
+  sources no longer fire with `${route.x}` empty before the server answers (a breadcrumb back to a
+  level visited before asked for `/customers/.json`).
+- `demo/demo-drilldown` names its levels (`title:` on the routes).
+
+### Added — navigating datasets in depth, phase 1 (experimental)
+
+- **`display: page | slot`** on a child route (`routes.yaml`, `RouteEntry.display`, .NET
+  `RouteEntry.Display`, Python `display`): a `page` child is its own page — a level the user drills
+  into — never one of a record master's tabs, and a deep link to it is not rendered by the master.
+  Default: `slot` under an `@App(TABS)` master, `page` otherwise, so nothing that exists changes.
+  Generated schemas (`routes-schema.json`, `specs-schema.json`) gained it (an enum).
+- **The `route` scope**: `${route.<name>}` reads the path parameters of every level of the route a
+  screen answers, in titles, texts, source urls/headers/bodies (direct and proxied, never in the
+  origin), `rowRoute`s and rules, on every renderer and in the three backends. Servers send it in
+  each view's data under the reserved key `_routeParams` (the routed-tabs and definition path-param
+  conformance goldens carry it). `state` keeps carrying path parameters.
+- **Relative row routes**: `rowRoute: ./${row.id}` / `../…` (and `@RowRoute`) resolve under the
+  route on screen. A bare template keeps its mount-root meaning unless the route table declares its
+  reading under the current route — then the server sends it as `./…`. Values are percent-encoded
+  path segments on every renderer (React Native and IntelliJ sent them raw); a dot segment from a
+  value opens nothing. Pinned by the new client corpus `conformance/client/row-routes.json`;
+  `expressions.json`, `source-templates.json` and `route-params.json` gained route-scope cases.
+- Redwood: a `rowRoute` reads `${state.x}`, `${data.x}` and `${route.x}`, not only `${row.x}`; a
+  listing's title and subtitle are interpolated.
+- Demo `demo/demo-drilldown` (:8625): customers → a customer → its orders → an order → its lines.
+
+### Changed — a collection-detail page navigates a dataset: a list, or a tree
+
+- The collection of a **collection-detail page** is now THE listing every renderer draws (wire
+  `Crud`), not a hand-made card queue: its `list` layout for a flat dataset, its `tree` layout as soon
+  as rows have `children` — the same contract either way. Java `CollectionDetail` gains the
+  (additive) hooks `childrenOf(row)`, `selectable(row)` (a group that only expands),
+  `matches(row, searchText)` (the search keeps the ancestors of every match) and `titleLabel()`;
+  .NET (`ChildrenOf`, `Selectable`, `Matches`) and Python (`children_of`, `selectable`, `matches`)
+  emit the identical wire (conformance cases `collection-detail`, `collection-detail-tree`,
+  `collection-detail-tree-view`). The rows
+  travel in `data.collection`, a row opens through the listing's own `view`, the counter
+  (`listLabel`) is the listing's subtitle and `allRowsVisible` drops the pager. `selectCollectionItem`
+  keeps working.
+- A YAML `template: CollectionDetailPage` takes a tree `Listing` in its `list` slot: the row whose
+  `rowRoute` is the page is the selected one, `viewable: false` rows only expand.
+- Every renderer draws the listing's tree as a real tree (expand/collapse, the WAI-ARIA tree /
+  treegrid keys, `aria-expanded`/`aria-level`, the open row marked, focus kept on the opened row
+  across the round trip): **Vaadin** Lumo and Aura (vaadin-grid tree: a click on a row's TEXT now
+  opens it — it was taken for the caret —, `rowRoute` and `viewable: false` honoured, a headless
+  navigation tree has no View cell; the DS-neutral tree is a keyboard treegrid), **Redwood**
+  (`oj-sp-collection-detail-page` again for the Java archetype, the listing body's tree with
+  treegrid roles and keys), **Primer** (TreeView), **UI5** (`ui5-tree`; a node's label no longer
+  carries its whole subtree's text), **SLDS** (tree blueprint), **React Native** (indented
+  collapsible tree) and the **IntelliJ** plugin (JTree reading the listing's own rows).
+- Generic listing rules that fell out of it: a REST-sourced tree keeps each row's `viewable`; a
+  listing whose columns are all unlabelled has no header row and no column chooser;
+  `allRowsVisible` on a single page drops the pager.
+
+### Added — a UI from an OpenAPI document (experimental)
+
+- **`mateu-openapi`** (`io.mateu:mateu-openapi`) + the Maven goal
+  **`mateu-bundle:ui-from-openapi`** (`-Dopenapi.spec=<url or file>`, `openapi.overrides`,
+  `openapi.out`, `openapi.dryRun`, `openapi.force`) and a command line (`OpenApiUiCli`): reads an
+  OpenAPI 3 document and writes ordinary `specs/ui` YAML — mount, app shell, routes, sources and,
+  per collection, a listing, a record page, an edit and a create form; sub-collections and item
+  actions; filters, search, sort and paging (page/size, offset/limit) read off the query
+  parameters. Calls are proxied by default, the API's credential is a server secret. An overrides
+  file (with a JSON Schema) changes what the document cannot say. Deterministic output; a file
+  without the generated header is never overwritten. Demo `demo/demo-openapi` (:8606, the Star
+  Wars API). Docs `define/yaml/from-openapi`.
+- **A refused write marks the fields its answer names**: a REST call refused with a problem+json
+  (or `errors`, `fieldErrors`, `violations`, FastAPI `detail`…) puts each message under its form
+  field, direct or proxied, on every renderer; a proxied failure carries them as
+  `_restfetchError.fieldErrors` (additive). Same rule in Java, .NET, Python and every client,
+  pinned by `conformance/client/service-errors.json`.
+- `conformance/client/source-templates.json`: offset paging, one-based pages and Spring sort cases.
+
+### Fixed
+
+- A CRUD whose row is a Java **record** with a version field (`@Version`, or JPA's / Spring Data's)
+  could not save an edit ("Something went wrong": `IllegalAccessException: Can not set final …
+  field version`). The optimistic lock set the version on the incoming entity, which a record's
+  final field refuses; it now rebuilds the record through its canonical constructor. New
+  `OptimisticLock.checked(…)` / `bumped(…)` return the entity to save; `check` / `bump` are
+  deprecated (they mutate in place). Saves, inline edits, the stale-version conflict dialog and its
+  overwrite work on records like on classes. Also: a record component the state never carries
+  (`@JsonIgnore`) now keeps its stored value on an edit, and an inline edit of a row whose version is
+  `@Hidden` is checked against it again (the version was dropped with the hidden columns, so a stale
+  inline edit saved over the newer record — classes too).
+- A definition-only YAML page whose route `data:` names a **proxied** source stayed empty: the
+  server had nothing declaring that source and answered `{}`. The route's own `data:` (from the
+  server's route table) now answers it — Java, .NET and Python.
+- Vaadin/Aura: going from one YAML listing to another through the menu carried the first one's
+  search over to the second (every YAML page shares one server-side type, so the reused element
+  took the new page for the same view). A YAML page's identity now includes its structure hash.
+
+### Added — step-up authentication (experimental)
+
+- **`@StepUp(maxAge, method, actions)`** (.NET `[StepUp]`, Python `@step_up`; YAML `stepUp:` on a
+  `sources.yaml` entry): the server holds the action right before it runs until the request carries
+  a proof it issued — signed, single use, bound to the caller, the view, the action and the payload,
+  valid for `maxAge`. Without one it answers a `StepUpRequired` command with a challenge; every
+  renderer asks the user ("Confirm it's you"), sends the answer to the reserved `_step-up-verify`
+  and repeats the request with `X-Mateu-Step-Up`. Providers: built-in TOTP over the app's
+  `TotpSecrets`, or the app's `StepUpProvider` (password, SMS, OIDC re-login). On a class,
+  `actions` names a CRUD's writes. Anonymous callers are refused; failures are limited. Setting
+  `mateu.step-up.secret`. Demo `demo/demo-bank` (:8650). Docs: `advanced/step-up`.
+
+### Added — actions on a field (experimental)
+
+- **`@FieldAction(method, label, icon)`** (repeatable, any field; .NET `[FieldAction]`, Python
+  `FieldAction()`): buttons drawn after a field's control that run a method of the declaring class.
+  The method may take a `FieldActionEvent`: field, value held in the browser, language on screen,
+  origin. On the wire: `FormFieldDto.fieldActions`; conformance cases `field-actions` /
+  `field-action-run`. Docs: "@FieldAction" in `annotations/actions.md`.
+
+### Added — multilingual fields (experimental)
+
+- **`@Multilingual(languages, multiline, translatable, autoTranslate)`** on a `Map<String, String>`
+  (.NET `[Multilingual]` on a `Dictionary<string, string>`, Python `Multilingual()` in `Annotated`):
+  one field holding a text per language. Every renderer draws a language switch (UI language first,
+  else the main one), "show all languages" and, when the app registers a translator
+  (`TextTranslator` / `ITextTranslator` / `add_mateu(text_translators=…)`), Translate and an
+  automatic mode. A translation never overwrites what a person wrote. Languages default to a
+  `LanguagesSupplier`, else `mateu.languages` (.NET `MateuOptions.Languages`, `MATEU_LANGUAGES`),
+  else English. Required = a text in the main language, checked in the browser and on the server.
+  Wire: stereotype `multilingual` + attributes; reserved action `translate-<field>`; conformance
+  case `multilingual-field`. `@FieldAction` on such a field also receives `_language`.
+  Docs: `ux-patterns/multilingual-fields.md`.
+
+### Fixed
+
+- **A capability listing keeps its own `@SubscribeTo`** once promoted to the crud mediator (Java
+  `CrudTriggersBuilder`; .NET and Python listing mappers): only `@Trigger` was read, so a listing
+  that subscribed to the app's own event (a Move dialog closing) never searched again.
+- **A selected listing row with a `@Multilingual` column** is rebuilt with `{language: text}`. Java
+  threw "argument type mismatch", .NET and Python wrote the cell text into a map field. A record
+  component typed `Map` filled from a map no longer comes back `null` (Java).
+- **React renderers (Primer, UI5, SLDS)**: a field with `@FieldAction` buttons is one item of the
+  form grid. Before, the field and its buttons were two cells, so the field took half the row.
+
+### Added — the Vaadin renderer with Vaadin's Aura theme (`io.mateu:mateu-vaadin-aura`)
+
+- **A second Vaadin renderer jar**, `io.mateu:mateu-vaadin-aura`: the same app as `mateu-vaadin`,
+  built from the same sources (`apps/vaadin-aura`, `vite build --mode aura`), with Vaadin 25's
+  **Aura** theme (`@vaadin/aura`, Apache-2.0; its Instrument Sans font is OFL-1.1) instead of Lumo.
+  Pick it by dependency — Maven/Gradle, `MapMateu(ui:)` / `MATEU_UI` (.NET), `add_mateu(ui=)`
+  (Python), a static bundle or a CDN — and `renderer: aura` in `project.yaml`; every New Project front
+  door offers it on every Java runtime.
+- Aura reaches the components inside Mateu's shadow roots (its rules are adopted there, minus the root
+  token blocks), Mateu's own components follow Aura's tokens through a `--lumo-*` → Aura bridge, the
+  theme toggle sets Aura's colour scheme, and the embedding firewall re-declares Aura's root tokens on
+  `<mateu-ui>`. Brand it with Aura's tokens (`--aura-accent-color-light`, `--aura-base-radius`…) on
+  `html, html mateu-ui, html mateu-ui[theme]`. It names itself `vaadin-aura/<version>` in
+  `X-Mateu-Renderer`.
+- The Lumo renderer is unchanged. CI job `renderer-vaadin-aura` builds the Aura jar from source and runs
+  the renderer-agnostic specs, the shared accessibility spec (axe wcag22aa), the slow-network, sign-in
+  and theming-isolation probes against it. Docs: `design-systems/vaadin-aura`.
+
+### Added — offline gaps closed (experimental)
+
+- **Redwood works offline** for an app that declares offline data: the same machinery as the other web
+  renderers (same copy per UI and person), loaded as one module through Redwood's own transport, with the sync
+  indicator and the offline band. Not covered: reloading with no network (the runtime comes from Oracle's CDN),
+  embedded mode and files chosen offline.
+- **Desktop**: `@Action(offline = QUEUE)` is kept for later and sent once, in order, by the sync; listings mark
+  rows "Not synced".
+- **Sync on its own**: an open offline UI syncs again 15 minutes after its last sync on every client (the leader
+  tab on the web). On the phone an OS background task also syncs the UIs held in memory. It adds native modules
+  (`expo-background-task`, `expo-task-manager`): app **1.2.0**, which needs a store build.
+- **React renderers**: no flash of "No connection — changes will not be saved" when an app that works offline is
+  reloaded with no network.
+
+### Added — where an action came from (experimental)
+
+- Every action request carries its origin (`kind`, `controlId`, `fieldId`): Java `HttpRequest.actionOrigin()`,
+  .NET `RunActionRqDto.Origin`, Python `request.origin`. Client data, never an authorisation input. Docs:
+  "Where an action came from" in `annotations/actions.md`.
+
+### Fixed
+
+- A navigable tree listing opens the record when the node is clicked (or Enter) on Vaadin and IntelliJ.
+- .NET and Python: a `Navigable` view that answers a URI navigates there, as in Java.
+
+### Added — offline operation in the browser (experimental)
+
+- **The Vaadin web renderer works offline** for an app that declares offline data, exactly like the phone:
+  listing, search, opening a record, create / edit / delete answered in the browser when the server cannot
+  be reached, the same sync when it can (push in order with `Idempotency-Key`, then pull), conflicts resolved
+  in a `RecordMerge`. Reloading or opening the page with no network works (the existing PWA service worker
+  serves the page; the offline client hands it its worker and `.wasm`).
+- **Storage**: official SQLite compiled to WebAssembly (`@sqlite.org/sqlite-wasm` 3.54.1, Apache-2.0) in a
+  dedicated worker on the Origin Private File System (`opfs-sahpool`, no COOP/COEP needed) — the phone's own
+  store, schema and queries. One database per origin + UI + signed-in person; tabs share it through a Web
+  Lock, one leader tab syncs (`BroadcastChannel` for the others). Fallback when the browser cannot run it: a
+  sealed IndexedDB snapshot, one tab at a time.
+- **Encrypted at rest** with non-extractable WebCrypto keys kept in IndexedDB: AES-GCM per stored value,
+  HMAC for indexed values. The docs say it plainly: a shared computer is not a safe place for offline data.
+- **UI**: a sync indicator in the app header (synced · syncing · N pending · N need attention), a Sync panel
+  (pending in order, refusals with Try again / Edit / Discard, conflicts → Resolve, the data kept, Sync now),
+  the connection banner says how old the data is and whether the record is "Not synced", listing rows changed
+  here carry "Not synced". Six languages, accessible (named controls, a modal dialog, live announcements).
+- **Lazy**: the whole client (~105 KB, plus the SQLite worker and its 880 KB `.wasm`) is its own chunk, loaded
+  only for an app that declares offline data; the eager entry grows ~5 KB gzipped (the choke point, the header
+  tag, the "Not synced" mark) and stays within the bundle budget. Under a CSP, add `'wasm-unsafe-eval'` (else:
+  the IndexedDB fallback).
+- The device layer (SQLite store, databases, session, texts, local files) moved from React Native to
+  `libs/mateu` (`infra/offline`): one implementation for the phone and the web; the app re-exports it.
+- **The React renderers work offline too** (Primer, SAP Fiori / UI5, Salesforce / SLDS — previews): the
+  React Native core they run on already answered covered requests from `session.offline`; in the browser
+  that session is now the same OfflineSession over the same SQLite-in-WebAssembly copy, WebCrypto keys,
+  leader tab and service worker (one copy per UI and person, shared with the Vaadin renderer). The boot load
+  goes through it (a page opened with no network opens from the copy). Each shell shows the sync indicator
+  with its header controls (a Primer header button, an item of SAP's shell bar, a Salesforce global action),
+  an offline line under the header, the Sync panel and RecordMerge in its design system's dialog, and
+  "Not synced" on changed listing rows; a file chosen offline is kept and uploaded at sync. Lazy like
+  Vaadin's: the eager entry grows ~3 KB; the client, its UI, the SQLite worker and `.wasm` load only for an
+  app that works offline, which also hands the service worker every file of the renderer (packaged list
+  `assets/mateu-<renderer>-assets.json`), so a screen whose chunks were never loaded online opens offline.
+- **Redwood** (Visual Builder): see "offline gaps closed" above.
+- Fixed on the way: the SAP renderer's lookups (and every single-choice select panel) could not pick an item
+  (`ui5-list` was given UI5 1's `SingleSelect` mode; UI5 2 calls it `Single`).
+- Docs: `deploy/offline-on-the-web.md`. Probe: `e2e/web-offline-probe.mjs` (`RENDERER=vaadin|primer|ui5|slds`,
+  34 checks each).
+
+### Added — offline operation on the desktop (experimental)
+
+- **The desktop app (and the IntelliJ plugin) works offline** with the same protocol: a Kotlin port of the
+  engine held to the shared corpora (`offline-search.json`, `offline/sync.json`). SQLite on disk
+  (`sqlite-jdbc` 3.54.1.0, Apache-2.0) in the IDE's config folder, one database per UI and person,
+  every stored value encrypted (AES-256-GCM, index values HMAC) with a key per database in the OS
+  password safe; sign-out locks it, removing the UI deletes it.
+- Listing, search, record pages, create / edit / delete and YAML pages over REST sources answered from
+  the copy when the server cannot be reached; sync on opening, connection back, window focus and Sync
+  now. A status bar indicator and a **Mateu Sync** tool window (pending, refused with Try again /
+  Discard, conflicts → RecordMerge, last sync per dataset). Six languages.
+- Known limit on the desktop: with an opaque
+  (non-JWT) access token every person of one OS account shares one copy. Guide:
+  `native/offline-desktop.md`.
+
+### Added — offline operation and sync on the phone (experimental)
+
+- **Work with no signal, sync later.** An app declares what goes offline in one place,
+  `specs/ui/offline.yaml` (`type: Offline`; code twin `OfflineManifestSupplier` on the app class;
+  `@OfflineDataset` / `@Offline` / `OfflineDatasetSupplier` as shorthands, YAML > supplier > annotations):
+  **datasets** that travel down, up or both, and the **screens** (`AutoCrud`, capability listings) that keep
+  working on them. The React Native app downloads them to an encrypted SQLite database (SQLCipher) per UI and
+  signed-in person, answers listing, search, record pages, create, edit and delete on the device, and syncs
+  when the connection is back: changes pushed in order with their `Idempotency-Key`, then pulled from an opaque
+  cursor. Sync indicator, Sync screen, "Not synced" marks, stale and first-use lines.
+- **The port is the app's**: `SyncSource<T>` (`pull` / `push` / `estimate`, `io.mateu.uidl.offline`), with a
+  zero-code default `CrudStoreSyncSource` over any `CrudStore` (and over an `AutoCrud` named as a source).
+  Every push is checked like an online save (write gates, client-writable fields, bean validation); unreadable
+  fields never leave the server.
+- **Ids made on the device** (UUID v7) are kept by the server; a dataset without a UUID key cannot create
+  offline (one WARN at startup). **Conflicts** (`@Version`): `ASK` (default, resolved in a `RecordMerge`),
+  `MERGE_FIELDS`, `SERVER_WINS`, `CLIENT_WINS`. **Photos** in `fileFields` are uploaded through the app's
+  `FileStorage` at sync time, with a ticket asked then (`_offline-upload-ticket`).
+- Wire: reserved app-level actions `_offline-manifest`, `_offline-pack`, `_offline-pull`, `_offline-push`,
+  `_offline-upload-ticket` on `/mateu/v3/sync`, and `AppDto.offline`. Same behaviour in .NET (`[OfflineDataset]`,
+  `ISyncSource<T>`, `CrudSyncSource<T>`) and Python (`@offline_dataset`, `SyncSource`, `CrudSyncSource`), pinned
+  by `conformance/offline/sync.json`; offline search pinned by `conformance/client/offline-search.json`.
+  `mateu-test` simulates a device (`MateuTest.device(app)`). Demo: `demo/demo-field-service` (:8690).
+  Docs: `native/offline-operation`, `native/offline-walkthrough`, `reference/offline-sync-protocol`.
+
 ### Added — Redwood closes its last gaps with the web renderer
 
 - **Record presence** (`@App(presence = true)`): the Redwood renderer shows who else is viewing or editing the

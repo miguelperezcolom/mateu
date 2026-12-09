@@ -121,3 +121,39 @@ def test_a_partial_that_cannot_be_read_says_which_file_and_why(tmp_path, caplog)
 
     assert [describe(c) for c in tree.content] == ["still here"]
     assert any("partials/broken.yaml" in r.getMessage() for r in caplog.records)
+
+
+from dataclasses import dataclass as _dataclass  # noqa: E402
+
+from mateu_ui.uidl import ComponentTreeSupplier  # noqa: E402
+from mateu_ui.uidl.components import Component, Text  # noqa: E402
+
+
+class ClassPartialTree(ComponentTreeSupplier):
+    def component(self):
+        return Text(text="From a supplier")
+
+
+@_dataclass
+class ClassPartialComponent(Component):
+    pass
+
+
+def test_a_ref_naming_a_class_contributes_its_components():
+    # Java: PartialRegistry.fromClass — a ComponentTreeSupplier its tree, a Component itself
+    tree = build_from_yaml(
+        "type: VerticalLayout\ncontent:\n"
+        f"  - type: Partial\n    ref: {__name__}.ClassPartialTree\n"
+        f"  - type: Partial\n    ref: {__name__}.ClassPartialComponent\n",
+        partials(),
+    )
+
+    assert [describe(c) for c in tree.content] == ["From a supplier", "ClassPartialComponent"]
+
+
+def test_a_dotted_ref_that_names_no_loaded_class_is_still_a_file():
+    registry = partials()
+    assert registry.from_class("legal-notice") is None
+    assert registry.from_class("no.such.Module") is None  # nothing is ever imported for a ref
+    assert registry.from_class("partials/legal-notice.yaml") is None
+    assert registry.from_class("mateu_ui.uidl.components.Text") is None  # Mateu's own classes are no partials

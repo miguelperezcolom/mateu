@@ -96,6 +96,29 @@ class ProjectRendererCheckTest {
   }
 
   @Test
+  void detectsAura() throws Exception {
+    assertThat(
+            ProjectRendererCheck.served(
+                classpath(
+                    Map.of(
+                        "static/_index.html",
+                        "<html/>",
+                        "static/assets/mateu-vaadin-aura.js",
+                        ""))))
+        .isEqualTo(ProjectRenderer.aura);
+    assertThat(ProjectRendererCheck.parse("type: Project\nrenderer: aura\n"))
+        .map(ProjectSettings::renderer)
+        .contains(ProjectRenderer.aura);
+    assertThat(
+            ProjectRendererCheck.mismatch(
+                new ProjectSettings(ProjectRenderer.vaadin), ProjectRenderer.aura))
+        .get()
+        .asString()
+        .contains("io.mateu:mateu-vaadin-aura")
+        .contains("io.mateu:mateu-vaadin ");
+  }
+
+  @Test
   void detectsUi5() throws Exception {
     assertThat(
             ProjectRendererCheck.served(

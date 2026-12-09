@@ -6,6 +6,7 @@ import static io.mateu.core.infra.declarative.FormViewModel.createBadges;
 import static io.mateu.core.infra.declarative.FormViewModel.createKpis;
 
 import io.mateu.core.application.security.MateuForbiddenException;
+import io.mateu.core.domain.out.componentmapper.DeclaredPageMetadata;
 import io.mateu.core.infra.declarative.orchestrators.DetailContent;
 import io.mateu.core.infra.declarative.orchestrators.MultiView;
 import io.mateu.core.infra.declarative.orchestrators.OrchestrationResult;
@@ -49,6 +50,7 @@ public abstract class EditableView<V, E> extends MultiView {
       case "save" -> {
         checkEditable();
         // editable: a repeated Idempotency-Key may now answer from memory
+        io.mateu.core.infra.security.stepup.StepUpGate.checkClass(getClass(), httpRequest);
         io.mateu.core.infra.idempotency.IdempotencyKeys.checkpoint(httpRequest);
         save(httpRequest);
         yield navigate(
@@ -161,6 +163,9 @@ public abstract class EditableView<V, E> extends MultiView {
         .title(title)
         // Demote heading to h3 so the embedded view nests visually under the host @Section/@Tab.
         .level(inline ? 1 : 0)
+        // the view's own @Toc / @PageWidth, else this orchestrator's (DeclaredPageMetadata)
+        .toc(DeclaredPageMetadata.toc(view, this))
+        .pageWidth(DeclaredPageMetadata.pageWidth(view, this))
         .badges(inline ? List.of() : createBadges(view))
         .kpis(inline ? List.of() : createKpis(view))
         // the view's own content (DetailContentSupplier), else its read-only form
@@ -192,6 +197,8 @@ public abstract class EditableView<V, E> extends MultiView {
     return PageView.builder()
         .title(title)
         .level(inline ? 1 : 0)
+        .toc(DeclaredPageMetadata.toc(editor, this))
+        .pageWidth(DeclaredPageMetadata.pageWidth(editor, this))
         .badges(inline ? List.of() : createBadges(editor))
         .content(
             getView(

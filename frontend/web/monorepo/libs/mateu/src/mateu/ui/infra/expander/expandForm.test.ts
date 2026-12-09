@@ -100,6 +100,15 @@ describe('client-side expander — the app shell', () => {
         expect(app.accentColor).toBeUndefined()
     })
 
+    it('carries the app\'s default page width (`pageWidth:`), as the server does (3.0.22)', () => {
+        const meta = (raw: string | undefined) => (expandAppShell({ type: 'AppShell', title: 'X', pageWidth: raw } as FluentNode)
+            .fragments![0].component as any).metadata.pageWidth
+        expect(meta('FULL_WIDTH')).toBe('fullWidth')
+        expect(meta('edgeToEdge')).toBe('edgeToEdge')
+        expect(meta('AUTO')).toBeUndefined()
+        expect(meta(undefined)).toBeUndefined()
+    })
+
     it('carries the brand accent (`accentColor:`), as the server does', () => {
         const app = (expandAppShell({ type: 'AppShell', title: 'X', accentColor: ' #D2232A ' } as FluentNode)
             .fragments![0].component as any).metadata

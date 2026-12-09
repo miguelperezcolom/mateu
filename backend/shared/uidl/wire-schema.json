@@ -117,6 +117,20 @@
         }
       }
     },
+    "ActionOriginDto" : {
+      "type" : "object",
+      "properties" : {
+        "controlId" : {
+          "type" : "string"
+        },
+        "fieldId" : {
+          "type" : "string"
+        },
+        "kind" : {
+          "type" : "string"
+        }
+      }
+    },
     "ActionPanelCategoryDto" : {
       "type" : "object",
       "properties" : {
@@ -367,7 +381,13 @@
             "$ref" : "#/$defs/AppContextSelectorDto"
           }
         },
+        "conversationsUrl" : {
+          "type" : "string"
+        },
         "cssClasses" : {
+          "type" : "string"
+        },
+        "defaultColorScheme" : {
           "type" : "string"
         },
         "drawerClosed" : {
@@ -469,8 +489,14 @@
         "notificationsSource" : {
           "$ref" : "#/$defs/RestDataSourceDto"
         },
+        "offline" : {
+          "type" : "boolean"
+        },
         "osNotifications" : {
           "type" : "boolean"
+        },
+        "pageWidth" : {
+          "type" : "string"
         },
         "presence" : {
           "type" : "boolean"
@@ -495,6 +521,9 @@
         },
         "route" : {
           "type" : "string"
+        },
+        "savedViewsOnServer" : {
+          "type" : "boolean"
         },
         "serverSideType" : {
           "type" : "string"
@@ -550,6 +579,18 @@
             "$ref" : "#/$defs/AppHeaderActionDto"
           }
         },
+        "confirm" : {
+          "type" : "string"
+        },
+        "disabled" : {
+          "type" : "boolean"
+        },
+        "disabledReason" : {
+          "type" : "string"
+        },
+        "enabledWhen" : {
+          "type" : "string"
+        },
         "icon" : {
           "type" : "string"
         },
@@ -557,6 +598,15 @@
           "type" : "string"
         },
         "route" : {
+          "type" : "string"
+        },
+        "section" : {
+          "type" : "string"
+        },
+        "separatorBefore" : {
+          "type" : "boolean"
+        },
+        "visibleWhen" : {
           "type" : "string"
         }
       }
@@ -829,8 +879,17 @@
         "color" : {
           "$ref" : "#/$defs/ButtonColorDto"
         },
+        "confirm" : {
+          "type" : "string"
+        },
         "disabled" : {
           "type" : "boolean"
+        },
+        "disabledReason" : {
+          "type" : "string"
+        },
+        "enabledWhen" : {
+          "type" : "string"
         },
         "iconOnLeft" : {
           "type" : "string"
@@ -853,6 +912,9 @@
         "rowsSelectedRequired" : {
           "type" : "boolean"
         },
+        "section" : {
+          "type" : "string"
+        },
         "separatorBefore" : {
           "type" : "boolean"
         },
@@ -867,6 +929,9 @@
         },
         "variant" : {
           "$ref" : "#/$defs/ButtonVariantDto"
+        },
+        "visibleWhen" : {
+          "type" : "string"
         }
       },
       "required" : [ "type" ]
@@ -2382,6 +2447,20 @@
       },
       "required" : [ "type" ]
     },
+    "FieldActionDto" : {
+      "type" : "object",
+      "properties" : {
+        "actionId" : {
+          "type" : "string"
+        },
+        "icon" : {
+          "type" : "string"
+        },
+        "label" : {
+          "type" : "string"
+        }
+      }
+    },
     "FileItemDto" : {
       "type" : "object",
       "properties" : {
@@ -2654,6 +2733,12 @@
         },
         "detailPath" : {
           "type" : "string"
+        },
+        "fieldActions" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/FieldActionDto"
+          }
         },
         "fieldId" : {
           "type" : "string"
@@ -5277,6 +5362,9 @@
         "knownStructureHash" : {
           "type" : "string"
         },
+        "origin" : {
+          "$ref" : "#/$defs/ActionOriginDto"
+        },
         "parameters" : {
           "type" : "object",
           "additionalProperties" : {
@@ -5908,7 +5996,7 @@
     },
     "UICommandTypeDto" : {
       "type" : "string",
-      "enum" : [ "CloseModal", "SetWindowTitle", "SetFavicon", "NavigateTo", "RunAction", "AddContentToHead", "AddContentToBody", "PushStateToHistory", "DispatchEvent", "MarkAsDirty", "MarkAsClean", "DownloadFile", "Announce", "Print", "UpdateHeaderValue", "AgentPush", "Progress", "NotificationsChanged", "PresenceChanged" ]
+      "enum" : [ "CloseModal", "SetWindowTitle", "SetFavicon", "NavigateTo", "RunAction", "AddContentToHead", "AddContentToBody", "PushStateToHistory", "DispatchEvent", "MarkAsDirty", "MarkAsClean", "DownloadFile", "Announce", "Print", "UpdateHeaderValue", "AgentPush", "Progress", "NotificationsChanged", "PresenceChanged", "StepUpRequired" ]
     },
     "UIFragmentActionDto" : {
       "type" : "string",

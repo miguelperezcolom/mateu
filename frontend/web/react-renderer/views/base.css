@@ -119,3 +119,5 @@ mateu-unsupported {
 .mateu-listing-search > form[role='search'] > * {
   width: 100%;
 }
+/* a listing row changed offline and not accepted yet (listing/cells.tsx) */
+.mateu-not-synced-cell { display: inline-flex; align-items: center; gap: var(--base-size-8, 8px); flex-wrap: wrap; }

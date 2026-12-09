@@ -28,6 +28,7 @@
     <module>demo-starwars-5-federation</module>
     <module>demo-eventconductor</module>
     <module>demo-microfrontends</module>
+    <module>demo-drilldown</module>
     <module>demo-local-tool</module>
     <module>demo-starwars-6-static-bundle</module>
     <module>demo-vaadin-webflux</module>
@@ -37,7 +38,10 @@
     <module>demo-vaadin-helidon-mp</module>
     <module>demo-vaadin-kotlin-mvc</module>
     <module>demo-spring-boot-starter</module>
+    <module>demo-bank</module>
+    <module>demo-openapi</module>
     <module>demo-admin-panel</module>
+    <module>demo-field-service</module>
     <module>demo-front-office</module>
     <module>demo-front-office-evolution</module>
     <module>demo-redwood-showcase</module>

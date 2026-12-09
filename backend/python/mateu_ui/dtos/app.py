@@ -40,6 +40,9 @@ class AppMetadata(Wire):
     #: AppDto.homeBaseUrl; without it the first auto-load fires page-relative).
     home_base_url: str = ""
     home_server_side_type: str = ""
+    #: The uri prefix the home's content lives under (a remote section's path); None unless the
+    #: shell names one (mirrors AppDto.homeUriPrefix).
+    home_uri_prefix: str | None = None
     server_side_type: str = ""
     root_route: str = ""
     #: The number of menu options across the whole (flattened) menu tree (mirrors
@@ -56,6 +59,10 @@ class AppMetadata(Wire):
     #: The Follow mode button's text while it is on (@ai(following_label)); None = the renderer's
     #: own (mirrors AppDto.followingLabel).
     following_label: str | None = None
+    #: Where the agent keeps the user's conversations (@ai(conversations), YAML ai.conversations);
+    #: None = none: the chat panel offers no New conversation or History (mirrors
+    #: AppDto.conversationsUrl).
+    conversations_url: str | None = None
     context_selectors: list["AppContextSelector"] = Field(default_factory=list)
     #: Header action buttons next to the context selectors (the app class implements
     #: AppActionsSupplier); an entry with children renders as a dropdown.
@@ -79,12 +86,19 @@ class AppMetadata(Wire):
     access_keys: bool = False
     #: @app(theme_toggle=True): a light/dark switch on the app header. Mirrors AppDto.themeToggle.
     theme_toggle: bool = False
+    #: @app(default_color_scheme=...): the scheme the app opens in until the user flips the theme
+    #: toggle — "light" / "dark"; None = follow the device. Mirrors AppDto.defaultColorScheme.
+    default_color_scheme: str | None = None
     #: @app(mobile_qr=True) (experimental): the "Open on mobile" header action — a dialog with the
     #: QR that adds this UI to the Mateu mobile app. Mirrors AppDto.mobileQr.
     mobile_qr: bool = False
     #: @app(accent_color=...): the app's brand colour (a CSS colour) — the native apps derive
     #: their theme from it (mirrors AppDto.accentColor). None = the renderer's.
     accent_color: str | None = None
+    #: @app(page_width=...) / a YAML shell's ``pageWidth:``: the width (fixed | fullWidth |
+    #: edgeToEdge) of every page that declares none, before the renderer infers one (mirrors
+    #: AppDto.pageWidth). None = the inference decides.
+    page_width: str | None = None
     #: @app(ask_label=..., ask_icon=...): the text / icon of the AI "ask" entry (mirrors
     #: AppDto.askLabel / askIcon). None = the renderer's own.
     ask_label: str | None = None
@@ -137,6 +151,14 @@ class AppMetadata(Wire):
     #: (the ``_presence`` app-level action + PresenceChanged commands on the app event stream;
     #: EXPERIMENTAL — mirrors AppDto.presence).
     presence: bool = False
+    #: the caller's saved listing views are kept on the SERVER (the ``_saved-views-*`` app-level
+    #: actions): the app keeps them there and the caller signed in; False = in the browser.
+    #: EXPERIMENTAL — mirrors AppDto.savedViewsOnServer.
+    saved_views_on_server: bool = False
+    #: The app has at least one offline dataset the caller may hold: the device downloads it and
+    #: works without a connection (``_offline-*`` app-level actions; EXPERIMENTAL — mirrors
+    #: AppDto.offline).
+    offline: bool = False
     #: The signed-in user the header's user menu shows; None — OMITTED from the JSON, as Java/.NET
     #: do — for an anonymous caller (EXPERIMENTAL — mirrors AppDto.user).
     user: "UserProfileRecord | None" = None
@@ -225,6 +247,20 @@ class AppHeaderAction(Wire):
     children: list["AppHeaderAction"] | None = None
     #: Where the button navigates inside the app (a data-authored shell); None runs action_id.
     route: str | None = None
+    #: The heading of the section the entry belongs to inside its menu.
+    section: str | None = None
+    #: Draws a separator before the entry inside its menu.
+    separator_before: bool = False
+    #: Shown but inert.
+    disabled: bool = False
+    #: ``${…}`` text shown while disabled.
+    disabled_reason: str | None = None
+    #: ``${…}`` question asked before dispatching.
+    confirm: str | None = None
+    #: Client expression (scope appState, appData; state = {}, selection = []): falsy → disabled.
+    enabled_when: str | None = None
+    #: Client expression: falsy → not drawn.
+    visible_when: str | None = None
 
 
 class AppShortcut(Wire):

@@ -136,6 +136,27 @@ public class BundleWriterTest {
     assertFalse("never another renderer's files", Files.exists(out.resolve("assets/index.js")));
   }
 
+  private Path auraJar() throws Exception {
+    return jar(
+        "vaadin-aura.jar",
+        Map.of("static/_index.html", INDEX, "static/assets/mateu-vaadin-aura.js", "/* aura */"));
+  }
+
+  @Test
+  public void anAuraBundleTakesTheAuraJarAndAVaadinOneTheLumoJar() throws Exception {
+    var aura = tmp.newFolder("aura").toPath();
+    BundleWriter.write(
+        aura, manifest(), null, loader(vaadinJar(), auraJar()), "", "Shop", ProjectRenderer.aura);
+    assertTrue(Files.isRegularFile(aura.resolve("assets/mateu-vaadin-aura.js")));
+    assertFalse("never another renderer's files", Files.exists(aura.resolve("assets/index.js")));
+
+    var lumo = tmp.newFolder("lumo").toPath();
+    BundleWriter.write(
+        lumo, manifest(), null, loader(auraJar(), vaadinJar()), "", "Shop", ProjectRenderer.vaadin);
+    assertTrue(Files.isRegularFile(lumo.resolve("assets/index.js")));
+    assertFalse(Files.exists(lumo.resolve("assets/mateu-vaadin-aura.js")));
+  }
+
   @Test
   public void aVaadinBundleIsNotTakenFromThePrimerJar() throws Exception {
     var out = tmp.newFolder("out").toPath();

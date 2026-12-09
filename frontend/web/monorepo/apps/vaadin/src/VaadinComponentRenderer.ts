@@ -22,7 +22,9 @@ import { renderPopover } from "./renderers/renderPopover"
 import { renderVaadinToolbarButton, renderVaadinPeerNav } from "./renderers/renderToolbarButton"
 import { renderVaadinIcon } from "./renderers/renderIcon"
 import { renderVaadinHeaderIconButton } from "./renderers/renderHeaderIconButton"
-import type { HeaderIconButton } from "@infra/ui/renderers/ComponentRenderer"
+import type { HeaderIconButton, ToolbarButtonExtra } from "@infra/ui/renderers/ComponentRenderer"
+import type { ActionMenuSpec } from "@infra/ui/actionBar.ts"
+import { renderVaadinActionMenu } from "./renderers/actionMenu"
 import { renderButton as renderVaadinButton } from "./renderers/renderButton"
 import { renderMessageInput as renderVaadinMessageInput, renderMessageList as renderVaadinMessageList } from "./renderers/renderMessages"
 import { renderConfirmDialog as renderVaadinConfirmDialog } from "./renderers/renderConfirmDialog"
@@ -56,7 +58,7 @@ const VAADIN_WIDGETS: Partial<Record<ComponentMetadataType, WidgetRenderer>> = {
     [ComponentMetadataType.Avatar]: (_c, comp, _b, s, d) => renderAvatar(comp, s, d),
     [ComponentMetadataType.AvatarGroup]: (_c, comp) => renderAvatarGroup(comp),
     [ComponentMetadataType.Card]: (c, comp, b, s, d, as, ad) => renderCard(c, comp, b, s, d, as, ad),
-    [ComponentMetadataType.Button]: (_c, comp, _b, s, d) => renderVaadinButton(comp, s, d),
+    [ComponentMetadataType.Button]: (_c, comp, _b, s, d, as, ad) => renderVaadinButton(comp, s, d, as, ad) as TemplateResult,
     [ComponentMetadataType.MessageInput]: (_c, comp) => renderVaadinMessageInput(comp),
     [ComponentMetadataType.MessageList]: (_c, comp) => renderVaadinMessageList(comp),
     [ComponentMetadataType.ConfirmDialog]: (c, comp, b, s, d, as, ad) => renderVaadinConfirmDialog(c, comp, b, s, d, as, ad),
@@ -110,7 +112,7 @@ export class VaadinComponentRenderer extends BasicComponentRenderer implements C
 
     // Crud tree layout (tree lookup selector): a real vaadin-grid tree instead of the core's neutral
     // always-expanded HTML tree table (matches the inline mateu-vaadin-tree-select).
-    renderTreeComponent(_container: MateuTableCrud, tree: { rows: unknown[], columns: { id: string, label?: string }[], idField: string | undefined, navigable: boolean, selectedId: string | undefined }): TemplateResult {
+    renderTreeComponent(_container: MateuTableCrud, tree: { rows: unknown[], columns: { id: string, label?: string }[], idField: string | undefined, navigable: boolean, selectedId: string | undefined, open?: (row: unknown) => void, label?: string, focusScope?: string }): TemplateResult {
         return html`
             <mateu-vaadin-tree
                     .rows="${tree.rows}"
@@ -118,13 +120,21 @@ export class VaadinComponentRenderer extends BasicComponentRenderer implements C
                     .idField="${tree.idField}"
                     .navigable="${tree.navigable}"
                     .selectedId="${tree.selectedId}"
+                    .open="${tree.open}"
+                    .label="${tree.label}"
+                    .focusScope="${tree.focusScope}"
             ></mateu-vaadin-tree>`
     }
 
     // Page/crud header buttons + peer-object arrows render as vaadin-button (the core header uses
     // native buttons by default).
-    renderToolbarButton(button: unknown, label: string, onClick: () => void): TemplateResult {
-        return renderVaadinToolbarButton(button, label, onClick)
+    renderToolbarButton(button: unknown, label: string, onClick: (event?: Event) => void, extra?: ToolbarButtonExtra): TemplateResult {
+        return renderVaadinToolbarButton(button, label, onClick, extra)
+    }
+
+    // An action tree's menu button (toolbar "More ▾", a row's ⋮, app header menus) → vaadin-menu-bar.
+    renderActionMenu(spec: ActionMenuSpec): TemplateResult {
+        return renderVaadinActionMenu(spec)
     }
 
     renderPeerNav(peerNav: { prevLabel?: string, prevRoute?: string, nextLabel?: string, nextRoute?: string }, navigate: (route: string) => void): TemplateResult {

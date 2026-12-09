@@ -9,6 +9,7 @@
 import './test-locale.mjs' // first: off English the suite reruns in English (see the module)
 import assert from 'node:assert/strict'
 import { makeDom, dataTransfer, sleep, FakeEvent } from './test-harness-dom.mjs'
+import { installFieldActions, applyFieldActions, setFieldActionContexts, setFieldActionSink, fieldActionsOfField, fieldActionRequestOf, currentFieldActions, refreshFieldActionsSoon } from './fieldActions.mjs'
 import { installKeys, setShortcutContext, setKeysActionSink, setAccessKeysEnabled } from './keys.mjs'
 import { shortcutMatches, installActionPanels } from './actionPanels.mjs'
 import { installDragAndDrop, setDropSink, setDragSelectionReader, refreshDropSelection, dragSelectionIdsOf, installTileReorder, setTileReorderSink, paintedTileOrder, installKanbans, setKanbanMoveSink } from './dnd.mjs'
@@ -21,12 +22,16 @@ import {
   installAnnouncer, announce, focusContent, announceNavigation, resetNavigationState, mountSkipLink,
   trackPressedControls, markPressedControlBusy, clearPressedControlBusy, showFieldErrors, clearFieldErrorMarks,
   clearFieldError, guardGuidedProcess, setLastRetry, takeLastRetry, hasLastRetry, focusIsInChat,
-  applyInputPurpose,
+  applyInputPurpose, silenceNavCollapseIcons, applyActionReasons, installActionReasons, installInputPurpose,
 } from './a11y.mjs'
 import { setRulesContext, setRulesContexts, applyRulesNow, installRules, setRuleActionSink, rulesDebug } from './rules.mjs'
 import { installCalendars, setCalendarActionSink } from './calendar.mjs'
 import { installToc, tocActiveIndex, tocSectionsOf } from './toc.mjs'
 import { defineCaptureField, defineColorField, captureTexts } from './inputs.mjs'
+import {
+  defineMultilingualField, initialLanguage, mergeTranslations, multilingualConfigOf, preferredText, snapshotOf,
+  setMultilingualCall, setMultilingualContexts, translationTargets, withText,
+} from './multilingual.mjs'
 import { setUploadAssetBase } from './fileUploads.mjs'
 import { setPresenceFetch, syncPresence, notePresencePage, paintPresence, resetPresence } from './presence.mjs'
 import { CAPTURE_MODES } from './core/rowEditor.mjs'
@@ -1982,6 +1987,254 @@ test('WCAG 1.3.5: a field\'s autocomplete token reaches its native input; the fi
   assert.equal(fieldWidgetOf({ fieldId: 'e', dataType: 'string', stereotype: 'email', autocomplete: 'email' }, {}, { value: '' }).autocomplete, 'email')
   assert.equal(fieldWidgetOf({ fieldId: 'e', dataType: 'string', autocomplete: 'email', readOnly: true }, {}, { value: '' }).autocomplete, null)
 })
+
+test('a disabled header action Spectra pushed into its «More Actions» overflow gives its reason to the menu entry', () => {
+  const { doc } = makeDom()
+  const host = doc.createElement('oj-sp-header-general-overview')
+  host.setAttribute('secondary-actions', '[[ x ]]')
+  const shown = doc.createElement('button')
+  shown.textContent = 'Edit'
+  host.appendChild(shown)
+  doc.body.appendChild(host)
+  // JET draws the overflow menu in a popup layer under <body>, outside the header
+  const layer = doc.createElement('div')
+  layer.setAttribute('role', 'menu')
+  const invoice = doc.createElement('div')
+  invoice.setAttribute('role', 'menuitem')
+  invoice.setAttribute('aria-disabled', 'true')
+  invoice.textContent = 'Invoice'
+  const archive = doc.createElement('div')
+  archive.setAttribute('role', 'menuitem')
+  archive.textContent = 'Archive'
+  layer.appendChild(invoice)
+  layer.appendChild(archive)
+  doc.body.appendChild(layer)
+  host.secondaryActions = [
+    { id: 'edit', label: 'Edit' },
+    { id: 'invoice', label: 'Invoice', display: 'disabled', reason: 'Only open orders can be invoiced' },
+    { id: 'archive', label: 'Archive' },
+  ]
+  assert.equal(applyActionReasons(doc.body), 1)
+  assert.equal(invoice.getAttribute('aria-description'), 'Only open orders can be invoiced')
+  assert.equal(invoice.getAttribute('title'), 'Only open orders can be invoiced')
+  assert.equal(archive.getAttribute('aria-description'), null)
+  assert.equal(shown.getAttribute('aria-description'), null)
+  // on again: the entry loses the reason
+  host.secondaryActions = [{ id: 'edit', label: 'Edit' }, { id: 'invoice', label: 'Invoice' }, { id: 'archive', label: 'Archive' }]
+  assert.equal(applyActionReasons(doc.body), 0)
+  assert.equal(invoice.getAttribute('aria-description'), null)
+  assert.equal(invoice.getAttribute('title'), null)
+  // drawn in the header after all: the button gets it, a same-named menu entry elsewhere does not
+  const inv = doc.createElement('button')
+  inv.textContent = 'Invoice'
+  host.appendChild(inv)
+  host.secondaryActions = [{ id: 'invoice', label: 'Invoice', display: 'disabled', reason: 'Closed' }]
+  assert.equal(applyActionReasons(doc.body), 1)
+  assert.equal(inv.getAttribute('aria-description'), 'Closed')
+  assert.equal(invoice.getAttribute('aria-description'), null)
+})
+
+test('a disabled header action gives its reason to the button Spectra draws (description + tooltip)', async () => {
+  const { doc } = makeDom()
+  const host = doc.createElement('oj-sp-smart-filter-search')
+  host.setAttribute('primary-action', '[[ x ]]')
+  const open = doc.createElement('button')
+  open.setAttribute('aria-label', 'Open')
+  open.setAttribute('disabled', '')
+  const other = doc.createElement('button')
+  other.textContent = 'Import'
+  host.appendChild(open)
+  host.appendChild(other)
+  doc.body.appendChild(host)
+  host.primaryAction = { label: 'Open', display: 'disabled', reason: 'Select one order' }
+  host.secondaryActions = [{ id: 'import', label: 'Import' }]
+  assert.equal(applyActionReasons(doc.body), 1)
+  assert.equal(open.getAttribute('aria-description'), 'Select one order')
+  assert.equal(open.getAttribute('title'), 'Select one order')
+  assert.equal(other.getAttribute('aria-description'), null)
+  host.primaryAction = { label: 'Open' }
+  assert.equal(applyActionReasons(doc.body), 0)
+  assert.equal(open.getAttribute('aria-description'), null, 'on again: the reason goes')
+  assert.equal(open.getAttribute('title'), null)
+  // installed: applied at once, and again on each redraw the observer reports (once per frame)
+  globalThis.MutationObserver = FakeObserver
+  host.primaryAction = { label: 'Open', display: 'disabled', reason: 'Select one order' }
+  installActionReasons(doc)
+  assert.equal(open.getAttribute('aria-description'), 'Select one order')
+  host.primaryAction = { label: 'Open' }
+  FakeObserver.last.fn([])
+  FakeObserver.last.fn([])
+  await sleep(5)
+  assert.equal(open.getAttribute('aria-description'), null)
+  installActionReasons(doc)
+  // the input-purpose installer works the same way
+  const field = doc.createElement('oj-input-text')
+  field.setAttribute('data-autocomplete', 'email')
+  const inner = doc.createElement('input')
+  field.appendChild(inner)
+  doc.body.appendChild(field)
+  installInputPurpose(doc)
+  assert.equal(inner.getAttribute('autocomplete'), 'email')
+  FakeObserver.last.fn([])
+  await sleep(5)
+  delete globalThis.MutationObserver
+})
+
+test('menu tree: the groups\' expand icons leave the accessibility tree (the treeitem says and does it)', () => {
+  const { doc } = makeDom()
+  const list = doc.createElement('oj-navigation-list')
+  list.setAttribute('role', 'tree')
+  const group = doc.createElement('div')
+  group.setAttribute('role', 'presentation')
+  const icon = doc.createElement('a')
+  icon.setAttribute('role', 'button')
+  icon.className = 'oj-component-icon oj-navigationlist-collapse-icon'
+  icon.setAttribute('aria-label', 'Desplegar Reports Monthly')
+  const item = doc.createElement('a')
+  item.setAttribute('role', 'treeitem')
+  item.setAttribute('aria-expanded', 'false')
+  group.appendChild(icon)
+  group.appendChild(item)
+  list.appendChild(group)
+  doc.body.appendChild(list)
+  assert.equal(silenceNavCollapseIcons(list), 1)
+  assert.equal(icon.getAttribute('role'), 'presentation')
+  assert.equal(icon.getAttribute('aria-hidden'), 'true')
+  assert.equal(icon.getAttribute('aria-label'), null, 'no Spanish leftover naming the whole group')
+  assert.equal(item.getAttribute('aria-expanded'), 'false', 'the treeitem keeps saying it')
+  assert.equal(silenceNavCollapseIcons(list), 0, 'idempotent')
+  assert.equal(silenceNavCollapseIcons(null), 0)
+})
+
+test('@FieldAction: buttons after the field host, a press sends _fieldId and the value on screen; gone with the field', async () => {
+  const { doc, el, fire } = makeDom()
+  const form = el('oj-form-layout')
+  const desc = el('oj-input-text', { 'data-field-id': 'description' })
+  desc.value = 'Typed text'
+  const note = el('oj-input-text', { 'data-field-id': 'note' })
+  form.appendChild(desc); form.appendChild(note)
+  doc.body.appendChild(form)
+  const field = (id, fieldActions) => ({ type: 'FormField', fieldId: id, dataType: 'string', fieldActions })
+  const reg = {
+    contexts: {
+      __root__: { tree: { type: 'Form', children: [field('description', [
+        { actionId: 'fieldaction-description-review', label: 'Review', icon: 'vaadin:eye' },
+        { actionId: 'fieldaction-description-cleanUp', label: 'Clean up' },
+        { actionId: '', label: 'no id' }]), field('note')] } },
+      island1: { tree: { type: 'Form', children: [field('isle', [{ actionId: 'fieldaction-isle-go', label: 'Go' }])] } },
+      drawer: { tree: { type: 'Form', children: [field('inDrawer', [{ actionId: 'x', label: 'X' }])] } },
+    },
+    stack: ['drawer'],
+  }
+  setFieldActionContexts(reg, '__root__')
+  assert.deepEqual([...currentFieldActions().keys()].sort(), ['description', 'isle'], 'host + surfaces, not overlays')
+  const sink = sinkLog()
+  setFieldActionSink(sink)
+  installFieldActions(doc)
+  const row = desc.nextElementSibling
+  assert.equal(row.getAttribute('data-field-actions-for'), 'description')
+  const buttons = row.children
+  assert.deepEqual(buttons.map((b) => b.getAttribute('data-action-id')), ['fieldaction-description-review', 'fieldaction-description-cleanUp'])
+  assert.equal(buttons[1].getAttribute('label'), 'Clean up')
+  assert.equal(note.nextElementSibling, null, 'a field without actions gets nothing')
+  fire(buttons[0], 'ojAction')
+  assert.deepEqual(sink.calls, [['fieldaction-description-review', { _fieldId: 'description', _value: 'Typed text' }, {}]])
+  applyFieldActions(doc)
+  assert.equal(form.children.length, 3, 'idempotent')
+  // an island's field: the action goes back to its surface; no sink → nothing is sent
+  const isle = el('oj-input-text', { 'data-field-id': 'isle' })
+  doc.body.appendChild(isle)
+  refreshFieldActionsSoon(doc)
+  refreshFieldActionsSoon(doc)
+  await sleep(5)
+  fire(isle.nextElementSibling.children[0], 'ojAction')
+  assert.deepEqual(sink.calls[1], ['fieldaction-isle-go', { _fieldId: 'isle', _value: null }, { surfaceId: 'island1' }])
+  setFieldActionSink(null)
+  fire(isle.nextElementSibling.children[0], 'ojAction')
+  assert.equal(sink.calls.length, 2)
+  // a row whose host moved away is dropped; a host without a parent is skipped
+  const orphan = el('div', { 'data-field-actions-for': 'description', class: 'mateu-field-actions' })
+  doc.body.appendChild(orphan)
+  setFieldActionContexts({ contexts: { __root__: { tree: { type: 'Form', children: [field('note')] } } } })
+  applyFieldActions(doc)
+  assert.equal(form.children.length, 2, 'the row goes when the field no longer declares actions')
+  assert.equal(orphan.parentNode, null)
+  setFieldActionContexts(null)
+  applyFieldActions(null)
+  installFieldActions(null)
+  refreshFieldActionsSoon(null)
+  assert.deepEqual(fieldActionRequestOf({ actionId: 'a' }, 'f', undefined), { actionId: 'a', parameters: { _fieldId: 'f', _value: null } })
+  assert.deepEqual(fieldActionsOfField(null), [])
+})
+
+
+test('multilingual: the rules are libs/mateu multilingual.ts\' (same cases)', () => {
+  const c = multilingualConfigOf([{ key: 'languages', value: 'es, en ,es,' }, { key: 'translateActionId', value: 'translate-description' }])
+  assert.deepEqual(c, { languages: ['es', 'en'], multiline: false, translatable: true, autoTranslate: false, translateActionId: 'translate-description' })
+  assert.equal(initialLanguage(['es', 'pt-BR'], 'pt'), 'pt-BR')
+  assert.equal(initialLanguage(['es', 'en'], 'fr'), 'es')
+  assert.equal(preferredText({ es: ' ', en: 'Table' }, 'es'), 'Table')
+  assert.deepEqual(withText({ es: 'Mesa', en: 'Table' }, 'en', ''), { es: 'Mesa' })
+  const four = multilingualConfigOf({ languages: 'es,en,de,fr' })
+  assert.deepEqual(translationTargets(four, 'es', { es: 'Mesa', en: 'Table', de: 'x' }, new Set(['de']), false), ['de', 'fr'])
+  assert.deepEqual(translationTargets(four, 'es', { es: 'a', en: 'b', de: 'c', fr: 'd' }, new Set(), true), ['en', 'de', 'fr'])
+  const merged = mergeTranslations({ es: 'Mesa', de: 'Tisch' }, new Set(), { en: 'Table', de: 'X', fr: 'Y' }, snapshotOf({ es: 'Mesa' }, ['en', 'de']))
+  assert.deepEqual(merged.texts, { es: 'Mesa', de: 'Tisch', en: 'Table' })
+  assert.deepEqual([...merged.machine], ['en'])
+})
+
+test('multilingual field: switch, type, commit on change, translate through the owner, read-only text', async () => {
+  const { doc, win, fire } = makeDom()
+  defineMultilingualField(win)
+  const calls = []
+  setMultilingualContexts({ contexts: { __root__: { tree: { type: 'X' } } } }, '__root__',
+    () => [{ fieldId: 'description', stereotype: 'multilingual' }])
+  setMultilingualCall(async (base, ctx, actionId, parameters) => {
+    calls.push({ actionId, parameters })
+    return { fragments: [{ data: { _translations: { en: 'Table', de: 'Tisch' } } }] }
+  })
+  const f = doc.createElement('mateu-multilingual-field')
+  f.setAttribute('data-field-id', 'description')
+  f.setAttribute('aria-label', 'Description')
+  f.setAttribute('data-texts', JSON.stringify({ es: 'Mesa' }))
+  f.setAttribute('data-attributes', JSON.stringify([{ key: 'languages', value: 'es,en,de' }, { key: 'translateActionId', value: 'translate-description' }]))
+  const values = []
+  f.addEventListener('valueChanged', (e) => values.push(e.detail.value))
+  doc.body.appendChild(f)
+  const tabs = () => [...f.querySelectorAll('[role=tab]')]
+  assert.deepEqual(tabs().map((t) => t.textContent), ['ES', 'EN', 'DE'])
+  assert.equal(f.getAttribute('data-language'), 'es')
+  const input = f.querySelector('.mateu-multilingual-input')
+  assert.equal(input.value, 'Mesa')
+  assert.equal(input.getAttribute('aria-label').startsWith('Description ('), true)
+  input.value = 'Mesa grande'
+  fire(input, 'input')
+  assert.deepEqual(values, [], 'nothing leaves while typing')
+  fire(input, 'change')
+  assert.deepEqual(values, [{ es: 'Mesa grande' }])
+  // the page binding back what was emitted does not redraw (the focus stays)
+  const before = f.querySelector('.mateu-multilingual-input')
+  f.setAttribute('data-texts', JSON.stringify({ es: 'Mesa grande' }))
+  assert.equal(f.querySelector('.mateu-multilingual-input'), before)
+  fire(tabs()[1], 'click')
+  assert.equal(f.getAttribute('data-language'), 'en')
+  fire(tabs()[0], 'click')
+  fire([...f.querySelectorAll('button')].find((b) => b.className === 'mateu-multilingual-translate'), 'click')
+  await sleep(5)
+  assert.deepEqual(calls, [{ actionId: 'translate-description', parameters: { _text: 'Mesa grande', _from: 'es', _targets: ['en', 'de'] } }])
+  assert.deepEqual(values.at(-1), { es: 'Mesa grande', en: 'Table', de: 'Tisch' })
+  assert.equal(tabs()[1].textContent, 'EN*')
+  // read-only: one text, the widget flag and the read-only display
+  f.setAttribute('readonly', '')
+  assert.equal(f.querySelector('.mateu-multilingual-input'), null)
+  assert.equal(f.querySelector('.mateu-multilingual-text').textContent, 'Mesa grande')
+  const widget = fieldWidgetOf({ fieldId: 'description', stereotype: 'multilingual', dataType: 'string', attributes: [] }, {}, { value: { es: 'Mesa' } })
+  assert.equal(widget.isMultilingual, true)
+  assert.equal(widget.isText, false)
+  assert.equal(widget.multilingualTexts, '{"es":"Mesa"}')
+})
+
+
 
 for (const { name, fn } of tests) {
   try {

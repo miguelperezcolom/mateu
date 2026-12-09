@@ -15,6 +15,7 @@
 
   <modules>
     <module>vaadin-lit</module>
+    <module>vaadin-aura</module>
     <module>redwood</module>
     <module>primer</module>
     <module>ui5</module>

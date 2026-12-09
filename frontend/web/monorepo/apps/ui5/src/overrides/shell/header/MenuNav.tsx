@@ -107,7 +107,9 @@ export function TabsNav({ items, h, label = tx('mainMenu'), onHub, hub }: { item
         items={showSubs ? <>{subs.filter((s) => !s.separator).map((s, j) => tab(s, `${k}.${subs.indexOf(s) >= 0 ? subs.indexOf(s) : j}`, true))}</> : undefined} />
     )
   }
+  // a navigation landmark around the tab bar (a ui5-tabcontainer is a tablist with no landmark of its own)
   return (
+    <nav aria-label={label} className="mateu-tabsnav-landmark">
     <TabContainer className="mateu-tabsnav" collapsed noAutoSelection tabLayout="Inline" aria-label={label} overflowMode="End"
       onTabSelect={(e: CustomEvent<{ tab: HTMLElement }>) => {
         const m = byKey.get(e.detail.tab.getAttribute('data-key') ?? '')
@@ -118,6 +120,7 @@ export function TabsNav({ items, h, label = tx('mainMenu'), onHub, hub }: { item
       }}>
       {entries.map((m, i) => tab(m, `m.${i}`, false))}
     </TabContainer>
+    </nav>
   )
 }
 

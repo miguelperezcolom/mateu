@@ -156,7 +156,61 @@ public sealed record AppHeaderAction(
     /// <summary>A dropdown of actions under one header button.</summary>
     public static AppHeaderAction Menu(string label, string? icon, IReadOnlyList<AppHeaderAction> children) =>
         new(null, label, icon, children);
+
+    /// <summary>The heading of the section this entry belongs to inside its menu: consecutive
+    /// siblings with the same non-blank section form one.</summary>
+    public string? Section { get; init; }
+
+    /// <summary>Draws a separator before this entry inside its menu.</summary>
+    public bool SeparatorBefore { get; init; }
+
+    /// <summary>Rendered disabled (decided on the server, on every shell build).</summary>
+    public bool Disabled { get; init; }
+
+    /// <summary>The <c>${…}</c> text shown while the entry is disabled (tooltip and accessible
+    /// description).</summary>
+    public string? DisabledReason { get; init; }
+
+    /// <summary>The <c>${…}</c> question the client asks (OK/Cancel) before dispatching.</summary>
+    public string? Confirm { get; init; }
+
+    /// <summary>An expression over appState / appData; falsy → disabled. Re-checked by the server
+    /// (appState only) before the action runs.</summary>
+    public string? EnabledWhen { get; init; }
+
+    /// <summary>An expression over appState / appData; falsy → not drawn.</summary>
+    public string? VisibleWhen { get; init; }
+
+    /// <summary>Where the button goes instead of dispatching (relative to the app, made absolute
+    /// like the menu's); used by a code <c>AppShell</c>'s header actions.</summary>
+    public string? Route { get; init; }
 }
+
+/// <summary>A header context picker declared by a code <c>AppShell</c> (the twin of a YAML shell's
+/// <c>contextSelectors:</c> entry): the value travels in every request's app state under
+/// <see cref="FieldName"/>. (C# analogue of io.mateu.uidl.data.AppContextSelector.)</summary>
+public sealed record AppContextSelector(string FieldName, string? Label = null, IReadOnlyList<Option>? Options = null)
+{
+    /// <summary>Where the picker fetches its options from instead.</summary>
+    public RestDataSource? OptionsSource { get; init; }
+}
+
+/// <summary>An app-wide keyboard shortcut declared by a code <c>AppShell</c> — the twin of
+/// <c>[AppShortcut]</c>. (C# analogue of io.mateu.uidl.data.AppShortcutEntry.)</summary>
+public sealed record AppShortcut(string? Key, string? Route = null, string? ActionId = null, string? Label = null, string? Code = null);
+
+/// <summary>The notification bell of a code <c>AppShell</c> over a REST source. (C# analogue of
+/// io.mateu.uidl.data.AppNotificationsSource.)</summary>
+public sealed record AppNotificationsSource(RestDataSource? Source, RestDataSource? MarkRead = null);
+
+/// <summary>The palette's entity search of a code <c>AppShell</c> over a REST source. (C# analogue
+/// of io.mateu.uidl.data.AppGlobalSearchSource.)</summary>
+public sealed record AppGlobalSearchSource(RestDataSource? Source);
+
+/// <summary>The AI chat panel of a code <c>AppShell</c> — the twin of <c>[AI]</c>. (C# analogue of
+/// io.mateu.uidl.data.AppAiChat.)</summary>
+public sealed record AppAiChat(string? Sse = null, string? Mcp = null, string? Upload = null,
+    string? FollowLabel = null, string? FollowingLabel = null);
 
 /// <summary>Implemented by the [App] class to name the route the app opens on (its home page) — one
 /// of its menu routes, mount-relative, e.g. "home". Without it a [MenuItem] app declares no home and

@@ -11,6 +11,13 @@ on:
 # Every job here only reads the repository. The repo's default GITHUB_TOKEN is read-WRITE, and this
 # workflow runs on pull requests (and, via workflow_call, inside the release), so without this block
 # every step — npm/maven install hooks included — would hold a token that can push to the repo.
+# A newer push to the same pull request supersedes the older run: cancel it, or every push of a
+# busy day queues a full run behind the others (2026-12-06: ~50 superseded runs held the runners).
+# Pushes to master/tags and release calls are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-run_tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -36,7 +43,7 @@ jobs:
       - name: Bundles are not older than their source
         run: scripts/check-bundle-freshness.sh
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -72,7 +79,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -91,7 +98,7 @@ jobs:
       # platform binaries this build needs (esbuild's) arrive as optional dependencies rather than
       # from a postinstall, so the build and the suite were verified to pass without them.
       - name: Install the library's dependencies
-        run: cd frontend/web/monorepo && npm ci --workspace mateu --workspace mateu-visual-editor --workspace mateu-vaadin --include-workspace-root --ignore-scripts
+        run: cd frontend/web/monorepo && npm ci --workspace mateu --workspace mateu-visual-editor --workspace mateu-vaadin --workspace mateu-vaadin-aura --include-workspace-root --ignore-scripts
 
       # The licence guard below also walks the React Native app and the VS Code extension, so their
       # trees must be installed too (no build, no install hooks: only the package.json files are read).
@@ -116,6 +123,7 @@ jobs:
         run: |
           node scripts/third-party-notices.mjs vaadin --check backend/shared/frontend/vaadin-lit/src/main/resources/static/assets/THIRD-PARTY-LICENSES.txt
           node scripts/third-party-notices.mjs vaadin --check demo/sites/vaadin/assets/THIRD-PARTY-LICENSES.txt
+          node scripts/third-party-notices.mjs vaadin-aura --check backend/shared/frontend/vaadin-aura/src/main/resources/static/assets/THIRD-PARTY-LICENSES.txt
           node scripts/third-party-notices.mjs visual-editor --check frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/THIRD-PARTY-LICENSES.txt
           node scripts/third-party-notices.mjs primer --check backend/shared/frontend/primer/src/main/resources/static/assets/THIRD-PARTY-LICENSES.txt
           node scripts/third-party-notices.mjs ui5 --check backend/shared/frontend/ui5/src/main/resources/static/assets/THIRD-PARTY-LICENSES.txt
@@ -170,6 +178,9 @@ jobs:
           npm run test:coverage
           npx --no -- vite build
           node scripts/check-bundle-budget.mjs
+          # the Aura build (io.mateu:mateu-vaadin-aura) of the same sources, under the same ceiling
+          npx --no -- vite build --mode aura
+          node scripts/check-bundle-budget.mjs dist-aura
 
       # The visual editor (embedded in both IDE plugins) has its own vitest suite. Same order as
       # above: typecheck before the tests; its coverage is a ratchet too (vitest.config.ts).
@@ -191,7 +202,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -211,7 +222,7 @@ jobs:
           test.mjs test-pms.mjs test-display.mjs test-chains.mjs test-editor.mjs test-embedded.mjs
           test-live-reload.mjs test-patterns.mjs test-sources.mjs test-dom.mjs test-subheader-overflow.mjs test-e2.mjs test-agent-push.mjs test-agent-screen.mjs test-e2-dom.mjs test-mobile.mjs
           test-vb-chains.mjs test-projections.mjs test-conformance.mjs test-security.mjs test-chat-events.mjs
-          test-templates.mjs test-progress.mjs test-explorer-findings.mjs test-explorer-w4.mjs test-explorer-islands.mjs test-explorer-island-actions.mjs test-explorer-layout.mjs test-explorer-display.mjs test-explorer-coverage.mjs test-static-remotes.mjs test-sign-in.mjs test-auth-store.mjs
+          test-templates.mjs test-progress.mjs test-explorer-findings.mjs test-explorer-w4.mjs test-explorer-islands.mjs test-explorer-island-actions.mjs test-explorer-layout.mjs test-explorer-display.mjs test-explorer-coverage.mjs test-static-remotes.mjs test-sign-in.mjs test-auth-store.mjs test-action-origin.mjs test-offline.mjs test-step-up.mjs test-sideways.mjs test-level-switcher.mjs test-actions.mjs
 
       - name: Redwood atom template is expanded in every surface
         run: cd frontend/web/monorepo/apps/redwood/poc && node make-html.mjs --check
@@ -349,7 +360,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: 21
           distribution: zulu
@@ -408,13 +419,13 @@ jobs:
           persist-credentials: false
 
       - name: Set up JDK 21
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: 21
           distribution: zulu
 
       # Before the SUT start: the YAML federation's static host (core leg) is a node script.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -473,6 +484,13 @@ jobs:
         if: matrix.leg == 'core'
         run: cd e2e && BASE=http://localhost:8080 ROUTES=/,/all-types,/validation,/app,/items,/tabs,/sections,/accordion,/capability-books,/j/tasks,/j/stock,/j/sales,/j/charges,/j/fields,/j/roles,/j/proxied node a11y-audit.mjs
 
+      # Cross-renderer UX suite (design/renderers/cross-renderer-ux-tests.md): Layer A (UX invariants
+      # over a screen catalogue, ratcheted by tests/ux/baseline/vaadin.json) + Layer B tasks. Last, so
+      # the records its tasks create never meet the shared suite's assertions.
+      - name: Cross-renderer UX suite (Vaadin)
+        if: matrix.leg == 'core' && (success() || failure())
+        run: cd e2e && UX_RENDERER=vaadin UX_VAADIN_URL=http://localhost:8080 npx --no -- playwright test tests/ux --project ux-vaadin --reporter=line
+
       - name: Dump SUT logs on failure
         if: failure()
         run: scripts/ci-e2e-leg.sh ${{ matrix.leg }} logs
@@ -485,6 +503,7 @@ jobs:
           path: |
             e2e/playwright-report/
             e2e/slow-network-shots/
+            e2e/test-results/ux-findings/
           retention-days: 7
           if-no-files-found: ignore
 
@@ -554,7 +573,42 @@ jobs:
           python -m venv /tmp/wheelcheck
           /tmp/wheelcheck/bin/pip install /tmp/dist/*.whl
           # the one namespace imports with no warning at all
-          /tmp/wheelcheck/bin/python -W error -c "import mateu_ui.uidl, mateu_ui.dtos, mateu_ui.core, mateu_ui.fastapi"
+          # (but FastAPI's own telemetry imports opentelemetry._logs, deprecated in opentelemetry 1.46:
+          # a third party's warning, tolerated by its exact text — anything else still fails)
+          /tmp/wheelcheck/bin/python -W error -W "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning" -c "import mateu_ui.uidl, mateu_ui.dtos, mateu_ui.core, mateu_ui.fastapi"
+
+  # The TypeScript/Node port (npm `@mateu/server`, preview): the wire types must match the schema
+  # they are generated from, then types, lint, the suite — its wire-conformance runner included (a
+  # case outside KNOWN_GAPS must match the corpus; a listed one that starts matching fails until it
+  # is removed) — and the package build, on the Node versions it supports. The starter runs too.
+  typescript:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['22', '24']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Install
+        run: cd backend/typescript && npm ci --ignore-scripts
+      - name: The wire types match wire-schema.json
+        run: cd backend/typescript && npm run wire:check
+      - name: Types
+        run: cd backend/typescript && npm run typecheck
+      - name: Lint
+        run: cd backend/typescript && npm run lint
+      - name: Tests (incl. the wire conformance corpus)
+        run: cd backend/typescript && npm test
+      - name: Build
+        run: cd backend/typescript && npm run build
+      - name: The starter builds and answers
+        run: cd starters/typescript && npm ci --ignore-scripts --no-audit --no-fund && npm test
 
   # The oldest versions the package's lower bounds admit: a bound nobody installs is a bound
   # nobody tests, and `>=` is a promise.
@@ -568,7 +622,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Install the package at its lowest direct dependencies
         run: |
           uv venv /tmp/lowest --python 3.11
@@ -593,12 +647,12 @@ jobs:
           persist-credentials: false
 
       - name: Set up JDK 21
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: 21
           distribution: zulu
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -671,6 +725,10 @@ jobs:
       - name: Renderer-agnostic specs against Redwood
         run: cd e2e && RENDERER_VB=1 npx --no -- playwright test --project renderer-vb
 
+      - name: Cross-renderer UX suite (Redwood)
+        if: success() || failure()
+        run: cd e2e && UX_RENDERER=redwood UX_REDWOOD_URL=http://localhost:8090 npx --no -- playwright test tests/ux --project ux-redwood --reporter=line
+
       - name: Dump renderer-vb logs on failure
         if: failure()
         run: |
@@ -687,11 +745,105 @@ jobs:
           path: |
             e2e/vb-shots/
             e2e/playwright-report/
+            e2e/test-results/ux-findings/
           retention-days: 7
 
   # The Primer renderer (preview), built FROM SOURCE into its jar and judged against the e2e SUT
   # served with it: the conformance fixtures of every level, the a11y and slow-network probes and the
   # built-in sign-in flow (that one needs no server: it plays the page and the IdP itself).
+  # The Vaadin renderer with Vaadin's Aura theme (io.mateu:mateu-vaadin-aura): the same app as the
+  # Lumo one, built with `vite build --mode aura` (apps/vaadin-aura). Built FROM SOURCE here, served
+  # by mvc-app1 on :8089, and held to the same DOM-level contracts as Lumo: the renderer-agnostic
+  # specs and the shared accessibility spec (axe wcag22aa + behaviour), the slow-network, sign-in and
+  # theming-isolation probes.
+  renderer-vaadin-aura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: 21
+          distribution: zulu
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Build backend
+        run: mvn -B install -DskipTests -Dgpg.skip=true --file backend/pom.xml
+
+      - name: Build the Aura renderer from source into its jar
+        run: |
+          (cd frontend/web/monorepo && npm ci --workspace mateu --workspace mateu-vaadin --workspace mateu-vaadin-aura --include-workspace-root --ignore-scripts --no-audit --no-fund)
+          (cd frontend/web/monorepo/apps/vaadin-aura && npm run copy)
+          test -f backend/shared/frontend/vaadin-aura/src/main/resources/static/assets/mateu-vaadin-aura.js
+          mvn -B install -DskipTests -Dgpg.skip=true --file backend/pom.xml -pl shared/frontend/vaadin-aura
+
+      - name: Build the SUT with the Aura renderer
+        run: |
+          mvn -B install -Dmaven.test.skip=true -Dgpg.skip=true --file e2e/sut/pom.xml -pl modules/sample1
+          mvn -B package -Dmaven.test.skip=true -Dgpg.skip=true --file e2e/sut/pom.xml -pl apps/mvc-app1 -Dmateu.renderer=mateu-vaadin-aura -Dsut.build.dir=target-aura
+
+      - name: Start the Aura SUT (:8089)
+        run: |
+          java -jar e2e/sut/apps/mvc-app1/target-aura/mvc-app1-1.0.0-SNAPSHOT.jar --server.port=8089 > /tmp/mvc-app-aura.log 2>&1 &
+          tries=0
+          until curl -s -o /dev/null http://localhost:8089/app; do
+            tries=$((tries + 1))
+            if [ "$tries" -ge 90 ]; then echo "::error::the Aura SUT was not ready after 3 minutes"; exit 1; fi
+            sleep 2
+          done
+          curl -s http://localhost:8089/ | grep -q 'assets/mateu-vaadin-aura.js' || { echo "::error::the SUT does not serve the Aura page"; exit 1; }
+
+      - name: Install npm dependencies
+        run: cd e2e && npm ci --ignore-scripts
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('e2e/package-lock.json') }}
+          restore-keys: ${{ runner.os }}-playwright-
+
+      - name: Install Playwright browsers
+        run: cd e2e && npx --no -- playwright install --with-deps chromium
+
+      - name: Renderer-agnostic specs + accessibility spec (axe wcag22aa + behaviour)
+        run: cd e2e && RENDERER_AURA=1 RENDERER_AURA_URL=http://localhost:8089 npx --no -- playwright test --project renderer-vaadin-aura --reporter=line
+
+      - name: Cross-renderer UX suite (Aura)
+        if: success() || failure()
+        run: cd e2e && UX_RENDERER=aura UX_AURA_URL=http://localhost:8089 npx --no -- playwright test tests/ux --project ux-aura --reporter=line
+
+      - name: Slow / unreliable network probe
+        run: cd e2e && BASE=http://localhost:8089 node slow-network-probe.mjs
+
+      - name: Built-in sign-in probe
+        run: cd e2e && node sign-in-probe.mjs ../backend/shared/frontend/vaadin-aura/src/main/resources/static
+
+      - name: Theming isolation probe (embedding firewall + dark mode)
+        run: cd e2e && RENDERER=aura node theming-isolation-probe.mjs
+
+      - name: Dump the Aura SUT log on failure
+        if: failure()
+        run: tail -n 120 /tmp/mvc-app-aura.log
+
+      - name: Upload Aura test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: renderer-vaadin-aura
+          path: |
+            e2e/test-results/
+            e2e/playwright-report/
+          retention-days: 7
+
   renderer-primer:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -702,12 +854,12 @@ jobs:
           persist-credentials: false
 
       - name: Set up JDK 21
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: 21
           distribution: zulu
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -759,6 +911,10 @@ jobs:
       - name: Slow / unreliable network probe
         run: cd e2e && BASE=http://localhost:8091 node primer-slow-network-probe.mjs
 
+      - name: Cross-renderer UX suite (Primer — UX invariants, tasks and the renderer-agnostic specs)
+        if: success() || failure()
+        run: cd e2e && UX_RENDERER=primer UX_PRIMER_URL=http://localhost:8091 npx --no -- playwright test --project ux-primer --reporter=line
+
       - name: Built-in sign-in probe
         run: cd e2e && node primer-sign-in-probe.mjs
 
@@ -786,12 +942,12 @@ jobs:
           persist-credentials: false
 
       - name: Set up JDK 21
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: 21
           distribution: zulu
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -843,6 +999,10 @@ jobs:
       - name: Slow / unreliable network probe
         run: cd e2e && BASE=http://localhost:8097 node ui5-slow-network-probe.mjs
 
+      - name: Cross-renderer UX suite (UI5 — UX invariants, tasks and the renderer-agnostic specs)
+        if: success() || failure()
+        run: cd e2e && UX_RENDERER=ui5 UX_UI5_URL=http://localhost:8097 npx --no -- playwright test --project ux-ui5 --reporter=line
+
       - name: Built-in sign-in probe
         run: cd e2e && node ui5-sign-in-probe.mjs
 
@@ -876,7 +1036,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up JDK 21
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: 21
           distribution: zulu
@@ -991,7 +1151,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up JDK 25
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: 25
           distribution: zulu
@@ -1023,7 +1183,9 @@ jobs:
       - e2e
       - python
       - python-lowest-deps
+      - typescript
       - renderer-vb
+      - renderer-vaadin-aura
       - backend-tests
       - micronaut-5
     runs-on: ubuntu-latest
@@ -1054,12 +1216,12 @@ jobs:
           persist-credentials: false
 
       - name: Set up JDK 21
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: 21
           distribution: zulu
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -1110,6 +1272,10 @@ jobs:
 
       - name: Slow / unreliable network probe
         run: cd e2e && BASE=http://localhost:8091 node slds-slow-network-probe.mjs
+
+      - name: Cross-renderer UX suite (SLDS — UX invariants, tasks and the renderer-agnostic specs)
+        if: success() || failure()
+        run: cd e2e && UX_RENDERER=slds UX_SLDS_URL=http://localhost:8091 npx --no -- playwright test --project ux-slds --reporter=line
 
       - name: Built-in sign-in probe
         run: cd e2e && node slds-sign-in-probe.mjs

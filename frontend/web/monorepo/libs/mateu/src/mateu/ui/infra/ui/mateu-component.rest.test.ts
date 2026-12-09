@@ -309,3 +309,68 @@ describe('rules that touch the rendered DOM', () => {
         expect(target.hasAttribute('disabled')).toBe(false)
     })
 })
+
+describe('a proxied call of a catalogue source, with a platform interceptor (offline sync)', () => {
+    beforeEach(async () => {
+        const { setRestSourceCatalogue } = await import('@infra/http/restSourceCatalogue.ts')
+        setRestSourceCatalogue([{ name: 'part-update', source: { url: '/parts/${state.id}', method: 'PUT', proxy: true } } as any])
+    })
+    afterEach(async () => {
+        const { registerRestSourceInterceptor } = await import('@infra/http/restInterceptor.ts')
+        const { setRestSourceCatalogue } = await import('@infra/http/restSourceCatalogue.ts')
+        registerRestSourceInterceptor(null)
+        setRestSourceCatalogue([])
+    })
+
+    it('is answered by the interceptor, never reaching the server', async () => {
+        const { registerRestSourceInterceptor } = await import('@infra/http/restInterceptor.ts')
+        const calls: any[] = []
+        registerRestSourceInterceptor(async (call) => { calls.push(call); return { r: { name: 'Saved here' } } })
+        const el = await mount([
+            { id: 'save', restAction: { source: { ref: 'part-update' }, resultPath: 'r', successMessage: 'Saved' } },
+            { id: '__restfetch__' },
+        ], { id: 'p1', name: 'x' })
+        run(el, 'save')
+        await flush()
+        expect(sent).toHaveLength(0)
+        expect(calls[0]).toMatchObject({ ref: 'part-update', method: 'PUT', proxied: true, state: { id: 'p1' }, template: { url: '/parts/${state.id}' } })
+        expect(el.state.name).toBe('Saved here')
+        expect(toasts.map(t => t.text)).toEqual(['Saved'])
+    })
+
+    it('goes to the server when the interceptor calls online, a refusal toasted with what the service said', async () => {
+        const { registerRestSourceInterceptor } = await import('@infra/http/restInterceptor.ts')
+        registerRestSourceInterceptor((_call, online) => online())
+        const el = await mount([
+            { id: 'save', restAction: { source: { ref: 'part-update' }, successMessage: 'Saved' } },
+            { id: '__restfetch__' },
+        ], { id: 'p1' })
+        run(el, 'save')
+        expect(sent[0].detail.parameters).toMatchObject({ _sourceKind: 'action', _sourceId: 'save' })
+        sent[0].detail.callback({ appData: { _restfetchError: { status: 422, detail: 'Name taken' } } })
+        await flush()
+        expect(toasts).toEqual([expect.objectContaining({ variant: 'error', text: 'Name taken' })])
+    })
+
+    it('a bulk call goes row after row, each through the interceptor', async () => {
+        const { registerRestSourceInterceptor } = await import('@infra/http/restInterceptor.ts')
+        const states: unknown[] = []
+        registerRestSourceInterceptor((call, online) => { states.push(call.state['id']); return online() })
+        const el = await mount([
+            { id: 'archive', restAction: { source: { ref: 'part-update' }, forEachSelectedRow: true, successMessage: 'Archived' } },
+            { id: '__restfetch__' },
+        ], { crud_selected_items: [{ id: 1 }, { id: 2 }] })
+        run(el, 'archive')
+        await flush()
+        expect(sent).toHaveLength(1)
+        expect(sent[0].detail.parameters).toMatchObject({ id: 1 })
+        sent[0].detail.callback({ appData: { _restfetch: {} } })
+        await flush()
+        expect(sent).toHaveLength(2)
+        expect(sent[1].detail.parameters).toMatchObject({ id: 2 })
+        sent[1].detail.callback({ appData: { _restfetch: {} } })
+        await flush()
+        expect(states).toEqual([1, 2])
+        expect(toasts.map(t => t.text)).toEqual(['Archived'])
+    })
+})

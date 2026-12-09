@@ -162,6 +162,8 @@ internal sealed partial class ReflectionMapper
                 ? followLabel : null,
             FollowingLabel = appType.Find<AIAttribute>()?.FollowingLabel?.Trim() is { Length: > 0 } followingLabel
                 ? followingLabel : null,
+            ConversationsUrl = appType.Find<AIAttribute>()?.Conversations?.Trim() is { Length: > 0 } conversations
+                ? conversations : null,
             ContextSelectors = MapContextSelectors(appType),
             ContextActions = MapContextActions(appType),
             NotificationsEnabled = typeof(INotificationsSupplier).IsAssignableFrom(appType) || app.Inbox,
@@ -177,11 +179,15 @@ internal sealed partial class ReflectionMapper
             AccessKeys = app.AccessKeys,
             // The header's light/dark switch: opt-in, mirrors AppDto.themeToggle.
             ThemeToggle = app.ThemeToggle,
+            // the scheme the app opens in until the user flips the toggle (AppDto.defaultColorScheme)
+            DefaultColorScheme = ColorSchemes.WireValue(shell?.DefaultColorScheme ?? app.DefaultColorScheme),
             // E2 patterns: app-wide shortcuts, live header values, the idle-session warning
             Shortcuts = MapShortcuts(appType, appRoute),
             HeaderValues = MapHeaderValues(appType, app),
             LiveUpdates = app.LiveUpdates,
             Presence = app.Presence,
+            // a dataset the caller may hold: devices may take this app offline (AppDto.offline)
+            Offline = OfflineCatalog.Existing(registry)?.AnyHeld(appType) == true,
             IdleSession = MapIdleSession(app, appRoute),
             // "Open on mobile" (QR for the Mateu mobile app): opt-in, mirrors AppDto.mobileQr.
             MobileQr = app.MobileQr,
@@ -189,12 +195,17 @@ internal sealed partial class ReflectionMapper
             Locale = translator?.Locale,
         };
         meta = WithAppPresentation(meta, appType, app);
+        meta = WithCodeShell(meta, shell, appRoute);
         // [App(BackLink = Parent)] (or the code shell's own): the "← Parent" link replaces the trail.
         // The link itself (the parent screen's route and title) is resolved against the registry
         // by the sync handler (SyncHandler.WithBackLink).
         if (shell?.BackLink is { } shellBackLink ? shellBackLink == BackLink.Parent : app.BackLink == BackLink.Parent)
             meta = meta with { NoBreadcrumbs = true };
-        return new ClientSideComponentDto(meta with { RequiredCapabilities = RequiredCapabilities(app, meta) }, "ux_main_app", [], meta.Style, meta.CssClasses, null);
+        // the code shell's own page width wins over [App(PageWidth)] (Java's AppMapper.getPageWidth)
+        if (PageWidthWireName(shell?.PageWidth) is { } shellPageWidth)
+            meta = meta with { PageWidth = shellPageWidth };
+        return new ClientSideComponentDto(meta with { RequiredCapabilities = RequiredCapabilities(app, meta) }, "ux_main_app",
+            AppWidgets(appType, shell), meta.Style, meta.CssClasses, null);
     }
 
     /// <summary>Prefixes a menu tree with the mount base path, matching Java's
@@ -354,7 +365,16 @@ internal sealed partial class ReflectionMapper
 
     private static AppHeaderActionDto MapHeaderAction(AppHeaderAction action) =>
         new(action.ActionId, action.Label, action.Icon,
-            action.Children?.Select(MapHeaderAction).ToList());
+            action.Children?.Select(MapHeaderAction).ToList())
+        {
+            Section = Blank(action.Section),
+            SeparatorBefore = action.SeparatorBefore,
+            Disabled = action.Disabled,
+            DisabledReason = Blank(action.DisabledReason),
+            Confirm = Blank(action.Confirm),
+            EnabledWhen = Blank(action.EnabledWhen),
+            VisibleWhen = Blank(action.VisibleWhen),
+        };
 
     /// <summary>[AppContext] members of the app class become header context selectors: an enum
     /// property contributes its constants, a method its returned (value, label) pairs.</summary>

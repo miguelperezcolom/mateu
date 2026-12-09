@@ -240,6 +240,8 @@ public final class YamlMounts {
     // group reference to replaceAll — IllegalArgumentException, a 500 on every page load.
     html = html.replace("AQUIELTITULODELAPAGINA", title);
     html = PublicBase.rewrite(html, base);
+    // the shell's default colour scheme, ahead of the early theme script
+    html = ColorSchemes.head(html, shell == null ? null : shell.colorScheme());
     // A nested mount's API lives at its ABSOLUTE path (/back-office/mateu/v3/…). A bare
     // "back-office" is resolved by the browser against the page, so /back-office/x posted to
     // /back-office/back-office/mateu/… and every page of a nested YAML mount answered 404.
@@ -308,6 +310,7 @@ public final class YamlMounts {
         rq.serverSideType(),
         rq.serverSideComponentRoute(),
         rq.knownStructureHash(),
-        rq.embeddedChrome());
+        rq.embeddedChrome(),
+        rq.origin());
   }
 }

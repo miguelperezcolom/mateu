@@ -28,6 +28,9 @@ final class SectionFormRenderer {
   /**
    * A {@code @FoldedLayout} section column: grows, and wraps below the previous one under 20rem.
    */
+  /** The gutter between the columns of a zoned row. Same value in the .NET/Python/TS ports. */
+  static final String ZONE_GAP = "2rem";
+
   static final String FOLDED_COLUMN_STYLE = "flex: 1 1 20rem; min-width: min(20rem, 100%);";
 
   /**
@@ -234,7 +237,10 @@ final class SectionFormRenderer {
                           toolbarTriggers,
                           ctx.level(),
                           titleStyle);
-              var formLayout = buildFormLayout(section, ctx);
+              // a grid opening the section and named like it would repeat the heading
+              var formLayout =
+                  RepeatedGridLabel.dropped(
+                      buildFormLayout(section, ctx), hideTitle ? null : section.value());
 
               var contentItems = new ArrayList<Component>();
               if (titleComponent != null) contentItems.add(titleComponent);
@@ -351,7 +357,9 @@ final class SectionFormRenderer {
                     section ->
                         Tab.builder()
                             .label(sectionTitle(section, ctx))
-                            .content(buildFormLayout(section, ctx))
+                            .content(
+                                RepeatedGridLabel.dropped(
+                                    buildFormLayout(section, ctx), sectionTitle(section, ctx)))
                             .build())
                 .toList())
         .build();
@@ -513,7 +521,10 @@ final class SectionFormRenderer {
         new ResponsiveGrid(
             "zoned-row-" + blocks.size(),
             proportional(tracks),
-            null,
+            // a real gutter between the zones: their property rows run label-left / value-right,
+            // so with a narrow gap one column's value ran into the next one's label and their
+            // dividers read as one line (the record page spacing report, 2026-12)
+            ZONE_GAP,
             columns,
             null,
             // Below this container width the zones stack (the old flex-wrap point was
@@ -577,8 +588,11 @@ final class SectionFormRenderer {
     var rowContent = new ArrayList<Component>();
     rowContent.add(titleText);
     toolbar.forEach(t -> rowContent.add((Component) t));
+    // the buttons wrap under the title when they do not fit: in a zoned row they used to run on
+    // over the next column (the check-in's "Huéspedes" toolbar over "Información cliente"). Same
+    // style in the .NET and Python ports.
     return HorizontalLayout.builder()
-        .style("align-items: center; width: 100%;")
+        .style("align-items: center; flex-wrap: wrap; width: 100%;")
         .content(rowContent)
         .spacing(true)
         .build();
@@ -594,8 +608,7 @@ final class SectionFormRenderer {
       if (!MetaAnnotations.isPresent(field, Inline.class)) continue;
       var value = getValue(field, ctx.instance());
       if (value == null) value = getValueOrNewInstance(field, ctx.instance(), ctx.httpRequest());
-      var fieldPrefix =
-          ("".equals(ctx.prefix()) ? "" : (ctx.prefix() + "-")) + field.getName() + "-";
+      var fieldPrefix = NestedPrefixes.child(ctx.prefix(), field.getName());
       var actionPrefix = "nested-form-action-" + fieldPrefix;
       if (isToolbar) {
         triggers.addAll(createToolbar(actionPrefix, value, ctx.httpRequest()));

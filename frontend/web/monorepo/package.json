@@ -12,7 +12,7 @@
   ],
   "scripts": {
     "test": "yarn workspace mateu test",
-    "lint": "eslint libs/mateu/src apps/vaadin/src --max-warnings 376"
+    "lint": "eslint libs/mateu/src apps/vaadin/src --max-warnings 374"
   },
   "resolutions": {
     "@vaadin/*": "~25.3.3"

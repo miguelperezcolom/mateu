@@ -10,7 +10,7 @@ export const PROJECT_TYPE = 'Project'
 export const PROJECT_FILE_NAME = 'project.yaml'
 export const RENDERER_GROUP_ID = 'io.mateu'
 
-export type RendererId = 'vaadin' | 'redwood' | 'primer' | 'ui5' | 'slds'
+export type RendererId = 'vaadin' | 'aura' | 'redwood' | 'primer' | 'ui5' | 'slds'
 
 export interface RendererInfo {
     id: RendererId
@@ -21,6 +21,7 @@ export interface RendererInfo {
 
 export const RENDERERS: readonly RendererInfo[] = [
     { id: 'vaadin', label: 'Vaadin (Lumo)', artifactId: 'mateu-vaadin' },
+    { id: 'aura', label: 'Vaadin (Aura)', artifactId: 'mateu-vaadin-aura' },
     { id: 'redwood', label: 'Redwood (Oracle)', artifactId: 'mateu-redwood' },
     { id: 'primer', label: 'Primer (GitHub, preview)', artifactId: 'mateu-primer' },
     { id: 'ui5', label: 'SAP Fiori (UI5, preview)', artifactId: 'mateu-ui5' },
@@ -70,9 +71,10 @@ export function newDescriptor(renderer: RendererId): string {
     return [
         '# The project descriptor: settings true of the whole project, not of one page.',
         '# renderer — the design system the project paints with: vaadin (io.mateu:mateu-vaadin, the',
-        '# default), redwood (io.mateu:mateu-redwood), primer (io.mateu:mateu-primer, preview), ui5',
+        '# default), aura (io.mateu:mateu-vaadin-aura, Vaadin\'s Aura theme), redwood',
+        '# (io.mateu:mateu-redwood), primer (io.mateu:mateu-primer, preview), ui5',
         '# (io.mateu:mateu-ui5, SAP Fiori, preview) or slds (io.mateu:mateu-slds, preview). The visual',
-        '# editor and Play open in it (a Primer, SAP or SLDS project previews with Vaadin there for now) and the static',
+        '# editor and Play open in it (an Aura, Primer, SAP or SLDS project previews with Vaadin there for now) and the static',
         '# bundle ships it; a served app still renders with its Maven dependency (the server warns when',
         '# the two disagree).',
         `type: ${PROJECT_TYPE}`,

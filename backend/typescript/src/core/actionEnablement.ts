@@ -1,0 +1,218 @@
+// Hierarchical actions: the enablement a button declares, compiled for the wire and re-checked
+// before its action runs (design/backoffice-components.md §B, implementation contract D-B2).
+//
+// A button may declare `enabledWhen` (a client expression), a `disabledReason` and — on the
+// declarative decorators — `selection` (any | none | one | many), which the SERVER compiles into
+// `enabledWhen` here, never sent as such. Before an action method runs the server finds the button
+// that dispatches it — the decorator on the method, a fluent button of the view's component tree,
+// an app header action — and, when it declares `enabledWhen`, evaluates it over `state` (the
+// component state), `appState`, `selection` and `selectionCount`; falsy → UserFacingException with
+// the interpolated reason, else NOT_AVAILABLE, and the method never runs. An expression naming a
+// client-only root (`data`, `appData`) or that cannot be parsed is not checked (the client decides
+// it alone). The TypeScript twin of Java's ActionEnablement, .NET's and Python's action_enablement.
+import type { Json } from "../dtos/build.js";
+import { Component } from "../uidl/components.js";
+import { UserFacingException } from "../uidl/messages.js";
+import { evaluate, parse } from "./expression.js";
+import type { RunActionRq } from "./request.js";
+
+/** The refusal when the button declares no reason (identical in every backend). */
+export const NOT_AVAILABLE = "This action is not available.";
+
+export type Selection = "any" | "none" | "one" | "many";
+
+/** The hierarchical-action members a declarative button (@toolbar, @button, @listToolbarButton) may carry. */
+export interface ActionLook {
+  section?: string;
+  enabledWhen?: string;
+  visibleWhen?: string;
+  disabledReason?: string;
+  confirm?: string;
+  selection?: Selection;
+}
+
+const SELECTION_RULES: Record<string, [string, string]> = {
+  none: ["selectionCount == 0", "Clear the selection first"],
+  one: ["selectionCount == 1", "Select one row"],
+  many: ["selectionCount >= 1", "Select at least one row"],
+};
+
+function blank(s: unknown): string | undefined {
+  return typeof s === "string" && s.trim() ? s : undefined;
+}
+
+/** `selection` compiled into `enabledWhen`: ANDed before a declared one, the default reason only
+ *  when neither a reason nor an expression is declared; `many` also requires selected rows. */
+export function compileSelection(selection: Selection | undefined, enabledWhen: string | undefined, disabledReason: string | undefined): { enabledWhen?: string; disabledReason?: string; rowsSelectedRequired: boolean } {
+  enabledWhen = blank(enabledWhen);
+  disabledReason = blank(disabledReason);
+  const rule = selection ? SELECTION_RULES[String(selection).toLowerCase()] : undefined;
+  if (!rule) return { enabledWhen, disabledReason, rowsSelectedRequired: false };
+  const [condition, reason] = rule;
+  return {
+    enabledWhen: enabledWhen ? `(${condition}) && (${enabledWhen})` : condition,
+    disabledReason: disabledReason ?? (enabledWhen ? undefined : reason),
+    rowsSelectedRequired: String(selection).toLowerCase() === "many",
+  };
+}
+
+/** The ButtonDto members a declarative button's look adds (selection compiled). */
+export function lookMembers(look: ActionLook | undefined): Json {
+  if (!look) return {};
+  const compiled = compileSelection(look.selection, look.enabledWhen, look.disabledReason);
+  return {
+    section: blank(look.section),
+    enabledWhen: compiled.enabledWhen,
+    visibleWhen: blank(look.visibleWhen),
+    disabledReason: compiled.disabledReason,
+    confirm: blank(look.confirm),
+    rowsSelectedRequired: compiled.rowsSelectedRequired || undefined,
+  };
+}
+
+/** The look a method declares: from the first of @toolbar, @listToolbarButton, @button declaring each member. */
+export function lookOf(markers: Record<string, unknown> | undefined): ActionLook | undefined {
+  if (!markers) return undefined;
+  const looks = ["toolbar", "listToolbarButton", "button"].map((k) => markers[k]).filter((v): v is ActionLook => !!v && typeof v === "object");
+  if (!looks.length) return undefined;
+  const first = (key: keyof ActionLook) => looks.map((l) => blank(l[key])).find((v) => v !== undefined);
+  const selection = looks.map((l) => l.selection).find((s) => s && s !== "any");
+  const look: ActionLook = {
+    section: first("section"),
+    enabledWhen: first("enabledWhen"),
+    visibleWhen: first("visibleWhen"),
+    disabledReason: first("disabledReason"),
+    confirm: first("confirm"),
+    selection,
+  };
+  return Object.values(look).some((v) => v !== undefined) ? look : undefined;
+}
+
+// ── the server re-check (D-B2) ────────────────────────────────────────────────────────────
+
+const CLIENT_ONLY = /(?<![.\w$])(data|appData)(?![\w$])/;
+
+interface Scope {
+  vars: Record<string, unknown>;
+}
+
+function scopeOf(rq: RunActionRq): Scope {
+  const state = (rq.componentState ?? {}) as Record<string, unknown>;
+  const selection = selectionOf(state);
+  return { vars: { state, appState: rq.appState ?? {}, selection, selectionCount: selection.length } };
+}
+
+/** The selected rows: `state.crud_selected_items` when it is a list, else the first (by sorted
+ *  key) `*_selected_items` holding a list, else an empty list. */
+export function selectionOf(state: Record<string, unknown>): unknown[] {
+  if (Array.isArray(state["crud_selected_items"])) return state["crud_selected_items"] as unknown[];
+  for (const key of Object.keys(state)
+    .filter((k) => k.endsWith("_selected_items"))
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
+    if (Array.isArray(state[key])) return state[key] as unknown[];
+  }
+  return [];
+}
+
+/** Refuses `actionId` when the button dispatching it declares an `enabledWhen` that is false for this request. */
+export function ensureEnabled(instance: object, markers: Record<string, unknown> | undefined, actionId: string, rq: RunActionRq): void {
+  const found = findEnablement(instance, markers, actionId);
+  if (!found?.enabledWhen) return;
+  const expression = found.enabledWhen;
+  if (CLIENT_ONLY.test(expression)) return;
+  try {
+    parse(expression);
+  } catch {
+    return; // outside the subset: only the client decides
+  }
+  const scope = scopeOf(rq);
+  let enabled: boolean;
+  try {
+    enabled = !!evaluate(expression, scope.vars);
+  } catch {
+    enabled = false; // e.g. a member of a missing value: the browser's evaluation fails too
+  }
+  if (enabled) return;
+  const text = found.disabledReason ? blank(interpolate(found.disabledReason, scope)) : undefined;
+  throw new UserFacingException(text ?? NOT_AVAILABLE);
+}
+
+interface Enablement {
+  enabledWhen?: string;
+  disabledReason?: string;
+}
+
+/** The method's own look first, then a fluent button of the view's tree, then an app header action. */
+function findEnablement(instance: object, markers: Record<string, unknown> | undefined, actionId: string): Enablement | undefined {
+  const look = lookOf(markers);
+  if (look) {
+    const compiled = compileSelection(look.selection, look.enabledWhen, look.disabledReason);
+    if (compiled.enabledWhen) return compiled;
+  }
+  const supplier = instance as { component?: () => unknown };
+  if (typeof supplier.component === "function") {
+    let tree: unknown;
+    try {
+      tree = supplier.component();
+    } catch {
+      tree = undefined;
+    }
+    const b = findButton(tree, actionId, new Set(), 0);
+    if (b) return { enabledWhen: blank(b["enabledWhen"]), disabledReason: blank(b["disabledReason"]) };
+  }
+  const app = instance as { appActions?: () => unknown[] };
+  if (typeof app.appActions === "function") {
+    let actions: unknown[] | undefined;
+    try {
+      actions = app.appActions();
+    } catch {
+      actions = undefined;
+    }
+    const h = findHeaderAction(actions, actionId);
+    if (h) return { enabledWhen: blank(h["enabledWhen"]), disabledReason: blank(h["disabledReason"]) };
+  }
+  return undefined;
+}
+
+function findHeaderAction(actions: unknown[] | undefined, actionId: string): Record<string, unknown> | undefined {
+  for (const a of actions ?? []) {
+    const r = a as Record<string, unknown>;
+    if (r["actionId"] === actionId && blank(r["enabledWhen"])) return r;
+    const child = findHeaderAction(r["children"] as unknown[] | undefined, actionId);
+    if (child) return child;
+  }
+  return undefined;
+}
+
+/** The first fluent Button of the tree dispatching `actionId` that declares an `enabledWhen`. */
+function findButton(node: unknown, actionId: string, seen: Set<unknown>, depth: number): Record<string, unknown> | undefined {
+  if (node === null || typeof node !== "object" || depth > 64 || seen.has(node)) return undefined;
+  seen.add(node);
+  if (Array.isArray(node)) {
+    for (const x of node) {
+      const found = findButton(x, actionId, seen, depth + 1);
+      if (found) return found;
+    }
+    return undefined;
+  }
+  const r = node as Record<string, unknown>;
+  if (node instanceof Component && node.wireType === "Button" && r["actionId"] === actionId && blank(r["enabledWhen"])) return r;
+  if (!(node instanceof Component) && Object.getPrototypeOf(node) !== Object.prototype) return undefined;
+  for (const v of Object.values(r)) {
+    const found = findButton(v, actionId, seen, depth + 1);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** A `${…}` text against the scope: what cannot be evaluated renders empty. */
+function interpolate(text: string, scope: Scope): string {
+  return text.replace(/\$\{([^}]*)\}/g, (_m, expr: string) => {
+    try {
+      const v = evaluate(expr.trim(), scope.vars, { cache: false });
+      return v === null || v === undefined ? "" : String(v);
+    } catch {
+      return "";
+    }
+  });
+}

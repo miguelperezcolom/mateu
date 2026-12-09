@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/miguelperezcolom/mateu/refs/heads/master/backend/shared/uidl/routes-schema.json
+# Navigating datasets in depth (e2e/tests/renderer/drill-down.spec.ts): five levels, each its own
+# page — a child of a record not under an @App(TABS) master is a page by default (`display: page`
+# says it out loud on `orders`). Rows open the next level with RELATIVE row routes and every level
+# reads its ancestors' path params through the `route` scope. Data: static JSON under static/drill.
+type: Routes
+routes:
+  - route: dd/customers
+    layout: drill/customers.yaml
+    children:
+      - route: ":customerId"
+        layout: drill/customer.yaml
+        data: {url: "/drill/customers/${route.customerId}.json"}
+        children:
+          - route: orders
+            layout: drill/orders.yaml
+            display: page
+            children:
+              - route: ":orderId"
+                layout: drill/order.yaml
+                data: {url: "/drill/customers/${route.customerId}/orders/${route.orderId}.json"}
+                children:
+                  - route: lines/:lineId
+                    layout: drill/line.yaml
+                    data: {url: "/drill/customers/${route.customerId}/orders/${route.orderId}/lines/${route.lineId}.json"}

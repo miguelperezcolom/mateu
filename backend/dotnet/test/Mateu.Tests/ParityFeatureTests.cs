@@ -116,6 +116,30 @@ public class ParityFeatureTests
 
 
     [Fact]
+    public void The_Aura_renderer_is_recognised_served_and_declared()
+    {
+        var specs = Directory.CreateTempSubdirectory("mateu-project-").FullName;
+        var ui = Directory.CreateTempSubdirectory("mateu-ui-").FullName;
+        Directory.CreateDirectory(Path.Combine(ui, "assets"));
+        File.WriteAllText(Path.Combine(ui, "_index.html"), "<html></html>");
+        File.WriteAllText(Path.Combine(ui, "assets", "mateu-vaadin-aura.js"), "/* aura */");
+        try
+        {
+            Assert.Equal("aura", ProjectRendererCheck.Served(RendererFiles.At(ui)));
+            Assert.Equal("aura", ProjectRendererCheck.Parse("type: Project\nrenderer: aura\n"));
+            File.WriteAllText(Path.Combine(specs, "project.yaml"), "type: Project\nrenderer: vaadin\n");
+            var warning = ProjectRendererCheck.Mismatch(ProjectRendererCheck.Declared(specs), "aura");
+            Assert.Contains("says renderer: vaadin, but this server serves aura", warning);
+            Assert.Contains("mateu-vaadin-aura renderer", warning);
+        }
+        finally
+        {
+            Directory.Delete(specs, true);
+            Directory.Delete(ui, true);
+        }
+    }
+
+    [Fact]
     public void The_Ui5_renderer_is_recognised_served_and_declared()
     {
         var specs = Directory.CreateTempSubdirectory("mateu-project-").FullName;

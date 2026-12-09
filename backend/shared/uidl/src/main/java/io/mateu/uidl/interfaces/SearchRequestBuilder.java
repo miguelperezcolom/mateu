@@ -35,8 +35,17 @@ public final class SearchRequestBuilder {
         searchText,
         filters,
         List.of(),
-        pageable(httpRequest),
+        withDeclaredSize(pageable(httpRequest), listing),
         IdSetFilter.from(httpRequest.runActionRq().componentState()));
+  }
+
+  /** No size asked ({@code size} absent or 0): the listing's declared default page size. */
+  private static Pageable withDeclaredSize(Pageable pageable, Object listing) {
+    if (pageable.size() > 0) {
+      return pageable;
+    }
+    int declared = PageSizeSupplier.of(listing);
+    return declared > 0 ? new Pageable(pageable.page(), declared, pageable.sort()) : pageable;
   }
 
   public static Pageable pageable(HttpRequest httpRequest) {

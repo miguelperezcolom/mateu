@@ -22,6 +22,10 @@ import java.util.Map;
  */
 public class McpService {
 
+  /** What the actions an MCP caller runs tell as their origin: an agent, no control. */
+  static final io.mateu.dtos.ActionOriginDto AGENT_ORIGIN =
+      io.mateu.dtos.ActionOriginDto.builder().kind("agent").build();
+
   /** The request attribute that marks a run as an MCP tool call. */
   public static final String MCP_REQUEST = "mateu.mcp.request";
 
@@ -112,6 +116,7 @@ public class McpService {
     RunActionRqDto action(
         String actionId, Map<String, Object> componentState, Map<String, Object> parameters) {
       return RunActionRqDto.builder()
+          .origin(AGENT_ORIGIN)
           .route(request.route())
           .consumedRoute(request.consumedRoute())
           .appState(Map.of())
@@ -142,6 +147,7 @@ public class McpService {
       Map<String, Object> state = new java.util.LinkedHashMap<>(initialStateOf(screen));
       if (componentState != null) state.putAll(componentState);
       return RunActionRqDto.builder()
+          .origin(AGENT_ORIGIN)
           .route(request.route())
           .consumedRoute(request.consumedRoute())
           .appState(Map.of())
@@ -207,6 +213,7 @@ public class McpService {
       if (homeRoute == null || (!homeBaseUrl.isBlank() && !homeBaseUrl.equals(baseUrl))) break;
       RunActionRqDto next =
           RunActionRqDto.builder()
+              .origin(AGENT_ORIGIN)
               .route(homeRoute)
               .consumedRoute(app.path("homeConsumedRoute").asText(""))
               .serverSideType(
@@ -313,6 +320,7 @@ public class McpService {
     String normalized = McpProjection.normalizeRoute(route);
     String rqRoute = normalized.isEmpty() ? "" : "/" + normalized;
     return RunActionRqDto.builder()
+        .origin(AGENT_ORIGIN)
         .route(rqRoute)
         .actionId(actionId == null ? "" : actionId)
         .componentState(componentState == null ? Map.of() : componentState)

@@ -283,6 +283,13 @@ public class RunActionUseCase {
                 // a refused request is not an application error to show: it answers 403
                 return Mono.error(forbidden);
               }
+              var stepUp = io.mateu.core.infra.security.stepup.StepUpRequiredException.find(error);
+              if (stepUp != null) {
+                // a @StepUp action without its proof: it did not run, the renderer asks the user
+                return Mono.just(
+                    io.mateu.core.infra.security.stepup.StepUpGate.answer(
+                        stepUp, command.httpRequest()));
+              }
               var notFound = missingOnLoad(error, command);
               if (notFound != null) {
                 // the page that was asked for does not exist: a not-found page in its place
@@ -352,6 +359,12 @@ public class RunActionUseCase {
                   io.mateu.core.application.security.MateuForbiddenException.find(error);
               if (forbidden != null) {
                 return Flux.error(forbidden);
+              }
+              var stepUp = io.mateu.core.infra.security.stepup.StepUpRequiredException.find(error);
+              if (stepUp != null) {
+                return Flux.just(
+                    io.mateu.core.infra.security.stepup.StepUpGate.answer(
+                        stepUp, command.httpRequest()));
               }
               return mapToUiIncrement(
                       ErrorBoundary.toMessage(error, command.actionId(), command.httpRequest()),
@@ -637,6 +650,8 @@ public class RunActionUseCase {
         // The catalogue entries the response names by ref, BEFORE the structure may be omitted: a
         // page with no app shell receives no AppDto, and so no catalogue, any other way.
         .map(io.mateu.core.domain.out.fragmentmapper.mappers.ReferencedRestSources::apply)
+        // the `route` scope: every level's path parameters, in the data of each drawn view
+        .map(increment -> RouteParamsData.apply(increment, command.route(), command.httpRequest()))
         .map(increment -> StructureHashPostProcessor.apply(increment, knownStructureHash(command)))
         .doOnNext(RunActionUseCase::recordEmittedTypes);
   }

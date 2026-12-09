@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@sap-theming/theming-base-content": "^11.36.5",
+    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "@ui5/webcomponents": "^2.29.0",
     "@ui5/webcomponents-base": "^2.29.0",
     "@ui5/webcomponents-fiori": "^2.29.0",

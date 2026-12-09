@@ -35,7 +35,7 @@ export const TARGETS = {
   // the licence guard's targets (check-frontend-licenses.mjs runs these by default)
   web: {
     dir: 'frontend/web/monorepo',
-    entries: ['apps/vaadin', 'libs/mateu', 'apps/visual-editor'],
+    entries: ['apps/vaadin', 'apps/vaadin-aura', 'libs/mateu', 'apps/visual-editor'],
     notBundled: VCF_DEV_SERVER,
   },
   'react-native': {
@@ -75,6 +75,15 @@ export const TARGETS = {
  * down) with the attribution below and the licence files, which live under assets/, not at the root.
  */
 export const CONTENT_LICENCES = {
+  // Aura's code is Apache-2.0; the font it bundles (and the Aura renderer serves) is under the OFL
+  '@vaadin/aura': {
+    files: ['src/fonts/InstrumentSans/LICENSE.txt'],
+    attribution: [
+      'Font: Instrument Sans (dist/fonts/InstrumentSans/InstrumentSans.woff2, shipped inside @vaadin/aura),',
+      'Copyright 2022 The Instrument Sans Project Authors, licensed under the SIL Open Font License 1.1',
+      '(the licence text follows under @vaadin/aura). Redistributed unmodified.',
+    ],
+  },
   '@salesforce-ux/design-system': {
     files: ['assets/icons/License-for-icons.txt', 'assets/images/License-for-images.txt'],
     attribution: [
@@ -92,6 +101,13 @@ export const BUNDLES = {
   vaadin: {
     dir: 'frontend/web/monorepo',
     entries: ['apps/vaadin', 'libs/mateu'],
+    notBundled: VCF_DEV_SERVER,
+  },
+  // the io.mateu:mateu-vaadin-aura jar: the same app built with Vaadin's Aura theme (apps/vaadin-aura
+  // carries the one dependency the Aura build adds, @vaadin/aura)
+  'vaadin-aura': {
+    dir: 'frontend/web/monorepo',
+    entries: ['apps/vaadin-aura', 'apps/vaadin', 'libs/mateu'],
     notBundled: VCF_DEV_SERVER,
   },
   // the visual editor inside the IntelliJ plugin (and the desktop app) and the VS Code extension

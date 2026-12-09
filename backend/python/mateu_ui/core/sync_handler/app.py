@@ -13,6 +13,7 @@ from mateu_ui.uidl import (
     AppSupplier,
     GlobalSearchSupplier,
     NotificationsSupplier,
+    UserFacingException,
 )
 
 from ..mapper.app import back_link_parent
@@ -383,6 +384,61 @@ class AppHandlerMixin(MixinBase):
         if answer is None:
             return UIIncrement.of(fragments=[listed])
         return answer.model_copy(update={"fragments": [*answer.fragments, listed]})
+
+    # ── Saved listing views kept on the server (mirrors Java's SavedViewsActionRunner) ──
+    def saved_views_action(self, rq: RunActionRq) -> UIIncrement:
+        """``_saved-views-list|save|rename|delete|default``: each answers the caller's views of that
+        listing under ``_savedViews``. The owner is ALWAYS the signed-in caller (never a
+        parameter); an anonymous caller or browser storage is refused (403)."""
+        from .. import saved_views as sv
+        from ..action_guard import deny
+
+        owner = self.mapper.saved_views_owner()
+        if owner is None or not self.mapper.saved_views_server_storage():
+            deny(f"{rq.action_id}: views are not kept on the server for this caller")
+        store = self.saved_view_store or sv.default_store()
+        parameters = rq.parameters or {}
+        scope = sv.scope_of(parameters.get("scope"))
+        action = rq.action_id
+        if action == "_saved-views-list":
+            pass
+        elif action == "_saved-views-save":
+            name = sv.name_of(parameters.get("name"))
+            values = sv.values_of(parameters.get("values"))
+            existing = store.list(owner, scope)
+            if all(v.name != name for v in existing) and len(existing) >= sv.MAX_VIEWS_PER_LISTING:
+                raise UserFacingException("This listing has too many saved views. Delete some first.")
+            from mateu_ui.uidl.saved_views import SavedListingView
+
+            store.save(owner, scope, SavedListingView(name, values, parameters.get("isDefault") is True))
+        elif action == "_saved-views-delete":
+            store.delete(owner, scope, sv.name_of(parameters.get("name")))
+        elif action == "_saved-views-rename":
+            name = sv.name_of(parameters.get("name"))
+            new_name = sv.name_of(parameters.get("newName"))
+            existing = store.list(owner, scope)
+            view = next((v for v in existing if v.name == name), None)
+            if view is None:
+                raise UserFacingException("That view no longer exists.")
+            if new_name != name and any(v.name == new_name for v in existing):
+                raise UserFacingException("A view with that name already exists.")
+            if new_name != name:
+                from mateu_ui.uidl.saved_views import SavedListingView
+
+                store.save(owner, scope, SavedListingView(new_name, dict(view.values), view.preferred))
+                store.delete(owner, scope, name)
+                if view.preferred:
+                    store.set_preferred(owner, scope, new_name)
+        elif action == "_saved-views-default":
+            raw = parameters.get("name")
+            preferred: str | None = None if raw in (None, "") else sv.name_of(raw)
+            if preferred is not None and all(v.name != preferred for v in store.list(owner, scope)):
+                raise UserFacingException("That view no longer exists.")
+            store.set_preferred(owner, scope, preferred)
+        else:
+            deny(f"{action}: no such action")
+        data = {"_savedViews": sv.to_wire(store.list(owner, scope))}
+        return UIIncrement.of(fragments=[UIFragment(target_component_id=self.target(rq), data=data, action="Replace")])
 
     def _inbox_principal(self) -> str | None:
         """The authenticated caller's name the stored inbox is kept under (None = anonymous)."""

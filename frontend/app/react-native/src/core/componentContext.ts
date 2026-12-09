@@ -213,6 +213,44 @@ export function namedEventOf(cmdData: Json | null | undefined, emitsName: string
   return { eventName, payload };
 }
 
+/** A tab of a nested App's chrome: one menu leaf that navigates. */
+export interface NestedAppTab { label: string; route: string; consumedRoute: string; serverSideType: string }
+
+/** What a TABS App nested in the content keeps above the screens it opens (a record master of
+ *  routes.yaml: "Customer 7" over its Orders / Notes tabs) — the web renderer's nested mateu-app. */
+export interface NestedAppChrome { serverSideType: string; route: string; title: string; subtitle: string; tabs: NestedAppTab[] }
+
+/**
+ * The chrome of an App a view was opened through, when it draws one in the content: a TABS app at a
+ * route of its own (the root shell answering a menu navigation, or a remote's shell, keeps none).
+ */
+export function nestedAppChromeOf(meta: Json): NestedAppChrome | null {
+  if (str(meta['variant']) !== 'TABS') return null;
+  const route = str(meta['route']);
+  if (!route || route === '/') return null;
+  const home = appHomeOf(meta);
+  const tabs: NestedAppTab[] = [];
+  const walk = (items: unknown) => {
+    if (!Array.isArray(items)) return;
+    for (const it of items as Json[]) {
+      if (!it || typeof it !== 'object' || it['separator'] === true || it['visible'] === false) continue;
+      if (Array.isArray(it['submenus']) && (it['submenus'] as unknown[]).length) walk(it['submenus']);
+      else if (str(it['route'])) {
+        const r = str(it['route']);
+        tabs.push({
+          label: str(it['label']),
+          route: r,
+          consumedRoute: str(it['consumedRoute']),
+          // the home entry opens what the home opens; another one is resolved by its route
+          serverSideType: r === home.route ? home.serverSideType : str(it['serverSideType']),
+        });
+      }
+    }
+  };
+  walk(meta['menu']);
+  return { serverSideType: str(meta['serverSideType']), route, title: str(meta['title']), subtitle: str(meta['subtitle']), tabs };
+}
+
 /** An App shell's home: route, consumed route and type (the app's own type when none is named). */
 export function appHomeOf(meta: Json): { route: string; consumedRoute: string; serverSideType: string } {
   return {

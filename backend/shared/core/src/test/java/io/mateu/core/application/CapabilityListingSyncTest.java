@@ -183,6 +183,7 @@ class CapabilityListingSyncTest {
   }
 
   @UI("/deletable-books")
+  @io.mateu.uidl.annotations.SubscribeTo(event = "books-changed", action = "search")
   public static class DeletableBooks implements Listing<Book>, Deletable<String> {
     static volatile List<String> lastDeleted;
 
@@ -637,6 +638,19 @@ class CapabilityListingSyncTest {
   }
 
   // ── + Deletable ───────────────────────────────────────────────────────────
+
+  /**
+   * A listing promoted to the crud mediator keeps its own {@code @SubscribeTo}: a dialog of the app
+   * closing with the listing's event (a Move) makes it search again. Only {@code @Trigger} was read
+   * there, so the subscription never reached the wire.
+   */
+  @Test
+  void aPromotedListingKeepsItsOwnSubscriptions() throws Exception {
+    var json =
+        new com.fasterxml.jackson.databind.ObjectMapper()
+            .writeValueAsString(load(DeletableBooks.class, "/deletable-books"));
+    assertThat(json).contains("\"eventName\":\"books-changed\"");
+  }
 
   @Test
   void deletableEnablesSelectionAndTheDeleteButton() {

@@ -1,6 +1,6 @@
 import React, { useRef } from 'react'
 import { type Row } from '@mr/listing/rows'
-import { ShowMore, type PagerProps } from '@mr/views/render/ListingPager'
+import { ShowMore, PageSizePicker, type PagerProps } from '@mr/views/render/ListingPager'
 
 /**
  * Fiori grows a list ("More"), it never pages it: every page loaded so far stays on screen; page 0
@@ -17,10 +17,11 @@ export function useLoadedRows(_infinite: boolean, paging: PagerProps['paging']):
 
 /** A table grows through ui5-table's own growing button (ListingTable); the other layouts get "More". */
 export function ListingPager({ m, paging, loaded, onPage }: PagerProps) {
+  if (m.allRowsVisible) return null
   if ((m.layout === 'table' || m.layout === 'auto') && !m.detailPath) return null
   return loaded < paging.totalElements
     ? <ShowMore loaded={loaded} total={paging.totalElements} onMore={() => onPage(paging.pageNumber + 1)} />
     : null
 }
 
-export { ShowMore, type PagerProps }
+export { ShowMore, PageSizePicker, type PagerProps }

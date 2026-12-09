@@ -89,3 +89,70 @@ describe('a split button (a ButtonGroup with a primary)', () => {
         expect(seen.map((d: any) => d.actionId)).toEqual(['save', 'saveDraft'])
     })
 })
+
+describe('hierarchical actions on a content button (the action tree)', () => {
+    const tree = {
+        type: 'ClientSide', id: 'docs', children: [],
+        metadata: { type: 'Button', label: 'Documents', children: [
+            { type: 'Button', label: 'Open', actionId: 'open' },
+            { type: 'Button', label: 'Csv', actionId: 'csv', section: 'Export' },
+            { type: 'Button', label: 'Pdf', actionId: 'pdf', section: 'Export', enabledWhen: "state.status == 'OPEN'", disabledReason: 'Only open orders' },
+            { type: 'Button', label: 'Secret', actionId: 'secret', visibleWhen: 'appState.admin' },
+            { type: 'Button', label: 'Print', separatorBefore: true, children: [
+                { type: 'Button', label: 'Label', actionId: 'label' },
+                { type: 'Button', label: 'Labels', children: [{ type: 'Button', label: 'A4', actionId: 'a4' }] },
+            ] },
+        ] },
+    } as unknown as ClientSideComponent
+
+    const bar = (state: Record<string, unknown>, appState: Record<string, unknown> = {}) => {
+        const host = document.createElement('div')
+        document.body.append(host)
+        render(renderButton(tree, state, {}, appState, {}), host)
+        return host.querySelector('vaadin-menu-bar') as HTMLElement & { items: any[] }
+    }
+    const shape = (items: any[]): unknown[] => items.map(i => i.component === 'hr' ? '—'
+        : i.className === 'mateu-menu-heading' ? '#' + i.component.textContent
+        : i.children ? { [i.text]: shape(i.children) } : (i.text ?? i.component.textContent) + (i.disabled ? ' (off)' : ''))
+
+    it('draws sections, separators, submenus to three levels and drops hidden items', () => {
+        expect(shape(bar({ status: 'CLOSED' }).items[0].children)).toEqual([
+            'Open', '—', '#Export', 'Csv', 'Pdf (off)', '—', { Print: ['Label', { Labels: ['A4'] }] },
+        ])
+        expect(shape(bar({ status: 'OPEN' }, { admin: true }).items[0].children)).toContain('Secret')
+    })
+
+    it('a disabled item carries its reason as tooltip and description and does not run', () => {
+        const b = bar({ status: 'CLOSED' })
+        const pdf = b.items[0].children[4]
+        expect(pdf.tooltip).toBe('Only open orders')
+        expect(pdf.component.getAttribute('aria-description')).toBe('Only open orders')
+        const seen: unknown[] = []
+        b.addEventListener('action-requested', e => seen.push((e as CustomEvent).detail))
+        b.dispatchEvent(new CustomEvent('item-selected', { detail: { value: pdf } }))
+        expect(seen).toEqual([])
+        b.dispatchEvent(new CustomEvent('item-selected', { detail: { value: b.items[0].children[6].children[1].children[0] } }))
+        expect(seen).toEqual([{ actionId: 'a4', parameters: undefined }])
+    })
+
+    it('a lone button: visibleWhen hides it, enabledWhen disables it with its reason, confirm asks first', () => {
+        const lone = (metadata: Record<string, unknown>, state: Record<string, unknown> = {}) => {
+            const host = document.createElement('div')
+            document.body.append(host)
+            render(renderButton({ type: 'ClientSide', id: 'x', children: [], metadata: { type: 'Button', label: 'Go', actionId: 'go', ...metadata } } as unknown as ClientSideComponent, state, {}), host)
+            return host
+        }
+        expect(lone({ visibleWhen: 'state.on' }).querySelector('vaadin-button')).toBeNull()
+        const off = lone({ enabledWhen: 'selectionCount > 0', disabledReason: 'Select one row' }).querySelector('vaadin-button')!
+        expect(off.hasAttribute('disabled')).toBe(true)
+        expect(off.getAttribute('aria-description')).toBe('Select one row')
+        expect(off.querySelector('vaadin-tooltip')!.getAttribute('text')).toBe('Select one row')
+        const host = lone({ confirm: 'Go now?' })
+        const seen: any[] = []
+        host.addEventListener('action-requested', e => seen.push((e as CustomEvent).detail))
+        ;(host.querySelector('vaadin-button') as HTMLElement).click()
+        expect(seen).toEqual([])
+        ;(document.querySelector('[role="alertdialog"] .mateu-confirm-accept') as HTMLElement).click()
+        expect(seen[0]).toMatchObject({ actionId: 'go', _confirmed: true })
+    })
+})

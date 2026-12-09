@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Mateu.Core/Mateu.Core.csproj" />
     <ProjectReference Include="../../src/Mateu.AspNetCore/Mateu.AspNetCore.csproj" />
+    <ProjectReference Include="../Mateu.OfflineFixtures/Mateu.OfflineFixtures.csproj" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>

@@ -1,4 +1,5 @@
 import type { ServerActivity } from '@rn/core/serverActivity'
+import { holdOwnIndicator } from './waitIndicators'
 
 /** How long after a press a request still counts as the press's (an action goes out on the next tick). */
 const PRESS_WINDOW_MS = 400
@@ -16,6 +17,8 @@ export const BUTTONISH = 'button, [role="button"], [role="menuitem"], a[href]'
 export function trackPressedControls(activity: ServerActivity, buttons: string = BUTTONISH): () => void {
   let pressed: { el: HTMLElement; at: number } | null = null
   const marked = new Set<HTMLElement>()
+  // a marked control shows the wait itself: the busy bar stays away meanwhile (waitIndicators.ts)
+  let release: (() => void) | null = null
 
   const onPress = (e: Event) => {
     const target = e.target instanceof Element ? e.target.closest(buttons) : null
@@ -27,6 +30,8 @@ export function trackPressedControls(activity: ServerActivity, buttons: string =
       el.removeAttribute('aria-busy')
     })
     marked.clear()
+    release?.()
+    release = null
   }
   const off = activity.subscribe((busy: boolean) => {
     if (!busy) return clear()
@@ -34,6 +39,7 @@ export function trackPressedControls(activity: ServerActivity, buttons: string =
       pressed.el.setAttribute('data-mateu-pending', '')
       pressed.el.setAttribute('aria-busy', 'true')
       marked.add(pressed.el)
+      release ??= holdOwnIndicator()
     }
     pressed = null
   })

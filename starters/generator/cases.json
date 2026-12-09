@@ -206,6 +206,69 @@
       }
     },
     {
+      "name": "spring-mvc, code, empty, Vaadin Aura",
+      "options": {
+        "runtime": "spring-mvc",
+        "buildTool": "maven",
+        "renderer": "aura",
+        "authoring": "code",
+        "sample": "empty",
+        "pages": [],
+        "groupId": "org.example",
+        "artifactId": "hello",
+        "packageName": "org.example.hello",
+        "version": "3.0-alpha.999"
+      },
+      "files": [
+        "pom.xml",
+        "src/main/java/org/example/hello/Shell.java",
+        "src/main/java/org/example/hello/Home.java",
+        "src/main/java/org/example/hello/Application.java",
+        ".claude/settings.json",
+        "src/main/resources/specs/ui/project.yaml"
+      ],
+      "absent": [
+        "src/main/java/org/example/hello/Products.java",
+        "src/main/java/org/example/hello/Product.java",
+        "src/test/java/org/example/hello/ProductsUiTest.java",
+        "src/test/java/com/example/app/ProductsUiTest.java",
+        "claude/settings.json"
+      ],
+      "contains": {
+        "pom.xml": [
+          "<artifactId>mateu-vaadin-aura</artifactId>"
+        ],
+        "src/main/java/org/example/hello/Shell.java": [
+          "package org.example.hello;",
+          "@Title(\"Hello\")",
+          "@Menu Home home;"
+        ],
+        "src/main/java/org/example/hello/Home.java": [
+          "package org.example.hello;",
+          "return \"Hello\";"
+        ],
+        ".claude/settings.json": [
+          "\"mateu@mateu\": true",
+          "\"repo\": \"miguelperezcolom/mateu\""
+        ],
+        "src/main/resources/specs/ui/project.yaml": [
+          "renderer: aura"
+        ]
+      },
+      "lacks": {
+        "pom.xml": [
+          "<artifactId>mateu-vaadin</artifactId>"
+        ],
+        "src/main/java/org/example/hello/Shell.java": [
+          "Products"
+        ],
+        "src/main/java/org/example/hello/Home.java": [
+          "Products",
+          "browseProducts"
+        ]
+      }
+    },
+    {
       "name": "spring-mvc, code, empty, SAP Fiori",
       "options": {
         "runtime": "spring-mvc",
@@ -671,6 +734,7 @@
         "Shell.cs",
         "Home.cs",
         "Products.cs",
+        "README.md",
         "AGENTS.md",
         "CLAUDE.md",
         ".claude/settings.json"
@@ -702,6 +766,10 @@
         "AGENTS.md": [
           "MyShop.csproj"
         ],
+        "README.md": [
+          "MyShop.csproj",
+          "V=3.0-alpha.999"
+        ],
         ".claude/settings.json": [
           "\"mateu@mateu\": true",
           "\"repo\": \"miguelperezcolom/mateu\""
@@ -731,6 +799,7 @@
         "views.py",
         "requirements.txt",
         "test_starter.py",
+        "README.md",
         "AGENTS.md",
         "CLAUDE.md",
         ".claude/settings.json"
@@ -738,6 +807,9 @@
       "contains": {
         "requirements.txt": [
           "mateu-ui==3.0.0a999"
+        ],
+        "README.md": [
+          "V=3.0-alpha.999"
         ],
         "views.py": [
           "@app(\"My shop\")",
@@ -1196,6 +1268,71 @@
         "src/main/java/org/example/hello/Home.java": [
           "Products",
           "browseProducts"
+        ]
+      }
+    },
+    {
+      "name": "TypeScript",
+      "options": {
+        "runtime": "typescript",
+        "authoring": "code",
+        "sample": "crud",
+        "pages": [],
+        "groupId": "",
+        "artifactId": "my-shop",
+        "packageName": "",
+        "version": "3.0-alpha.999"
+      },
+      "files": [
+        "package.json",
+        "tsconfig.json",
+        "src/main.ts",
+        "src/views.ts",
+        "src/starter.test.ts",
+        "src/products.ui.test.ts",
+        "README.md",
+        "AGENTS.md",
+        "CLAUDE.md",
+        ".gitignore",
+        ".claude/settings.json"
+      ],
+      "absent": [
+        "package-lock.json",
+        "claude/settings.json",
+        "gitignore"
+      ],
+      "contains": {
+        "package.json": [
+          "\"name\": \"my-shop\"",
+          "\"@mateu/server\": \"3.0.0-alpha.999\""
+        ],
+        "src/views.ts": [
+          "@app(\"My shop\")",
+          "@title(\"My shop\")"
+        ],
+        "src/main.ts": [
+          "{ title: \"My shop\" }"
+        ],
+        "AGENTS.md": [
+          "`@mateu/server` is pinned to the npm release of Mateu 3.0.0-alpha.999."
+        ],
+        ".gitignore": [
+          "node_modules/",
+          "dist/"
+        ],
+        ".claude/settings.json": [
+          "\"mateu@mateu\": true",
+          "\"repo\": \"miguelperezcolom/mateu\""
+        ]
+      },
+      "lacks": {
+        "package.json": [
+          "file:",
+          "../../backend",
+          "mateu-starter-typescript"
+        ],
+        "AGENTS.md": [
+          "Inside the Mateu repository"
         ]
       }
     }

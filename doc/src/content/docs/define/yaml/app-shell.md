@@ -67,6 +67,7 @@ point.
 | `homeRoute` | what the mount loads at its root |
 | `actions` | the shell's **flows**: actions with `steps:`, run by a menu leaf — see [Flows on the shell](#flows-on-the-shell) |
 | `themeToggle`, `commandCenter`, `chromeless`, `accessKeys` | the header switches — the twins of the same `@App(...)` attributes. Absent: the `@App` class decides (no class: off). `chromeless` implies the command center |
+| `defaultColorScheme` | `light`, `dark` or `system`: the scheme the app opens in until the user flips the toggle — the twin of `@App(defaultColorScheme)`. See [Default colour scheme](/ux-patterns/color-scheme/) |
 | `contextSelectors` | app context pickers on the header — the twin of `@AppContext` fields: see [Header extras](#header-extras-pickers-actions-inbox-and-search) |
 | `headerActions` | header buttons and dropdowns — the twin of `AppActionsSupplier` |
 | `notifications` | the notification inbox fed by REST sources — the twin of `NotificationsSupplier` |

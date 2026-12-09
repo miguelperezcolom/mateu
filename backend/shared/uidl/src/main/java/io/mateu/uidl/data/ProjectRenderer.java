@@ -36,7 +36,12 @@ public enum ProjectRenderer {
    * The Salesforce renderer: the Lightning Design System's blueprints drawn in React, over the
    * React Native renderer's core (preview). Served by {@code io.mateu:mateu-slds}.
    */
-  slds("mateu-slds");
+  slds("mateu-slds"),
+  /**
+   * The Vaadin web renderer themed with Vaadin's Aura instead of Lumo: the same components and
+   * behaviour as {@link #vaadin}. Served by {@code io.mateu:mateu-vaadin-aura}.
+   */
+  aura("mateu-vaadin-aura");
 
   /** The group id every renderer artifact is published under. */
   public static final String GROUP_ID = "io.mateu";

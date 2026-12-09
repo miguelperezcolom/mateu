@@ -1,0 +1,20 @@
+# The listing: rows from the `parts` source. Offline, the same search, filter and pages come from the
+# phone's copy (offline.yaml).
+type: Listing
+title: Parts catalogue
+pageSize: 20
+rowRoute: parts/${row.id}
+searchable: true
+toolbar:
+  - type: Button
+    label: New part
+    buttonStyle: primary
+    actionable: {type: RouteLink, route: parts/new}
+filters:
+  - {type: FormField, id: category, label: Category}
+rowsSource: {ref: parts}
+columns:
+  - {type: GridColumn, id: code, label: Code, identifier: true}
+  - {type: GridColumn, id: name, label: Name}
+  - {type: GridColumn, id: category, label: Category}
+  - {type: GridColumn, id: price, label: Price, dataType: number}

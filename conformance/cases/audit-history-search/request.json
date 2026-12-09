@@ -1,0 +1,8 @@
+{
+  "route": "/conformance/audit-history",
+  "consumedRoute": "/conformance/audit-history",
+  "actionId": "search",
+  "componentState": {
+    "_mateuAuditHistory": true
+  }
+}

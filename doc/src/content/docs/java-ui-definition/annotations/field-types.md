@@ -189,6 +189,23 @@ input with `capture`, which on phones opens the native camera. Same self-contain
 String documentPhoto;
 ```
 
+## @Multilingual
+
+**Target:** `FIELD` · 🧪 Experimental (since 3.1)
+
+Renders a `Map<String, String>` field (language → text) as **one text per language**: a language
+switch, "show all languages", and — when a `TextTranslator` bean is registered — Translate and an
+automatic mode. Attributes: `languages` (main language first; default: the application's —
+`LanguagesSupplier` bean or `mateu.languages`, else English), `multiline`, `translatable`
+(`false` = never machine-translated) and `autoTranslate`. `@NotEmpty` means a text in the main
+language. See [Multilingual fields](/ux-patterns/multilingual-fields/).
+
+```java
+@Multilingual(languages = {"es", "en", "de"}, multiline = true)
+@NotEmpty
+Map<String, String> description = new LinkedHashMap<>();
+```
+
 ## @SliderMin
 
 **Target:** `FIELD`

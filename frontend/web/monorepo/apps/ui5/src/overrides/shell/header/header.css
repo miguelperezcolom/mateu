@@ -11,7 +11,10 @@
 .mateu-header-values-band { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; padding: 0.5rem 1rem; background: var(--sapShell_Background); border-bottom: 1px solid var(--sapShell_BorderColor); }
 .mateu-header-values-band:empty { display: none; }
 
-.mateu-tabsnav { background: var(--sapObjectHeader_Background); box-shadow: var(--sapContent_HeaderShadow); position: sticky; top: 3.25rem; z-index: 15; }
+/* the landmark around the tab bar is what sticks (a sticky child of a box its own height never sticks) */
+.mateu-tabsnav-landmark { display: block; position: sticky; top: 3.25rem; z-index: 15; }
+.mateu-tabsnav { background: var(--sapObjectHeader_Background); box-shadow: var(--sapContent_HeaderShadow); }
+.mateu-tabsnav-landmark .mateu-tabsnav { position: static; }
 
 .mateu-app-body { display: flex; flex: 1; min-height: 0; }
 .mateu-app-pane { position: sticky; top: 3.25rem; height: calc(100vh - 3.25rem); flex: 0 0 auto; z-index: 10; }

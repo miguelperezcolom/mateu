@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import { Button, Table, Text } from '@kit'
+import { Button, Select, Table, Text } from '@kit'
 import { pagingOf } from '@rn/renderer/crudListing'
+import { pageSizeOptions } from '@rn/core/listingControls'
 import { type Row } from '@mr/listing/rows'
 import { tx } from '@mr/i18n/texts'
 
@@ -30,17 +31,41 @@ export function useLoadedRows(infinite: boolean, paging: Paging): Row[] {
 
 export interface PagerProps {
   /** What the listing declares: infiniteScrolling, its title, its layout, @Details rows. */
-  m: { infinite: boolean; title: string; layout: string; detailPath?: unknown }
+  m: { infinite: boolean; title: string; layout: string; detailPath?: unknown; allRowsVisible?: boolean; pageSize?: number }
   paging: Paging
   /** The rows on screen now. */
   loaded: number
   onPage: (page: number) => void
+  /** The user picks another page size (wins over the listing's declared default). */
+  onSize?: (size: number) => void
 }
 
 /** Under the rows: "Show more" with infiniteScrolling, else the pages (Table.Pagination). */
-export function ListingPager({ m, paging, loaded, onPage }: PagerProps) {
+export function ListingPager({ m, paging, loaded, onPage, onSize }: PagerProps) {
+  if (m.allRowsVisible) return null
   if (m.infinite) return <ShowMore loaded={loaded} total={paging.totalElements} onMore={() => onPage(paging.pageNumber + 1)} />
-  return <ListingPaging paging={paging} title={m.title} onPage={onPage} />
+  const pages = <ListingPaging paging={paging} title={m.title} onPage={onPage} countRows={m.layout !== 'tree'} />
+  const sizes = pageSizeOptions(m.pageSize, paging.pageSize)
+  // the size picker: only when there is more than one page at the smallest size
+  if (!onSize || m.layout === 'tree' || paging.totalElements <= sizes[0]) return pages
+  return (
+    <div className="mateu-listing-pager" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--stack-gap-condensed)' }}>
+      {pages}
+      <PageSizePicker sizes={sizes} current={paging.pageSize} onSize={onSize} />
+    </div>
+  )
+}
+
+/** "Rows per page": the standard sizes, the listing's declared default and the current one. */
+export function PageSizePicker({ sizes, current, onSize }: { sizes: number[]; current: number; onSize: (size: number) => void }) {
+  return (
+    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--base-size-8)', marginInlineStart: 'auto' }}>
+      <Text size="small" style={{ color: 'var(--fgColor-muted)' }}>{tx('rowsPerPage')}</Text>
+      <Select value={String(current)} onChange={(e) => onSize(Number(e.target.value))}>
+        {sizes.map((n) => <Select.Option key={n} value={String(n)}>{String(n)}</Select.Option>)}
+      </Select>
+    </label>
+  )
 }
 
 export function ShowMore({ loaded, total, onMore }: { loaded: number; total: number; onMore: () => void }) {
@@ -54,7 +79,7 @@ export function ShowMore({ loaded, total, onMore }: { loaded: number; total: num
   )
 }
 
-function ListingPaging({ paging, title, onPage }: { paging: Paging; title: string; onPage: (i: number) => void }) {
+function ListingPaging({ paging, title, onPage, countRows }: { paging: Paging; title: string; onPage: (i: number) => void; countRows: boolean }) {
   if (paging.totalElements > paging.pageSize && paging.pageSize > 0) {
     return (
       <Table.Pagination
@@ -67,6 +92,7 @@ function ListingPaging({ paging, title, onPage }: { paging: Paging; title: strin
       />
     )
   }
-  if (paging.totalElements <= 0) return null
+  // a tree's total counts its top-level rows only: no count under it (it would read wrong)
+  if (paging.totalElements <= 0 || !countRows) return null
   return <Text as="p" size="small" style={{ gridArea: 'footer', color: 'var(--fgColor-muted)' }}>{paging.totalElements} {paging.totalElements === 1 ? 'item' : 'items'}</Text>
 }

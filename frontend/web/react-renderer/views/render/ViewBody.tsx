@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react'
-import { Button, Flash, Spinner, Stack, Text } from '@kit'
+import { Button, Flash, Heading, Spinner, Stack, Text, UnderlineNav } from '@kit'
 import { SkeletonText } from '@kit'
 import type { MateuViewController, RenderedView } from '@rn/core/MateuViewController'
 import { loadFailureMessage } from '@rn/core/uxRules'
 import { ControllerProvider } from '@mr/render/ViewHost'
 import { RenderBoundary } from './RenderBoundary'
 import { ComponentRenderer } from './ComponentRenderer'
-import { pageWidthOf } from '@mr/page/pageWidth'
+import { pageFrameOf, pageWidthOf } from '@mr/page/pageWidth'
+import type { ResolvedPageWidth } from '@infra/ui/layout/pageWidth.ts'
 import './page/page.css'
 import { tx } from '@mr/i18n/texts'
+import { useOwnIndicator } from '@mr/resilience/useResilience'
 
 /** What a view shows: a skeleton while its first answer is on its way, a failure with Retry, or the tree. */
 export function ViewBody({ controller, view, retry, embedded }: {
@@ -17,6 +19,9 @@ export function ViewBody({ controller, view, retry, embedded }: {
   retry: () => void
   embedded?: boolean
 }) {
+  // a re-load keeps the content with its own small spinner: that is the wait's indicator, so the
+  // busy bar stays away (one indicator per request — resilience/waitIndicators.ts)
+  useOwnIndicator(!!view.loading && !!view.component)
   if (view.loading && !view.component) return <LoadingSkeleton embedded={embedded} />
   if (view.error && !view.component) {
     const message = loadFailureMessage(view.error)
@@ -32,15 +37,25 @@ export function ViewBody({ controller, view, retry, embedded }: {
     )
   }
   if (!view.component) return null
-  // the content area's view takes its page width (an island or an overlay is sized by its host)
-  const width = embedded ? null : pageWidthOf(view.component)
+  // the content area's view takes its page width (an island or an overlay is sized by its host);
+  // a record opened from a listing keeps the listing's header width (pageFrameOf)
+  const width = embedded ? null : pageWidthOf(view.component, view.envelope)
+  const page = width ? { width: width.width, cap: columnCapOf(view.component) } : null
+  if (page && view.envelope?.pageType === 'collection') lastListing = page
+  const frame = page ? pageFrameOf(page, view.envelope, lastListing) : null
   return (
     <ControllerProvider value={controller}>
+      {controller.nestedApp && <NestedAppChrome controller={controller} />}
       <div
-        style={{ position: 'relative', ...(width?.width === 'fixed' ? { maxWidth: columnCapOf(view.component) } : null) }}
+        style={{
+          position: 'relative',
+          ...(frame?.header === 'fixed' ? { maxWidth: frame.headerCap } : null),
+          ...(frame?.bodyCap ? { ['--mateu-record-body-cap' as string]: frame.bodyCap } : null),
+        }}
         key={view.version}
         className={width ? 'mateu-view' : undefined}
-        data-page-width={width?.width}
+        data-page-width={frame?.header}
+        data-record-body={frame?.bodyCap ? frame.body : undefined}
         data-page-type={width?.type}
       >
         {view.loading && (
@@ -56,7 +71,42 @@ export function ViewBody({ controller, view, retry, embedded }: {
   )
 }
 
+/**
+ * The title and tabs of a TABS App this view was opened through (a record master of routes.yaml:
+ * "Customer 7" over its Orders / Notes tabs) — the web renderer's nested mateu-app. A tab opens its
+ * screen in this view.
+ */
+function NestedAppChrome({ controller }: { controller: MateuViewController }) {
+  const app = controller.nestedApp!
+  const here = controller.currentRoute.replace(/^\/+|\/+$/g, '')
+  return (
+    <div className="mateu-nested-app" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--stack-gap-condensed)', marginBottom: 'var(--stack-gap-normal)' }}>
+      {app.title ? <Heading as="h2" variant="medium" style={{ margin: 0 }}>{app.title}</Heading> : null}
+      {app.subtitle ? <Text as="p" style={{ margin: 0, color: 'var(--fgColor-muted)' }}>{app.subtitle}</Text> : null}
+      {app.tabs.length > 1 ? (
+        <UnderlineNav aria-label={app.title || tx('mainMenu')}>
+          {app.tabs.map((t) => (
+            <UnderlineNav.Item
+              key={t.route}
+              href="#"
+              aria-current={t.route.replace(/^\/+|\/+$/g, '') === here ? 'page' : undefined}
+              onSelect={(e: React.MouseEvent | React.KeyboardEvent) => {
+                e.preventDefault()
+                void controller.navigate(t.route, t.consumedRoute, t.serverSideType)
+              }}
+            >
+              {t.label}
+            </UnderlineNav.Item>
+          ))}
+        </UnderlineNav>
+      ) : null}
+    </div>
+  )
+}
+
 function LoadingSkeleton({ embedded }: { embedded?: boolean }) {
+  // the skeleton is this load's indicator from the start: the busy bar never comes on top of it
+  useOwnIndicator()
   // nothing for a fast answer; the shape of what is coming after 400 ms
   const [shown, setShown] = useState(false)
   useEffect(() => {
@@ -70,6 +120,10 @@ function LoadingSkeleton({ embedded }: { embedded?: boolean }) {
     </div>
   )
 }
+
+/** The width the last listing on screen was given: a record opened from it takes its header width
+ *  (the record opens in a view of its own, so this lives beside the views, not in one). */
+let lastListing: { width: ResolvedPageWidth; cap: string } | undefined
 
 /**
  * A fixed page's measure: the column the server's envelope declares (`max-width: 1200px` on a form,

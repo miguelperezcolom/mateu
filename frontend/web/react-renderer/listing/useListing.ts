@@ -1,26 +1,47 @@
 import { useEffect, useState } from 'react'
-import { interpolate, interpolateUrl } from '@rn/core/expressions'
+import { interpolate, interpolateUrl, routeScopeOf } from '@rn/core/expressions'
 import { routeQueryOf } from '@rn/core/componentContext'
 import { fetchExternalJson, getByPath, mapItemsToRows } from '@rn/core/restFetch'
 import { restListingPage } from '@rn/core/restListing'
 import { rowRouteFields } from '@rn/core/rowOpen'
 import { applySearchToState, normalizeCrudData } from '@rn/renderer/crudListing'
-import { defaultView } from '@infra/savedViewsStore.ts'
+import { carriesListingRows, ownListingData } from '@rn/core/datasetTree'
+import { conditionsOf, defaultView, layoutOf, loadSavedViews, reconcileView, savedViewsLoaded, type ListingLayout } from '@infra/savedViewsStore.ts'
+import { writeColumnPrefs } from '@infra/columnPrefsStore.ts'
+import { tx } from '@mr/i18n/texts'
 import { useController } from '@mr/render/ViewHost'
 import { filterKeysOf, listingStateFromUrl, writeListingUrl } from '@mr/listing/listingUrl'
+import { effectivePageSize } from '@rn/core/listingControls'
 import type { Dict, Row } from '@mr/listing/rows'
+import { pageReplayOf } from '@rn/core/collectionPages'
+import type { PageReplay } from '@rn/core/collectionMemory'
 
 type Controller = ReturnType<typeof useController>
 
 /** What a top-level listing opens with: the URL's ask, else (nothing in the URL) its starred saved view. */
-function openingStateOf(ownsUrl: boolean, filterKeys: string[]) {
-  if (!ownsUrl) return { fromUrl: null, fromView: null }
+function openingStateOf(ownsUrl: boolean, filterKeys: string[], columns: string[] = []) {
+  if (!ownsUrl) return { fromUrl: null, fromView: null, layout: null }
   const fromUrl = listingStateFromUrl(window.location.search, filterKeys)
-  if (fromUrl || window.location.search) return { fromUrl, fromView: null }
+  if (fromUrl || window.location.search) return { fromUrl, fromView: null, layout: null }
   const view = defaultView(window.location.pathname)
   const keys = new Set(['searchText', ...filterKeys])
   const values = Object.fromEntries(Object.entries(view?.values ?? {}).filter(([k, v]) => keys.has(k) && v !== undefined && v !== null && v !== ''))
-  return { fromUrl: null, fromView: Object.keys(values).length ? values : null }
+  // and its layout: the columns are written for the route now (the chooser reads them next)
+  const layout = view ? layoutOf(reconcileView(view, [...keys], columns.length ? columns : undefined).values) : null
+  if (layout && (layout.columnOrder?.length || layout.hiddenColumns?.length)) {
+    writeColumnPrefs(window.location.pathname, { order: layout.columnOrder ?? [], hidden: layout.hiddenColumns ?? [] })
+  }
+  const laidOut = layout && (layout.sort?.length || layout.pageSize) ? layout : null
+  return { fromUrl: null, fromView: Object.keys(values).length ? values : null, layout: laidOut }
+}
+
+/** A view's sort and page size, into the listing's state (none = the listing's default). */
+function applyLayout(controller: Controller, layout: ListingLayout | null, defaultPageSize: unknown) {
+  if (layout?.sort?.length) controller.currentComponentState['sort'] = layout.sort.map((x) => ({ field: x.fieldId, direction: x.direction, fieldId: x.fieldId }))
+  else delete controller.currentComponentState['sort']
+  const size = layout?.pageSize ?? (Number(defaultPageSize) > 0 ? Number(defaultPageSize) : undefined)
+  if (size) controller.currentComponentState['size'] = size
+  controller.currentComponentState['page'] = 0
 }
 
 // per controller: screen (route) → listing id → the page state the listing first appeared on
@@ -44,8 +65,10 @@ function firstPageState(controller: Controller, listingId: string, now: Dict): D
  */
 function useRestRows(controller: Controller, args: {
   id: string; metadata: Dict; state: Dict; columnIds: string[]; filters: Dict[]; setLive: (d: unknown) => void
+  /** the `route` scope of the view the listing is on (its data's _routeParams) */
+  route: Dict
 }) {
-  const { id, metadata, state, columnIds, filters, setLive } = args
+  const { id, metadata, state, columnIds, filters, setLive, route } = args
   const rowsSource = metadata['rowsSource'] as Dict | undefined
   const sources = controller.session.sources
   const resolved = rowsSource ? (sources.resolve(rowsSource) as Dict) : undefined
@@ -61,7 +84,7 @@ function useRestRows(controller: Controller, args: {
     const live = controller.currentComponentState
     return { ...pageState, ...Object.fromEntries(ownKeys.filter((k) => k in live).map((k) => [k, live[k]])) }
   }
-  const restResolve = (t: unknown): string => interpolate(String(t ?? ''), { state: restState(), appState: controller.session.appState })
+  const restResolve = (t: unknown): string => interpolate(String(t ?? ''), { state: restState(), route, appState: controller.session.appState })
   // What asks for another page of rows is the LISTING's own state — its search, page, size, sort and
   // filters — never the page around it: a record page's state also holds the record (route `data:`),
   // and a source reading `${state.type}` as its filter refetched with the record's type the moment the
@@ -82,7 +105,7 @@ function useRestRows(controller: Controller, args: {
     setRestError(null)
     const json = sources.viaProxy(rowsSource)
       ? controller.fetchViaProxy('rows', id)
-      : fetchExternalJson(rowsSource, restResolve, (t) => interpolateUrl(String(t ?? ''), { state: restState(), appState: controller.session.appState }), sources)
+      : fetchExternalJson(rowsSource, restResolve, (t) => interpolateUrl(String(t ?? ''), { state: restState(), route, appState: controller.session.appState }), sources)
     json.then((j) => {
       if (cancelled) return
       const rows = mapItemsToRows(j, resolved['itemsPath'] as string | undefined, columnIds, (f) => sources.pathOfField(rowsSource, f)) as Row[]
@@ -98,8 +121,24 @@ function useRestRows(controller: Controller, args: {
     }).catch((e: unknown) => { if (!cancelled) setRestError(e instanceof Error ? e.message : String(e)) })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listingKey, restRequest])
-  return { rest: !!rowsSource, restError, refresh }
+  }, [listingKey, restRequest, JSON.stringify(route)])
+  /** How this listing asks for another page, as it would now (a record's prev / next across pages). */
+  const replay = (search: () => PageReplay): PageReplay => (rowsSource
+    ? pageReplayOf({
+      listingId: id,
+      rowsSource,
+      viaProxy: sources.viaProxy(rowsSource),
+      totalPath: restTotalPath ?? null,
+      pageSize: restPageSize,
+      restState: restState(),
+      route,
+      columnIds,
+      filters,
+      search: controller.requestShapeOf('search'),
+      restfetch: controller.requestShapeOf('__restfetch__'),
+    })
+    : search())
+  return { rest: !!rowsSource, restError, refresh, replay }
 }
 
 /**
@@ -113,9 +152,16 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
   const controller = useController()
   const ownsUrl = !controller.windowless
   const filterKeys = filterKeysOf(filters)
-  const [opening] = useState(() => openingStateOf(ownsUrl, filterKeys))
+  const columnKeys = columnMetas.map((cm) => String(cm['id'] ?? '')).filter(Boolean)
+  const [opening] = useState(() => openingStateOf(ownsUrl, filterKeys, columnKeys))
   const fromUrl = opening.fromUrl
-  const [live, setLive] = useState<unknown>(() => normalizeCrudData(data))
+  // the listing's own rows in the page's data (`data[<id>]` — a collection-detail page pushes them),
+  // else the data as it came; a re-render that carries this listing's rows again brings fresh ones
+  // (the page answered a search of its own, a selection)
+  const [live, setLive] = useState<unknown>(() => normalizeCrudData(ownListingData(data, id)))
+  useEffect(() => {
+    if (carriesListingRows(data, id)) setLive(normalizeCrudData(ownListingData(data, id)))
+  }, [data, id])
   const [searchText, setSearchText] = useState(
     fromUrl?.searchText ?? String(opening.fromView?.['searchText'] ?? controller.currentComponentState['searchText'] ?? ''),
   )
@@ -138,20 +184,23 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
     ...rowRouteFields(metadata['rowRoute']),
     ...(typeof metadata['detailPath'] === 'string' ? [metadata['detailPath']] : []),
   ].filter((f): f is string => typeof f === 'string' && !!f))]
-  const { rest, restError, refresh } = useRestRows(controller, { id, metadata, state, columnIds, filters, setLive })
+  const { rest, restError, refresh, replay: replayOf } = useRestRows(controller, { id, metadata, state, columnIds, filters, setLive, route: routeScopeOf({ data }) as Dict })
 
   const runSearch = (replaceUrl = false) => {
-    if (ownsUrl) writeListingUrl(controller.currentComponentState, filterKeys, replaceUrl)
+    if (ownsUrl) writeListingUrl(controller.currentComponentState, filterKeys, replaceUrl, metadata['pageSize'])
     if (rest) return refresh()
     void controller.runAction('search')
   }
   const seed = () => { if (!rest) controller.seedSearchState() }
   // a link (or the starred view) that asked for a search, filters, a page or a sort: applied once, on arrival
   useEffect(() => {
-    if (!fromUrl && !opening.fromView) return
+    if (!fromUrl && !opening.fromView && !opening.layout) return
     seed()
+    if (opening.layout) applyLayout(controller, opening.layout, metadata['pageSize'])
     applySearchToState(controller.currentComponentState, searchText, filterValues)
     if (fromUrl?.page) controller.currentComponentState['page'] = fromUrl.page
+    // the URL's size wins over the declared default (conformance/client/listing-controls.json)
+    if (fromUrl?.size) controller.currentComponentState['size'] = effectivePageSize({ url: fromUrl.size, declared: metadata['pageSize'] })
     if (fromUrl?.sort) controller.currentComponentState['sort'] = fromUrl.sort
     runSearch(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -170,13 +219,55 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
     applySearchToState(controller.currentComponentState, text, values)
     runSearch()
   }
+  /** One filter's value, without searching (a quick filter: its Search button runs the search). */
+  const setFilterValue = (key: string, value: unknown) => {
+    const blank = value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0)
+    setFilterValues((v) => {
+      const next = { ...v }
+      if (blank) delete next[key]
+      else next[key] = value
+      return next
+    })
+    if (blank) delete controller.currentComponentState[key]
+  }
+  /** The user's pick in the size picker: wins over the declared default; back to the first page. */
+  const setPageSize = (size: number) => {
+    seed()
+    controller.currentComponentState['size'] = effectivePageSize({ asked: size, declared: metadata['pageSize'] })
+    controller.currentComponentState['page'] = 0
+    runSearch()
+  }
   const setFilters = (values: Dict) => {
     for (const k of Object.keys(filterValues)) if (!(k in values)) delete controller.currentComponentState[k]
     setFilterValues(values)
     search(values)
   }
-  /** A saved view: its search text and filters, replacing what is applied. */
-  const applyView = (values: Dict) => {
+  // views kept on the SERVER are not known on the first opening: once they arrive, a starred view
+  // still applies if nothing was set meanwhile (one more search)
+  useEffect(() => {
+    if (!ownsUrl || window.location.search || savedViewsLoaded(window.location.pathname)) return
+    let gone = false
+    void loadSavedViews(window.location.pathname).then(() => {
+      if (gone || controller.currentComponentState['searchText'] || filterKeys.some((k) => controller.currentComponentState[k] != null)) return
+      const late = defaultView(window.location.pathname)
+      if (late) applyView(late.values as Dict, false)
+    })
+    return () => { gone = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  /** A saved view: its search text and filters, replacing what is applied. A condition the listing
+   *  no longer has (a filter renamed or removed since) is dropped, and the user is told. */
+  const applyView = (viewValues: Dict, named: string | false = '', columns?: { update: (p: { hidden: string[]; order: string[] } | undefined) => void }) => {
+    const { values: reconciled, dropped } = reconcileView({ name: named || '', values: viewValues }, ['searchText', ...filterKeys], columnKeys.length ? columnKeys : undefined)
+    if (dropped.length && named !== false) {
+      controller.session?.notify?.(null, tx('savedViewStale', { name: named, fields: dropped.join(', ') }), 'warning' as never)
+    }
+    // the view's layout replaces the current one: sort, page size, columns
+    const layout = layoutOf(reconciled)
+    seed()
+    applyLayout(controller, layout, metadata['pageSize'])
+    if (columns) columns.update(layout.columnOrder?.length || layout.hiddenColumns?.length ? { order: layout.columnOrder ?? [], hidden: layout.hiddenColumns ?? [] } : undefined)
+    const values = conditionsOf(reconciled)
     const { searchText: text, ...rest } = values
     const t = typeof text === 'string' ? text : ''
     setSearchText(t)
@@ -195,8 +286,15 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
     controller.currentComponentState['page'] = 0
     runSearch()
   }
+  /** How to ask this listing for another page: its REST source, or its view's server `search`. */
+  const replay = (): PageReplay => replayOf(() => pageReplayOf({
+    listingId: id, pageSize: Number(metadata['pageSize'] ?? 0) || 0, restState: {}, columnIds,
+    search: controller.requestShapeOf('search'),
+  }))
   return {
-    live, restError, searchText, setSearchText, filterValues, setFilters, applyView, search, toPage, sortBy,
+    replay,
+    live, restError, searchText, setSearchText, filterValues, setFilters, setFilterValue, setPageSize, applyView, search, toPage, sortBy,
     initialSort: controller.currentComponentState['sort'] ?? fromUrl?.sort,
+    pageSize: controller.currentComponentState['size'],
   }
 }

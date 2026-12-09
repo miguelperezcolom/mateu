@@ -14,7 +14,8 @@ import { viewOverrides, overridesOf } from './overrides'
  *  - the shared tree (`@mr`, frontend/web/react-renderer) and its views over `@kit` = the app's kit
  *    (src/kit), with src/overrides/<path> replacing a shared view where the design system needs its
  *    own structure (viewOverrides) and `@app/` naming the app's own modules from an override;
- *  - libs/mateu's pure rules (`@infra`, `@mateu`) and the built-in sign-in, whose chooser is the
+ *  - libs/mateu's pure rules (`@infra`, `@mateu`), its offline client (a lazy chunk + an ES module
+ *    worker with SQLite's wasm — only for an app that works offline) and the built-in sign-in, whose chooser is the
  *    shared React one (Lit never reaches the bundle);
  *  - the dev server proxying everything but vite's own paths to MATEU_BACKEND (a page load stays
  *    here, so a deep link boots the renderer);
@@ -73,6 +74,8 @@ export function rendererConfig({ appDir, name, port, react, kit = { index: 'inde
         { find: '@infra', replacement: resolve(libs, 'ui/infra') },
         // libs/mateu's own dependencies resolve from the app's install (it is outside the workspaces)
         { find: /^nanoid$/, replacement: resolve(appDir, 'node_modules/nanoid/index.browser.js') },
+        // the offline client's SQLite (libs/mateu offline/web/sqliteWorker.ts — a lazy worker)
+        { find: /^@sqlite\.org\/sqlite-wasm$/, replacement: resolve(appDir, 'node_modules/@sqlite.org/sqlite-wasm/dist/index.mjs') },
         { find: /^\.\/mateu-sign-in\.ts$/, replacement: resolve(mrSrc, 'views/shell/SignInChooser.tsx') },
       ],
     },
@@ -83,6 +86,19 @@ export function rendererConfig({ appDir, name, port, react, kit = { index: 'inde
         '^/(?!src/|@|node_modules/|__vite|index\\.html|$)': {
           target: process.env.MATEU_BACKEND ?? 'http://localhost:8080',
           bypass: bypassHtml,
+        },
+      },
+    },
+    // The offline client's SQLite worker (libs/mateu offline/web/sqliteWorker.ts, started only for an
+    // app that works offline) is an ES module worker: @sqlite.org/sqlite-wasm finds its .wasm through
+    // import.meta.url, which an iife worker would not keep. Its own bundle, named like the renderer's.
+    worker: {
+      format: 'es',
+      rollupOptions: {
+        output: {
+          entryFileNames: `assets/${entry}-[name].js`,
+          chunkFileNames: `assets/${entry}-[name].js`,
+          assetFileNames: `assets/${entry}-[name][extname]`,
         },
       },
     },

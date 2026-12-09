@@ -1847,7 +1847,72 @@
         </oj-bind-for-each>
       </div>
     </oj-bind-if>
-    <!-- listing customisation (prefs.mjs, localStorage per route): columns and saved views -->
+    <!-- a collection's counter («5 hotels»: the CollectionDetail archetype's listing) -->
+    <oj-bind-if test="[[ !!$application.variables.mateuListing.counter ]]">
+      <div class="oj-typography-body-sm oj-text-color-secondary oj-sm-margin-2x-bottom mateu-listing-counter"><oj-bind-text value="[[ $application.variables.mateuListing.counter ]]"></oj-bind-text></div>
+    </oj-bind-if>
+    <!-- QUICK FILTERS (FormFieldDto.mainFilter, listingControls.mjs): the filters a listing puts at
+         hand, drawn as inline fields under the smart search (which keeps the rest in its "Filter by"
+         panel; these draw no chip) + one Search button, and Clear (the bar's clear-all, quick filters
+         included). A range is two inputs (<id>_from / <id>_to). Enter in a text input searches. -->
+    <oj-bind-if test="[[ $application.variables.mateuListing.hasQuickFilters ]]">
+      <div class="oj-flex oj-sm-align-items-flex-end oj-sm-flex-wrap-wrap oj-sm-margin-4x-bottom mateu-quick-filters"
+        role="search" :aria-label="[[ $application.variables.mateuListing.quickFiltersLabel ]]">
+        <oj-bind-for-each data="[[ $application.variables.mateuListing.quickFilters ]]">
+          <template>
+            <div class="oj-flex-item oj-sm-flex-initial oj-sm-margin-4x-end oj-sm-margin-2x-bottom mateu-quick-filter"
+              :data-quick-key="[[ $current.data.key ]]">
+              <oj-bind-if test="[[ $current.data.quickText ]]">
+                <oj-input-text label-hint="[[ $current.data.caption ]]" label-edge="top"
+                  value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
+                  on-value-changed="[[ $listeners.quickFilterChanged ]]"
+                  on-keydown="[[ $listeners.quickFilterKeydown ]]"></oj-input-text>
+              </oj-bind-if>
+              <oj-bind-if test="[[ $current.data.quickNumber ]]">
+                <oj-input-number label-hint="[[ $current.data.caption ]]" label-edge="top"
+                  value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
+                  on-value-changed="[[ $listeners.quickFilterChanged ]]"></oj-input-number>
+              </oj-bind-if>
+              <oj-bind-if test="[[ $current.data.quickDate ]]">
+                <oj-input-date label-hint="[[ $current.data.caption ]]" label-edge="top"
+                  value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
+                  on-value-changed="[[ $listeners.quickFilterChanged ]]"></oj-input-date>
+              </oj-bind-if>
+              <oj-bind-if test="[[ $current.data.quickDateTime ]]">
+                <oj-input-date-time label-hint="[[ $current.data.caption ]]" label-edge="top"
+                  value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
+                  on-value-changed="[[ $listeners.quickFilterChanged ]]"></oj-input-date-time>
+              </oj-bind-if>
+              <oj-bind-if test="[[ $current.data.quickSelect ]]">
+                <oj-select-one label-hint="[[ $current.data.caption ]]" label-edge="top"
+                  placeholder="[[ $application.translations.appBundle.selectValue ]]"
+                  options="[[ $current.data.options ]]"
+                  value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
+                  on-value-changed="[[ $listeners.quickFilterChanged ]]"></oj-select-one>
+              </oj-bind-if>
+              <oj-bind-if test="[[ $current.data.quickMulti ]]">
+                <oj-select-many label-hint="[[ $current.data.caption ]]" label-edge="top"
+                  options="[[ $current.data.options ]]"
+                  value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
+                  on-value-changed="[[ $listeners.quickFilterChanged ]]"></oj-select-many>
+              </oj-bind-if>
+            </div>
+          </template>
+        </oj-bind-for-each>
+        <div class="oj-flex-item oj-sm-flex-initial oj-sm-margin-2x-bottom mateu-quick-filters-actions">
+          <oj-button chroming="callToAction" on-oj-action="[[ $listeners.quickFiltersSearch ]]">
+            <span slot="startIcon" class="oj-ux-ico-search"></span>
+            <oj-bind-text value="[[ $application.translations.appBundle.quickFiltersSearch ]]"></oj-bind-text>
+          </oj-button>
+          <oj-button chroming="borderless" on-oj-action="[[ $listeners.quickFiltersCleared ]]">
+            <oj-bind-text value="[[ $application.translations.appBundle.clearFilters ]]"></oj-bind-text>
+          </oj-button>
+        </div>
+      </div>
+    </oj-bind-if>
+    <!-- listing customisation (prefs.mjs, localStorage per route): columns and saved views (not on a
+         collection, which navigates a dataset rather than working on a table) -->
+    <oj-bind-if test="[[ !$application.variables.mateuListing.noTools ]]">
     <div class="oj-flex oj-sm-justify-content-flex-end oj-sm-align-items-center oj-sm-margin-2x-bottom mateu-listing-tools">
       <oj-menu-button chroming="borderless" class="oj-button-sm" id="mateuViewsButton">
         <span slot="startIcon" class="oj-ux-ico-bookmark"></span>
@@ -1870,6 +1935,7 @@
         <oj-bind-text value="[[ $application.translations.appBundle.columns ]]"></oj-bind-text>
       </oj-button>
     </div>
+    </oj-bind-if>
     <!-- CARDS (gridLayout = cards): a responsive grid of oj-action-cards in place of the table —
          the web renderer's card grid (image, title, status badges, @Line secondary lines,
          label/value pairs, row actions), each card precomputed in listingOf (listingCardsOf).
@@ -2035,17 +2101,18 @@
         </span>
       </template>
       <!-- MULTI-LINE ROWS (@Line): the technical column __rowLines (1px) paints the row's extra
-           lines — secondary «Label: value» pairs — in an absolute block that
-           takes the WHOLE width of the row, in the gap the mateu-lines-N table reserves
-           below each cell (app.css); {lines: [{pairs: [{label, text, cls}]}]} precomputed -->
+           lines — secondary «Label: value» pairs — in an absolute block that takes the WHOLE width
+           of the row, in the room the row reserves below each of its cells (app.css, by data-lines:
+           a row with no extra pair reserves none). Precomputed (rowLinesRows): blank pairs and empty
+           lines are already gone; each pair is cut with an ellipsis, its whole «Label: value» as title -->
       <template slot="cellLines">
-        <div class="mateu-row-lines oj-typography-body-sm">
+        <div class="mateu-row-lines" :data-lines="[[ ($current.data && $current.data.count) || 0 ]]">
           <oj-bind-for-each data="[[ ($current.data && $current.data.lines) || [] ]]">
             <template data-oj-as="line">
               <div class="mateu-row-line">
                 <oj-bind-for-each data="[[ line.data.pairs ]]">
                   <template data-oj-as="pair">
-                    <span class="mateu-row-line-pair" :data-column="[[ pair.data.key ]]"><span class="oj-text-color-secondary"><oj-bind-text value="[[ pair.data.label ]]"></oj-bind-text>:</span> <span :class="[[ pair.data.cls ]]"><oj-bind-text value="[[ pair.data.text ]]"></oj-bind-text></span></span>
+                    <span class="mateu-row-line-pair" :data-column="[[ pair.data.key ]]" :title="[[ pair.data.title ]]"><span class="mateu-row-line-label"><oj-bind-text value="[[ pair.data.label ]]"></oj-bind-text>:</span><span :class="[[ pair.data.valueCls ]]"><oj-bind-text value="[[ pair.data.text ]]"></oj-bind-text></span></span>
                   </template>
                 </oj-bind-for-each>
               </div>
@@ -2056,27 +2123,52 @@
       <!-- per-row ACTIONS (ColumnActionGroup): the cell value brings actions[];
            the "cell" alias keeps the row's context inside the for-each -->
       <template slot="cellRowActions" data-oj-as="cell">
+        <!-- a flat list: one button each, disabled with its reason (listing.mjs rowActionsCellOf) -->
         <oj-bind-for-each data="[[ (cell.data && cell.data.actions) || [] ]]">
           <template>
             <oj-button chroming="outlined" class="oj-button-sm oj-sm-margin-1x-end"
+              disabled="[[ !!$current.data.disabled ]]"
+              :data-mateu-hover="[[ $current.data.reason ]]"
+              :aria-description="[[ $current.data.reason ]]"
               :data-method="[[ $current.data.methodNameInCrud ]]"
+              :data-confirm="[[ $current.data.confirm ]]"
               :data-row-id="[[ cell.row.id ]]"
               :data-row-key="[[ cell.key ]]"
               on-oj-action="[[ $listeners.rowActionClicked ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
           </template>
         </oj-bind-for-each>
+        <!-- an action TREE (submenus, sections, separators): the row's ⋮, a JET menu button -->
+        <oj-bind-if test="[[ !!(cell.data && cell.data.asMenu) ]]">
+          <oj-menu-button chroming="borderless" display="icons" class="oj-button-sm"
+            :data-row-id="[[ cell.row.id ]]" :data-row-key="[[ cell.key ]]" :data-column="[[ cell.columnKey ]]">
+            <span slot="startIcon" class="oj-ux-ico-overflow-v"></span><oj-bind-text value="[[ cell.data.moreLabel ]]"></oj-bind-text>
+            <oj-menu slot="menu" :data-row-key="[[ cell.key ]]" :data-column="[[ cell.columnKey ]]" on-oj-menu-action="[[ $listeners.rowActionMenuChosen ]]">
+              <!-- @action-menu-items cell.data.menuItems -->
+            </oj-menu>
+          </oj-menu-button>
+        </oj-bind-if>
       </template>
     </oj-table>
     </oj-bind-if>
     <!-- PAGINATION (the server's Page: pageNumber/pageSize/totalElements, projected in
          listingOf().paging): table footer with the range and first/previous/next/last.
          Only if there is more than one page. Paging keeps text, filters and order. -->
-    <oj-bind-if test="[[ $application.variables.mateuListing.paging.visible ]]">
+    <oj-bind-if test="[[ $application.variables.mateuListing.paging.shown ]]">
       <div id="mateuListingPaging" class="mateu-listing-paging oj-flex oj-sm-align-items-center oj-sm-justify-content-space-between oj-sm-padding-4x-top">
         <div class="oj-flex-item oj-sm-flex-initial oj-typography-body-sm oj-text-color-secondary">
           <oj-bind-text value="[[ $application.variables.mateuListing.paging.rangeText ]]"></oj-bind-text>
         </div>
         <div class="oj-flex-item oj-sm-flex-initial oj-flex oj-sm-align-items-center">
+          <!-- the page-size picker (listingControls.mjs): the user's pick wins over the listing's default -->
+          <oj-bind-if test="[[ $application.variables.mateuListing.paging.sizePicker ]]">
+            <oj-select-one class="oj-sm-margin-4x-end mateu-listing-page-size" label-edge="inside"
+              label-hint="[[ $application.variables.mateuListing.paging.sizeLabel ]]"
+              placeholder="[[ $application.translations.appBundle.selectValue ]]"
+              options="[[ $application.variables.mateuListing.paging.sizeOptions ]]"
+              value="[[ $application.variables.mateuListing.paging.sizeValue ]]"
+              on-value-changed="[[ $listeners.mateuListingPageSize ]]"></oj-select-one>
+          </oj-bind-if>
+          <oj-bind-if test="[[ $application.variables.mateuListing.paging.visible ]]">
           <oj-button display="icons" chroming="borderless" data-page="first"
             disabled="[[ $application.variables.mateuListing.paging.prevDisabled ]]"
             on-oj-action="[[ $listeners.mateuListingPage ]]">
@@ -2102,6 +2194,7 @@
             <span slot="startIcon" class="oj-ux-ico-chevron-right-end"></span>
             <oj-bind-text value="[[ $application.variables.mateuListing.paging.labels.last ]]"></oj-bind-text>
           </oj-button>
+          </oj-bind-if>
         </div>
       </div>
     </oj-bind-if>

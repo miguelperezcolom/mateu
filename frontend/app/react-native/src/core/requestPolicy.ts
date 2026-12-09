@@ -23,10 +23,13 @@ export class HttpStatusError extends Error {
  */
 export class ExternalServiceError extends HttpStatusError {
   readonly detail?: string;
-  constructor(status: number, detail?: string) {
+  /** The fields the service's answer names (field → message): shown on the form's fields. */
+  readonly fieldErrors?: Record<string, string>;
+  constructor(status: number, detail?: string, fieldErrors?: Record<string, string>) {
     super(status, detail ?? '');
     this.name = 'ExternalServiceError';
     this.detail = detail && detail.trim() ? detail : undefined;
+    this.fieldErrors = fieldErrors && Object.keys(fieldErrors).length ? fieldErrors : undefined;
   }
 }
 

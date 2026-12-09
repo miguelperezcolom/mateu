@@ -1,0 +1,15 @@
+type: Form
+title: Edit ${state.name}
+toolbar:
+  - {type: Button, label: Save, actionId: save, buttonStyle: primary}
+content:
+  - type: FormLayout
+    content:
+      - {type: FormField, id: name, label: Name, required: true}
+      - {type: FormField, id: category, label: Category}
+actions:
+  - id: save
+    validationRequired: true
+    restAction:
+      source: {ref: part-update}
+      successRoute: parts/${state.id}

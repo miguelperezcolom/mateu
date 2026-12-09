@@ -21,6 +21,9 @@ The Vaadin renderer is Mateu's default frontend. It uses Vaadin Lumo web compone
 
 This is the renderer used in all Mateu quickstart guides and examples.
 
+Prefer Vaadin's newer **Aura** theme? The same renderer ships themed with Aura as
+`mateu-vaadin-aura` — see [Vaadin with Aura](/design-systems/vaadin-aura/).
+
 ## Characteristics
 
 - Clean, professional look suited for business applications

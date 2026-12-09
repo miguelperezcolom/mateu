@@ -6,15 +6,19 @@ import type { ColDef } from '@rn/renderer/crudListing'
 import { RowDetail } from './layouts'
 import { NUMERIC, type Dict, type Row } from '@mr/listing/rows'
 import { tx } from '@mr/i18n/texts'
+import { linesOfRow, splitDefs } from './lines'
+import { RowLines } from './RowLines'
 
 /**
  * A listing whose rows carry @Details (`detailPath`): Primer's Table primitives, each row with a
  * disclosure that shows its detail on a line of its own, under it, across every column.
  */
-export function DetailsTable({ rows, defs, detailPath, cellOf, actionsOf, labelledBy, state, data }: {
-  rows: Row[]; defs: ColDef[]; detailPath: string; cellOf: (r: Row, c: ColDef) => React.ReactNode
+export function DetailsTable({ rows, defs: allDefs, metaOf = () => undefined, detailPath, cellOf, actionsOf, labelledBy, state, data }: {
+  rows: Row[]; defs: ColDef[]; metaOf?: (fieldId: string) => Dict | undefined; detailPath: string; cellOf: (r: Row, c: ColDef) => React.ReactNode
   actionsOf?: (r: Row) => React.ReactNode; labelledBy?: string; state: Dict; data?: unknown
 }) {
+  // @Line: line 1 is the table's columns, lines 2+ go under each row, spanning from the first data column
+  const { first: defs, extra } = splitDefs(allDefs, metaOf)
   const [open, setOpen] = useState<Set<string>>(new Set())
   const toggle = (key: string) => setOpen((s) => {
     const next = new Set(s)
@@ -24,7 +28,7 @@ export function DetailsTable({ rows, defs, detailPath, cellOf, actionsOf, labell
   })
   const template = ['min-content', ...defs.map(() => 'minmax(max-content, 1fr)'), ...(actionsOf ? ['min-content'] : [])].join(' ')
   return (
-    <div style={{ gridArea: 'table' }}>
+    <div style={{ gridArea: 'table' }} className={extra.length > 0 ? 'mateu-lines-table' : undefined}>
       <Table aria-labelledby={labelledBy} gridTemplateColumns={template}>
         <Table.Head>
           <Table.Row>
@@ -33,14 +37,14 @@ export function DetailsTable({ rows, defs, detailPath, cellOf, actionsOf, labell
             {actionsOf && <Table.Header><span className="sr-only">{tx('actions')}</span></Table.Header>}
           </Table.Row>
         </Table.Head>
-        <Table.Body>
-          {rows.map((row, i) => {
+        {rows.map((row, i) => {
             const key = String(row['__mateuRowKey'] ?? i)
             const expanded = open.has(key)
             const detail = row[detailPath]
             const hasDetail = detail !== undefined && detail !== null && detail !== ''
+            const lines = linesOfRow(extra, row, metaOf)
             return (
-              <React.Fragment key={key}>
+              <Table.Body key={key} className={['mateu-record', lines.length > 0 ? 'has-lines' : ''].filter(Boolean).join(' ')}>
                 <Table.Row>
                   <Table.Cell>
                     {hasDetail && (
@@ -59,6 +63,12 @@ export function DetailsTable({ rows, defs, detailPath, cellOf, actionsOf, labell
                   ))}
                   {actionsOf && <Table.Cell align="end">{actionsOf(row)}</Table.Cell>}
                 </Table.Row>
+                {lines.length > 0 && (
+                  <Table.Row className="mateu-lines-row">
+                    <Table.Cell />
+                    <Table.Cell style={{ gridColumn: '2 / -1' }}><RowLines lines={lines} /></Table.Cell>
+                  </Table.Row>
+                )}
                 {expanded && hasDetail && (
                   <Table.Row>
                     <Table.Cell style={{ gridColumn: '1 / -1', background: 'var(--bgColor-muted)' }}>
@@ -66,10 +76,9 @@ export function DetailsTable({ rows, defs, detailPath, cellOf, actionsOf, labell
                     </Table.Cell>
                   </Table.Row>
                 )}
-              </React.Fragment>
+              </Table.Body>
             )
-          })}
-        </Table.Body>
+        })}
       </Table>
     </div>
   )

@@ -128,6 +128,9 @@
 .mateu-feature-grid__title { margin: 0; font: var(--text-title-shorthand-small); }
 .mateu-testimonial { margin: 0; }
 .mateu-testimonial blockquote { margin: 0; font: var(--text-body-shorthand-large); }
+/* the quote marks are drawn, not part of the quote's text (the text is the author's words, as on the web) */
+.mateu-testimonial blockquote::before { content: '\201C'; }
+.mateu-testimonial blockquote::after { content: '\201D'; }
 .mateu-testimonial figcaption { display: flex; align-items: center; gap: var(--base-size-8); margin-top: auto; }
 .mateu-testimonial__stars { display: flex; gap: var(--base-size-2); color: var(--fgColor-attention); }
 

@@ -8,6 +8,7 @@ import { keyHint, isFunctionKeyShortcut, currentShortcutActions } from './keys.m
 import { shortcutMatches } from './actionPanels.mjs'
 import { safeHref } from './core/display.mjs'
 import { presenceChangesOf, applyPresenceChange, syncPresence, installPresence } from './presence.mjs'
+import { configureSavedViewsServer, savedViewsOf } from './prefs.mjs'
 
 // The APP-LEVEL extras of the E2 patterns on the VB shell — the same contract (and the same
 // localStorage keys, so a Vaadin tab and a Redwood tab of one origin cooperate) as the web
@@ -458,6 +459,18 @@ function idleSignOut(doc, propagate) {
   doc.defaultView.location.assign(url)
 }
 
+// Saved listing views kept on the SERVER (AppDto.savedViewsOnServer, a signed-in caller): prefs.mjs
+// is pointed at the app's `_saved-views-*` actions through the shell's `savedViews` sink; else the
+// browser keeps them. Configured once per app (base + class), so a rebuilt shell keeps the cache.
+let savedViewsKey = null
+function syncSavedViews(shell, sinks) {
+  const key = shell && shell.savedViewsOnServer && typeof sinks.savedViews === 'function'
+    ? (sinks.base || '') + '|' + (shell.serverSideType || '') : null
+  if (key === savedViewsKey) return
+  savedViewsKey = key
+  configureSavedViewsServer(key ? (action, parameters) => sinks.savedViews(action, parameters).then(savedViewsOf) : null)
+}
+
 /** The shell on show + where navigation and app actions go. Called on every shell (re)build. */
 export function syncAppExtras(shell, sinks = {}) {
   extrasShell = shell || null
@@ -465,6 +478,7 @@ export function syncAppExtras(shell, sinks = {}) {
   seedHeaderValues((shell && shell.headerValues) || [])
   syncLive(shell, sinks.base || '')
   syncPresence(shell, sinks.base || '')
+  syncSavedViews(shell, sinks)
   const doc = docOf()
   if (doc) {
     const values = doc.getElementById('mateuHeaderValues')

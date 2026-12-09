@@ -228,6 +228,150 @@ parent with the child inside it, never on the bare child.
 |---|---|
 | `defaultChild` | On a route with `children`: the child (relative, e.g. `orders`) that opens when the parent is reached on its own. Default: the first (visible) child. |
 | `show` | On a child: a feature flag (`audit`, or `!legacy`) that must be on for it to be offered as a tab. Answered by `FeatureFlags` beans; unknown flags are on. A hidden child keeps answering its URL. |
+| `display` | On a child: `page` or `slot` — see [Drilling into a dataset](#drilling-into-a-dataset-a-child-that-is-its-own-page). |
+| `title` | How the level names itself in the [trail](#the-trail-where-am-i): text, or a template over `${route.x}`. |
+| `kind` | `collection` or `record`, for the [trail](#the-trail-where-am-i). Inferred when absent. |
+
+## Drilling into a dataset (a child that is its own page)
+
+A user does not only go from a listing to a record: they go **through datasets**, level after level
+— customers, a customer, its orders, an order, its lines — and every level is a page with its own
+URL. Author each level as a child of the one above it, so the URL *is* the path:
+
+```yaml
+- route: customers
+  layout: customers.yaml          # a Listing
+  children:
+    - route: ":customerId"
+      layout: customer.yaml       # a record
+      data: customer              # its source reads ${route.customerId}
+      children:
+        - route: orders
+          layout: orders.yaml     # a Listing of this customer's orders
+          display: page           # its own page (the default here — said out loud)
+          children:
+            - route: ":orderId"
+              layout: order.yaml
+              children:
+                - route: lines/:lineId
+                  layout: line.yaml
+```
+
+- **`display: page | slot`** says how a child is shown. `page`: its own page, a level the user
+  drills into. `slot`: the content of its parent's slot (a record master's tab). The default keeps
+  what already exists: `slot` under an [`@App(TABS)` record master](#recipe-a-record-master-whose-tabs-are-pages),
+  `page` everywhere else. A `page` child is never one of the master's tabs, and a deep link to it
+  (or to anything below it) renders it as a page even under a master.
+- **Every ancestor stays in scope.** A level reads the path parameters of every level above it as
+  `${route.<name>}` — in a source's url or body, a title, a `rowRoute`, a rule: on
+  `/customers/acme/orders/1001/lines/2`, `${route.customerId}` is `acme` and `${route.orderId}` is
+  `1001`. Path parameters still land in `state` (and in same-named Java/.NET/Python fields) as
+  before; `route` is the scope to use, because it never collides with a form field called `id`.
+  See [data sources](/concepts/data-sources/#the-route-scope).
+- **Rows open the next level with a relative `rowRoute`.** `./${row.id}` (or `../${row.id}`)
+  resolves under the route on screen, read as a directory: a row of the orders at
+  `/customers/acme/orders` opens `/customers/acme/orders/1001`. A **bare** template
+  (`orders/${row.id}`) keeps the meaning it always had — from the mount root — *unless* the route
+  table has a route for its reading under the current route: on `/customers/acme`,
+  `orders/${row.id}` names `customers/:customerId/orders/:orderId`, so it opens one level deeper
+  (the server sends it as `./orders/${row.id}`). A template starting with `/` is always from the
+  mount root. Values are encoded as path segments; a value that is `..` opens nothing.
+
+Every renderer follows the same rule (`conformance/client/row-routes.json`). A reload, a pasted
+link and Back/Forward land on the same level, because each level is just a route. The demo
+[`demo/demo-drilldown`](https://github.com/miguelperezcolom/mateu/tree/master/demo/demo-drilldown)
+is this path, five levels deep. In a `specsOnly` static bundle (no server to mark a bare template),
+write the relative form `./…` explicitly.
+
+### Back finds the level as you left it, and sideways is automatic
+
+Nothing to declare for either; both are on by default in every renderer.
+
+- **Back.** A listing keeps its filters, search, page and sort in the URL. On top of that, when a
+  row is opened the client remembers — for that listing, keyed by its URL with its own query, for
+  the tab's session — where the page was scrolled and which row was opened. Back (the browser's,
+  a breadcrumb, the app's) brings the listing back scrolled where it was, with the opened row
+  focused and marked, once. Native renderers do the same without a URL: React Native restores the
+  list position, IntelliJ the table's.
+- **Previous / next.** A record opened from a listing gets ‹ › arrows in its header with no peer
+  navigation of its own: the records on either side of it in that listing as the user left it (its
+  filters, sort and page). At the edge of the page the arrow asks the listing's own search for the
+  next or previous page and lands on its first or last record, so the arrows walk the whole
+  collection. A page that declares its own peer navigation (`PeerNavigationSupplier`, YAML
+  `peerNav:`) keeps it — the declared one always wins. A record reached any other way — a pasted
+  link, a reload in a new tab, a menu — shows no automatic arrows: there is no collection it came
+  from. After a reload the arrows stay within the page remembered (asking for another page needs
+  the listing's search, which the reload forgot).
+
+The rule that picks the neighbours is one rule in every renderer, pinned by
+`conformance/client/sideways.json`: the record on screen is found among the remembered rows by its
+route (a `rowRoute` listing) or by the id in its URL (a CRUD's `/orders/1002`, `/orders/1002/edit`),
+and a neighbour's route is its own row route, or the URL with that id replaced. In
+`demo/demo-drilldown`, ACME's orders are five a page: open order 1005 and press › to land on 1006,
+on the listing's second page; Back to the orders finds 1005 focused.
+
+Known gap: on the Redwood renderer a record page that holds a listing of its own (an order with its
+lines) is drawn with that listing's header, which has no place for the arrows — Back restoration and
+the arrows of deeper levels still work there.
+### The trail: where am I?
+
+Every page of such a path shows a **trail** above its title: one crumb per level, each one a link
+back to it — `Customers › ACME Corp › Orders › Order 1001 › Line 2`. The server builds it from the
+route table (it only needs the URL), so a reload or a pasted link gets it too, and every renderer
+draws it as its breadcrumb (Vaadin, Redwood, Primer, UI5, SLDS, the phone app, the desktop app).
+
+Each level names itself with what is **cheap** to know:
+
+- the route's `title:`, else its layout's `title:`, else (Java) its view model's `@Title` — when it
+  is plain text or reads only the `route` scope (`title: Order ${route.orderId}`);
+- a title that reads the level's data (`title: ${data.customer.name}`) needs that data, which a link
+  to a level *below* it does not load. Such a level is named by the title the user **saw** on its
+  page on the way down; on a cold deep link, by its id (`acme`) — no extra request is made;
+- a collection with no title is named by its segment (`orders` → *Orders*).
+
+```yaml
+- route: ":customerId"
+  layout: customer.yaml           # title: ${data.customer.name} — named as the user saw it
+  children:
+    - route: orders
+      layout: orders.yaml
+      title: Orders               # the route's title wins over the layout's
+      children:
+        - route: ":orderId"
+          layout: order.yaml      # title: Order ${route.orderId} — named on any link
+```
+
+A level is a `collection` or a `record`: a route ending in a `:param` is a record, any other a
+collection; `kind:` on the route says otherwise. In Java, `@Level(LevelKind.RECORD)` on the view
+model declares it (.NET `[Level(LevelKind.Record)]`, Python `@level(LevelKind.RECORD)`).
+
+When the first level is a menu entry, the menu path stays in front (`Sales › Customers › ACME…`).
+A page that declares its own breadcrumbs (`@Breadcrumbs`, `BreadcrumbsSupplier`) keeps them, and
+`@NoBreadcrumbs` turns the trail off. Only routes declared in the route table (`routes.yaml`, a
+`RouteEntrySupplier`) have a trail; on the wire it travels in the page's data as `_trail`, one
+`{route, label, kind}` per level (no `label` when the client has to name it).
+
+### Switching the record of a level
+
+A record crumb that sits right below a collection carries a small **▾** (GitHub's `owner / repo ▾`).
+It opens the other records of that level and a box to find one:
+
+- the rows of the listing the record was opened from (the page the user saw, in the order shown);
+- what that listing's own search answers for the text typed (after a short pause), when the
+  listing is still known to the tab;
+- the records of that level visited recently in the tab (at most 8).
+
+Picking one replaces that level **and keeps the levels below it that still make sense**: on
+`Customers › ACME Corp › Orders`, choosing *Globex* goes to `/customers/globex/orders`. A deeper
+*record* (an order of ACME) belonged to the old customer, so the switch stops above it
+(`…/acme/orders/1001` → `…/globex/orders`). Unsaved changes are asked about first, like any
+navigation. A cold deep link with nothing remembered shows no ▾. Every renderer draws it (Vaadin,
+Redwood, Primer, UI5, SLDS, the phone app, the desktop app); the rule is one, pinned by
+`conformance/client/level-switcher.json`.
+
+A level can also name its records itself: a `GeneralOverview` that is a level of a trail hands its
+switcher's records to its crumb (`siblings` on the wire) and does **not** draw its own context
+switcher — the crumb's ▾ is the switcher. Outside a trail it keeps its own.
 
 ## Recipe: a record master whose tabs are pages
 

@@ -1,0 +1,13 @@
+# Level 5 — the deepest record: every ancestor's path parameter reaches it.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Form
+title: Line ${route.lineId}
+subtitle: Order ${route.orderId} · Customer ${route.customerId}
+content:
+  - type: FormLayout
+    maxColumns: 2
+    content:
+      - {type: FormField, id: product, label: Product, readOnly: true}
+      - {type: FormField, id: quantity, label: Quantity, readOnly: true}
+      - {type: FormField, id: price, label: Price, readOnly: true}
+      - {type: FormField, id: amount, label: Amount, readOnly: true}

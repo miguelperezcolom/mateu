@@ -28,6 +28,7 @@
       "dompurify": ["./node_modules/dompurify"],
       "marked": ["./node_modules/marked"],
       "nanoid": ["./node_modules/nanoid"],
+      "@sqlite.org/sqlite-wasm": ["./node_modules/@sqlite.org/sqlite-wasm"],
       "lit": ["./node_modules/lit"],
       "lit/*": ["./node_modules/lit/*"],
       "expo-web-browser": ["../../../react-renderer/shims/expo-web-browser.ts"],

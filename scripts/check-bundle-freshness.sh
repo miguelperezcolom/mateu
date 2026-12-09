@@ -70,6 +70,11 @@ check() {
 check vaadin \
   "backend/shared/frontend/vaadin-lit/src/main/resources/static/assets/mateu-vaadin.js" \
   "frontend/web/monorepo/apps/vaadin/src frontend/web/monorepo/libs/mateu/src frontend/web/monorepo/apps/vaadin/index.html scripts/static-site-page.mjs frontend/web/monorepo/apps/vaadin/vite.config.ts frontend/web/monorepo/vite.vendorChunks.ts frontend/web/monorepo/apps/vaadin/package.json frontend/web/monorepo/libs/mateu/package.json frontend/web/monorepo/package-lock.json"
+# the same sources built with Vaadin's Aura theme (apps/vaadin-aura: vite build --mode aura) — any change
+# to the Lumo renderer's sources also needs `npm run copy` in apps/vaadin-aura
+check vaadin-aura \
+  "backend/shared/frontend/vaadin-aura/src/main/resources/static/assets/mateu-vaadin-aura.js" \
+  "frontend/web/monorepo/apps/vaadin/src frontend/web/monorepo/libs/mateu/src frontend/web/monorepo/apps/vaadin/index.html scripts/static-site-page.mjs frontend/web/monorepo/apps/vaadin/vite.config.ts frontend/web/monorepo/vite.vendorChunks.ts frontend/web/monorepo/apps/vaadin/package.json frontend/web/monorepo/apps/vaadin-aura/package.json frontend/web/monorepo/apps/vaadin-aura/scripts frontend/web/monorepo/libs/mateu/package.json frontend/web/monorepo/package-lock.json"
 # the renderer jars carry each asset ONCE, under static/ (every adapter serves it from there): a
 # second copy under META-INF/resources (the pre-2026-10 layout) is ~4 MB nobody serves
 if [ -d "backend/shared/frontend/vaadin-lit/src/main/resources/META-INF/resources" ]; then
@@ -79,19 +84,19 @@ fi
 
 # Primer (preview): its bundle is built from (its package.json is not listed: its dependencies are
 # its package-lock.json, and a script line there changes no bundle) its own app, the shared React renderer tree
-# (frontend/web/react-renderer) AND the React Native core it runs on
+# (frontend/web/react-renderer), libs/mateu (its rules and the offline client) AND the React Native core it runs on
 check primer \
   "backend/shared/frontend/primer/src/main/resources/static/assets" \
-  "frontend/web/monorepo/apps/primer/src frontend/web/monorepo/apps/primer/index.html frontend/web/monorepo/apps/primer/vite.config.ts frontend/web/monorepo/apps/primer/package-lock.json frontend/web/react-renderer frontend/app/react-native/src/core frontend/app/react-native/src/renderer frontend/app/react-native/src/api frontend/app/react-native/src/a11y"
+  "frontend/web/monorepo/apps/primer/src frontend/web/monorepo/apps/primer/index.html frontend/web/monorepo/apps/primer/vite.config.ts frontend/web/monorepo/apps/primer/package-lock.json frontend/web/react-renderer frontend/web/monorepo/libs/mateu/src frontend/app/react-native/src/offline frontend/app/react-native/src/core frontend/app/react-native/src/renderer frontend/app/react-native/src/api frontend/app/react-native/src/a11y"
 # Salesforce (preview): like Primer — its own app, the shared React renderer tree and the React Native core
 check slds \
   "backend/shared/frontend/slds/src/main/resources/static/assets" \
-  "frontend/web/monorepo/apps/slds/src frontend/web/monorepo/apps/slds/index.html frontend/web/monorepo/apps/slds/vite.config.ts frontend/web/monorepo/apps/slds/package-lock.json frontend/web/react-renderer frontend/app/react-native/src/core frontend/app/react-native/src/renderer frontend/app/react-native/src/api frontend/app/react-native/src/a11y"
+  "frontend/web/monorepo/apps/slds/src frontend/web/monorepo/apps/slds/index.html frontend/web/monorepo/apps/slds/vite.config.ts frontend/web/monorepo/apps/slds/package-lock.json frontend/web/react-renderer frontend/web/monorepo/libs/mateu/src frontend/app/react-native/src/offline frontend/app/react-native/src/core frontend/app/react-native/src/renderer frontend/app/react-native/src/api frontend/app/react-native/src/a11y"
 
 # SAP (preview): like Primer — its own app, the shared React renderer tree and the React Native core
 check ui5 \
   "backend/shared/frontend/ui5/src/main/resources/static/assets" \
-  "frontend/web/monorepo/apps/ui5/src frontend/web/monorepo/apps/ui5/index.html frontend/web/monorepo/apps/ui5/vite.config.ts frontend/web/monorepo/apps/ui5/package-lock.json frontend/web/react-renderer frontend/app/react-native/src/core frontend/app/react-native/src/renderer frontend/app/react-native/src/api frontend/app/react-native/src/a11y"
+  "frontend/web/monorepo/apps/ui5/src frontend/web/monorepo/apps/ui5/index.html frontend/web/monorepo/apps/ui5/vite.config.ts frontend/web/monorepo/apps/ui5/package-lock.json frontend/web/react-renderer frontend/web/monorepo/libs/mateu/src frontend/app/react-native/src/offline frontend/app/react-native/src/core frontend/app/react-native/src/renderer frontend/app/react-native/src/api frontend/app/react-native/src/a11y"
 
 # Redwood: the jar is stamped with a hash of the sources it was built from (static/mateu-build-info.json,
 # written by apps/redwood/scripts/copy.mjs; apps/redwood/scripts/source-hash.mjs defines the sources).

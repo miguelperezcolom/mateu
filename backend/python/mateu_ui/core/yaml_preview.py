@@ -228,6 +228,10 @@ def _in_list(node: Any, partials: PartialRegistry, chain: list[str]) -> list[flu
             return []
         chain.append(key)
         try:
+            # a ref naming a class contributes its components (Java: PartialRegistry.fromClass)
+            from_class = partials.from_class(ref)
+            if from_class is not None:
+                return list(from_class)
             resolved: list[fluent.Component] = []
             for child in partials.resolve(ref):
                 resolved.extend(_in_list(_resolve_types(child), partials, chain))
@@ -484,18 +488,48 @@ def _button(node: dict) -> fluent.Button:
         parameters=params if isinstance(params, dict) else None,
         route=_route_link_of(node),
         color=str(node.get("color") or "normal"),
+        **_action_look(node),
+        separator_before=bool(node.get("separatorBefore", False)),
         **_box(node),
     )
 
 
+def _action_look(node: dict) -> dict:
+    """The hierarchical-actions keys of a YAML ``Button``/``ButtonGroup``."""
+    return {
+        "section": _str(node.get("section")),
+        "enabled_when": _str(node.get("enabledWhen")),
+        "visible_when": _str(node.get("visibleWhen")),
+        "disabled_reason": _str(node.get("disabledReason")),
+        **({"confirm": _str(node.get("confirm"))} if node.get("type") != "ButtonGroup" else {}),
+    }
+
+
 def _button_group(node: dict, button) -> fluent.Button:
     """A YAML ``type: ButtonGroup``: its ``buttons:`` behind a dropdown labelled ``label``, or —
-    with a ``primary:`` — a SPLIT button (that button, the rest behind the ▾)."""
-    members = tuple(button(b) for b in _maps(node, "buttons"))
+    with a ``primary:`` — a SPLIT button (that button, the rest behind the ▾). Its ``items:``
+    follow the buttons: a ``Button``, a nested ``ButtonGroup`` (a submenu), an ``ActionSection``
+    (``label`` + ``items``: its items under a heading) or a ``MenuSeparator``."""
+    members = tuple(_action_item(b, button) for b in _maps(node, "buttons")) + tuple(
+        _action_item(i, button) for i in _maps(node, "items")
+    )
     primary = node.get("primary")
     if isinstance(primary, dict):
         return fluent.Button.split(button(primary), *members)
-    return fluent.Button.group(str(node.get("label") or ""), *members)
+    look = _action_look(node)
+    return fluent.Button.group(str(node.get("label") or ""), *members, **look)
+
+
+def _action_item(node: dict, button):
+    kind = node.get("type")
+    if kind == "MenuSeparator":
+        return fluent.MenuSeparator()
+    if kind == "ActionSection":
+        return fluent.ActionSection(
+            str(node.get("label") or ""), *(_action_item(i, button) for i in _maps(node, "items")))
+    if kind == "ButtonGroup":
+        return _button_group(node, button)
+    return button(node)
 
 
 def _box(node: dict) -> dict:

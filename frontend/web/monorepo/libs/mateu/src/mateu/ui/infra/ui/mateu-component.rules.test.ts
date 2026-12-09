@@ -349,3 +349,23 @@ describe('rules run before the render', () => {
         expect(el.data._valid).toBe(false)
     })
 })
+
+describe('nested form validations (design/backoffice-components.md A3)', () => {
+    const required = (fieldId: string) => ({ fieldId, condition: `state['${fieldId}'] != null && state['${fieldId}'] !== ''`, message: 'Cannot be empty' })
+
+    it("a nested form's field, at any depth, is checked with the page", () => {
+        const el = element({ validations: [required('conditions-prices-season')] },
+            { conditions: { prices: { season: '' } }, 'conditions-prices-season': '' })
+        el.checkValidations()
+        expect(el.data._valid).toBe(false)
+        expect(el.data.errors['conditions-prices-season']).toEqual(['Cannot be empty'])
+    })
+
+    it("a list field's row editor is left to that editor's own save", () => {
+        const el = element({ validations: [required('rates-code')] }, { rates: [{ code: 'BAR' }], 'rates-code': '' })
+        el.checkValidations()
+        expect(el.data._valid).toBe(true)
+        el.checkValidations('rates-code')
+        expect(el.data._valid).toBe(false)
+    })
+})

@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from enum import Enum
 from typing import Any
 
 from mateu_ui.dtos import (
+    AccordionLayoutMetadata,
+    AccordionPanelMetadata,
     Action,
     ButtonMetadata,
+    CardMetadata,
     ClientSideComponent,
     DivMetadata,
     HorizontalLayoutMetadata,
@@ -17,7 +21,7 @@ from mateu_ui.dtos import (
     TextMetadata,
     VerticalLayoutMetadata,
 )
-from mateu_ui.uidl import Draftable, Step
+from mateu_ui.uidl import Draftable, Label, Step
 
 from .. import form_columns_inference, labels_aside_inference, nested_forms
 from ..naming import (
@@ -120,6 +124,18 @@ def has_next_step(cls, current: int, total: int, instance=None) -> bool:
     return next_applicable(cls, instance, current, total) is not None
 
 
+def answer_text(value) -> str | None:
+    """A recap value as Java's ``String.valueOf`` writes it: booleans in lower case, enums by
+    name, whole floats with ".0"; None for no value."""
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, Enum):
+        return value.name
+    return str(value)
+
+
 class WizardMapperMixin(MixinBase):
     def _wizard_extras(self, cls, instance, current: int, total: int) -> list:
         display = instance.display()
@@ -153,6 +169,95 @@ class WizardMapperMixin(MixinBase):
                 ButtonMetadata(label=self.T(label), action_id=camel_case(name)), None, [],
             ))
         return out
+
+    def _accordion_body(self, cls, instance, step_fields, total: int, current: int,
+                        current_fields: list, step_title) -> ClientSideComponent:
+        """wizard_layout("accordion"): one panel per step that applies (the result step
+        included) — the current one open and editable, completed ones collapsed and read-only,
+        upcoming ones disabled and empty so their blank fields do not pollute the state (Java's
+        Wizard.accordionBody)."""
+        panels = []
+        for i in range(1, total + 1):
+            if not step_applies(cls, instance, i, total):
+                continue
+            upcoming = i > current
+            declared = [f for f, s in step_fields if s == i]
+            form = []
+            if not upcoming:
+                max_columns = form_columns_inference.form_columns(cls, declared)
+                mapped = current_fields if i == current else [
+                    self.map_field(f, instance, read_only=True) for f in declared
+                ]
+                form = [self.section_card(
+                    None, mapped,
+                    labels_aside=labels_aside_inference.labels_aside(declared, max_columns, cls),
+                    max_columns=max_columns,
+                )]
+            panels.append(ClientSideComponent(
+                metadata=AccordionPanelMetadata(
+                    label=step_title(i) or f"Step {i}", active=i == current, disabled=upcoming,
+                ),
+                children=[ClientSideComponent(
+                    metadata=DivMetadata(), children=form, style="width: 100%;",
+                )],
+            ))
+        return ClientSideComponent(
+            metadata=AccordionLayoutMetadata(), children=panels, style="width: 100%;",
+        )
+
+    def _previous_answers(self, cls, instance, step_fields, total: int, current: int,
+                          step_title) -> ClientSideComponent | None:
+        """wizard_layout("accumulative"): one compact card recapping every completed step that
+        applies as "label: value" lines under the step's title — only the values the user filled
+        in; None when there is nothing to recap yet (Java's Wizard.previousAnswersCard)."""
+        lines: list = [ClientSideComponent(
+            metadata=TextMetadata(text=self.T("Previous answers"), container="h4"),
+            style="margin: 0 0 0.25rem 0;",
+        )]
+        found = False
+        for i in range(1, current):
+            if not step_applies(cls, instance, i, total):
+                continue
+            answers = []
+            for f, s in step_fields:
+                if s != i:
+                    continue
+                text = answer_text(getattr(instance, f.name, None))
+                if text is None or not text.strip():
+                    continue
+                label = self.T(f.marker(Label).value if f.has(Label) else humanize(f.name))
+                answers.append((label, text))
+            if not answers:
+                continue
+            found = True
+            lines.append(ClientSideComponent(
+                metadata=TextMetadata(text=step_title(i) or f"Step {i}", container="h5"),
+                style=(
+                    "margin: 0.5rem 0 0.15rem 0; color: var(--lumo-secondary-text-color);"
+                    " font-size: var(--lumo-font-size-s);"
+                ),
+            ))
+            for label, text in answers:
+                lines.append(ClientSideComponent(
+                    metadata=HorizontalLayoutMetadata(spacing=False),
+                    children=[
+                        ClientSideComponent(
+                            metadata=TextMetadata(text=label + ":", container="span"),
+                            style="font-weight: 600; min-width: 8rem;"
+                                  " color: var(--lumo-secondary-text-color);",
+                        ),
+                        ClientSideComponent(metadata=TextMetadata(text=text, container="span")),
+                    ],
+                    style="gap: 0.5rem; align-items: baseline;",
+                ))
+        if not found:
+            return None
+        return ClientSideComponent(
+            metadata=CardMetadata(content=ClientSideComponent(
+                metadata=VerticalLayoutMetadata(), children=lines, style="gap: 0;",
+            )),
+            style="width: 100%;",
+        )
 
     # ── Wizard ─────────────────────────────────────────────────────────────────
     def map_wizard(self, cls, instance, route: str, step: int) -> ServerSideComponent:
@@ -238,6 +343,18 @@ class WizardMapperMixin(MixinBase):
             )],
             style="width: 100%; margin-top: 1rem;",
         )
+        # wizard_layout: the step body — the current step alone (default), under a read-only recap
+        # of the completed steps ("accumulative") or as one accordion panel per step
+        # ("accordion"), mirroring Java's Wizard.component(). Every step's fields live on the
+        # wizard itself, so the flattened-state collision Java guards against cannot happen here.
+        mode = getattr(cls, "__mateu_wizard_layout__", "steps")
+        if mode == "accordion":
+            body = [self._accordion_body(cls, instance, step_fields, total, current, fields, step_title)]
+        elif mode == "accumulative":
+            recap = self._previous_answers(cls, instance, step_fields, total, current, step_title)
+            body = [card] if recap is None else [recap, card]
+        else:
+            body = [card]
         # no Back on the first step: there is nowhere to go back to (Java's WizardButtonBuilder)
         # every wizard button is colour "normal" on the wire, like Java's (ButtonMapper's default)
         # @wizard_labels(back, next): the wizard's own words for its built-in buttons (Java's
@@ -320,7 +437,7 @@ class WizardMapperMixin(MixinBase):
             main = ClientSideComponent(
                 metadata=VerticalLayoutMetadata(),
                 children=[ClientSideComponent(
-                    metadata=VerticalLayoutMetadata(), children=[title_text, card, bar],
+                    metadata=VerticalLayoutMetadata(), children=[title_text, *body, bar],
                     style="width: 100%",
                 )],
                 style="flex: 1; min-width: 0;",
@@ -332,7 +449,7 @@ class WizardMapperMixin(MixinBase):
             )
         else:
             layout = ClientSideComponent(
-                metadata=VerticalLayoutMetadata(), children=[title_text, progress, card, bar],
+                metadata=VerticalLayoutMetadata(), children=[title_text, progress, *body, bar],
                 style="width: 100%",
             )
 

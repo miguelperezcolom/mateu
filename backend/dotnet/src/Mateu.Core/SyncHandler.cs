@@ -68,6 +68,10 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
 
     private const string AppSourceAction = "_appsource";
 
+    /// <summary>Made with the handler so the app metadata's <c>offline</c> flag reads the same
+    /// specs directory (OfflineCatalog.Existing).</summary>
+    private readonly OfflineCatalog _offlineCatalogueAtStart = OfflineCatalog.For(registry, specsDir);
+
     /// <summary>Handles a sync call asynchronously — the entry point of the HTTP endpoint. The only
     /// step that does I/O of its own, the proxied REST fetch (<c>__restfetch__</c>), is awaited end
     /// to end instead of blocking a request thread on the remote API.</summary>
@@ -80,9 +84,18 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         {
             EstablishRequestContext(rq);
             rq = GuardYamlAccess(rq);
-            return AimedAtTheInitiator(rq.ActionId == AppSourceAction
-                ? await AppSourceResponseAsync(rq, cancellationToken).ConfigureAwait(false)
-                : await RestFetchResponseAsync(rq, cancellationToken).ConfigureAwait(false), rq.InitiatorComponentId);
+            // the request route, for the `route` scope of a proxied source's templates
+            using var routed = RoutedTabs.Begin(rq.Route, registry.FeatureFlags, _routes, registry);
+            try
+            {
+                return AimedAtTheInitiator(rq.ActionId == AppSourceAction
+                    ? await AppSourceResponseAsync(rq, cancellationToken).ConfigureAwait(false)
+                    : await RestFetchResponseAsync(rq, cancellationToken).ConfigureAwait(false), rq.InitiatorComponentId);
+            }
+            catch (Exception e) when (StepUpRequiredException.Find(e) is { } stepUp)
+            {
+                return StepUpGate.Answer(stepUp, rq);
+            }
         }
         var pending = MicroFrontends.MicroFrontendPending.Begin();
         var increment = WithStreamsDrained(() => HandleUnresolved(rq, requestBaseUrl));
@@ -115,12 +128,63 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             : increment, rq), rq.InitiatorComponentId);
     }
 
+    /// <summary>The step-up providers ([StepUp]): the app's IStepUpProvider services, and Mateu's
+    /// TOTP provider when it registers an ITotpSecrets.</summary>
+    public IReadOnlyList<IStepUpProvider> StepUpProviders { get; init; } = [];
+
     private UIIncrementDto HandleUnresolved(RunActionRqDto rq, string? requestBaseUrl)
+    {
+        try
+        {
+            return HandleUnresolvedCore(rq, requestBaseUrl);
+        }
+        catch (Exception e) when (StepUpRequiredException.Find(e) is { } stepUp)
+        {
+            // a [StepUp] action without its proof: it did not run, the renderer asks the user
+            return StepUpGate.Answer(stepUp, rq);
+        }
+    }
+
+    private UIIncrementDto HandleUnresolvedCore(RunActionRqDto rq, string? requestBaseUrl)
     {
         // the request route + the deployment's flags, for the routed tabs deep in the mapping
         using var routed = RoutedTabs.Begin(rq.Route, registry.FeatureFlags, _routes, registry);
-        return StampFragmentCache(WithBackLinkBreadcrumbs(WithReferencedRestSources(HandleCore(rq, requestBaseUrl)), rq),
+        return StampFragmentCache(WithRouteParams(WithBackLinkBreadcrumbs(WithReferencedRestSources(HandleCore(rq, requestBaseUrl)), rq), rq.Route),
             LoadActionNormalised(rq));
+    }
+
+    /// <summary>The reserved data key the <c>route</c> scope travels under (Java's RouteParamsData.KEY).</summary>
+    internal const string RouteParamsKey = "_routeParams";
+
+    /// <summary>The <c>route</c> scope on the wire: the path parameters of EVERY level of the request
+    /// route's chain, added under <c>_routeParams</c> to the data of each fragment that draws a view
+    /// (Java's RouteParamsData.apply). Every renderer reads <c>${route.x}</c> off it.</summary>
+    private UIIncrementDto WithRouteParams(UIIncrementDto increment, string? route)
+    {
+        if (increment.Fragments is not { Count: > 0 } fragments) return increment;
+        var parameters = RoutedTabs.RequestRouteParams();
+        // the trail of the levels the user navigated travels next to it (Java's RouteTrail)
+        var trail = TrailOf(route);
+        if (parameters.Count == 0 && trail.Count == 0) return increment;
+        var changed = false;
+        var result = new List<UIFragmentDto>(fragments.Count);
+        foreach (var fragment in fragments)
+        {
+            if (fragment?.Component is null) { result.Add(fragment!); continue; }
+            Dictionary<string, object?> data;
+            switch (fragment.Data)
+            {
+                case null: data = new(); break;
+                case IDictionary<string, object?> map: data = new(map); break;
+                case IReadOnlyDictionary<string, object?> ro: data = ro.ToDictionary(kv => kv.Key, kv => kv.Value); break;
+                default: result.Add(fragment); continue; // not a map: nothing to add a key to
+            }
+            if (parameters.Count > 0) data[RouteParamsKey] = new Dictionary<string, object?>(parameters);
+            if (trail.Count > 0) data[TrailKey] = trail;
+            result.Add(fragment with { Data = data });
+            changed = true;
+        }
+        return changed ? increment with { Fragments = result } : increment;
     }
 
     private UIIncrementDto HandleCore(RunActionRqDto rq, string? requestBaseUrl)
@@ -129,8 +193,14 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // a Document parked by this request is fetched from this mount (DocumentCommands)
         RequestBaseUrl.Value = requestBaseUrl;
         EstablishRequestContext(rq);
+        // the route as the browser sent it, query included (FoldRouteMarkers drops the query): the
+        // selection of CollectionDetail / GeneralOverview lives there (SyncHandler.SelectionInUrl)
+        RequestRouteWithQuery.Value = rq.Route;
+        TrailSiblings.Value = null;
         rq = FoldRouteMarkers(rq);
         rq = GuardYamlAccess(rq);
+        // step-up authentication's confirmation: answers for the action that asked for it, no view
+        if (rq.ActionId == StepUpGate.VerifyAction) return StepUpGate.Verify(rq);
 
         // 0a. The user cancels a running task (the renderer's Cancel on a LongTask): no instance
         // to resolve, and only the caller's own task can be stopped (mirrors Java's ProgressTasks).
@@ -253,6 +323,12 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             return RenderApp(t0, app.Title, rq, requestBaseUrl);
         }
 
+        // 1b. An IAuditable view's History (and its dialog's own search): answered before the
+        // view's own handlers, which would refuse it or answer the dialog's search with their rows
+        // (Java's AuditActionRunner, checked before a view's action handlers).
+        if (AuditedType(rq) is { } audited)
+            return HandleAudit(audited, rq);
+
         // 2. A Crud (resolved by serverSideType or by route prefix) — list / detail / new / edit + actions.
         if (ResolveCrud(rq) is { } c)
             return HandleCrud(c.Type, c.Element, c.BaseRoute, rq);
@@ -318,8 +394,11 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     private void EstablishRequestContext(RunActionRqDto rq)
     {
         ActionGuard.SetIdentity(identity);
+        var caller = identity?.Invoke();
+        StepUpGate.Begin(new StepUpGate.Context(rq, RequestHeader, caller, caller?.Name ?? Principal?.Invoke(), StepUpProviders));
         FileUploads.SetCurrent(Uploads);
         RequestLocale.Value = locale?.Invoke();
+        MultilingualSupport.SetCurrent(Multilingual, RequestLocale.Value);
         MateuCatalogs.Set(_restSources.Catalog, _components.Catalog, _fieldTypes.Catalog);
         // the catalogue entries whose access: the caller does not satisfy are never shipped, buttons
         // naming them are disabled and a call to them answers 403 (like a page's own declared action)
@@ -593,9 +672,23 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // 4. A plain view.
         var instance = Activator.CreateInstance(type)!;
         BindState(instance, rq.ComponentState);
+        // a CollectionDetail's selection travels as state._selectedId (Java's key, the one the
+        // renderers mark the open row from); "selectedId", bound above, is still read
+        if (instance is ICollectionDetail selecting
+            && GetState(rq.ComponentState, ICollectionDetail.SelectedIdKey) is { } stateSelection)
+            selecting.Select(StateString(stateSelection));
+        // the URL is the selection: a reload, a shared link or Back/forward load ?item= / ?record=
+        ApplySelectionFromUrl(instance, rq);
         // A nested data object's method (nested-form-action-<field>-<method>).
         if (rq.ActionId?.StartsWith(ReflectionMapper.NestedFormActionPrefix, StringComparison.Ordinal) == true)
             return RunNestedFormAction(type, instance, rq, layoutOverride);
+        // A multilingual field's machine translation (translate-<field>).
+        if (rq.ActionId?.StartsWith(MultilingualSupport.ActionPrefix, StringComparison.Ordinal) == true
+            && TranslateTarget(type, rq.ActionId) is { } multilingualProperty)
+            return Translate(type, multilingualProperty, rq);
+        // A field's own action ([FieldAction]: fieldaction-<field>-<method>).
+        if (rq.ActionId?.StartsWith(FieldActionIds.Prefix, StringComparison.Ordinal) == true)
+            return ActionResult(InvokeFieldAction(type, instance, rq.ActionId, rq.ActionId, rq), rq);
         // The row editing actions of a list property (grid "+", Edit, Save, Remove, move…).
         if (FieldCrudTarget(type, rq.ActionId) is { } fieldCrud)
             return HandleFieldCrud(fieldCrud.Property, fieldCrud.FieldId, fieldCrud.Suffix, rq);
@@ -604,6 +697,11 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // The notification inbox's app-level actions — dispatched with the app's serverSideType,
         // like the app header actions (mirrors Java's NotificationsActionRunner).
         if (rq.ActionId?.StartsWith("_notifications-") == true) return Notifications(instance, rq);
+        // Saved listing views kept on the server (mirrors Java's SavedViewsActionRunner).
+        if (rq.ActionId?.StartsWith(SavedViews.ActionPrefix, StringComparison.Ordinal) == true) return SavedViewsAction(rq);
+        // Offline operation: the manifest, a screen's pack, a dataset's pull and a device's change
+        // (mirrors Java's OfflineActionRunner) — app-level like the inbox.
+        if (IsOfflineAction(rq.ActionId)) return OfflineAction(type, rq);
         // The idle warning's keep-alive and the live-updates stream (its snapshot, on the sync
         // endpoint) are app-level too (mirrors Java's KeepAlive/LiveUpdates action runners).
         if (rq.ActionId == ReflectionMapper.KeepAliveActionId) return KeepAlive(instance);
@@ -628,6 +726,31 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
                 : IsRoutedViewResult(switched) ? Render(switched.GetType(), switched, rq)
                 : MapResult(switched, rq);
         }
+        // 4a''. A CollectionDetail's built-in actions (Java's @Action methods on the archetype):
+        // the listing's row-open "view" (the row's id in id, else _clickedRow.id, else _item) and
+        // the older selectCollectionItem (_item) select a row and re-render in place; the listing's
+        // own "search" answers the same rows as data; filterCollection re-renders with the search.
+        if (instance is ICollectionDetail collectionDetail)
+            switch (rq.ActionId)
+            {
+                case "view":
+                    var viewed = RowIdOf(rq);
+                    if (viewed is not null) collectionDetail.Select(viewed);
+                    return WithSelectionInUrl(Render(type, instance, rq), rq, ICollectionDetail.UrlParameter, viewed);
+                case "selectCollectionItem":
+                    var picked = StateString(GetState(rq.Parameters, "_item"));
+                    collectionDetail.Select(picked);
+                    return WithSelectionInUrl(Render(type, instance, rq), rq, ICollectionDetail.UrlParameter, picked);
+                case "filterCollection":
+                    return Render(type, instance, rq);
+                case "search":
+                    return UIIncrementDto.Of(fragments:
+                    [
+                        new UIFragmentDto(rq.InitiatorComponentId ?? "", null, null,
+                            new Dictionary<string, object?> { [ICollectionDetail.CollectionId] = collectionDetail.CollectionPage() },
+                            "Replace", null),
+                    ]);
+            }
         // 4b. Archetype in-place actions (CollectionDetail / GeneralOverview): selection, search
         // filtering and record switching mutate the bound state and re-render the tree — no
         // navigation, no method dispatch.
@@ -639,6 +762,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
                     StateString(GetState(rq.Parameters, "_item")));
                 return Render(type, instance, rq);
             }
+            if (rq.ActionId == "switchRecord" && instance is IGeneralOverview overview)
+                return WithSelectionInUrl(Render(type, instance, rq), rq, IGeneralOverview.UrlParameter, overview.Record);
             if (rq.ActionId is "filterCollection" or "switchRecord")
                 return Render(type, instance, rq);
             // A TodoList row click ACTS on the row instead of selecting it: the archetype finds
@@ -908,8 +1033,34 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // tab kept the previous page's title and screen readers heard no navigation (Java's
         // CommandMapper does the same for a ComponentTreeSupplier / [AutoPage] bridge).
         var namesWindow = isPage || type.Find<TitleAttribute>() is not null;
-        return FragmentResponse(_mapper.TitleOf(type, instance), view, rq,
-            LookupLabels(type, instance, instance), emitWindowTitle: namesWindow && !embedded);
+        var data = LookupLabels(type, instance, instance);
+        // a CollectionDetail's rows ride in the fragment's data, where its listing reads them
+        // (Java's CollectionDetail.data: data["collection"], next to the form's own data)
+        if (instance is ICollectionDetail collectionDetail)
+            (data ??= new Dictionary<string, object?>())[ICollectionDetail.CollectionId] = collectionDetail.CollectionPage();
+        var response = FragmentResponse(_mapper.TitleOf(type, instance), view, rq,
+            data, emitWindowTitle: namesWindow && !embedded);
+        // the commands the page answers with every render, after its window title (Java's
+        // CommandMapper: CommandSupplier.commands)
+        if (instance is ICommandSupplier commandSupplier)
+            response = response with
+            {
+                Commands = [.. response.Commands, .. (commandSupplier.Commands() ?? []).Select(c => c with { TargetComponentId = Target(rq) })],
+            };
+        return response;
+    }
+
+    /// <summary>The row a listing's row-open action carries: <c>id</c>, else <c>_clickedRow.id</c>,
+    /// else <c>_item</c> (Java's CollectionDetail.view).</summary>
+    private static string? RowIdOf(RunActionRqDto rq)
+    {
+        if (StateString(GetState(rq.Parameters, "id")) is { } id) return id;
+        var clicked = GetState(rq.Parameters, "_clickedRow");
+        if (clicked is JsonElement { ValueKind: JsonValueKind.Object } row && row.TryGetProperty("id", out var rowId))
+            return rowId.ValueKind == JsonValueKind.String ? rowId.GetString() : rowId.ToString();
+        if (clicked is IDictionary<string, object?> map && map.TryGetValue("id", out var mapId) && mapId is not null)
+            return mapId is JsonElement e ? StateString(e) : mapId.ToString();
+        return StateString(GetState(rq.Parameters, "_item"));
     }
 
     /// <summary>What a definition-only page names the window with (Java's
@@ -924,9 +1075,14 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             && property.GetValue(layout) is string title && !string.IsNullOrWhiteSpace(title))
         {
             var placeholder = new System.Text.RegularExpressions.Regex(@"\$\{([^}]+)}");
+            // `${route.x}`: the path parameters of every level of the route (the request's scope)
+            var routeScope = RoutedTabs.RequestRouteParams();
             string? ValueOf(string expression)
             {
                 var key = expression.Trim();
+                if (key.StartsWith("route."))
+                    return routeScope.TryGetValue(key["route.".Length..], out var r) && r is not null
+                           && !string.IsNullOrWhiteSpace(r.ToString()) ? r.ToString() : null;
                 if (key.StartsWith("state.")) key = key["state.".Length..];
                 return state is not null && state.TryGetValue(key, out var v) && v is not null
                        && !string.IsNullOrWhiteSpace(v.ToString()) ? v.ToString() : null;
@@ -1016,7 +1172,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     {
         var method = ActionGuard.ResolveAction(type, instance, rq.ActionId!, layoutOverride);
         if (method is null) throw ActionGuard.NoSuchAction($"{rq.ActionId}");
-        ActionGuard.EnsureMayInvoke(type, method, rq.ActionId!);
+        ActionGuard.EnsureMayInvoke(type, method, rq.ActionId!, instance, rq);
         // A [Button] / [Toolbar] is advertised validationRequired: the client checks the form's constraints
         // first, and the server does not take its word for it (Java's ServerConstraintCheck).
         if ((method.Find<ButtonAttribute>() != null || method.Find<ToolbarAttribute>() != null)
@@ -1026,39 +1182,69 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         return ActionResult(result, rq);
     }
 
-    /// <summary>Runs <c>nested-form-action-&lt;field&gt;-&lt;method&gt;</c>: the method of the nested
-    /// data object the view's <c>field</c> holds (hydrated from the state, or a fresh one), with the
-    /// same guard as any action — a field that is no nested form, a method that is no declared
-    /// action or a malformed id is refused (Java's RunMethodActionRunner nested-form branch).
-    /// Returning the nested object (or the view) re-renders the view.</summary>
+    /// <summary>Runs <c>nested-form-action-&lt;field&gt;(-&lt;field&gt;)*-&lt;method&gt;</c>: the
+    /// method of the nested data object at the end of the path of fields (a sub-tab's action bar:
+    /// <c>nested-form-action-conditions-prices-applyRate</c>), each level hydrated from the
+    /// flattened state (or a fresh one), with the same guard as any action — a path whose first
+    /// segment names no nested form, a method that is no declared action or a malformed id is
+    /// refused (Java's RunMethodActionRunner nested-form branch). Segments split on <c>-</c>, empty
+    /// ones dropped (the old <c>conditions--prices-x</c> spelling still works). Returning any level
+    /// (or the view) re-renders the view.</summary>
     private UIIncrementDto RunNestedFormAction(Type type, object instance, RunActionRqDto rq, IComponent? layoutOverride)
     {
         var actionId = rq.ActionId!;
-        var rest = actionId[ReflectionMapper.NestedFormActionPrefix.Length..];
-        var dash = rest.IndexOf('-');
-        if (dash <= 0 || dash == rest.Length - 1) throw ActionGuard.NoSuchAction(actionId);
-        var fieldName = rest[..dash];
-        var methodId = rest[(dash + 1)..];
-        var property = ReflectionMapper.EditableProperties(type)
-            .FirstOrDefault(p => Naming.CamelCase(p.Name) == fieldName && _mapper.IsNestedFormProperty(p));
-        if (property is null || !ActionGuard.Authorized(property.Find<EyesOnlyAttribute>()))
-            throw ActionGuard.NoSuchAction(actionId);
-        var nested = property.GetValue(instance) ?? Activator.CreateInstance(property.PropertyType)!;
-        if (property.CanWrite) property.SetValue(instance, nested);
-        var nestedType = nested.GetType();
-        var method = ActionGuard.ResolveAction(nestedType, nested, methodId, null);
+        var segments = actionId[ReflectionMapper.NestedFormActionPrefix.Length..]
+            .Split('-').Where(s => s.Length > 0).ToList();
+        if (segments.Count < 2) throw ActionGuard.NoSuchAction(actionId);
+        var levels = new List<object> { instance };
+        var current = instance;
+        var consumed = 0;
+        do
+        {
+            var property = NestedFormProperty(current.GetType(), segments[consumed]);
+            // a prefixed id naming no nested form of the view is a crafted request
+            if (property is null || !ActionGuard.Authorized(property.Find<EyesOnlyAttribute>()))
+                throw ActionGuard.NoSuchAction(actionId);
+            var nested = property.GetValue(current) ?? Activator.CreateInstance(property.PropertyType)!;
+            if (property.CanWrite) property.SetValue(current, nested);
+            current = nested;
+            levels.Add(nested);
+            consumed++;
+        } while (consumed < segments.Count - 1
+                 && NestedFormProperty(current.GetType(), segments[consumed]) is not null
+                 && !DeclaresMethod(current.GetType(), string.Join("-", segments.Skip(consumed))));
+        var methodId = string.Join("-", segments.Skip(consumed));
+        // the level's own grids are read under its path first (conditions-prices-rates_selected_items)
+        var levelPath = string.Join("-", segments.Take(consumed)) + "-";
+        var nestedType = current.GetType();
+        UIIncrementDto Answer(object? answer) => levels.Any(l => ReferenceEquals(l, answer))
+            ? Render(type, instance, rq, layoutOverride)
+            : ActionResult(answer, rq);
+        // a field action of the nested object's own fields
+        if (methodId.StartsWith(FieldActionIds.Prefix, StringComparison.Ordinal))
+            return Answer(InvokeFieldAction(nestedType, current, methodId, actionId, rq));
+        var method = ActionGuard.ResolveAction(nestedType, current, methodId, null);
         if (method is null) throw ActionGuard.NoSuchAction(actionId);
-        ActionGuard.EnsureMayInvoke(nestedType, method, actionId);
+        ActionGuard.EnsureMayInvoke(nestedType, method, actionId, current, rq);
         // advertised validationRequired (a [Button]/[Toolbar] with no [Action]): the server checks too
         if (method.Find<ActionAttribute>() is null
             && (method.Find<ButtonAttribute>() != null || method.Find<ToolbarAttribute>() != null)
             && _mapper.Violations(type, instance) is { Count: > 0 } broken)
             throw new UserFacingException(ReflectionMapper.ValidationTitle, string.Join("\n", broken));
-        var result = method.Invoke(nested, BuildArguments(method, rq));
-        if (ReferenceEquals(result, nested) || ReferenceEquals(result, instance))
-            return Render(type, instance, rq, layoutOverride);
-        return ActionResult(result, rq);
+        return Answer(method.Invoke(current, BuildArguments(method, rq, levelPath)));
     }
+
+    /// <summary>The nested-form property of <paramref name="type"/> named <paramref name="fieldName"/>
+    /// (camelCase), or null.</summary>
+    private PropertyInfo? NestedFormProperty(Type type, string fieldName) =>
+        ReflectionMapper.EditableProperties(type)
+            .FirstOrDefault(p => Naming.CamelCase(p.Name) == fieldName && _mapper.IsNestedFormProperty(p));
+
+    /// <summary>Whether <paramref name="type"/> declares a public method whose camelCase name is
+    /// <paramref name="methodId"/> (a method name may itself be followed by nothing else).</summary>
+    private static bool DeclaresMethod(Type type, string methodId) =>
+        type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            .Any(m => !m.IsSpecialName && Naming.CamelCase(m.Name) == methodId);
 
     /// <summary>What an action's result answers (shared by view and nested-object actions).</summary>
     private UIIncrementDto ActionResult(object? result, RunActionRqDto rq)
@@ -1083,7 +1269,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// Without _clickedRow, the row is read from the action's loose parameters — what the
     /// renderers send when a row is OPENED — taking only those named like a property of the
     /// parameter's type (mirrors Java's HttpRequest.getClickedRow).</summary>
-    private static object?[] BuildArguments(MethodInfo method, RunActionRqDto rq)
+    private static object?[] BuildArguments(MethodInfo method, RunActionRqDto rq, string levelPath = "")
     {
         var parameters = method.GetParameters();
         if (parameters.Length == 0) return [];
@@ -1097,6 +1283,13 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             // HttpRequest injection) — e.g. an undoable toast's undo action reads its
             // undoParameters from rq.Parameters.
             if (p.ParameterType == typeof(RunActionRqDto)) return rq;
+            // a [FieldAction] method is told which field, what it held and where it came from
+            if (p.ParameterType == typeof(FieldActionEvent)) return FieldActionIds.EventOf(rq);
+            // a grid's selected rows ([SelectedRows("rates")]): the level's own grid first
+            // (<path>-rates_selected_items), then by its bare name (Java's getSelectedRows)
+            if (p.GetCustomAttribute<SelectedRowsAttribute>() is { } selection
+                && SelectedRowElementType(p.ParameterType) is { } selectedType)
+                return SelectedRows(selectedType, SelectionOf(rq, levelPath, selection.Grid));
             if (clickedRow is { } row && p.ParameterType is { IsClass: true } t && t != typeof(string))
             {
                 var entity = Activator.CreateInstance(t)!;
@@ -1113,6 +1306,16 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             }
             return null;
         }).ToArray();
+    }
+
+    /// <summary>The selection of the grid <paramref name="grid"/>: under the level's path first,
+    /// then under its bare name; null when neither carries an array.</summary>
+    private static JsonElement? SelectionOf(RunActionRqDto rq, string levelPath, string grid)
+    {
+        foreach (var key in new[] { levelPath + grid + "_selected_items", grid + "_selected_items" })
+            if (key.Length > 0 && GetState(rq.ComponentState, key) is JsonElement { ValueKind: JsonValueKind.Array } el)
+                return el;
+        return null;
     }
 
     /// <summary>The action's parameters that are columns of <paramref name="rowType"/> (never the

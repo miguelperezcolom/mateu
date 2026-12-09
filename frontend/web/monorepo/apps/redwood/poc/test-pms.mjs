@@ -11,7 +11,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { planningAtomOf, planningActionOf, overlayOf, panelExpanded, setPanelExpanded } from './reduceContexts.mjs'
-import { installStickyHeader } from './tables.mjs'
+import { installStickyHeader, treeRowMarksOf, treeKeyMoveOf, currentRowIndexOf } from './tables.mjs'
 import { planningNudged, planningNudgeOf, planningPendingOf, planningPendingChanged, planningApplyOf, planningPendingText, planningBlockAtContext, planningKeyNudge } from './planning.mjs'
 import { actionPanelAtomOf, shortcutHintOf } from './reduceContexts.mjs'
 import { shortcutMatches, parseShortcut } from './actionPanels.mjs'
@@ -28,13 +28,13 @@ import { hostContentPlanOf, archetypeVarsOf as archetypeVarsOfForTest, templateO
 import { templatedGeneralOverviewOf, templatedCollectionDetailOf, templatedMultimediaOf, templatedGuidedProcessOf, templatedHeroSearchOf, templatedMessageOf } from './core/overviews.mjs'
 import { tocOf } from './toc.mjs'
 import { foldoutSummaryOf } from './core/archetypes.mjs'
-import { dataManagementPageOf, collectionDetailPageOf, itemOverviewPageHeaderOf } from './reduceContexts.mjs'
+import { dataManagementPageOf, collectionDetailPageOf, itemOverviewPageHeaderOf, listingOf as listingOfForCd, rowOpens, currentRowTestOf, pageListingNodeOf as pageListingNodeOfForCd, setUiValue } from './reduceContexts.mjs'
 import { closeDockedPanel, dataManagementWithoutPanel } from './core/spPages.mjs'
 import { safeImageSrc } from './inputs.mjs'
 import { routeUnderMount, normalizeMount, baseUrlOf, routeOfPath, pathOfRoute, initMount, setMount, isPathMode, mateuBase, mateuAssetBase, urlOfRoute, currentRouteOf, currentRoutePathOf, scrollToTopOnNavigate, scrollToTopWhenReplaced, keepViewport, focusSelectorOf, keepsViewport, menuRoutesOf, pathLeavingMountOf, leftMountFor, requestPeerNavigation, spelledWithTheBase, underPublicBase, currentPublicBase, pageBackendOf, normalizePageBackend, assetRootOf } from './mount.mjs'
 import { inAppRouteOfLink } from './links.mjs'
 import { chartAtomOf, metricOf, gridTrackWeights, gridColClasses, panelColClass, scoreboardTrendOf, scoreboardItemOf, scoreboardAtomOf, emptyStateAtomOf } from './reduceContexts.mjs'
-import { calendarAtomOf, calPeriod, calEventsOn, calAddDays, spColorKeyOf, spCalendarSpecOf, calendarPageToolbarOf, spNavActionOf, spCalendarHostClassOf } from './calendar.mjs'
+import { calendarAtomOf, calPeriod, calEventsOn, calAddDays, spColorKeyOf, spCalendarSpecOf, calendarPageToolbarOf, spNavActionOf, spCalendarHostClassOf, spDayCellNamedByContent } from './calendar.mjs'
 import { setChromeLanguage, chromeText } from './i18n.mjs'
 import { notificationsOf, notificationListOf, takeUndoToasts, undoMessageOf, toastLifetimeOf } from './notify.mjs'
 import { startPolling, actionSucceeded, setPollingRunner, timedOnLoadTriggers, notePollingRegistry } from './polling.mjs'
@@ -555,8 +555,10 @@ test('plantilla: los widgets nuevos están en cada superficie de átomos y en la
   const page = webApp('flows/main/pages/main-start-page.html')
   const surfaces = (page.match(/<!-- @atoms /g) || []).length
   // (a field's oj-checkboxset opens a line of its own; the Checklist atom's one does not)
+  // the listing's quick filters (one copy per listing body) draw a multi-select of their own
+  const quickFilterRows = page.split('mateu-quick-filters"').length - 1
   for (const tag of ['<oj-radioset', '<oj-select-many', '<oj-checkboxset\n', '<mateu-capture-field', '<oj-slider', '<mateu-rich-text-field', '<mateu-color-field'])
-    assert.equal(page.split(tag).length - 1, surfaces + FIELD_COPIES_OUTSIDE_ATOMS, tag)
+    assert.equal(page.split(tag).length - 1, surfaces + FIELD_COPIES_OUTSIDE_ATOMS + (tag === '<oj-select-many' ? quickFilterRows : 0), tag)
   // each copy keeps ITS change listener
   assert.match(page, /<oj-select-many[^>]*\n[^]*?on-value-changed="\[\[ \$listeners\.mateuRowFieldChanged \]\]"/)
   const imports = JSON.parse(webApp('flows/main/pages/main-start-page.json')).imports.components
@@ -775,13 +777,16 @@ test('folio real agrupado por código: filas de grupo con subtotales y el total 
   const l = listingOf(reg.contexts[HOST_ID])
   const groups = l.rows.filter((r) => r._group)
   assert.equal(groups.length, 4)
-  assert.match(groups[0].code, /^1000 · Accommodation \(\d+\)$/)
+  // the heading sits in the FIRST drawn column (the group column `code` is not the first one) and
+  // names the group column
+  const first = l.columns[0].field ?? l.columns[0].id
+  assert.match(groups[0][first], /^[^:]+: 1000 · Accommodation \(\d+\)$/, JSON.stringify(groups[0]))
   assert.ok(groups[0].amount, 'el grupo lleva el subtotal de amount')
   assert.equal(groups[0]._tone, 'group')
   assert.ok(l.hasTotals && l.totals.amount && l.totals.tax)
   assert.ok(l.columns.some((c) => c.footerTemplate === 'footerTotal'))
   // the group row goes BEFORE its own rows
-  assert.ok(!l.rows[1]._group && l.rows[1].code === groups[0].code.replace(/ \(\d+\)$/, ''))
+  assert.ok(!l.rows[1]._group && groups[0][first].endsWith(': ' + l.rows[1].code + ' (' + groups[0][first].match(/\((\d+)\)$/)[1] + ')'))
 })
 
 test('a group of rows with no value (the server did not list it) counts its rows, not 0', () => {
@@ -789,6 +794,18 @@ test('a group of rows with no value (the server did not list it) counts its rows
   const rows = [{ status: 'OPEN', n: 1 }, { status: null, n: 2 }, { n: 3 }]
   const heads = groupedRows(rows, md, { groups: [{ value: 'OPEN', count: 1, aggregates: {} }] }).filter((r) => r._group)
   assert.deepEqual(heads.map((r) => r.status), ['OPEN (1)', ' (2)'])
+})
+
+test('a group column that is not the first: the heading sits in the first drawn column and names it', () => {
+  const md = { groupBy: 'currency', columns: [
+    { metadata: { id: 'ref', label: 'Ref' } }, { metadata: { id: 'note', label: 'Note', line: 2 } },
+    { metadata: { id: 'amount', label: 'Amount', aggregate: 'sum', dataType: 'money' } },
+    { metadata: { id: 'currency', label: 'Currency' } }] }
+  const rows = [{ ref: 'A', amount: 1, currency: 'EUR' }, { ref: 'B', amount: 2, currency: 'CZK' }]
+  const heads = groupedRows(rows, md, { groups: [{ value: 'EUR', count: 1, aggregates: { amount: 1 } }, { value: 'CZK', count: 1, aggregates: {} }] })
+    .filter((r) => r._group)
+  assert.deepEqual(heads.map((r) => [r.ref, r.currency]), [['Currency: EUR (1)', ''], ['Currency: CZK (1)', '']])
+  assert.ok(heads[0].amount && !heads[1].amount, 'the subtotal stays in its own column')
 })
 
 test('tonos de fila (@RowStatus): nombre, constante de enum o Status; y la plantilla los pinta', () => {
@@ -841,7 +858,7 @@ test('listado: menú de vistas con refresh, diálogos de columnas/vista y vista 
   assert.match(page, /id="mateuColumnsDialog"/)
   assert.match(page, /id="mateuSaveViewDialog"/)
   assert.match(webApp('flows/main/pages/main-start-page-chains/listingViews.js'), /menu\.refresh\(\)/)
-  assert.match(webApp('pages/shell-page-chains/onMateuNavigate.js'), /bridge\.defaultView\(bridge\.listingScope\(\)\)/)
+  assert.match(webApp('pages/shell-page-chains/onMateuNavigate.js'), /await bridge\.loadSavedViews\(bridge\.listingScope\(\)\)\)\.find\(\(v\) => v\.isDefault\)/)
   assert.match(webApp('flows/main/pages/main-start-page-chains/mateuRowClicked.js'), /row\._group/)
 })
 
@@ -1144,6 +1161,10 @@ test('MetricCard: tendencia con flecha y color; ResponsiveGrid: pesos de pista y
   // span 2 + span 2 in 3 tracks: the second does not fit → new row
   assert.deepEqual(gridColClasses('1fr 1fr 1fr', [2, 2, 1], 3).map((c) => c.match(/oj-md-(\d+)/)[1]), ['8', '8', '4'])
   assert.equal(gridColClasses('1fr', [], 2), null)
+  // the gutter after each column is the wire's gap (a zoned row of property lists: 2rem), 2x when none
+  assert.ok(gridColClasses('34fr 22fr 22fr 22fr', [], 4, '2rem').every((c) => c.includes('oj-sm-padding-8x-end')))
+  assert.ok(gridColClasses('64fr 36fr', [], 2).every((c) => c.includes('oj-sm-padding-2x-end')))
+  assert.ok(gridColClasses('64fr 36fr', [], 2, 'var(--x)').every((c) => c.includes('oj-sm-padding-2x-end')))
   assert.match(panelColClass(2, 3), /oj-md-8/)
 })
 
@@ -1331,6 +1352,26 @@ test('calendario Spectra: la plantilla lleva data-cal-sp y la shell lo monta; CS
   assert.equal(spCalendarHostClassOf({ nav: null }), 'mateu-cal-sp mateu-cal-sp-fixed mateu-cal-sp-nopick')
   assert.equal(spCalendarHostClassOf({ nav: { goTo: '' } }), 'mateu-cal-sp mateu-cal-sp-nopick')
   assert.equal(spCalendarHostClassOf({ nav: { goTo: 'goCalendarToDate' } }), 'mateu-cal-sp')
+})
+
+test('Spectra calendar: a month cell showing events or a label is named by its content (label in name)', () => {
+  // FullCalendar names every cell "December 4, 2026" (aria-labelledby): a cell that also shows
+  // events or our label drops it and is named by what it shows, the day link's name first
+  assert.equal(spDayCellNamedByContent(['Deep cleaning \u2014 room 318']), true)
+  assert.equal(spDayCellNamedByContent([' ', 'Busy']), true)
+  // only the date: FullCalendar's own name is kept
+  assert.equal(spDayCellNamedByContent(['  ', '\n']), false)
+  assert.equal(spDayCellNamedByContent([]), false)
+  assert.equal(spDayCellNamedByContent(undefined), false)
+})
+
+test('WCAG 2.5.8: the small targets the UX suite found get a 24px hit box (glyphs unchanged)', () => {
+  const css = webApp('resources/css/app.css')
+  const block = (sel) => { const i = css.indexOf(sel + ' {'); assert.ok(i >= 0, sel); return css.slice(i, css.indexOf('}', i)) }
+  assert.match(block('oj-select-many .oj-select-clear-entry'), /min-width: 24px;[\s\S]*min-height: 24px;/)
+  assert.match(block('oj-sp-foldout-layout .pagination-dot'), /min-width: 24px;[\s\S]*min-height: 24px;/)
+  assert.match(css, /\.oj-table-data-cell\.oj-form-control-inherit \.oj-form-control\.oj-text-field \.oj-text-field-container \{\s*min-height: 24px;/)
+  assert.match(block('.mateu-subheader-title'), /min-height: 24px;/)
 })
 
 // ── P1 #17 notification bell and toasts with undo ────────────────────────────────────────────
@@ -1651,6 +1692,7 @@ test('clic de fila entera (U1): toda la fila abre el registro salvo las celdas c
   assert.equal(rowActionIsRows(at(['[role="checkbox"]'])), false, 'la casilla de selección')
   assert.equal(rowActionIsRows(null), true, 'sin origen (Enter en la fila): es de la fila')
   // a WORK table (inline editing) no longer cuts the whole row click: only its editors
+  assert.match(webApp('flows/main/pages/main-start-page-chains/listingTreeToggled.js'), /bridge\.setListingTones\(/, 'the treegrid marks follow a toggle')
   const chain = webApp('flows/main/pages/main-start-page-chains/mateuRowClicked.js')
   assert.match(chain, /bridge\.rowActionIsRows\(origin, card\)/)
   assert.doesNotMatch(chain, /listing\.editable\)/)
@@ -2746,6 +2788,100 @@ test('CollectionDetail → oj-sp-collection-detail-page: the collection in its d
   assert.match(page, /<div slot="noSelection"[\s\S]*mateuCd\.noSelection/)
 })
 
+// The CollectionDetail archetype now draws its collection with the ONE listing (wire Crud `collection`,
+// gridLayout list or tree — rows + optional children), its rows in the page's data (data.collection).
+test('CollectionDetail with a LISTING collection: the page listing (list or tree) in the collection area, the form\'s search above it', () => {
+  const flat = realHost('tpl-collection-detail-list')
+  assert.equal(pageListingNodeOfForCd(flat.tree).id, 'collection', 'the collection is the page listing, though it sits in the form\'s card')
+  const list = listingOfForCd(flat)
+  assert.deepEqual(list.rows.map((r) => [r._rowNumber, r.title]), [[0, 'Riu Palace'], [1, 'Riu Plaza'], [2, 'Riu Playa']], 'rows read from data.collection, keyed by position')
+  assert.deepEqual(list.columns.map((c) => c.id), ['title', 'caption', 'badges'])
+  assert.ok(list.navigable, 'a row opens (the listing\'s view)')
+  // navigation through a dataset, not a work table: its counter, no header when no column names
+  // itself, no views/columns tools
+  assert.equal(list.counter, '3 items')
+  assert.ok(list.noTools)
+  assert.ok(list.columns.every((c) => c.headerText === '' && c.sortable === 'disabled'))
+  assert.match(list.tableClass, /mateu-table-no-header/)
+  const cd = collectionDetailPageOf(flat, { title: 'Catalogue' })
+  assert.ok(cd.ownSearch, 'the form searches itself: the listing body\'s search box stands aside')
+  assert.ok(cd.collection.some((b) => b.items.some((a) => a.isFormLayout)), 'the search field above the listing')
+  assert.ok(!cd.collection.some((b) => b.items.some((a) => a.isQueue)), 'no TaskQueue cards any more')
+  assert.deepEqual(cd.selectedItems, [])
+  assert.ok(cd.noSelection.flatMap((b) => flatAtoms(b.items)).some((a) => a.isEmptyStateAtom))
+  assert.equal(hostContentPlanOf(flat, { title: 'Catalogue', listing: true }).hostBlocks, null)
+
+  const tree = realHost('tpl-collection-detail-tree')
+  const tl = listingOfForCd(tree)
+  assert.deepEqual(tl.rows.map((r) => [r.title, r._treeDepth, !!r.__hasChildren]),
+    [['Rooms', 0, true], ['Double room', 1, false], ['Suites', 1, true], ['Junior suite', 2, false], ['Royal suite', 2, false], ['Spa', 0, true], ['Massage', 1, false]])
+  assert.equal(tl.columns[0].template, 'cellTreeToggle', 'the first column carries the disclosure')
+  // a new search of the collection's own field opens the closed branches again
+  setUiValue(tl.rows[0].__uiKey, true)
+  assert.equal(listingOfForCd(tree).rows.length, 3, 'Rooms closed: Rooms, Spa, Massage')
+  assert.equal(listingOfForCd({ ...tree, state: { search: 'suite' } }).rows.length, 7, 'a new search opens it')
+  // a group node does not open: it only expands and collapses
+  assert.equal(rowOpens(tl.rows[0]), false)
+  assert.equal(rowOpens(tl.rows[1]), true)
+  // selected: the state's _selectedId while the row is still there → the template's selectedItems,
+  // the server's detail stamped, the row marked current
+  const picked = { ...tree, state: { _selectedId: 'junior' } }
+  const sel = collectionDetailPageOf(picked, { title: 'Catalogue' })
+  assert.deepEqual(sel.selectedItems, [{ id: 'junior' }])
+  assert.equal(sel.detail.length, 1)
+  assert.deepEqual(sel.noSelection, [])
+  assert.deepEqual(listingOfForCd(picked).rows.filter((r) => r.__current).map((r) => r.title), ['Junior suite'])
+  // a search dropped the selected row: the server answered the empty detail
+  const gone = collectionDetailPageOf({ ...tree, state: { _selectedId: 'nope' } }, { title: 'Catalogue' })
+  assert.deepEqual(gone.selectedItems, [])
+  assert.equal(gone.detail.length, 0)
+  // the chain: a group node toggles instead of opening; the cd page paints the collection blocks first
+  const chain = webApp('flows/main/pages/main-start-page-chains/mateuRowClicked.js')
+  assert.match(chain, /if \(!bridge\.rowOpens\(row\)\) \{[\s\S]*chain: 'listingTreeToggled'/)
+  const html = webApp('flows/main/pages/main-start-page.html')
+  const page = sectionOf(html, '<oj-sp-collection-detail-page id="mateuCdPage"', '</oj-sp-collection-detail-page>')
+  assert.ok(page.indexOf('mateuCd.collection') < page.indexOf('@listing-body cd'), 'the form\'s blocks above the listing')
+  assert.match(page, /<oj-bind-if test="\[\[ !\$application\.variables\.mateuCd\.ownSearch \]\]">\s*<oj-input-search/)
+})
+
+test('a listing whose rows open a route marks the row of the page on screen (a YAML collection detail\'s selection)', () => {
+  const md = { rowRoute: 'yaml/places/${row.id}' }
+  const isCurrent = currentRowTestOf({ state: {}, outbound: { route: '/yaml/places/madrid' } }, { id: 'x' }, md)
+  assert.equal(isCurrent({ id: 'madrid' }), true)
+  assert.equal(isCurrent({ id: 'palma' }), false)
+  assert.equal(currentRowTestOf({ state: {}, outbound: { route: '/yaml/places' } }, { id: 'x' }, {}), null, 'no rowRoute: no notion of current')
+})
+
+test('a tree listing is a treegrid: levels, open state, the current row, and the arrow keys', () => {
+  const rows = [
+    { _rowNumber: 'a', _treeDepth: 0, __hasChildren: true, __uiValue: true },
+    { _rowNumber: 'a/0', _treeDepth: 1, __hasChildren: false, __current: true },
+    { _rowNumber: 'a/1', _treeDepth: 1, __hasChildren: true, __uiValue: false },
+    { _rowNumber: 'b', _treeDepth: 0, __hasChildren: false },
+  ]
+  const marks = treeRowMarksOf(rows)
+  assert.deepEqual(marks.map((m) => [m.level, m.expandable, m.expanded, m.current]),
+    [[1, true, true, false], [2, false, false, true], [2, true, false, false], [1, false, false, false]])
+  // a flat listing: only its current row says something
+  assert.deepEqual(treeRowMarksOf([{ _rowNumber: 0 }, { _rowNumber: 1, __current: true }]).map((m) => m && m.current), [null, true])
+  // → opens a closed node, else goes to its first child; ← closes an open node, else goes to the parent
+  assert.deepEqual(treeKeyMoveOf(marks, 2, 'ArrowRight'), { toggle: 2 })
+  assert.deepEqual(treeKeyMoveOf(marks, 0, 'ArrowRight'), { move: 1 })
+  assert.equal(treeKeyMoveOf(marks, 1, 'ArrowRight'), null, 'a leaf: nothing to open')
+  assert.deepEqual(treeKeyMoveOf(marks, 0, 'ArrowLeft'), { toggle: 0 })
+  assert.deepEqual(treeKeyMoveOf(marks, 1, 'ArrowLeft'), { move: 0 })
+  assert.equal(treeKeyMoveOf(marks, 3, 'ArrowLeft'), null, 'a closed top-level node: no parent')
+  assert.equal(treeKeyMoveOf(treeRowMarksOf([{ _rowNumber: 0, __current: true }]), 0, 'ArrowRight'), null, 'not a tree: the table keeps the key')
+  assert.deepEqual(treeKeyMoveOf(marks, 1, 'ArrowDown'), { move: 2 })
+  assert.equal(treeKeyMoveOf(marks, 3, 'ArrowDown'), null)
+  assert.deepEqual(treeKeyMoveOf(marks, 1, 'ArrowUp'), { move: 0 })
+  assert.equal(treeKeyMoveOf(marks, 0, 'ArrowUp'), null)
+  // after a repaint JET knows the current row's key before its index
+  assert.equal(currentRowIndexOf(marks, { rowKey: 'a/1' }), 2)
+  assert.equal(currentRowIndexOf(marks, { rowIndex: 3 }), 3)
+  assert.equal(currentRowIndexOf(marks, null), -1)
+})
+
 test('ItemOverview → oj-sp-item-overview-page: the key panel in oj-sp-item-overview (its leading heading is the item title), the tabs in main', () => {
   const host = realHost('tpl-item-overview')
   const item = itemOverviewOf(host)
@@ -3277,3 +3413,102 @@ test('an answer aimed at the page content slot "ux_main" (the .NET/Python server
     component: { type: 'ServerSide', id: 'ux_main', serverSideType: 'x.Y', children: [] } }] })
   assert.equal(reduceContexts(own, { fragments: [{ targetComponentId: 'ux_main', state: { z: 3 } }] }).contexts.isl.state.z, 3)
 })
+
+// ── deep nesting (design/backoffice-components.md A3/A4/A6): the conformance wire of a hotel record
+// opened on a tab PATH (/conformance/nested/hotel/42/conditions/prices), as Java, .NET, Python and
+// TypeScript answer it (conformance/cases/nested-tab-keys) ─────────────────────────────────────────
+import { outboundActionOf as dnOutbound } from './actionPlan.mjs'
+import { rememberGridSelection as dnRemember, clearGridSelections as dnClear, withGridFieldSelections as dnWithSelections } from './tables.mjs'
+import { activeTabsRevealing as dnReveal } from './core/overviews.mjs'
+const dnCase = (name, file) => JSON.parse(readFileSync(join(here, '../../../../../../conformance/cases', name, file), 'utf8'))
+
+test('deep nesting (A4): the nested-tab-keys wire opens EVERY strip on the path; the inner strip knows the key holding it', () => {
+  const reg = reduceContexts(empty(), dnCase('nested-tab-keys', 'expected.json'))
+  const atoms = hostContentOf(reg.contexts[HOST_ID], null, {}).flatMap((b) => flatAtoms(b.items))
+  const bars = atoms.filter((a) => a.isTabs)
+  assert.deepEqual(bars.map((b) => b.tabs.map((t) => t.routeKey)), [['general', 'conditions'], ['prices', 'offers']])
+  assert.equal(bars[0].selectedId, bars[0].tabs[1].id, 'the outer strip is on conditions')
+  assert.equal(bars[1].selectedId, bars[1].tabs[0].id, 'the inner strip is on prices')
+  assert.deepEqual(bars.map((b) => b.ancestors), [[], ['conditions']])
+  // the level's own fields (single-dash ids) are painted, the offers tab's are not
+  const json = JSON.stringify(atoms)
+  assert.ok(json.includes('conditions-prices-season') && json.includes('conditions-prices-rates'))
+  assert.ok(!json.includes('"conditions-offers"'), 'a tab not on screen is not painted')
+  // the level's action bar, under its path (A6)
+  assert.ok(json.includes('nested-form-action-conditions-prices-applyRate'), 'Apply rate is painted with its nested id')
+  // choosing Offers pushes the full path; choosing General drops the deeper key
+  assert.equal(bridgeTabPath('/conformance/nested/hotel/42/conditions/prices', bars[1], 'offers'), '/conformance/nested/hotel/42/conditions/offers')
+  assert.equal(bridgeTabPath('/conformance/nested/hotel/42/conditions/prices', bars[0], 'general'), '/conformance/nested/hotel/42/general')
+})
+
+import { tabPathRoute as dnTabPathRoute } from './core/reducer.mjs'
+function bridgeTabPath(current, bar, key) {
+  // what contentTabSelected.js does with the bar the user clicked
+  return dnTabPathRoute(current, bar.ancestors || [], bar.tabs.map((t) => t.routeKey).filter((k) => !!k), key)
+}
+
+test('deep nesting (A3): on the real wire (the id on the FormField metadata) a refused field two strips down selects both strips', () => {
+  const reg = reduceContexts(empty(), dnCase('nested-tab-keys', 'expected.json'))
+  const tree = reg.contexts[HOST_ID].tree
+  const bars = hostContentOf(reg.contexts[HOST_ID], null, {}).flatMap((b) => flatAtoms(b.items)).filter((a) => a.isTabs)
+  const onGeneral = { [bars[0].tabs[0].id.slice(0, bars[0].tabs[0].id.lastIndexOf('/') + 1).replace(/\/$/, '')]: bars[0].tabs[0].id }
+  const revealed = dnReveal(tree, ['conditions-prices-season'], onGeneral)
+  assert.notEqual(revealed, onGeneral, 'the field was found')
+  assert.ok(Object.values(revealed).includes(bars[0].tabs[1].id), 'the outer strip moves to Conditions')
+  assert.ok(Object.values(revealed).includes(bars[1].tabs[0].id), 'the inner strip is on Prices')
+})
+
+test('deep nesting (A6): a nested level\'s action carries the row picked on ITS grid — the conformance request', () => {
+  dnClear()
+  try {
+    const wire = dnCase('nested-tab-keys', 'expected.json')
+    const request = dnCase('nested-form-action-deep', 'request.json')
+    const reg = reduceContexts(empty(), wire)
+    const { id, name, ...edited } = request.componentState
+    delete edited['conditions-prices-rates_selected_items']
+    // nothing picked: no selection key
+    let plan = dnOutbound(reg, request.actionId, { draft: { id, name, ...edited } })
+    assert.equal(plan.componentState['conditions-prices-rates_selected_items'], undefined)
+    // the user clicks the NRF row of the level's grid (tables.mjs installRowSelection remembers it)
+    dnRemember('conditions-prices-rates', { code: 'NRF', price: 99 })
+    plan = dnOutbound(reg, request.actionId, { draft: { id, name, ...edited } })
+    assert.deepEqual(plan.componentState['conditions-prices-rates_selected_items'], request.componentState['conditions-prices-rates_selected_items'])
+    // a row no longer among the field's rows is not sent; a selection the state carries wins
+    assert.equal(dnWithSelections({ 'conditions-prices-rates': [{ code: 'BAR', price: 120 }] })['conditions-prices-rates_selected_items'], undefined)
+    assert.deepEqual(dnWithSelections({ 'conditions-prices-rates': [{ code: 'NRF', price: 99 }], 'conditions-prices-rates_selected_items': [] })['conditions-prices-rates_selected_items'], [])
+    // a navigation forgets it
+    dnClear()
+    assert.equal(dnOutbound(reg, request.actionId, { draft: edited }).componentState['conditions-prices-rates_selected_items'], undefined)
+  } finally { dnClear() }
+})
+
+test('deep nesting (A3): a field in a COLLAPSED panel (accordion, details) inside a hidden tab is revealed — tab selected AND panel opened', () => {
+  const field = (fieldId) => ({ type: 'ClientSide', fieldId, metadata: { type: 'FormField', fieldId, label: fieldId, dataType: 'string' } })
+  const tree = { type: 'ServerSide', serverSideType: 'demo.Hotel', metadata: { type: 'Page' }, children: [
+    node({ type: 'TabLayout' }, [
+      node({ type: 'Tab', label: 'General' }, [field('name')]),
+      node({ type: 'Tab', label: 'Notes' }, [
+        node({ type: 'AccordionLayout', id: 'more' }, [node({ type: 'AccordionPanel', label: 'More' }, [field('remark')])]),
+        { type: 'ClientSide', id: 'det1', metadata: { type: 'Details', summary: { type: 'ClientSide', metadata: { type: 'Text', text: 'Hidden' } }, content: field('secret') } },
+      ]),
+    ]),
+  ] }
+  assert.equal(panelExpanded('acc:more:0', false), false)
+  const tabs = dnReveal(tree, ['remark'], {})
+  assert.deepEqual(tabs, { '': 'tab-1' })
+  assert.equal(panelExpanded('acc:more:0', false), true, 'the accordion panel holding it is opened')
+  // already on the tab: only the panel opens, and the answer is a NEW map so the caller projects again
+  const shown = { '': 'tab-1' }
+  const again = dnReveal(tree, ['secret'], shown)
+  assert.notEqual(again, shown)
+  assert.deepEqual(again, shown)
+  assert.equal(panelExpanded('det:det1', false), true)
+  // everything already reachable: the same map
+  assert.equal(dnReveal(tree, ['secret'], shown), shown)
+  const painted = JSON.stringify(atomsOf(tree, {}, {}, { activeTabs: shown }))
+  assert.ok(painted.includes('remark') && painted.includes('secret'))
+  setPanelExpanded('acc:more:0', false)
+  setPanelExpanded('det:det1', false)
+})
+
+console.log(`  (deep nesting) ${pass} tests PMS OK`)

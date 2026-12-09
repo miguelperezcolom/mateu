@@ -55,6 +55,15 @@ HotSwap, or a restarted backend re-renders the screen on display without restart
 typed and not saved are lost). A production backend names no event stream, so nothing is opened.
 Details: [Live reload](/java-user-manual/build/live-reload/#on-the-desktop-and-the-phone).
 
+### Working offline
+
+The app can keep working with no signal on the screens an app declares offline: the datasets of its
+[offline manifest](/native/offline-operation/) are downloaded to an encrypted on-device database,
+listings, search, record pages, create, edit and delete are answered on the device, and the changes
+are synced when the connection is back (conflicts included). Writes of other screens can still be
+queued with [`offline = QUEUE`](/native/offline-forms/). Both are experimental; a walkthrough on the
+demo is [here](/native/offline-walkthrough/).
+
 ## 2. The app registry
 
 An installable carries only a **registry URL** and an **app id**. At boot it fetches

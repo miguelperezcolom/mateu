@@ -29,7 +29,7 @@ from mateu_ui.uidl import (
     Searchable,
 )
 
-from .. import action_guard, nested_forms
+from .. import action_guard, multilingual, nested_forms
 from ..mapper import ReflectionMapper
 from ..naming import (
     camel_case,
@@ -230,7 +230,9 @@ class ResponseHelpersMixin(MixinBase):
         if value is None:
             return None
         if isinstance(value, datetime):
-            return value.date().isoformat()
+            from ..mapper._common import local_date_time_text
+
+            return local_date_time_text(value)
         if isinstance(value, date):
             return value.isoformat()
         if isinstance(value, Enum):
@@ -239,9 +241,12 @@ class ResponseHelpersMixin(MixinBase):
 
     def bind_state(self, instance, state: dict[str, Any]) -> None:
         self._bind_state(instance, state)
-        # the view's own hook, once its state is bound (Java's PostHydrationHandler.onHydrated)
-        from mateu_ui.uidl.suppliers import PostHydrationHandler
+        # the view's own hooks, once its state is bound: hydrate() first (derive/load more data),
+        # then on_hydrated() (Java's Hydratable.hydrate, then PostHydrationHandler.onHydrated)
+        from mateu_ui.uidl.suppliers import Hydratable, PostHydrationHandler
 
+        if isinstance(instance, Hydratable):
+            instance.hydrate()
         if isinstance(instance, PostHydrationHandler):
             instance.on_hydrated()
 
@@ -305,6 +310,13 @@ class ResponseHelpersMixin(MixinBase):
                 setattr(instance, f.name, rows)
                 continue
             raw = state[key]
+            # a multilingual field read back from a listing row arrives as the text its cell showed
+            from ..translations import locale_of
+
+            raw = multilingual.from_cell(f, raw, locale_of(self.mapper))
+            if isinstance(raw, multilingual.Texts):
+                setattr(instance, f.name, dict(raw))
+                continue
             if raw is None or (isinstance(raw, str) and raw.strip() == "" and f.type is not str):
                 # A cleared input: the field is cleared too (Java's FieldValueConverter). Keeping
                 # the initializer made the screen (empty) and the server disagree.

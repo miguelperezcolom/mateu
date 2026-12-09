@@ -1,15 +1,18 @@
 import React, { useEffect, useState } from 'react'
-import { ActionList, ActionMenu, Avatar, Button, Checkbox, IconButton, Label, Link, Select, Text, TextInput } from '@kit'
-import { CheckIcon, KebabHorizontalIcon } from '@kit/icons'
+import { Avatar, Button, Checkbox, Label, Link, Select, Text, TextInput } from '@kit'
+import { CheckIcon } from '@kit/icons'
 import { cellText } from '@rn/renderer/cellText'
 import { cellTone, pictureUrlOf, type ColDef } from '@rn/renderer/crudListing'
 import { rowToneOf } from '@infra/ui/rowTone.ts'
 import { dragMimeOf } from '@infra/ui/dragAndDrop.ts'
 import { formatNumberCell } from '@infra/ui/columnAlign.ts'
 import { useController } from '@mr/render/ViewHost'
+import { actionScopeOf, rowActionNodes } from '@rn/core/actionMenus'
+import { RowActionsMenu, useActionRunner } from '../actions/ActionMenus'
 import { labelVariantOf } from '../looks'
 import { NUMERIC, isBool, withoutRowKey, type Dict, type Row } from '@mr/listing/rows'
 import { tx } from '@mr/i18n/texts'
+import { rowIdOf } from '@rn/core/collectionMemory'
 
 export interface CellContext {
   /** The column that names the row: the row header, the link that opens it, the drag handle. */
@@ -48,8 +51,11 @@ export function useCellRenderer(ctx: CellContext) {
     if (col.cellAction) return <Button size="small" onClick={() => void controller.runAction(col.cellAction, { ...withoutRowKey(row) })}>{text || col.label}</Button>
     return text
   }
+  // the row's opening control carries the row's id: Back focuses and highlights it (listing/collections)
   const link = (row: Row, text: string): React.ReactNode =>
-    ctx.opensRow(row) ? <Link as="button" type="button" onClick={() => ctx.openRow(row)} style={{ textAlign: 'start' }}>{text || tx('open')}</Link> : text
+    ctx.opensRow(row)
+      ? <span data-mateu-row-id={rowIdOf(withoutRowKey(row)) || undefined}><Link as="button" type="button" onClick={() => ctx.openRow(row)} className="mateu-cell-link" style={{ textAlign: 'start' }}>{text || tx('open')}</Link></span>
+      : text
   const handle = (row: Row, content: React.ReactNode): React.ReactNode => {
     if (!ctx.dragType) return content
     const rowId = String(row['id'] ?? '')
@@ -71,7 +77,9 @@ export function useCellRenderer(ctx: CellContext) {
     const picture = col.leadingPath ? pictureUrlOf(row[col.leadingPath]) : undefined
     const caption = col.captionPath ? String(row[col.captionPath] ?? '') : ''
     const tone = rowToneOf(row, ctx.rowStatusField || undefined)
-    const main = handle(row, link(row, text))
+    const linked = handle(row, link(row, text))
+    // a record changed offline and not accepted by the server yet (OfflineSession marks the search answer)
+    const main = row['_mateuNotSynced'] ? <span className="mateu-not-synced-cell">{linked} <Label variant="attention" size="small">{tx('offlineNotSynced')}</Label></span> : linked
     if (!picture && !caption && !tone) return main
     return (
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--base-size-8)', minWidth: 0 }}>
@@ -97,7 +105,9 @@ export function useCellRenderer(ctx: CellContext) {
     const text = number !== value ? String(number) : cellText(value, col.valueLabels, col)
     const shown = col === ctx.linkColumn ? header(row, col, text) : plain(row, col, text)
     const tip = col.tooltipPath ? String(row[col.tooltipPath] ?? '') : ''
-    return tip ? <span title={tip}>{shown}</span> : shown
+    // one line, a long value cut with an ellipsis and whole in the tooltip (the web renderer's rule;
+    // the wrapCellContent look lets it wrap instead)
+    return <span className="mateu-cell-text" title={tip || text || undefined}>{shown}</span>
   }
 }
 
@@ -151,26 +161,9 @@ export function EditableCell({ row, col, editor }: { row: Row; col: ColDef; edit
 /** The row's actions (an action / actionGroup / menu column): a kebab menu, Primer's row-actions pattern. */
 export function RowActions({ row, actionColumns }: { row: Row; actionColumns: Dict[] }) {
   const controller = useController()
-  const actions = actionColumns.flatMap((cm) => (((row[String(cm['id'] ?? '')] as Dict | undefined)?.['actions'] as Dict[] | undefined) ?? []))
-  if (actions.length === 0) return null
-  return (
-    <ActionMenu>
-      <ActionMenu.Anchor>
-        <IconButton icon={KebabHorizontalIcon} variant="invisible" size="small" aria-label={tx('rowActions')} />
-      </ActionMenu.Anchor>
-      <ActionMenu.Overlay>
-        <ActionList>
-          {actions.map((a, i) => (
-            <ActionList.Item
-              key={i}
-              variant={String(a['methodNameInCrud'] ?? '').toLowerCase().includes('delete') ? 'danger' : 'default'}
-              onSelect={() => void controller.runAction(`action-on-row-${String(a['methodNameInCrud'] ?? a['actionId'] ?? '')}`, { _clickedRow: withoutRowKey(row) })}
-            >
-              {String(a['label'] ?? a['methodNameInCrud'] ?? '')}
-            </ActionList.Item>
-          ))}
-        </ActionList>
-      </ActionMenu.Overlay>
-    </ActionMenu>
-  )
+  const clicked = withoutRowKey(row)
+  // a row's actions: sections, submenus, the server's per-row disabled with its reason, confirm
+  const onRun = useActionRunner({ state: clicked }, (actionId) => void controller.runAction(actionId, { _clickedRow: clicked }))
+  const nodes = rowActionNodes(row as Dict, actionColumns.map((cm) => String(cm['id'] ?? '')))
+  return <RowActionsMenu nodes={nodes} scope={actionScopeOf({ state: controller.currentComponentState as Dict })} onRun={onRun} />
 }

@@ -1,15 +1,17 @@
+import { defaultOrigin, type ActionOrigin } from './actionOrigin.ts';
 import { recordTiming, timed } from './timing.ts';
 import { embeddedAppExtrasOf, type EmbeddedAppExtras } from './embeddedAppExtras.ts';
 import { evaluateExpression, interpolate, interpolateUrl } from './expressions.ts';
 import { applyClientRules, ruleRequiredErrorsOf } from './clientRules.ts';
 import { isStaleScreenError } from './buildSkew.ts';
 import { isLeaveAction } from './leaveActions.ts';
-import { actionFlagsOf, actionTargetOf, appHomeOf, buttonActionClaimed, floatingIntentOf, notificationToastOf, valueChangeActionsOf, type ValueChangeTrigger, fieldErrorsOf, namedEventOf, orchestratorOf, ownsAction, seedSearchDefaults, seedSearchFromRoute, subscriptionParameters, toastOf, triggerPlanOf, onlyFields, claimOnLoad } from './componentContext.ts';
+import { actionFlagsOf, actionTargetOf, appHomeOf, nestedAppChromeOf, type NestedAppChrome, buttonActionClaimed, floatingIntentOf, notificationToastOf, valueChangeActionsOf, type ValueChangeTrigger, fieldErrorsOf, namedEventOf, orchestratorOf, ownsAction, seedSearchDefaults, seedSearchFromRoute, routeQueryOf, subscriptionParameters, toastOf, triggerPlanOf, onlyFields, claimOnLoad } from './componentContext.ts';
 import { evalCondition } from './legacyCondition.ts';
 import { asArray, detailLabel, errorText, getByPath, isErrorAnswer, str, trimSlashes } from './viewWire.ts';
 import { MateuSession, type NavTarget } from './MateuSession.ts';
 import { setAppLocale, uiLocale } from './money.ts';
-import { externalAuthHeaders, jsonBodyOf } from './restFetch.ts';
+import { externalAuthHeaders, jsonBodyOf, restSourceCallOf, throughRestInterceptor } from './restFetch.ts';
+import { hasRestSourceInterceptor, type RestSourceCall } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/http/restInterceptor.ts';
 import { declaresJson, jsonSafeContext } from './jsonTemplate.ts';
 import { resolvedPageTitle } from './windowTitle.ts';
 import { announce, announceLive } from '../a11y/a11y.ts';
@@ -23,10 +25,12 @@ import type { ConfirmationDialogTexts } from './actionConfirmation.ts';
 import { finishedAnnouncement, progressOf, type TaskAction, type TaskEvent } from './taskCenter.ts';
 import { inboxChangeOf } from './inbox.ts';
 import { classifyFailure, describeFailure, ExternalServiceError, isIdempotentAction } from './requestPolicy.ts';
+import { fieldErrorTarget, serviceFieldErrorsOf, serviceMessageOf } from './serviceErrors.ts';
 import { connectivity } from './connectivity.ts';
 import { actionIdInWords, actionShortcutsOf } from './keyShortcuts.ts';
 import { ANONYMOUS_OWNER, newIdempotencyKey, OUTBOX_TEXTS, outboxRecoveryTexts, shouldQueue, type QueuedRequest } from './offlineQueue.ts';
 import type { ToastAction } from './componentContext.ts';
+import { declaredPageSizeIn, effectivePageSize } from './listingControls.ts';
 
 /** The action whose answer an increment is (a streamed task's Retry runs it again). */
 export interface IncrementOrigin {
@@ -61,6 +65,10 @@ export interface RenderedView {
   error: string | null;
   /** Bumped on every (re)render so React hosts can key remounts. */
   version: number;
+  /** What the answer's envelope (the ServerSide component the tree came in) said of the page —
+   *  its page type and declared width — and whether the view answers for an orchestrator it was
+   *  reached through (a crud's record, an editable view's model). The web hosts size the page with it; the phone ignores it. */
+  envelope?: { pageType?: string; pageWidth?: string; viaMediator: boolean };
 }
 
 /** Crud-mediator submits (validationRequired on the mediator — see CrudActionsBuilder). */
@@ -157,6 +165,10 @@ export class MateuViewController {
    */
   appExtras: EmbeddedAppExtras | null = null;
 
+  /** The title and tabs of a TABS App this view was opened through (see nestedAppChromeOf): drawn
+   *  by the host above the screen; a tab navigates this view. */
+  nestedApp: NestedAppChrome | null = null;
+
   /**
    * Runs an APP-LEVEL action (a header action of an embedded app) against the app class, on its
    * root route — the rail the web's header actions use; its answer (messages, commands, a drawer)
@@ -246,6 +258,15 @@ export class MateuViewController {
    *  save asked to focus — the first invalid one — once it is drawn. */
   private fieldFocus: Record<string, () => void> = {};
   private focusRequest: string | null = null;
+  /** The field a rejected save asked to REVEAL (A3): every tab strip holding it selects the tab it
+   *  sits in as it draws (outermost first), so the field is drawn and can take the focus. `seq`
+   *  tells one refusal from the next (the same field refused twice is revealed twice). */
+  revealRequest: { fieldId: string; seq: number } | null = null;
+
+  private requestFocus(fieldId: string | null): void {
+    this.focusRequest = fieldId;
+    this.revealRequest = fieldId ? { fieldId, seq: (this.revealRequest?.seq ?? 0) + 1 } : null;
+  }
 
   registerFieldFocus(fieldId: string, focus: () => void): void {
     if (!fieldId) return;
@@ -277,6 +298,8 @@ export class MateuViewController {
    * embeddedChrome rule) — it used to rename the bar after the first embedded page and keep it.
    */
   windowless = false;
+  /** The screen's host, told each title the screen gives itself (the stack's back bar shows it). */
+  onTitle: ((title: string) => void) | null = null;
   /** An embedded micro frontend's chrome (MicroFrontend.chrome): sent on every request, so the
    *  remote's server leaves the window commands out (RunActionRqDto.embeddedChrome). */
   embeddedChrome: string | undefined = undefined;
@@ -383,7 +406,9 @@ export class MateuViewController {
         fromSnapshot = true;
         recordTiming('first screen', Date.now() - this.loadStarted, 'snapshot');
       }
-      const increment = await timed(`load ${route || '/'}`, () => this.session.api.initialLoad(route, this.session.appState));
+      const increment = await timed(`load ${route || '/'}`, () => this.viaOffline(
+        { route: route ?? '', consumedRoute: '_empty', actionId: '', serverSideType: null, initiatorComponentId: 'ux_main', componentState: {}, parameters: {} },
+        () => this.session.api.initialLoad(route, this.session.appState)));
       this.currentRoute = route ?? '';
       this.freshScreen = true;
       this.applyIncrement(increment as Json);
@@ -415,9 +440,10 @@ export class MateuViewController {
         this.applySnapshot(snapshot);
         fromSnapshot = true;
       }
-      const increment = await timed(`load ${route || '/'}`, () =>
-        this.session.api.navigate(route, consumedRoute, serverSideType, this.session.appState,
-          (consumedRoute ?? '') === this.mediatorConsumed ? { ...this.mediatorSeed } : {}, this.embeddedChrome));
+      const seed = (consumedRoute ?? '') === this.mediatorConsumed ? { ...this.mediatorSeed } : {};
+      const increment = await timed(`load ${route || '/'}`, () => this.viaOffline(
+        { route: route ?? '', consumedRoute: consumedRoute ?? '', actionId: '', serverSideType: serverSideType ?? null, initiatorComponentId: 'ux_main', componentState: seed, parameters: {} },
+        () => this.session.api.navigate(route, consumedRoute, serverSideType, this.session.appState, seed, this.embeddedChrome)));
       enter();
       this.freshScreen = true;
       this.applyIncrement(increment as Json);
@@ -453,21 +479,25 @@ export class MateuViewController {
   }
 
   /** Runs an action; resolves whether it went through (a kanban move puts its card back otherwise). */
-  async runAction(actionId: string, parameters?: Json, silent = false, background = false): Promise<boolean> {
+  async runAction(actionId: string, parameters?: Json, silent = false, background = false,
+                  origin?: ActionOrigin): Promise<boolean> {
+    // where it came from: the caller's say, else a silent run is a trigger's and the rest a press
+    const told = defaultOrigin(origin, silent);
     // No double submit: a second press of an action still in flight is dropped (a slow Save sent
     // twice saved twice). Triggers (silent) and reads (a type-ahead search) are never held back.
     const exclusive = !silent && !isIdempotentAction(actionId, this.actionIdempotent[actionId]);
     if (exclusive && this.pending.has(actionId)) return false;
-    if (!exclusive) return this.runActionNow(actionId, parameters, silent, background);
+    if (!exclusive) return this.runActionNow(actionId, parameters, silent, background, told);
     this.setPending(actionId, true);
     try {
-      return await this.runActionNow(actionId, parameters, silent, background);
+      return await this.runActionNow(actionId, parameters, silent, background, told);
     } finally {
       this.setPending(actionId, false);
     }
   }
 
-  private async runActionNow(actionId: string, parameters: Json | undefined, silent: boolean, background = false): Promise<boolean> {
+  private async runActionNow(actionId: string, parameters: Json | undefined, silent: boolean, background = false,
+                             actionOrigin?: ActionOrigin): Promise<boolean> {
     // Dirty guard on discarding actions (Cancel on an edit form).
     // The host may confirm asynchronously; a synchronous confirm hook keeps it simple here.
     if (this.trackDirty && this.dirty && isLeaveAction(actionId, this.currentComponentActions)) {
@@ -503,7 +533,7 @@ export class MateuViewController {
         this.fieldErrors = errors;
         // the focus goes to the first rejected field (the web's focusFirstInvalidField), drawn anew
         // by the publish below
-        this.focusRequest = Object.keys(errors)[0] ?? null;
+        this.requestFocus(Object.keys(errors)[0] ?? null);
         // the version bump remounts the field tree — render against the EDITED state
         this.publish({ ...this.view, state: { ...this.currentComponentState }, version: this.view.version + 1 });
         // the message is under each field, by its label: a summary here could only name the fields
@@ -519,7 +549,7 @@ export class MateuViewController {
 
     // an action this nested view does not own goes up to the view it is drawn in, carrying our state
     if (this.bubbleTo && !this.ownsAction(actionId)) {
-      return this.bubbleTo.runAction(actionId, { ...(parameters ?? {}), initiatorState: { ...this.currentComponentState } }, silent, background);
+      return this.bubbleTo.runAction(actionId, { ...(parameters ?? {}), initiatorState: { ...this.currentComponentState } }, silent, background, actionOrigin);
     }
 
     // @Action(confirmationRequired): ask first, with the declared texts — same order as the web's
@@ -561,7 +591,17 @@ export class MateuViewController {
         try {
           // a NavigateTo of the flow lands on the record it names (`orders/${state.id}`), like on the web
           const flowContext = { state: this.currentComponentState, parameters, data: this.view.data, appState: this.session.appState };
-          for (const cmd of resolved!.commands) this.handleCommand(resolveFlowCommand(cmd as Json, flowContext));
+          for (const cmd of resolved!.commands) {
+            const command = resolveFlowCommand(cmd as Json, flowContext);
+            // a Navigate the BROWSER runs leaves like a menu click: unsaved changes (a MarkDirty
+            // step of the same flow included) ask first — the web's leaveToRoute (W-3). A server's
+            // NavigateTo never asks: the server decided to leave.
+            if (flowNavigationLeavesApp(command) && this.session.anyUnsavedChanges()) {
+              if (!(await this.confirmDiscard())) break;
+              this.setDirty(false);
+            }
+            this.handleCommand(command);
+          }
         } finally {
           this.flowDepth--;
         }
@@ -588,6 +628,7 @@ export class MateuViewController {
             serverSideType: this.resolveActionTarget(actionId) || null,
             initiatorComponentId: this.currentComponentId,
             embeddedChrome: this.embeddedChrome,
+            origin: actionOrigin,
             componentState: this.actionState(),
             appState: this.session.appState,
             parameters: parameters ?? {},
@@ -612,6 +653,7 @@ export class MateuViewController {
         serverSideType: this.resolveActionTarget(actionId) || null,
         initiatorComponentId: this.currentComponentId,
         embeddedChrome: this.embeddedChrome,
+        origin: actionOrigin,
         componentState: this.actionState(),
         appState: this.session.appState,
         parameters: parameters ?? {},
@@ -622,26 +664,38 @@ export class MateuViewController {
       queueable = this.actionOffline[actionId] === true && !!this.session.outbox && !this.session.api.local
         ? { request, key: newIdempotencyKey() }
         : null;
-      const increment = await this.session.api.runAction({
+      const increment = await this.viaOffline(request, () => this.session.api.runAction({
         ...request,
         idempotent: this.actionIdempotent[actionId],
         idempotencyKey: queueable?.key,
         background,
-      });
+      }), this.actionOffline[actionId] === true);
       this.applyIncrement(increment as Json);
       // The server answers a handler that threw with an error message (its error boundary), not an
       // HTTP error: that action FAILED, like on the web — its caller (a Kanban move puts the card
       // back) hears false, and no OnSuccess runs.
-      if (isErrorAnswer(increment)) return false;
+      if (isErrorAnswer(increment)) {
+        // …and its OnError followers run instead (the web's backend-failed-event)
+        this.polling.actionFailed(generation, actionId);
+        return false;
+      }
       // OnSuccess triggers (the polling loop) — only if we are still on the screen that dispatched it
       this.polling.actionSucceeded(generation, actionId);
       return true;
     } catch (e) {
+      this.polling.actionFailed(generation, actionId);
       // a stale-screen refusal already showed its own notice (with Reload) — not a second toast
       if (silent || isStaleScreenError(e)) devLog('[Mateu] action failed:', actionId, errorText(e));
       else if (queueable && shouldQueue(true, classifyFailure(e, connectivity.isOnline))) {
         // no connection: kept in the UI's send queue, sent with the same key when it is back
         const label = [this.windowTitle, this.actionLabelOf(actionId)].filter(Boolean).join(' · ');
+        const offline = this.session.offline;
+        if (offline?.active) {
+          const kept = await offline.enqueueAction(queueable.request as unknown as Json, queueable.key, label);
+          this.session.notify(null, kept ? OUTBOX_TEXTS.queued : OUTBOX_TEXTS.notYours, kept ? 'warning' : 'error');
+          if (kept) announce(OUTBOX_TEXTS.queued);
+          return false;
+        }
         const outbox = this.session.outbox!;
         // filed only in the queue of who is signed in NOW: after an in-session sign-in as somebody
         // else the session's queue is still the previous person's
@@ -662,6 +716,43 @@ export class MateuViewController {
           : undefined);
       }
       return false;
+    }
+  }
+
+  /**
+   * A request through the UI's offline session (src/offline): online the SERVER is asked first,
+   * always — its answer passes by the session (it keeps the shell, marks rows changed here,
+   * activates on an offline-capable app). When the request cannot reach the server (no connection,
+   * no answer in time), a route the offline manifest lists is answered on the device; with the
+   * connection known to be down it is answered at once, without waiting for the network to fail.
+   */
+  private async viaOffline(request: QueuedRequest | import('../offline/offlineSession.ts').OfflineRequest, send: () => Promise<unknown>, queueable = false): Promise<unknown> {
+    const offline = this.session.offline;
+    if (!offline || this.session.api.local) return send();
+    await offline.ready;
+    const top = !this.bubbleTo && request.initiatorComponentId === 'ux_main' && request.actionId === '';
+    const covered = offline.covers(request);
+    if (covered && !connectivity.isOnline) {
+      const local = await offline.answer(request, queueable);
+      if (local) {
+        if (top) void offline.noteScreen(request.route, true);
+        return local;
+      }
+    }
+    try {
+      const increment = await send();
+      if (top) void offline.noteScreen(request.route, false);
+      return await offline.observe(request, increment);
+    } catch (e) {
+      const kind = classifyFailure(e, connectivity.isOnline).kind;
+      if (covered && (kind === 'offline' || kind === 'timeout')) {
+        const local = await offline.answer(request, queueable);
+        if (local) {
+          if (top) void offline.noteScreen(request.route, true);
+          return local;
+        }
+      }
+      throw e;
     }
   }
 
@@ -715,7 +806,15 @@ export class MateuViewController {
           return false;
         }
         if (this.session.sources.viaProxy(source)) {
-          json = await this.fetchViaProxy(kind, actionId ?? '', { _forEachSelectedRow: true });
+          // the interceptor (offline YAML pages, protocol.md §7) sees one call per row, as the server
+          // loops; online it is still ONE __restfetch__ (shared by every row's call)
+          const call = restSourceCallOf(source, ctx.state, true, this.session.sources);
+          if (call && hasRestSourceInterceptor()) {
+            let once: Promise<unknown> | null = null;
+            const online = () => (once ??= this.fetchViaProxyNow(kind, actionId ?? '', { _forEachSelectedRow: true }));
+            for (const row of rows) json = await throughRestInterceptor({ ...call, state: { ...ctx.state, ...row } }, online);
+            json = once ? await once : null;
+          } else json = await this.fetchViaProxy(kind, actionId ?? '', { _forEachSelectedRow: true });
         } else {
           // one call per row, counted as ONE wait (the indicator does not restart between rows)
           const endWait = this.session.activity.begin();
@@ -729,8 +828,11 @@ export class MateuViewController {
               Object.assign(headers, await externalAuthHeaders({ url, method }));
               const init: RequestInit = { method, headers };
               if (method !== 'GET' && method !== 'HEAD' && target['body']) init.body = bodyOf(target, headers, rowCtx);
-              const res = await fetch(url, init);
-              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              await throughRestInterceptor(restSourceCallOf(source, rowCtx.state, false, this.session.sources, url), async () => {
+                const res = await fetch(url, init);
+                if (!res.ok) throw await serviceFailureOf(res);
+                return null;
+              });
             }
           } finally {
             endWait();
@@ -741,7 +843,7 @@ export class MateuViewController {
         // Proxy mode: route through the Mateu server (no CORS, secrets injected server-side) via
         // the reserved __restfetch__ action. The __restdata__ (screen-load) id resolves the class
         // @RestData source; any other id is a @RestAction method — hence the source kind.
-        json = await this.fetchViaProxy(kind, actionId ?? '', { ...(parameters ?? {}) });
+        json = await this.fetchViaProxy(kind, actionId ?? '', { ...(parameters ?? {}) }, restSourceCallOf(source, ctx.state, true, this.session.sources));
       } else {
         const url = this.session.sources.absolute(interpolateUrl(str(target['url']), ctx));
         const method = (str(target['method']) || 'GET').toUpperCase();
@@ -752,12 +854,12 @@ export class MateuViewController {
         const init: RequestInit = { method, headers };
         if (method !== 'GET' && method !== 'HEAD' && target['body']) init.body = bodyOf(target, headers, ctx);
         // counted by the "waiting for the server" indicator until the body is read
-        json = await this.session.activity.track(async () => {
+        json = await throughRestInterceptor(restSourceCallOf(source, ctx.state, false, this.session.sources, url), () => this.session.activity.track(async () => {
           const res = await fetch(url, init);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!res.ok) throw await serviceFailureOf(res);
           // a 204 (a DELETE) is a success with nothing to merge, never a parse error
           return jsonBodyOf(res);
-        });
+        }));
       }
       // resultPath: a string (possibly empty = whole response) merges into the state; null/absent
       // (a @RestAction fire-and-toast) merges nothing.
@@ -784,6 +886,8 @@ export class MateuViewController {
       if (successRoute && !successRoute.includes('${')) this.handleCommand({ type: 'NavigateTo', data: successRoute });
       return true;
     } catch (e) {
+      // a validation answer naming the form's fields marks them, like a client-side validation
+      if (actionId !== '__restdata__' && e instanceof ExternalServiceError && this.showServiceFieldErrors(e.fieldErrors)) return false;
       // a screen-load fetch (@RestData) fails like a load: logged; a pressed action says so
       if (actionId === '__restdata__') devLog('[Mateu] rest data failed:', errorText(e));
       else this.session.notify(null, describeFailure(e, connectivity.isOnline), 'error');
@@ -800,7 +904,12 @@ export class MateuViewController {
    * write that failed still showed its success message ("Deleted" while nothing was deleted).
    * Shared by the options/rows/action/data proxy paths (all of which catch).
    */
-  async fetchViaProxy(sourceKind: string, sourceId: string, extra: Json = {}): Promise<unknown> {
+  async fetchViaProxy(sourceKind: string, sourceId: string, extra: Json = {}, call: RestSourceCall | null = null): Promise<unknown> {
+    // a named source may be answered on the device (offline YAML pages, protocol.md §7)
+    return throughRestInterceptor(call, () => this.fetchViaProxyNow(sourceKind, sourceId, extra));
+  }
+
+  private async fetchViaProxyNow(sourceKind: string, sourceId: string, extra: Json): Promise<unknown> {
     const increment = (await this.session.api.runAction({
       route: this.currentRoute,
       consumedRoute: this.currentConsumedRoute,
@@ -817,8 +926,11 @@ export class MateuViewController {
     if (failure) {
       // what the SERVICE answered (its 401 is not this session's), with the detail the server passed on
       const detail = typeof failure['detail'] === 'string' ? failure['detail'] : undefined;
-      if (typeof failure['status'] === 'number' && failure['status'] > 0) throw new ExternalServiceError(failure['status'], detail);
-      throw new Error(detail ?? 'The request failed');
+      const fields = textEntriesOf(failure['fieldErrors']);
+      if (typeof failure['status'] === 'number' && failure['status'] > 0) throw new ExternalServiceError(failure['status'], detail, fields);
+      // no answer from the service at all (unreachable): the web's text, "Request failed" — never
+      // the generic "Something went wrong", which reads like Mateu's own failure
+      throw new ExternalServiceError(0, detail ?? 'Request failed', fields);
     }
     return appData['_restfetch'] ?? {};
   }
@@ -838,7 +950,7 @@ export class MateuViewController {
     // options follow the Country) — like every trigger, silent on failure and never held back
     if (changed) {
       for (const actionId of valueChangeActionsOf(this.valueChanges, fieldId, (c) => this.evalValidationCondition(c))) {
-        void this.runAction(actionId, undefined, true);
+        void this.runAction(actionId, undefined, true, false, { kind: 'trigger', fieldId });
       }
     }
     // @AutoSave: fire the configured action once the user has been idle for the debounce window.
@@ -852,9 +964,9 @@ export class MateuViewController {
     if (this.trackDirty) this.setDirty(true);
   }
 
-  private setDirty(value: boolean): void {
+  private setDirty(value: boolean, explicit = false): void {
     // the session knows every view with unsaved changes: a navigation away asks about ALL of them
-    this.session.noteDirty(this, value && this.trackDirty);
+    this.session.noteDirty(this, value && (this.trackDirty || explicit));
     if (this.dirty === value) return;
     this.dirty = value;
     this.onDirtyChanged(value);
@@ -863,13 +975,15 @@ export class MateuViewController {
   // ── action bubbling / validation ────────────────────────────────────────────────────
 
   private captureComponentContext(sscNode: Json): void {
+    // a listing's declared default page size (CrudlDto.pageSize): what its first search asks for
+    this.declaredPageSize = declaredPageSizeIn(sscNode);
     const flags = actionFlagsOf(sscNode['actions']);
     this.currentComponentActions = flags.ids;
     this.currentActionDefs = asArray(sscNode['actions']) as ShellAction[];
     // @Action(shortcut): the screen's keys, in the session's registry while this view shows them
     this.offShortcuts?.();
     this.offShortcuts = this.session.keyShortcuts?.register(...actionShortcutsOf(sscNode['actions'])
-      .map(({ actionId, shortcut }) => ({ shortcut, scope: 'screen' as const, actionId, label: actionIdInWords(actionId), run: () => void this.runAction(actionId) })));
+      .map(({ actionId, shortcut }) => ({ shortcut, scope: 'screen' as const, actionId, label: actionIdInWords(actionId), run: () => void this.runAction(actionId, undefined, false, false, { kind: 'shortcut' }) })));
     this.actionValidationRequired = flags.validationRequired;
     this.actionRowsSelectedRequired = flags.rowsSelectedRequired;
     this.actionConfirmation = flags.confirmation;
@@ -909,7 +1023,7 @@ export class MateuViewController {
       this.session.subscribe(this, sub.eventName, (payload) => {
         const params = subscriptionParameters(sub, payload);
         if (!params) return false; // a COMPONENT-scoped subscription that listens to another emitter
-        void this.runAction(sub.actionId, params, true);
+        void this.runAction(sub.actionId, params, true, false, { kind: 'event' });
         return true;
       });
     }
@@ -962,6 +1076,20 @@ export class MateuViewController {
     });
   }
 
+  /**
+   * The request this view would send for `actionId`, without sending it: what a collection keeps so
+   * its `search` can be asked again for another page from the record it opened (core/collectionPages.ts).
+   */
+  requestShapeOf(actionId: string): { route: string; consumedRoute: string; serverSideType: string; initiatorComponentId: string; componentState: Json } {
+    return {
+      route: this.currentRoute,
+      consumedRoute: this.currentConsumedRoute,
+      serverSideType: this.resolveActionTarget(actionId) || '',
+      initiatorComponentId: this.currentComponentId,
+      componentState: this.actionState(),
+    };
+  }
+
   private resolveActionTarget(actionId: string): string {
     // Unowned action on an inner view (e.g. "edit" on a crud detail): bubble to the crud
     // orchestrator, else to the sst the view was navigated with.
@@ -973,6 +1101,35 @@ export class MateuViewController {
       orchestratorComponentRoute: this.orchestratorComponentRoute,
       navigationServerSideType: this.navigationServerSideType,
     });
+  }
+
+  /**
+   * A service refused a write naming fields (its problem+json): each lands on the form field it
+   * names (exact id, else ignoring case, else dots as `a-b`), the focus goes to the first, and the
+   * user is told like after a client-side validation. A field the form does not have is named in
+   * the message. False when there is nothing to show (the caller reports the failure as before).
+   */
+  showServiceFieldErrors(fieldErrors: Record<string, string> | undefined): boolean {
+    if (!fieldErrors || Object.keys(fieldErrors).length === 0) return false;
+    const ids = Object.keys(this.fieldAttributes ?? {}).concat(Object.keys(this.currentComponentState));
+    const errors: Record<string, string> = {};
+    const unplaced: string[] = [];
+    for (const [name, message] of Object.entries(fieldErrors)) {
+      const target = fieldErrorTarget(name, ids);
+      if (target) errors[target] = message;
+      else unplaced.push(`${name}: ${message}`);
+    }
+    if (Object.keys(errors).length === 0) {
+      this.session.notify('There are validation errors', unplaced.join('\n'), 'warning');
+      return true;
+    }
+    this.fieldErrors = errors;
+    this.requestFocus(Object.keys(errors)[0] ?? null);
+    this.publish({ ...this.view, state: { ...this.currentComponentState }, version: this.view.version + 1 });
+    const summary = ['Check the marked fields.', ...unplaced].join('\n');
+    this.session.notify('There are validation errors', summary, 'warning');
+    announce(`There are validation errors. ${summary}`);
+    return true;
   }
 
   private collectFieldErrors(): Record<string, string> {
@@ -1235,6 +1392,7 @@ export class MateuViewController {
         const fabs = asArray(meta['fabs']);
         // …and so do its context selectors, header actions and bell, when it is embedded in a page
         this.appExtras = embeddedAppExtrasOf(meta) ?? this.appExtras;
+        this.nestedApp = nestedAppChromeOf(meta);
         this.appFabs = fabs.length
           ? { fabs, route: homeRoute, consumedRoute: homeConsumed, serverSideType: str(meta['serverSideType']) }
           : null;
@@ -1277,9 +1435,19 @@ export class MateuViewController {
         // UIFragmentDto.state, and reading initialData alone rendered those fields empty (RN-02).
         this.currentComponentState = serverSideState(component, state);
         this.fieldErrors = {};
-        this.view = { ...this.view, component: children.length === 1 ? children[0] : { children }, data };
+        const envelope = {
+          pageType: str(component['pageType']) || undefined,
+          pageWidth: str(component['pageWidth']) || undefined,
+          // a crud's record (view / editor / new) and an editable view's model answer for the
+          // orchestrator the load was addressed to: another class than the one asked for, below
+          // the orchestrator's route
+          viaMediator: !!this.navigationServerSideType && !!sst && sst !== this.navigationServerSideType
+            && this.currentConsumedRoute !== '',
+        };
+        this.view = { ...this.view, component: children.length === 1 ? children[0] : { children }, data, envelope };
         this.applyRules(); // initial pass: conditional visibility/disabling on first render
         this.publish({
+          envelope,
           component: children.length === 1 ? children[0] : { children },
           state: { ...this.currentComponentState },
           data,
@@ -1355,8 +1523,17 @@ export class MateuViewController {
     }
   }
 
+  /** The page size the screen's listing declares (null = none): seeded before the 10 default. */
+  private declaredPageSize: number | null = null;
+
   seedSearchState(): void {
-    seedSearchFromRoute(this.currentComponentState, this.currentRoute);
+    const s = this.currentComponentState;
+    // conformance/client/listing-controls.json: the user's pick (state `size`) > the route's
+    // `size` > the declared default > 10 — written before the route's raw text is copied in
+    if (s['size'] === undefined) {
+      s['size'] = effectivePageSize({ url: routeQueryOf(this.currentRoute)['size'], declared: this.declaredPageSize });
+    }
+    seedSearchFromRoute(s, this.currentRoute);
   }
 
   /** A message's / a finished task's action: a route navigates, an action id runs here. */
@@ -1438,6 +1615,7 @@ export class MateuViewController {
         if (title && !title.startsWith('[')) {
           this.windowTitle = title;
           this.session.setTitle(title);
+          this.onTitle?.(title);
           // Navigating in a native app replaces the screen without any platform-level signal a
           // screen reader would pick up on its own, so it is announced here — the mobile
           // counterpart of the web renderers' live-region announcement.
@@ -1468,7 +1646,9 @@ export class MateuViewController {
         break;
       }
       case 'MarkAsDirty':
-        this.setDirty(true);
+        // asked for explicitly (a server command, a flow's MarkDirty step): unsaved changes even
+        // on a page that does not track its edits — the web's dirtyGuard, which marks on the command
+        this.setDirty(true, true);
         break;
       case 'MarkAsClean':
         this.setDirty(false);
@@ -1557,6 +1737,7 @@ export class MateuViewController {
     if (title && title !== this.windowTitle) {
       this.windowTitle = title;
       this.session.setTitle(title);
+      this.onTitle?.(title);
     }
   }
 
@@ -1583,4 +1764,31 @@ function sameValue(a: unknown, b: unknown): boolean {
 function bodyOf(target: Json, headers: Record<string, string>, ctx: Record<string, unknown>): string {
   const template = str(target['body']);
   return interpolate(template, declaresJson(headers) ? jsonSafeContext(ctx) : ctx);
+}
+
+/** The text entries of a `_restfetchError.fieldErrors` (field → message), undefined when none. */
+function textEntriesOf(value: unknown): Record<string, string> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) if (typeof v === 'string' && v.trim()) out[k] = v;
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** A direct call's error answer: its status, what the service said and the fields it named. */
+async function serviceFailureOf(res: Response): Promise<ExternalServiceError> {
+  let text: string | undefined;
+  try {
+    text = await res.text();
+  } catch {
+    text = undefined;
+  }
+  return new ExternalServiceError(res.status, serviceMessageOf(text), serviceFieldErrorsOf(text));
+}
+
+/** A flow command that navigates inside the app (an absolute http(s) url opens elsewhere, asking nothing). */
+function flowNavigationLeavesApp(command: Json): boolean {
+  if (str(command['type']) !== 'NavigateTo') return false;
+  const data = command['data'];
+  const href = typeof data === 'string' ? data : str((data as Json | null)?.['href']);
+  return !!href && !/^[a-z][a-z0-9+.-]*:/i.test(href);
 }

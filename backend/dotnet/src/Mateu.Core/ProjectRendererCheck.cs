@@ -30,13 +30,20 @@ internal static class ProjectRendererCheck
     /// <summary>A file only the Salesforce (SLDS) renderer ships (Java's SLDS_MARKER, under its <c>static/</c>).</summary>
     public const string SldsMarker = "assets/mateu-slds.js";
 
+    /// <summary>A file only the Vaadin/Aura renderer ships (Java's AURA_MARKER, under its <c>static/</c>).</summary>
+    public const string AuraMarker = "assets/mateu-vaadin-aura.js";
+
     /// <summary>The renderers a descriptor can name (Java's ProjectRenderer).</summary>
-    private static readonly string[] Known = ["vaadin", "redwood", "primer", "ui5", "slds"];
+    private static readonly string[] Known = ["vaadin", "redwood", "primer", "ui5", "slds", "aura"];
+
+    /// <summary>The artifact that serves a renderer (Java's ProjectRenderer.artifactId): <c>mateu-&lt;id&gt;</c>,
+    /// but Aura is the Vaadin renderer's other theme, <c>mateu-vaadin-aura</c>.</summary>
+    public static string ArtifactOf(string renderer) => renderer == "aura" ? "mateu-vaadin-aura" : $"mateu-{renderer}";
 
     private static readonly IDeserializer Yaml = new DeserializerBuilder().Build();
 
     /// <summary>The renderer the project declares — <c>vaadin</c> (the default when the descriptor
-    /// names none), <c>redwood</c>, <c>primer</c>, <c>ui5</c> or <c>slds</c> — or null when the specs have no descriptor (nothing declared):
+    /// names none), <c>aura</c>, <c>redwood</c>, <c>primer</c>, <c>ui5</c> or <c>slds</c> — or null when the specs have no descriptor (nothing declared):
     /// <c>project.yaml</c>, else the first <c>type: Project</c> file under the specs.</summary>
     public static string? Declared(string specsDir)
     {
@@ -72,7 +79,7 @@ internal static class ProjectRendererCheck
     }
 
     /// <summary>The renderer this server serves: <c>redwood</c> when its files carry the Visual
-    /// Builder app, <c>primer</c> / <c>ui5</c> / <c>slds</c> when they carry Primer's / SAP's / SLDS's entry script, <c>vaadin</c> for any other
+    /// Builder app, <c>primer</c> / <c>ui5</c> / <c>slds</c> / <c>aura</c> when they carry Primer's / SAP's / SLDS's / Aura's entry script, <c>vaadin</c> for any other
     /// page, null when it serves none (a headless backend).</summary>
     public static string? Served(RendererFiles? renderer) =>
         renderer is null ? null
@@ -80,6 +87,7 @@ internal static class ProjectRendererCheck
         : renderer.Read(PrimerMarker) is not null ? "primer"
         : renderer.Read(Ui5Marker) is not null ? "ui5"
         : renderer.Read(SldsMarker) is not null ? "slds"
+        : renderer.Read(AuraMarker) is not null ? "aura"
         : "vaadin";
 
     /// <summary>The warning to log, or null when there is nothing to say: no descriptor, no renderer
@@ -88,9 +96,9 @@ internal static class ProjectRendererCheck
     {
         if (declared is null || served is null || declared == served) return null;
         return $"The project descriptor ({ConventionalPath}) says renderer: {declared}, but this server serves "
-               + $"{served} (MapMateu(ui: …) / MATEU_UI points at the mateu-{served} renderer). The served app "
+               + $"{served} (MapMateu(ui: …) / MATEU_UI points at the {ArtifactOf(served)} renderer). The served app "
                + "follows that setting, so it will NOT look like what the visual editor, Play and the static "
-               + $"bundle show. Point it at the mateu-{declared} renderer instead, or set renderer: {served} in "
+               + $"bundle show. Point it at the {ArtifactOf(declared)} renderer instead, or set renderer: {served} in "
                + "the descriptor.";
     }
 }

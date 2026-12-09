@@ -153,7 +153,9 @@ class CrudHandlerMixin(MixinBase):
         # a BUILT-IN write passed the crud's write gates: a repeated Idempotency-Key may now be
         # answered from memory (a custom action claims it later, in ensure_may_invoke)
         if persists or aid in ("update-row", "delete", Restorable.RESTORE_ACTION):
-            from .. import idempotency_keys
+            from .. import idempotency_keys, step_up
+
+            step_up.check_class(crud_type, aid)
 
             idempotency_keys.checkpoint()
         if aid in ("create", "save", SAVE_AND_NEXT):
@@ -489,6 +491,9 @@ class CrudHandlerMixin(MixinBase):
                 header_title="New" if mode == "new" else "Edit",
                 content=content,
                 width="36rem",
+                # @split_crud: the list and the form side by side — a modeless drawer leaves the
+                # listing usable behind it (the port idiom of Java's SPLIT crud mediator)
+                modeless=bool(getattr(crud_type, "__mateu_split_crud__", False)),
             ),
             id="crud-edit-drawer",
         )

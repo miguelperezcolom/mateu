@@ -144,6 +144,10 @@ final class BundleWriter {
 
     // 4. stamp index.html from _index.html.
     var index = stampIndex(app.index(), baseUrl, pageTitle);
+    // the app's default colour scheme, ahead of the early theme script (no flash of the other one)
+    if (pwa != null && pwa.shell() != null) {
+      index = io.mateu.core.infra.ColorSchemes.head(index, pwa.shell().colorScheme());
+    }
 
     // 4b. the installable app: manifest, worker, registration script, icons (Pwa).
     index =

@@ -39,7 +39,7 @@ export async function runAppSource(host: AppSourceHost, role: AppSourceRole, sou
     return appData['_restfetch'];
   }
   const ctx = { state: vars, appState: host.appState };
-  return fetchExternalJson(source, (t) => interpolate(String(t ?? ''), ctx), (t) => interpolateUrl(String(t ?? ''), ctx), host.sources);
+  return fetchExternalJson(source, (t) => interpolate(String(t ?? ''), ctx), (t) => interpolateUrl(String(t ?? ''), ctx), host.sources, ctx.state);
 }
 
 function itemsOf(json: unknown, source: Json, sources: RestSourceCatalogue): Json[] {

@@ -212,6 +212,27 @@
     </div>
   </oj-label-value>
 </oj-bind-if>
+<!-- @Multilingual → mateu-multilingual-field (poc/multilingual.mjs): a text per language, its switch,
+     "show all" and the translation the server offers; texts and attributes as JSON (no stringify in bindings) -->
+<oj-bind-if test="[[ $current.data.isMultilingual ]]">
+  <oj-label-value
+      :data-mateu-span="[[ $current.data.colspanAttr || null ]]" label-edge="top">
+    <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
+    <div slot="value">
+      <mateu-multilingual-field
+          :data-texts="[[ $current.data.multilingualTexts ]]"
+          :data-attributes="[[ $current.data.multilingualAttributes ]]"
+          :readonly="[[ $current.data.readonly ]]"
+          :required="[[ $current.data.required ]]"
+          :aria-label="[[ $current.data.label ]]"
+          :data-field-id="[[ $current.data.fieldId ]]"
+          on-value-changed="[[ $listeners.{{change}} ]]"></mateu-multilingual-field>
+      <oj-bind-if test="[[ $current.data.hasHelp ]]">
+        <div class="mateu-field-help oj-typography-body-sm oj-text-color-secondary"><oj-bind-text value="[[ $current.data.help ]]"></oj-bind-text></div>
+      </oj-bind-if>
+    </div>
+  </oj-label-value>
+</oj-bind-if>
 <!-- a DATE RANGE (dataType dateRange: {from, to}) → two oj-input-date side by side, one per end: each
      edits `<field>#from|to`, which the chains fold back into the field (rangeEditOf) -->
 <oj-bind-if test="[[ $current.data.isDateRange ]]">

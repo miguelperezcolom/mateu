@@ -3,6 +3,7 @@ import { Checkbox, CheckboxGroup, FormControl, Label, Radio, RadioGroup, Select,
 import { readOnlyStatus as statusOf, lookupLabelOf } from '@rn/core/readOnlyDisplay'
 import { moneyText } from '@rn/core/uxRules'
 import { uploadConfigOf } from '@rn/core/fileUploads'
+import { connectivity } from '@rn/core/connectivity'
 import { FieldShell, ReadOnlyShell, UnlabelledField } from './fields/shell'
 import { ColorField, LinkValue, RangeInputs, Slider, Stars, useMoneyInput } from './fields/basic'
 import { ListBox, Lookup, MultiSelect, TokenList, TreeSelect, type TreeOption } from './fields/choices'
@@ -15,8 +16,10 @@ import { FieldButton, PopoverChoice } from './fields/stereotypes'
 import { SearchableField, SearchableMultiField } from './fields/selector'
 import { NOT_MINE } from './fields/rule'
 import { NATIVE_RULES } from './fields/native'
+import { FieldActions } from './fields/fieldActions'
+import { MultilingualField } from './fields/multilingual'
 import { interpolate, interpolateUrl } from '@rn/core/expressions'
-import { fieldPlaceholder } from '@rn/core/uxRules'
+import { fieldPlaceholder, fieldStereotype } from '@rn/core/uxRules'
 import { readOnlyFieldText } from '@rn/core/readOnlyDisplay'
 import { isMultiValued, pickedStrings, pickedValue, pickedValues, widgetOptionsOf, type TypedOption, type WidgetOption } from '@rn/core/fieldOptions'
 import { fetchExternalJson, mapItemsToOptions, type FetchedOption } from '@rn/core/restFetch'
@@ -86,6 +89,8 @@ export interface FieldCtx {
   commit: (v: unknown) => void
   commitPicked: (picked: string[]) => void
   commitOne: (picked: string) => void
+  /** A multilingual field reports the language on screen (for its @FieldAction buttons). */
+  onLanguage: (language: string) => void
   shell: (render: (a11y: { 'aria-labelledby': string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) => React.ReactNode) => React.ReactNode
   caption: React.ReactNode
   validation: React.ReactNode
@@ -93,6 +98,20 @@ export interface FieldCtx {
 
 /** A rule draws the field when it is its kind, or answers NOT_MINE and the next rule is tried. */
 export type Rule = (c: FieldCtx) => React.ReactNode | typeof NOT_MINE
+
+/** The focused element, inside shadow roots too. */
+function deepActiveElement(): Element | null {
+  let a: Element | null = document.activeElement
+  while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement
+  return a
+}
+
+/** Whether the focus is in a text entry other than `mine` (a web component's input included). */
+function typingElsewhere(mine: HTMLElement | null): boolean {
+  const a = deepActiveElement()
+  if (!a || a === document.body || (mine && (a === mine || mine.contains(a)))) return false
+  return a.matches('input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable="true"], [role="textbox"], [role="combobox"], [role="spinbutton"]')
+}
 
 function FieldBody({ metadata, state }: { metadata: Dict; state: Dict }) {
   const unlabelled = React.useContext(UnlabelledField)
@@ -103,7 +122,16 @@ function FieldBody({ metadata, state }: { metadata: Dict; state: Dict }) {
   const options = sourced ? widgetOptionsOf(sourced) : widgetOptionsOf(m.options ?? [])
   const inputRef = useRef<HTMLElement | null>(null)
   const controlId = useId()
-  useEffect(() => controller.registerFieldFocus(fieldId, () => inputRef.current?.focus()), [controller, fieldId])
+  // the rejected field takes the focus a moment after it is drawn — unless the user has moved into
+  // another field since (a fast fill after the refusal: the late focus sent the text being typed
+  // into the rejected field — SLDS on the Linux runner, "Room …ab")
+  useEffect(() => {
+    const before = deepActiveElement()
+    controller.registerFieldFocus(fieldId, () => {
+      if (deepActiveElement() !== before && typingElsewhere(inputRef.current)) return
+      inputRef.current?.focus()
+    })
+  }, [controller, fieldId])
   // @Autofocus: the field takes the focus when the screen opens
   useEffect(() => {
     if (m['autofocus'] === true) inputRef.current?.focus()
@@ -112,6 +140,8 @@ function FieldBody({ metadata, state }: { metadata: Dict; state: Dict }) {
 
   // a local echo of the last edit: the state object is re-published on every edit
   const [local, setLocal] = useState<unknown>(undefined)
+  // the language a multilingual field shows (its @FieldAction buttons are told it)
+  const multilingualLanguage = useRef<string | undefined>(undefined)
   const attrs = controller.fieldAttributes[fieldId] ?? {}
   if (attrs['hidden']) return null
 
@@ -132,7 +162,8 @@ function FieldBody({ metadata, state }: { metadata: Dict; state: Dict }) {
   const c: FieldCtx = {
     m, controller, state, fieldId, raw, label, required, readOnly, disabled, editable, error, help, options, sourced, unlabelled, controlId,
     dataType: String(m.dataType ?? 'string'),
-    stereotype: String(m.stereotype ?? ''),
+    // @Multiline: a multiline field naming no other widget is a textarea (uxRules.fieldStereotype)
+    stereotype: fieldStereotype(m),
     text: raw === null || raw === undefined ? '' : String(raw),
     placeholder: fieldPlaceholder(m) ?? undefined,
     ref: inputRef as never,
@@ -141,30 +172,50 @@ function FieldBody({ metadata, state }: { metadata: Dict; state: Dict }) {
     // a pick written back as the options' own values (a source's ids are numbers)
     commitPicked: (picked) => commit(sourced ? pickedValues(sourced, picked) : picked),
     commitOne: (picked) => commit(sourced ? pickedValue(sourced, picked) : picked),
+    onLanguage: (language) => { multilingualLanguage.current = language },
     // a custom widget inside the label / help / error frame (FieldShell names and describes it)
     shell: (render) => <FieldShell label={label} required={required && editable} help={help || undefined} error={error}>{render}</FieldShell>,
     caption: help ? <FormControl.Caption>{help}</FormControl.Caption> : null,
     validation: error ? <FormControl.Validation variant="error">{error}</FormControl.Validation> : null,
   }
+  // @FieldAction: the field's own buttons, after whatever draws it (a property row has none); a
+  // multilingual field tells them the language on screen
+  const actions = m.propertyRow ? null : (
+    <FieldActions metadata={m} fieldId={fieldId} label={label} value={raw} disabled={disabled} controller={controller}
+      language={c.stereotype === 'multilingual' ? () => multilingualLanguage.current : undefined} />
+  )
+  // one item of the form's layout: the field takes the width, its buttons sit after it (as two
+  // siblings they were two cells of the form grid, each half the row)
+  const withActions = (drawn: React.ReactNode) => actions
+    ? <div className="mateu-field-with-actions"
+      style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'end', columnGap: 'var(--base-size-8)' }}>
+      <div style={{ minWidth: 0 }}>{drawn}</div>{actions}</div>
+    : drawn
   for (const rule of RULES) {
     const drawn = rule(c)
-    if (drawn !== NOT_MINE) return <>{drawn}</>
+    if (drawn !== NOT_MINE) return <>{withActions(drawn)}</>
   }
-  return <>{textInput(c)}</>
+  return <>{withActions(textInput(c))}</>
 }
 
 const isBoolType = (t: string) => t === 'bool' || t === 'boolean' || t === 'Boolean'
 const isMoney = (c: FieldCtx) => c.dataType === 'money' || c.stereotype === 'money' || c.stereotype === 'currency'
+
+/** A property row's value: flush right on one line; a longer value wraps as a left-aligned block
+ *  (right-aligned, each wrapped line started somewhere else). Same rule as the Vaadin renderer. */
+export const PROPERTY_VALUE_STYLE: React.CSSProperties = { textAlign: 'start', overflowWrap: 'anywhere', marginLeft: 'auto', minWidth: 0 }
 
 // a property row (@Section(propertyList)): label left, value right, read-only
 const propertyRow: Rule = ({ m, dataType, raw, label }) => {
   if (!m.propertyRow) return NOT_MINE
   const status = dataType === 'status' ? statusOf(m, raw) : null
   const isBool = isBoolType(dataType) || raw === true || raw === false
+  const boolText = raw === true || raw === 'true' ? tx('yes') : tx('no')
+  const text = isBool ? boolText : readOnlyFieldText(m, raw) || '—'
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--base-size-16)', padding: 'var(--base-size-8) 0', borderBottom: 'var(--borderWidth-thin) solid var(--borderColor-muted)' }}>
-      <Text style={{ color: 'var(--fgColor-muted)' }}>{label}</Text>
-      {status ? <Label variant={toneVariant(status.tone)}>{status.label}</Label> : <Text weight="semibold">{isBool ? (raw === true || raw === 'true' ? tx('yes') : tx('no')) : readOnlyFieldText(m, raw) || '—'}</Text>}
+      <Text style={{ color: 'var(--fgColor-muted)', whiteSpace: 'nowrap', flexShrink: 0 }}>{label}</Text>
+      {status ? <Label variant={toneVariant(status.tone)}>{status.label}</Label> : <Text weight="semibold" style={PROPERTY_VALUE_STYLE}>{text}</Text>}
     </div>
   )
 }
@@ -263,12 +314,21 @@ const range: Rule = ({ stereotype, fieldId, state, editable, controller, shell }
   return shell((a11y) => <RangeInputs fieldId={fieldId} date={stereotype === 'dateRange'} state={state} editable={editable} onChange={(k, v) => controller.putState(k, v)} a11y={a11y} />)
 }
 
+// a text per language (@Multilingual): its own widget, editable or read-only
+const multilingual: Rule = ({ stereotype, m, fieldId, raw, label, editable, required, error, controller, commit, onLanguage, shell }) => {
+  if (stereotype !== 'multilingual') return NOT_MINE
+  return shell((a11y) => <MultilingualField fieldId={fieldId} label={label} value={raw} attributes={m['attributes']}
+    editable={editable} required={required} invalid={!!error} controller={controller}
+    onChange={commit} onLanguage={onLanguage} a11y={a11y} />)
+}
+
 // pictures, files and the capture fields
 const media: Rule = ({ stereotype, m, text, raw, label, editable, commit, ref, controller, shell }) => {
   switch (stereotype) {
     case 'image': return <ReadOnlyShell label={label}><ImageValue value={text} alt={label} /></ReadOnlyShell>
     case 'uploadableImage': return shell(() => <UploadableImage value={text} label={label} editable={editable} onChange={commit} buttonRef={ref} />)
-    case 'fileUpload': return shell(() => <FileUpload value={raw} config={uploadConfigOf(m['attributes'])} editable={editable} api={controller.session.api} onChange={commit} buttonRef={ref} />)
+    case 'fileUpload': return shell(() => <FileUpload value={raw} config={uploadConfigOf(m['attributes'])} editable={editable} api={controller.session.api} onChange={commit} buttonRef={ref}
+      keptOffline={() => !!controller.session.offline?.active && !connectivity.isOnline} />)
     case 'signature': return shell(() => <Signature value={text} label={label} editable={editable} onChange={commit} buttonRef={ref} />)
     case 'camera': return shell(() => <PhotoCapture value={text} label={label} editable={editable} onChange={commit} buttonRef={ref} />)
     default: return NOT_MINE
@@ -461,7 +521,7 @@ const money: Rule = (c) => {
 }
 
 const RULES: Rule[] = [
-  propertyRow, grid, status, badge, bool, bulletedList, plainText, searchable, range, media, markup, ownWidgets,
+  multilingual, propertyRow, grid, status, badge, bool, bulletedList, plainText, searchable, range, media, markup, ownWidgets,
   // a design system's own controls (fields/native.tsx: none in the shared views; a renderer's override adds them)
   fieldButton, choice, lookup, treeSelect, readOnlyValue, multiValued, ...NATIVE_RULES, singleChoice, textarea, money,
 ]

@@ -67,6 +67,7 @@ export class SSEService implements Service {
             actionId,
             // an embedded micro frontend says so: its server sends no window commands
             ...(options.embeddedChrome ? { embeddedChrome: options.embeddedChrome } : {}),
+            ...(options.origin ? { origin: options.origin } : {}),
         }
 
         // (a re-run after a re-authentication is the same action, already announced)
