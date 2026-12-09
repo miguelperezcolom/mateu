@@ -2,7 +2,9 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { remoteHomeBaseUrl } from '../core/homeTarget';
 import { createDrawerNavigator, DrawerContentScrollView } from '@react-navigation/drawer';
 import { CommonActions, NavigationContainer, createNavigationContainerRef, useIsFocused } from '@react-navigation/native';
-import { Appbar, BottomNavigation, Divider, Drawer as PaperDrawer, FAB, Icon, IconButton, Text as PaperText } from 'react-native-paper';
+import { Appbar, BottomNavigation, Divider, Drawer as PaperDrawer, FAB, Icon, IconButton, Switch, Text as PaperText } from 'react-native-paper';
+import { backofficeTexts } from '../core/listingSummary';
+import { uiLocale } from '../core/money';
 import { navigationTheme, useThemeControl } from '../ui/MateuTheme';
 import { createStackNavigator } from '@react-navigation/stack';
 import React, { useCallback, useState } from 'react';
@@ -84,6 +86,10 @@ export interface AppMeta extends ShellExtrasMeta, AgentPushMeta {
   /** The endpoint the chat's attach button uploads to (@AI(upload=…)). */
   uploadUrl?: string | null;
   themeToggle?: boolean;
+  /** @App(density): "compact" = the whole renderer condensed (core/density.ts); absent = ordinary. */
+  density?: 'compact' | null;
+  /** @App(densityToggle): a "Compact view" switch in the drawer, the user's choice kept on the device. */
+  densityToggle?: boolean;
   /** @App(accentColor): the brand accent — the renderer's Material primary when it is a hex colour. */
   accentColor?: string | null;
   /** @App(defaultColorScheme): 'light' | 'dark' the app opens in until the user chooses (null = the device). */
@@ -957,11 +963,28 @@ function SidebarContent({ appMeta, currentRoute, onNavigate, onContextChanged, o
       {appMeta.notificationsEnabled === true && <NotificationBell appMeta={appMeta} onNavigate={onNavigate} />}
       <ConnectAiEntry meta={appMeta} />
       <ContextSelectors selectors={appMeta.contextSelectors ?? []} appMeta={appMeta} onChanged={onContextChanged} />
+      {appMeta.densityToggle === true && <DensitySwitch />}
       {renderItems(appMeta.menu ?? [])}
       {account === 'signOut' && (
         <PaperDrawer.Item label="Sign out" icon="logout" onPress={doSignOut} accessibilityLabel="Sign out" />
       )}
     </DrawerContentScrollView>
+  );
+}
+
+/**
+ * The "Compact view" switch (`@App(densityToggle)`): the user's density, kept in the device's
+ * preferences (core/density.ts) — the whole renderer re-renders at once in the chosen rhythm.
+ */
+function DensitySwitch() {
+  const { compact, setDensityChoice } = useThemeControl();
+  const label = backofficeTexts(uiLocale()).compactView;
+  const toggle = () => setDensityChoice(compact ? 'default' : 'compact');
+  return (
+    <TouchableOpacity onPress={toggle} style={styles.densityRow} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: compact }}>
+      <PaperText variant="labelLarge" style={styles.densityLabel}>{label}</PaperText>
+      <Switch value={compact} onValueChange={toggle} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+    </TouchableOpacity>
   );
 }
 
@@ -1041,9 +1064,11 @@ export function AppRenderer({ component, appMeta }: { component: Record<string, 
   const [menuVisit, setMenuVisit] = useState(0);
   // themeToggle = true on @App: a light/dark switch for the whole renderer (src/ui/MateuTheme.tsx);
   // the app's accent colour (@App(accentColor)) becomes the Material primary
-  const { dark, setSchemeOverride, setAppDefault, setAccent } = useThemeControl();
+  const { dark, setSchemeOverride, setAppDefault, setAccent, setAppDensity } = useThemeControl();
   const navTheme = navigationTheme();
   React.useEffect(() => setAccent(appMeta.accentColor), [appMeta.accentColor, setAccent]);
+  // @App(density) / @App(densityToggle): the whole renderer's rhythm (core/density.ts, theme.applyDensity)
+  React.useEffect(() => setAppDensity(appMeta.density, appMeta.densityToggle), [appMeta.density, appMeta.densityToggle, setAppDensity]);
   // @App(defaultColorScheme): the scheme the app opens in while the user has not toggled
   React.useEffect(() => setAppDefault(appMeta.defaultColorScheme), [appMeta.defaultColorScheme, setAppDefault]);
 
@@ -1465,6 +1490,8 @@ const styles = themed(() => StyleSheet.create({
   sidebar: { flex: 1, backgroundColor: theme.surface },
   // the root SafeAreaView already keeps the drawer below the status bar: no second inset
   sidebarContent: { paddingTop: 8 },
+  densityRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 28, paddingRight: 16, minHeight: theme.minTouch },
+  densityLabel: { color: theme.ink, flex: 1 },
   sidebarTitle: { color: theme.ink, fontWeight: '600', paddingHorizontal: 28, paddingTop: 16, paddingBottom: 12 },
   menuGroupLabel: { color: theme.muted, fontSize: 12, fontWeight: '600', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4, letterSpacing: 0.5 },
   menuItem: { minHeight: theme.minTouch, justifyContent: 'center', paddingVertical: 10, paddingRight: 20, marginHorizontal: 8, borderRadius: theme.radiusPill },

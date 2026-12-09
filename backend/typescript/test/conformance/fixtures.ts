@@ -153,6 +153,7 @@ import {
 } from "../../src/index.js";
 import { moreCases } from "./fixtures-more.js";
 import { matrixCases } from "./matrixFixtures.js";
+import { backofficeCases } from "./fixtures-backoffice.js";
 import { routedTabsCases, routedTabsClasses } from "./routedTabsFixtures.js";
 import { deepNestingCases, deepNestingClasses } from "./deepNestingFixtures.js";
 import type { Fixtures } from "./runner.js";
@@ -1755,6 +1756,7 @@ const cases: Record<string, Function> = {
   "app-source-proxied": YamlCase,
   "app-source-no-such-role": YamlCase,
   "app-page-width": YamlCase,
+  "density-app": YamlCase,
   "button-groups": ButtonGroupsPage,
   "action-tree": ActionTreePage,
   "action-tree-refused": ActionTreePage,
@@ -1766,6 +1768,7 @@ const cases: Record<string, Function> = {
   "fluent-crudl-options": FluentCrudlOptionsPage,
   ...moreCases,
   ...matrixCases,
+  ...backofficeCases,
   ...routedTabsCases,
   ...deepNestingCases,
   "lazy-tab": W1Hotel,

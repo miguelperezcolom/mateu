@@ -24,4 +24,26 @@ export interface ListingData {
     emptyStateMessage?: string | null
     aggregates?: Record<string, number>
     groups?: GroupSummary[]
+    /** The always-visible summary band (@Summary / Listing.summary): computed with every search,
+     *  so it follows the filters; absent = no band. */
+    summary?: ListingSummaryBand | null
+}
+
+/** The summary band of a search answer: one line per key (e.g. per currency). */
+export interface ListingSummaryBand {
+    lines: SummaryLine[]
+}
+
+/** A line of the band; no `label` = a single totals line. */
+export interface SummaryLine {
+    label?: string | null
+    values: SummaryValue[]
+}
+
+/** «Label value» — `dataType` money | integer | number; `value` absent = no value ("—"). */
+export interface SummaryValue {
+    label: string
+    value?: number | null
+    dataType: string
+    tone?: string | null
 }

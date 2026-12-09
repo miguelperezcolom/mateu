@@ -1500,6 +1500,10 @@ public sealed record ListingColumn(string Id, string Label)
     public string? Align { get; init; }
     /// <summary>A status column's badge tone per value (success | warning | danger | info | neutral).</summary>
     public IReadOnlyDictionary<string, string>? Tones { get; init; }
+    /// <summary>The icon each value is drawn as (Java's GridColumn.icons, 3.0.23).</summary>
+    public IReadOnlyDictionary<string, IconSpec>? Icons { get; init; }
+    /// <summary>Cell tone rules, in order (Java's GridColumn.toneWhen, 3.0.23).</summary>
+    public IReadOnlyList<ToneRule>? ToneWhen { get; init; }
     /// <summary>Which columns go first when the listing must drop some (1 = most important); null
     /// = unranked.</summary>
     public int? Priority { get; init; }
@@ -1594,6 +1598,15 @@ public sealed record ListingComponent : ComponentBase
     /// <summary>The toolbar actions that need a selection are drawn in a bulk bar shown while rows
     /// are selected (Java's fluent Listing.bulkBar). Experimental.</summary>
     public bool BulkBar { get; init; }
+
+    /// <summary>Row tone rules (Java's Listing.rowToneWhen, 3.0.23).</summary>
+    public IReadOnlyList<ToneRule>? RowToneWhen { get; init; }
+    /// <summary>How the groups are shown; null = heading rows (Java's Listing.groupDisplay, 3.0.23).</summary>
+    public GroupDisplay? GroupDisplay { get; init; }
+    /// <summary>With span grouping: the parent's columns; null = the group column alone (3.0.23).</summary>
+    public IReadOnlyList<string>? GroupColumns { get; init; }
+    /// <summary>Where the summary band is drawn; null = above the rows (3.0.23).</summary>
+    public SummaryPosition? SummaryPosition { get; init; }
 }
 
 /// <summary>An outlined card wrapping a component.</summary>

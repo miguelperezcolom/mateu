@@ -13,3 +13,21 @@ mateu-ui, #mateu-slds {
 /* the page header's leading action (a record's «Back to list»): SLDS draws a bare icon button at
    16px — a 24px target at least (WCAG 2.5.8), the icon centred in it */
 .mateu-page-header__lead .slds-button_icon { min-width: 24px; min-height: 24px; justify-content: center; }
+
+/* App-wide density (data-mateu-density on <html>, react-renderer shell/density.ts): SLDS's compact
+   density — tighter spacing hooks, compact table rows and shorter inputs/buttons — fonts unchanged */
+[data-mateu-density=compact] {
+  --slds-g-spacing-3: .5rem;
+  --slds-g-spacing-4: .75rem;
+  --slds-g-spacing-5: 1rem;
+  --slds-g-spacing-6: 1.25rem;
+  --stack-gap-normal: .75rem;
+  --stack-gap-spacious: 1rem;
+  --stack-gap-condensed: .25rem;
+}
+[data-mateu-density=compact] .slds-table td,
+[data-mateu-density=compact] .slds-table th { padding-block: .25rem; }
+[data-mateu-density=compact] .slds-input,
+[data-mateu-density=compact] .slds-select,
+[data-mateu-density=compact] .slds-combobox__input { min-height: 1.75rem; line-height: 1.625rem; }
+[data-mateu-density=compact] .slds-button { line-height: 1.625rem; }

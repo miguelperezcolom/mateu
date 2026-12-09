@@ -261,6 +261,11 @@ class AppMapperMixin(MixinBase):
         shell_page_width = page_width_wire_name(getattr(shell, "page_width", None)) if shell else None
         if shell_page_width is not None:
             meta.page_width = shell_page_width
+        # the code shell's own density wins over @app(density) (Java's AppMapper.getDensity)
+        if shell is not None and getattr(shell, "density", None) is not None:
+            meta.density = density_wire_name(shell.density)
+        if shell is not None and getattr(shell, "density_toggle", None) is not None:
+            meta.density_toggle = bool(shell.density_toggle)
         if shell is not None:
             meta = self._with_code_shell(meta, shell, mount)
             meta = meta.model_copy(update={"required_capabilities": self._required_capabilities(
@@ -856,7 +861,19 @@ def _app_presentation(cls) -> dict:
         "ask_label": declared["ask_label"],
         "ask_icon": declared["ask_icon"],
         "page_width": declared.get("page_width"),
+        "density": declared.get("density"),
+        "density_toggle": bool(declared.get("density_toggle", False)),
     }
+
+
+def density_wire_name(value) -> str | None:
+    """A density given as the enum, its name or its wire name: ``"compact"`` when it says compact
+    (any case), else None = the ordinary density — what a YAML shell's ``density:`` reads too
+    (Java's YamlAppLoader.densityOf)."""
+    if value is None:
+        return None
+    raw = str(getattr(value, "value", value)).strip()
+    return "compact" if raw.lower() == "compact" else None
 
 
 def page_width_wire_name(value) -> str | None:

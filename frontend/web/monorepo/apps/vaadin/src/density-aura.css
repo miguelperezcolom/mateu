@@ -1,0 +1,20 @@
+/*
+ * App-wide compact density on the Aura renderer (libs/mateu density.ts puts
+ * data-mateu-density="compact" on <html>). Aura's own density is its base size (the `xsmall` step,
+ * 0.75 of the default): every gap, padding and control size derives from it, font sizes do not. Set on
+ * the page AND on <mateu-ui>/<mateu-ux> (where aura.js re-declares Aura's root tokens), plus the
+ * form-layout / card / label spacing of the per-page @Compact preset.
+ */
+:root[data-mateu-density='compact'],
+:root[data-mateu-density='compact'][theme],
+:root[data-mateu-density='compact'] :is(mateu-ui, mateu-ux),
+:root[data-mateu-density='compact'] :is(mateu-ui, mateu-ux)[theme] {
+  --aura-base-size: 12;
+  --vaadin-form-layout-row-spacing: 0.2rem;
+  --vaadin-form-layout-label-spacing: 0.05rem;
+  --vaadin-card-gap: 0.15rem;
+  --mateu-label-font-size: var(--lumo-font-size-xs);
+  --mateu-label-padding-bottom: 1px;
+  --mateu-label-line-height: 1.1;
+  --mateu-compact: 1;
+}

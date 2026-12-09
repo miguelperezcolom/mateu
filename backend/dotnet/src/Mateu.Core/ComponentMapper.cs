@@ -256,6 +256,8 @@ internal static class ComponentMapper
                 AutoWidth = string.IsNullOrEmpty(c.Width),
                 Align = c.Align,
                 Tones = c.Tones,
+                Icons = MoreComponentMapper.Icons(c.Icons),
+                ToneWhen = MoreComponentMapper.ToneRules(c.ToneWhen),
                 Priority = c.Priority,
                 ActionId = c.ActionId,
             })).ToList(), [])
@@ -303,6 +305,13 @@ internal static class ComponentMapper
             DragType = l.DragType,
             RowsSelectionEnabled = l.RowsSelectionEnabled,
             BulkBar = l.BulkBar,
+
+            RowToneWhen = MoreComponentMapper.ToneRules(l.RowToneWhen),
+            GroupDisplay = l.GroupDisplay == Mateu.Uidl.GroupDisplay.Span ? "span" : null,
+            GroupColumns = l.GroupDisplay != Mateu.Uidl.GroupDisplay.Span ? null
+                : l.GroupColumns is { Count: > 0 } declared ? declared
+                : l.GroupBy is { } groupBy ? [groupBy] : [],
+            SummaryPosition = l.SummaryPosition == Mateu.Uidl.SummaryPosition.Bottom ? "bottom" : null,
         }) with { Id = l.Id ?? "crud", Sizing = "fill" },
         // a form that fills a page template carries its slots laid out (PageTemplateLayout)
         Form f => Dto(f, MapFormHeader(f), PageTemplateLayout.ContentOf(f, MapContent)),

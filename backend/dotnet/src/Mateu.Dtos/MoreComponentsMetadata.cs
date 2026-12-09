@@ -150,6 +150,12 @@ public record GridColumnComponentMetadataDto(string? Id, string? Label) : Compon
     public int? Line { get; init; }
     public IReadOnlyDictionary<string, string>? Tones { get; init; }
     public IReadOnlyDictionary<string, string>? ValueLabels { get; init; }
+    /// <summary>The icon each value is drawn as (mirrors GridColumnDto.icons, 3.0.23).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, IconSpecDto>? Icons { get; init; }
+    /// <summary>Cell tone rules, in order (mirrors GridColumnDto.toneWhen, 3.0.23).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ToneRuleDto>? ToneWhen { get; init; }
 }
 
 /// <summary>Mirrors GridGroupColumnDto: the grouped columns travel in <see cref="Columns"/>.</summary>

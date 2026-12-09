@@ -59,6 +59,11 @@ export const CATALOGUE: string[] = [
   // under @App(pageWidth = FULL_WIDTH) — the 3.0.19 "white box over the grey canvas" report
   '/record-shell/tasks/r1',
   '/record-shell-wide/tasks/r1',
+  // wave 1 §1–§3 (design/backoffice-components.md): parent columns once per order, icons by value,
+  // tone rules, a summary band per currency — and the same listing in an app that is compact
+  // everywhere (with the user's "Compact view" switch)
+  '/order-lines',
+  '/compact-app/orders',
   // overlays, status, shells
   '/overlays',
   '/status-demo',

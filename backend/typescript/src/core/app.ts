@@ -5,7 +5,7 @@ import type { AccessGate, AppOptions, MenuItemOptions } from "../uidl/decorators
 import { classMarker, ownMarker } from "../uidl/meta.js";
 import type { AppHeaderAction, AppShell, MenuEntry } from "../uidl/app.js";
 import type { Mapper } from "./mapper/mapper.js";
-import { humanize, humanizeConstant, pageWidthWireName } from "./naming.js";
+import { densityWireName, humanize, humanizeConstant, pageWidthWireName } from "./naming.js";
 import { enumMembers, methodsWith, type EnumLike } from "./reflection.js";
 import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
 import { currentRequest, type RunActionRq } from "./request.js";
@@ -248,6 +248,9 @@ export class AppMapper {
       accentColor: options.accentColor,
       // the code shell's own page width wins over @app({ pageWidth }) (Java's AppMapper.getPageWidth)
       pageWidth: pageWidthWireName(shell?.pageWidth) ?? pageWidthWireName(options.pageWidth),
+      // app-wide density + the user's switch: the code shell's own values win (AppMapper.getDensity, 3.0.23)
+      density: densityWireName(shell?.density ?? options.density),
+      densityToggle: (shell?.densityToggle ?? options.densityToggle) || undefined,
       askLabel: options.askLabel,
       askIcon: options.askIcon,
       logo: options.logo,

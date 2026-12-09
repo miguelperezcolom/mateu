@@ -232,6 +232,13 @@ public record AppMetadataDto(
     /// AppDto.pageWidth, @App(pageWidth) / AppShell.pageWidth).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? PageWidth { get; init; }
+    /// <summary>"compact" when every screen of the app is drawn condensed; null = the ordinary
+    /// density (Java's AppDto.density, [App(Density)] / AppShell.density, 3.0.23).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Density { get; init; }
+    /// <summary>The user's "Compact view" switch (Java's AppDto.densityToggle, 3.0.23).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool DensityToggle { get; init; }
     /// <summary>The assistant chat's MCP endpoint (Java's AppDto.mcpUrl).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? McpUrl { get; init; }

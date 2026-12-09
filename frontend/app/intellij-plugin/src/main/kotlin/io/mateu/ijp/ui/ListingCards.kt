@@ -48,6 +48,9 @@ internal object ListingCards {
     fun panel(
         model: TableModel, list: Boolean, isDataRow: (Int) -> Boolean, onOpen: ((Int) -> Unit)?,
         images: Set<Int> = emptySet(), baseUrl: String? = null,
+        /** The row's `@Line(n > 1)` lines (ListingLines.rowLines): drawn as muted «Label: value»
+         *  lines under the card's fields, not as ordinary fields. */
+        extraLines: ((Int) -> List<List<ListingLines.Pair>>)? = null,
     ): JComponent {
         val panel = WrappingCards(if (list) 0 else JBUI.scale(260))
         fun rebuild() {
@@ -66,6 +69,16 @@ internal object ListingCards {
                     val line = JPanel(java.awt.BorderLayout(JBUI.scale(8), 0)).apply { isOpaque = false }
                     line.add(JBLabel(plain(label)).apply { foreground = ToneColors.secondaryText() }, java.awt.BorderLayout.WEST)
                     line.add(JBLabel(plain(value)), java.awt.BorderLayout.CENTER)
+                    card.addStacked(line, 0)
+                }
+                val extra = extraLines?.invoke(row).orEmpty()
+                extra.forEach { pairs ->
+                    val text = pairs.joinToString("   ") { ListingLines.pairTitle(it) }
+                    val line = JBLabel(plain(text)).apply {
+                        font = JBUI.Fonts.smallFont()
+                        foreground = ToneColors.secondaryText()
+                        toolTipText = plainTip(text)
+                    }
                     card.addStacked(line, 0)
                 }
                 if (onOpen != null) card.activatable(title) { onOpen(row) }

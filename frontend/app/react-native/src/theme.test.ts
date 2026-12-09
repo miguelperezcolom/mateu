@@ -103,3 +103,18 @@ test('a press paints a translucent state layer, so the label under it still read
   assert.equal(stateLayerOn('#F5F6F8'), 'rgba(0,0,0,0.12)'); // over a light one, black
   assert.match(stateLayerOn('transparent'), /,0\.12\)$/); // not a colour to read: the scheme's ink
 });
+
+test('density: compact shrinks paddings to ~70% and the spacing scale; switching back restores both', async () => {
+  const { applyDensity, dense, themeVersion } = await import('./theme.ts');
+  const before = themeVersion();
+  applyDensity('compact');
+  assert.equal(dense(20), 14);
+  assert.equal(theme.spacing.md, 10);
+  assert.ok(themeVersion() > before);
+  const compactVersion = themeVersion();
+  applyDensity('compact');
+  assert.equal(themeVersion(), compactVersion, 'the same density changes nothing');
+  applyDensity('default');
+  assert.equal(dense(20), 20);
+  assert.equal(theme.spacing.md, 16);
+});

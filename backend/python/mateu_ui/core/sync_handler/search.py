@@ -48,6 +48,7 @@ from mateu_ui.uidl import GroupActionVisibility
 
 from ..reflection import methods_with, view_fields
 from .. import multilingual
+from .. import summary_bands
 from mateu_ui.uidl.markers import Multilingual
 from ..validation import editable, violations
 from ..mapper.crud_modes import hidden_in_current_form
@@ -159,6 +160,7 @@ class SearchHandlerMixin(MixinBase):
                 groups = supplied_groups if supplied_groups is not None else self._synthesized_groups(list(found.rows), props)
                 if groups is not None:
                     crud_data["groups"] = self._apply_group_visibility(view, groups)
+                self._attach_summary_band(crud_data, row_type, lambda: list(found.rows), found.summary)
                 return UIIncrement.of(
                     fragments=[UIFragment(target_component_id=self.target(rq), data={"crud": crud_data}, action="Replace")]
                 )
@@ -170,6 +172,11 @@ class SearchHandlerMixin(MixinBase):
         if groups is not None:
             data: Any = increment.fragments[0].data
             data["crud"]["groups"] = self._apply_group_visibility(view, groups)
+        page_data: Any = increment.fragments[0].data
+        self._attach_summary_band(
+            page_data["crud"], row_type, lambda: items,
+            found.summary if isinstance(found, ListingData) else None,
+        )
         return increment
 
     def assemble_filters(self, filters_type, state: dict):
@@ -364,7 +371,15 @@ class SearchHandlerMixin(MixinBase):
                 "content": rows, "pageSize": pageable.size, "pageNumber": pageable.page,
                 "totalElements": found.total_elements,
             }}
-            self._attach_summaries(crud_data, spec, lambda: self._filtered_rows(crud, props, rq))
+            filtered: list = []
+
+            def whole_filtered_set() -> list:
+                if not filtered:
+                    filtered.append(self._filtered_rows(crud, props, rq))
+                return filtered[0]
+
+            self._attach_summaries(crud_data, spec, whole_filtered_set)
+            self._attach_summary_band(crud_data, element, whole_filtered_set)
             if "groups" in crud_data:
                 crud_data["groups"] = self._apply_group_visibility(crud, crud_data["groups"])
             return UIIncrement.of(
@@ -400,6 +415,7 @@ class SearchHandlerMixin(MixinBase):
             }
         }
         self._attach_summaries(crud_data, spec, lambda: items)
+        self._attach_summary_band(crud_data, element, lambda: items)
         if "groups" in crud_data:
             crud_data["groups"] = self._apply_group_visibility(crud, crud_data["groups"])
         return UIIncrement.of(
@@ -467,6 +483,19 @@ class SearchHandlerMixin(MixinBase):
                 for value, members in by_group.items()
             ]
         crud_data["groups"] = groups
+
+    @staticmethod
+    def _attach_summary_band(crud_data: dict, row_type, rows, supplied=None) -> None:
+        """The summary band (``@summary`` on the row class, 3.0.23) next to the page: the one the
+        listing returned itself, else computed over ``rows()`` — the WHOLE filtered set of a crud,
+        the returned rows of a custom listing (Java's ``ListingData.withSynthesizedSummary`` /
+        ``FilteredAutoCrud``). Absent when the row class declares none."""
+        if supplied is not None:
+            crud_data["summary"] = summary_bands.to_wire(supplied)
+            return
+        if summary_bands.declared(row_type) is None:
+            return
+        crud_data["summary"] = summary_bands.from_rows(row_type, list(rows()))
 
     def _apply_group_visibility(self, view, groups: list[dict]) -> list[dict]:
         """A ``GroupActionVisibility`` listing is asked per group and per ``@group_action``; the

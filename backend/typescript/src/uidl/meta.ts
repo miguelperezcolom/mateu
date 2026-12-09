@@ -59,6 +59,25 @@ export function mark(context: DecoratorContext, markers: Markers): void {
   Object.assign(member.markers, markers);
 }
 
+/** Adds `item` to the list marker `key` of the decorated class/field/method, keeping the DECLARATION
+ *  order of repeated decorators (they are applied bottom-up, so each one goes first). */
+export function prependMarker(context: DecoratorContext, key: string, item: unknown): void {
+  const record = own(context.metadata);
+  let markers: Markers;
+  if (context.kind === "class") markers = record.markers;
+  else {
+    const name = String((context as { name: string | symbol }).name);
+    const map = context.kind === "method" || context.kind === "getter" ? record.methods : record.fields;
+    let member = map.get(name);
+    if (!member) {
+      member = { name, markers: {} };
+      map.set(name, member);
+    }
+    markers = member.markers;
+  }
+  markers[key] = [item, ...((markers[key] as unknown[] | undefined) ?? [])];
+}
+
 /** A decorator usable on a class, a field or a method that only adds markers. */
 export function marker(markers: Markers) {
   return (_value: unknown, context: DecoratorContext): void => mark(context, markers);

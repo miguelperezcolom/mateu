@@ -66,4 +66,17 @@ object ChromeLanguage {
     )
 
     fun bulkBarTexts(locale: Locale?): BulkBarTexts = pick(locale, BULK_BAR_TEXTS)
+    /** Back-office wave 1: the density switch (`compactView`) and a listing's summary band (`listingSummary`). */
+    data class BackOfficeTexts(val compactView: String, val summary: String)
+
+    val BACK_OFFICE_TEXTS: Map<String, BackOfficeTexts> = mapOf(
+        "en" to BackOfficeTexts("Compact view", "Summary"),
+        "es" to BackOfficeTexts("Vista compacta", "Resumen"),
+        "fr" to BackOfficeTexts("Vue compacte", "Récapitulatif"),
+        "de" to BackOfficeTexts("Kompakte Ansicht", "Zusammenfassung"),
+        "pt" to BackOfficeTexts("Vista compacta", "Resumo"),
+        "it" to BackOfficeTexts("Vista compatta", "Riepilogo"),
+    )
+
+    fun backOfficeTexts(locale: Locale? = MoneyValues.uiLocale()): BackOfficeTexts = pick(locale, BACK_OFFICE_TEXTS)
 }

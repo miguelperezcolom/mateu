@@ -351,6 +351,11 @@ class ListingColumn:
     #: The action a click on the cell runs with the row (e.g. ``view``: the row opens); None = a
     #: plain cell.
     action_id: str | None = None
+    #: The icon each VALUE is drawn as: value → ``{icon, tone, label}`` (3.0.23, EXPERIMENTAL;
+    #: Java's ``GridColumn.icons``).
+    icons: dict | None = None
+    #: Cell tones by rule: ``(expression, tone)`` pairs, in order (Java's ``GridColumn.toneWhen``).
+    tone_when: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -435,9 +440,19 @@ class ListingComponent(Component):
     drag_type: str | None = None
     #: Row selection checkboxes.
     rows_selection_enabled: bool = False
+    #: Row tones by rule: ``(expression, tone)`` pairs, the first that holds wins (3.0.23,
+    #: EXPERIMENTAL; Java's ``Listing.rowToneWhen``).
+    row_tone_when: tuple = ()
+    #: How the ``group_by`` groups show: "span" or None = heading rows; with "span" the parent's
+    #: columns (empty = the group column alone). Java's ``Listing.groupDisplay/groupColumns``.
+    group_display: str | None = None
+    group_columns: tuple = ()
+    #: Where the summary band is drawn: "bottom" or None = top (Java's ``Listing.summaryPosition``).
+    summary_position: str | None = None
 
     def __post_init__(self):
-        for name in ("columns", "filters", "toolbar", "header", "footer", "pre_search", "group_actions"):
+        for name in ("columns", "filters", "toolbar", "header", "footer", "pre_search", "group_actions",
+                     "row_tone_when", "group_columns"):
             object.__setattr__(self, name, tuple(getattr(self, name)))
 
 

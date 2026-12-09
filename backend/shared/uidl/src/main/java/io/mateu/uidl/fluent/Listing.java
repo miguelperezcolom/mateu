@@ -83,10 +83,23 @@ public record Listing(
      * leave the toolbar for a BULK BAR shown above the rows while some are selected ("3 selected ·
      * [actions] · Clear"), like a grid field's (design/backoffice-components.md §4).
      */
-    @Experimental("bulk bar (since 3.0.23)") boolean bulkBar)
+    @Experimental("bulk bar (since 3.0.23)") boolean bulkBar,
+    /**
+     * Row tones by RULE (@ToneWhen on the row class): the first expression over the row that holds
+     * tones the row, before {@code rowStatusField}. Null = none.
+     */
+    @Experimental("tone by rule (3.0.23)") List<io.mateu.uidl.data.ToneRule> rowToneWhen,
+    /** How the {@code groupBy} groups are shown: HEADER (null, the default) or SPAN. */
+    @Experimental("parent-span grouping (3.0.23)")
+        io.mateu.uidl.annotations.GroupDisplay groupDisplay,
+    /** With {@code groupDisplay: SPAN}, the parent's columns shown once per group. */
+    @Experimental("parent-span grouping (3.0.23)") List<String> groupColumns,
+    /** Where the summary band (@Summary) is drawn: TOP (null, the default) or BOTTOM. */
+    @Experimental("listing summary band (3.0.23)")
+        io.mateu.uidl.annotations.SummaryPosition summaryPosition)
     implements Component, PageMainContent {
 
-  /** The constructor before {@code bulkBar} (kept for binary compatibility). */
+  /** The shape before 3.0.23: no bulk bar, tone rules, parent-span grouping nor summary band. */
   public Listing(
       ListingType listingType,
       String id,
@@ -183,7 +196,11 @@ public record Listing(
         rowsSource,
         rowStatusField,
         dragType,
-        false);
+        false,
+        null,
+        null,
+        null,
+        null);
   }
 
   public Boolean autoFocusOnSearchText() {

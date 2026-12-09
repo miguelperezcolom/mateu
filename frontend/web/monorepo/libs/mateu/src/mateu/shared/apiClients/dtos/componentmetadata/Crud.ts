@@ -3,6 +3,7 @@ import Table from "@mateu/shared/apiClients/dtos/componentmetadata/Table";
 import Button from "@mateu/shared/apiClients/dtos/componentmetadata/Button.ts";
 import FormField from "@mateu/shared/apiClients/dtos/componentmetadata/FormField.ts";
 import RestDataSource from "@mateu/shared/apiClients/dtos/componentmetadata/RestDataSource.ts";
+import type { ToneRule } from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn.ts";
 
 export default interface Crud extends Table {
 
@@ -26,6 +27,16 @@ export default interface Crud extends Table {
     groupBy?: string
     // the row field whose value tones the whole row (@RowStatus): success | warning | danger | info | neutral
     rowStatusField?: string | null
+    /** Row tone rules (@ToneWhen on the row class): the first whose expression holds for the row
+     *  (evaluated with the row in scope as `row`) tones the whole row; see toneRules.ts. */
+    rowToneWhen?: ToneRule[] | null
+    /** `"span"` (@GroupBy(display = SPAN)): no group heading rows — the `groupColumns` cells are drawn
+     *  once per group (blank on the rows that do not start one); absent = group heading rows. */
+    groupDisplay?: 'span' | null
+    /** With `groupDisplay: "span"`: the parent's columns, drawn once per group. */
+    groupColumns?: string[] | null
+    /** Where the summary band (ListingData.summary) is drawn: `"bottom"` = under the grid; absent = above it. */
+    summaryPosition?: 'bottom' | null
     /** @DragRows: rows can be dragged onto a DropZone accepting this type */
     dragType?: string | null
     /** @GroupAction buttons rendered on every group header row (actionId = listing method name). */

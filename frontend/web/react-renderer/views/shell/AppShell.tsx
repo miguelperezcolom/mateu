@@ -1,6 +1,6 @@
 import React from 'react'
 import { Dialog, IconButton, Text } from '@kit'
-import { DeviceMobileIcon, MoonIcon, SunIcon, ThreeBarsIcon } from '@kit/icons'
+import { DeviceMobileIcon, FoldIcon, MoonIcon, SunIcon, ThreeBarsIcon, UnfoldIcon } from '@kit/icons'
 import type { MateuSession, NavTarget } from '@rn/core/MateuSession'
 import type { HeaderAction } from '@rn/core/embeddedAppExtras'
 import type { HeaderValue } from '@rn/core/appShellExtras'
@@ -37,7 +37,7 @@ export function AppShell({ session, app, current, onNavigate, children }: {
   children: React.ReactNode
 }) {
   const s = useAppShell({ session, app, current, onNavigate })
-  const { narrow, color, layout, target, agentMeta, themeToggle, menu, paneOpen, drawer, setDrawer, setQr, cards, setCards, hub, setHub, menuSearch, navigate, activate, h, goHome, title, subtitle, logo, section, onStart } = s
+  const { narrow, color, density, layout, target, agentMeta, themeToggle, menu, paneOpen, drawer, setDrawer, setQr, cards, setCards, hub, setHub, menuSearch, navigate, activate, h, goHome, title, subtitle, logo, section, onStart } = s
 
   if (layout === 'bare') {
     return <main id="mateu-main" tabIndex={-1} className="mateu-app-main mateu-app-main--bare">{children}</main>
@@ -71,6 +71,11 @@ export function AppShell({ session, app, current, onNavigate, children }: {
           {themeToggle && color && (
             <IconButton icon={color.resolved === 'dark' ? SunIcon : MoonIcon} variant="invisible" size="small"
               aria-label={color.resolved === 'dark' ? tx('lightMode') : tx('darkMode')} onClick={color.toggle} />
+          )}
+          {/* @App(densityToggle): the "Compact view" switch, beside the theme toggle */}
+          {density.offered && (
+            <IconButton icon={density.compact ? UnfoldIcon : FoldIcon} variant="invisible" size="small"
+              aria-label={tx('compactView')} aria-pressed={density.compact} onClick={density.toggle} />
           )}
           <ConnectAi session={session} app={agentMeta} />
           {app['mobileQr'] === true && (

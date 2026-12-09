@@ -24,6 +24,7 @@ import {
 } from './reduceContexts.mjs'
 import { chromeText, setChromeLanguage, moneyText } from './i18n.mjs'
 import * as prefs from './prefs.mjs'
+import { syncDensity, toggleDensity, appDensity, applyDensity, densityOf, afterDensityToggle, DENSITY_STORAGE_KEY } from './density.mjs'
 import { readFileSync as readPageFile } from 'node:fs'
 const webApp = (rel) => readPageFile(new URL('../webApps/vbredwoodapp/' + rel, import.meta.url), 'utf8')
 import { createChatProgress, classifyChatPayload, projectChatScreen, chatTurnOf, chatTurnTextOf, chatToolStepsOf, formatToolDuration, withAttachments, createSseParser } from './chat.mjs'
@@ -1095,6 +1096,174 @@ test('quick filters: drawn inline (a range = two inputs), kept out of the smart 
   assert.equal(html.split('mateu-quick-filters"').length - 1, html.split('<!-- @listing-body ').length - 1)
   assert.ok(html.includes('$listeners.quickFiltersSearch') && html.includes('$listeners.quickFilterKeydown'))
   assert.ok(html.includes('$listeners.mateuListingPageSize'))
+})
+
+// ── back-office wave 1: cells by value / rule, span grouping, summary band, app density ────────
+const orderCols = [
+  { id: 'ref', label: 'Ref' },
+  { id: 'customer', label: 'Customer' },
+  { id: 'type', label: 'Type', icons: { HOTEL: { icon: 'vaadin:bed', tone: 'info', label: 'Hotel' } } },
+  { id: 'amount', label: 'Amount', dataType: 'number', toneWhen: [{ expression: 'row.amount < 0', tone: 'danger' }] },
+  { id: 'state', label: 'State', dataType: 'status', toneWhen: [{ expression: 'row.late', tone: 'warning' }] },
+]
+const orderRows = [
+  { id: 1, ref: 'A1', customer: 'Ann', type: 'HOTEL', amount: -5, state: 'OPEN', late: true },
+  { id: 2, ref: 'A1', customer: 'Ann', type: 'FLIGHT', amount: 7, state: 'OPEN', late: false },
+  { id: 3, ref: 'B2', customer: 'Bob', type: 'HOTEL', amount: 3, state: 'OPEN', late: false },
+]
+
+test('cells by value and by rule: an icon in its tone, toned text, a badge in the rule\'s tone, row tone rules', () => {
+  const l = listingOf(controlsCtx({ columns: orderCols, rowToneWhen: [{ expression: 'row.amount < 0', tone: 'danger' }] },
+    { content: orderRows, pageNumber: 0, pageSize: 10, totalElements: 3 }))
+  const col = (id) => l.columns.find((c) => c.id === id)
+  assert.equal(col('type').template, 'cellToned')
+  assert.equal(col('type').field, 'type__toneCell')
+  assert.equal(col('amount').template, 'cellToned')
+  assert.equal(col('amount').className.includes('oj-helper-text-align-end'), true, 'a number keeps its alignment')
+  assert.equal(col('state').template, 'cellStatusBadge', 'a status column without icons keeps its badge')
+  const [r1, r2] = l.rows
+  assert.equal(r1.type__toneCell.hasIcon, true)
+  assert.match(r1.type__toneCell.iconCls, /oj-ux-ico-bed/)
+  assert.match(r1.type__toneCell.iconCls, /mateu-cell-icon-tone-info/)
+  assert.equal(r1.type__toneCell.label, 'Hotel')
+  assert.equal(r2.type__toneCell.hasIcon, false, 'no entry: the cell as before')
+  assert.equal(r2.type__toneCell.text, 'FLIGHT')
+  assert.match(r1.amount__toneCell.cls, /mateu-cell-tone-danger/)
+  assert.equal(r1.amount__toneCell.text, '-5', 'the value stays readable')
+  assert.equal(r2.amount__toneCell.cls, '')
+  assert.match(r1.state.badgeClass, /warning/i, 'the badge takes the rule\'s tone')
+  assert.equal(r1._tone, 'danger')
+  assert.equal(r2._tone, undefined)
+  assert.equal(r1.amount, -5, 'the row keeps its data')
+})
+
+test('span grouping: no heading rows, the parent columns blank on a group\'s inner rows, group starts marked', () => {
+  const l = listingOf(controlsCtx({ columns: orderCols, groupBy: 'ref', groupDisplay: 'span', groupColumns: ['ref', 'customer'] },
+    { content: orderRows, pageNumber: 0, pageSize: 10, totalElements: 3 }))
+  assert.equal(l.rows.length, 3, 'no group rows')
+  assert.equal(l.columns.find((c) => c.id === 'ref').field, 'ref__spanCell')
+  assert.equal(l.columns.find((c) => c.id === 'ref').id, 'ref', 'sorting keeps the column key')
+  assert.deepEqual(l.rows.map((r) => r.ref__spanCell), ['A1', '', 'B2'])
+  assert.deepEqual(l.rows.map((r) => r.customer__spanCell), ['Ann', '', 'Bob'])
+  assert.deepEqual(l.rows.map((r) => !!r._groupStart), [false, false, true], 'never above the page\'s first row')
+  assert.equal(l.rows[1].ref, 'A1', 'a blank cell keeps its row\'s data')
+  // the heading mode is untouched
+  const heading = listingOf(controlsCtx({ columns: orderCols, groupBy: 'ref' },
+    { content: orderRows, pageNumber: 0, pageSize: 10, totalElements: 3 }))
+  assert.equal(heading.columns.find((c) => c.id === 'ref').field, 'ref')
+})
+
+test('summary band: one line per summary line, «Label value», follows the answer, top or bottom', () => {
+  const summary = { lines: [
+    { label: 'EUR', values: [{ label: 'Amount', value: 12.5, dataType: 'money' }, { label: 'Invoices', value: 2, dataType: 'integer', tone: 'success' }] },
+    { values: [{ label: 'Average', dataType: 'number' }] },
+  ] }
+  const ctx = (md) => ({ ...controlsCtx({ columns: orderCols, ...md }), data: { crud: { page: { content: orderRows, totalElements: 3 }, summary } } })
+  const top = listingOf(ctx({}))
+  assert.equal(top.summaryTop, true)
+  assert.equal(top.summaryBottom, false)
+  assert.equal(top.summaryLabel, chromeText('listingSummary'))
+  assert.equal(top.summary.lines[0].label, 'EUR')
+  assert.equal(top.summary.lines[0].hasLabel, true)
+  assert.deepEqual(top.summary.lines[0].values.map((v) => [v.label, v.text]), [['Amount', moneyText(12.5)], ['Invoices', '2']])
+  assert.match(top.summary.lines[0].values[1].cls, /mateu-cell-tone-success/)
+  assert.equal(top.summary.lines[1].hasLabel, false)
+  assert.equal(top.summary.lines[1].values[0].text, '—', 'an aggregate with no value')
+  const bottom = listingOf(ctx({ summaryPosition: 'bottom' }))
+  assert.equal(bottom.summaryTop, false)
+  assert.equal(bottom.summaryBottom, true)
+  const none = listingOf(controlsCtx({ columns: orderCols }, { content: [], totalElements: 0 }))
+  assert.equal(none.hasSummary, false)
+  assert.equal(none.summaryTop || none.summaryBottom, false)
+  const html = webApp('flows/main/pages/main-start-page.html')
+  const bodies = html.split('<!-- @listing-body ').length - 1
+  assert.equal(html.split('class="mateu-listing-summary ').length - 1, 2 * bodies, 'top and bottom in every listing body')
+  assert.equal(html.split('<template slot="cellToned">').length - 1, bodies)
+})
+
+test('app density: compact on the root, the switch only when offered, a stored choice only with it', () => {
+  const store = new Map()
+  globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) }
+  const attrs = new Map()
+  const button = { hidden: true, attrs: new Map(), classList: { toggle() {} }, setAttribute(k, v) { this.attrs.set(k, v) }, getAttribute(k) { return this.attrs.get(k) } }
+  const doc = {
+    documentElement: { setAttribute: (k, v) => attrs.set(k, v), removeAttribute: (k) => attrs.delete(k) },
+    getElementById: (id) => (id === 'mateuDensityToggle' ? button : null),
+    addEventListener() {}, querySelectorAll: () => [], defaultView: null,
+  }
+  try {
+    store.set(DENSITY_STORAGE_KEY, 'default')
+    assert.equal(syncDensity({ density: 'compact' }, doc), 'compact', 'without the switch a stored choice is ignored')
+    assert.equal(attrs.get('data-mateu-density'), 'compact')
+    assert.equal(button.hidden, true)
+    assert.equal(listingOf(controlsCtx({ columns: orderCols })).display, 'grid', 'listings take the grid density')
+    assert.equal(syncDensity({ density: 'compact', densityToggle: true }, doc), 'default', 'the user\'s choice wins')
+    assert.equal(attrs.has('data-mateu-density'), false)
+    assert.equal(button.hidden, false)
+    assert.equal(button.getAttribute('aria-pressed'), 'false')
+    assert.equal(toggleDensity(doc), 'compact')
+    assert.equal(store.get(DENSITY_STORAGE_KEY), 'compact')
+    assert.equal(button.getAttribute('aria-pressed'), 'true')
+    assert.equal(appDensity(), 'compact')
+  } finally {
+    syncDensity(null, doc)
+    delete globalThis.localStorage
+  }
+  assert.equal(appDensity(), 'default')
+  assert.equal(listingOf(controlsCtx({ columns: orderCols })).display, 'list')
+  // the switch is in the shell header, labelled by the chrome text
+  const shell = webApp('pages/shell-page.html')
+  assert.ok(shell.includes('id="mateuDensityToggle"') && shell.includes('appBundle.compactView'))
+})
+
+test('app density: the switch is heard by delegation, other tabs are followed, the table on screen re-densifies', () => {
+  assert.equal(densityOf('compact'), 'compact')
+  assert.equal(densityOf('dense'), undefined, 'an unknown value is no choice')
+  assert.equal(afterDensityToggle('compact', null), 'default')
+  assert.equal(afterDensityToggle(undefined, 'default'), 'compact')
+  assert.equal(applyDensity('compact', null), 'compact', 'no document: only the state')
+  assert.equal(applyDensity('default', {}), 'default', 'a document without a root')
+  const listeners = {}
+  const winListeners = {}
+  const attrs = new Map()
+  const tables = [{ display: 'list', getAttribute: () => null }, { display: 'grid', getAttribute: () => 'grid' }]
+  const doc = {
+    documentElement: { setAttribute: (k, v) => attrs.set(k, v), removeAttribute: (k) => attrs.delete(k) },
+    getElementById: () => null, // the header is not stamped yet
+    addEventListener: (type, fn) => { listeners[type] = fn },
+    querySelectorAll: (sel) => (sel === '#mateuTable' ? tables : []),
+    defaultView: { addEventListener: (type, fn) => { winListeners[type] = fn } },
+  }
+  // storage that refuses: the choice applies for this page only
+  globalThis.localStorage = { getItem() { throw new Error('denied') }, setItem() { throw new Error('denied') } }
+  try {
+    assert.equal(toggleDensity(doc), appDensity(), 'without a shell offering the switch, nothing changes')
+    assert.equal(syncDensity({ densityToggle: true }, doc), 'default')
+    listeners.ojAction({ target: { closest: (sel) => (sel === '#mateuDensityToggle' ? {} : null) } })
+    assert.equal(appDensity(), 'compact', 'a click on the header switch flips it')
+    assert.equal(attrs.get('data-mateu-density'), 'compact')
+    assert.deepEqual(tables.map((t) => t.display), ['grid', 'grid'])
+    listeners.ojAction({ target: { closest: () => null } })
+    assert.equal(appDensity(), 'compact', 'another button does nothing')
+    listeners.ojAction({ target: null })
+    winListeners.storage({ key: DENSITY_STORAGE_KEY, newValue: 'default' })
+    assert.equal(appDensity(), 'default', 'another tab switched back')
+    winListeners.storage({ key: 'other', newValue: 'compact' })
+    assert.equal(appDensity(), 'default', 'another key is not ours')
+    assert.equal(toggleDensity(doc), 'compact')
+    assert.deepEqual(tables.map((t) => t.display), ['grid', 'grid'])
+    assert.equal(toggleDensity(doc), 'default')
+    assert.deepEqual(tables.map((t) => t.display), ['list', 'grid'], 'each table back to its own density')
+    syncDensity({}, doc)
+    winListeners.storage({ key: DENSITY_STORAGE_KEY, newValue: 'compact' })
+    assert.equal(appDensity(), 'default', 'an app without the switch ignores other tabs')
+  } finally {
+    syncDensity(null, doc)
+    delete globalThis.localStorage
+  }
+  // no localStorage at all
+  assert.equal(syncDensity({ density: 'compact', densityToggle: true }, doc), 'compact')
+  syncDensity(null, doc)
 })
 
 for (const { name, fn } of queue) {

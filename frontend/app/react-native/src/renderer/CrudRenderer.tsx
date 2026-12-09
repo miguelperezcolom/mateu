@@ -23,7 +23,7 @@ import { routeQueryOf } from '../core/componentContext';
 import { restListingPage } from '../core/restListing';
 import { DateField } from './DateField';
 import { FormFieldRenderer, GridRowForm } from './FormFieldRenderer';
-import { theme, themed } from '../theme';
+import { dense, theme, themed } from '../theme';
 import { Button as PaperButton, Card, Chip, Dialog, FAB, IconButton, Portal, Searchbar, Text as PaperText, TextInput as PaperTextInput, TouchableRipple } from 'react-native-paper';
 import { MateuButton, MIcon, SelectBox, StatusChip } from '../ui/controls';
 import { notSyncedOf } from '../offline/offlineTexts';
@@ -57,7 +57,6 @@ import {
   columnDefsOf,
   emptyMessageOf,
   extractListing,
-  cellTone,
   firstRowAction as firstRowActionOf,
   actionColumnIdsOf,
   cardLayoutOf,
@@ -69,6 +68,8 @@ import {
   nextSort,
   normalizeCrudData,
   pagingOf,
+  rowToneOf,
+  spanDisplayOf,
   sortMark as sortMarkOf,
   toggledSelection,
   type SortState,
@@ -76,6 +77,9 @@ import {
 import { flattenColumnGroups } from './columnGroups';
 import { asksForBulkBar, splitBulkToolbar } from '../core/bulkBar';
 import { BulkBar } from './BulkBar';
+import { materialIconOf } from '../ui/wireIcons';
+import { CellValue, SummaryBand, groupStartStyle, rowToneStyle } from './ListingCell';
+import { summaryAtBottom, summaryLinesOf } from '../core/listingSummary';
 import { splitFilters, valuesOf } from '../core/listingControls';
 import { isMultiLine, linePairTitle, rowLines, splitLines } from '../core/listingLines';
 
@@ -724,7 +728,19 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   // the table draws its line-1 columns only (mainCols): the heading goes in the first of those
   const labelColumnId = groupLabelColumnId(groupBy, mainCols.map((c) => c.fieldId));
   const groupColumnLabel = colDefs.find((c) => c.fieldId === groupBy)?.label;
-  const displayRows = interleaveGroupRows(rawRows, groupBy, listing.groups);
+  // groupDisplay "span" (core/groupSpan): no heading rows — the group's columns are blank on the
+  // rows that do not start a group (drawn from `shownOf`; the row itself keeps its data)
+  const span = spanDisplayOf(metadata, rawRows);
+  const spanInfo = new Map<unknown, { start: boolean; shown: Record<string, unknown> }>();
+  span?.forEach((s, i) => spanInfo.set(rawRows[i], s));
+  const shownOf = (row: Record<string, unknown>): Record<string, unknown> => spanInfo.get(row)?.shown ?? row;
+  const startsGroup = (row: Record<string, unknown>): boolean => !!spanInfo.get(row)?.start && rawRows[0] !== row;
+  const displayRows = span ? rawRows : interleaveGroupRows(rawRows, groupBy, listing.groups);
+  // a row's tone (rowToneWhen, else @RowStatus): the coloured edge + light wash
+  const rowLook = (row: Record<string, unknown>) => [rowToneStyle(rowToneOf(metadata, row)), startsGroup(row) && groupStartStyle()];
+  // the summary band (§3): part of the search answer, so it follows the filters
+  const summaryLines = summaryLinesOf(liveData);
+  const summaryBottom = summaryAtBottom(metadata);
   const footers = buildAggregateFooters(colDefs.map(asAggregatable), listing, groupBy);
   /** One-line group band for the cards/list layouts: "value (count) · Col: aggregate · …". */
   const groupBandText = (g: GroupRow): string => {
@@ -889,6 +905,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
         />
       )}
 
+      {!summaryBottom && <SummaryBand lines={summaryLines} />}
     </>
   );
 
@@ -936,7 +953,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
               ) : (
                 <DraggableRow row={item} drag={rowDrag}>
                 <View style={styles.cardWrap}>
-                <Card mode="outlined" style={[styles.cardRow, isReturnedRow(item) && styles.rowSelected]}>
+                <Card mode="outlined" style={[styles.cardRow, rowLook(item), isReturnedRow(item) && styles.rowSelected]}>
                 <TouchableRipple {...rowA11y(item)} {...returnedRowRef(item)} borderless style={styles.cardRipple} onPress={() => handleRowPress(item)}>
                 <View>
                   {(() => {
@@ -947,15 +964,14 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                   {cardLayout.columns.map((col, i) => {
                     const tip = cellTooltipText(item, col.tooltipPath);
                     const lineStyle = [styles.cardLine, rowsSelectionEnabled && i === 0 && styles.cardLineSelectable];
-                    const tone = i > 0 ? cellTone(item[col.fieldId], col) : null;
                     const content = (
                       <>
                         {i > 0 && <Text style={styles.cardLabel}>{col.label}</Text>}
-                        {tone ? (
-                          <StatusChip label={cellText(item[col.fieldId], col.valueLabels, col)} tone={tone} />
+                        {i > 0 ? (
+                          <CellValue col={col} row={shownOf(item)} textStyle={styles.cardValue} />
                         ) : (
-                          <Text style={i === 0 ? styles.cardPrimary : styles.cardValue} numberOfLines={2}>
-                            {cellText(item[col.fieldId], col.valueLabels, col)}
+                          <Text style={styles.cardPrimary} numberOfLines={2}>
+                            {cellText(shownOf(item)[col.fieldId], col.valueLabels, col)}
                           </Text>
                         )}
                       </>
@@ -1025,7 +1041,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
               ) : (
                 <>
                 <DraggableRow row={item} drag={rowDrag}>
-                <View style={styles.listRowWrap}>
+                <View style={[styles.listRowWrap, rowLook(item)]}>
                   {rowsSelectionEnabled && (
                     <SelectBox
                       checked={isSelected(item)}
@@ -1036,7 +1052,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                   )}
                   {(() => {
                     // a Material list item: headline, supporting text, and the statuses as chips
-                    const model = listRowModel(item, listColumns(mainCols), (v, c) => cellText(v, c.valueLabels, c));
+                    const model = listRowModel(shownOf(item), listColumns(mainCols), (v, c) => cellText(v, c.valueLabels, c));
                     return (
                       <TouchableRipple {...rowA11y(item)} {...returnedRowRef(item)} style={[styles.listRow, rowsSelectionEnabled && styles.listRowSelectable, (isSelectedListRow(item) || isReturnedRow(item)) && styles.rowSelected]} disabled={!masterDetail && !opensListRow(item)} onPress={() => (masterDetail ? setDetailRow(detailRow === item ? null : item) : handleRowPress(item))} {...(masterDetail ? { accessibilityState: { expanded: detailRow === item } } : isSelectedListRow(item) ? { accessibilityState: { selected: true } } : {})}>
                         <View style={styles.listRowInner}>
@@ -1052,7 +1068,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                             {!!notSyncedOf(item, uiLocale()) && <StatusChip label={notSyncedOf(item, uiLocale())!} tone="warning" />}
                             {model.chips.length > 0 && (
                               <View style={styles.listChips}>
-                                {model.chips.map((c, ci) => <StatusChip key={ci} label={c.label} tone={c.tone} />)}
+                                {model.chips.map((c, ci) => <StatusChip key={ci} label={c.label} tone={c.tone} iconLeft={c.icon ? materialIconOf(c.icon) : undefined} />)}
                               </View>
                             )}
                           </View>
@@ -1100,7 +1116,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
       ) : gridLayout === 'tree' ? (
         // Tree: hierarchical rows carrying a self-referential `children` list
         <ScrollView ref={listRef as never} onScroll={onListScroll} scrollEventThrottle={64} scrollEnabled={!nestedInScroll}>
-          <TreeRows rows={rawRows} colDefs={colDefs} depth={0} onPress={handleRowPress} opens={(r) => !!rowOpen && opensListRow(r)} selected={(r) => isSelectedListRow(r) || isReturnedRow(r)}
+          <TreeRows rows={rawRows} colDefs={colDefs} depth={0} rowLook={(r) => rowToneStyle(rowToneOf(metadata, r))} onPress={handleRowPress} opens={(r) => !!rowOpen && opensListRow(r)} selected={(r) => isSelectedListRow(r) || isReturnedRow(r)}
             expandAll={String(state['searchText'] ?? '').trim() !== ''} />
         </ScrollView>
       ) : (
@@ -1153,7 +1169,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                   </View>
                 ) : (
                   <DraggableRow row={item} drag={rowDrag}>
-                  <View style={[styles.tableRow, isReturnedRow(item) && styles.rowSelected]}>
+                  <View style={[styles.tableRow, rowLook(item), isReturnedRow(item) && styles.rowSelected]}>
                     {rowsSelectionEnabled && (
                       <SelectBox
                         checked={isSelected(item)}
@@ -1166,13 +1182,11 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                     <View style={styles.tableRowCells}>
                     {mainCols.map((col, colIndex) => {
                       const tip = cellTooltipText(item, col.tooltipPath);
-                      const tone = cellTone(item[col.fieldId], col);
-                      const tablePicture = isImageColumn(col) ? pictureUrlOf(item[col.fieldId]) : undefined;
+                      const shown = shownOf(item);
+                      const tablePicture = isImageColumn(col) ? pictureUrlOf(shown[col.fieldId]) : undefined;
                       const content = isImageColumn(col)
                         ? (tablePicture ? <Image source={{ uri: tablePicture }} style={styles.listLeading} accessibilityIgnoresInvertColors importantForAccessibility="no" accessibilityElementsHidden /> : null)
-                        : tone
-                        ? <StatusChip label={cellText(item[col.fieldId], col.valueLabels, col)} tone={tone} />
-                        : <Text style={styles.cellText} numberOfLines={2}>{cellText(item[col.fieldId], col.valueLabels, col)}</Text>;
+                        : <CellValue col={col} row={shown} textStyle={styles.cellText} />;
                       // a record changed on this device and not yet accepted by the server (src/offline)
                       const notSynced = colIndex === 0 ? notSyncedOf(item, uiLocale()) : null;
                       const marked = notSynced ? <View>{content}<StatusChip label={notSynced} tone="warning" /></View> : content;
@@ -1220,6 +1234,8 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
           </View>
         </ScrollView>
       )}
+
+      {summaryBottom && rawRows.length > 0 && <SummaryBand lines={summaryLines} bottom />}
 
       {editingRow && (
         <GridRowForm
@@ -1354,9 +1370,11 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
 
 /** Hierarchical rows (GridLayout.tree): indentation + expand carets; the caret is its own tap
  *  target so selectable group rows can still expand (same rule as the tree select). */
-function TreeRows({ rows, colDefs, depth, onPress, expandAll, opens, selected }: {
+function TreeRows({ rows, colDefs, depth, onPress, expandAll, opens, selected, rowLook }: {
   rows: Record<string, unknown>[];
-  colDefs: { fieldId: string; label: string; valueLabels?: Record<string, string> | null }[];
+  colDefs: { fieldId: string; label: string; valueLabels?: Record<string, string> | null; line?: number }[];
+  /** A node's tone (rowToneWhen / @RowStatus): its coloured edge + wash. */
+  rowLook?: (row: Record<string, unknown>) => unknown;
   depth: number;
   onPress: (row: Record<string, unknown>) => void;
   /** While searching: what is left is the way to a match, so it shows open. */
@@ -1376,14 +1394,18 @@ function TreeRows({ rows, colDefs, depth, onPress, expandAll, opens, selected }:
       {rows.map((row, i) => {
         const children = treeChildrenOf(row);
         const open = !!expandAll || openRows.includes(i);
-        const name = cellText(row[colDefs[0]?.fieldId ?? ''], colDefs[0]?.valueLabels);
-        const supporting = colDefs.slice(1).map((c) => cellText(row[c.fieldId], c.valueLabels, c as never)).filter(Boolean).join(' · ');
+        // @Line: the node's line-1 columns are its name and supporting text; the other lines are
+        // drawn under them as «Label: value» pairs, as the table and list layouts do
+        const lineOne = splitLines(colDefs).first;
+        const name = cellText(row[lineOne[0]?.fieldId ?? ''], lineOne[0]?.valueLabels);
+        const supporting = lineOne.slice(1).map((c) => cellText(row[c.fieldId], c.valueLabels, c as never)).filter(Boolean).join(' · ');
+        const lines = isMultiLine(colDefs) ? rowLines(colDefs, row, lineColumnOf as never) : [];
         const toggle = () => setOpenRows(openRows.includes(i) ? openRows.filter((n) => n !== i) : [...openRows, i]);
         const isSelected = !!selected?.(row);
         const canOpen = opens(row);
         return (
           <View key={i}>
-            <View style={[styles.treeRow, { paddingLeft: 4 + depth * 20 }, isSelected && styles.rowSelected]}>
+            <View style={[styles.treeRow, { paddingLeft: 4 + depth * 20 }, rowLook?.(row) as never, isSelected && styles.rowSelected]}>
               {children.length > 0 ? (
                 <IconButton icon={open ? 'chevron-down' : 'chevron-right'} size={22} style={styles.treeCaret} onPress={toggle}
                   accessibilityLabel={`${open ? 'Collapse' : 'Expand'} ${name}`} accessibilityState={{ expanded: open }} />
@@ -1396,11 +1418,25 @@ function TreeRows({ rows, colDefs, depth, onPress, expandAll, opens, selected }:
                 <View>
                   <PaperText variant="titleMedium" style={[styles.listHeadline, isSelected && styles.rowSelectedText]} numberOfLines={1}>{name}</PaperText>
                   {!!supporting && <PaperText variant="bodyMedium" style={styles.listSecondary} numberOfLines={1}>{supporting}</PaperText>}
+                  {lines.length > 0 && (
+                    <View style={styles.extraLines}>
+                      {lines.map((line, li) => (
+                        <View key={li} style={styles.extraLine}>
+                          {line.map((pair) => (
+                            <Text key={pair.id} style={styles.extraPair} numberOfLines={1} ellipsizeMode="tail" accessibilityLabel={linePairTitle(pair)}>
+                              <Text style={styles.extraLabel}>{`${pair.label}: `}</Text>
+                              {pair.text}
+                            </Text>
+                          ))}
+                        </View>
+                      ))}
+                    </View>
+                  )}
                 </View>
               </TouchableRipple>
             </View>
             {open && children.length > 0 && (
-              <TreeRows rows={children} colDefs={colDefs} depth={depth + 1} onPress={onPress} expandAll={expandAll} opens={opens} selected={selected} />
+              <TreeRows rows={children} colDefs={colDefs} depth={depth + 1} onPress={onPress} expandAll={expandAll} opens={opens} selected={selected} rowLook={rowLook} />
             )}
           </View>
         );
@@ -1561,7 +1597,7 @@ const CREATE_FAB_CLEARANCE = 88;
 const styles = themed(() => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.surface },
   createFab: { position: 'absolute', right: 16, zIndex: 10 },
-  header: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 8 },
+  header: { paddingHorizontal: 16, paddingTop: dense(20), paddingBottom: dense(8) },
   title: { color: theme.ink, fontWeight: '600' },
   subtitle: { color: theme.muted, marginTop: 4 },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 14, gap: 8 },
@@ -1573,7 +1609,7 @@ const styles = themed(() => StyleSheet.create({
   filterCount: { position: 'absolute', top: 4, right: 2, minWidth: 16, height: 16, borderRadius: 8, overflow: 'hidden', backgroundColor: theme.primary, color: theme.onPrimary, fontSize: 11, fontWeight: '700', textAlign: 'center', lineHeight: 16 },
   dialog: { backgroundColor: theme.surface, borderRadius: theme.radiusLg },
   tableHeader: { flexDirection: 'row', backgroundColor: theme.background, borderBottomWidth: 1, borderBottomColor: theme.border },
-  headerCell: { width: CELL_WIDTH, padding: 10 },
+  headerCell: { width: CELL_WIDTH, padding: dense(10) },
   columnsBar: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 8 },
   columnsBtn: { paddingHorizontal: 10, paddingVertical: 4, minHeight: 36, justifyContent: 'center' },
   columnsBtnText: { color: theme.info, fontSize: 14, fontWeight: '600' },
@@ -1603,7 +1639,7 @@ const styles = themed(() => StyleSheet.create({
   cardWrap: {},
   btnDestructive: { borderColor: theme.danger, backgroundColor: theme.white },
   btnDestructiveText: { color: theme.danger, fontWeight: '600' },
-  cell: { width: CELL_WIDTH, padding: 10, justifyContent: 'center' },
+  cell: { width: CELL_WIDTH, padding: dense(10), justifyContent: 'center' },
   cellText: { fontSize: 14, color: theme.ink },
   actionCell: { width: 80 },
   paginationBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 4, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.divider, backgroundColor: theme.surface, gap: 8 },
@@ -1628,16 +1664,16 @@ const styles = themed(() => StyleSheet.create({
   preSearch: { padding: 12, gap: 12 },
   emptyStateIcon: { fontSize: 32, marginBottom: 8 },
   emptyStateText: { fontSize: 14, color: theme.faint },
-  cardRow: { marginHorizontal: 16, marginTop: 10, borderRadius: theme.radiusMd, backgroundColor: theme.surface, borderColor: theme.border },
+  cardRow: { marginHorizontal: 16, marginTop: dense(10), borderRadius: theme.radiusMd, backgroundColor: theme.surface, borderColor: theme.border },
   cardRipple: { borderRadius: theme.radiusMd, overflow: 'hidden' },
-  cardBody: { padding: 16 },
+  cardBody: { padding: dense(16) },
   cardPicture: { width: '100%', aspectRatio: 16 / 9, backgroundColor: theme.divider },
   cardLine: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 2 },
   cardLabel: { fontSize: 11, color: theme.faint, minWidth: 90 },
   cardPrimary: { fontSize: 16, fontWeight: '600', color: theme.ink },
   cardValue: { fontSize: 14, color: theme.ink, flex: 1 },
   // Material's three-line list item: 88dp (8 + headline 24 + supporting 20 + 6 + chip 22 + 8)
-  listRow: { flex: 1, paddingLeft: 16, paddingRight: 4, paddingVertical: 8, minHeight: 72, justifyContent: 'center' },
+  listRow: { flex: 1, paddingLeft: 16, paddingRight: 4, paddingVertical: dense(8), minHeight: dense(72), justifyContent: 'center' },
   listRowSelectable: { paddingLeft: 4 },
   listRowInner: { flexDirection: 'row', alignItems: 'center' },
   listLeading: { width: 40, height: 40, borderRadius: 20, marginRight: 16, backgroundColor: theme.divider },
@@ -1649,9 +1685,9 @@ const styles = themed(() => StyleSheet.create({
   // the selected row (a collection-detail page's): tinted with the accent, like a selected list item
   rowSelected: { backgroundColor: theme.primaryContainer },
   rowSelectedText: { color: theme.onPrimaryContainer },
-  treeRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.divider },
+  treeRow: { flexDirection: 'row', alignItems: 'center', minHeight: dense(56), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.divider },
   treeCaret: { width: 40, height: 40, margin: 0, alignItems: 'center', justifyContent: 'center' },
-  treeLabel: { flex: 1, minHeight: 56, justifyContent: 'center', paddingRight: 16 },
+  treeLabel: { flex: 1, minHeight: dense(56), justifyContent: 'center', paddingRight: 16 },
   editHeaderCell: { width: 44 },
   editPencilCell: { width: 44, alignItems: 'center', justifyContent: 'center' },
   editPencilCard: { position: 'absolute', top: 14, right: 22, zIndex: 2, margin: 0 },

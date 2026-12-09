@@ -1052,6 +1052,12 @@
         "pageWidth" : {
           "$ref" : "#/$defs/PageWidthStyle"
         },
+        "density" : {
+          "$ref" : "#/$defs/Density"
+        },
+        "densityToggle" : {
+          "type" : "boolean"
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -3292,6 +3298,10 @@
         }
       }
     },
+    "Density" : {
+      "type" : "string",
+      "enum" : [ "DEFAULT", "COMPACT" ]
+    },
     "Details" : {
       "description" : "A collapsible block with a summary that expands to reveal its content.",
       "type" : "object",
@@ -5316,6 +5326,15 @@
         "valueLabels" : {
           "type" : "object"
         },
+        "icons" : {
+          "type" : "object"
+        },
+        "toneWhen" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/ToneRule"
+          }
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -5397,6 +5416,10 @@
           "type" : "string"
         }
       }
+    },
+    "GroupDisplay" : {
+      "type" : "string",
+      "enum" : [ "HEADER", "SPAN" ]
     },
     "GroupRelationship" : {
       "type" : "string",
@@ -6165,6 +6188,24 @@
         },
         "bulkBar" : {
           "type" : "boolean"
+        },
+        "rowToneWhen" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/ToneRule"
+          }
+        },
+        "groupDisplay" : {
+          "$ref" : "#/$defs/GroupDisplay"
+        },
+        "groupColumns" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string"
+          }
+        },
+        "summaryPosition" : {
+          "$ref" : "#/$defs/SummaryPosition"
         },
         "note" : {
           "type" : "string",
@@ -9359,6 +9400,10 @@
       "type" : "string",
       "enum" : [ "DOCUMENT", "COMPONENT", "SELF" ]
     },
+    "SummaryPosition" : {
+      "type" : "string",
+      "enum" : [ "TOP", "BOTTOM" ]
+    },
     "SwitcherType" : {
       "type" : "string",
       "enum" : [ "object", "context" ]
@@ -9780,6 +9825,17 @@
           "type" : "string"
         },
         "actionId" : {
+          "type" : "string"
+        }
+      }
+    },
+    "ToneRule" : {
+      "type" : "object",
+      "properties" : {
+        "expression" : {
+          "type" : "string"
+        },
+        "tone" : {
           "type" : "string"
         }
       }

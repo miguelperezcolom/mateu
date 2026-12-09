@@ -62,15 +62,43 @@ Declarative `Listing<Row>` classes own their `search(...)`, so they attach the n
 themselves: `ListingData.of(rows).withAggregates(totals).withGroups(groups)` — the `@Aggregate`
 and `@GroupBy` marks on the row class drive the rendering either way.
 
+## A summary band per key — `@Summary`
+
+A footer total over mixed currencies means nothing. `@Summary(by = "currency")` on the row class
+draws an always-visible **band above the grid** (`position = SummaryPosition.BOTTOM` puts it under
+it) with **one line per distinct value** of `by`, each holding the `@Aggregate` columns:
+
+```java
+@Summary(by = "currency")
+public record Payment(String ref, String currency,
+    @Stereotype(FieldStereotype.money) @Aggregate(AggregateFunction.sum) double amount,
+    @Aggregate(AggregateFunction.count) String invoice) {}
+```
+
+```
+EUR   Amount 12.50 · Invoice 2
+USD   Amount 4.00  · Invoice 0
+```
+
+The band travels with every search answer (`summary.lines`), so it **follows the filters**. An
+`AutoCrud` computes it over the whole filtered set through `CrudStore.summaries` (one extra grouping,
+pushed to the database when the store overrides `summaries`); a declarative `Listing` either returns
+its own (`ListingData.withSummary(...)`) or lets Mateu compute it from the rows it returned. Without
+`by` the band is a single unlabelled totals line. .NET `[Summary(By, Position)]`, Python
+`@summary(by=, position=)`, TypeScript `@summary({ by, position })`. Conformance case `summary-band`.
+
 ## Wire
 
 Column metadata carries `aggregate`; the crud metadata carries `groupBy`; each search result
-carries `aggregates` (totals) and `groups` (`value`, `count`, per-group `aggregates`). Same
+carries `aggregates` (totals), `groups` (`value`, `count`, per-group `aggregates`) and, with
+`@Summary`, `summary` (`lines[{label, values[{label, value, dataType}]}]`; the crud metadata's
+`summaryPosition` is `"bottom"` or absent). Same
 contract from the Java, .NET and Python servers, rendered by every design system.
 
 ## Related
 
 - [Filters & Listing](/ux-patterns/filters-and-listing/) — the filters the totals respect
+- [Cell icons, tones and parent rows](/ux-patterns/listing-cells/) — `@GroupBy(display = SPAN)`
 - [Saved views](/ux-patterns/saved-views/) — name the slice you keep totalling
 
 **See it live in the Explorer:** [Totals and grouping](https://explorer.mateu.io/behaviour/listings/totals-grouping)

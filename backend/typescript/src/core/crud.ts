@@ -98,6 +98,93 @@ function rowStatusFieldOf(rowType: Function): string | undefined {
   return viewFields(rowType).find((f) => f.has("rowStatus"))?.name;
 }
 
+interface ToneRule {
+  expression?: string;
+  tone?: string;
+}
+
+/** Tone rules on the wire: undefined when none, blank expressions/tones dropped (GridColumnMapper.mapToneRules). */
+export function toneRulesWire(rules: ToneRule[] | undefined): Json[] | undefined {
+  const out = (rules ?? [])
+    .filter((r) => r && (r.expression ?? "").trim() && (r.tone ?? "").trim())
+    .map((r) => ({ expression: r.expression!.trim(), tone: r.tone!.trim() }));
+  return out.length ? out : undefined;
+}
+
+function iconsWire(icons: { value: string; icon: string; tone?: string; label?: string }[] | undefined): Json | undefined {
+  if (!icons?.length) return undefined;
+  const out: Json = {};
+  for (const i of icons) out[i.value] = stripUndefined({ icon: i.icon, tone: (i.tone ?? "").trim() || undefined, label: (i.label ?? "").trim() || undefined });
+  return out;
+}
+
+/** The parent-span grouping members of a listing (groupDisplay "span" + groupColumns, declared else [groupBy]). */
+function groupSpanOf(rowType: Function): Json {
+  const f = viewFields(rowType).find((x) => x.has("groupBy"));
+  if (!f || f.marker("groupDisplay") !== "span") return {};
+  const declared = f.marker<string[]>("groupColumns");
+  return { groupDisplay: "span", groupColumns: declared?.length ? declared : [f.name] };
+}
+
+/** The listing-level wave-1 members of a row class (row tones, span grouping, summary position). */
+function rowClassListingMembers(rowType: Function): Json {
+  return {
+    rowToneWhen: toneRulesWire(classMarker<ToneRule[]>(rowType, "toneWhen")),
+    ...groupSpanOf(rowType),
+    summaryPosition: classMarker<{ position?: string }>(rowType, "summary")?.position === "bottom" ? "bottom" : undefined,
+  };
+}
+
+function compareIgnoreCase(a: string, b: string): number {
+  const x = a.toLowerCase();
+  const y = b.toLowerCase();
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
+/** The summary band (`@summary` on the row class) over the given rows — Java's SummaryBands.fromRows:
+ *  one line per distinct `by` value (case-insensitive order), one value per `@aggregate` column in
+ *  declaration order. Undefined when the row class declares no band. */
+export function summaryBandOf(rowType: Function, rows: unknown[]): Json | undefined {
+  const declared = classMarker<{ by?: string }>(rowType, "summary");
+  if (!declared) return undefined;
+  const aggregates = viewFields(rowType).filter((f) => f.has("aggregate"));
+  const lineOf = (label: string | undefined, members: unknown[]): Json =>
+    stripUndefined({
+      label,
+      values: aggregates.map((f) => {
+        const fn = f.marker<string>("aggregate")!;
+        const values = members.map((r) => (r as Json)?.[f.name]).filter((v) => v !== null && v !== undefined);
+        let value: number | undefined;
+        if (fn === "count") value = values.length;
+        else {
+          const numbers = values.filter((v): v is number => typeof v === "number");
+          if (numbers.length) {
+            if (fn === "sum") value = numbers.reduce((a, b) => a + b, 0);
+            else if (fn === "avg") value = numbers.reduce((a, b) => a + b, 0) / numbers.length;
+            else if (fn === "min") value = Math.min(...numbers);
+            else if (fn === "max") value = Math.max(...numbers);
+          }
+        }
+        let dataType = "number";
+        if (fn === "count") dataType = "integer";
+        else if (f.has("money")) dataType = "money";
+        else if (f.type.kind === "integer") dataType = fn === "avg" ? "number" : "integer";
+        return stripUndefined({ label: f.marker<string>("label") ?? humanize(f.name), value, dataType });
+      }),
+    });
+  const by = (declared.by ?? "").trim();
+  if (!by) return { lines: [lineOf(undefined, rows)] };
+  const groups = new Map<string, unknown[]>();
+  for (const row of rows) {
+    const v = (row as Json)?.[by];
+    const key = v === null || v === undefined ? "null" : String(v);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(row);
+  }
+  const keys = [...groups.keys()].sort(compareIgnoreCase);
+  return { lines: keys.map((k) => lineOf(k, groups.get(k)!)) };
+}
+
 export class CrudMapper {
   constructor(readonly mapper: Mapper) {}
 
@@ -115,6 +202,9 @@ export class CrudMapper {
       tooltipPath: f.marker<string>("tooltip") || undefined,
       valueLabels: m.valueLabelsOf(f.type),
       actionId,
+      // @iconFor: the icon each value is drawn as; @toneWhen: cell tones by rule (3.0.23)
+      icons: iconsWire(f.marker("iconFor")),
+      toneWhen: toneRulesWire(f.marker<ToneRule[]>("toneWhen")),
     };
     if (f.has("status")) md["dataType"] = "status";
     const priority = f.marker<{ value: number; identifier: boolean }>("priority");
@@ -250,6 +340,7 @@ export class CrudMapper {
         crudlType: "table",
         groupBy: groupByOf(element),
         rowStatusField: rowStatusFieldOf(element),
+        ...rowClassListingMembers(element),
         compact: compact || undefined,
         rowsSelectionEnabled: true,
         bulkBar: instance.bulkBar() === true || undefined,
@@ -327,6 +418,7 @@ export class CrudMapper {
         gridLayout: lt.options.gridLayout ?? instance.gridLayout(),
         groupBy: groupByOf(rowType),
         rowStatusField: rowStatusFieldOf(rowType),
+        ...rowClassListingMembers(rowType),
         compact: compact || undefined,
         // @pageSize / PageSizeSupplier: the listing's DEFAULT page size (undefined = 10)
         pageSize: declaredPageSize(instance) || undefined,
@@ -579,7 +671,7 @@ export class CrudHandler {
     };
   }
 
-  pageRows(items: unknown[], props: FieldInfo[], state: Json, rq: RunActionRq, sort?: Pageable["sort"]): Increment {
+  pageRows(items: unknown[], props: FieldInfo[], state: Json, rq: RunActionRq, sort?: Pageable["sort"], summary?: Json): Increment {
     const byName = new Set(props.map((p) => p.name));
     const sorted = [...items];
     for (const spec of [...(sort ?? this.pageable(state).sort)].reverse()) {
@@ -594,7 +686,7 @@ export class CrudHandler {
     const window = sorted.slice(page * size, page * size + size);
     const rows = window.map((item, i) => ({ ...this.rowDict(item, props), _rowNumber: page * size + i }));
     return increment({
-      fragments: [{ targetComponentId: this.handler.target(rq), data: { crud: { page: { content: rows, pageSize: size, pageNumber: page, totalElements: total } } }, action: "Replace" }],
+      fragments: [{ targetComponentId: this.handler.target(rq), data: { crud: stripUndefined({ page: { content: rows, pageSize: size, pageNumber: page, totalElements: total }, summary }) }, action: "Replace" }],
     });
   }
 
@@ -606,7 +698,8 @@ export class CrudHandler {
     let sort = this.pageable(state).sort;
     if (group && !(sort.length && sort[0]!.field === group)) sort = [{ field: group, direction: "ascending" }, ...sort.filter((s) => s.field !== group)];
     const items = ((await crud.fetch(text)) ?? []).filter((i) => matchesText(i as Json, props, text) && matchesFilters(i as Json, props, state));
-    return this.pageRows(items, props, state, rq, sort);
+    // @summary: the band over the WHOLE filtered set, so it follows the filters (3.0.23)
+    return this.pageRows(items, props, state, rq, sort, summaryBandOf(element, items));
   }
 
   async listingSearch(view: ListingBase<unknown>, rq: RunActionRq): Promise<Increment> {
@@ -625,14 +718,21 @@ export class CrudHandler {
         fragments: [
           {
             targetComponentId: this.handler.target(rq),
-            data: { crud: { page: { content: rows, pageSize: found.pageSize ?? request.pageable.size, pageNumber: request.pageable.page, totalElements: found.totalElements } } },
+            data: {
+              crud: stripUndefined({
+                page: { content: rows, pageSize: found.pageSize ?? request.pageable.size, pageNumber: request.pageable.page, totalElements: found.totalElements },
+                // @summary: the listing's own band, else one from the rows it returned (3.0.23)
+                summary: found.summary ?? summaryBandOf(lt.row, found.rows),
+              }),
+            },
             action: "Replace",
           },
         ],
       });
     }
     const items = found instanceof ListingData ? found.rows : (found ?? []);
-    return this.pageRows(items, props, state, rq);
+    const own = found instanceof ListingData ? (found.summary as Json | undefined) : undefined;
+    return this.pageRows(items, props, state, rq, undefined, own ?? summaryBandOf(lt.row, items));
   }
 
   assembleFilters(filtersType: Function, state: Json): unknown {

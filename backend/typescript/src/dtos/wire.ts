@@ -134,6 +134,8 @@ export interface AppDto {
   conversationsUrl?: string;
   cssClasses?: string;
   defaultColorScheme?: string;
+  density?: string;
+  densityToggle?: boolean;
   drawerClosed?: boolean;
   fabs?: Array<FabDto>;
   favicon?: string;
@@ -577,6 +579,8 @@ export interface CrudlDto {
   gridStyle?: string;
   groupActions?: Array<ButtonDto>;
   groupBy?: string;
+  groupColumns?: Array<string>;
+  groupDisplay?: string;
   hasActionOnSelectedRow?: boolean;
   header?: Array<ComponentDto>;
   infiniteScrolling?: boolean;
@@ -592,6 +596,7 @@ export interface CrudlDto {
   rowRoute?: string;
   rowStatusField?: string;
   rowStripes?: boolean;
+  rowToneWhen?: Array<ToneRuleDto>;
   rowsSelectionEnabled?: boolean;
   rowsSource?: RestDataSourceDto;
   searchOnEnter?: boolean;
@@ -600,6 +605,7 @@ export interface CrudlDto {
   showCards?: boolean;
   size?: number;
   subtitle?: string;
+  summaryPosition?: string;
   title?: string;
   toolbar?: Array<ButtonDto>;
   useButtonForDetail?: boolean;
@@ -1002,6 +1008,7 @@ export interface GridColumnDto {
   flexGrow?: string;
   frozen?: boolean;
   frozenToEnd?: boolean;
+  icons?: Record<string, IconSpecDto>;
   id?: string;
   identifier?: boolean;
   label?: string;
@@ -1014,6 +1021,7 @@ export interface GridColumnDto {
   stereotype?: string;
   style?: string;
   text?: string;
+  toneWhen?: Array<ToneRuleDto>;
   tones?: Record<string, string>;
   tooltipPath?: string;
   valueLabels?: Record<string, string>;
@@ -1095,6 +1103,12 @@ export interface HorizontalLayoutDto {
 export interface IconDto {
   type: "Icon";
   icon?: string;
+}
+
+export interface IconSpecDto {
+  icon?: string;
+  label?: string;
+  tone?: string;
 }
 
 export interface IdleSessionDto {
@@ -2045,6 +2059,11 @@ export interface TimelineItemDto {
   id?: string;
   timestamp?: string;
   title?: string;
+}
+
+export interface ToneRuleDto {
+  expression?: string;
+  tone?: string;
 }
 
 export interface TooltipDto {

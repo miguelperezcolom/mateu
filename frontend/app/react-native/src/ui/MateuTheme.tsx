@@ -9,14 +9,21 @@
  *  - The primary colour is the app's accent (`AppDto.accentColor`, `@App(accentColor)`) when the
  *    wire carries a hex one, else a neutral blue (`accentFor` adjusts it until it reads).
  *
+ *  - Density: the app's (`AppDto.density`) or, when the app offers the "Compact view" switch
+ *    (`AppDto.densityToggle`), the user's choice kept in the device's preferences
+ *    (core/density.ts, pinned by conformance/client/density.json) — `applyDensity` tightens the
+ *    rhythm tokens (theme.spacing, `dense(...)`).
+ *
  * A change re-applies the tokens (`applyTheme`) and re-renders the whole tree from here: the
  * stylesheets built with `themed(...)` rebuild themselves lazily on that render.
  */
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useColorScheme } from 'react-native';
 import { MD3DarkTheme, MD3LightTheme, PaperProvider, type MD3Theme } from 'react-native-paper';
 import { DarkTheme as NavDark, DefaultTheme as NavLight, type Theme as NavTheme } from '@react-navigation/native';
-import { applyTheme, mix, theme, type Scheme } from '../theme';
+import { applyDensity, applyTheme, mix, theme, type Scheme } from '../theme';
+import { DENSITY_KEY, effectiveDensity, type Density } from '../core/density';
 import { ConfirmHost } from './ConfirmHost';
 import { colorSchemeChoice, schemeOf } from './colorSchemeChoice';
 import { StepUpHost } from './StepUpHost';
@@ -29,9 +36,20 @@ interface ThemeControl {
   setAppDefault: (scheme: string | null | undefined) => void;
   /** The app's accent colour (`AppDto.accentColor`); null/invalid = the default blue. */
   setAccent: (accent: string | null | undefined) => void;
+  /** The density that applies (core/density.ts). */
+  compact: boolean;
+  /** The app's density and whether it offers the "Compact view" switch (`AppDto.density` / `densityToggle`). */
+  setAppDensity: (density: unknown, toggle: unknown) => void;
+  /** Whether the app offers the switch. */
+  densityToggle: boolean;
+  /** The user's choice (kept in the device's preferences). */
+  setDensityChoice: (density: Density) => void;
 }
 
-const ThemeControlContext = createContext<ThemeControl>({ dark: false, setSchemeOverride: () => {}, setAppDefault: () => {}, setAccent: () => {} });
+const ThemeControlContext = createContext<ThemeControl>({
+  dark: false, setSchemeOverride: () => {}, setAppDefault: () => {}, setAccent: () => {},
+  compact: false, setAppDensity: () => {}, densityToggle: false, setDensityChoice: () => {},
+});
 
 export const useThemeControl = (): ThemeControl => useContext(ThemeControlContext);
 
@@ -108,12 +126,19 @@ export function MateuThemeProvider({ children }: { children: () => React.ReactNo
   const [appDefault, setAppDefaultState] = useState<Scheme | null>(null);
   const [accent, setAccentState] = useState<string | null>(null);
   const scheme: Scheme = colorSchemeChoice({ stored: override, appDefault, deviceDark: system === 'dark' }).applied;
+  const [appDensity, setAppDensityState] = useState<{ density: unknown; toggle: boolean }>({ density: null, toggle: false });
+  const [storedDensity, setStoredDensity] = useState<string | null>(null);
+  useEffect(() => {
+    AsyncStorage.getItem(DENSITY_KEY).then(setStoredDensity).catch(() => undefined);
+  }, []);
+  const density = effectiveDensity(appDensity.density, appDensity.toggle, storedDensity);
 
   // applied DURING render, before any child reads a token: the whole subtree re-renders below
   const paper = useMemo(() => {
+    applyDensity(density);
     applyTheme(scheme, accent);
     return paperTheme();
-  }, [scheme, accent]);
+  }, [scheme, accent, density]);
 
   const control = useMemo<ThemeControl>(
     () => ({
@@ -121,8 +146,16 @@ export function MateuThemeProvider({ children }: { children: () => React.ReactNo
       setSchemeOverride,
       setAppDefault: (d) => setAppDefaultState(schemeOf(d)),
       setAccent: (a) => setAccentState(a && /^#[0-9a-f]{3,8}$/i.test(a.trim()) ? a.trim() : null),
+      compact: density === 'compact',
+      densityToggle: appDensity.toggle,
+      setAppDensity: (d, t) =>
+        setAppDensityState((prev) => (prev.density === d && prev.toggle === (t === true) ? prev : { density: d, toggle: t === true })),
+      setDensityChoice: (d) => {
+        setStoredDensity(d);
+        AsyncStorage.setItem(DENSITY_KEY, d).catch(() => undefined);
+      },
     }),
-    [scheme],
+    [scheme, density, appDensity.toggle],
   );
 
   return (

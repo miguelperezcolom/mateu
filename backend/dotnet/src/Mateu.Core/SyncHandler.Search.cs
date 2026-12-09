@@ -161,6 +161,10 @@ internal sealed partial class SyncHandler
             extras["aggregates"] = hidden.Count == 0
                 ? aggregates
                 : aggregates.Where(a => !hidden.Contains(a.Key)).ToDictionary(a => a.Key, a => a.Value);
+        // [Summary]: the band the listing computed itself, else the one of the rows it returned
+        var band = found.GetType().GetProperty("Summary")?.GetValue(found) as ListingSummaryBand
+                   ?? SummaryBands.FromRows(rowType, content);
+        if (band is not null) extras["summary"] = SummaryBands.ToWire(band);
         if (groups is { Count: > 0 })
             extras["groups"] = groups.Select(g =>
             {
@@ -402,6 +406,7 @@ internal sealed partial class SyncHandler
             };
             AttachSummaries(pushedCrud, summarySpec,
                 () => FilteredRows(instance, rq, props));
+            AttachSummaryBand(pushedCrud, element, () => FilteredRows(instance, rq, props));
             var pushedData = new Dictionary<string, object?> { ["crud"] = pushedCrud };
             return UIIncrementDto.Of(fragments: [new UIFragmentDto(Target(rq), null, null, pushedData, "Replace", null)]);
         }
@@ -441,6 +446,7 @@ internal sealed partial class SyncHandler
             ["page"] = new { content = Numbered(rows, page, size), pageSize = size, pageNumber = page, totalElements = total },
         };
         AttachSummaries(crudData, summarySpec, () => items);
+        AttachSummaryBand(crudData, element, () => items);
         var data = new Dictionary<string, object?> { ["crud"] = crudData };
         return UIIncrementDto.Of(fragments: [new UIFragmentDto(Target(rq), null, null, data, "Replace", null)]);
     }
@@ -509,6 +515,15 @@ internal sealed partial class SyncHandler
                     ["aggregates"] = AggregateOver(group.ToList(), spec),
                 })
                 .ToList();
+    }
+
+    /// <summary>[Summary] on the row class: the band over the WHOLE filtered result set, recomputed
+    /// with every search so it follows the filters (Java's FilteredAutoCrud + CrudStore.summaries).</summary>
+    private static void AttachSummaryBand(Dictionary<string, object?> crudData, Type rowType, Func<List<object>> filteredRows)
+    {
+        if (SummaryBands.DeclaredOn(rowType) is null) return;
+        if (SummaryBands.FromRows(rowType, filteredRows()) is { } band)
+            crudData["summary"] = SummaryBands.ToWire(band);
     }
 
     // Java keys groups by String.valueOf(value) — a null group value becomes "null".

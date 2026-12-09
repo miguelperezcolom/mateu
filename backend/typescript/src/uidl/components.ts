@@ -279,6 +279,10 @@ export interface ListingColumn {
   tones?: Record<string, string>;
   priority?: number;
   actionId?: string;
+  /** The icon each value is drawn as: value → {icon, tone, label} (3.0.23). */
+  icons?: Record<string, { icon: string; tone?: string; label?: string }>;
+  /** Cell tone rules, in order (3.0.23). */
+  toneWhen?: { expression: string; tone: string }[];
 }
 /** A listing placed in a component tree (rows from a REST source or the view's `search`). */
 export const ListingComponent = fluent<

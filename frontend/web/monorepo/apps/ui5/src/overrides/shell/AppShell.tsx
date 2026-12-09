@@ -19,6 +19,8 @@ import '@ui5/webcomponents-icons/dist/menu2.js'
 import '@ui5/webcomponents-icons/dist/light-mode.js'
 import '@ui5/webcomponents-icons/dist/dark-mode.js'
 import '@ui5/webcomponents-icons/dist/iphone.js'
+import '@ui5/webcomponents-icons/dist/collapse-all.js'
+import '@ui5/webcomponents-icons/dist/expand-all.js'
 import '@ui5/webcomponents-icons/dist/bell.js'
 import '@app/overrides/shell/header/header.css'
 
@@ -48,7 +50,7 @@ export function AppShell({ session, app, current, onNavigate, children }: {
   children: React.ReactNode
 }) {
   const s = useAppShell({ session, app, current, onNavigate })
-  const { narrow, color, layout, target, agentMeta, themeToggle, menu, paneOpen, setPaneOpen, drawer, setDrawer, setQr, cards, setCards, hub, setHub, menuSearch, navigate, activate, h, goHome, title, subtitle, logo, section, onStart } = s
+  const { narrow, color, density, layout, target, agentMeta, themeToggle, menu, paneOpen, setPaneOpen, drawer, setDrawer, setQr, cards, setCards, hub, setHub, menuSearch, navigate, activate, h, goHome, title, subtitle, logo, section, onStart } = s
   const [notifAnchor, setNotifAnchor] = useState<HTMLElement | null>(null)
   const [profileAnchor, setProfileAnchor] = useState<HTMLElement | null>(null)
   const notifications = app['notificationsEnabled'] === true
@@ -98,6 +100,10 @@ export function AppShell({ session, app, current, onNavigate, children }: {
       >
         {themeToggle && color && (
           <ShellBarItem icon={color.resolved === 'dark' ? 'light-mode' : 'dark-mode'} text={color.resolved === 'dark' ? tx('lightMode') : tx('darkMode')} onClick={color.toggle} />
+        )}
+        {/* @App(densityToggle): the "Compact view" switch, beside the theme toggle */}
+        {density.offered && (
+          <ShellBarItem icon={density.compact ? 'expand-all' : 'collapse-all'} text={tx('compactView')} aria-pressed={density.compact} onClick={density.toggle} />
         )}
         {app['mobileQr'] === true && <ShellBarItem icon="iphone" text={tx('openOnMobile')} onClick={() => setQr(true)} />}
       </ShellBar>

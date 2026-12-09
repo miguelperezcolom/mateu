@@ -3484,7 +3484,11 @@ class WireConformanceTest {
           java.util.Map.entry("crud-generated-edit", ParityConformanceFixtures.CasesCrud.class),
           java.util.Map.entry("wizard-labels", ParityConformanceFixtures.LabelledWizard.class),
           java.util.Map.entry(
-              "listing-mapped-values", ParityConformanceFixtures.TicketsListing.class));
+              "listing-mapped-values", ParityConformanceFixtures.TicketsListing.class),
+          java.util.Map.entry(
+              "cell-icons-tones", BackofficeConformanceFixtures.ShipmentsListing.class),
+          java.util.Map.entry("group-span", BackofficeConformanceFixtures.OrderItemsListing.class),
+          java.util.Map.entry("summary-band", BackofficeConformanceFixtures.PaymentsListing.class));
 
   private static final List<String> CASES =
       List.of(
@@ -3600,6 +3604,10 @@ class WireConformanceTest {
           "app-source-proxied",
           "app-source-no-such-role",
           "app-page-width",
+          "density-app",
+          "cell-icons-tones",
+          "group-span",
+          "summary-band",
           "definition-path-params",
           "definition-path-params-seeded",
           "inline-form",
@@ -3796,7 +3804,10 @@ class WireConformanceTest {
             ParityConformanceFixtures.FieldDecorations.class,
             ParityConformanceFixtures.ClassRulesForm.class,
             ParityConformanceFixtures.BannerOptionsPage.class,
-            ParityConformanceFixtures.AuditedPrices.class);
+            ParityConformanceFixtures.AuditedPrices.class,
+            BackofficeConformanceFixtures.ShipmentsListing.class,
+            BackofficeConformanceFixtures.OrderItemsListing.class,
+            BackofficeConformanceFixtures.PaymentsListing.class);
     // Like the other backends' runners, no view of the local socket: a relative proxied url fails
     // before any call, whatever listens on this machine's port 8080 (definition-proxied-bulk).
     mateu.withoutSelfBaseUrl();

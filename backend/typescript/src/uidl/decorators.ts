@@ -2,7 +2,7 @@
 // `@section("Identity")`, `@button()` — so the rule is the same for all of them. The names and the
 // options are the other servers' (Java's annotations, .NET's attributes, Python's markers) in
 // camelCase.
-import { mark, marker, type Ctor } from "./meta.js";
+import { mark, marker, prependMarker, type Ctor } from "./meta.js";
 import type { EnumLike } from "../core/reflection.js";
 
 type AnyDecorator = (value: unknown, context: DecoratorContext) => void;
@@ -24,6 +24,12 @@ export interface AppOptions {
   /** The width of every page that declares none (`@pageWidth`), before the renderer infers one —
    *  declared page > app default > inferred (Java's `@App(pageWidth)`, since 3.0.22). */
   pageWidth?: "fixed" | "fullWidth" | "edgeToEdge";
+  /** The density of the whole app: "compact" condenses the shell, forms and listings (the
+   *  per-page `@compact` app-wide); unset = the ordinary density. Java's `@App(density)`, 3.0.23. */
+  density?: "compact" | "default";
+  /** Offers the user a "Compact view" switch next to the theme toggle (stored per browser).
+   *  Java's `@App(densityToggle)`, 3.0.23. */
+  densityToggle?: boolean;
   askLabel?: string;
   askIcon?: string;
   backLink?: "parent" | "none";
@@ -309,7 +315,33 @@ export const optionsLayout = (columns: number): AnyDecorator => marker({ options
 export const fieldStyle = (value: string): AnyDecorator => marker({ fieldStyle: value });
 export const onRowSelected = (method: string, shortcut = ""): AnyDecorator => marker({ onRowSelected: { method, shortcut } });
 export const version = (): AnyDecorator => marker({ version: true });
-export const groupBy = (): AnyDecorator => marker({ groupBy: true });
+export interface GroupByOptions {
+  /** "span" = parent-span grouping: no heading rows, the parent's columns are drawn once per group
+   *  (Java's `GroupDisplay.SPAN`, 3.0.23); "header" (the default) = a heading row per group. */
+  display?: "header" | "span";
+  /** The parent's columns of a span grouping; none = the group column alone. */
+  columns?: string[];
+}
+export const groupBy = (options: GroupByOptions = {}): AnyDecorator =>
+  marker({ groupBy: true, groupDisplay: options.display === "span" ? "span" : undefined, groupColumns: options.columns?.length ? [...options.columns] : undefined });
+
+/** A cell value drawn as an icon (repeatable, one per value): `@iconFor("AIR", "vaadin:airplane",
+ *  { tone: "info", label: "Air" })`. Java's `@IconFor`, 3.0.23. */
+export function iconFor(value: string, icon: string, options: { tone?: string; label?: string } = {}): AnyDecorator {
+  return (_v, context) => prependMarker(context, "iconFor", { value, icon, tone: options.tone, label: options.label });
+}
+
+/** A tone by rule (repeatable, in declaration order), evaluated in the browser over the row:
+ *  on a field it tones the cell, on the row class the whole row. `@toneWhen("row.amount < 0",
+ *  "danger")`. Java's `@ToneWhen`, 3.0.23. */
+export function toneWhen(expr: string, tone: string): AnyDecorator {
+  return (_v, context) => prependMarker(context, "toneWhen", { expression: expr, tone });
+}
+
+/** The always-visible summary band of a listing (on the row class): one line per distinct value of
+ *  `by` (none = one totals line), one value per `@aggregate` column. Java's `@Summary`, 3.0.23. */
+export const summary = (options: { by?: string; position?: "top" | "bottom" } = {}): AnyDecorator =>
+  marker({ summary: { by: options.by ?? "", position: options.position ?? "top" } });
 export type AggregateFunction = "sum" | "avg" | "min" | "max" | "count";
 export const aggregate = (fn: AggregateFunction): AnyDecorator => marker({ aggregate: fn });
 export const hiddenInList = (): AnyDecorator => marker({ hiddenInList: true });

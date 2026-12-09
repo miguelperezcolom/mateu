@@ -30,7 +30,8 @@ from mateu_ui.dtos import (
     Trigger,
     VerticalLayoutMetadata,
 )
-from mateu_ui.uidl.markers import ColumnWidth, Line, Priority, Style
+from mateu_ui.uidl.markers import ColumnWidth, GroupDisplay, IconFor, Line, Priority, Style, ToneWhen
+from mateu_ui.dtos.records import IconSpec, ToneRule
 from mateu_ui.uidl.markers import Status as StatusMarker
 from mateu_ui.uidl.page_size import PageSizeSupplier, declared_page_size
 from mateu_ui.uidl import (
@@ -224,6 +225,7 @@ class CrudMapperMixin(MixinBase):
                 filters=self.crud_filters(element),
                 crudl_type="cards" if hero is not None else "table",
                 group_by=self.group_by_of(element),
+                **listing_shape(element),
                 group_actions=self.group_action_buttons(cls),
                 row_status_field=self.row_status_field_of(element),
                 drag_type=self.drag_type_of(cls),
@@ -605,6 +607,7 @@ class CrudMapperMixin(MixinBase):
                          filters=listing_filters,
                          grid_layout=cls().grid_layout(),
                          group_by=self.group_by_of(row_type) if row_type is not None else None,
+                         **listing_shape(row_type),
                          group_actions=self.group_action_buttons(cls),
                          row_status_field=(self.row_status_field_of(row_type)
                                            if row_type is not None else None),
@@ -1125,7 +1128,56 @@ def column_options(meta: GridColumnMeta, f) -> GridColumnMeta:
     style = f.marker(Style)
     if style is not None and style.value:
         update["style"] = style.value
+    # IconFor(): the icon each value is drawn as; ToneWhen(): cell tones by rule (3.0.23)
+    icons = {
+        m.value: IconSpec(icon=m.icon, tone=_blank_to_none(m.tone), label=_blank_to_none(m.label))
+        for m in f.markers if isinstance(m, IconFor)
+    }
+    if icons:
+        update["icons"] = icons
+    rules = tone_rules([(m.expr, m.tone) for m in f.markers if isinstance(m, ToneWhen)])
+    if rules:
+        update["tone_when"] = rules
     return meta.model_copy(update=update) if update else meta
+
+
+def _blank_to_none(s) -> str | None:
+    return s.strip() if isinstance(s, str) and s.strip() else None
+
+
+def tone_rules(pairs) -> list[ToneRule] | None:
+    """Tone rules on the wire: None when there are none, blank expressions/tones dropped (Java's
+    GridColumnMapper.mapToneRules)."""
+    out = [
+        ToneRule(expression=_blank_to_none(e), tone=_blank_to_none(t))
+        for e, t in (pairs or [])
+        if _blank_to_none(e) is not None and _blank_to_none(t) is not None
+    ]
+    return out or None
+
+
+def listing_shape(row_type) -> dict:
+    """What a row class says about its listing beyond the columns (3.0.23, Java's
+    ListingSummarySpec + CrudlMapper): row tone rules (@tone_when), a SPAN grouping's display and
+    parent columns (declared, else the group column alone) and the summary band's position."""
+    if row_type is None:
+        return {}
+    out: dict = {}
+    rows = tone_rules(getattr(row_type, "__mateu_tone_when__", None))
+    if rows:
+        out["row_tone_when"] = rows
+    for f in view_fields(row_type):
+        marker = f.marker(GroupBy)
+        if marker is None:
+            continue
+        if marker.display is GroupDisplay.SPAN:
+            out["group_display"] = "span"
+            out["group_columns"] = [camel_case(c) for c in marker.columns] or [camel_case(f.name)]
+        break
+    declared = getattr(row_type, "__mateu_summary__", None)
+    if declared is not None and getattr(declared[1], "value", None) == "bottom":
+        out["summary_position"] = "bottom"
+    return out
 
 
 def listing_column(meta: GridColumnMeta, t, grouped: bool = False) -> GridColumnMeta:

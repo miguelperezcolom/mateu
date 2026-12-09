@@ -24,7 +24,9 @@ import Table from "@mateu/shared/apiClients/dtos/componentmetadata/Table";
 import Crud from "@mateu/shared/apiClients/dtos/componentmetadata/Crud";
 import { splitForBulkBar } from "@infra/ui/bulkBar.ts";
 import { dragMimeOf, publishDragSelection } from "@infra/ui/dragAndDrop.ts";
-import { rowToneOf } from "@infra/ui/rowTone.ts";
+import { hasRowTones, rowTone } from "@infra/ui/toneRules.ts";
+import { isSpanGrouping, spanRows, type SpanRow } from "@infra/ui/groupSpan.ts";
+import { DENSITY_CHANGED_EVENT, isAppCompact } from "@infra/ui/density.ts";
 import GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn";
 import GridGroupColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridGroupColumn.ts";
 import { ComponentMetadataType } from "@mateu/shared/apiClients/dtos/ComponentMetadataType.ts";
@@ -173,19 +175,23 @@ export class MateuTable extends LitElement {
         if (!this.grid) return
         const idField = this.identifierFieldName
         const selectedId = this.state?._selectedId ?? this.appState?._splitDetailId
-        const grouped = !!(this.metadata as Crud | undefined)?.groupBy
-        // @RowStatus: the row field whose value tones the whole row
-        const toneField = (this.metadata as Crud | undefined)?.rowStatusField ?? undefined
+        const crud = this.metadata as Crud | undefined
+        const grouped = !!crud?.groupBy
+        // @RowStatus / @ToneWhen on the row class: the rules + the row field that tone the whole row
+        const toned = hasRowTones(crud)
+        const spans = this.spans
         const lastOpened = this.lastOpenedId
-        if ((idField && selectedId !== undefined) || grouped || toneField || (idField && lastOpened !== undefined)) {
+        if ((idField && selectedId !== undefined) || grouped || toned || (idField && lastOpened !== undefined)) {
             this.grid.cellPartNameGenerator = (_col, model) => {
                 const item = model.item as any
                 if (isGroupRow(item)) return 'mateu-group-row'
                 const parts = []
                 if (idField && selectedId !== undefined && String(item[idField]) === String(selectedId)) parts.push('selected-row')
                 if (idField && lastOpened !== undefined && String(item[idField]) === lastOpened) parts.push('mateu-last-opened')
-                const tone = rowToneOf(item, toneField)
+                const tone = toned ? rowTone(crud, item) : null
                 if (tone) parts.push('mateu-row-' + tone)
+                // parent-span grouping: a group's first row (not the page's first) gets a stronger top rule
+                if (spans && spans.get(item)?.start && item !== this.firstSpanRow) parts.push('mateu-group-start')
                 return parts.join(' ')
             }
         } else {
@@ -193,8 +199,36 @@ export class MateuTable extends LitElement {
         }
     }
 
+    /** Parent-span grouping (`groupDisplay: "span"`): per row of the page, whether it starts a group
+     *  and which group columns it draws blank (groupSpan.ts); undefined when the listing does not span. */
+    private spans?: WeakMap<object, SpanRow>
+    private firstSpanRow?: object
+
+    /** A cell of a group column on a row that does not start its group: drawn blank (the row keeps its data). */
+    isSpanBlank = (row: unknown, columnId: string | undefined): boolean =>
+        !!this.spans && !!columnId && !!row && typeof row === 'object' && !!this.spans.get(row as object)?.blank.includes(columnId)
+
+    private computeSpans(rows: unknown[] | undefined) {
+        const crud = this.metadata as Crud | undefined
+        if (!isSpanGrouping(crud) || !rows) {
+            this.spans = undefined
+            this.firstSpanRow = undefined
+            return
+        }
+        const spans = new WeakMap<object, SpanRow>()
+        spanRows(rows, crud!.groupBy, crud!.groupColumns).forEach((span, index) => {
+            const row = rows[index]
+            if (row && typeof row === 'object') spans.set(row, span)
+        })
+        this.spans = spans
+        this.firstSpanRow = rows[0] as object | undefined
+    }
+
+    private _onDensityChanged = () => this.requestUpdate()
+
     connectedCallback() {
         super.connectedCallback()
+        document.addEventListener(DENSITY_CHANGED_EVENT, this._onDensityChanged)
         this.addEventListener('action-requested', this._onActionRequested)
         // Back on the listing finds its opened row through focusRow (collectionOpening.focusOpenedRow)
         this.setAttribute('data-mateu-focus-row', '')
@@ -228,6 +262,7 @@ export class MateuTable extends LitElement {
 
     disconnectedCallback() {
         super.disconnectedCallback()
+        document.removeEventListener(DENSITY_CHANGED_EVENT, this._onDensityChanged)
         this.removeEventListener('action-requested', this._onActionRequested)
         this._resizeObserver?.disconnect()
         this._resizeObserver = undefined
@@ -455,9 +490,13 @@ export class MateuTable extends LitElement {
         // selection / row click / inline editing (see the guards below and in columnRenderer).
         // The infinite-scrolling dataProvider path keeps plain rows (its page slicing is
         // index-based, so markers would shift the windows).
-        const groupBy = (this.metadata as Crud | undefined)?.groupBy
+        // Parent-span grouping (groupDisplay "span") draws no heading rows: the rows stay flat and the
+        // group columns are blanked on the rows that do not start a group (groupSpan.ts).
+        const spanning = isSpanGrouping(this.metadata as Crud | undefined)
+        const groupBy = spanning ? undefined : (this.metadata as Crud | undefined)?.groupBy
         const items = this.metadata?.infiniteScrolling ? undefined
             : (page?.content ? interleaveGroupRows(page.content, groupBy, listing?.groups) : page?.content)
+        this.computeSpans(this.metadata?.infiniteScrolling ? undefined : page?.content)
         // Totals footer (columns carrying `aggregate` + whole-filtered-set totals in the data):
         // one footer text per aggregated column, "Total" (or the row count) on the first column.
         const flatColumnMetas: GridColumn[] = (this.metadata?.columns ?? []).flatMap(c =>
@@ -492,7 +531,8 @@ export class MateuTable extends LitElement {
         if (this.metadata?.wrapCellContent) {
             theme += ' wrap-cell-content';
         }
-        if (this.metadata?.compact) {
+        // a @Compact listing, or a whole app drawn compact (@App(density), the "Compact view" switch)
+        if (this.metadata?.compact || isAppCompact()) {
             theme += ' compact';
         }
         if (this.metadata?.noBorder) {
@@ -806,6 +846,10 @@ export class MateuTable extends LitElement {
         vaadin-grid::part(first-column-cell mateu-row-warning) { box-shadow: inset 3px 0 0 #e5a400; }
         vaadin-grid::part(first-column-cell mateu-row-danger) { box-shadow: inset 3px 0 0 var(--lumo-error-color, #e71818); }
         vaadin-grid::part(first-column-cell mateu-row-info) { box-shadow: inset 3px 0 0 var(--lumo-primary-color, #006ce2); }
+        /* parent-span grouping: a stronger rule above each group's first row */
+        vaadin-grid::part(mateu-group-start) {
+            border-top: 2px solid var(--lumo-contrast-30pct, rgba(0, 0, 0, 0.3));
+        }
         vaadin-grid::part(mateu-group-row) {
             background-color: var(--lumo-contrast-5pct, rgba(0, 0, 0, 0.04));
             font-weight: 600;

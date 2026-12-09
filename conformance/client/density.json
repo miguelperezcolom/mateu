@@ -1,0 +1,13 @@
+{
+  "about": "App-wide density (`@App(density)`, YAML `AppShell.density` → `AppDto.density`, `@App(densityToggle)` → `AppDto.densityToggle`). The density a renderer applies = the user's stored choice when the app offers the switch (`densityToggle: true`) and the stored value is `compact` or `default`; otherwise the app's (`compact` when `AppDto.density` is \"compact\", else `default`). Without the switch a stored choice is IGNORED (it may be left from another app on the same origin). The stored choice lives in `localStorage['mateu-density']` on the web (Vaadin, Aura, Primer, UI5, SLDS, Redwood), the device's preferences on React Native, the IDE's settings in IntelliJ. `compact` puts `data-mateu-density=\"compact\"` on the document root (web) and each design system maps it to its own density. Run by libs/mateu (density.conformance.test.ts, the reference), Redwood (poc/test-conformance.mjs), React Native and IntelliJ.",
+  "cases": [
+    { "name": "no density declared", "appDensity": null, "densityToggle": false, "stored": null, "expected": "default" },
+    { "name": "compact app", "appDensity": "compact", "densityToggle": false, "stored": null, "expected": "compact" },
+    { "name": "a stored choice without the switch is ignored", "appDensity": "compact", "densityToggle": false, "stored": "default", "expected": "compact" },
+    { "name": "the switch on, nothing stored: the app's density", "appDensity": "compact", "densityToggle": true, "stored": null, "expected": "compact" },
+    { "name": "the user's choice wins over a compact app", "appDensity": "compact", "densityToggle": true, "stored": "default", "expected": "default" },
+    { "name": "the user's choice wins over a default app", "appDensity": null, "densityToggle": true, "stored": "compact", "expected": "compact" },
+    { "name": "an unknown stored value is ignored", "appDensity": null, "densityToggle": true, "stored": "dense", "expected": "default" },
+    { "name": "an unknown app density is the default", "appDensity": "dense", "densityToggle": false, "stored": null, "expected": "default" }
+  ]
+}

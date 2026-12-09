@@ -49,6 +49,10 @@ export default interface App extends ComponentMetadata {
     conversationsUrl?: string
     fabs: Fab[] | undefined
     themeToggle: boolean
+    /** @App(density) / YAML AppShell.density: `"compact"` = the whole app condensed; absent = ordinary (density.ts) */
+    density?: 'compact' | null
+    /** @App(densityToggle): the user's "Compact view" switch beside the theme toggle */
+    densityToggle?: boolean
     /** @App(defaultColorScheme) / YAML defaultColorScheme: 'light' | 'dark'; absent = the device decides (colorScheme.ts) */
     defaultColorScheme?: string
     contextSelectors: AppContextSelector[] | undefined

@@ -1281,6 +1281,8 @@ class AppContext(val session: AppSession) {
         val renderer = ComponentRenderer(this)
         // A ServerSide component's values may travel in the FRAGMENT state (IJ-05) — fold them in.
         val rendered = renderer.render(withFragmentState(component, state), state, data)
+        // App-wide density (AppDto.density compact): the @Compact treatment on every view it draws
+        if (session.compact) io.mateu.ijp.ui.PageLevel.compact(rendered)
         fill(target, rendered, add = action.equals("Add", ignoreCase = true))
 
         // First time this view's real content lands in its root slot — anything that isn't a bare

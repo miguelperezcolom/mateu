@@ -4,6 +4,8 @@
 // Pure TypeScript, so node's runner tests it; the .tsx keeps only hooks and views.
 import { cellActionOf, isDisplayColumn, type RowOpen } from '../core/rowOpen.ts';
 import { toneOfStatusWord } from '../core/readOnlyDisplay.ts';
+import { cellIcon, firstRuleTone, rowTone, type CellIcon, type IconEntry, type ToneRule } from '../core/toneRules.ts';
+import { spanRows, type SpanRow } from '../core/groupSpan.ts';
 
 type Dict = Record<string, unknown>;
 
@@ -177,6 +179,10 @@ export interface ColDef {
   priority?: number;
   /** @Line(n) (GridColumn.line): > 1 = drawn under the row as a «Label: value» pair (core/listingLines). */
   line?: number;
+  /** An icon per value (GridColumn.icons): such a cell draws the icon (core/toneRules cellIcon). */
+  icons?: Record<string, IconEntry> | null;
+  /** Cell tone rules (GridColumn.toneWhen), evaluated over the row (core/toneRules). */
+  toneWhen?: ToneRule[] | null;
 }
 
 /** A ColDef as the listing-lines module reads it (core/listingLines rowLines' `meta`). */
@@ -230,6 +236,8 @@ export function columnDefsOf(
         captionPath: (cm['captionPath'] as string) || undefined,
         priority: typeof cm['priority'] === 'number' ? (cm['priority'] as number) : undefined,
         line: typeof cm['line'] === 'number' ? (cm['line'] as number) : undefined,
+        icons: (cm['icons'] as Record<string, IconEntry> | null | undefined) ?? null,
+        toneWhen: Array.isArray(cm['toneWhen']) ? (cm['toneWhen'] as ToneRule[]) : null,
       };
     })
     .filter((c) => !ACTION_COLUMN_TYPES.has(c.dataType));
@@ -251,6 +259,54 @@ export function cellTone(value: unknown, col: Pick<ColDef, 'tones' | 'dataType'>
   }
   // a plain word (a REST API's "AVAILABLE"): the tone its usual meaning gives it (web toStatus)
   return col.dataType === 'status' ? (typeof value === 'object' ? 'neutral' : toneOfStatusWord(String(value))) : null;
+}
+
+/**
+ * How a cell is drawn (wave 1 §2, conformance/client/tone-rules.json): its icon by value when the
+ * column maps one; a status cell (a value {@link cellTone} reads as a status) as a chip in its tone —
+ * the column's `toneWhen` rule winning over the value's own tone; any other cell as text, coloured
+ * when a `toneWhen` rule holds (never colour alone: the value stays readable).
+ */
+export type CellLook =
+  | { kind: 'icon'; icon: CellIcon }
+  | { kind: 'chip'; tone: string }
+  | { kind: 'text'; tone: string | null };
+
+export function cellLook(col: Pick<ColDef, 'fieldId' | 'tones' | 'dataType' | 'icons' | 'toneWhen' | 'valueLabels'>, row: Dict): CellLook {
+  const icon = col.icons ? cellIcon({ id: col.fieldId, icons: col.icons, valueLabels: col.valueLabels }, row) : null;
+  if (icon) return { kind: 'icon', icon };
+  const ruled = col.toneWhen?.length ? firstRuleTone(col.toneWhen, row) : null;
+  const status = cellTone(row[col.fieldId], col);
+  if (status) return { kind: 'chip', tone: ruled ?? status };
+  return { kind: 'text', tone: ruled };
+}
+
+/** A row's tone (`Crudl.rowToneWhen`, else `@RowStatus`): the coloured edge + light wash of the row. */
+export function rowToneOf(metadata: Dict, row: Dict): string | null {
+  const rules = Array.isArray(metadata['rowToneWhen']) ? (metadata['rowToneWhen'] as ToneRule[]) : null;
+  const field = typeof metadata['rowStatusField'] === 'string' ? (metadata['rowStatusField'] as string) : null;
+  if (!rules?.length && !field) return null;
+  return rowTone({ rowToneWhen: rules, rowStatusField: field }, row);
+}
+
+/**
+ * Parent-span grouping (`groupDisplay: "span"`, core/groupSpan): per row, whether it starts a group
+ * and the row as it is DRAWN — the group's columns blanked on the rows that do not start one (the
+ * real row keeps its data for press, selection and editing). null = not a span listing.
+ */
+export function spanDisplayOf(metadata: Dict, rows: Dict[]): { start: boolean; shown: Dict }[] | null {
+  if (metadata['groupDisplay'] !== 'span') return null;
+  const groupBy = typeof metadata['groupBy'] === 'string' ? (metadata['groupBy'] as string) : '';
+  if (!groupBy) return null;
+  const declared = Array.isArray(metadata['groupColumns']) ? (metadata['groupColumns'] as unknown[]).map(String) : [];
+  const spans: SpanRow[] = spanRows(rows, groupBy, declared.length ? declared : [groupBy]);
+  return rows.map((row, i) => {
+    const { start, blank } = spans[i]!;
+    if (blank.length === 0) return { start, shown: row };
+    const shown: Dict = { ...row };
+    for (const id of blank) shown[id] = undefined;
+    return { start, shown };
+  });
 }
 
 const isBooleanColumn = (col: Pick<ColDef, 'dataType'>, value: unknown): boolean =>
@@ -283,7 +339,7 @@ export interface ListRowModel {
   /** The other plain columns, " · "-joined. */
   supporting: string;
   /** Status columns (tone chips) and TRUE boolean columns (their label, a neutral chip). */
-  chips: { label: string; tone: string }[];
+  chips: { label: string; tone: string; icon?: string }[];
   /** The first column's picture (its leadingPath), when it names an http(s) or data:image url. */
   leading?: string;
 }
@@ -296,7 +352,7 @@ export interface ListRowModel {
  */
 export function listRowModel(
   row: Dict,
-  allCols: Pick<ColDef, 'fieldId' | 'label' | 'dataType' | 'stereotype' | 'valueLabels' | 'tones' | 'leadingPath' | 'captionPath'>[],
+  allCols: Pick<ColDef, 'fieldId' | 'label' | 'dataType' | 'stereotype' | 'valueLabels' | 'tones' | 'leadingPath' | 'captionPath' | 'icons' | 'toneWhen'>[],
   text: (value: unknown, col: (typeof allCols)[number]) => string,
 ): ListRowModel {
   // a picture column is the row's leading picture: a url among the values tells nobody anything
@@ -309,10 +365,17 @@ export function listRowModel(
   const caption = first?.captionPath ? row[first.captionPath] : undefined;
   if (caption != null && String(caption) !== '') supporting.push(String(caption));
   const leading = pictureUrlOf(first?.leadingPath ? row[first.leadingPath] : undefined) ?? pictureUrlOf(pictureCol ? row[pictureCol.fieldId] : undefined);
-  const chips: { label: string; tone: string }[] = [];
+  const chips: { label: string; tone: string; icon?: string }[] = [];
   for (const col of rest) {
     const value = row[col.fieldId];
-    const tone = cellTone(value, col);
+    const look = cellLook(col, row);
+    // an icon by value: a chip with the icon and its label; a value a rule tones: a chip too (a
+    // sentence of values cannot carry a colour of its own)
+    if (look.kind === 'icon') {
+      chips.push({ label: look.icon.label, tone: look.icon.tone ?? 'neutral', icon: look.icon.icon });
+      continue;
+    }
+    const tone = look.tone;
     if (tone) {
       const label = text(value, col);
       if (label) chips.push({ label, tone });

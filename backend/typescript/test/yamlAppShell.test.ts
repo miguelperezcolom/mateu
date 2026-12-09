@@ -60,6 +60,15 @@ describe("YAML app shells", () => {
     }
   });
 
+  test("the shell's density travels as \"compact\" (any case) and its switch as densityToggle (3.0.23)", async () => {
+    for (const [written, expected] of [["COMPACT", "compact"], ["compact", "compact"], ["DEFAULT", undefined]] as const) {
+      const dir = writeMount(`type: AppShell\ntitle: T\ndensity: ${written}\ndensityToggle: true\nmenu:\n  - {type: RouteLink, label: Home, route: home}\n`);
+      const md = app(await load(dir));
+      expect(md.density).toBe(expected);
+      expect(md.densityToggle).toBe(true);
+    }
+  });
+
   test("a menu item the caller may not reach is gone", async () => {
     const dir = writeMount("type: AppShell\ntitle: T\nmenu:\n  - {type: RouteLink, label: Home, route: home}\n  - {type: RouteLink, label: Admin, route: about, access: {roles: [admin]}}\n");
     expect(app(await load(dir)).menu.map((m: any) => m.label)).toEqual(["Home"]);

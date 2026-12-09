@@ -31,6 +31,11 @@ function dotnet() {
   return spawnSync(bin, ['--version']).status === 0 ? bin : null;
 }
 
+/** The source without its comments: a Javadoc example (`record Order(…)`) is not a type of Mateu's. */
+function withoutComments(source) {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+}
+
 function mateuTypes(repoRoot, root = 'backend/dotnet/src', ext = '.cs') {
   const names = new Set();
   const walk = (dir) => {
@@ -38,7 +43,7 @@ function mateuTypes(repoRoot, root = 'backend/dotnet/src', ext = '.cs') {
       const p = join(dir, e.name);
       if (e.isDirectory()) { if (!['bin', 'obj'].includes(e.name)) walk(p); }
       else if (e.name.endsWith(ext)) {
-        for (const m of readFileSync(p, 'utf8').matchAll(/\b(?:class|record|interface|enum|struct)\s+([A-Z]\w*)/g)) {
+        for (const m of withoutComments(readFileSync(p, 'utf8')).matchAll(/\b(?:class|record|interface|enum|struct)\s+([A-Z]\w*)/g)) {
           names.add(m[1]);
           if (m[1].endsWith('Attribute')) names.add(m[1].slice(0, -'Attribute'.length));
         }

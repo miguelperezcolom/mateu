@@ -317,6 +317,35 @@ class GroupSummary:
 
 
 @dataclass(frozen=True)
+class SummaryValue:
+    """One value of a summary band line: its label (``Amount``), the value, how it reads
+    (``money``, ``integer``, ``number``; None = as is) and an optional tone. Java's
+    ``SummaryValue`` (since 3.0.23, EXPERIMENTAL)."""
+
+    label: str
+    value: object | None = None
+    data_type: str | None = None
+    tone: str | None = None
+
+
+@dataclass(frozen=True)
+class SummaryLine:
+    """One line of a summary band: what it stands for (``EUR``; None = the only line) and its
+    values. Java's ``SummaryLine`` (since 3.0.23)."""
+
+    label: str | None = None
+    values: tuple = ()
+
+
+@dataclass(frozen=True)
+class ListingSummaryBand:
+    """The always-visible summary band of a listing (``@summary`` on the row class): one line per
+    key, returned with every page so it follows the filters. Java's ``ListingSummaryBand``."""
+
+    lines: tuple = ()
+
+
+@dataclass(frozen=True)
 class ListingData:
     """What a listing search returns: the ``Row`` objects plus an optional real total. With
     ``total_elements`` set the framework treats ``rows`` as the already-paged window (database
@@ -331,6 +360,9 @@ class ListingData:
     #: The size of the page ``rows`` is (with ``total_elements``): None = the size asked for.
     #: Java's ``ListingData.from(rows)`` answers one page holding every row (page size = rows).
     page_size: int | None = None
+    #: The summary band (``@summary`` rows) the search computed itself; None = the framework
+    #: computes it from the returned rows (Java's ``ListingData.withSynthesizedSummary``).
+    summary: ListingSummaryBand | None = None
 
     @staticmethod
     def of(rows: Iterable) -> "ListingData":

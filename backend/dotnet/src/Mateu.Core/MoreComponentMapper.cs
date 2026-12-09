@@ -111,7 +111,28 @@ internal static class MoreComponentMapper
         Line = c.Line > 1 ? c.Line : null,
         Tones = c.Tones is { Count: > 0 } ? c.Tones : null,
         ValueLabels = c.ValueLabels is { Count: > 0 } ? c.ValueLabels : null,
+        Icons = Icons(c.Icons),
+        ToneWhen = ToneRules(c.ToneWhen),
     };
+
+    /// <summary>Icons by value on the wire: null when none, blank tone/label omitted.</summary>
+    internal static IReadOnlyDictionary<string, IconSpecDto>? Icons(IReadOnlyDictionary<string, IconSpec>? icons) =>
+        icons is { Count: > 0 }
+            ? icons.ToDictionary(i => i.Key, i => new IconSpecDto(i.Value.Icon,
+                string.IsNullOrWhiteSpace(i.Value.Tone) ? null : i.Value.Tone.Trim(),
+                string.IsNullOrWhiteSpace(i.Value.Label) ? null : i.Value.Label.Trim()))
+            : null;
+
+    /// <summary>Tone rules on the wire: null when none, blank expressions/tones dropped (Java's
+    /// GridColumnMapper.mapToneRules).</summary>
+    internal static IReadOnlyList<ToneRuleDto>? ToneRules(IReadOnlyList<ToneRule>? rules)
+    {
+        var mapped = (rules ?? [])
+            .Where(r => r is not null && !string.IsNullOrWhiteSpace(r.Expression) && !string.IsNullOrWhiteSpace(r.Tone))
+            .Select(r => new ToneRuleDto(r.Expression.Trim(), r.Tone.Trim()))
+            .ToList();
+        return mapped.Count == 0 ? null : mapped;
+    }
 
     /// <summary>Menu entries as Java's buildMenu: path = the declared one, else the label camel-cased.</summary>
     internal static IReadOnlyList<MenuOptionDto> Menu(IReadOnlyList<MenuOption>? options) =>

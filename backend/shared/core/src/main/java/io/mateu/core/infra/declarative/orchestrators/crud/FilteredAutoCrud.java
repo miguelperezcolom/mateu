@@ -80,6 +80,15 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
       String searchText,
       T rowFilters,
       List<io.mateu.uidl.data.FilterCriterion> criteria) {
+    var band = io.mateu.uidl.data.SummaryBands.declaredOn(rowClass());
+    if (band != null) {
+      // @Summary: one line per key over the WHOLE filtered set, a second grouping just for the band
+      var by = band.by() == null || band.by().isBlank() ? null : band.by();
+      var perKey = store().summaries(searchText, rowFilters, criteria, spec.aggregates(), by);
+      data =
+          data.withSummary(
+              io.mateu.uidl.data.SummaryBands.fromSummaries(rowClass(), band.by(), perKey));
+    }
     if (spec.isEmpty()) {
       return data;
     }

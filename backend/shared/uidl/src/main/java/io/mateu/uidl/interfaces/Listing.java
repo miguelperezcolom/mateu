@@ -116,6 +116,8 @@ public interface Listing<Row> extends ActionHandler, ActionSupplier {
     // implementation didn't compute them itself, then hide the @GroupAction buttons the listing
     // declares not applicable per group.
     data = GroupActions.applyVisibility(this, data.withSynthesizedGroups(rowClass()), httpRequest);
+    // @Summary rows: the band from the returned rows when the listing did not compute it itself
+    data = data.withSynthesizedSummary(rowClass());
     return new Data(Map.of(getCrudId(httpRequest), data));
   }
 

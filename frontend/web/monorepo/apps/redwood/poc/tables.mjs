@@ -12,11 +12,14 @@ let tones = []
 // per row on screen: its place in a TREE listing (level, expandable, expanded) and whether it is the
 // row the page shows (the current one) — or null for a row of a plain listing that is neither
 let rowMarks = []
+// per row on screen: whether it starts a group of a SPAN grouping (listing.mjs spanCellRows `_groupStart`)
+let groupStarts = []
 
 /** The tones of the rows on screen, in order (from listingOf(...).rows: each one's _tone), and their
  *  tree / current marks (treeRowMarksOf). */
 export function setListingTones(rows) {
   tones = (rows || []).map((r) => (r && r._tone) || '')
+  groupStarts = (rows || []).map((r) => !!(r && r._groupStart))
   rowMarks = treeRowMarksOf(rows)
   applyRowTonesSoon()
 }
@@ -158,6 +161,8 @@ function installTreeKeys(doc) {
 }
 
 export const toneClassOf = (tone) => (tone ? 'mateu-row-tone-' + tone : '')
+/** A span grouping's group start: a stronger top rule (app.css), never above the page's first row. */
+export const GROUP_START_CLASS = 'mateu-row-group-start'
 
 function applyRowTones(doc) {
   const table = doc.getElementById('mateuTable')
@@ -169,6 +174,7 @@ function applyRowTones(doc) {
     const want = toneClassOf(tones[i])
     for (const c of [...tr.classList]) if (c.startsWith('mateu-row-tone-') && c !== want) tr.classList.remove(c)
     if (want && !tr.classList.contains(want)) { tr.classList.add(want); n++ }
+    tr.classList.toggle(GROUP_START_CLASS, !!groupStarts[i])
   })
   return n
 }
@@ -189,7 +195,7 @@ export function installRowTones(doc = typeof document !== 'undefined' ? document
   installTreeKeys(doc)
   let pending = false
   new MutationObserver(() => {
-    if (pending || !(tones.some(Boolean) || rowMarks.some(Boolean))) return
+    if (pending || !(tones.some(Boolean) || rowMarks.some(Boolean) || groupStarts.some(Boolean))) return
     pending = true
     requestAnimationFrame(() => { pending = false; applyRowTones(doc) })
   }).observe(doc.body, { childList: true, subtree: true })

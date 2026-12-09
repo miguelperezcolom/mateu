@@ -15,4 +15,19 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.FIELD, ElementType.ANNOTATION_TYPE})
 @Documented
-public @interface GroupBy {}
+public @interface GroupBy {
+  /**
+   * {@link GroupDisplay#HEADER} (the default): a heading row per group. {@link GroupDisplay#SPAN}:
+   * one row per child item with the group's columns ({@link #columns()}) shown once — blank on the
+   * rows that repeat the group. Since 3.0.23.
+   */
+  @Experimental("parent-span grouping (3.0.23)")
+  GroupDisplay display() default GroupDisplay.HEADER;
+
+  /**
+   * With {@link GroupDisplay#SPAN}: the PARENT's columns, shown once per group (blank on the rows
+   * that repeat it). Empty (the default) = this column alone. Since 3.0.23.
+   */
+  @Experimental("parent-span grouping (3.0.23)")
+  String[] columns() default {};
+}

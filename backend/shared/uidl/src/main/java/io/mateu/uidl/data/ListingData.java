@@ -18,7 +18,24 @@ public record ListingData<Row>(
     Page<Row> page,
     String emptyStateMessage,
     Map<String, Object> aggregates,
-    List<GroupSummary> groups) {
+    List<GroupSummary> groups,
+    /**
+     * The always-visible summary band ({@code @Summary}): one line per key, computed with this page
+     * so it follows the filters. Null = none. Since 3.0.23.
+     */
+    @io.mateu.uidl.annotations.Experimental("listing summary band (3.0.23)")
+        @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        ListingSummaryBand summary) {
+
+  /** The shape before the summary band (3.0.23). */
+  public ListingData(
+      Page<Row> page,
+      String emptyStateMessage,
+      Map<String, Object> aggregates,
+      List<GroupSummary> groups) {
+    this(page, emptyStateMessage, aggregates, groups, null);
+  }
 
   public ListingData(Page<Row> page) {
     this(page, null, null, null);
@@ -39,6 +56,25 @@ public record ListingData<Row>(
 
   public static <Row> ListingData<Row> of(List<Row> rows) {
     return new ListingData<>(new Page("", rows.size(), 0, rows.size(), rows));
+  }
+
+  /**
+   * When the row class declares {@code @Summary} and this page carries no band yet (a custom
+   * listing that did not compute one), computes it from the page rows. AutoCrud listings compute it
+   * over the WHOLE filtered set through {@code CrudStore#summaries} instead. Since 3.0.23.
+   */
+  @io.mateu.uidl.annotations.Experimental("listing summary band (3.0.23)")
+  public ListingData<Row> withSynthesizedSummary(Class<?> rowClass) {
+    if (summary != null || rowClass == null || page == null) {
+      return this;
+    }
+    var declared = SummaryBands.declaredOn(rowClass);
+    if (declared == null) {
+      return this;
+    }
+    return withSummary(
+        SummaryBands.fromRows(
+            rowClass, declared.by(), page.content() != null ? page.content() : List.of()));
   }
 
   /**

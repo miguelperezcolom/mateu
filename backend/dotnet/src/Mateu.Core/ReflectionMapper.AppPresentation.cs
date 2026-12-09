@@ -13,6 +13,8 @@ internal sealed partial class ReflectionMapper
         Layout = string.Equals(app.Layout, "SPLIT", StringComparison.OrdinalIgnoreCase) ? "SPLIT" : "SINGLE_SLOT",
         AccentColor = AppText(app.AccentColor),
         PageWidth = PageWidthWireName(app.PageWidth),
+        Density = DensityWireName(app.Density),
+        DensityToggle = app.DensityToggle,
         AskLabel = AppText(app.AskLabel),
         AskIcon = AppText(app.AskIcon),
         Logo = AppText(appType.Find<LogoAttribute>()?.Value),
@@ -44,6 +46,14 @@ internal sealed partial class ReflectionMapper
         "edgeToEdge" or "EDGE_TO_EDGE" => "edgeToEdge",
         _ => null,
     };
+
+    /// <summary>A density's wire name: "compact", else null (Java's AppMapper.getDensity).</summary>
+    internal static string? DensityWireName(Density? density) => density == Density.Compact ? "compact" : null;
+
+    /// <summary>A YAML shell's <c>density:</c> — "compact" in any case is compact, anything else
+    /// the ordinary density (Java's YamlAppLoader.densityOf).</summary>
+    internal static string? DensityFromText(string? raw) =>
+        string.Equals(raw?.Trim(), "compact", StringComparison.OrdinalIgnoreCase) ? "compact" : null;
 
     private static string? AppText(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 

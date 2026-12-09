@@ -9,6 +9,7 @@ import { shortcutMatches } from './actionPanels.mjs'
 import { safeHref } from './core/display.mjs'
 import { presenceChangesOf, applyPresenceChange, syncPresence, installPresence } from './presence.mjs'
 import { configureSavedViewsServer, savedViewsOf } from './prefs.mjs'
+import { syncDensity } from './density.mjs'
 
 // The APP-LEVEL extras of the E2 patterns on the VB shell — the same contract (and the same
 // localStorage keys, so a Vaadin tab and a Redwood tab of one origin cooperate) as the web
@@ -479,6 +480,8 @@ export function syncAppExtras(shell, sinks = {}) {
   syncLive(shell, sinks.base || '')
   syncPresence(shell, sinks.base || '')
   syncSavedViews(shell, sinks)
+  // @App(density, densityToggle): the app-wide density and its header switch (density.mjs)
+  syncDensity(shell)
   const doc = docOf()
   if (doc) {
     const values = doc.getElementById('mateuHeaderValues')
