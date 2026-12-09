@@ -429,9 +429,13 @@ templates, `type: AppShell` shells), the REST source catalogue with environments
 `progress/eta.json`), cancel and reattach over SSE; live header values and the idle keep-alive; the
 OpenTelemetry span and metrics (optional `@opentelemetry/api`) and audit listeners; idempotency keys
 (`Idempotency-Key`, `offline: "queue"`), file uploads through a `FileStorage` (tickets,
-`/mateu/v3/upload`, `/upload/target`) and record presence. It matches all 142 cases of the
-conformance corpus. Not yet: the bundle exporter, MCP, micro frontends, the offline sync protocol,
-PWA / mobile manifest and the test harness.
+`/mateu/v3/upload`, `/upload/target`) and record presence. The mobile UI manifest
+(`GET …/mateu/v3/manifest`, `@mobileApp`, `@app({ mobileQr })`), every page as a Progressive Web App
+(the same manifest bytes, worker, registration script and icons as the other servers), the sign-in
+providers (the manifest's `auth` and `<meta name="mateu-auth">`, all of `conformance/client/sign-in.json`
+byte for byte), the public base path (`MATEU_PUBLIC_BASE_PATH`, a trusted `X-Forwarded-Prefix`) and
+the public test harness (`@mateu/server/testing`). It matches all 142 cases of the
+conformance corpus. Not yet: the bundle exporter, MCP, micro frontends and the offline sync protocol.
 
 ## Renderers
 

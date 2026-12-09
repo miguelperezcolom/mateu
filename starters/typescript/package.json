@@ -8,7 +8,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "npm run build && node dist/main.js",
-    "test": "npm run build && node --test dist/starter.test.js"
+    "test": "npm run build && node --test dist/starter.test.js dist/products.ui.test.js"
   },
   "dependencies": {
     "@mateu/server": "file:../../backend/typescript"
