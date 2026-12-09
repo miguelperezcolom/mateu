@@ -465,6 +465,9 @@ class SyncHandler(
         from ..request_context import current_request
 
         request = current_request()
+        from .. import action_enablement
+
+        action_enablement.begin(rq)
         step_up.begin(
             rq,
             (lambda name: request.header(name)) if request is not None else (lambda name: None),

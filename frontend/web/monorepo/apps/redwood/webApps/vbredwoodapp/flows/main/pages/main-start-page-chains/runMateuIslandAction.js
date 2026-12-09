@@ -62,6 +62,14 @@ define([
           componentState[seedKey] = islandSeed[seedKey];
         }
       }
+      // the action's (or its button's `confirm`) question first; «No», ✕ or Esc send nothing
+      const confirmation = bridge.confirmationOf(islandContext, actionId, undefined, componentState);
+      if (confirmation) {
+        $page.variables.mateuConfirm = confirmation;
+        const answer = bridge.awaitConfirmation();
+        await Actions.callComponentMethod(context, { selector: '#mateuConfirm', method: 'open' });
+        if (!(await answer)) return;
+      }
       const outbound = islandContext.outbound || {};
 
       let reg = before;

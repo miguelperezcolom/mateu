@@ -54,7 +54,7 @@ class ActionHandlerMixin(MixinBase):
         )
         if fn is None:
             action_guard.no_such_action(type_, rq.action_id)
-        action_guard.ensure_may_invoke(self.mapper, type_, fn, rq.action_id)
+        action_guard.ensure_may_invoke(self.mapper, type_, fn, rq.action_id, instance, layout_override)
         if getattr(fn, "__mateu_button__", None) or getattr(fn, "__mateu_toolbar__", None):
             # a @button / @toolbar is advertised validation_required: the client checks the
             # form's constraints first, and the server does not take its word for it
@@ -80,23 +80,48 @@ class ActionHandlerMixin(MixinBase):
         return self.map_result(result, rq)
 
     def _run_nested_action(self, type_, instance, rq: RunActionRq, layout_override=None) -> UIIncrement:
-        """``nested-form-action-<field>-<method>``: a method of the nested data object a field of
-        the view holds, run ON that object — already rehydrated from the request's state (Java's
-        RunMethodActionRunner). The field must be a nested-form field the caller can see and the
+        """``nested-form-action-<field>(-<field>)*-<method>``: a method of the nested data object a
+        path of fields of the view holds (at any depth), run ON that object — already rehydrated
+        from the request's state (Java's RunMethodActionRunner). The field must be a nested-form field the caller can see and the
         method a declared action of the nested class; anything else answers 403, a crafted id
         never reaches a view method."""
-        parts = nested_forms.split_action(rq.action_id or "")
-        if parts is None:
+        segments = nested_forms.action_segments(rq.action_id or "")
+        if segments is None:
             action_guard.deny(f"not a nested form action: {(rq.action_id or '')[:120]}")
-        field_id, method_id = parts
-        field = next(
-            (f for f in view_fields(type_) if camel_case(f.name) == field_id), None
-        )
-        if field is None or not nested_forms.is_nested_form_field(field) or not self.mapper.visible(field):
-            action_guard.deny(f"nested form field not allowed: {field_id[:60]}")
-        nested = nested_forms.nested_value(instance, field)
-        if nested is None:
-            action_guard.deny(f"nested form field not allowed: {field_id[:60]}")
+        # `<field>(-<field>)*-<method>`: the path of nested forms down to the one whose method
+        # runs (a sub-tab's action bar: nested-form-action-conditions-prices-applyRate). Each
+        # segment is a field while another one follows; what is left is the method (which may
+        # itself hold dashes: fieldaction-<field>-<method>).
+        nested = instance
+        consumed = 0
+        while True:
+            field_id = segments[consumed]
+            field = _nested_field(type(nested), field_id)
+            if field is None:
+                if consumed == 0:
+                    # a prefixed id naming no field of the view is a crafted request
+                    action_guard.deny(f"nested form field not allowed: {field_id[:60]}")
+                break
+            if not nested_forms.is_nested_form_field(field) or not self.mapper.visible(field):
+                action_guard.deny(f"nested form field not allowed: {field_id[:60]}")
+            nested = nested_forms.nested_value(nested, field)
+            if nested is None:
+                action_guard.deny(f"nested form field not allowed: {field_id[:60]}")
+            consumed += 1
+            if (
+                consumed >= len(segments) - 1
+                or _nested_field(type(nested), segments[consumed]) is None
+                or _names_method(type(nested), "-".join(segments[consumed:]))
+            ):
+                break
+        method_id = "-".join(segments[consumed:])
+        path = "-".join(segments[:consumed]) + "-"
+        with nested_forms.running_at(path):
+            return self._run_nested_method(type_, instance, nested, method_id, rq, layout_override)
+
+    def _run_nested_method(self, type_, instance, nested, method_id: str, rq: RunActionRq,
+                           layout_override=None) -> UIIncrement:
+        """Runs ``method_id`` on the nested object a path of the view's fields reached."""
         nested_type = type(nested)
         if method_id.startswith(field_actions.PREFIX):
             # a field of the nested object declares the action: it runs on the nested object
@@ -398,3 +423,18 @@ def _loose_row(parameters: dict, row_type: type) -> dict:
         for k, v in parameters.items()
         if not k.startswith("_") and k != "initiatorState" and k in columns
     }
+
+
+def _nested_field(cls, field_id: str):
+    """The field of ``cls`` an action path segment names (camelCase), or None."""
+    return next((f for f in view_fields(cls) if camel_case(f.name) == field_id), None)
+
+
+def _names_method(cls, method_id: str) -> bool:
+    """Whether ``method_id`` (camelCase) names a method of ``cls``."""
+    return any(
+        camel_case(n) == method_id and callable(getattr(cls, n, None))
+        for n in dir(cls)
+        if not n.startswith("__")
+    )
+

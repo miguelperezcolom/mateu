@@ -1,3 +1,5 @@
+import { footerButtonsOf } from '@infra/ui/mateu-footer-actions.ts'
+import type Component from '@mateu/shared/apiClients/dtos/Component'
 import {css, html, nothing, TemplateResult} from "lit";
 import {customElement, state} from 'lit/decorators.js';
 import Drawer from "@mateu/shared/apiClients/dtos/componentmetadata/Drawer";
@@ -266,6 +268,14 @@ export class MateuDrawer extends ComponentElement {
         }
     }
 
+    /** A footer that is a row of buttons is an action bar (overflow into "More"); anything else as it is. */
+    private renderFooter(footer: Component) {
+        const buttons = footerButtonsOf(footer)
+        return buttons
+            ? html`<mateu-footer-actions .buttons="${buttons}" .baseUrl="${this.baseUrl}" .state="${this.state ?? {}}" .data="${this.data ?? {}}" .appState="${this.appState ?? {}}" .appData="${this.appData ?? {}}"></mateu-footer-actions>`
+            : renderComponent(this, footer, this.baseUrl, this.state, this.data, this.appState, this.appData)
+    }
+
     render(): TemplateResult {
 
         const metadata = (this.component as ClientSideComponent).metadata as Drawer
@@ -335,7 +345,7 @@ export class MateuDrawer extends ComponentElement {
             </div>
             ${metadata.footer ? html`
                 <footer>
-                    <mateu-event-interceptor .target="${this}" style="width: 100%;">${renderComponent(this, metadata.footer, this.baseUrl, this.state, this.data, this.appState, this.appData)}</mateu-event-interceptor>
+                    <mateu-event-interceptor .target="${this}" style="width: 100%;">${this.renderFooter(metadata.footer)}</mateu-event-interceptor>
                 </footer>
             ` : nothing}
             `}

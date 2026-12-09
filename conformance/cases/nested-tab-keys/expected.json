@@ -1,0 +1,443 @@
+{
+  "commands" : [ {
+    "data" : "Hotel",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "actions" : [ {
+        "id" : "nested-form-action-conditions-prices-rates_create",
+        "validationRequired" : true
+      }, {
+        "id" : "nested-form-action-conditions-prices-rates_create-and-stay",
+        "validationRequired" : true
+      }, {
+        "id" : "nested-form-action-conditions-prices-rates_add"
+      }, {
+        "id" : "nested-form-action-conditions-prices-rates_select"
+      }, {
+        "id" : "nested-form-action-conditions-prices-rates_selected"
+      }, {
+        "id" : "nested-form-action-conditions-prices-rates_prev"
+      }, {
+        "id" : "nested-form-action-conditions-prices-rates_next"
+      }, {
+        "id" : "nested-form-action-conditions-prices-rates_save",
+        "validationRequired" : true
+      }, {
+        "id" : "nested-form-action-conditions-prices-rates_remove"
+      }, {
+        "id" : "nested-form-action-conditions-prices-rates_move-up"
+      }, {
+        "id" : "nested-form-action-conditions-prices-rates_move-down"
+      }, {
+        "id" : "nested-form-action-conditions-prices-rates_cancel"
+      }, {
+        "id" : "nested-form-action-conditions-prices-applyRate",
+        "validationRequired" : true
+      } ],
+      "children" : [ {
+        "children" : [ {
+          "cssClasses" : "mateu-section",
+          "metadata" : {
+            "content" : {
+              "children" : [ {
+                "children" : [ {
+                  "children" : [ {
+                    "children" : [ {
+                      "metadata" : {
+                        "colspan" : 1,
+                        "dataType" : "string",
+                        "fieldId" : "id",
+                        "label" : "Id",
+                        "optionsColumns" : 1,
+                        "sliderMax" : 100,
+                        "stereotype" : "regular",
+                        "type" : "FormField"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "type" : "FormRow"
+                    },
+                    "type" : "ClientSide"
+                  } ],
+                  "metadata" : {
+                    "autoResponsive" : true,
+                    "expandColumns" : true,
+                    "maxColumns" : 1,
+                    "type" : "FormLayout"
+                  },
+                  "type" : "ClientSide"
+                }, {
+                  "children" : [ {
+                    "children" : [ {
+                      "children" : [ {
+                        "children" : [ {
+                          "metadata" : {
+                            "colspan" : 1,
+                            "dataType" : "string",
+                            "fieldId" : "name",
+                            "label" : "Name",
+                            "optionsColumns" : 1,
+                            "sliderMax" : 100,
+                            "stereotype" : "regular",
+                            "type" : "FormField"
+                          },
+                          "type" : "ClientSide"
+                        } ],
+                        "metadata" : {
+                          "type" : "FormRow"
+                        },
+                        "type" : "ClientSide"
+                      } ],
+                      "metadata" : {
+                        "autoResponsive" : true,
+                        "expandColumns" : true,
+                        "maxColumns" : 1,
+                        "type" : "FormLayout"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "label" : "General",
+                      "routeKey" : "general",
+                      "type" : "Tab"
+                    },
+                    "type" : "ClientSide"
+                  }, {
+                    "children" : [ {
+                      "children" : [ {
+                        "children" : [ {
+                          "metadata" : {
+                            "content" : {
+                              "children" : [ {
+                                "cssClasses" : "mateu-section",
+                                "metadata" : {
+                                  "content" : {
+                                    "children" : [ {
+                                      "children" : [ {
+                                        "children" : [ {
+                                          "children" : [ {
+                                            "children" : [ {
+                                              "children" : [ {
+                                                "metadata" : {
+                                                  "content" : {
+                                                    "children" : [ {
+                                                      "cssClasses" : "mateu-section",
+                                                      "metadata" : {
+                                                        "content" : {
+                                                          "children" : [ {
+                                                            "children" : [ {
+                                                              "children" : [ {
+                                                                "children" : [ {
+                                                                  "metadata" : {
+                                                                    "colspan" : 1,
+                                                                    "dataType" : "string",
+                                                                    "fieldId" : "conditions-prices-season",
+                                                                    "label" : "Season",
+                                                                    "optionsColumns" : 1,
+                                                                    "sliderMax" : 100,
+                                                                    "stereotype" : "regular",
+                                                                    "type" : "FormField"
+                                                                  },
+                                                                  "type" : "ClientSide"
+                                                                } ],
+                                                                "metadata" : {
+                                                                  "type" : "FormRow"
+                                                                },
+                                                                "type" : "ClientSide"
+                                                              }, {
+                                                                "children" : [ {
+                                                                  "metadata" : {
+                                                                    "colspan" : 1,
+                                                                    "columns" : [ {
+                                                                      "metadata" : {
+                                                                        "autoWidth" : true,
+                                                                        "dataType" : "string",
+                                                                        "label" : "Code",
+                                                                        "stereotype" : "regular",
+                                                                        "type" : "GridColumn"
+                                                                      },
+                                                                      "type" : "ClientSide"
+                                                                    }, {
+                                                                      "metadata" : {
+                                                                        "autoWidth" : true,
+                                                                        "dataType" : "string",
+                                                                        "label" : "Price",
+                                                                        "stereotype" : "regular",
+                                                                        "type" : "GridColumn"
+                                                                      },
+                                                                      "type" : "ClientSide"
+                                                                    }, {
+                                                                      "metadata" : {
+                                                                        "actionId" : "conditions-prices-rates_select",
+                                                                        "dataType" : "string",
+                                                                        "stereotype" : "button",
+                                                                        "text" : "Edit",
+                                                                        "type" : "GridColumn",
+                                                                        "width" : "3rem"
+                                                                      },
+                                                                      "type" : "ClientSide"
+                                                                    } ],
+                                                                    "dataType" : "array",
+                                                                    "fieldId" : "conditions-prices-rates",
+                                                                    "formColumns" : 1,
+                                                                    "formPosition" : "right",
+                                                                    "itemIdPath" : "_rowNumber",
+                                                                    "label" : "Rates",
+                                                                    "minHeightWhenDetailVisible" : "16rem",
+                                                                    "onItemSelectionActionId" : "conditions-prices-rates_selected",
+                                                                    "optionsColumns" : 1,
+                                                                    "stereotype" : "grid",
+                                                                    "style" : "min-width: 10rem; width: 100%;",
+                                                                    "type" : "FormField"
+                                                                  },
+                                                                  "style" : "min-width: 10rem; width: 100%;",
+                                                                  "type" : "ClientSide"
+                                                                } ],
+                                                                "metadata" : {
+                                                                  "type" : "FormRow"
+                                                                },
+                                                                "type" : "ClientSide"
+                                                              } ],
+                                                              "metadata" : {
+                                                                "autoResponsive" : true,
+                                                                "expandColumns" : true,
+                                                                "maxColumns" : 1,
+                                                                "type" : "FormLayout"
+                                                              },
+                                                              "type" : "ClientSide"
+                                                            } ],
+                                                            "metadata" : {
+                                                              "type" : "VerticalLayout"
+                                                            },
+                                                            "style" : "width: 100%;",
+                                                            "type" : "ClientSide"
+                                                          } ],
+                                                          "metadata" : {
+                                                            "type" : "Div"
+                                                          },
+                                                          "style" : "flex: 1; min-width: 0; width:100%;",
+                                                          "type" : "ClientSide"
+                                                        },
+                                                        "type" : "Card",
+                                                        "variants" : [ "outlined" ]
+                                                      },
+                                                      "type" : "ClientSide"
+                                                    } ],
+                                                    "metadata" : {
+                                                      "level" : 1,
+                                                      "title" : "Prices",
+                                                      "toolbar" : [ {
+                                                        "actionId" : "nested-form-action-conditions-prices-applyRate",
+                                                        "label" : "Apply rate",
+                                                        "type" : "Button"
+                                                      } ],
+                                                      "type" : "Page"
+                                                    },
+                                                    "type" : "ClientSide"
+                                                  },
+                                                  "type" : "Card",
+                                                  "variants" : [ "outlined" ]
+                                                },
+                                                "style" : "width: 100%;",
+                                                "type" : "ClientSide"
+                                              } ],
+                                              "metadata" : {
+                                                "type" : "FormRow"
+                                              },
+                                              "type" : "ClientSide"
+                                            } ],
+                                            "metadata" : {
+                                              "autoResponsive" : true,
+                                              "expandColumns" : true,
+                                              "maxColumns" : 1,
+                                              "type" : "FormLayout"
+                                            },
+                                            "type" : "ClientSide"
+                                          } ],
+                                          "metadata" : {
+                                            "active" : true,
+                                            "label" : "Prices",
+                                            "routeKey" : "prices",
+                                            "type" : "Tab"
+                                          },
+                                          "type" : "ClientSide"
+                                        }, {
+                                          "children" : [ {
+                                            "children" : [ {
+                                              "children" : [ {
+                                                "metadata" : {
+                                                  "colspan" : 1,
+                                                  "dataType" : "string",
+                                                  "fieldId" : "conditions-offers",
+                                                  "label" : "Offers",
+                                                  "optionsColumns" : 1,
+                                                  "sliderMax" : 100,
+                                                  "stereotype" : "regular",
+                                                  "type" : "FormField"
+                                                },
+                                                "type" : "ClientSide"
+                                              } ],
+                                              "metadata" : {
+                                                "type" : "FormRow"
+                                              },
+                                              "type" : "ClientSide"
+                                            } ],
+                                            "metadata" : {
+                                              "autoResponsive" : true,
+                                              "expandColumns" : true,
+                                              "maxColumns" : 1,
+                                              "type" : "FormLayout"
+                                            },
+                                            "type" : "ClientSide"
+                                          } ],
+                                          "metadata" : {
+                                            "label" : "Offers",
+                                            "routeKey" : "offers",
+                                            "type" : "Tab"
+                                          },
+                                          "type" : "ClientSide"
+                                        } ],
+                                        "metadata" : {
+                                          "groupRelationship" : "alternative",
+                                          "type" : "TabLayout"
+                                        },
+                                        "style" : "width: 100%;",
+                                        "type" : "ClientSide"
+                                      } ],
+                                      "metadata" : {
+                                        "type" : "VerticalLayout"
+                                      },
+                                      "style" : "width: 100%;",
+                                      "type" : "ClientSide"
+                                    } ],
+                                    "metadata" : {
+                                      "type" : "Div"
+                                    },
+                                    "style" : "flex: 1; min-width: 0; width:100%;",
+                                    "type" : "ClientSide"
+                                  },
+                                  "type" : "Card",
+                                  "variants" : [ "outlined" ]
+                                },
+                                "type" : "ClientSide"
+                              } ],
+                              "metadata" : {
+                                "level" : 1,
+                                "title" : "Conditions",
+                                "type" : "Page"
+                              },
+                              "type" : "ClientSide"
+                            },
+                            "type" : "Card",
+                            "variants" : [ "outlined" ]
+                          },
+                          "style" : "width: 100%;",
+                          "type" : "ClientSide"
+                        } ],
+                        "metadata" : {
+                          "type" : "FormRow"
+                        },
+                        "type" : "ClientSide"
+                      } ],
+                      "metadata" : {
+                        "autoResponsive" : true,
+                        "expandColumns" : true,
+                        "maxColumns" : 1,
+                        "type" : "FormLayout"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "active" : true,
+                      "label" : "Conditions",
+                      "routeKey" : "conditions",
+                      "type" : "Tab"
+                    },
+                    "type" : "ClientSide"
+                  } ],
+                  "metadata" : {
+                    "groupRelationship" : "alternative",
+                    "type" : "TabLayout"
+                  },
+                  "style" : "width: 100%;",
+                  "type" : "ClientSide"
+                } ],
+                "metadata" : {
+                  "type" : "VerticalLayout"
+                },
+                "style" : "width: 100%;",
+                "type" : "ClientSide"
+              } ],
+              "metadata" : {
+                "type" : "Div"
+              },
+              "style" : "flex: 1; min-width: 0; width:100%;",
+              "type" : "ClientSide"
+            },
+            "type" : "Card",
+            "variants" : [ "outlined" ]
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "pageTitle" : "Nt hotel",
+          "pageType" : "form",
+          "title" : "Hotel",
+          "type" : "Page"
+        },
+        "type" : "ClientSide"
+      } ],
+      "initialData" : {
+        "conditions" : {
+          "offers" : "none",
+          "prices" : {
+            "rates" : [ {
+              "code" : "BAR",
+              "price" : 120
+            } ],
+            "season" : "High"
+          }
+        },
+        "name" : "Hotel 42"
+      },
+      "pageType" : "form",
+      "type" : "ServerSide"
+    },
+    "state" : {
+      "conditions" : {
+        "offers" : "none",
+        "prices" : {
+          "rates" : [ {
+            "code" : "BAR",
+            "price" : 120
+          } ],
+          "season" : "High"
+        },
+        "prices-rates" : [ {
+          "code" : "BAR",
+          "price" : 120
+        } ],
+        "prices-season" : "High"
+      },
+      "conditions-offers" : "none",
+      "conditions-prices" : {
+        "rates" : [ {
+          "code" : "BAR",
+          "price" : 120
+        } ],
+        "season" : "High"
+      },
+      "conditions-prices-rates" : [ {
+        "code" : "BAR",
+        "price" : 120
+      } ],
+      "conditions-prices-season" : "High",
+      "name" : "Hotel 42"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

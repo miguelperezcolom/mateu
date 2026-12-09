@@ -895,6 +895,109 @@ class WireConformanceTest {
     }
   }
 
+  /**
+   * Hierarchical actions (design/backoffice-components.md §B): a group nesting a submenu, a named
+   * section, a separator, enablement with a reason, visibility, confirmation and a split button
+   * whose secondary item carries a section. Fluent, for the same ordering reason as {@link
+   * ButtonGroupsPage}.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/action-tree")
+  public static class ActionTreePage implements ComponentTreeSupplier {
+
+    @Override
+    public String style() {
+      return null;
+    }
+
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      return io.mateu.uidl.fluent.Form.builder()
+          .title("Orders")
+          .toolbar(
+              List.of(
+                  io.mateu.uidl.data.ButtonGroup.menu(
+                      "Documents",
+                      io.mateu.uidl.data.Button.builder()
+                          .label("Invoice")
+                          .actionId("invoice")
+                          .enabledWhen("state.status == 'OPEN'")
+                          .disabledReason("Only open orders can be invoiced")
+                          .build(),
+                      io.mateu.uidl.data.ButtonGroup.menu(
+                          "Print",
+                          new io.mateu.uidl.data.Button("Labels", "printLabels"),
+                          new io.mateu.uidl.data.Button("Delivery note", "printNote")),
+                      io.mateu.uidl.data.ActionSection.of(
+                          "Export",
+                          new io.mateu.uidl.data.Button("CSV", "exportCsv"),
+                          io.mateu.uidl.data.Button.builder()
+                              .label("PDF")
+                              .actionId("exportPdf")
+                              .confirm("Export ${state.code} as PDF?")
+                              .build()),
+                      new io.mateu.uidl.data.MenuSeparator(),
+                      io.mateu.uidl.data.Button.builder()
+                          .label("Archive")
+                          .actionId("archive")
+                          .visibleWhen("appState.role === 'admin'")
+                          .build()),
+                  io.mateu.uidl.data.Button.builder()
+                      .label("Delete")
+                      .actionId("delete")
+                      .enabledWhen("selectionCount >= 1")
+                      .disabledReason("Select at least one row")
+                      .confirm("Delete ${selectionCount} rows?")
+                      .build()))
+          .content(
+              List.of(
+                  io.mateu.uidl.data.ButtonGroup.split(
+                      new io.mateu.uidl.data.Button("Save", "save"),
+                      io.mateu.uidl.data.Button.builder()
+                          .label("Save and close")
+                          .actionId("saveAndClose")
+                          .section("Close")
+                          .build())))
+          .build();
+    }
+
+    public Message invoice() {
+      return Message.success("invoice");
+    }
+
+    public Message printLabels() {
+      return Message.success("printLabels");
+    }
+
+    public Message printNote() {
+      return Message.success("printNote");
+    }
+
+    public Message exportCsv() {
+      return Message.success("exportCsv");
+    }
+
+    public Message exportPdf() {
+      return Message.success("exportPdf");
+    }
+
+    public Message archive() {
+      return Message.success("archive");
+    }
+
+    public Message delete() {
+      return Message.success("delete");
+    }
+
+    public Message save() {
+      return Message.success("save");
+    }
+
+    public Message saveAndClose() {
+      return Message.success("saveAndClose");
+    }
+  }
+
   @SuppressWarnings("unused")
   @UI("/conformance/generic-components")
   @Title("Components")
@@ -1295,6 +1398,60 @@ class WireConformanceTest {
     public String simulatorNote = "simulator";
   }
 
+  /**
+   * Deep nesting (nested-tab-keys, nested-form-action-deep): a record whose tab holds sub-tabs
+   * whose level has its own action bar and a grid. {@code
+   * /conformance/nested/hotel/42/conditions/prices} opens Conditions AND Prices; the level's action
+   * runs on it with its own grid's selection.
+   */
+  @SuppressWarnings("unused")
+  @Title("Hotel")
+  public static class NtHotel {
+    public String id;
+
+    @Tab(value = "General", key = "general")
+    public String name = "Hotel 42";
+
+    @Tab(value = "Conditions", key = "conditions")
+    public NtConditions conditions = new NtConditions();
+  }
+
+  @SuppressWarnings("unused")
+  public static class NtConditions {
+    @Tab(value = "Prices", key = "prices")
+    public NtPrices prices = new NtPrices();
+
+    @Tab(value = "Offers", key = "offers")
+    public String offers = "none";
+  }
+
+  @SuppressWarnings("unused")
+  public static class NtPrices {
+    public String season = "High";
+
+    @io.mateu.uidl.annotations.Stereotype(io.mateu.uidl.data.FieldStereotype.grid)
+    public List<NtRate> rates = new java.util.ArrayList<>(List.of(new NtRate("BAR", 120)));
+
+    @io.mateu.uidl.annotations.Toolbar
+    public io.mateu.uidl.data.Message applyRate(io.mateu.uidl.interfaces.HttpRequest rq) {
+      var picked = rq.getSelectedRows("rates", NtRate.class).stream().map(r -> r.code).toList();
+      return new io.mateu.uidl.data.Message("Applied " + picked + " in " + season);
+    }
+  }
+
+  @SuppressWarnings("unused")
+  public static class NtRate {
+    public String code;
+    public int price;
+
+    public NtRate() {}
+
+    NtRate(String code, int price) {
+      this.code = code;
+      this.price = price;
+    }
+  }
+
   /** A master whose tab is a CRUD of the customer's orders (routed-tabs-crud-*). */
   @SuppressWarnings("unused")
   @io.mateu.uidl.annotations.App(io.mateu.uidl.fluent.AppVariant.TABS)
@@ -1548,6 +1705,7 @@ class WireConformanceTest {
               null,
               "notes"),
           io.mateu.uidl.data.RouteEntry.of("conformance/rt/vcn/:id", RtVcnPage.class.getName()),
+          io.mateu.uidl.data.RouteEntry.of("conformance/nested/hotel/:id", NtHotel.class.getName()),
           new io.mateu.uidl.data.RouteEntry(
               "conformance/rt/accounts/:customerId",
               null,
@@ -3101,6 +3259,7 @@ class WireConformanceTest {
           java.util.Map.entry("app-no-home-content", NoHomeApp.class),
           java.util.Map.entry("crud-search", ProductsCrud.class),
           java.util.Map.entry("action-effects", ActionEffectsPage.class),
+          java.util.Map.entry("action-tree-refused", ActionTreePage.class),
           java.util.Map.entry("collection-detail-tree-view", CatalogueTree.class),
           java.util.Map.entry("drawer", DrawerPage.class),
           java.util.Map.entry("dialog-placement", DialogPlacementPage.class),
@@ -3141,6 +3300,8 @@ class WireConformanceTest {
           java.util.Map.entry("routed-tabs-segment-tab", RtNotesTab.class),
           java.util.Map.entry("routed-tabs-keys", RtVcnPage.class),
           java.util.Map.entry("routed-tabs-key-in-url", RtVcnPage.class),
+          java.util.Map.entry("nested-tab-keys", NtHotel.class),
+          java.util.Map.entry("nested-form-action-deep", NtHotel.class),
           java.util.Map.entry("routed-tabs-deep-link", RtCustomerMaster.class),
           java.util.Map.entry("routed-tabs-crud-listing", RtAccountOrders.class),
           java.util.Map.entry("routed-tabs-crud-search", RtAccountOrders.class),
@@ -3226,6 +3387,8 @@ class WireConformanceTest {
           "crud-view",
           "generic-components",
           "button-groups",
+          "action-tree",
+          "action-tree-refused",
           "triggers",
           "field-help",
           "field-hints",
@@ -3286,6 +3449,8 @@ class WireConformanceTest {
           "routed-tabs-segment-tab",
           "routed-tabs-keys",
           "routed-tabs-key-in-url",
+          "nested-tab-keys",
+          "nested-form-action-deep",
           "routed-tabs-deep-link",
           "trail-deep-path",
           "routed-tabs-crud-listing",
@@ -3300,6 +3465,7 @@ class WireConformanceTest {
           "page-decorations",
           "page-decorations-supplied",
           "tab-shortcuts",
+          "tabs-in-sections",
           "listing-column-options",
           "listing-mapped-values",
           "crud-generated-new",
@@ -3397,6 +3563,7 @@ class WireConformanceTest {
             FailingActionPage.class,
             GenericComponentsPage.class,
             ButtonGroupsPage.class,
+            ActionTreePage.class,
             TriggersForm.class,
             FieldHelpForm.class,
             FieldActionsForm.class,
@@ -3431,6 +3598,7 @@ class WireConformanceTest {
             ParityConformanceFixtures.PageDecorationsPage.class,
             ParityConformanceFixtures.SuppliedDecorationsPage.class,
             ParityConformanceFixtures.TabShortcuts.class,
+            ParityConformanceFixtures.TabsInSections.class,
             ParityConformanceFixtures.ShipmentsListing.class,
             ParityConformanceFixtures.TicketsListing.class,
             ParityConformanceFixtures.CasesCrud.class,

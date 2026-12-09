@@ -29,8 +29,85 @@ def _maybe_bare(arg, attr: str, build):
     return deco
 
 
-def button(arg=None):
-    return _maybe_bare(arg, "__mateu_button__", lambda label: label or True)
+class Selection(str, Enum):
+    """What a button asks of the selected rows (Java's ``Selection``, the ``selection=`` of
+    ``@toolbar``/``@button``/``@list_toolbar_button``). Compiled by the SERVER into the button's
+    ``enabled_when``: ``none`` → ``selectionCount == 0``, ``one`` → ``selectionCount == 1``,
+    ``many`` → ``selectionCount >= 1`` (and rows_selected_required); ``any`` asks nothing."""
+
+    ANY = "any"
+    NONE = "none"
+    ONE = "one"
+    MANY = "many"
+
+
+@dataclass(frozen=True)
+class ActionLook:
+    """What a declared action button says about its menu place and its enablement — the
+    hierarchical-actions members of ``@toolbar``/``@button``/``@list_toolbar_button``: the menu
+    ``section`` it sits under, ``enabled_when``/``visible_when`` (client expressions over
+    ``state``, ``data``, ``appState``, ``appData``, ``selection``, ``selectionCount``), the
+    ``disabled_reason`` shown while it is disabled, the ``confirm`` text asked before it runs and
+    the ``selection`` it needs. The server re-checks ``enabled_when`` before the method runs."""
+
+    section: str | None = None
+    enabled_when: str | None = None
+    visible_when: str | None = None
+    disabled_reason: str | None = None
+    confirm: str | None = None
+    selection: Selection | None = None
+
+    def merged(self, other: "ActionLook | None") -> "ActionLook":
+        """This look with what ``other`` leaves unset (two decorators on one method)."""
+        if other is None:
+            return self
+        return ActionLook(**{
+            k: getattr(self, k) if getattr(self, k) is not None else getattr(other, k)
+            for k in ("section", "enabled_when", "visible_when", "disabled_reason", "confirm", "selection")
+        })
+
+
+def _blank_to_none(value: str | None) -> str | None:
+    return value if isinstance(value, str) and value.strip() else None
+
+
+def _set_action_look(fn, section, enabled_when, visible_when, disabled_reason, confirm, selection, where: str):
+    if all(v is None for v in (section, enabled_when, visible_when, disabled_reason, confirm, selection)):
+        return
+    look = ActionLook(
+        section=_blank_to_none(section),
+        enabled_when=_blank_to_none(enabled_when),
+        visible_when=_blank_to_none(visible_when),
+        disabled_reason=_blank_to_none(disabled_reason),
+        confirm=_blank_to_none(confirm),
+        selection=None if selection is None else coerce_enum(selection, Selection, f"{where}(selection)"),
+    )
+    setattr(fn, "__mateu_action_look__", look.merged(getattr(fn, "__mateu_action_look__", None)))
+
+
+def button(
+    arg=None,
+    *,
+    section: str | None = None,
+    enabled_when: str | None = None,
+    visible_when: str | None = None,
+    disabled_reason: str | None = None,
+    confirm: str | None = None,
+    selection: "Selection | str | None" = None,
+):
+    """A method exposed as a button below the form (Java's ``@Button``). ``section``,
+    ``enabled_when``, ``visible_when``, ``disabled_reason``, ``confirm`` and ``selection`` are the
+    hierarchical-actions members (see :class:`ActionLook`)."""
+    if callable(arg) and not isinstance(arg, str):  # used bare: arg is the method
+        setattr(arg, "__mateu_button__", True)
+        return arg
+
+    def deco(fn):
+        setattr(fn, "__mateu_button__", arg or True)
+        _set_action_look(fn, section, enabled_when, visible_when, disabled_reason, confirm, selection, "@button")
+        return fn
+
+    return deco
 
 
 def toolbar(
@@ -43,6 +120,12 @@ def toolbar(
     separator_before: bool = False,
     group: str | None = None,
     group_primary: bool = False,
+    section: str | None = None,
+    enabled_when: str | None = None,
+    visible_when: str | None = None,
+    disabled_reason: str | None = None,
+    confirm: str | None = None,
+    selection: "Selection | str | None" = None,
 ):
     """A method exposed as a button on the page header's TOOLBAR (Java's ``@Toolbar``): labelled
     by the decorator's argument, else the humanized method name; styled ``button_style``
@@ -55,7 +138,14 @@ def toolbar(
 
     Toolbar methods sharing a non-blank ``group`` collapse into ONE dropdown labelled with the
     group name; the member marked ``group_primary`` makes it a SPLIT button instead — that member
-    runs from the button, the others behind its ▾ (Java's ``@Toolbar(group, groupPrimary)``).
+    runs from the button, the others behind its ▾ (Java's ``@Toolbar(group, groupPrimary)``). A
+    ``/`` in the group nests (``"Documents/Print"``: the submenu Print inside the Documents menu).
+
+    ``section`` puts the button under a heading of its menu; ``enabled_when``/``visible_when`` are
+    client expressions (falsy → disabled / not drawn), ``disabled_reason`` the text shown while it
+    is disabled, ``confirm`` a question asked before it runs and ``selection`` (any | none | one |
+    many) the rows it needs — compiled into ``enabled_when`` by the server, which re-checks it
+    before the method runs (see :class:`ActionLook`).
 
     Beside ``@list_toolbar_button`` it only DRESSES the bulk button (Java's ``@Toolbar`` next to
     ``@ListToolbarButton``): the button stays on the listing toolbar."""
@@ -70,6 +160,7 @@ def toolbar(
             button_color=button_color, button_size=button_size, order=order,
             separator_before=separator_before, group=group, group_primary=group_primary,
         ))
+        _set_action_look(fn, section, enabled_when, visible_when, disabled_reason, confirm, selection, "@toolbar")
         return fn
 
     return deco
@@ -329,19 +420,38 @@ def drag_rows(drag_type: str) -> Callable[[type], type]:
     return deco
 
 
-def list_toolbar_button(arg=None, confirmation_required: bool = False, rows_selected_required: bool = True):
+def list_toolbar_button(
+    arg=None,
+    confirmation_required: bool = False,
+    rows_selected_required: bool = True,
+    *,
+    section: str | None = None,
+    enabled_when: str | None = None,
+    visible_when: str | None = None,
+    disabled_reason: str | None = None,
+    confirm: str | None = None,
+    selection: "Selection | str | None" = None,
+):
     """A toolbar button on a Crud LISTING running the decorated method as a BULK action over the
     rows selected in the grid. The frontend keeps the selection in the ``crud_selected_items``
     component state key and blocks the dispatch while ``rows_selected_required`` and nothing is
     selected; on the server a ``list[Row]``-annotated parameter receives the selected rows
     rebuilt as typed entities. Returning None re-runs the search so the listing reflects the
     changes. Supports ``@list_toolbar_button``, ``@list_toolbar_button("Label")`` and keyword
-    flags (mirrors Java's @ListToolbarButton)."""
-    return _maybe_bare(
-        arg,
-        "__mateu_list_toolbar_button__",
-        lambda label: _ListToolbarButton(label, confirmation_required, rows_selected_required),
-    )
+    flags (mirrors Java's @ListToolbarButton). ``section``, ``enabled_when``, ``visible_when``,
+    ``disabled_reason``, ``confirm`` and ``selection`` are the hierarchical-actions members (see
+    :class:`ActionLook`)."""
+    if callable(arg) and not isinstance(arg, str):  # used bare: arg is the method
+        setattr(arg, "__mateu_list_toolbar_button__", _ListToolbarButton(None, confirmation_required, rows_selected_required))
+        return arg
+
+    def deco(fn):
+        setattr(fn, "__mateu_list_toolbar_button__", _ListToolbarButton(arg, confirmation_required, rows_selected_required))
+        _set_action_look(
+            fn, section, enabled_when, visible_when, disabled_reason, confirm, selection, "@list_toolbar_button")
+        return fn
+
+    return deco
 
 
 @dataclass(frozen=True)

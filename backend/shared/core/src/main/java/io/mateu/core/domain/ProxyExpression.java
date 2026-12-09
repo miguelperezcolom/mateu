@@ -55,17 +55,20 @@ public final class ProxyExpression {
   private final Map<String, Object> state;
   private final Map<String, Object> route;
   private final Function<String, String> secrets;
+  private final Map<String, Object> roots;
 
   private ProxyExpression(
       String src,
       Map<String, Object> state,
       Map<String, Object> route,
-      Function<String, String> secrets) {
+      Function<String, String> secrets,
+      Map<String, Object> roots) {
     this.src = src;
     this.tokens = tokenize(src);
     this.state = state;
     this.route = route;
     this.secrets = secrets;
+    this.roots = roots;
   }
 
   /**
@@ -88,12 +91,27 @@ public final class ProxyExpression {
       Map<String, Object> state,
       Map<String, Object> route,
       Function<String, String> secrets) {
+    return evaluate(expression, state, route, secrets, Map.of());
+  }
+
+  /**
+   * {@link #evaluate(String, Map, Map, Function)} with more ROOT names the caller provides (an
+   * action's {@code appState}, {@code selection}, {@code selectionCount}): they win over the state
+   * and over the client-only roots, so {@code appState.role} reads the request's app state.
+   */
+  public static Object evaluate(
+      String expression,
+      Map<String, Object> state,
+      Map<String, Object> route,
+      Function<String, String> secrets,
+      Map<String, Object> roots) {
     var e =
         new ProxyExpression(
             expression,
             state == null ? Map.of() : state,
             route == null ? Map.of() : route,
-            secrets);
+            secrets,
+            roots == null ? Map.of() : roots);
     var value = e.expression(0);
     if (e.pos < e.tokens.size()) {
       throw new Unsupported("unexpected '" + e.tokens.get(e.pos) + "' in ${" + expression + "}");
@@ -342,6 +360,9 @@ public final class ProxyExpression {
       default -> {
         if (!Character.isLetter(t.charAt(0)) && t.charAt(0) != '_' && t.charAt(0) != '$') {
           throw new Unsupported("unexpected '" + t + "' in ${" + src + "}");
+        }
+        if (roots.containsKey(t)) {
+          yield skip ? UNDEFINED : roots.get(t);
         }
         if (CLIENT_ONLY_ROOTS.contains(t)) {
           yield UNDEFINED;

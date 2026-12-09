@@ -51,10 +51,14 @@ class ButtonGroupRenderTest : RenderTestCase() {
         assertTrue(lastParameters().path("draft").asBoolean())
     }
 
-    fun testANativeToolbarListsAGroupsAndASplitButtonsActions() {
+    fun testANativeToolbarShowsAGroupAndASplitButtonsRestAsMenus() {
         val mapper = com.fasterxml.jackson.databind.ObjectMapper()
         val specs = io.mateu.ijp.state.ToolbarSpecs.of(
             listOf(mapper.readTree(split), mapper.readTree(group))) { emptyMap() }
-        assertEquals(listOf("save", "saveDraft", "export", "archive"), specs.map { it.actionId })
+        // §B: the split's primary, then a "More actions" menu of the rest; the group is one menu
+        assertEquals(listOf("Save", "More actions", "More"), specs.map { it.label })
+        assertEquals(listOf(false, true, true), specs.map { it.group })
+        assertEquals(listOf("saveDraft"), specs[1].node!!.path("children").map { it.path("actionId").asText() })
+        assertEquals(listOf("export", "archive"), specs[2].node!!.path("children").map { it.path("actionId").asText() })
     }
 }

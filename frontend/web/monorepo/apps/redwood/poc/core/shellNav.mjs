@@ -1,5 +1,6 @@
 import { VAADIN_TO_OJ } from './iconMap.mjs'
 import { sectionHomeOf, sectionRoutes, isSentinelHome } from '../navTree.mjs'
+import { actionMenuItemsOf, actionState, hasVisibleAction, menuEntries } from '../actionTree.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the shell: icons and the navigation menu.
 
 /** Shell NAVIGATION projection: top-level items + groups with their children.
@@ -243,13 +244,7 @@ export function shellNavOf(reg) {
     })),
     // a YAML header action may NAVIGATE (AppHeaderActionDto.route) instead of dispatching:
     // headerActionRouteOf tells the click chain where to go
-    headerActions: (shell.headerActions || []).map((a) => ({
-      actionId: a.actionId,
-      label: a.label,
-      route: a.route || '',
-      hasChildren: !!(a.children && a.children.length),
-      children: (a.children || []).map((c) => ({ actionId: c.actionId, label: c.label, route: c.route || '' })),
-    })),
+    headerActions: headerActionsOf(shell.headerActions, { appState: reg.appState || {}, appData: reg.appData || {} }),
     serverSideType: shell.serverSideType,
     // no declared home (server sentinel) → the menu's first screen IN DEPTH:
     // with sections (HAMBURGER_SECTIONS) the first level is groups and the section's home is its
@@ -258,6 +253,34 @@ export function shellNavOf(reg) {
       ? ((menuTree.find((node) => node.home) || {}).home || '')
       : shell.homeRoute,
   }
+}
+
+/**
+ * The app header's actions (AppHeaderActionDto) as the shell draws them: hidden ones (visibleWhen)
+ * dropped, each disabled with its reason (disabled / enabledWhen over appState and appData — no page
+ * state, no selection), its question (`confirm`); one with children is a JET menu button whose
+ * oj-menu nests submenus, sections and dividers (actionTree.mjs) — a pick resolves through
+ * actionMenuChoiceOf to the action (or route) and its question.
+ */
+export function headerActionsOf(actions, app = {}) {
+  const scope = { state: {}, data: {}, appState: app.appState || {}, appData: app.appData || {}, selection: [] }
+  return (actions || []).filter((a) => a && hasVisibleAction(a, scope)).map((a) => {
+    const st = actionState(a, scope)
+    const kids = (a.children || []).filter(Boolean)
+    return {
+      actionId: a.actionId,
+      label: a.label,
+      route: a.route || '',
+      hasChildren: kids.length > 0,
+      disabled: !st.enabled,
+      reason: st.reason || '',
+      confirm: st.confirm || '',
+      // the raw tree, for headerActionRouteOf
+      children: kids.map(function plain(c) { return { actionId: c.actionId, label: c.label, route: c.route || '', children: (c.children || []).filter(Boolean).map(plain) } }),
+      menuItems: kids.length ? actionMenuItemsOf(menuEntries(kids, scope), (e) => (e.node && (e.node.actionId || e.node.route)
+        ? { kind: 'header', actionId: e.node.actionId || '', route: e.node.route || '' } : null)) : [],
+    }
+  })
 }
 
 /**

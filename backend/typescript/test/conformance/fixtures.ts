@@ -129,6 +129,8 @@ import {
   Button,
   splitButton,
   buttonGroup,
+  ActionSection,
+  menuSeparator,
   VerticalLayout,
   Breadcrumbs,
   Icon,
@@ -146,6 +148,7 @@ import {
 } from "../../src/index.js";
 import { moreCases } from "./fixtures-more.js";
 import { routedTabsCases, routedTabsClasses } from "./routedTabsFixtures.js";
+import { deepNestingCases, deepNestingClasses } from "./deepNestingFixtures.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
 
@@ -1146,6 +1149,15 @@ class SuppliedDecorationsPage {
   }
 }
 
+@ui("/conformance/tabs-in-sections")
+@title("Tabs in sections")
+class TabsInSections {
+  @section("Customer") name = "Ada";
+  @section("Customer") email = "ada@example.com";
+  @section("Address") @tab("Home") street = "Baker Street";
+  @section("Address") @tab("Work") office = "Bletchley Park";
+}
+
 @ui("/conformance/tab-shortcuts")
 @title("Tabs")
 class TabShortcuts {
@@ -1337,6 +1349,64 @@ class ButtonGroupsPage implements ComponentTreeSupplier {
         buttonGroup("Export", new Button({ label: "CSV", actionId: "exportCsv" }), new Button({ label: "PDF", actionId: "exportPdf" })),
       ],
     });
+  }
+}
+
+@ui("/conformance/action-tree")
+class ActionTreePage implements ComponentTreeSupplier {
+  style(): null {
+    return null;
+  }
+  component() {
+    return new Form({
+      title: "Orders",
+      toolbar: [
+        buttonGroup(
+          "Documents",
+          new Button({ label: "Invoice", actionId: "invoice", enabledWhen: "state.status == 'OPEN'", disabledReason: "Only open orders can be invoiced" }),
+          buttonGroup("Print", new Button({ label: "Labels", actionId: "printLabels" }), new Button({ label: "Delivery note", actionId: "printNote" })),
+          new ActionSection("Export", new Button({ label: "CSV", actionId: "exportCsv" }), new Button({ label: "PDF", actionId: "exportPdf", confirm: "Export ${state.code} as PDF?" })),
+          menuSeparator(),
+          new Button({ label: "Archive", actionId: "archive", visibleWhen: "appState.role === 'admin'" }),
+        ),
+        new Button({
+          label: "Delete",
+          actionId: "delete",
+          color: "error",
+          enabledWhen: "selectionCount >= 1",
+          disabledReason: "Select at least one row",
+          confirm: "Delete ${selectionCount} rows?",
+        }),
+      ],
+      content: [splitButton(new Button({ label: "Save", actionId: "save" }), new ActionSection("Close", new Button({ label: "Save and close", actionId: "saveAndClose" })))],
+    });
+  }
+  invoice() {
+    return new Message("invoice");
+  }
+  printLabels() {
+    return new Message("printLabels");
+  }
+  printNote() {
+    return new Message("printNote");
+  }
+  exportCsv() {
+    return new Message("exportCsv");
+  }
+  exportPdf() {
+    return new Message("exportPdf");
+  }
+  archive() {
+    return new Message("archive");
+  }
+  delete() {
+    return new Message("delete");
+  }
+  save() {
+    return new Message("save");
+  }
+  saveAndClose() {
+    return new Message("saveAndClose");
   }
 }
 
@@ -1539,6 +1609,7 @@ const cases: Record<string, Function> = {
   "page-decorations": PageDecorationsPage,
   "page-decorations-supplied": SuppliedDecorationsPage,
   "tab-shortcuts": TabShortcuts,
+  "tabs-in-sections": TabsInSections,
   "listing-column-options": ShipmentsListing,
   "listing-mapped-values": TicketsListing,
   "crud-generated-new": CasesCrud,
@@ -1571,6 +1642,8 @@ const cases: Record<string, Function> = {
   "app-source-no-such-role": YamlCase,
   "app-page-width": YamlCase,
   "button-groups": ButtonGroupsPage,
+  "action-tree": ActionTreePage,
+  "action-tree-refused": ActionTreePage,
   "generic-components": GenericComponentsPage,
   "rest-source": RestSourceForm,
   "hero-search-filters": HeroBooks,
@@ -1579,9 +1652,10 @@ const cases: Record<string, Function> = {
   "fluent-crudl-options": FluentCrudlOptionsPage,
   ...moreCases,
   ...routedTabsCases,
+  ...deepNestingCases,
 };
 
 export const fixtures: Fixtures = {
-  classes: [...new Set([...Object.values(cases), BackLinkParent, ...routedTabsClasses])].filter((c) => c !== YamlCase),
+  classes: [...new Set([...Object.values(cases), BackLinkParent, ...routedTabsClasses, ...deepNestingClasses])].filter((c) => c !== YamlCase),
   cases,
 };

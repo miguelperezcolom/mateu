@@ -507,7 +507,11 @@ describe('the header', () => {
         expect(mocks.navigateToRoute).toHaveBeenCalledWith(el, '/reports')
         byText(el, '.app-header-action-btn', 'Close day').click()
         expect(mocks.dispatchAppHeaderAction).toHaveBeenCalledWith(expect.anything(), el, 'closeDay')
-        byText(el, 'details.mateu-nav-group .mateu-nav-item', 'Sync').click()
+        // a group is a menu button over the action tree (the neutral mateu-action-menu here)
+        const menu = el.renderRoot.querySelector('.app-header-action-menu mateu-action-menu') as HTMLElement & { updateComplete: Promise<unknown> }
+        ;(menu.shadowRoot!.querySelector('button.trigger') as HTMLElement).click()
+        await menu.updateComplete
+        ;(menu.shadowRoot!.querySelector('[role="menuitem"]') as HTMLElement).click()
         expect(mocks.dispatchAppHeaderAction).toHaveBeenCalledWith(expect.anything(), el, 'sync')
     })
 
