@@ -1988,6 +1988,52 @@ test('WCAG 1.3.5: a field\'s autocomplete token reaches its native input; the fi
   assert.equal(fieldWidgetOf({ fieldId: 'e', dataType: 'string', autocomplete: 'email', readOnly: true }, {}, { value: '' }).autocomplete, null)
 })
 
+test('a disabled header action Spectra pushed into its «More Actions» overflow gives its reason to the menu entry', () => {
+  const { doc } = makeDom()
+  const host = doc.createElement('oj-sp-header-general-overview')
+  host.setAttribute('secondary-actions', '[[ x ]]')
+  const shown = doc.createElement('button')
+  shown.textContent = 'Edit'
+  host.appendChild(shown)
+  doc.body.appendChild(host)
+  // JET draws the overflow menu in a popup layer under <body>, outside the header
+  const layer = doc.createElement('div')
+  layer.setAttribute('role', 'menu')
+  const invoice = doc.createElement('div')
+  invoice.setAttribute('role', 'menuitem')
+  invoice.setAttribute('aria-disabled', 'true')
+  invoice.textContent = 'Invoice'
+  const archive = doc.createElement('div')
+  archive.setAttribute('role', 'menuitem')
+  archive.textContent = 'Archive'
+  layer.appendChild(invoice)
+  layer.appendChild(archive)
+  doc.body.appendChild(layer)
+  host.secondaryActions = [
+    { id: 'edit', label: 'Edit' },
+    { id: 'invoice', label: 'Invoice', display: 'disabled', reason: 'Only open orders can be invoiced' },
+    { id: 'archive', label: 'Archive' },
+  ]
+  assert.equal(applyActionReasons(doc.body), 1)
+  assert.equal(invoice.getAttribute('aria-description'), 'Only open orders can be invoiced')
+  assert.equal(invoice.getAttribute('title'), 'Only open orders can be invoiced')
+  assert.equal(archive.getAttribute('aria-description'), null)
+  assert.equal(shown.getAttribute('aria-description'), null)
+  // on again: the entry loses the reason
+  host.secondaryActions = [{ id: 'edit', label: 'Edit' }, { id: 'invoice', label: 'Invoice' }, { id: 'archive', label: 'Archive' }]
+  assert.equal(applyActionReasons(doc.body), 0)
+  assert.equal(invoice.getAttribute('aria-description'), null)
+  assert.equal(invoice.getAttribute('title'), null)
+  // drawn in the header after all: the button gets it, a same-named menu entry elsewhere does not
+  const inv = doc.createElement('button')
+  inv.textContent = 'Invoice'
+  host.appendChild(inv)
+  host.secondaryActions = [{ id: 'invoice', label: 'Invoice', display: 'disabled', reason: 'Closed' }]
+  assert.equal(applyActionReasons(doc.body), 1)
+  assert.equal(inv.getAttribute('aria-description'), 'Closed')
+  assert.equal(invoice.getAttribute('aria-description'), null)
+})
+
 test('a disabled header action gives its reason to the button Spectra draws (description + tooltip)', async () => {
   const { doc } = makeDom()
   const host = doc.createElement('oj-sp-smart-filter-search')

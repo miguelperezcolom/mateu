@@ -197,8 +197,10 @@ class LayoutMapperMixin(MixinBase):
         ]
         from .. import subresources
 
-        if any(f.has(Tab) or subresources.is_subresource(f) for f in fields):
-            # A tabbed form is wrapped in the same outlined section Card as a plain section (the
+        if not any(f.has(Section) for f in fields) and any(
+            f.has(Tab) or subresources.is_subresource(f) for f in fields
+        ):
+            # A tabbed form WITHOUT sections is wrapped in the same outlined section Card as a plain section (the
             # TabLayout nests under Div → VerticalLayout → TabLayout).
             return [self._section_card_wrapper(*self.tabbed_body(cls, fields, instance, read_only))]
 
@@ -239,7 +241,8 @@ class LayoutMapperMixin(MixinBase):
         declared_zones = getattr(cls, "__mateu_zones__", None)
         if declared_zones and len(sections) > 1:
             return [self.build_zones(
-                declared_zones, sections, section_zones, section_markers, instance, read_only)]
+                declared_zones, sections, section_zones, section_markers, instance, read_only,
+                cls)]
 
         # @foldout_detail: the read-only view of the record as an overview plus one foldout panel
         # per remaining section (zones win; editing and creating keep the regular form) — Java's
@@ -284,6 +287,9 @@ class LayoutMapperMixin(MixinBase):
         cards = [
             self.section_card(
                 t, self.map_fields(fs, instance, read_only), section_markers[i],
+                # a Tab inside a Section groups the fields of THAT section only (Java's
+                # SectionFormRenderer → FormLayoutBuilder per section)
+                body=self._tabbed_section_body(cls, fs, instance, read_only),
                 labels_aside=aside,
                 # Section(columns=N): any explicit N >= 1 wins over the form's count (Java's
                 # SectionFormRenderer.sectionColumns)
@@ -370,6 +376,20 @@ class LayoutMapperMixin(MixinBase):
             metadata=FoldoutLayoutMetadata(panels=infos, orientation=orientation),
             id="_foldout",
             children=children,
+        )
+
+    def _tabbed_section_body(self, cls, fields, instance, read_only: bool):
+        """The body of a section whose fields carry Tab markers: the section's own untabbed fields
+        and tab strip (``tabbed_body`` over the section's fields), or None for a plain section."""
+        from .. import subresources
+
+        if not any(f.has(Tab) or subresources.is_subresource(f) for f in fields):
+            return None
+        parts = self.tabbed_body(cls, fields, instance, read_only)
+        if len(parts) == 1:
+            return parts[0]
+        return ClientSideComponent(
+            metadata=VerticalLayoutMetadata(), children=parts, style="width: 100%;"
         )
 
     def tabbed_body(self, cls, fields, instance, read_only: bool) -> list[ClientSideComponent]:
@@ -606,7 +626,8 @@ class LayoutMapperMixin(MixinBase):
         )
 
     def build_zones(
-        self, declared_zones, sections, section_zones, section_markers, instance, read_only
+        self, declared_zones, sections, section_zones, section_markers, instance, read_only,
+        cls=None,
     ) -> ClientSideComponent:
         """Lays out the sections of a @zones form (mirrors Java's SectionFormRenderer.renderZones):
         a section with NO zone is a full-width band, stacked in declaration order; a maximal run of
@@ -620,6 +641,7 @@ class LayoutMapperMixin(MixinBase):
                 title,
                 self.map_fields(fields, instance, read_only),
                 section_markers[i],
+                body=self._tabbed_section_body(cls, fields, instance, read_only),
                 max_columns=_section_columns(section_markers[i], 2),
                 titled=True,
                 triggers=self.inline_triggers(fields, instance),
@@ -696,6 +718,7 @@ class LayoutMapperMixin(MixinBase):
         titled: bool = False,
         column_width: str | None = None,
         triggers: "tuple[list, list] | None" = None,
+        body: ClientSideComponent | None = None,
     ) -> ClientSideComponent:
         toolbar, footer = triggers if triggers is not None else ([], [])
         # a grid opening a titled section and named like it would repeat the heading
@@ -705,7 +728,9 @@ class LayoutMapperMixin(MixinBase):
         # left / value right, divider between rows), stacked full-width — so the body is a plain
         # vertical layout instead of the responsive form layout (mirrors Java's
         # SectionFormRenderer.asPropertyList).
-        if section is not None and section.property_list:
+        if body is not None:
+            pass
+        elif section is not None and section.property_list:
             body = ClientSideComponent(
                 metadata=VerticalLayoutMetadata(horizontal_alignment="STRETCH"),
                 children=[self._as_property_row(f) for f in fields],
