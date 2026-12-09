@@ -260,6 +260,13 @@ export const separatorBefore = (): AnyDecorator => marker({ separatorBefore: tru
 export const hidden = (expression = ""): AnyDecorator => marker({ hidden: expression || true });
 export const disabled = (expression = ""): AnyDecorator => marker({ disabled: expression || true });
 export const signature = (): AnyDecorator => marker({ signature: true });
+/** The reserved storage of a file field that always keeps its file inline (a data URI). */
+export const FILE_UPLOAD_INLINE = "inline";
+/**
+ * A file field (`@FileUpload`): with a `FileStorage` registered its value is a `mateu-file:`
+ * reference, uploaded to POST /mateu/v3/upload under a caller-bound ticket; else a data URI.
+ */
+export const fileUpload = (options: { accept?: string; maxBytes?: number; multiple?: boolean; storage?: string } = {}): AnyDecorator => marker({ fileUpload: options });
 export const photoCapture = (): AnyDecorator => marker({ photoCapture: true });
 export const treeSelect = (options: { leavesOnly?: boolean } = {}): AnyDecorator =>
   marker({ treeSelect: { leavesOnly: options.leavesOnly ?? false } });
