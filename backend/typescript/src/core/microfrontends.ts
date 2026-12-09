@@ -38,6 +38,7 @@ import {
 } from "../uidl/remote.js";
 import { currentRequest, type RequestContext } from "./request.js";
 import type { Logger } from "./errors.js";
+import { trimTrailingSlashes } from "./paths.js";
 
 /** The header carrying the correlation id to the remotes. */
 export const CORRELATION_HEADER = "X-Mateu-Correlation-Id";
@@ -96,19 +97,12 @@ export function settingsFrom(input: MicroFrontendSettingsInput = {}, env: Record
   };
 }
 
-/** The text without its trailing slashes (a loop: `/\/+$/` backtracks on long runs of `/`). */
-export function withoutTrailingSlashes(value: string): string {
-  let end = value.length;
-  while (end > 0 && value.charCodeAt(end - 1) === 47) end--;
-  return value.slice(0, end);
-}
-
 /** An origin (`http(s)://host[:port]`, no path, no user info), else undefined. */
 export function saneSelfBaseUrl(value: string | null | undefined): string | undefined {
   if (!value) return undefined;
   let url: URL;
   try {
-    url = new URL(withoutTrailingSlashes(value.trim()));
+    url = new URL(trimTrailingSlashes(value.trim()));
   } catch {
     return undefined;
   }
@@ -703,7 +697,7 @@ export class MicroFrontendServerResolver {
     if (baseUrl.startsWith("http://") || baseUrl.startsWith("https://")) return baseUrl;
     const own = this.settings.selfBaseUrl ?? saneSelfBaseUrl(request?.selfBaseUrl);
     if (!own) return undefined;
-    return withoutTrailingSlashes(own) + (baseUrl.startsWith("/") ? baseUrl : "/" + baseUrl);
+    return trimTrailingSlashes(own) + (baseUrl.startsWith("/") ? baseUrl : "/" + baseUrl);
   }
 
   // -- one call --
@@ -747,7 +741,7 @@ export class MicroFrontendServerResolver {
     const headers: Record<string, string> = { ...identityHeaders, [CORRELATION_HEADER]: correlationId };
     const known = this.cache.get(FragmentCacheKeys.known(url));
     if (known && known.trim()) headers[FRAGMENT_KEYS_HEADER] = known;
-    const endpoint = withoutTrailingSlashes(plan.callBaseUrl!) + "/mateu/v3/sync" + routePath(plan.route);
+    const endpoint = trimTrailingSlashes(plan.callBaseUrl!) + "/mateu/v3/sync" + routePath(plan.route);
     const answer = await this.http.postJson(endpoint, this.requestFor(plan), headers, signal);
     return this.received(url, callerKey, answer ?? emptyIncrement());
   }
@@ -830,7 +824,7 @@ export class MicroFrontendServerResolver {
     if (md["consumedRoute"]) parts.push("consumed=" + String(md["consumedRoute"]));
     if (typeof md["actionId"] === "string" && md["actionId"].trim()) parts.push("action=" + md["actionId"]);
     if (md["appState"] !== undefined && md["appState"] !== null) parts.push("appState=" + stableJson(md["appState"]));
-    return withoutTrailingSlashes(base) + routePath(plan.route) + (parts.length ? "#" + parts.join("&") : "");
+    return trimTrailingSlashes(base) + routePath(plan.route) + (parts.length ? "#" + parts.join("&") : "");
   }
 
   // -- outcomes --
