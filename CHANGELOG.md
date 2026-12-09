@@ -8,6 +8,16 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Fixed — federated menus on Primer, Fiori (UI5) and SLDS
+
+- A remote section of the app shell (a `RemoteMenu`, another Mateu app the shell mounts) showed only
+  its name on the React renderers: the section band had one button and none of the remote's pages.
+  The shell now asks each remote for its app and merges its menu in, with the same rule as Vaadin and
+  Redwood (libs/mateu `navTree.mergeRemoteMenus`): a declared label groups the remote's entries,
+  `HAMBURGER_SECTIONS` makes each top-level remote one section, a remote that does not answer stays as
+  a disabled entry saying so, and a deep link into a remote page shows its section's pages too
+  (`react-renderer/shell/remoteMenus.ts`).
+
 ### Fixed — multi-line listing rows read as one row
 
 - A listing row whose columns run over several lines (`@Line(n)`) read as several rows: a rule
