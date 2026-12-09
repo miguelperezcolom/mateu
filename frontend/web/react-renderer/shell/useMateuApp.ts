@@ -2,6 +2,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { MateuSession, declareMenuRemotes, navigationSession, type NavTarget } from '@rn/core/MateuSession'
 import type { MateuViewController } from '@rn/core/MateuViewController'
 import { remoteHomeBaseUrl } from '@rn/core/homeTarget'
+import { expandRemoteMenus } from './remoteMenus'
+import { rootOf } from './rootOf'
+export { rootOf }
 import { appHomeOf } from '@rn/core/componentContext'
 import { bootFailureOf } from '@rn/core/uxRules'
 import { applyAppExtras, type AccentCss, type StaticBundleLike } from './appExtras'
@@ -131,6 +134,7 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
   // the fresh load of the URL: an App shell, or a screen on its own
   useEffect(() => {
     let alive = true
+    let stopRemoteMenus = () => {}
     setBoot((b) => ({ ...b, loading: true, failure: null }))
     // through the offline copy: an app with offline data opens from this browser when there is no server
     bootLoad(session, route, session.appState)
@@ -152,13 +156,18 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
           const homeBase = remoteHomeBaseUrl(meta as { homeBaseUrl?: string | null }, session.api.baseUrl)
           setContent({ label: '', ...appHomeOf(meta), ...(homeBase ? { baseUrl: homeBase } : {}) } as NavTarget)
           setBoot((b) => ({ ...b, loading: false, app: meta }))
+          // the remote sections' own entries, merged in as each remote answers (remoteMenus.ts)
+          stopRemoteMenus = expandRemoteMenus(session, meta, window.location.pathname, (merged) => {
+            if (!alive) return
+            setBoot((b) => (b.app === null ? b : { ...b, app: { ...b.app, ...merged } }))
+          })
         } else {
           setContent({ label: '', route, consumedRoute: '_empty', serverSideType: '' })
           setBoot((b) => ({ ...b, loading: false, app: null }))
         }
       })
       .catch((e: Error) => { if (alive) setBoot((b) => ({ ...b, loading: false, failure: e.message })) })
-    return () => { alive = false }
+    return () => { alive = false; stopRemoteMenus() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, route, boot.attempt])
 
@@ -205,18 +214,6 @@ export const baseUrlOf = (t: NavTarget): string | undefined => (t as NavTarget &
 
 /** A screen on its own: no app shell, but its page FABs and screen shortcuts still need the global layer. */
 export const NO_APP: Record<string, unknown> = {}
-
-/** The App shell of a load (a ServerSide whose first child is it, too), else its first component. */
-export function rootOf(result: unknown): unknown {
-  const fragments = ((result as Dict)?.['fragments'] as Dict[] | undefined) ?? []
-  const typeOf = (c: unknown) => ((c as Dict | null)?.['metadata'] as Dict | undefined)?.['type']
-  const frag = fragments.find((f) => typeOf(f?.['component']) === 'App')
-    ?? fragments.find((f) => typeOf((((f?.['component'] as Dict | undefined)?.['children'] as unknown[] | undefined) ?? [])[0]) === 'App')
-    ?? fragments[0]
-  const comp = (frag?.['component'] as Dict | undefined) ?? null
-  const child = ((comp?.['children'] as unknown[] | undefined) ?? [])[0]
-  return typeOf(child) === 'App' ? child : comp
-}
 
 /**
  * What a navigation keeps of the current query: nothing — the next screen's listing must not read
