@@ -15,7 +15,15 @@ import { recordTitle } from "./mapper/titles.js";
 import { camelCase } from "./naming.js";
 import { methodMarkers, viewFields, type FieldInfo } from "./reflection.js";
 import { MateuRegistry, normalizeRoute, typeName } from "./registry.js";
-import { withOverride, type RunActionRq } from "./request.js";
+import { currentRequest, withOverride, type RunActionRq } from "./request.js";
+import * as progress from "./progress.js";
+import * as observability from "./observability.js";
+import * as idempotency from "./idempotency.js";
+import * as presence from "./presence.js";
+import type { PresenceStore } from "../uidl/presenceStore.js";
+import { LongTaskRun } from "../uidl/progress.js";
+import { LiveHeaderValues, type KeepAliveHandler } from "../uidl/live.js";
+import { describe as describeError } from "./errors.js";
 import type { FeatureFlags } from "../uidl/routes.js";
 import { withBackLinkBreadcrumbs, withRouteParams } from "./routedTabs.js";
 import { describeViolations, formViolations, VALIDATION_TITLE } from "./validation.js";
@@ -163,10 +171,30 @@ export class SyncHandler {
   }
 
   private async handleInner(rq: RunActionRq): Promise<Increment> {
+    // the running tasks of this caller (LongTask): cancel, list, the state of one (sync endpoint)
+    const identity = currentRequest().identity ?? null;
+    if (rq.actionId === progress.CANCEL_ACTION) return progress.cancel(stringOrUndefined(rq.parameters?.["taskId"]), identity);
+    if (rq.actionId === progress.TASKS_ACTION) return progress.listTasks(rq.parameters?.["taskIds"], identity);
+    if (rq.actionId === progress.RESUME_ACTION) return progress.snapshot(stringOrUndefined(rq.parameters?.["taskId"]), identity);
+    // the idle warning's keep-alive and the live-updates stream are app-level (Java's
+    // KeepAliveActionRunner / LiveUpdatesActionRunner; the stream itself is the SSE endpoint's)
+    if (rq.actionId === "_keep-alive") {
+      const app = this.registry.resolve(rq.serverSideType, undefined) ?? this.registry.appType;
+      const proto = (app as { prototype?: { keepAlive?: unknown } } | undefined)?.prototype;
+      if (app && typeof proto?.keepAlive === "function") (new (app as new () => KeepAliveHandler)()).keepAlive();
+      return increment();
+    }
+    if (rq.actionId === presence.ACTION_ID) return this.presenceAction(rq);
+    if (rq.actionId === "_live-updates") {
+      return increment({ commands: Object.entries(LiveHeaderValues.current()).map(([id, value]) => ({ targetComponentId: "ux_main", type: "UpdateHeaderValue", data: { id, value } })) });
+    }
     const routed = await this.ext.before(rq);
     if (routed) return routed;
     const type = this.registry.resolve(rq.serverSideType, rq.route);
-    if (!type) return this.error(`Route not found: ${rq.route ?? ""}`);
+    if (!type) {
+      observability.notFound();
+      return this.error(`Route not found: ${rq.route ?? ""}`);
+    }
     return this.handleView(type, rq);
   }
 
@@ -400,6 +428,9 @@ export class SyncHandler {
     }
     const grid = bulkBarGridOf(markers);
     ensureEnabled(instance, markers, actionId, rq, grid);
+    // the action passed every check it is subject to: only NOW may a repeated Idempotency-Key be
+    // answered from memory (a refused request never is)
+    idempotency.checkpoint();
     if (validates(markers)) {
       const broken = formViolations(this.mapper, type, instance);
       if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
@@ -417,6 +448,7 @@ export class SyncHandler {
     }
     const fn = method && !method.startsWith("_") ? (target as Record<string, unknown>)[method] : undefined;
     if (typeof fn !== "function") throw new MateuForbiddenException(`no such action '${actionId}' on ${typeName(type)}`);
+    idempotency.checkpoint();
     const result = await (fn as (rq: ActionRequest) => unknown).call(target, this.actionRequest(rq));
     if (result === undefined || result === null || result === target || result === instance) return this.render(type, instance, rq, options);
     return this.mapResult(result, rq);
@@ -467,6 +499,7 @@ export class SyncHandler {
     if (!this.mapper.authorized(markers["eyesOnly"] as AccessGate) || !this.mapper.authorized(markers["disabledUnless"] as AccessGate)) throw new MateuForbiddenException("denied");
     const grid = bulkBarGridOf(markers);
     ensureEnabled(nested, markers, methodId, rq, grid ? nestedPath + grid : undefined);
+    idempotency.checkpoint();
     if (validates(markers)) {
       const broken = formViolations(this.mapper, type, instance);
       if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
@@ -491,12 +524,121 @@ export class SyncHandler {
     return this.mapResult(result, rq);
   }
 
+  /**
+   * A LongTask an action returned: the first increment (the task, running) when the SSE endpoint is
+   * collecting the rest of the stream, else the whole task run to the end. `thenAnswer` is what the
+   * stream leads to once the task is over (unless it reported an error).
+   */
+  async longTask(run: LongTaskRun, rq?: RunActionRq, thenAnswer?: () => Promise<Increment>): Promise<Increment> {
+    const ctx = currentRequest();
+    let increments = progress.stream(
+      run,
+      ctx.identity ?? null,
+      (item) => this.mapResult(item, rq),
+      (error) => describeError(error, rq?.actionId ?? null, undefined, undefined, this.logger),
+    );
+    if (thenAnswer) increments = progress.followedBy(increments, thenAnswer);
+    const finish = (inc: Increment) => this.finishIncrement(inc, rq);
+    const holder = ctx.pendingStreams;
+    if (!holder) return finish(await progress.drain(increments));
+    const first = await increments.next();
+    holder.push(
+      (async function* () {
+        try {
+          for (;;) {
+            const n = await increments.next();
+            if (n.done) return;
+            yield finish(n.value);
+          }
+        } finally {
+          await increments.return(undefined);
+        }
+      })(),
+    );
+    return first.done ? increment() : finish(first.value as Increment);
+  }
+
+  /**
+   * What else a `_live-updates` stream of this request listens to (record presence): pushes its
+   * increments through `push`; answers the unsubscribe.
+   */
+  liveSubscriptions(rq: RunActionRq, ctx: import("./request.js").RequestContext, push: (inc: Increment) => void): (() => void) | undefined {
+    // record presence: a change of a record THIS caller has open (any tab) — never another's
+    const caller = ctx.identity?.name;
+    const app = rq.serverSideType ? this.registry.byTypeName(rq.serverSideType) : undefined;
+    const store = this.presenceStore;
+    if (!caller || !this.presenceEnabledFor(app) || !store.onChange) return undefined;
+    const scope = presence.scopeOf(ctx.baseUrl ?? "", rq.serverSideType);
+    return store.onChange.call(store, (s, record) => {
+      if (s === scope && presence.isOn(store, s, record, caller)) push(increment({ commands: [presence.command(presence.snapshot(store, s, record, caller))] }));
+    });
+  }
+  /** Run on every heartbeat of a `_live-updates` stream (presence sweeps silent tabs). */
+  liveHeartbeat?: () => void = () => presence.sweep(this.presenceStore);
+  /** Where record presence is kept (`presenceStore`; default: the bounded in-memory store). */
+  presenceStore: PresenceStore = presence.DEFAULT_STORE;
+
+  /** Whether presence is on for `type`: an `@app` class must say so; a data-authored shell decides on the client. */
+  presenceEnabledFor(type: Function | undefined): boolean {
+    const app = type ? classMarker<{ presence?: boolean }>(type, "app") : undefined;
+    if (app !== undefined) return app.presence === true;
+    return !this.registry.appType;
+  }
+
+  /**
+   * `_presence {route, view, tab, state}`: records this tab on the record (viewing | editing |
+   * leave) and answers a PresenceChanged command with the OTHER people. Nothing for an anonymous
+   * caller, an app without presence or a page that is no record the caller may open.
+   */
+  presenceAction(rq: RunActionRq): Increment {
+    const type = this.registry.resolve(rq.serverSideType, undefined) ?? this.registry.appType;
+    const principal = currentRequest().identity?.name;
+    if (!principal || !this.presenceEnabledFor(type)) return increment();
+    const params = rq.parameters ?? {};
+    const text = (k: string) => (params[k] === undefined || params[k] === null ? null : String(params[k]));
+    const record = presence.recordOf(text("route"), text("view"));
+    // a record the caller cannot open: who is on it is none of their business
+    if (!record || !this.mayReachRecord(text("route"), text("view"))) return increment();
+    const store = this.presenceStore;
+    const scope = presence.scopeOf(currentRequest().baseUrl ?? "", rq.serverSideType || (type ? typeName(type) : ""));
+    presence.sweep(store);
+    if (text("state") === "leave") {
+      presence.leave(store, scope, record, principal, text("tab"));
+      return increment();
+    }
+    presence.touch(store, scope, record, principal, text("tab"), text("state") === "editing");
+    return increment({ commands: [presence.command(presence.snapshot(store, scope, record, principal))] });
+  }
+
+  /** Whether the caller may open the record: its route is not refused and `view` names a type they may see. */
+  private mayReachRecord(route: string | null, view: string | null): boolean {
+    const path = (route ?? "").split("?", 1)[0]!.split("#", 1)[0]!;
+    const match = this.routes?.match(path);
+    if (match && !this.mapper.authorized(match.entry.access)) return false;
+    const owner = this.registry.resolve(undefined, path) ?? this.registry.resolveByPrefix(path)?.[0];
+    let named: Function | undefined;
+    if (view && view.trim()) {
+      named = this.registry.byTypeName(view.trim());
+      if (!named && !(this.routes?.entries ?? []).some((e) => e.viewModel === view.trim())) return false;
+    }
+    return [owner, named].every((t) => !t || this.mapper.authorized(classMarker<AccessGate>(t, "eyesOnly")));
+  }
+
+  /** What `handle` does to every answer (wire messages, the initiator) — for streamed ones too. */
+  finishIncrement(answer: Increment, rq?: RunActionRq): Increment {
+    const out = { ...increment(), ...answer };
+    const messages = out["messages"] as Json[] | undefined;
+    if (messages) out["messages"] = messages.map(wireMessage);
+    return aimedAtTheInitiator(out, rq?.initiatorComponentId ?? "");
+  }
+
   async mapResult(result: unknown, rq?: RunActionRq): Promise<Increment> {
     if (result === null || result === undefined) return increment();
     const target = this.target(rq);
     const ext = await this.ext.result(result, rq);
     if (ext) return ext;
     if (result instanceof Message) return increment({ messages: [result.toWire()] });
+    if (result instanceof LongTaskRun) return this.longTask(result, rq);
     if (result instanceof PageBanners) {
       const inc = result.banners.length ? await this.mapResult(result.banners, rq) : increment();
       return { ...inc, appendBanners: result.appending || undefined };
@@ -526,6 +668,10 @@ export class SyncHandler {
     }
     return increment();
   }
+}
+
+function stringOrUndefined(v: unknown): string | undefined {
+  return v === undefined || v === null ? undefined : String(v);
 }
 
 /** A message as the wire carries it (Java's MessageMapper): an error is sticky, the rest a toast;
