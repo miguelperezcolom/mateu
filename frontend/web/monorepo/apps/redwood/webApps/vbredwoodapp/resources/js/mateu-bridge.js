@@ -22720,23 +22720,44 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return out
   }
 
-  /** Applies the reasons of the headers' disabled actions under `root`. Returns how many buttons it described. */
+  /** The entries of the menus open in the document (Spectra's «More Actions» overflow: JET draws its
+   *  menu in a popup layer under <body>, OUTSIDE the header that owns it), by their label. */
+  function menuItemsLabelled(root, label) {
+    const out = []
+    for (const item of root.querySelectorAll('[role="menuitem"]')) {
+      const name = (item.getAttribute('aria-label') || item.textContent || '').trim()
+      if (name === label) out.push(item)
+    }
+    return out
+  }
+
+  /** Applies the reasons of the headers' disabled actions under `root`: to the buttons a header draws
+   *  and to the entries of its overflow menu (an action Spectra had no room for). Returns how many
+   *  controls it described. */
   function applyActionReasons(root) {
     if (!root || typeof root.querySelectorAll !== 'function') return 0
     let described = 0
     const wanted = new Set()
+    const describe = (b, reason) => {
+      wanted.add(b)
+      if (b.getAttribute('aria-description') !== reason) b.setAttribute('aria-description', reason)
+      if (b.getAttribute('title') !== reason) b.setAttribute('title', reason)
+      b.setAttribute(REASON_MARK, '')
+      described++
+    }
+    // a disabled action with no button of its own in its header went into the overflow menu
+    const overflowed = new Map()
     for (const host of root.querySelectorAll('[primary-action], [secondary-actions]')) {
       const actions = [host.primaryAction, ...(Array.isArray(host.secondaryActions) ? host.secondaryActions : [])]
       for (const a of actions) {
         if (!a || a.display !== 'disabled' || !a.reason || !a.label) continue
-        for (const b of buttonsLabelled(host, String(a.label))) {
-          wanted.add(b)
-          if (b.getAttribute('aria-description') !== a.reason) b.setAttribute('aria-description', a.reason)
-          if (b.getAttribute('title') !== a.reason) b.setAttribute('title', a.reason)
-          b.setAttribute(REASON_MARK, '')
-          described++
-        }
+        const drawn = buttonsLabelled(host, String(a.label))
+        for (const b of drawn) describe(b, a.reason)
+        if (!drawn.length) overflowed.set(String(a.label), a.reason)
       }
+    }
+    for (const [label, reason] of overflowed) {
+      for (const item of menuItemsLabelled(root, label)) describe(item, reason)
     }
     // a button that came back on (or whose action changed) loses the reason we gave it
     for (const b of root.querySelectorAll('[' + REASON_MARK + ']')) {
