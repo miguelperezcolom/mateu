@@ -1289,6 +1289,7 @@
         "src/main.ts",
         "src/views.ts",
         "src/starter.test.ts",
+        "src/products.ui.test.ts",
         "README.md",
         "AGENTS.md",
         "CLAUDE.md",
