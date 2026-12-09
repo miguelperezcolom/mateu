@@ -244,6 +244,13 @@ export interface TabOptions {
   key?: string;
   show?: string;
   shortcut?: string;
+  /**
+   * When the tab's content is built: "EAGER" (the default) with the page, or "ON_OPEN" the first
+   * time it is opened — the tab is `lazy` on the wire and its nested levels (fields holding a form
+   * of their own) are islands loaded when shown, whose edits join the host's save (Java's
+   * `@Tab(load = ON_OPEN)`). Experimental.
+   */
+  load?: "EAGER" | "ON_OPEN";
 }
 export const tab = (name: string, options: TabOptions = {}): AnyDecorator => marker({ tab: { name, ...options } });
 
@@ -270,7 +277,28 @@ export const photoCapture = (): AnyDecorator => marker({ photoCapture: true });
 export const treeSelect = (options: { leavesOnly?: boolean } = {}): AnyDecorator =>
   marker({ treeSelect: { leavesOnly: options.leavesOnly ?? false } });
 export const lookup = (): AnyDecorator => marker({ lookup: true });
-export const inline = (): AnyDecorator => marker({ inline: true });
+export interface InlineOptions {
+  /**
+   * On an editable-view field (an island): the island takes part in the HOST's save instead of
+   * owning its own — it shows its editor without Save/Cancel, its state is posted with the host's
+   * validated actions (`_islands.<field>`) and saved right before the host's action runs (Java's
+   * `@Inline(participatesInHostSave = true)`). Experimental.
+   */
+  participatesInHostSave?: boolean;
+}
+export const inline = (options: InlineOptions = {}): AnyDecorator =>
+  marker(options.participatesInHostSave ? { inline: true, participatesInHostSave: true } : { inline: true });
+
+export interface RecordPageOptions {
+  /** The record's page is its edit form (Save / Reload), with no separate `/edit` route. */
+  editInPlace?: boolean;
+}
+/**
+ * How a crud's record page behaves (Java's `@RecordPage`): `editInPlace: true` makes the record's
+ * page (`/orders/7`) its edit form — Save and Reload in its toolbar, the unsaved-changes guard on,
+ * no `/edit` hop. Opt-in. Experimental.
+ */
+export const recordPage = (options: RecordPageOptions = {}): AnyDecorator => marker({ recordPage: { editInPlace: options.editInPlace ?? false } });
 export const kpi = (title?: string): AnyDecorator => marker({ kpi: { title } });
 export const timestamp = (prefix = ""): AnyDecorator => marker({ timestamp: prefix });
 export const textField = (options: { container?: string; size?: string; noMargins?: boolean } = {}): AnyDecorator =>

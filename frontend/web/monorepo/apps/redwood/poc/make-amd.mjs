@@ -542,6 +542,9 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     confirmLeaveAction,
     tracksUnsavedChanges,
     fieldEditLeavesUnsavedChanges,
+    boundOverlayAnswerOf,
+    hostSaveIslandsOf,
+    hostSaveKeyOf,
     surfaceFieldEditOf,
     selectDroppedItsValue,
     // unsaved changes SCOPED per overlay (the page's mateuDirty + each open overlay's own), and
@@ -816,6 +819,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     uiValueOf,
     openTreeRowsOnNewSearch,
     reprojectedContentOf,
+    pageIslandBlocksOf,
     revealedTabsVarsOf,
     menuChoiceOf,
     dispatchOf,

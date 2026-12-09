@@ -36,6 +36,8 @@ interface Props {
   /** The view's controller, once: the shell tells the assistant what is on screen through it. */
   onController?: (controller: MateuViewController) => void
   onNavigate?: (target: NavTarget, replace?: boolean) => void
+  /** The view this island is drawn in: its Save posts the islands taking part in it (@rn/core/recordEditing). */
+  hostView?: MateuViewController
 }
 
 /**
@@ -53,7 +55,7 @@ interface Props {
  */
 const islands = new WeakMap<object, { controller: MateuViewController; mounted: boolean; release?: ReturnType<typeof setTimeout> }>()
 
-export function ViewHost({ session, target, serverSideNode, opener, embedded, preview, chrome, onController, onNavigate }: Props) {
+export function ViewHost({ session, target, serverSideNode, opener, embedded, preview, chrome, onController, onNavigate, hostView }: Props) {
   const { ViewBody, PresenceChip } = useRendererKit()
   const islandKey = serverSideNode && typeof serverSideNode === 'object' ? (serverSideNode as object) : null
   const controller = useMemo(() => {
@@ -77,6 +79,10 @@ export function ViewHost({ session, target, serverSideNode, opener, embedded, pr
     controller.windowless = !!embedded || !!serverSideNode
     controller.embeddedChrome = chrome ?? undefined
     controller.confirmDiscard = () => session.confirmDiscard()
+    if (hostView && hostView !== controller) {
+      controller.hostView = hostView
+      hostView.islandViews.add(controller)
+    }
     if (onNavigate) {
       controller.detailOpener = (t) => onNavigate(t)
       controller.stackNavigator = (t, replaceTop) => onNavigate(t, replaceTop)
@@ -112,6 +118,7 @@ export function ViewHost({ session, target, serverSideNode, opener, embedded, pr
       if (isContent) setContentController(session, null)
       controller.onRender = () => {}
       const release = () => {
+        controller.hostView?.islandViews.delete(controller)
         session.unsubscribeAll(controller)
         controller.dispose()
       }

@@ -890,6 +890,9 @@
     }, {
       "name" : "initialData",
       "type" : "any"
+    }, {
+      "name" : "bind",
+      "type" : "string"
     } ]
   }, {
     "type" : "Directory",
@@ -959,6 +962,9 @@
     }, {
       "name" : "initialData",
       "type" : "any"
+    }, {
+      "name" : "bind",
+      "type" : "string"
     } ]
   }, {
     "type" : "DropZone",
@@ -2650,7 +2656,7 @@
     } ]
   }, {
     "type" : "Tab",
-    "description" : "One tab of a TabLayout: a label (with an optional badge) and the content it shows. active makes it the tab selected on first render; shortcut (e.g. \"alt+1\") selects it from the keyboard.",
+    "description" : "One tab of a TabLayout: a label (with an optional badge) and the content it shows. active makes it the tab selected on first render; shortcut (e.g. \"alt+1\") selects it from the keyboard; lazy builds it when first opened.",
     "attributes" : [ {
       "name" : "label",
       "type" : "string"
@@ -2669,6 +2675,9 @@
     }, {
       "name" : "badge",
       "type" : "string"
+    }, {
+      "name" : "lazy",
+      "type" : "boolean"
     } ]
   }, {
     "type" : "TabLayout",

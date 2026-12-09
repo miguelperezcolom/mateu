@@ -38,6 +38,9 @@ public record TabMetadataDto(string Label) : ComponentMetadataDto
     public string? RouteKey { get; init; }
     /// <summary>A count on the tab — the rows of its EAGER sub-resources (mirrors TabDto.badge).</summary>
     public string? Badge { get; init; }
+    /// <summary>The tab is built when first opened ([Tab(Load = TabLoad.OnOpen)]): renderers draw its
+    /// panel the first time it is shown, so the islands inside it load then (mirrors TabDto.lazy).</summary>
+    public bool Lazy { get; init; }
 }
 
 /// <summary>A KPI card in the page header (mirrors Java's io.mateu.dtos.KPIDto). The wire carries a

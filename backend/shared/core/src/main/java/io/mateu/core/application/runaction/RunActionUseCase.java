@@ -113,7 +113,10 @@ public class RunActionUseCase {
       // place as the relative one (/page): read it as such, or the app answers for its own content
       // and the shell reloads forever (see MountPrefixedRoutes)
       var relative = asMountRootLoad(MountPrefixedRoutes.relativize(incoming));
-      command = yamlUidlLoader != null ? yamlUidlLoader.guard(relative) : relative;
+      var guarded = yamlUidlLoader != null ? yamlUidlLoader.guard(relative) : relative;
+      // the islands that take part in the host's save (design A2/A5): a lazy level's state joins
+      // the host's under its path before the host is built
+      command = io.mateu.core.infra.declarative.orchestrators.HostSaveIslands.mergeLevels(guarded);
     } catch (io.mateu.core.application.security.MateuForbiddenException e) {
       return Flux.error(e);
     }

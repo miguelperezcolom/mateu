@@ -21,5 +21,8 @@ export default interface Drawer extends ComponentMetadata {
     modeless: boolean
     layout?: boolean
     initialData: ComponentState
+    /** The overlay edits a copy of the host's state under this key prefix (`prices-roomRates`):
+     *  its footer's `bound-apply` / `bound-cancel` are handled on the client (boundOverlay.ts). */
+    boundStatePath?: string
 
 }

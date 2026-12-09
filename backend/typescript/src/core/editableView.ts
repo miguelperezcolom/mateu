@@ -13,6 +13,9 @@ import type { RunActionRq } from "./request.js";
 import type { Increment, SyncHandler } from "./sync.js";
 import { clientValidations, describeViolations, formViolations, VALIDATION_TITLE } from "./validation.js";
 import { trimSlashes } from "./paths.js";
+import { fieldAt, ISLANDS, isHostSaveRequest, participatesInHostSave } from "./recordEditing.js";
+import { fieldClass } from "./subresources.js";
+import { isEditableView } from "../uidl/editableViews.js";
 
 export async function handleEditableView(handler: SyncHandler, cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
   handler.ensureClassAccess(cls);
@@ -25,11 +28,16 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
     // editable: a repeated Idempotency-Key may now be answered from memory
     idempotency.checkpoint();
   };
+  // an island taking part in its host's save: always its editor, without Save / Cancel — the
+  // host's Save posts its state and saves it (Java's EditableView.resolveInternalRoute)
+  const hostSave = isHostSaveRequest(rq) && !view.readOnly();
   const page = async (editing: boolean): Promise<Increment> => {
     const model = (await (editing ? view.editor() : view.view())) as object;
     const modelType = model.constructor as Function;
     const readOnly = view.readOnly();
-    const toolbar = editing
+    const toolbar = hostSave
+      ? []
+      : editing
       ? [
           { type: "Button", label: "Cancel", actionId: "cancel-edit", buttonStyle: "tertiary" },
           { type: "Button", label: "Save", actionId: "save", buttonStyle: "primary" },
@@ -37,7 +45,9 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
       : readOnly
         ? []
         : [{ type: "Button", label: "Edit", actionId: "edit" }];
-    const actions = editing
+    const actions = hostSave
+      ? fieldActionsOf(handler.mapper, modelType)
+      : editing
       ? [...fieldActionsOf(handler.mapper, modelType), { id: "edit", validationRequired: true }, { id: "save", validationRequired: true }, { id: "cancel-edit", validationRequired: true }]
       : readOnly
         ? [{ id: "cancel-edit", validationRequired: true }]
@@ -68,6 +78,7 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
     extra.push({ targetComponentId: t, type: "PushStateToHistory", data: route });
     return { ...inc, commands: [...((inc["commands"] as Json[]) ?? []), ...extra] };
   };
+  if (aid === "" && hostSave) return page(true);
   if (aid === "") {
     if (sub === "edit" || sub.endsWith("/edit")) {
       editable();
@@ -91,4 +102,26 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
   }
   if (aid === "cancel-edit") return toggled(await page(false), baseRoute + "/view", true);
   return handler.runAction(cls, view, rq);
+}
+
+/**
+ * Saves every orchestrator island posted with a host's validated action (an editable view taking
+ * part in the host's save, `_islands.<key>`), each with its own posted state, as its own Save
+ * would (Java's HostSaveIslands.saveIslands). Runs before the host's action; a refusal stops it.
+ * Only an island its host declared `@inline({ participatesInHostSave: true })` may be saved this way.
+ */
+export async function saveHostSaveIslands(handler: SyncHandler, hostType: Function, rq: RunActionRq): Promise<void> {
+  const islands = rq.componentState?.[ISLANDS];
+  if (!islands || typeof islands !== "object" || Array.isArray(islands)) return;
+  for (const [key, posted] of Object.entries(islands as Json)) {
+    if (!posted || typeof posted !== "object" || Array.isArray(posted)) continue;
+    const field = fieldAt(hostType, key);
+    const cls = field ? fieldClass(field) : undefined;
+    if (!field || !cls || !isEditableView(cls)) continue;
+    if (!participatesInHostSave(field)) {
+      throw new MateuForbiddenException(`island does not take part in the host's save: ${key}`);
+    }
+    const route = "/" + normalizeRoute(classMarker<string>(cls, "ui") ?? "");
+    await handleEditableView(handler, cls, route, { ...rq, route, actionId: "save", componentState: posted as Json, parameters: {} });
+  }
 }

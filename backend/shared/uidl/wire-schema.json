@@ -2087,6 +2087,9 @@
         "type" : {
           "const" : "Dialog"
         },
+        "boundStatePath" : {
+          "type" : "string"
+        },
         "closeButtonOnHeader" : {
           "type" : "boolean"
         },
@@ -2167,6 +2170,9 @@
       "properties" : {
         "type" : {
           "const" : "Drawer"
+        },
+        "boundStatePath" : {
+          "type" : "string"
         },
         "collapsible" : {
           "type" : "boolean"
@@ -5867,6 +5873,9 @@
         },
         "label" : {
           "type" : "string"
+        },
+        "lazy" : {
+          "type" : "boolean"
         },
         "routeKey" : {
           "type" : "string"

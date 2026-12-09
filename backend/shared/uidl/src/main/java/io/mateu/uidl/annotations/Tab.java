@@ -45,4 +45,22 @@ public @interface Tab {
    * the tab keeps its key and URL, so nothing moves when the flag flips back.
    */
   String show() default "";
+
+  /**
+   * When the tab's content is built: {@link Load#EAGER} (the default) with the page, or {@link
+   * Load#ON_OPEN} the first time the tab is opened. A lazy tab's nested level (a field whose type
+   * is a form of its own) is sent as an island loaded when shown; its values still travel with the
+   * record, so a save never loses them, and the island's edits join the host's save. The advice for
+   * tabs holding listings, matrices or calendars.
+   */
+  @Experimental("lazy tabs (since 3.0.23)")
+  Load load() default Load.EAGER;
+
+  /** When a tab's content is built. */
+  enum Load {
+    /** With the page (the default). */
+    EAGER,
+    /** The first time the tab is opened. */
+    ON_OPEN
+  }
 }

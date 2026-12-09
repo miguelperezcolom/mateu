@@ -590,6 +590,8 @@ class Tab(Component):
     id: str | None = None
     style: str | None = None
     css_classes: str | None = None
+    #: The tab's panel is drawn only once the tab is shown (Java's Tab.lazy).
+    lazy: bool = False
 
 
 @dataclass(frozen=True)
@@ -2532,6 +2534,21 @@ class Drawer(Component):
     id: str | None = None
     style: str | None = None
     css_classes: str | None = None
+    #: BINDS the drawer to the host's state (``"roomRates"``, relative to the level whose action
+    #: opened it; dots read as the state's dashes): it edits a copy, its Apply (appended to the
+    #: footer) writes it back into the host — dirty until the host's own Save —, its Cancel drops
+    #: it. Both are client-side (Java's Drawer.bind).
+    bind: str | None = None
+
+
+@dataclass
+class ModelViewComponent(Component):
+    """Renders a model view — any form object — INLINE as a component (in a dialog's or drawer's
+    content, a panel): its fields drawn as a page of their own, its actions bubbling to the host
+    that holds it (unlike :class:`EmbeddedView`, an independent island). The Python analogue of
+    ``io.mateu.uidl.data.ModelViewComponent``."""
+
+    model: object
 
 
 @dataclass
@@ -2572,6 +2589,11 @@ class Dialog(Component):
     #: Where it opens (CSS lengths from the viewport's top / left edge); None = centred.
     top: str | None = None
     left: str | None = None
+    #: BINDS the dialog to the host's state (``"roomRates"``, relative to the level whose action
+    #: opened it; dots read as the state's dashes): it edits a copy, its Apply (appended to the
+    #: footer) writes it back into the host — dirty until the host's own Save —, its Cancel drops
+    #: it. Both are client-side (Java's Dialog.bind).
+    bind: str | None = None
 
 
 @dataclass(frozen=True)
@@ -2776,6 +2798,7 @@ __all__ = [
     "DrawerPosition",
     "Drawer",
     "EmbeddedView",
+    "ModelViewComponent",
     "Dialog",
     "MicroFrontend",
     "Resolve",

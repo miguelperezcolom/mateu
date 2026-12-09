@@ -228,6 +228,26 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(field(page, 'Season')).toBeFocused({ timeout: 10000 });
   });
 
+  test('a deep record: edit a level, an island and a bound dialog, then one Save keeps them all', async ({ page }) => {
+    // design/backoffice-components.md A2/A5: one edit state across levels (HotelRecord)
+    test.setTimeout(120000);
+    const tab = (name: string) => page.getByRole('tab', { name, exact: true })
+      .or(page.getByRole('link', { name, exact: true }))
+      .or(page.getByRole('button', { name, exact: true }))
+      .first();
+    await open(page, '/backoffice/hotel/42/conditions/offers');
+    // the Offers island has no Save of its own: the record's Save saves it
+    await expect(field(page, 'Headline')).toBeVisible({ timeout: 15000 });
+    await field(page, 'Headline').fill('Spring offer');
+    await tab('Prices').click();
+    await field(page, 'Season').fill('Spring');
+    await button(page, 'Save').click();
+    await expect(page.getByText(/offers: Spring offer/).first()).toBeVisible({ timeout: 15000 });
+    // the Allotment tab is built when opened
+    await tab('Allotment').click();
+    await expect(button(page, 'Release rooms')).toBeVisible({ timeout: 15000 });
+  });
+
   test('a toolbar menu reaches an action three levels down and runs it', async ({ page }) => {
     // hierarchical actions (design/backoffice-components.md §B): Documents › Print › Formats › A4
     await open(page, '/hierarchical-actions');

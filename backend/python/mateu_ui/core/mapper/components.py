@@ -7,7 +7,7 @@ from typing import Any
 
 import dataclasses
 
-from .. import page_templates, routed_tabs
+from .. import bound_overlays, page_templates, routed_tabs
 from ..input_purpose import input_purpose
 from ..naming import camelcasize
 
@@ -1116,6 +1116,9 @@ class ComponentMapperMixin(MixinBase):
         # ComponentToFragmentDtoMapper EmbeddedView branch.
         if isinstance(c, fluent.EmbeddedView):
             return self.map_embedded_view(c.view)
+        if isinstance(c, fluent.ModelViewComponent):
+            # drawn inline, on no route of its own: its actions bubble to the host
+            return self.map_embedded_view(c.model, route="_empty")
         # Overlays — returned from actions; the sync handler emits them as Add fragments.
         if isinstance(c, fluent.Drawer):
             meta = DrawerMetadata(
@@ -1143,7 +1146,12 @@ class ComponentMapperMixin(MixinBase):
                 ),
                 no_padding=c.no_padding,
                 modeless=c.modeless,
+                bound_state_path=bound_overlays.bound_state_path(c.bind),
             )
+            if c.bind is not None and c.bind.strip():
+                meta = meta.model_copy(update={"footer": self.map_component(
+                    bound_overlays.footer(c.footer, self.T)
+                )})
             return self._fluent_client(meta, c)
         # Popover: both halves travel in the metadata; the id falls back to Java's "fieldId".
         if isinstance(c, fluent.Popover):
@@ -1174,7 +1182,12 @@ class ComponentMapperMixin(MixinBase):
                 resizable=c.resizable,
                 top=c.top,
                 left=c.left,
+                bound_state_path=bound_overlays.bound_state_path(c.bind),
             )
+            if c.bind is not None and c.bind.strip():
+                meta = meta.model_copy(update={"footer": self.map_component(
+                    bound_overlays.footer(c.footer, self.T)
+                )})
             return self._fluent_client(meta, c)
         # Generic building blocks ported from Java (M-A5) — same shapes as Java's ElementMapper,
         # TooltipMapper, ConfirmDialogMapper, DetailsMapper, SplitLayoutMapper, BreadcrumbsMapper,
@@ -1252,7 +1265,7 @@ class ComponentMapperMixin(MixinBase):
             return more
         raise TypeError(f"Unsupported fluent component: {type(c).__name__}")
 
-    def map_embedded_view(self, view):
+    def map_embedded_view(self, view, route: str | None = None):
         """A routed model view embedded via :class:`fluent.EmbeddedView`. If the wrapped value is
         already a fluent component, it maps inline; otherwise it is a routed view (e.g. a Wizard)
         turned into an INDEPENDENT ServerSideComponent carrying its OWN serverSideType + actions,
@@ -1268,7 +1281,8 @@ class ComponentMapperMixin(MixinBase):
         own = getattr(cls, "__mateu_ui__", None)
         host = HOST_ROUTE.get()
         # a view with no route of its own answers on the host's (Java's consumed route)
-        route = "/" + normalize(own) if own is not None or host is None else host
+        if route is None:
+            route = "/" + normalize(own) if own is not None or host is None else host
         # an object a ComponentAdapter renders is drawn BY ITS ADAPTER, as it is as a route or a
         # form field (it used to be reflected field by field — no adapter components or actions)
         adapter = self.adapter_of(view)

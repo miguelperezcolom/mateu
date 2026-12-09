@@ -7,6 +7,7 @@ import { ComponentRenderer } from './ComponentRenderer';
 import { interpolate } from '../core/expressions';
 import { progressFraction } from '../core/uxRules';
 import { tabHoldingField, tabPathIndex } from '../core/tabRoutes';
+import { tabPanelDrawn } from '../core/recordEditing';
 import { useViewController } from './MateuViewHost';
 import { theme, themed } from '../theme';
 import { Card, List, ProgressBar, SegmentedButtons, Text as PaperText } from 'react-native-paper';
@@ -178,7 +179,10 @@ export function TabsRenderer({ component, state }: { component: unknown; state: 
     const reveal = revealed();
     if (reveal >= 0 && reveal !== selected) setSelected(reveal);
   }
-  const active = tabs[selected] as Dict | undefined;
+  // the tabs shown so far: a lazy tab (@Tab(load = ON_OPEN)) is drawn once shown and then kept, and
+  // so is one holding an island (remounted, it would start again and lose what was typed in it)
+  const [shown, setShown] = useState<ReadonlySet<number>>(() => new Set([selected]));
+  if (!shown.has(selected)) setShown(new Set([...shown, selected]));
   const { width: windowWidth } = useWindowDimensions();
   // the width the tab strip really has (a TabLayout inside a card has less than the window): the
   // window width made segments look like they fit and then cut the labels ("Cont…", "Prefe…")
@@ -238,10 +242,14 @@ export function TabsRenderer({ component, state }: { component: unknown; state: 
         </ScrollView>
       )}
       <View style={[styles.tabContent, look.bordered ? styles.tabContentBordered : null]}>
-        {active && (
-          <TabKeyScope.Provider value={routeKeys[selected] ? [...ancestors, routeKeys[selected] as string] : ancestors}>
-            <Children component={active} state={state} />
-          </TabKeyScope.Provider>
+        {tabs.map((tab, i) =>
+          tabPanelDrawn(tab, i, selected, shown) ? (
+            <View key={i} style={i === selected ? null : styles.tabPanelHidden}>
+              <TabKeyScope.Provider value={routeKeys[i] ? [...ancestors, routeKeys[i] as string] : ancestors}>
+                <Children component={tab} state={state} />
+              </TabKeyScope.Provider>
+            </View>
+          ) : null,
         )}
       </View>
     </View>
@@ -459,6 +467,8 @@ const styles = themed(() => StyleSheet.create({
   tabText: { color: theme.muted, fontWeight: '500' },
   tabTextActive: { color: theme.primary, fontWeight: '600' },
   tabContent: { paddingVertical: 12 },
+  // a kept panel (a lazy tab once shown, one holding an island) while another tab is selected
+  tabPanelHidden: { display: 'none' },
   tabsBordered: { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border, borderRadius: theme.radiusMd, overflow: 'hidden' },
   tabContentBordered: { paddingHorizontal: 12 },
   tabBarMinimal: { borderBottomWidth: 0 },

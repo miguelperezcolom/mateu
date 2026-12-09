@@ -16,6 +16,8 @@ import { camelCase } from "./naming.js";
 import { methodMarkers, viewFields, type FieldInfo } from "./reflection.js";
 import { MateuRegistry, normalizeRoute, typeName } from "./registry.js";
 import { currentRequest, withOverride, type RunActionRq } from "./request.js";
+import { mergeLevels } from "./recordEditing.js";
+import { saveHostSaveIslands } from "./editableView.js";
 import * as progress from "./progress.js";
 import * as observability from "./observability.js";
 import * as idempotency from "./idempotency.js";
@@ -158,6 +160,9 @@ export class SyncHandler {
   }
 
   async handle(rq: RunActionRq): Promise<Increment> {
+    // the islands taking part in the host's save: a lazy level's posted state joins the host's
+    // under its path before the host is built (Java's HostSaveIslands.mergeLevels)
+    rq = mergeLevels(rq, this.registry.byTypeName(rq.serverSideType));
     const route = rq.route;
     const routing = { route, flags: this.featureFlags, routes: this.routes, registry: this.registry };
     const answer = await withOverride({ routing }, async () => {
@@ -291,7 +296,9 @@ export class SyncHandler {
     const route = rq.consumedRoute !== undefined && rq.consumedRoute !== null ? rq.consumedRoute : "_empty";
     const composed = !options.layoutOverride && isTreeSupplier(instance);
     const view = mapView(this.mapper, type, instance, route, options);
-    return this.fragmentResponse(this.mapper.T(recordTitle(type, instance)), view, rq, this.lookupLabels(type, instance), !composed || ownMarker(type, "title") !== undefined);
+    // a lazy tab's level island is a block of the host page: it does not name the window
+    const namesWindow = !currentRequest().levelIsland && (!composed || ownMarker(type, "title") !== undefined);
+    return this.fragmentResponse(this.mapper.T(recordTitle(type, instance)), view, rq, this.lookupLabels(type, instance), namesWindow);
   }
 
   fragmentResponse(title: string, component: Json, rq: RunActionRq | undefined, data?: Json, withTitleCommand = true): Increment {
@@ -434,6 +441,9 @@ export class SyncHandler {
     if (validates(markers)) {
       const broken = formViolations(this.mapper, type, instance);
       if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
+      // the islands taking part in the host's save save first, each with the state it posted; a
+      // refusal stops the host's action here
+      await saveHostSaveIslands(this, type, rq);
     }
     const result = await fn.call(instance, this.actionRequest(rq, "", grid));
     return this.afterAction(type, instance, rq, result, options);
@@ -503,7 +513,22 @@ export class SyncHandler {
     if (validates(markers)) {
       const broken = formViolations(this.mapper, type, instance);
       if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
+      await saveHostSaveIslands(this, type, rq);
     }
+    // the overlays it answers are bound relative to this level (Java's NESTED_FORM_PATH)
+    return withOverride({ nestedFormPath: nestedPath }, () => this.afterNestedAction(fn, type, instance, nested, rq, nestedPath, options, grid));
+  }
+
+  private async afterNestedAction(
+    fn: (...a: unknown[]) => unknown,
+    type: Function,
+    instance: object,
+    nested: object,
+    rq: RunActionRq,
+    nestedPath: string,
+    options: MapViewOptions,
+    grid?: string,
+  ): Promise<Increment> {
     const result = await fn.call(nested, this.actionRequest(rq, nestedPath, grid));
     if (result === nested || result === instance) return this.render(type, instance, rq, options);
     if (Array.isArray(result) && (result.includes(nested) || result.includes(instance))) {

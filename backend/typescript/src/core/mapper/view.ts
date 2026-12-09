@@ -3,10 +3,11 @@ import { dedupeTitle } from "../routedTabs.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../../dtos/build.js";
 import type { AccessGate } from "../../uidl/decorators.js";
 import { classMarker } from "../../uidl/meta.js";
-import { camelCase, humanize } from "../naming.js";
+import { camelCase, humanize, humanizeTypeName } from "../naming.js";
 import { methodsWith, viewFields, type FieldInfo, type MethodInfo } from "../reflection.js";
 import { Component } from "../../uidl/components.js";
 import { typeName } from "../registry.js";
+import { currentRequest } from "../request.js";
 import { clientValidations } from "../validation.js";
 import { COMPACT_STYLE, forGridOf, groupedButtons, isNestedFormField, NESTED_ACTION_PREFIX, sortedByButtonOrder, triggeredActionIds, type Mapper } from "./mapper.js";
 
@@ -160,8 +161,9 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
   const supplier = instance as { overline?: () => string; titlePlaceholder?: () => string };
   const pageMeta = meta("Page", {
     // a routed tab's own page does not repeat the tab's label (Java's RouteChains.dedupeTitle)
-    title: dedupeTitle(title),
-    pageTitle: humanize(cls.name),
+    // a lazy tab's level is part of its host's page: no title of its own
+    title: currentRequest().levelIsland ? undefined : dedupeTitle(title),
+    pageTitle: humanizeTypeName(cls.name),
     subtitle: mapper.optT(classMarker<string>(cls, "subtitle")),
     toolbar,
     buttons,

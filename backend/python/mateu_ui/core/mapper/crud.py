@@ -760,7 +760,7 @@ class CrudMapperMixin(MixinBase):
     def map_entity_form(
         self, crud_type, element, entity, mode: str, route: str,
         can_edit: bool = True, can_create: bool = True, save_action_id: str = "create",
-        save_and_next: Button | None = None,
+        save_and_next: Button | None = None, cancel_label: str = "Cancel",
     ) -> ServerSideComponent:
         # a creation form starts with what the server generates for its GeneratedValue() fields
         # (Java's GeneratedValueInitializer, on a "new" request only)
@@ -778,13 +778,13 @@ class CrudMapperMixin(MixinBase):
         with crud_form_mode(mode):
             return self._map_entity_form(
                 crud_type, element, entity, mode, route, can_edit, can_create, save_action_id,
-                save_and_next,
+                save_and_next, cancel_label,
             )
 
     def _map_entity_form(
         self, crud_type, element, entity, mode: str, route: str,
         can_edit: bool = True, can_create: bool = True, save_action_id: str = "create",
-        save_and_next: Button | None = None,
+        save_and_next: Button | None = None, cancel_label: str = "Cancel",
     ) -> ServerSideComponent:
         """The detail/edit/create form of a crud or capability listing. ``can_edit`` /
         ``can_create`` trim the view-mode toolbar to the declared capabilities (``can_create`` is
@@ -824,7 +824,12 @@ class CrudMapperMixin(MixinBase):
             if save_action_id == "create":
                 save_action_id = "save"
             toolbar = [
-                Button(label="Cancel", action_id="cancel-edit", button_style="tertiary"),
+                # an edit-in-place record page's "cancel" reloads the record (Java's
+                # CrudFormComponentBuilder: reloadLabel)
+                Button(
+                    label="Cancel" if cancel_label == "Cancel" else self.T(cancel_label),
+                    action_id="cancel-edit", button_style="tertiary",
+                ),
                 Button(label="Save", action_id=save_action_id, button_style="primary"),
             ]
             if save_and_next is not None:

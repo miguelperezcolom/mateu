@@ -72,6 +72,8 @@ interface Props {
   onController?: (controller: MateuViewController) => void;
   /** An embedded App's shell extras the host already holds (a nested App component). */
   appExtras?: EmbeddedAppExtras | null;
+  /** The view this island is drawn in: its Save posts the islands taking part in it (core/recordEditing.ts). */
+  hostView?: MateuViewController;
 }
 
 /**
@@ -89,7 +91,7 @@ interface Props {
  */
 const islands = new WeakMap<object, { controller: MateuViewController; mounted: boolean; release?: ReturnType<typeof setTimeout> }>();
 
-export function MateuViewHost({ session, target, serverSideNode, overlaid, overlayOpener, preview, onOpenDetail, onStackNavigate, embedded, chrome, onController, appExtras }: Props) {
+export function MateuViewHost({ session, target, serverSideNode, overlaid, overlayOpener, preview, onOpenDetail, onStackNavigate, embedded, chrome, onController, appExtras, hostView }: Props) {
   const islandKey = serverSideNode && typeof serverSideNode === 'object' ? (serverSideNode as object) : null;
   const controller = useMemo(() => {
     const kept = islandKey ? islands.get(islandKey) : undefined;
@@ -117,6 +119,10 @@ export function MateuViewHost({ session, target, serverSideNode, overlaid, overl
     controller.stackNavigator = onStackNavigate ?? null;
     controller.confirmDiscard = () => session.confirmDiscard();
     if (appExtras) controller.appExtras = appExtras;
+    if (hostView && hostView !== controller) {
+      controller.hostView = hostView;
+      hostView.islandViews.add(controller);
+    }
     onController?.(controller);
     if (serverSideNode) {
       if (overlayOpener) {
@@ -144,6 +150,7 @@ export function MateuViewHost({ session, target, serverSideNode, overlaid, overl
     return () => {
       controller.onRender = () => {};
       const release = () => {
+        controller.hostView?.islandViews.delete(controller);
         controller.session.unsubscribeAll(controller);
         controller.dispose(); // pending periodic refreshes die with the screen
       };

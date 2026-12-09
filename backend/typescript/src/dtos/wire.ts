@@ -655,6 +655,7 @@ export interface DetailsDto {
 
 export interface DialogDto {
   type: "Dialog";
+  boundStatePath?: string;
   closeButtonOnHeader?: boolean;
   content?: ComponentDto;
   draggable?: boolean;
@@ -684,6 +685,7 @@ export interface DivDto {
 
 export interface DrawerDto {
   type: "Drawer";
+  boundStatePath?: string;
   collapsible?: boolean;
   content?: ComponentDto;
   footer?: ComponentDto;
@@ -1969,6 +1971,7 @@ export interface TabDto {
   badge?: string;
   id?: string;
   label?: string;
+  lazy?: boolean;
   routeKey?: string;
   shortcut?: string;
 }

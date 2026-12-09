@@ -648,9 +648,11 @@ Mateu.Uidl.Crud<T> property System.Boolean CanEdit { get; }
 Mateu.Uidl.Crud<T> property System.Boolean CanView { get; }
 Mateu.Uidl.Crud<T> property System.Boolean CsvExportable { get; }
 Mateu.Uidl.Crud<T> property System.Boolean EditInDrawer { get; }
+Mateu.Uidl.Crud<T> property System.Boolean EditInPlace { get; }
 Mateu.Uidl.Crud<T> property System.Boolean ExcelExportable { get; }
 Mateu.Uidl.Crud<T> property System.Boolean PdfExportable { get; }
 Mateu.Uidl.Crud<T> property System.String EditDrawerWidth { get; }
+Mateu.Uidl.Crud<T> property System.String ReloadLabel { get; }
 Mateu.Uidl.Crud<T> property System.String SaveAndNextLabel { get; }
 Mateu.Uidl.Crud<T> static method System.String IdOf(T)
 Mateu.Uidl.Crud<T> virtual method Mateu.Uidl.ListingData<T> Search(Mateu.Uidl.SearchRequest)
@@ -753,6 +755,7 @@ Mateu.Uidl.Dialog property System.Boolean Draggable { get;init; }
 Mateu.Uidl.Dialog property System.Boolean Modeless { get;init; }
 Mateu.Uidl.Dialog property System.Boolean NoPadding { get;init; }
 Mateu.Uidl.Dialog property System.Boolean Resizable { get;init; }
+Mateu.Uidl.Dialog property System.String Bind { get;init; }
 Mateu.Uidl.Dialog property System.String HeaderTitle { get;init; }
 Mateu.Uidl.Dialog property System.String Height { get;init; }
 Mateu.Uidl.Dialog property System.String Left { get;init; }
@@ -803,6 +806,7 @@ Mateu.Uidl.Drawer property System.Boolean Layout { get;init; }
 Mateu.Uidl.Drawer property System.Boolean Maximizable { get;init; }
 Mateu.Uidl.Drawer property System.Boolean Modeless { get;init; }
 Mateu.Uidl.Drawer property System.Boolean NoPadding { get;init; }
+Mateu.Uidl.Drawer property System.String Bind { get;init; }
 Mateu.Uidl.Drawer property System.String HeaderTitle { get;init; }
 Mateu.Uidl.Drawer property System.String Subtitle { get;init; }
 Mateu.Uidl.Drawer property System.String Width { get;init; }
@@ -1488,6 +1492,7 @@ Mateu.Uidl.IncomingRequest property Mateu.Uidl.Identity Identity { get; }
 Mateu.Uidl.IncomingRequest property System.String TraceIdentifier { get; }
 Mateu.Uidl.IncomingRequest property System.String UserName { get; }
 Mateu.Uidl.InlineAttribute ctor()
+Mateu.Uidl.InlineAttribute property System.Boolean ParticipatesInHostSave { get;init; }
 Mateu.Uidl.InlineEditingAttribute ctor()
 Mateu.Uidl.ItemOverview ctor()
 Mateu.Uidl.ItemOverview method Mateu.Uidl.IComponent Component()
@@ -2345,6 +2350,8 @@ Mateu.Uidl.RecordMerge property System.Collections.Generic.IReadOnlyList<Mateu.U
 Mateu.Uidl.RecordMerge property System.String MergeActionId { get;init; }
 Mateu.Uidl.RecordMerge property System.String MergeLabel { get;init; }
 Mateu.Uidl.RecordMerge property System.String Title { get;init; }
+Mateu.Uidl.RecordPageAttribute ctor()
+Mateu.Uidl.RecordPageAttribute property System.Boolean EditInPlace { get;init; }
 Mateu.Uidl.RecordSwitcher ctor(System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option>, System.String, Mateu.Uidl.SwitcherType = Object, System.String = null, System.Boolean = False, System.Boolean = False)
 Mateu.Uidl.RecordSwitcher property Mateu.Uidl.RestDataSource OptionsSource { get;init; }
 Mateu.Uidl.RecordSwitcher property Mateu.Uidl.SwitcherType Type { get;init; }
@@ -2561,6 +2568,8 @@ Mateu.Uidl.Selection enum Any
 Mateu.Uidl.Selection enum Many
 Mateu.Uidl.Selection enum None
 Mateu.Uidl.Selection enum One
+Mateu.Uidl.SelectedRowsAttribute ctor(System.String)
+Mateu.Uidl.SelectedRowsAttribute property System.String Grid { get; }
 Mateu.Uidl.Separator ctor()
 Mateu.Uidl.SeparatorBeforeAttribute ctor()
 Mateu.Uidl.ShortcutAttribute ctor(System.String)
@@ -2719,6 +2728,7 @@ Mateu.Uidl.SyncPage<T> property System.String NextCursor { get;init; }
 Mateu.Uidl.SyncPage<T> static method Mateu.Uidl.SyncPage<T> Full(System.Collections.Generic.IReadOnlyList<T>, System.String)
 Mateu.Uidl.SyncPage<T> static method Mateu.Uidl.SyncPage<T> Unchanged(System.String)
 Mateu.Uidl.TabAttribute ctor(System.String)
+Mateu.Uidl.TabAttribute property Mateu.Uidl.TabLoad Load { get;init; }
 Mateu.Uidl.TabAttribute property System.Boolean Open { get;init; }
 Mateu.Uidl.TabAttribute property System.String Key { get;init; }
 Mateu.Uidl.TabAttribute property System.String Name { get; }
@@ -2728,6 +2738,8 @@ Mateu.Uidl.TabLayout ctor()
 Mateu.Uidl.TabLayout property Mateu.Uidl.GroupRelationship? GroupRelationship { get;init; }
 Mateu.Uidl.TabLayout property System.Boolean Adaptable { get;init; }
 Mateu.Uidl.TabLayout property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.TabPanel> Tabs { get;init; }
+Mateu.Uidl.TabLoad enum Eager
+Mateu.Uidl.TabLoad enum OnOpen
 Mateu.Uidl.TabPanel ctor(System.String, Mateu.Uidl.IComponent)
 Mateu.Uidl.TabPanel property Mateu.Uidl.IComponent Content { get;init; }
 Mateu.Uidl.TabPanel property System.Boolean Active { get;init; }

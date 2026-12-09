@@ -121,7 +121,7 @@ from ..agent_push import (
     DEFAULT_RATE_PER_MINUTE,
     AgentSessions,
 )
-from .. import action_guard, islands, progress
+from .. import action_guard, host_save_islands, islands, progress
 from ..action_guard import _for_log
 from ..route_registry import has_unsafe_segments
 from ..yaml_access import yaml_hidden
@@ -643,10 +643,15 @@ class SyncHandler(
         _trail_tabs.trail_siblings.set(None)
         path, markers = islands.split_route(rq.route)
         state = rq.component_state or {}
-        if state.get(islands.INLINE_MARKER) in (True, "true"):
-            markers = markers | {islands.INLINE_MARKER}
+        markers = markers | islands.markers_of_state(state)
         if path != rq.route:
             rq = rq.model_copy(update={"route": path})
+        # the islands that take part in the host's save (design A2/A5): a lazy level's state joins
+        # the host's under its path before the host is built (Java's HostSaveIslands.mergeLevels)
+        if isinstance(state.get(host_save_islands.ISLANDS), dict):
+            merged = host_save_islands.merge_levels(state, self._host_type_of(rq))
+            if merged is not state:
+                rq = rq.model_copy(update={"component_state": merged})
         # A class-level @eyes_only view is for the authorized only, whichever way the request names
         # it — its server-side type, its route, or a sub-route of it (a crud's /new, /{id}).
         resolved_view = False
@@ -672,6 +677,22 @@ class SyncHandler(
                 islands.reset_flags(flags_token)
         finally:
             yaml_hidden.reset(hidden_token)
+
+    def _host_type_of(self, rq: RunActionRq):
+        """The view a host action runs on, for its islands' states: the registered type it names,
+        else the route's (registered, or bound by the authored table). Lookups only."""
+        try:
+            found = self.registry.known_type(rq.server_side_type) or self.registry.resolve(
+                rq.server_side_type, rq.route
+            )
+            if found is None and rq.route is not None:
+                match = self.routes.match(rq.route)
+                if match is not None and match.entry.view_model:
+                    # an AUTHORED binding: safe to import
+                    found = self.registry.authored_type(match.entry.view_model)
+            return found
+        except Exception:  # noqa: BLE001 - a lookup failure merges nothing
+            return None
 
     def _guard_yaml_access(self, rq: RunActionRq) -> RunActionRq:
         """Java's ``YamlUidlLoader.guard``: route ``access:`` (the entry and its ancestors) → 403;

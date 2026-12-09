@@ -43,6 +43,26 @@ class ComponentRenderer(val ctx: AppContext) {
         try { return render() } finally { tabKeyScope.removeAt(tabKeyScope.size - 1) }
     }
 
+    /** Where the component being rendered sits (enclosing tab keys, page depth), for a LATER render. */
+    class Scope internal constructor(internal val tabKeys: List<String?>, internal val pages: Int)
+
+    fun scope(): Scope = Scope(ArrayList(tabKeyScope), enclosingPages)
+
+    /**
+     * Renders LATER as if still at [scope] (a lazy tab's body, built the first time it is selected):
+     * its strips read their ancestors' keys and its toolbars their page depth as when it was declared.
+     */
+    fun <T> within(scope: Scope, render: () -> T): T {
+        val keys = ArrayList(tabKeyScope)
+        val pages = enclosingPages
+        tabKeyScope.clear(); tabKeyScope.addAll(scope.tabKeys)
+        enclosingPages = scope.pages
+        try { return render() } finally {
+            tabKeyScope.clear(); tabKeyScope.addAll(keys)
+            enclosingPages = pages
+        }
+    }
+
     /**
      * Inside the list slot of a Collection Detail page (`collection-detail-list`, laid out by
      * PageTemplates): the collection beside the selected record. Its listing is the COLLECTION's —

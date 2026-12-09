@@ -22,6 +22,13 @@ from urllib.parse import parse_qs
 
 EMBEDDED_MARKER = "_embeddedMediator"
 INLINE_MARKER = "_inline"
+#: A lazy tab's LEVEL island (``Tab(load=TabLoad.ON_OPEN)``): drawn with no page title of its own.
+LEVEL_MARKER = "_level"
+#: An island taking part in its host's save; its value is the key the client posts the island's
+#: state under (``componentState._islands.<key>``) — Java's HostSaveIslands.HOST_SAVE_MARKER.
+HOST_SAVE_MARKER = "_hostSave"
+
+_MARKERS = (EMBEDDED_MARKER, INLINE_MARKER, LEVEL_MARKER, HOST_SAVE_MARKER)
 
 _flags: ContextVar[frozenset[str]] = ContextVar("mateu_island_flags", default=frozenset())
 
@@ -31,7 +38,7 @@ def split_route(route: str | None) -> tuple[str | None, frozenset[str]]:
     if route is None or "?" not in route:
         return route, frozenset()
     path, _, query = route.partition("?")
-    markers = {k for k, v in parse_qs(query, keep_blank_values=True).items() if k in (EMBEDDED_MARKER, INLINE_MARKER)}
+    markers = {k for k, v in parse_qs(query, keep_blank_values=True).items() if k in _MARKERS}
     return path, frozenset(markers)
 
 
@@ -50,6 +57,29 @@ def island_flags() -> frozenset[str]:
 
 def is_inline_request() -> bool:
     return INLINE_MARKER in _flags.get()
+
+
+def is_level_request() -> bool:
+    """Whether the request in flight is a lazy tab's level island (no page title of its own)."""
+    return LEVEL_MARKER in _flags.get()
+
+
+def is_host_save_request() -> bool:
+    """Whether the request in flight is an island taking part in its host's save."""
+    return HOST_SAVE_MARKER in _flags.get()
+
+
+def markers_of_state(state: dict | None) -> frozenset[str]:
+    """The island markers an island's STATE carries (its initialData travels back with it)."""
+    state = state or {}
+    out = set()
+    if state.get(INLINE_MARKER) in (True, "true"):
+        out.add(INLINE_MARKER)
+    if state.get(LEVEL_MARKER) in (True, "true"):
+        out.add(LEVEL_MARKER)
+    if state.get(HOST_SAVE_MARKER) not in (None, "", False):
+        out.add(HOST_SAVE_MARKER)
+    return frozenset(out)
 
 
 def is_routed_view(value: Any) -> bool:
@@ -84,7 +114,12 @@ def seed_state(value: Any) -> dict[str, Any]:
 
 __all__ = [
     "EMBEDDED_MARKER",
+    "HOST_SAVE_MARKER",
     "INLINE_MARKER",
+    "LEVEL_MARKER",
+    "is_host_save_request",
+    "is_level_request",
+    "markers_of_state",
     "is_inline_request",
     "is_routed_view",
     "island_flags",

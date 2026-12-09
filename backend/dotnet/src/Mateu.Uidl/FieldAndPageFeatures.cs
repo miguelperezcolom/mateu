@@ -24,6 +24,22 @@ public sealed class TabAttribute(string name) : Attribute
     /// action's shortcut); it travels as the tab's <c>shortcut</c>. (Mirrors Java's
     /// @Tab(shortcut).)</summary>
     public string? Shortcut { get; init; }
+
+    /// <summary>When the tab is built: with the page (<see cref="TabLoad.Eager"/>, the default) or
+    /// the first time it is opened (<see cref="TabLoad.OnOpen"/>) — its nested forms then travel as
+    /// islands loaded when shown, and the tab carries <c>lazy</c> on the wire. (Mirrors Java's
+    /// @Tab(load).)</summary>
+    public TabLoad Load { get; init; } = TabLoad.Eager;
+}
+
+/// <summary>When a <see cref="TabAttribute"/>'s content is built.</summary>
+public enum TabLoad
+{
+    /// <summary>With the page (the default).</summary>
+    Eager,
+
+    /// <summary>The first time the tab is opened.</summary>
+    OnOpen,
 }
 
 /// <summary>When a <see cref="SubresourceAttribute"/> listing is fetched.</summary>

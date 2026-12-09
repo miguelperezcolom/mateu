@@ -63,7 +63,10 @@ class AuthoringWireParityGuardTest {
           "id",
           // FormMapper: .switcher(mapSwitcher(form.recordSwitcher()))
           "switcher",
-          "recordSwitcher");
+          "recordSwitcher",
+          // DialogMapper/DrawerMapper: .boundStatePath(BoundOverlays.boundStatePath(x.bind(), rq))
+          "boundStatePath",
+          "bind");
 
   /**
    * Today's known-uncovered DTO fields, keyed {@code "<DtoSimpleName>.<field>"}. Each is tagged

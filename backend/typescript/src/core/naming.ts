@@ -21,6 +21,12 @@ export function humanize(s: string): string {
   return text ? text[0]!.toUpperCase() + text.slice(1) : text;
 }
 
+/** A CLASS name as Java's humanizer shows it: also split where letters meet digits
+ *  (`W1Hotel` → "W 1 hotel"). */
+export function humanizeTypeName(s: string): string {
+  return humanize(s).replace(/(?<=\p{L})(?=\p{N})|(?<=\p{N})(?=\p{L})/gu, " ");
+}
+
 const WORD_BOUNDARY = /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^A-Z])(?=[A-Z])|(?<=[A-Za-z])(?=[^A-Za-z])/g;
 
 /** An identifier as Java's `Humanizer.toUpperCaseFirst` shows it (enum members): `CHECK_OUT` → "Check out". */

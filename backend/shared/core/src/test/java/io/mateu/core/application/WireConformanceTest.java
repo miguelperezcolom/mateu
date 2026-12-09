@@ -1530,6 +1530,62 @@ class WireConformanceTest {
     }
   }
 
+  /**
+   * Wave 1 record editing (lazy-tab, bound-dialog): a record whose Allotment tab is built on open
+   * (its level an island loaded when shown, part of the host's save) and whose Prices level opens a
+   * dialog BOUND to its own state (Apply writes it back into the host's).
+   */
+  @SuppressWarnings("unused")
+  @Title("Hotel")
+  public static class W1Hotel {
+    public String id;
+
+    @Tab(value = "Prices", key = "prices")
+    public W1Prices prices = new W1Prices();
+
+    @Tab(value = "Allotment", key = "allotment", load = Tab.Load.ON_OPEN)
+    public W1Allotment allotment = new W1Allotment();
+  }
+
+  @SuppressWarnings("unused")
+  public static class W1Prices {
+    public String season = "High";
+
+    public W1RoomRates roomRates = new W1RoomRates();
+
+    @io.mateu.uidl.annotations.Toolbar
+    public io.mateu.uidl.data.Dialog editRates() {
+      return io.mateu.uidl.data.Dialog.builder()
+          .headerTitle("Edit rates")
+          .bind("roomRates")
+          .content(new io.mateu.uidl.data.ModelViewComponent(roomRates))
+          .build();
+    }
+  }
+
+  @SuppressWarnings("unused")
+  public static class W1RoomRates {
+    public int doubleRoom = 120;
+    public int singleRoom = 90;
+  }
+
+  @SuppressWarnings("unused")
+  public static class W1Allotment {
+    public int released = 0;
+  }
+
+  /** The plain CRUD whose record page is its edit form (record-edit-in-place). */
+  @UI("/conformance/crud-in-place")
+  @Title("Products")
+  @io.mateu.uidl.annotations.RecordPage(editInPlace = true)
+  public static class InPlaceProductsCrud
+      extends io.mateu.core.infra.declarative.orchestrators.crud.AutoCrud<Product> {
+    @Override
+    public io.mateu.uidl.interfaces.CrudStore<Product> store() {
+      return productStore();
+    }
+  }
+
   /** A master whose tab is a CRUD of the customer's orders (routed-tabs-crud-*). */
   @SuppressWarnings("unused")
   @io.mateu.uidl.annotations.App(io.mateu.uidl.fluent.AppVariant.TABS)
@@ -1784,6 +1840,7 @@ class WireConformanceTest {
               "notes"),
           io.mateu.uidl.data.RouteEntry.of("conformance/rt/vcn/:id", RtVcnPage.class.getName()),
           io.mateu.uidl.data.RouteEntry.of("conformance/nested/hotel/:id", NtHotel.class.getName()),
+          io.mateu.uidl.data.RouteEntry.of("conformance/w1/hotel/:id", W1Hotel.class.getName()),
           new io.mateu.uidl.data.RouteEntry(
               "conformance/rt/accounts/:customerId",
               null,
@@ -3411,6 +3468,9 @@ class WireConformanceTest {
           java.util.Map.entry("routed-tabs-key-in-url", RtVcnPage.class),
           java.util.Map.entry("nested-tab-keys", NtHotel.class),
           java.util.Map.entry("nested-form-action-deep", NtHotel.class),
+          java.util.Map.entry("lazy-tab", W1Hotel.class),
+          java.util.Map.entry("bound-dialog", W1Hotel.class),
+          java.util.Map.entry("record-edit-in-place", InPlaceProductsCrud.class),
           java.util.Map.entry("routed-tabs-deep-link", RtCustomerMaster.class),
           java.util.Map.entry("routed-tabs-crud-listing", RtAccountOrders.class),
           java.util.Map.entry("routed-tabs-crud-search", RtAccountOrders.class),
@@ -3569,6 +3629,9 @@ class WireConformanceTest {
           "routed-tabs-key-in-url",
           "nested-tab-keys",
           "nested-form-action-deep",
+          "lazy-tab",
+          "bound-dialog",
+          "record-edit-in-place",
           "routed-tabs-deep-link",
           "trail-deep-path",
           "routed-tabs-crud-listing",
@@ -3664,6 +3727,7 @@ class WireConformanceTest {
             FieldSuppliersForm.class,
             AccessAnnotations.class,
             ProductsCrud.class,
+            InPlaceProductsCrud.class,
             FilteredBooks.class,
             NavigableBooks.class,
             SalesCrud.class,
@@ -3912,6 +3976,7 @@ class WireConformanceTest {
           "routed-tabs-crud-listing",
           "crud-edit",
           "crud-view",
+          "record-edit-in-place",
           "crud-hidden-in-edit",
           "crud-hidden-in-new",
           "crud-hidden-constraints-edit",
@@ -4133,6 +4198,7 @@ class WireConformanceTest {
           "routed-tabs-crud-listing",
           "crud-edit",
           "crud-view",
+          "record-edit-in-place",
           "crud-hidden-in-edit",
           "crud-hidden-in-new",
           "crud-hidden-constraints-edit",

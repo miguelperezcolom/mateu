@@ -265,6 +265,11 @@ final class Subresources {
     }
 
     @Override
+    public Tab.Load load() {
+      return Tab.Load.EAGER;
+    }
+
+    @Override
     public Class<? extends Annotation> annotationType() {
       return Tab.class;
     }

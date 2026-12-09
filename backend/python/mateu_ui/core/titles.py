@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import dataclasses
 
-from .naming import humanize
+from .naming import humanize, humanize_class
 
 _LIBRARY_MODULES = ("builtins", "pydantic", "enum", "typing", "abc")
 
@@ -51,7 +51,7 @@ def _tab_title(actual: type, instance: object | None) -> str:
         if supplied:
             return str(supplied)
     declared = getattr(actual, "__mateu_page_title__", None)
-    return str(declared) if declared else humanize(actual.__name__)
+    return str(declared) if declared else humanize_class(actual.__name__)
 
 
 def titled_by_data(cls: type, instance: object | None) -> bool:

@@ -898,6 +898,9 @@ export function UnderlinePanels({ children, 'aria-label': label, onSelect, value
   return (
     <TabContainer aria-label={label} style={{ width: '100%' }}
       onTabSelect={(e: CustomEvent<{ tabIndex: number }>) => {
+        // ui5's tab-select BUBBLES: a nested strip's selection (Conditions › Prices) reached this
+        // outer one too and selected ITS tab at that index (General) — only our own counts
+        if (e.target !== e.currentTarget) return
         onSelect?.(e.detail.tabIndex)
         const v = tabs[e.detail.tabIndex]?.props.value
         if (v !== undefined) onChange?.({ value: String(v) })

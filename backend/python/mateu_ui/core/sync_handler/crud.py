@@ -241,6 +241,13 @@ class CrudHandlerMixin(MixinBase):
                     crud_type, element, self.new_child(element), "new", f"{base_route}/new", rq
                 )
             if mode == "view":
+                if self.record_page_edits(crud, may_edit):
+                    # edit in place (Java's ViewRouteResolver + Crud.recordPageEdits): the record's
+                    # page IS its edit form — Save / Reload, the unsaved-changes guard on, no /edit
+                    return self.render_entity(
+                        crud_type, element, self.get_or_new(crud, element, id_), "edit",
+                        f"{base_route}/{id_}", rq, cancel_label=crud.reload_label(),
+                    )
                 return self.render_entity(
                     crud_type, element, self.get_or_new(crud, element, id_), "view", f"{base_route}/{id_}", rq
                 )
@@ -514,7 +521,21 @@ class CrudHandlerMixin(MixinBase):
             raw = rq.component_state.get("id") if rq.component_state else None
         return None if raw is None else str(raw)
 
-    def render_entity(self, crud_type, element, entity, mode, route, rq: RunActionRq | None = None) -> UIIncrement:
+    @staticmethod
+    def record_page_edits(crud, may_edit: bool) -> bool:
+        """Whether the crud's record page is drawn as its edit form (Java's
+        ``Crud.recordPageEdits``): it declares :meth:`~mateu_ui.uidl.Crud.edit_in_place`, may edit,
+        and keeps no edit drawer."""
+        return (
+            may_edit
+            and not getattr(type(crud), "__mateu_edit_in_drawer__", False)
+            and bool(crud.edit_in_place())
+        )
+
+    def render_entity(
+        self, crud_type, element, entity, mode, route, rq: RunActionRq | None = None,
+        cancel_label: str = "Cancel",
+    ) -> UIIncrement:
         crud = crud_type()
         return self.fragment_response(
             self.record_title(element, entity),
@@ -523,6 +544,7 @@ class CrudHandlerMixin(MixinBase):
                 crud_type, element, entity, mode, route,
                 can_edit=_capable(crud, "can_edit") and not class_flag(crud_type, "__mateu_read_only__", False),
                 can_create=self.mapper._crud_display(crud_type, crud).create.enabled(),
+                cancel_label=cancel_label,
             ),
             rq,
             self.lookup_labels(element, entity, crud_type()),
@@ -686,6 +708,9 @@ class CrudHandlerMixin(MixinBase):
         if id_ is None and self.mapper._crud_display(type(crud), crud).create.enabled():
             # a create's confirmation offers "Add another" (the crud can still create)
             return self.navigate_after_create(base_route, rq)
+        if id_ is not None and self.record_page_edits(crud, True):
+            # edit in place: the save stays on the record (its page is the edit form)
+            return self.navigate(f"{base_route.rstrip('/')}/{id_}", "Saved", rq)
         return self.navigate(base_route, "Saved", rq)
 
     def field_search(self, instance, rq: RunActionRq) -> UIIncrement:

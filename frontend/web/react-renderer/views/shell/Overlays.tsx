@@ -20,13 +20,13 @@ export function Overlays({ state }: { state: OverlaysState }) {
   return (
     <>
       {state.entries.map((entry, i) => (
-        <OverlayLayer key={`${i}#${entry.revision}`} entry={entry} session={state.session} onClose={state.closeTop} />
+        <OverlayLayer key={`${i}#${entry.revision}`} entry={entry} session={state.session} onClose={state.closeTop} onContent={state.onContent} />
       ))}
     </>
   )
 }
 
-function OverlayLayer({ entry, session: fallback, onClose }: { entry: Entry; session: MateuSession; onClose: () => void }) {
+function OverlayLayer({ entry, session: fallback, onClose, onContent }: { entry: Entry; session: MateuSession; onClose: () => void; onContent?: OverlaysState['onContent'] }) {
   const session = (entry.opener as { session?: MateuSession } | undefined)?.session ?? fallback
   const opener = (entry.opener as { controller?: MateuViewController } | undefined)?.controller
   const meta = ((entry.component as Dict)?.['metadata'] as Dict) ?? {}
@@ -67,7 +67,7 @@ function OverlayLayer({ entry, session: fallback, onClose }: { entry: Entry; ses
     )
   }
 
-  return <PanelLayer entry={entry} meta={meta} type={String(type ?? '')} title={title} titleShown={!!declaredTitle} subtitle={subtitle} session={session} onClose={onClose} onOpener={onOpener} />
+  return <PanelLayer entry={entry} meta={meta} type={String(type ?? '')} title={title} titleShown={!!declaredTitle} subtitle={subtitle} session={session} onClose={onClose} onOpener={onOpener} onContent={onContent} />
 }
 
 const DRAWER_STEPS = ['small', 'medium', 'large', 'xlarge'] as const
@@ -81,9 +81,9 @@ const DRAWER_LENGTHS: Record<(typeof DRAWER_STEPS)[number], string> = { small: '
  * `header` component beside the title, and for a Drawer `maximizable` (steps up the sizes),
  * `collapsible` (a bottom drawer folds to its header strip) and `peerNav` (previous / next object).
  */
-function PanelLayer({ entry, meta, type, title, titleShown, subtitle, session, onClose, onOpener }: {
+function PanelLayer({ entry, meta, type, title, titleShown, subtitle, session, onClose, onOpener, onContent }: {
   entry: Entry; meta: Dict; type: string; title: string; titleShown: boolean; subtitle: string; session: MateuSession
-  onClose: () => void; onOpener: (node: unknown) => React.ReactNode
+  onClose: () => void; onOpener: (node: unknown) => React.ReactNode; onContent?: OverlaysState['onContent']
 }) {
   const drawer = type === 'Drawer'
   const bottom = drawer && meta['position'] === 'bottom'
@@ -161,7 +161,7 @@ function PanelLayer({ entry, meta, type, title, titleShown, subtitle, session, o
       )}
       renderFooter={meta['footer'] && !collapsed ? () => <Dialog.Footer>{onOpener(meta['footer'])}</Dialog.Footer> : undefined}
     >
-      {content && !collapsed ? <ViewHost session={session} serverSideNode={content} opener={entry.opener} embedded /> : null}
+      {content && !collapsed ? <ViewHost session={session} serverSideNode={content} opener={entry.opener} embedded onController={onContent ? (c) => onContent(entry.component, c) : undefined} /> : null}
     </Dialog>
   )
 }

@@ -95,8 +95,9 @@ export function ComponentRenderer({ component, state, data }: Props) {
 function ServerSideIsland({ component }: { component: Record<string, unknown> }) {
   // the island runs in the session of the view it sits in (a remote micro frontend's own island
   // talks to the remote, not to the app's backend)
-  const { session } = useViewController();
-  return <MateuViewHost session={session} serverSideNode={component} embedded />;
+  const host = useViewController();
+  // the view it sits in: a validated action there posts this island when it takes part (_hostSave)
+  return <MateuViewHost session={host.session} serverSideNode={component} embedded hostView={host} />;
 }
 
 /**

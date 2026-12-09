@@ -61,6 +61,15 @@ def humanize(s: str) -> str:
     return text[0].upper() + text[1:] if text else text
 
 
+def humanize_class(name: str) -> str:
+    """A class name as a title: :func:`humanize`, digits split off the letters around them as
+    Java's class-name humanizer does (``W1Hotel`` → "W 1 hotel", ``ProductsCrud`` → "Products
+    crud")."""
+    import re
+
+    return humanize(re.sub(r"(?<=[A-Za-z])(?=\d)|(?<=\d)(?=[A-Za-z])", "_", name or ""))
+
+
 def humanize_constant(s: str) -> str:
     """An identifier as Java's ``Humanizer.toUpperCaseFirst`` shows it — used for enum members so
     every backend calls them the same: '.', '_' and '-' are spaces, words split at case and

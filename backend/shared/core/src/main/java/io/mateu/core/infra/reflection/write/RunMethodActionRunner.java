@@ -132,6 +132,12 @@ public class RunMethodActionRunner implements ActionRunner {
       // buttons included: the server re-checks the same thing — the holding view, whose state
       // carries the nested form's fields too
       checkConstraints(view, m, command);
+      if (requiresValidation(m)) {
+        // the islands taking part in the host's save (@Inline(participatesInHostSave)) save first,
+        // each with the state it posted; a refusal stops the host's save here (design A2)
+        io.mateu.core.infra.declarative.orchestrators.HostSaveIslands.saveIslands(
+            view, command.httpRequest());
+      }
       Object result = invoke(m, instance, command);
       if (result == null) {
         var state = ComponentState.getState(instance, command.httpRequest());

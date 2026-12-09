@@ -90,7 +90,7 @@ from ..reflection import (
     view_fields,
 )
 from ._base import MixinBase
-from ..islands import EMBEDDED_MARKER, INLINE_MARKER, is_routed_view, seed_state
+from ..islands import EMBEDDED_MARKER, HOST_SAVE_MARKER, INLINE_MARKER, LEVEL_MARKER, is_routed_view, seed_state
 from .. import nested_forms
 from ..reflection import methods_with
 from ..registry import normalize, type_name
@@ -825,6 +825,10 @@ class FieldMapperMixin(MixinBase):
                 marked += f"&{subresources.SCOPE_MARKER}=" + ",".join(context)
             if str(marker.load).upper() != "EAGER":
                 marked += f"&{subresources.LAZY_MARKER}=1"
+        host_save = self.host_save_key(f)
+        if host_save:
+            # the island joins its host's save: the client posts its state under this key
+            marked += f"&{HOST_SAVE_MARKER}={host_save}"
         island_type = type_name(cls)
         component_id = f"_{camel_case(f.name)}"
         app = ClientSideComponent(
@@ -849,6 +853,8 @@ class FieldMapperMixin(MixinBase):
         if marker is not None:
             initial[subresources.HIDE_TITLE_MARKER] = True
             initial.update(context)
+        if host_save:
+            initial[HOST_SAVE_MARKER] = host_save
         value = getattr(instance, f.name, None)
         if value is not None:
             initial.update(seed_state(value))
@@ -868,6 +874,69 @@ class FieldMapperMixin(MixinBase):
             metadata=CustomFieldMetadata(label="", content=content, colspan=max_columns),
             id="fieldId",
             children=[],
+            style="width: 100%;",
+        )
+
+    @staticmethod
+    def host_save_key(f) -> str | None:
+        """The key an ``Inline(participates_in_host_save=True)`` EDITABLE VIEW field posts its
+        island's state under with the host's save (its dash path in the host's state); None for
+        any other field (Java's EmbeddedOrchestratorFieldBuilder: the marker is honoured on an
+        EditableView only)."""
+        from mateu_ui.uidl.editable_views import EditableView
+
+        inline = f.marker(Inline)
+        if inline is None or not getattr(inline, "participates_in_host_save", False):
+            return None
+        if not (isinstance(f.type, type) and issubclass(f.type, EditableView)):
+            return None
+        return nested_forms.field_prefix() + camel_case(f.name)
+
+    def map_lazy_level(self, f, instance, initiator_id: str = "") -> ServerSideComponent:
+        """A lazy tab's LEVEL — a nested form field — drawn as an island loaded when its tab is
+        opened (Java's EmbeddedOrchestratorFieldBuilder.buildLevel): a MEDIATOR app shell bound to
+        ``/_level/<Host>/<key>`` and the level's type, seeded with its current values; its edits
+        travel with the host's save (``_hostSave``)."""
+        from .. import subresources
+
+        key = nested_forms.field_prefix() + camel_case(f.name)
+        declaring = type(instance).__name__
+        route = f"/_level/{declaring}/{key}"
+        marked = (
+            f"{route}?{EMBEDDED_MARKER}=1&{subresources.LAZY_MARKER}=1"
+            f"&{LEVEL_MARKER}=1&{HOST_SAVE_MARKER}={key}"
+        )
+        level_type = type_name(f.type)
+        app = ClientSideComponent(
+            metadata=AppMetadata(
+                title="",
+                variant="MEDIATOR",
+                route=route,
+                home_route=marked,
+                home_consumed_route=route,
+                home_server_side_type=level_type,
+                server_side_type=level_type,
+                style="width: 100%;",
+            ),
+            id=_id(),
+            children=[],
+            style="width: 100%;",
+        )
+        value = nested_forms.nested_value(instance, f)
+        initial: dict[str, Any] = {}
+        if value is not None:
+            try:
+                initial.update(self.form_initial_data(type(value), value))
+            except Exception as e:  # noqa: BLE001 - a level whose values cannot map still mounts
+                _log.warning("Level %s: its values could not be mapped (%s)", key, e)
+        initial.update({EMBEDDED_MARKER: True, LEVEL_MARKER: True, HOST_SAVE_MARKER: key})
+        return ServerSideComponent(
+            id=f"{initiator_id}_level_{key}",
+            server_side_type=level_type,
+            route=marked,
+            children=[app],
+            initial_data=initial,
+            actions=[Action(id="*", validation_required=False)],
             style="width: 100%;",
         )
 

@@ -192,12 +192,16 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         rq = LoadActionNormalised(rq);
         // a Document parked by this request is fetched from this mount (DocumentCommands)
         RequestBaseUrl.Value = requestBaseUrl;
+        BoundOverlays.Translator.Value = _mapper.Translate;
+        BoundOverlays.NestedPath.Value = null;
         EstablishRequestContext(rq);
         // the route as the browser sent it, query included (FoldRouteMarkers drops the query): the
         // selection of CollectionDetail / GeneralOverview lives there (SyncHandler.SelectionInUrl)
         RequestRouteWithQuery.Value = rq.Route;
         TrailSiblings.Value = null;
         rq = FoldRouteMarkers(rq);
+        // the lazy levels a host's Save posted join its state (HostSaveIslands)
+        rq = MergeLevels(rq);
         rq = GuardYamlAccess(rq);
         // step-up authentication's confirmation: answers for the action that asked for it, no view
         if (rq.ActionId == StepUpGate.VerifyAction) return StepUpGate.Verify(rq);
@@ -364,11 +368,16 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         Type? type = null;
         var clientState = rq.ComponentState;
         var routeSeeds = false;
-        var routeMatch = _routes.Match(rq.Route);
+        // a lazy tab's level island (/_level/<Host>/<key>): addressed by its type, checked against
+        // the host property the route names
+        var level = _mapper.LevelType(rq.Route, rq.ServerSideType,
+            name => registry.ScannedTypes.FirstOrDefault(t => t.Name == name));
+        var routeMatch = level is null ? _routes.Match(rq.Route) : null;
+        if (level is not null) type = level;
         // the type the client names is resolved where it is MOUNTED in the route — the shortest
         // prefix the authored table binds to it (Java's ActionInstanceCreator.mountOf): a page with
         // routed in-page tabs on /vcn/7/gateways is the page answering /vcn/7
-        if (!string.IsNullOrEmpty(rq.ServerSideType)
+        if (level is null && !string.IsNullOrEmpty(rq.ServerSideType)
             && RoutedTabs.MountOf(_routes, rq.Route, rq.ServerSideType) is { } knownMount)
             routeMatch = _routes.Match(knownMount);
         if (routeMatch is not null)
@@ -1180,6 +1189,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             && !ReflectionMapper.IsBulkBarOnly(method)
             && _mapper.Violations(type, instance) is { Count: > 0 } broken)
             throw new UserFacingException(ReflectionMapper.ValidationTitle, string.Join("\n", broken));
+        // the islands taking part in the host's save are saved first, with what they posted
+        SaveIslands(instance, rq);
         var result = method.Invoke(instance, BuildArguments(method, rq));
         return ActionResult(result, rq);
     }
@@ -1234,7 +1245,16 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             && !ReflectionMapper.IsBulkBarOnly(method)
             && _mapper.Violations(type, instance) is { Count: > 0 } broken)
             throw new UserFacingException(ReflectionMapper.ValidationTitle, string.Join("\n", broken));
-        return Answer(method.Invoke(current, BuildArguments(method, rq, levelPath)));
+        // an overlay the level's action returns binds relative to the level (BoundOverlays)
+        BoundOverlays.NestedPath.Value = levelPath;
+        try
+        {
+            return Answer(method.Invoke(current, BuildArguments(method, rq, levelPath)));
+        }
+        finally
+        {
+            BoundOverlays.NestedPath.Value = null;
+        }
     }
 
     /// <summary>The nested-form property of <paramref name="type"/> named <paramref name="fieldName"/>

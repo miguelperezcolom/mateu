@@ -40,3 +40,16 @@ export const withinTab = <T>(tabId: string, render: () => T): T => {
         scope.pop()
     }
 }
+
+/** The nesting scope as it is now — for a panel rendered LATER (a lazy tab, see lazyTabPanel.ts). */
+export const tabScopeSnapshot = (): string[] => [...scope]
+
+/** Renders with `snapshot` as the nesting scope (a deferred render outside the strip's own). */
+export const withinTabScope = <T>(snapshot: string[], render: () => T): T => {
+    const saved = scope.splice(0, scope.length, ...snapshot)
+    try {
+        return render()
+    } finally {
+        scope.splice(0, scope.length, ...saved)
+    }
+}

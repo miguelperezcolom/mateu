@@ -1092,3 +1092,13 @@ public sealed class MultilingualAttribute : Attribute
     /// <summary>Whether the "auto" switch starts on.</summary>
     public bool AutoTranslate { get; set; }
 }
+
+/// <summary>On a <see cref="Crud{T}"/>: how its record page behaves. <see cref="EditInPlace"/>
+/// opens the record already editable on its own route (Save + Reload, unsaved changes guarded)
+/// instead of a read-only view with Edit. (Mirrors Java's @RecordPage.)</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class RecordPageAttribute : Attribute
+{
+    /// <summary>The record page is the editor.</summary>
+    public bool EditInPlace { get; init; }
+}

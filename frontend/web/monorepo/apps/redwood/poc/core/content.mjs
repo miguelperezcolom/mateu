@@ -1561,6 +1561,9 @@ export function islandContentOf(ctx, opts = {}) {
           badge: tab.metadata.badge != null && String(tab.metadata.badge) !== '' ? interp(String(tab.metadata.badge)) : '',
           // @Tab(key): selecting it pushes its URL (see contentTabSelected)
           routeKey: tab.metadata.routeKey || '',
+          // @Tab(load = ON_OPEN) (A5): built the first time it is shown — this strip projects only
+          // the SHOWN tab's panel anyway, and its level islands load when they come into view
+          lazy: !!tab.metadata.lazy,
           // @Tab(shortcut): selects it by keyboard (keys.mjs)
           shortcut: String(tab.metadata.shortcut || '').toLowerCase(),
         })),
@@ -2730,9 +2733,12 @@ export function islandContentOf(ctx, opts = {}) {
   // HOISTING of the nested island: a block whose content is the island (card "Documento")
   // becomes an isNestedBlock block — the markup paints it at BLOCK level because
   // at greater depth VB's CSP evaluator stops resolving the template's bindings
+  // …remembering WHERE the island sat among the block's other atoms (nestedAt): a block that holds
+  // more than the island — a record's tab strips with the island in the shown sub-tab — keeps them
+  // around it (they were dropped: the Conditions strip vanished and the island took the whole block)
   const hoisted = blocks.map((block) => (
     block.items.some((a) => a.isNested)
-      ? { ...block, isNestedBlock: true, items: block.items.filter((a) => !a.isNested) }
+      ? { ...block, isNestedBlock: true, nestedAt: block.items.findIndex((a) => a.isNested), items: block.items.filter((a) => !a.isNested) }
       : block
   ))
   const hasDisplay = hoisted.some((b) => b.items.some((a) => !a.isButtons) || b.isNestedBlock)
@@ -2893,7 +2899,11 @@ export function subresourceIslandOf(node) {
     const at = pair.indexOf('=')
     params[decodeURIComponent(at < 0 ? pair : pair.slice(0, at))] = at < 0 ? '' : decodeURIComponent(pair.slice(at + 1))
   }
-  if (params._hideTitle !== '1') return null
+  // …and so does a LAZY TAB's level (`/_level/…?_level=1`, A5): a nested form loaded when its tab is
+  // shown, painted in its place, its fields its own (a surface: their edits go to ITS state, which
+  // the host's Save posts as `_islands.<key>` — shellFlows hostSaveIslandsOf)
+  const level = params._level === '1'
+  if (params._hideTitle !== '1' && !level) return null
   return {
     id: node.id,
     route: md.homeRoute,
@@ -2902,6 +2912,7 @@ export function subresourceIslandOf(node) {
     // the route's mark also travels in the state (_scope: what the parent pins), as in Vaadin
     componentState: { ...params, ...(node.initialData || {}) },
     lazy: params._lazy === '1',
+    ...(level ? { level: true, surface: true } : {}),
   }
 }
 
@@ -3138,6 +3149,10 @@ export function subresourceLayoutOf(crud, ctx, page, grid, surfaceKey) {
  *  too) so the dispatcher routes their actions to the nested context. Reason:
  *  reading $application.variables INSIDE a nested template does not re-bind the inner
  *  contexts in VB's CSP evaluator — the data must flow through $current. */
+// what of a block holding the island is more than the island's own card frame (its title): a tab
+// strip, a field, a button row, another block of content
+const keptAroundTheIsland = (a) => !!a && !(a.isText || a.isHeading)
+
 export function mergeNestedContent(islandBlocks, nestedBlocks) {
   if (!islandBlocks) return islandBlocks
   const nestedAtoms = (nestedBlocks || []).reduce((out, block) => out.concat(block.items), [])
@@ -3149,11 +3164,15 @@ export function mergeNestedContent(islandBlocks, nestedBlocks) {
       if (a.facts) marked.facts = a.facts.map((f) => (f.hasAction ? { ...f, fromNested: true } : f))
       return marked
     })
-  return islandBlocks.map((block) => (
-    block.isNestedBlock
-      ? { ...block, isNestedBlock: false, isCard: true, isPlain: false, items: nestedAtoms }
-      : block
-  ))
+  return islandBlocks.map((block) => {
+    if (!block.isNestedBlock) return block
+    const { nestedAt, ...rest } = block
+    // a block holding only the island (its card): the island's atoms, as a card
+    if (!(block.items || []).some(keptAroundTheIsland)) return { ...rest, isNestedBlock: false, isCard: true, isPlain: false, items: nestedAtoms }
+    // a block holding more (tab strips, fields…): the island's atoms where it sat, the rest kept
+    const at = nestedAt >= 0 ? nestedAt : block.items.length
+    return { ...rest, isNestedBlock: false, isCard: true, isPlain: false, items: [...block.items.slice(0, at), ...nestedAtoms, ...block.items.slice(at)] }
+  })
 }
 
 /** Display content of the HOST (standalone detail pages: /encasa/:id, /checkout/:id,

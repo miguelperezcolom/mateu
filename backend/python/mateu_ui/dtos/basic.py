@@ -212,6 +212,9 @@ class TabMetadata(Wire):
     route_key: str | None = None
     #: A count on the tab — the rows of its EAGER sub-resources (Java's TabDto.badge).
     badge: str | None = None
+    #: The tab was declared ``Tab(load=TabLoad.ON_OPEN)``: renderers draw its panel only once it
+    #: is shown (Java's TabDto.lazy).
+    lazy: bool = False
 
 
 class AccordionLayoutMetadata(Wire):

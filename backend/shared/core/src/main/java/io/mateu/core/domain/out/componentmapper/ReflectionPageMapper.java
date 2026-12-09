@@ -51,7 +51,11 @@ public class ReflectionPageMapper {
                     instance.getClass(), io.mateu.uidl.annotations.NoBreadcrumbs.class)
                 ? Boolean.TRUE
                 : null)
-        .title(getTitle(instance, httpRequest))
+        // a lazy tab's level is part of its host's page: no title / breadcrumbs of its own
+        .title(
+            EmbeddedOrchestratorFieldBuilder.isLevelRequest(httpRequest)
+                ? null
+                : getTitle(instance, httpRequest))
         .favicon(getFavicon(instance))
         .subtitle(getSubtitle(instance))
         .overline(getOverline(instance))

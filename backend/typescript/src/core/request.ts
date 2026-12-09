@@ -39,6 +39,10 @@ export interface RequestContext {
   environment?: string | null;
   /** The request route, flags and route table the routed tabs read (core/routedTabs.ts). */
   routing?: import("./routedTabs.js").RoutingContext;
+  /** The path of the nested form whose action runs (`conditions-prices-`), "" for the view's own. */
+  nestedFormPath?: string;
+  /** A lazy tab's level island is being drawn: no page title of its own. */
+  levelIsland?: boolean;
   /**
    * Set (to an array) by the SSE endpoint while it runs an action: a LongTask's stream is appended
    * to it — the endpoint streams it — and the action answers the task's first increment. Unset

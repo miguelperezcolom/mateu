@@ -13,7 +13,7 @@ internal sealed partial class ReflectionMapper
 
     /// <summary>Detail/edit/new form for a single CRUD entity, with a mode-specific toolbar.</summary>
     public ServerSideComponentDto MapEntityForm(Type crudType, Type element, object entity, string mode, string route,
-        ICrudAffordances? drawerOf = null)
+        ICrudAffordances? drawerOf = null, string? reloadLabel = null)
     {
         // a creation form starts with what the server generates for its [GeneratedValue] fields
         // (Java's GeneratedValueInitializer)
@@ -31,7 +31,9 @@ internal sealed partial class ReflectionMapper
             {
                 new("Back to list", "cancel-view") { ButtonStyle = "tertiary" }, new("Edit", "edit"),
             },
-            "edit" => [new("Cancel", "cancel-edit") { ButtonStyle = "tertiary" }, new("Save", "save") { ButtonStyle = "primary" }],
+            // an edit-in-place record page (Crud.EditInPlace): its Cancel reloads the record
+            "edit" => [new(reloadLabel is null ? "Cancel" : T(reloadLabel), "cancel-edit") { ButtonStyle = "tertiary" },
+                new("Save", "save") { ButtonStyle = "primary" }],
             _ /* new */ => [new("Cancel", "cancel-new") { ButtonStyle = "tertiary" }, new("Save", "create") { ButtonStyle = "primary" }],
         });
         // The crud's [ViewToolbarButton] methods lead the view page's toolbar (Java's ViewToolbarBuilder)
@@ -397,11 +399,16 @@ internal sealed partial class ReflectionMapper
         {
             var label = T(g.Name);
             var count = g.Props.Count(p => p.Find<SubresourceAttribute>() is not null);
+            // [Tab(Load = OnOpen)]: the tab's nested levels travel as islands loaded when shown, its
+            // plain fields are drawn as usual (Java's LazyTabs)
+            var lazy = LazyTabs.IsLazy(g.Props);
+            var levels = lazy ? g.Props.Where(IsLazyLevel).ToList() : [];
+            var plain = g.Props.Where(p => !levels.Contains(p)).ToList();
             // the strips inside this tab name it as their ancestor (a nested tab path in the URL)
             var fields = TabPaths.Within(g.Key, () =>
             {
                 var mapped = new List<ClientSideComponentDto>();
-                foreach (var p in g.Props)
+                foreach (var p in plain)
                 {
                     if (p.Find<SubresourceAttribute>() is not null || (IsOrchestratorType(p.PropertyType) && !IsEmbeddedView(p.PropertyType)))
                         mapped.Add(MapOrchestratorField(p, instance, columns, (label, count, g.Props.Count)));
@@ -413,6 +420,15 @@ internal sealed partial class ReflectionMapper
             });
             // a grid opening the tab and named like it would repeat the tab's title
             fields = RepeatedGridLabel.Dropped(fields, label);
+            var content = new List<ComponentDto>();
+            if (plain.Count > 0 || levels.Count == 0)
+                content.Add(Client(new FormLayoutMetadataDto
+                {
+                    MaxColumns = columns,
+                    LabelsAside = LabelsAsideInference.LabelsAside(
+                        plain.Where(p => p.Find<SubresourceAttribute>() is null).ToList(), columns, type, T),
+                }, null, FormRows(fields, columns)));
+            content.AddRange(levels.Select(p => LazyLevel(p, instance)));
             return (ComponentDto)Client(
                 new TabMetadataDto(label)
                 {
@@ -420,13 +436,11 @@ internal sealed partial class ReflectionMapper
                     RouteKey = string.IsNullOrWhiteSpace(g.Key) ? null : g.Key,
                     Badge = SubresourceBadge(g.Props, instance),
                     Shortcut = string.IsNullOrWhiteSpace(g.Shortcut) ? null : g.Shortcut,
+                    Lazy = lazy,
                 }, null,
-                [Client(new FormLayoutMetadataDto
-                {
-                    MaxColumns = columns,
-                    LabelsAside = LabelsAsideInference.LabelsAside(
-                        g.Props.Where(p => p.Find<SubresourceAttribute>() is null).ToList(), columns, type, T),
-                }, null, FormRows(fields, columns))]);
+                content.Count == 1
+                    ? content
+                    : [Client(new VerticalLayoutMetadataDto(), null, content) with { Style = "width: 100%;" }]);
         }).ToList();
         var meta = new TabLayoutMetadataDto
         {

@@ -71,6 +71,14 @@ class Section:
     dense: bool = False
 
 
+class TabLoad(str, Enum):
+    """When a tab's content is built (Java's ``@Tab.Load``): with the page, or the first time the
+    tab is opened. A ``str`` enum, so ``Tab(load="ON_OPEN")`` reads the same."""
+
+    EAGER = "EAGER"
+    ON_OPEN = "ON_OPEN"
+
+
 @dataclass(frozen=True)
 class Tab:
     name: str
@@ -86,6 +94,11 @@ class Tab:
     #: The key combination that selects the tab (``"alt+1"``) — in place, no round trip. Same
     #: syntax as an action shortcut (Java's @Tab(shortcut)).
     shortcut: str = ""
+    #: When the tab's content is built: ``TabLoad.EAGER`` (the default) with the page, or
+    #: ``TabLoad.ON_OPEN`` the first time the tab is opened — the tab is ``lazy`` on the wire and its
+    #: nested level (a field holding a form of its own) is an island loaded when shown, whose edits
+    #: join the host's save (Java's @Tab(load); experimental since 3.0.23).
+    load: str = "EAGER"
 
 
 @dataclass(frozen=True)
@@ -160,6 +173,12 @@ class Inline:
     On a field holding a routed VIEW (an embedded island): the island renders without its own
     page chrome — its title drops to a sub-heading, no badges/KPIs — so it blends into the host
     section or tab (Java's ``@Inline`` on an embedded orchestrator field)."""
+
+    #: On an embedded EDITABLE VIEW field: the island takes part in the HOST's save instead of
+    #: owning its own — it shows its editor without Save/Cancel, its state is posted with the host's
+    #: validated actions (under ``_islands.<field>``) and saved right before the host's action runs
+    #: (Java's @Inline(participatesInHostSave); experimental since 3.0.23).
+    participates_in_host_save: bool = False
 
 
 @dataclass(frozen=True)

@@ -394,7 +394,15 @@ public class ReflectionInstanceFactory implements InstanceFactory {
       if (dashIdx < 0) {
         // Full values override any dash-derived Map already created for this key
         Object existing = result.get(key);
-        if (existing == null || existing instanceof Map) {
+        if (existing instanceof Map<?, ?> derived && entry.getValue() instanceof Map<?, ?> full) {
+          // a nested map AND dash keys below it (`conditions-prices` next to
+          // `conditions-prices-season`, as a client flattening three levels sends them): the
+          // dash keys are what the user edited — they win over the stale nested copy, whatever
+          // order the keys came in
+          Map<String, Object> merged = new LinkedHashMap<>((Map<String, Object>) full);
+          merged.putAll((Map<String, Object>) derived);
+          result.put(key, merged);
+        } else if (existing == null || existing instanceof Map) {
           result.put(key, entry.getValue());
         }
       } else {

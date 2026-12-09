@@ -1738,6 +1738,11 @@ public enum DrawerSize { S, M, L, Xl }
 
 public sealed record Drawer : ComponentBase
 {
+    /// <summary>Binds the overlay to a sub-tree of the host's state (<c>"roomRates"</c>, dots for
+    /// deeper paths): it edits a copy, its Apply writes it back into the host (left unsaved until
+    /// the host's own Save) and its Cancel drops it — both handled by the renderer. (Mirrors Java's
+    /// Dialog/Drawer.bind.)</summary>
+    public string? Bind { get; init; }
     public string? HeaderTitle { get; init; }
     public string? Subtitle { get; init; }
     public IComponent? Header { get; init; }
@@ -1767,6 +1772,11 @@ public sealed record Drawer : ComponentBase
 /// page. (C# analogue of io.mateu.uidl.data.Dialog.)</summary>
 public sealed record Dialog : ComponentBase
 {
+    /// <summary>Binds the overlay to a sub-tree of the host's state (<c>"roomRates"</c>, dots for
+    /// deeper paths): it edits a copy, its Apply writes it back into the host (left unsaved until
+    /// the host's own Save) and its Cancel drops it — both handled by the renderer. (Mirrors Java's
+    /// Dialog/Drawer.bind.)</summary>
+    public string? Bind { get; init; }
     public string? HeaderTitle { get; init; }
     public IComponent? Header { get; init; }
     public IComponent? Content { get; init; }

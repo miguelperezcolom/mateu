@@ -213,15 +213,29 @@ fun renderTabs(r: ComponentRenderer, component: JsonNode, state: JsonNode, data:
     val tabs = SelectedHeightTabbedPane()
     val children = component.path("children").let { if (it.isArray) it.toList() else emptyList() }
     val keys = children.map { it.path("metadata").text("routeKey").ifBlank { null } }
+    // `lazy` (@Tab(load = ON_OPEN), design A5): the body is built the first time the tab is shown
+    val lazy = io.mateu.ijp.state.LazyPanels(children.map { it.path("metadata").bool("lazy") })
+    val scope = r.scope()
+    val bodies = ArrayList<JPanel>()
+    fun build(i: Int) {
+        val body = bodies[i]
+        val inner = children[i].path("children")
+        r.within(scope) {
+            r.withinTabKey(keys[i]) {
+                if (inner.isArray) for (child in inner) body.addStacked(r.render(child, state, data), JBGap)
+            }
+        }
+        body.revalidate()
+        body.repaint()
+    }
     for ((i, tab) in children.withIndex()) {
         val label = tab.path("metadata").text("label", "Tab ${i + 1}")
         val body = verticalPanel()
-        val inner = tab.path("children")
-        r.withinTabKey(keys[i]) {
-            if (inner.isArray) for (child in inner) body.addStacked(r.render(child, state, data), JBGap)
-        }
+        bodies += body
+        if (lazy.isBuilt(i)) build(i)
         tabs.addTab(plain(label), body)
     }
+    tabs.addChangeListener { if (lazy.select(tabs.selectedIndex)) build(tabs.selectedIndex) }
     // Initial tab: the one the route names (tab keys are a suffix of the record level, this strip
     // reached through its ancestors' keys), else the one the wire marks `active` (the server marks
     // every strip on a deep link's path), else the first — conformance/client/tab-paths.json.
@@ -229,6 +243,8 @@ fun renderTabs(r: ComponentRenderer, component: JsonNode, state: JsonNode, data:
         r.ctx.currentRoute, r.enclosingTabKeys(), keys, children.map { it.path("metadata").bool("active") },
     )
     if (initial in 0 until tabs.tabCount) tabs.selectedIndex = initial
+    // the tab shown first is built now, lazy or not (selecting index 0 again fires no change)
+    if (lazy.select(tabs.selectedIndex)) build(tabs.selectedIndex)
     // Selecting a keyed tab makes it the route (the web pushes its URL): the full tab path, this
     // strip's ancestors' keys before its own — a reload, a bookmark or the next action reopens it.
     if (keys.any { it != null }) {

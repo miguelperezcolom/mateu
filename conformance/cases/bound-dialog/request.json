@@ -1,0 +1,10 @@
+{
+  "route": "/conformance/w1/hotel/42",
+  "actionId": "nested-form-action-prices-editRates",
+  "componentState": {
+    "id": "42",
+    "prices-season": "High",
+    "prices-roomRates-doubleRoom": 120,
+    "prices-roomRates-singleRoom": 90
+  }
+}

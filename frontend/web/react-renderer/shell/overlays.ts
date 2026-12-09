@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MateuSession, OverlayOpenerContext } from '@rn/core/MateuSession'
+import type { MateuViewController } from '@rn/core/MateuViewController'
 import { upsertOverlay, withOverlayState } from '@rn/renderer/patternGaps'
+import { runBoundOverlayAction } from '@rn/core/recordEditing'
 
 type Dict = Record<string, unknown>
 
@@ -17,6 +19,8 @@ export interface OverlaysState {
   session: MateuSession
   open: (component: unknown, state: unknown, data: unknown, opener?: OverlayOpenerContext) => void
   closeTop: () => void
+  /** The view drawn inside an overlay (its content): what a bound overlay's Apply reads. */
+  onContent: (component: unknown, controller: MateuViewController) => void
 }
 
 /**
@@ -33,7 +37,23 @@ export function useOverlays(session: MateuSession): OverlaysState {
     setEntries((o) => upsertOverlay(o, { component, title, opener, revision: 0, state }))
   }, [])
   const closeTop = useCallback(() => setEntries((o) => o.slice(0, -1)), [])
+  // the latest stack and each open overlay's content view, for a bound overlay's Apply / Cancel
+  const entriesRef = useRef(entries)
+  entriesRef.current = entries
+  const contents = useRef(new Map<unknown, MateuViewController>())
+  const onContent = useCallback((component: unknown, controller: MateuViewController) => {
+    contents.current.set(component, controller)
+  }, [])
   useEffect(() => {
+    const open = new Set(entries.map((e) => e.component))
+    for (const key of [...contents.current.keys()]) if (!open.has(key)) contents.current.delete(key)
+  }, [entries])
+  useEffect(() => {
+    // a bound overlay's footer (core/recordEditing.ts): Apply writes into the opener, never sent
+    session.boundOverlayAction = (actionId) => {
+      const top = entriesRef.current[entriesRef.current.length - 1]
+      return runBoundOverlayAction(actionId, top, top ? contents.current.get(top.component) : null, () => setEntries((o) => o.slice(0, -1)))
+    }
     session.updateOverlayState = (id, state) => {
       let took = false
       setEntries((o) => {
@@ -44,6 +64,6 @@ export function useOverlays(session: MateuSession): OverlaysState {
       return took
     }
   }, [session])
-  return { entries, session, open, closeTop }
+  return { entries, session, open, closeTop, onContent }
 }
 

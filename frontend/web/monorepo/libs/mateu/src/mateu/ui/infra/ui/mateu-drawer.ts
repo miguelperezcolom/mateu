@@ -17,6 +17,7 @@ import { navigateToRoute } from './rowRoute'
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { hasOverlayInside } from '@infra/ui/overlayStack.ts'
 import { dirtyGuard } from '@infra/ui/dirtyGuard.ts'
+import { handleBoundOverlayAction } from '@infra/ui/boundOverlay.ts'
 
 @customElement('mateu-drawer')
 export class MateuDrawer extends ComponentElement {
@@ -220,13 +221,31 @@ export class MateuDrawer extends ComponentElement {
         // action as its initiatorState, as a bubbling mateu-component does — or a save only carried
         // the fields the user had touched (no id: the record could not be found, nor rebuilt).
         this.addEventListener('value-changed', this.trackDrawerEdit, { signal })
+        // registered BEFORE attachDrawerState: a bound drawer's Apply / Cancel stop here
+        this.addEventListener('action-requested', this.onBoundAction, { signal })
         this.addEventListener('action-requested', this.attachDrawerState, { signal })
+    }
+
+    private boundStatePath(): string | undefined {
+        return ((this.component as ClientSideComponent | undefined)?.metadata as Drawer | undefined)?.boundStatePath
+    }
+
+    // A bound drawer's Apply / Cancel never reach a server (boundOverlay.ts).
+    private onBoundAction = (e: Event) => {
+        const actionId = (e as CustomEvent<{ actionId?: string }>).detail?.actionId
+        const content = this.renderRoot.querySelector('.content')
+        if (handleBoundOverlayAction(this, this.boundStatePath(), actionId, content)) {
+            e.stopImmediatePropagation()
+            e.preventDefault()
+        }
     }
 
     private trackDrawerEdit = (e: Event) => {
         const detail = (e as CustomEvent<{ fieldId?: string, value?: unknown }>).detail
         if (!detail?.fieldId) return
         this.state = { ...(this.state ?? {}), [detail.fieldId]: detail.value }
+        // a bound drawer edits a COPY: its values reach the host on Apply, under its path
+        if (this.boundStatePath()) e.stopImmediatePropagation()
     }
 
     private attachDrawerState = (e: Event) => {

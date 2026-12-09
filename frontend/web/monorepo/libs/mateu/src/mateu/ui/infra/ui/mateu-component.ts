@@ -36,6 +36,7 @@ import './mateu-debug-overlay'
 import { shortcutMatchesEvent } from './shortcuts'
 import { isCharacterKeyShortcut, singleKeyShortcutsOn } from './appShortcuts'
 import { resolveComponentState } from './common'
+import { collectHostSaveIslands, withIslands } from './hostSaveIslands'
 import { notify as showToast } from "@application/Notifier.ts";
 import {componentRenderer} from "@infra/ui/renderers/ComponentRenderer.ts";
 import { needsComposedHeading } from "@infra/ui/composedHeading.ts";
@@ -546,6 +547,27 @@ export class MateuComponent extends ComponentElement {
                  */
             }
         }
+    }
+
+    /**
+     * A bound dialog/drawer this component owns was applied (boundOverlay.ts): its values land in
+     * this state as if the user had typed them into the fields bound to those keys — kept through a
+     * parent re-bind, carried by the next request — and the page holds unsaved changes until its
+     * own Save. Marked dirty whatever the form tracks: the user just changed the record.
+     */
+    applyBoundValues = (values: Record<string, unknown>) => {
+        const keys = Object.keys(values)
+        if (keys.length === 0) return
+        const next = { ...this.state, ...values }
+        keys.forEach(key => this.adoptEditedState(key, next))
+        if (this.data?._valid === false) {
+            this.checkValidations()
+        }
+        this.dispatchEvent(new CustomEvent('dirty', {
+            detail: { fieldIds: keys },
+            bubbles: true,
+            composed: true
+        }))
     }
 
     actionRequestedListener: EventListenerOrEventListenerObject = (e: Event) => {
@@ -1186,7 +1208,12 @@ export class MateuComponent extends ComponentElement {
         // server's getComponentState(EntityType.class) must see, not this ancestor's own state (the
         // crud list: filters/paging, no id). resolveComponentState prefers it when present; a direct
         // action has no initiatorState and keeps its own state.
-        const componentState = resolveComponentState(this.state, detail.parameters, detail.actionId)
+        // One Save across levels: a validated action (the host's Save) carries the state of every
+        // loaded island inside this component that takes part in its save (hostSaveIslands.ts).
+        const ownState = resolveComponentState(this.state, detail.parameters, detail.actionId)
+        const componentState = action?.validationRequired
+            ? withIslands(ownState, collectHostSaveIslands(this))
+            : ownState
 
         this.dispatchEvent(new CustomEvent('server-side-action-requested', {
             detail: {

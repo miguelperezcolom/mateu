@@ -22,6 +22,7 @@ public class DialogMapper {
         DialogDto.builder()
             .id(dialog.id())
             .initialData(dialog.initialData())
+            .boundStatePath(BoundOverlays.boundStatePath(dialog.bind(), httpRequest))
             .left(dialog.left())
             .top(dialog.top())
             .content(
@@ -37,7 +38,9 @@ public class DialogMapper {
             .footer(
                 mapComponentToDto(
                     null,
-                    dialog.footer(),
+                    dialog.bind() != null && !dialog.bind().isBlank()
+                        ? BoundOverlays.footer(dialog.footer(), httpRequest)
+                        : dialog.footer(),
                     baseUrl,
                     route,
                     consumedRoute,

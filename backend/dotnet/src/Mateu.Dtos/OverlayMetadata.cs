@@ -31,6 +31,11 @@ public record DrawerMetadataDto(string? Id, string? HeaderTitle, ComponentDto? C
     /// instead of overlaying it (implies non-modal).</summary>
     public bool Layout { get; init; }
     public object? InitialData { get; init; }
+    /// <summary>The HOST state the drawer edits, as the host's state key prefix
+    /// (<c>conditions-prices-roomRates</c>): it edits a copy, its <c>bound-apply</c> action writes its
+    /// state back into the host under that prefix (leaving the host dirty) and <c>bound-cancel</c>
+    /// drops it. Null: the drawer has its own state (mirrors DrawerDto.boundStatePath).</summary>
+    public string? BoundStatePath { get; init; }
 }
 
 /// <summary>A remote Mateu UI embedded as an island inside this page (mirrors
@@ -92,6 +97,11 @@ public record DialogMetadataDto(string? Id, string? HeaderTitle, ComponentDto? C
     public bool Resizable { get; init; }
     public string? Top { get; init; }
     public string? Left { get; init; }
+    /// <summary>The HOST state the dialog edits, as the host's state key prefix
+    /// (<c>conditions-prices-roomRates</c>): it edits a copy, its <c>bound-apply</c> action writes its
+    /// state back into the host under that prefix (leaving the host dirty) and <c>bound-cancel</c>
+    /// drops it. Null: the dialog has its own state (mirrors DialogDto.boundStatePath).</summary>
+    public string? BoundStatePath { get; init; }
 }
 
 /// <summary>A form cell holding an arbitrary component (an adapted-type island, an embedded view):

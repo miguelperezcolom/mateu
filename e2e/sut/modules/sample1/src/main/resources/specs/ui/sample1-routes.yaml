@@ -66,3 +66,6 @@ routes:
     viewModel: io.mateu.sample1.backoffice.OrderRecord
   - route: backoffice/order-lines
     viewModel: io.mateu.sample1.backoffice.OrderLines
+  # The Offers island of the reference screen (an editable view saved by the record's Save, A2).
+  - route: backoffice/hotel-offers
+    viewModel: io.mateu.sample1.backoffice.HotelOffersView
