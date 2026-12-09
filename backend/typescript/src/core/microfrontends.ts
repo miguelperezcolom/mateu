@@ -80,7 +80,7 @@ export function settingsFrom(input: MicroFrontendSettingsInput = {}, env: Record
   const int = (value: unknown, name: string): number | undefined => {
     const raw = value ?? (env[name] ?? "").trim();
     if (raw === "" || raw === null || raw === undefined) return undefined;
-    const n = typeof raw === "number" ? raw : /^-?[0-9]+$/.test(String(raw)) ? Number.parseInt(String(raw), 10) : NaN;
+    const n = typeof raw === "number" ? raw : /^-?[0-9]+$/.test(String(raw)) ? Number.parseInt(String(raw), 10) : Number.NaN;
     return Number.isInteger(n) && n > 0 ? n : undefined;
   };
   const text = (value: unknown, name: string): string | undefined => {
@@ -96,12 +96,19 @@ export function settingsFrom(input: MicroFrontendSettingsInput = {}, env: Record
   };
 }
 
+/** The text without its trailing slashes (a loop: `/\/+$/` backtracks on long runs of `/`). */
+export function withoutTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end--;
+  return value.slice(0, end);
+}
+
 /** An origin (`http(s)://host[:port]`, no path, no user info), else undefined. */
 export function saneSelfBaseUrl(value: string | null | undefined): string | undefined {
   if (!value) return undefined;
   let url: URL;
   try {
-    url = new URL(value.trim().replace(/\/+$/, ""));
+    url = new URL(withoutTrailingSlashes(value.trim()));
   } catch {
     return undefined;
   }
@@ -696,7 +703,7 @@ export class MicroFrontendServerResolver {
     if (baseUrl.startsWith("http://") || baseUrl.startsWith("https://")) return baseUrl;
     const own = this.settings.selfBaseUrl ?? saneSelfBaseUrl(request?.selfBaseUrl);
     if (!own) return undefined;
-    return own.replace(/\/+$/, "") + (baseUrl.startsWith("/") ? baseUrl : "/" + baseUrl);
+    return withoutTrailingSlashes(own) + (baseUrl.startsWith("/") ? baseUrl : "/" + baseUrl);
   }
 
   // -- one call --
@@ -740,7 +747,7 @@ export class MicroFrontendServerResolver {
     const headers: Record<string, string> = { ...identityHeaders, [CORRELATION_HEADER]: correlationId };
     const known = this.cache.get(FragmentCacheKeys.known(url));
     if (known && known.trim()) headers[FRAGMENT_KEYS_HEADER] = known;
-    const endpoint = plan.callBaseUrl!.replace(/\/+$/, "") + "/mateu/v3/sync" + routePath(plan.route);
+    const endpoint = withoutTrailingSlashes(plan.callBaseUrl!) + "/mateu/v3/sync" + routePath(plan.route);
     const answer = await this.http.postJson(endpoint, this.requestFor(plan), headers, signal);
     return this.received(url, callerKey, answer ?? emptyIncrement());
   }
@@ -823,7 +830,7 @@ export class MicroFrontendServerResolver {
     if (md["consumedRoute"]) parts.push("consumed=" + String(md["consumedRoute"]));
     if (typeof md["actionId"] === "string" && md["actionId"].trim()) parts.push("action=" + md["actionId"]);
     if (md["appState"] !== undefined && md["appState"] !== null) parts.push("appState=" + stableJson(md["appState"]));
-    return base.replace(/\/+$/, "") + routePath(plan.route) + (parts.length ? "#" + parts.join("&") : "");
+    return withoutTrailingSlashes(base) + routePath(plan.route) + (parts.length ? "#" + parts.join("&") : "");
   }
 
   // -- outcomes --
@@ -917,7 +924,7 @@ function read(text: string | undefined): Json | undefined {
 function stableJson(value: unknown): string {
   if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
   if (value && typeof value === "object") {
-    return "{" + Object.keys(value).sort().map((k) => JSON.stringify(k) + ":" + stableJson((value as Json)[k])).join(",") + "}";
+    return "{" + Object.keys(value).sort((a, b) => Number(a > b) - Number(a < b)).map((k) => JSON.stringify(k) + ":" + stableJson((value as Json)[k])).join(",") + "}";
   }
   return JSON.stringify(value) ?? "null";
 }
