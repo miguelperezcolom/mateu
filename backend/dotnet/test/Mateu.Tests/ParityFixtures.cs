@@ -47,6 +47,18 @@ public class TabShortcuts
     [Tab("Details", Shortcut = "alt+2")] public string? City { get; set; } = "London";
 }
 
+// ── tabs-in-sections ────────────────────────────────────────────────────────────────────────────
+
+/// <summary>A [Tab] inside a [Section]: the tabs group the fields of THEIR section only.</summary>
+[UI("conformance/tabs-in-sections"), Title("Tabs in sections")]
+public class TabsInSections
+{
+    [Section("Customer")] public string? Name { get; set; } = "Ada";
+    [Section("Customer")] public string? Email { get; set; } = "ada@example.com";
+    [Section("Address"), Tab("Home")] public string? Street { get; set; } = "Baker Street";
+    [Section("Address"), Tab("Work")] public string? Office { get; set; } = "Bletchley Park";
+}
+
 // ── listing-column-options ──────────────────────────────────────────────────────────────────────
 
 /// <summary>A row whose properties carry every reflected column option.</summary>
