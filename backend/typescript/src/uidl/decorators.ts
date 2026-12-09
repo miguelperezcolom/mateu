@@ -51,12 +51,23 @@ export interface AppOptions {
   idleTimeoutMinutes?: number;
   idleWarningSeconds?: number;
   idleSignOutUrl?: string;
+  /** "Open on mobile" (experimental): a header button showing the QR of the mateu.io/add link. */
+  mobileQr?: boolean;
 }
 
 /** The class is an app shell (header + menu): `@app("My app", { variant: "TABS" })`. */
 export function app(titleOrOptions: string | AppOptions = {}, options: AppOptions = {}): AnyDecorator {
   const o = typeof titleOrOptions === "string" ? { ...options, title: titleOrOptions } : titleOrOptions;
   return marker({ app: o });
+}
+
+/**
+ * How the Mateu mobile app and the desktop hub present this app (Java's @MobileApp): its name,
+ * icon and colour in `GET <base>/mateu/v3/manifest` and the web app manifest. MATEU_MOBILE_*
+ * settings win. `oidcIssuer` + `oidcClientId` declare the native-only sign-in provider `default`.
+ */
+export function mobileApp(options: import("../core/mobileManifest.js").MobileAppOptions): AnyDecorator {
+  return marker({ mobileApp: options });
 }
 
 /** A header context selector of an app (`@AppContext`): options = an enum or what the method returns. */
