@@ -431,9 +431,13 @@ and presentational components a welcome landing; `@autoPage(false)` /
 authored in code, feature flags, back-link chains and `@subresource` sub-listings; `specs/ui` (mounts,
 `routes.yaml`, YAML pages with actions/triggers/partials/business components, field types, page
 templates, `type: AppShell` shells), the REST source catalogue with environments and the
-`__restfetch__` / `_appsource` proxy. It matches 150 of the 162 cases of the conformance corpus (the other 12 are the known gaps its conformance test lists). Not yet: the
-bundle exporter, MCP, micro frontends, offline queue, uploads, presence, observability, PWA / mobile
-manifest and the test harness.
+`__restfetch__` / `_appsource` proxy. The mobile UI manifest
+(`GET …/mateu/v3/manifest`, `@mobileApp`, `@app({ mobileQr })`), every page as a Progressive Web App
+(the same manifest bytes, worker, registration script and icons as the other servers), the sign-in
+providers (the manifest's `auth` and `<meta name="mateu-auth">`, all of `conformance/client/sign-in.json`
+byte for byte), the public base path (`MATEU_PUBLIC_BASE_PATH`, a trusted `X-Forwarded-Prefix`) and
+the public test harness (`@mateu/server/testing`). It matches 150 of the 162 cases of the conformance corpus (the other 12 are the known gaps its conformance test lists). Not yet: the
+bundle exporter, MCP, micro frontends, offline queue, uploads, presence and observability.
 
 ## Renderers
 
