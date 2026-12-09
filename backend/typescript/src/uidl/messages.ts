@@ -1,5 +1,5 @@
 // What an action returns besides a new screen: messages (toasts), commands, banners.
-import type { Json } from "../dtos/build.js";
+import { stripUndefined, type Json } from "../dtos/build.js";
 
 export type MessageVariant = "success" | "info" | "warning" | "error" | "contrast";
 
@@ -13,6 +13,39 @@ export interface MessageOptions {
   undoParameters?: Record<string, unknown>;
   persistence?: "toast" | "sticky" | "inbox";
   key?: string;
+  /** What the user can do from the message ("Open report", "Retry"…). */
+  actions?: MessageAction[];
+}
+
+/**
+ * An action of a Message, a finished LongTask or an inbox entry (EXPERIMENTAL; Java's
+ * `MessageAction`): `route` navigates, else `actionId` (with `parameters`) runs; `style` is a hint
+ * — primary | secondary | danger | undo.
+ */
+export class MessageAction {
+  constructor(
+    readonly label?: string,
+    readonly actionId?: string,
+    readonly parameters?: Record<string, unknown>,
+    readonly route?: string,
+    readonly style?: string,
+  ) {}
+
+  /** An action that runs `actionId` (with `parameters`). */
+  static run(label: string, actionId: string, parameters?: Record<string, unknown>): MessageAction {
+    return new MessageAction(label, actionId, parameters);
+  }
+  /** An action that navigates to `route`. */
+  static open(label: string, route: string): MessageAction {
+    return new MessageAction(label, undefined, undefined, route);
+  }
+  /** The same action with a style hint (primary, secondary, danger, undo). */
+  withStyle(style: string): MessageAction {
+    return new MessageAction(this.label, this.actionId, this.parameters, this.route, style);
+  }
+  toWire(): Json {
+    return stripUndefined({ label: this.label, actionId: this.actionId, parameters: this.parameters, route: this.route, style: this.style });
+  }
 }
 
 /** A message the user reads — a toast, a balloon, a snackbar: each renderer draws it its way. */
@@ -59,6 +92,7 @@ export class Message {
       undoParameters: o.undoParameters,
       persistence: o.persistence,
       key: o.key,
+      actions: o.actions?.length ? o.actions.map((a) => a.toWire()) : undefined,
     };
   }
 }
