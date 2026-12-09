@@ -1,55 +1,39 @@
-// An audit trail on a view: the History button and its dialog (Java's Auditable, AuditEntry and
-// AuditFilters; .NET's IAuditable, Python's Auditable). A Crud or a Listing declares one by
-// answering `history(searchText, filters, pageable)`; Mateu adds the History action — a button on
-// the listing's toolbar (and beside a plain listing's title) — which opens a dialog listing what it
-// returns: searchable, filterable by AuditFilters, paged, grouped by save moment.
-import { date, dateTime, groupBy, text } from "./decorators.js";
-import type { Awaitable, ListingData, Pageable } from "./crud.js";
+// The audit hook — TypeScript analogues of Java's io.mateu.uidl.audit.* (Python mateu_ui.uidl.audit,
+// .NET IActionAuditListener). EXPERIMENTAL. Mateu ships UI only: it says what happened; where the
+// trail is kept is the application's.
+import type { CallerIdentity } from "../core/request.js";
 
-/** One field-level change of an audited record. The history groups the entries by `when` (every
- *  save writes its field changes with the same timestamp), so each group reads as ONE VERSION. */
-export class AuditEntry {
-  @groupBy() @dateTime() when: Date | null = null;
-  @text() who: string | null = null;
-  @text() action: string | null = null;
-  @text() field: string | null = null;
-  @text() oldValue: string | null = null;
-  @text() newValue: string | null = null;
+/** How a Mateu request ended: the `mateu.outcome` of its span and metrics, and what a listener hears. */
+export type ActionOutcome = "ok" | "user_error" | "forbidden" | "not_found" | "error";
 
-  constructor(when: Date | null = null, who: string | null = null, action: string | null = null, field: string | null = null, oldValue: string | null = null, newValue: string | null = null) {
-    Object.assign(this, { when, who, action, field, oldValue, newValue });
-  }
+/**
+ * One Mateu request, as an audit trail needs it: who did what, on which records, when and how it
+ * ended. Never field values, component state or action parameters.
+ */
+export interface ActionAuditEvent {
+  /** The identity the host framework authenticated (null = anonymous). */
+  caller: CallerIdentity | null;
+  route: string;
+  actionId: string;
+  /** The view class the request resolved to, else the server-side type the client named. */
+  view: string | null;
+  /** The records the action acted on when the CRUD knows them (save, create, delete, update-row). */
+  recordIds: string[];
+  at: Date;
+  durationMillis: number;
+  outcome: ActionOutcome;
+  correlationId: string | null;
+  /** The reference the user was shown for an `error` outcome. */
+  errorReference: string | null;
+  /** Whether the action is Mateu's own plumbing (its id starts with `_`). */
+  reservedAction: boolean;
 }
 
-/** The history dialog's filters. */
-export class AuditFilters {
-  @date() dateFrom: Date | null = null;
-  @date() dateTo: Date | null = null;
-  @text() action: string | null = null;
-  @text() field: string | null = null;
-  @text() value: string | null = null;
-}
-
-/** A view with an audit trail (declare the method; `implements` is only for the compiler). */
-export interface Auditable {
-  history(searchText: string, filters: AuditFilters, pageable: Pageable): Awaitable<AuditEntry[] | ListingData<AuditEntry>>;
-  /** The History button's label (default "History"). */
-  historyLabel?(): string;
-}
-
-/** The action the History button dispatches. */
-export const HISTORY_ACTION = "history";
-/** The history dialog island's state marker: its `search` is the history's. */
-export const AUDIT_ISLAND_MARKER = "_mateuAuditHistory";
-
-/** Whether instances of `cls` expose an audit trail. */
-export function isAuditable(cls: Function | undefined): boolean {
-  return !!cls && typeof (cls.prototype as { history?: unknown })?.history === "function";
-}
-
-/** The History button's label: the view's own `historyLabel()`, else "History". */
-export function historyLabel(instance: object | undefined): string {
-  const own = (instance as { historyLabel?: () => string } | undefined)?.historyLabel;
-  const label = typeof own === "function" ? own.call(instance) : undefined;
-  return label && label.trim() ? label : "History";
+/**
+ * Hears every Mateu request once it has ended. Pass any number as `auditListeners`; each hears the
+ * same event. A listener that throws does not fail the request: Mateu logs it once per listener
+ * class and goes on. Keep it quick.
+ */
+export interface ActionAuditListener {
+  onAction(event: ActionAuditEvent): void;
 }

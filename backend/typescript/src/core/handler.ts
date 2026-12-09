@@ -1,5 +1,8 @@
 // Builds the sync handler with every request kind wired in.
 import { AppMapper, isApp, parentLink, renderApp } from "./app.js";
+import { Uploads } from "./uploads.js";
+import type { FileStorage } from "../uidl/uploads.js";
+import type { PresenceStore } from "../uidl/presenceStore.js";
 import { CrudHandler } from "./crud.js";
 import { handleWizard } from "./wizard.js";
 import { handleCollectionDetail, isCollectionDetail } from "./collectionDetail.js";
@@ -7,7 +10,7 @@ import { handleEditableView } from "./editableView.js";
 import { isEditableView } from "../uidl/editableViews.js";
 import { isWizard } from "../uidl/wizard.js";
 import { crudElementType, listingTypes } from "../uidl/crud.js";
-import { AUDIT_ISLAND_MARKER, HISTORY_ACTION, isAuditable } from "../uidl/audit.js";
+import { AUDIT_ISLAND_MARKER, HISTORY_ACTION, isAuditable } from "../uidl/auditTrail.js";
 import { classMarker } from "../uidl/meta.js";
 import { MateuForbiddenException } from "../uidl/messages.js";
 import type { Logger } from "./errors.js";
@@ -42,6 +45,12 @@ export interface HandlerOptions {
   secrets?: (key: string) => string | undefined;
   /** Upper bound of a proxied upstream call (default 30 s). */
   proxyTimeoutMillis?: number;
+  /** Where `@fileUpload()` fields store their files (EXPERIMENTAL); none = files stay data URIs. */
+  fileStorages?: FileStorage[];
+  /** The upload tickets' HMAC secret (default MATEU_UPLOADS_SECRET, else random per process). */
+  uploadsSecret?: string;
+  /** Where record presence is kept (`@app({ presence: true })`; default: in memory, bounded). */
+  presenceStore?: PresenceStore;
 }
 
 function isTerminalRoute(route: string | null | undefined): boolean {
@@ -51,6 +60,8 @@ function isTerminalRoute(route: string | null | undefined): boolean {
 
 export function createSyncHandler(registry: MateuRegistry, options: HandlerOptions = {}): SyncHandler {
   const handler = new SyncHandler(registry, { translator: options.translator, logger: options.logger });
+  if (options.presenceStore) handler.presenceStore = options.presenceStore;
+  handler.mapper.uploads = new Uploads(options.fileStorages ?? [], { secret: options.uploadsSecret });
   const apps = new AppMapper(handler.mapper, registry);
   handler.ext.add({
     before(rq) {

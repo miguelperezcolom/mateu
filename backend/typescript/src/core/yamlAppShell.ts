@@ -4,6 +4,7 @@
 // maps to the App wire: its menu (RouteLink, Menu groups, RuleLink, RemoteMenu, MenuSeparator), its
 // home, its flows (`actions:` with `steps:`), header widgets, switches, header extras (context
 // pickers, header actions, inbox, palette search), the E2 extras and `backLink: PARENT`.
+import { LiveHeaderValues } from "../uidl/live.js";
 import { client, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import type { Mapper } from "./mapper/mapper.js";
@@ -292,6 +293,11 @@ export class YamlAppShell {
     const headerValues = ((n["headerValues"] as Json[]) ?? [])
       .filter((v) => v && typeof v === "object" && v["id"])
       .map((v) => stripUndefined({ id: String(v["id"]), label: blank(v["label"]), value: text(v["value"]) }));
+    // a live app shows the last PUBLISHED value of each declared id (AppShellExtrasMapper.headerValues)
+    if (n["liveUpdates"] === true) {
+      const published = LiveHeaderValues.current();
+      for (const v of headerValues) if (Object.hasOwn(published, v["id"] as string)) v["value"] = published[v["id"] as string];
+    }
     const metadata = stripUndefined({
       type: "App",
       title: this.mapper.T(text(n["title"]) ?? ""),
