@@ -191,3 +191,22 @@ test('a span listing blanks the group columns of the rows that do not start a gr
   assert.equal(rows[1]!.ref, 'A');
   assert.equal(spanDisplayOf({ groupBy: 'ref' }, rows), null);
 });
+
+test('row-action columns are the action / actionGroup / menu ones; a line column carries what the lines module reads', async () => {
+  const { actionColumnIdsOf, lineColumnOf } = await import('./crudListing.ts');
+  assert.deepEqual(
+    actionColumnIdsOf([
+      { metadata: { id: 'name', dataType: 'string' } },
+      { metadata: { id: 'actions', dataType: 'actionGroup' } },
+      { metadata: { id: 'more', dataType: 'menu' } },
+      { metadata: { id: 'go', dataType: 'action' } },
+      { metadata: { dataType: 'action' } },
+      {},
+    ]),
+    ['actions', 'more', 'go'],
+  );
+  assert.deepEqual(
+    lineColumnOf({ fieldId: 'name', label: 'Name', valueLabels: { a: 'A' }, line: 2 } as never),
+    { id: 'name', label: 'Name', valueLabels: { a: 'A' }, line: 2 },
+  );
+});
