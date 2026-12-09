@@ -18,6 +18,7 @@ src/main.ts             the node:http server: new MateuHttp([...views]) + mateuN
 src/views.ts            the UI: the app shell (@app Shell — menu Home, Products), the home page
                         (@ui("/home")) and the model (Product) with its Crud(Product) at /products
 src/starter.test.ts     smoke test: the shell and the CRUD answer on the sync endpoint
+src/products.ui.test.ts the Products screens tested like a user uses them (@mateu/server/testing, no browser)
 ```
 
 ## Run
