@@ -584,10 +584,10 @@ export class MateuMatrixGrid extends LitElement {
         .danger { background-color: rgba(200, 40, 30, 0.10); color: var(--lumo-error-text-color, #b3261e); }
         .neutral { background-color: var(--lumo-contrast-5pct, rgba(0,0,0,.04)); }
         /* the MARK: an inset ring over the fill, both visible at once */
-        .mark-info { box-shadow: inset 0 0 0 2px rgb(0, 110, 200); }
-        .mark-success { box-shadow: inset 0 0 0 2px rgb(30, 140, 60); }
-        .mark-warning { box-shadow: inset 0 0 0 2px rgb(220, 140, 0); }
-        .mark-danger { box-shadow: inset 0 0 0 2px rgb(200, 40, 30); }
+        .mark-info { box-shadow: inset 0 0 0 2px var(--lumo-primary-color, rgb(0, 110, 200)); }
+        .mark-success { box-shadow: inset 0 0 0 2px var(--lumo-success-color, rgb(30, 140, 60)); }
+        .mark-warning { box-shadow: inset 0 0 0 2px var(--lumo-warning-color, rgb(220, 140, 0)); }
+        .mark-danger { box-shadow: inset 0 0 0 2px var(--lumo-error-color, rgb(200, 40, 30)); }
         .mark-neutral { box-shadow: inset 0 0 0 2px var(--lumo-contrast-50pct, rgba(0,0,0,.5)); }
         .filter { margin-block-end: 0.5rem; }
         .row-filter { font: inherit; padding: 0.3rem 0.5rem; min-width: 14rem; border: 1px solid var(--lumo-contrast-30pct, rgba(0,0,0,.3)); border-radius: var(--lumo-border-radius-s, 4px); background: var(--lumo-base-color, #fff); color: inherit; }

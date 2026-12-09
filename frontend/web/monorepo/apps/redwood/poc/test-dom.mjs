@@ -15,6 +15,7 @@ import { shortcutMatches, installActionPanels } from './actionPanels.mjs'
 import { installDragAndDrop, setDropSink, setDragSelectionReader, refreshDropSelection, dragSelectionIdsOf, installTileReorder, setTileReorderSink, paintedTileOrder, installKanbans, setKanbanMoveSink } from './dnd.mjs'
 import { installMatrixGrids, setMatrixActionSink, setMatrixStateSink, syncMatrixDisclosures, matrixRefreshWhenLaidOut } from './matrix.mjs'
 import { panelExpanded, matrixSectionKey, matrixSpecOf, matrixFetchMeasured, matrixProviderInUse } from './reduceContexts.mjs'
+import { setMatrixProviderFactory } from './core/atoms.mjs'
 import { installPlanningRange, setPlanningRangeSink, installPlanningTools, refreshPlanningTools } from './planning.mjs'
 import { installHover } from './hover.mjs'
 import { installMaps, setMapActionSink } from './map.mjs'
@@ -449,6 +450,105 @@ test('matrix wave 2: JET selection → the model (rowRange), the Selection bar, 
   fire(grid, 'ojBeforeEditEnd', { detail: {} })
   assert.deepEqual(writes[4], ['g_edits', { a: { d1: '5' }, b: { d1: '6' } }, true])
   assert.doesNotMatch(spec.data[0].c1.cls, /mateu-matrix-changed/)
+})
+
+test('matrix wave 2: the row filter re-feeds the grid, tone rules follow typing, Escape clears, add column and a link run their action', () => {
+  const { doc, win, el, fire } = makeDom()
+  // JET re-renders the grid: its disclosure icons are named again on the next frame, also for a grid added later
+  const observers = []
+  win.MutationObserver = class { constructor(fn) { this.fn = fn; observers.push(this) } observe() {} }
+  win.requestAnimationFrame = (fn) => { fn(); return 1 }
+  const wire = {
+    type: 'MatrixGrid', selection: 'rowRange', editMode: 'batch', rowFilter: true, addColumnActionId: 'addCol',
+    toneRules: [{ when: 'value > 5', tone: 'danger' }],
+    columns: [{ id: 'd1', label: '1' }, { id: 'd2', label: '2' }],
+    sections: [{ id: 's', title: null, rows: [
+      { id: 'a', label: 'Alpha', editable: true, cells: [{ value: '1' }, { value: '2' }] },
+      { id: 'b', label: 'Beta', editable: true, cells: [{ value: '3' }, { value: '4' }] },
+    ] }],
+  }
+  const spec = matrixSpecOf(wire, 'g2')
+  const box = el('div', { class: 'mateu-matrix-box' })
+  const filter = el('oj-input-text', { 'data-mx-filter': 'true' })
+  const addBtn = el('oj-button', { 'data-mx-add-column': 'addCol' })
+  const grid = el('oj-data-grid', { class: 'mateu-matrix', 'data-matrix-id': 'g2', 'data-cell-action': 'openCell' })
+  grid.data = { __mateu: { spec, expanded: { add: () => {}, delete: () => {} }, flat: { setExpanded: () => {} } } }
+  box.appendChild(filter); box.appendChild(addBtn); box.appendChild(grid)
+  doc.body.appendChild(box)
+  installMatrixGrids(doc)
+  const later = el('div')
+  later.appendChild(el('oj-data-grid', { class: 'mateu-matrix' }))
+  observers[0].fn([{ addedNodes: [later, el('oj-data-grid', { class: 'mateu-matrix' }), { nodeType: 3 }] }])
+  assert.equal(observers.length, 4, 'the page, the grid on it and the two added later')
+  observers[1].fn([])
+  const sink = sinkLog()
+  setMatrixActionSink(sink)
+  const writes = []
+  setMatrixStateSink((surfaceId, key, value, dirty) => writes.push([key, value, dirty]))
+  const fed = []
+  const keySet = { add: () => keySet, delete: () => keySet }
+  setMatrixProviderFactory((s) => { fed.push(s); return { __mateu: { spec: s, expanded: keySet, flat: { setExpanded: () => {} } } } })
+  try {
+    // the filter keeps the rows whose label matches; the grid gets a provider over them
+    filter.rawValue = 'alp'
+    fire(filter, 'rawValueChanged', { detail: { value: 'alp' } })
+    assert.equal(fed.length, 1)
+    assert.notEqual(fed[0].data, spec.data)
+    // a value typed in an editor repaints the cell by the tone rules
+    const cell = el('div', { role: 'gridcell' })
+    const input = el('oj-input-number', { 'data-mx-edit': 'true', 'data-mx-row': 'a', 'data-mx-col': 'd1' })
+    cell.appendChild(input); grid.appendChild(cell)
+    fire(input, 'rawValueChanged', { detail: { value: '9' } })
+    input.rawValue = null
+    fire(input, 'rawValueChanged', { detail: {} })
+    // Escape while an editor is open does nothing; a paste inside the editor is the editor's
+    fire(input, 'keydown', { key: 'Escape' })
+    const inEditor = fire(input, 'paste', { clipboardData: { getData: () => '1' } })
+    assert.equal(inEditor.defaultPrevented, false)
+    cell.remove()
+    // with nothing to anchor it, a paste is left alone; Escape with no selection changes nothing
+    assert.equal(fire(grid, 'paste', { clipboardData: { getData: () => '1' } }).defaultPrevented, false)
+    fire(grid, 'keydown', { key: 'Escape' })
+    fire(grid, 'keydown', { key: 'Enter' })
+    // add column runs its action; a linking cell runs the cell action with its value
+    fire(addBtn, 'ojAction')
+    assert.deepEqual(sink.calls[0], ['addCol', {}, {}])
+    const link = el('a', { 'data-mx-link': 'true', 'data-mx-row': 'b', 'data-mx-col': 'd2', text: '4' })
+    grid.appendChild(link)
+    fire(link, 'click')
+    assert.deepEqual(sink.calls[1], ['openCell', { _rowId: 'b', _columnId: 'd2', _value: '4' }, {}])
+    fire(filter, 'rawValueChanged', { detail: { value: '' } })
+    // a paste over a painted cell repaints it (its label, its text, its tone) where JET shows it
+    const shown = el('div', { role: 'gridcell', class: 'oj-datagrid-cell mateu-matrix-old' })
+    const span = el('span', { class: 'mateu-matrix-value', 'data-mx-row': 'b', 'data-mx-col': 'd1' })
+    const text = el('span', { class: 'mateu-matrix-text', text: '3' })
+    span.appendChild(text); shown.appendChild(span); grid.appendChild(shown)
+    grid.currentCell = { keys: { row: 's/b', column: 'c0' } }
+    assert.equal(fire(grid, 'paste', { clipboardData: { getData: () => '8' } }).defaultPrevented, true)
+    assert.equal(text.textContent, '8')
+    assert.equal(shown.classList.contains('mateu-matrix-old'), false)
+    assert.deepEqual(writes.at(-1), ['g2_edits', { b: { d1: '8' } }, true])
+    // expanding and collapsing a section or a row is remembered
+    const item = (key) => ({ detail: { item: { metadata: { rowItem: { metadata: { key } } } } } })
+    fire(grid, 'ojCollapseRequest', item('§s'))
+    fire(grid, 'ojExpandRequest', item('§s'))
+    fire(grid, 'ojExpandRequest', item('s/a'))
+    fire(grid, 'ojCollapseRequest', item('s/a'))
+    fire(grid, 'ojExpandRequest', { detail: {} })
+    // events outside a matrix are ignored
+    const other = el('div')
+    doc.body.appendChild(other)
+    fire(other, 'rawValueChanged', { detail: { value: 'x' } })
+    fire(other, 'paste', { clipboardData: { getData: () => '1' } })
+    fire(other, 'keydown', { key: 'Escape' })
+    fire(other, 'ojAction')
+    fire(other, 'click')
+    assert.equal(sink.calls.length, 2)
+  } finally {
+    setMatrixProviderFactory(null)
+    setMatrixActionSink(null)
+    setMatrixStateSink(null)
+  }
 })
 
 test('matrix wave 2: JET\'s disclosure icon of a parent row is a button named after the row, with aria-expanded', () => {

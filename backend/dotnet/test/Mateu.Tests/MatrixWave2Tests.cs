@@ -108,4 +108,70 @@ public class MatrixWave2Tests
         Assert.Contains("\"selection\":null", plain);
         Assert.Contains("\"editMode\":null", plain);
     }
+
+    [Fact]
+    public void Editors_name_their_kind()
+    {
+        Assert.Equal("integer", MatrixEditor.Integer().Type);
+        Assert.Null(MatrixEditor.Integer().Min);
+        Assert.Equal("number", MatrixEditor.Number().Type);
+    }
+
+    [Fact]
+    public void The_selection_is_read_from_the_initiators_state_too()
+    {
+        var rq = new RunActionRqDto
+        {
+            Parameters = new() { ["initiatorState"] = Json("""{"inv_selection":[{"rowId":"2026-02","columnIds":["d1","d29","x3","dz",7]}]}""") },
+        };
+        Assert.Equal([new DateOnly(2026, 2, 1)], MatrixSelection.Dates(rq, "inv"));
+        Assert.Equal(5, MatrixSelection.From(rq, "inv").Count);
+        Assert.Equal("7", MatrixSelection.From(rq, "inv")[4].ColumnId);
+    }
+
+    [Fact]
+    public void Selection_dates_leave_out_what_is_not_a_day()
+    {
+        var rq = new RunActionRqDto
+        {
+            ComponentState = new() { ["inv_selection"] = new List<object?>
+            {
+                new Dictionary<string, object?> { ["rowId"] = "not-a-month", ["columnIds"] = new List<object?> { "d1" } },
+                new Dictionary<string, object?> { ["rowId"] = "2026-03", ["columnIds"] = new List<object?> { "d0", "d31", null } },
+                new Dictionary<string, object?> { ["rowId"] = null, ["columnIds"] = new List<object?> { "d1" } },
+                new Dictionary<string, object?> { ["rowId"] = "2026-03", ["columnIds"] = "d1" },
+                "garbage",
+            } },
+            Parameters = null!,
+        };
+        Assert.Equal([new DateOnly(2026, 3, 31)], MatrixSelection.Dates(rq, "inv"));
+        Assert.Empty(MatrixSelection.From(null, "inv"));
+        Assert.Empty(MatrixSelection.CellsOf("not a list"));
+        Assert.Empty(MatrixSelection.From(new RunActionRqDto { Parameters = null!, ComponentState = null! }, "inv"));
+    }
+
+    [Fact]
+    public void Edits_are_read_from_the_initiators_state_and_keep_json_values_as_typed()
+    {
+        var rq = new RunActionRqDto
+        {
+            Parameters = new() { ["initiatorState"] = Json("""{"g_edits":{"r1":{"c1":12.50,"c2":true,"c3":false,"c4":null,"c5":[1]},"r2":"x"}}""") },
+        };
+        var edits = MatrixEdits.From(rq, "g");
+        Assert.Equal(
+            [new MatrixEdits.Edit("r1", "c1", "12.50"), new("r1", "c2", "true"), new("r1", "c3", "false"),
+             new("r1", "c4", ""), new("r1", "c5", "System.Collections.Generic.List`1[System.Object]")],
+            edits);
+        Assert.Empty(MatrixEdits.From(null, "g"));
+        Assert.Empty(MatrixEdits.From(new RunActionRqDto { Parameters = null!, ComponentState = null! }, "g"));
+        Assert.Empty(MatrixEdits.EditsOf("not a map"));
+    }
+
+    [Fact]
+    public void Edits_built_in_code_read_any_dictionary_and_format_numbers_invariantly()
+    {
+        var row = new System.Collections.Hashtable { ["c1"] = 1.5m };
+        var edits = MatrixEdits.EditsOf(new Dictionary<string, object?> { ["r1"] = row, ["r2"] = new object() });
+        Assert.Equal([new MatrixEdits.Edit("r1", "c1", "1.5")], edits);
+    }
 }

@@ -71,19 +71,24 @@ The same component covers three more back-office shapes. Everything below is **e
 Rows are months, columns are the days 1–31, and each day carries **two independent states**: its fill (`tone`) and a ring (`mark`). A day a month lacks (31 February) is drawn blank and can never be picked; a day already gone is greyed (`past`).
 
 ```java
-MatrixGrid.monthDayStrip("inventory", YearMonth.of(2026, 5), YearMonth.of(2026, 7), day ->
-        MatrixCell.builder()
-            .tone(closed(day) ? "danger" : null)          // the fill
-            .mark(onRequest(day) ? "warning" : null)      // the ring, independent of the fill
-            .tooltip(onRequest(day) ? "On request" : null)
-            .past(day.isBefore(LocalDate.now()))
-            .build())
-    .toBuilder()
-    .legend(List.of(
-        MatrixLegendItem.fill("Closed", "danger"),
-        MatrixLegendItem.mark("On request", "warning")))
-    .selectionActions(List.of(new MatrixSelectionAction("stopSell", "Stop sell", "lock")))
-    .build();
+MatrixGrid inventory() {
+    return MatrixGrid.monthDayStrip("inventory", YearMonth.of(2026, 5), YearMonth.of(2026, 7), day ->
+            MatrixCell.builder()
+                .tone(closed(day) ? "danger" : null)          // the fill
+                .mark(onRequest(day) ? "warning" : null)      // the ring, independent of the fill
+                .tooltip(onRequest(day) ? "On request" : null)
+                .past(day.isBefore(LocalDate.now()))
+                .build())
+        .toBuilder()
+        .legend(List.of(
+            MatrixLegendItem.fill("Closed", "danger"),
+            MatrixLegendItem.mark("On request", "warning")))
+        .selectionActions(List.of(new MatrixSelectionAction("stopSell", "Stop sell", "lock")))
+        .build();
+}
+
+boolean closed(LocalDate day) { ... }       // your rules
+boolean onRequest(LocalDate day) { ... }
 
 public Message stopSell(HttpRequest rq) {
     List<LocalDate> days = MatrixSelection.dates(rq, "inventory");   // the selected range, as dates
@@ -100,17 +105,25 @@ Rows can nest **sub-rows** (`MatrixRow.children`), drawn indented and shaded und
 With `editMode(MatrixEditMode.batch)` edits do not run an action each: they stay on the page (marked as changed, and the page counts as having unsaved changes) and travel with the page's own **Save**, where `MatrixEdits.from(rq, id)` reads them. Pasting a block copied from a spreadsheet (Ctrl/⌘+V) fills the cells from the selected one.
 
 ```java
-MatrixGrid.builder()
-    .id("allotment")
-    .editMode(MatrixEditMode.batch)
-    .selection(MatrixSelectionMode.range)
-    .toneRules(List.of(new MatrixToneRule("value < 0", "danger")))   // evaluated in the browser, live
-    .columns(...)
-    .sections(List.of(MatrixSection.builder().title("Rooms").header("Contract 2026 · net rates").rows(...).build()))
-    .build();
+MatrixGrid allotment() {
+    return MatrixGrid.builder()
+        .id("allotment")
+        .editMode(MatrixEditMode.batch)
+        .selection(MatrixSelectionMode.range)
+        .toneRules(List.of(new MatrixToneRule("value < 0", "danger")))   // evaluated in the browser, live
+        .columns(List.of(new MatrixColumn("mon", "Mon"), new MatrixColumn("tue", "Tue")))
+        .sections(List.of(MatrixSection.builder().title("Rooms").header("Contract 2026 · net rates")
+            .rows(List.of(MatrixRow.builder().id("double").label("Double").editable(true)
+                .cells(List.of(MatrixCell.of(12), MatrixCell.of(10))).build()))
+            .build()))
+        .build();
+}
 
 public Message save(HttpRequest rq) {
-    for (var edit : MatrixEdits.from(rq, "allotment")) { ... edit.rowId(), edit.columnId(), edit.value() ... }
+    for (var edit : MatrixEdits.from(rq, "allotment")) {
+        allotments.put(edit.rowId(), edit.columnId(), edit.value());   // your own store
+    }
+    return Message.success("Allotment saved");
 }
 ```
 

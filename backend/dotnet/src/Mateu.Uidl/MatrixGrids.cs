@@ -201,7 +201,7 @@ internal static class MatrixValues
                 return e.ValueKind switch
                 {
                     JsonValueKind.Object => e.EnumerateObject()
-                        .Aggregate(new OrderedMap(), (m, p) => { m.Add(p.Name, Plain(p.Value)); return m; }),
+                        .Aggregate(new OrderedDictionary<string, object?>(), (m, p) => { m.Add(p.Name, Plain(p.Value)); return m; }),
                     JsonValueKind.Array => e.EnumerateArray().Select(i => Plain(i)).ToList(),
                     JsonValueKind.String => e.GetString(),
                     JsonValueKind.Number => e.GetRawText(),
@@ -212,12 +212,12 @@ internal static class MatrixValues
             case string s:
                 return s;
             case IDictionary<string, object?> map:
-                return map.Aggregate(new OrderedMap(), (m, p) => { m.Add(p.Key, Plain(p.Value)); return m; });
+                return map.Aggregate(new OrderedDictionary<string, object?>(), (m, p) => { m.Add(p.Key, Plain(p.Value)); return m; });
             case IDictionary map:
             {
-                var result = new OrderedMap();
+                var result = new OrderedDictionary<string, object?>();
                 foreach (DictionaryEntry entry in map)
-                    if (entry.Key is not null) result.Add(Text(entry.Key), Plain(entry.Value));
+                    result.Add(Text(entry.Key), Plain(entry.Value));
                 return result;
             }
             case IEnumerable list:
@@ -234,43 +234,4 @@ internal static class MatrixValues
         IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString() ?? "",
     };
-
-    /// <summary>A string-keyed map that keeps the order its entries were added in.</summary>
-    internal sealed class OrderedMap : IDictionary<string, object?>
-    {
-        private readonly List<KeyValuePair<string, object?>> _entries = [];
-
-        public object? this[string key]
-        {
-            get => TryGetValue(key, out var v) ? v : throw new KeyNotFoundException(key);
-            set
-            {
-                var i = _entries.FindIndex(e => e.Key == key);
-                if (i >= 0) _entries[i] = new(key, value);
-                else _entries.Add(new(key, value));
-            }
-        }
-
-        public ICollection<string> Keys => _entries.Select(e => e.Key).ToList();
-        public ICollection<object?> Values => _entries.Select(e => e.Value).ToList();
-        public int Count => _entries.Count;
-        public bool IsReadOnly => false;
-        public void Add(string key, object? value) => this[key] = value;
-        public void Add(KeyValuePair<string, object?> item) => this[item.Key] = item.Value;
-        public void Clear() => _entries.Clear();
-        public bool Contains(KeyValuePair<string, object?> item) => _entries.Contains(item);
-        public bool ContainsKey(string key) => _entries.Exists(e => e.Key == key);
-        public void CopyTo(KeyValuePair<string, object?>[] array, int arrayIndex) => _entries.CopyTo(array, arrayIndex);
-        public IEnumerator<KeyValuePair<string, object?>> GetEnumerator() => _entries.GetEnumerator();
-        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-        public bool Remove(string key) => _entries.RemoveAll(e => e.Key == key) > 0;
-        public bool Remove(KeyValuePair<string, object?> item) => _entries.Remove(item);
-
-        public bool TryGetValue(string key, out object? value)
-        {
-            var i = _entries.FindIndex(e => e.Key == key);
-            value = i >= 0 ? _entries[i].Value : null;
-            return i >= 0;
-        }
-    }
 }
