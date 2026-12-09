@@ -23,6 +23,9 @@ MATEU_SECRET_SPACE_WRITE_KEY=localdev mvn spring-boot:run
 
 # 2'. the same YAML on the Redwood renderer (-Predwood swaps the renderer dependency), on :8603
 MATEU_SECRET_SPACE_WRITE_KEY=localdev mvn -Predwood spring-boot:run -Dspring-boot.run.arguments=--server.port=8603
+
+# 2''. the same YAML on the Vaadin renderer with Vaadin's Aura theme (-Paura), on :8604
+MATEU_SECRET_SPACE_WRITE_KEY=localdev mvn -Paura spring-boot:run -Dspring-boot.run.arguments=--server.port=8604
 ```
 
 Without the key every read works and every write comes back 401 — the API refusing, as it should.

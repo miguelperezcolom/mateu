@@ -1,0 +1,102 @@
+{
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "actions" : [ {
+        "id" : "invoice"
+      }, {
+        "id" : "printLabels"
+      }, {
+        "id" : "printNote"
+      }, {
+        "id" : "exportCsv"
+      }, {
+        "id" : "exportPdf"
+      }, {
+        "id" : "archive"
+      }, {
+        "id" : "delete"
+      }, {
+        "id" : "save"
+      }, {
+        "id" : "saveAndClose"
+      } ],
+      "children" : [ {
+        "children" : [ {
+          "metadata" : {
+            "actionId" : "save",
+            "children" : [ {
+              "actionId" : "saveAndClose",
+              "color" : "normal",
+              "label" : "Save and close",
+              "section" : "Close",
+              "type" : "Button"
+            } ],
+            "color" : "normal",
+            "label" : "Save",
+            "split" : true,
+            "type" : "Button"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "title" : "Orders",
+          "toolbar" : [ {
+            "children" : [ {
+              "actionId" : "invoice",
+              "disabledReason" : "Only open orders can be invoiced",
+              "enabledWhen" : "state.status == 'OPEN'",
+              "label" : "Invoice",
+              "type" : "Button"
+            }, {
+              "children" : [ {
+                "actionId" : "printLabels",
+                "label" : "Labels",
+                "type" : "Button"
+              }, {
+                "actionId" : "printNote",
+                "label" : "Delivery note",
+                "type" : "Button"
+              } ],
+              "label" : "Print",
+              "type" : "Button"
+            }, {
+              "actionId" : "exportCsv",
+              "label" : "CSV",
+              "section" : "Export",
+              "type" : "Button"
+            }, {
+              "actionId" : "exportPdf",
+              "confirm" : "Export ${state.code} as PDF?",
+              "label" : "PDF",
+              "section" : "Export",
+              "type" : "Button"
+            }, {
+              "actionId" : "archive",
+              "label" : "Archive",
+              "separatorBefore" : true,
+              "type" : "Button",
+              "visibleWhen" : "appState.role === 'admin'"
+            } ],
+            "label" : "Documents",
+            "type" : "Button"
+          }, {
+            "actionId" : "delete",
+            "color" : "error",
+            "confirm" : "Delete ${selectionCount} rows?",
+            "disabledReason" : "Select at least one row",
+            "enabledWhen" : "selectionCount >= 1",
+            "label" : "Delete",
+            "type" : "Button"
+          } ],
+          "type" : "Form"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

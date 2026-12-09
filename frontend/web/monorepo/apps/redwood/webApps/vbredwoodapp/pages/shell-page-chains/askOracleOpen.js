@@ -46,7 +46,7 @@ define([
     const route = $application.variables.mateuSelectedRoute;
     // only OPTION filters give quick views: a quick view is a destination with a value
     // set, and a free text or a range have no values to enumerate
-    for (const quick of (listing.filters || [])) {
+    for (const quick of bridge.allListingFiltersOf(listing)) {
       if (!quick.isOptions && !quick.isMulti) continue;
       for (const option of (quick.options || [])) {
         items.push({ label: (listing.title || bridge.chromeText('listing')) + ' — ' + option.label, route,

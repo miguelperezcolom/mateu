@@ -119,6 +119,13 @@ export function focusContent() {
 
 let hasNavigated = false
 
+// Who else may take the focus of a navigation: a collection coming back gives it to the row that
+// was opened (collectionReturn.mjs collectionReturnTakesFocus, wired by make-amd), not the heading.
+let navigationFocusOverride = null
+
+/** Sets (or clears, null) what may keep announceNavigation from moving the focus to the heading. */
+export function setNavigationFocusOverride(fn) { navigationFocusOverride = typeof fn === 'function' ? fn : null }
+
 /**
  * Announces arrival on a screen and leaves focus on it.
  *
@@ -134,7 +141,8 @@ let hasNavigated = false
 export function announceNavigation(title) {
   announce(title)
   const active = typeof document === 'undefined' ? null : document.activeElement
-  if (hasNavigated && !focusIsInChat(active) && !overlayIsOpen(typeof document === 'undefined' ? null : document)) focusContentSoon()
+  if (hasNavigated && !focusIsInChat(active) && !overlayIsOpen(typeof document === 'undefined' ? null : document)
+      && !(navigationFocusOverride && navigationFocusOverride())) focusContentSoon()
   hasNavigated = true
 }
 
@@ -517,5 +525,112 @@ export function installInputPurpose(doc = typeof document !== 'undefined' ? docu
     else setTimeout(run, 0)
   }
   new MutationObserver(schedule).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-autocomplete'] })
+  run()
+}
+
+// ── The menu's expand/collapse icons ────────────────────────────────────────────────────────
+// oj-navigation-list (collapsible drill mode) stamps an EMPTY `<a role="button">` before each group's
+// treeitem. Inside a role=tree only treeitems/groups may be owned, so axe reports the tree
+// (aria-required-children), and the button duplicates what the treeitem already says and does:
+// it carries aria-expanded and opens/closes with the arrow keys and Enter. The icon is no tab stop
+// (no tabindex), so it is presentation for assistive technologies; the mouse can still click it.
+
+/** Takes the group icons of a navigation list out of the accessibility tree. Returns how many it changed. */
+export function silenceNavCollapseIcons(list) {
+  if (!list || typeof list.querySelectorAll !== 'function') return 0
+  let changed = 0
+  for (const icon of list.querySelectorAll('.oj-navigationlist-collapse-icon')) {
+    if (icon.getAttribute('role') === 'presentation' && icon.getAttribute('aria-hidden') === 'true' && !icon.hasAttribute('aria-label')) continue
+    icon.setAttribute('role', 'presentation')
+    icon.setAttribute('aria-hidden', 'true')
+    icon.removeAttribute('aria-label')
+    changed++
+  }
+  return changed
+}
+
+// ── Why a header action is off ──────────────────────────────────────────────────────────────
+// Spectra's headers (oj-sp-smart-filter-search, oj-sp-header-*) take their actions as plain objects
+// ({label, display}) and draw the buttons themselves: there is no place for the REASON a disabled
+// one gives (pageProjection.mjs withSelectionDisplay: "select one order"). Without it the user sees
+// a dead button and a screen reader says only "dimmed". So the reason the action object carries is
+// put on the drawn button as its accessible description and tooltip — nothing of its look changes.
+
+const REASON_MARK = 'data-mateu-reason'
+
+/** The drawn buttons of a header for one action (by its label: the accessible name Spectra gives). */
+function buttonsLabelled(host, label) {
+  const out = []
+  for (const b of host.querySelectorAll('button')) {
+    const name = (b.getAttribute('aria-label') || b.textContent || '').trim()
+    if (name === label) out.push(b)
+  }
+  return out
+}
+
+/** The entries of the menus open in the document (Spectra's «More Actions» overflow: JET draws its
+ *  menu in a popup layer under <body>, OUTSIDE the header that owns it), by their label. */
+function menuItemsLabelled(root, label) {
+  const out = []
+  for (const item of root.querySelectorAll('[role="menuitem"]')) {
+    const name = (item.getAttribute('aria-label') || item.textContent || '').trim()
+    if (name === label) out.push(item)
+  }
+  return out
+}
+
+/** Applies the reasons of the headers' disabled actions under `root`: to the buttons a header draws
+ *  and to the entries of its overflow menu (an action Spectra had no room for). Returns how many
+ *  controls it described. */
+export function applyActionReasons(root) {
+  if (!root || typeof root.querySelectorAll !== 'function') return 0
+  let described = 0
+  const wanted = new Set()
+  const describe = (b, reason) => {
+    wanted.add(b)
+    if (b.getAttribute('aria-description') !== reason) b.setAttribute('aria-description', reason)
+    if (b.getAttribute('title') !== reason) b.setAttribute('title', reason)
+    b.setAttribute(REASON_MARK, '')
+    described++
+  }
+  // a disabled action with no button of its own in its header went into the overflow menu
+  const overflowed = new Map()
+  for (const host of root.querySelectorAll('[primary-action], [secondary-actions]')) {
+    const actions = [host.primaryAction, ...(Array.isArray(host.secondaryActions) ? host.secondaryActions : [])]
+    for (const a of actions) {
+      if (!a || a.display !== 'disabled' || !a.reason || !a.label) continue
+      const drawn = buttonsLabelled(host, String(a.label))
+      for (const b of drawn) describe(b, a.reason)
+      if (!drawn.length) overflowed.set(String(a.label), a.reason)
+    }
+  }
+  for (const [label, reason] of overflowed) {
+    for (const item of menuItemsLabelled(root, label)) describe(item, reason)
+  }
+  // a button that came back on (or whose action changed) loses the reason we gave it
+  for (const b of root.querySelectorAll('[' + REASON_MARK + ']')) {
+    if (wanted.has(b)) continue
+    b.removeAttribute('aria-description')
+    b.removeAttribute('title')
+    b.removeAttribute(REASON_MARK)
+  }
+  return described
+}
+
+let actionReasonsInstalled = false
+
+/** Keeps the headers' disabled actions described (applyActionReasons) as they are drawn and redrawn. */
+export function installActionReasons(doc = typeof document !== 'undefined' ? document : null) {
+  if (actionReasonsInstalled || !doc || !doc.body || typeof MutationObserver === 'undefined') return
+  actionReasonsInstalled = true
+  let queued = false
+  const run = () => { queued = false; applyActionReasons(doc.body) }
+  const schedule = () => {
+    if (queued) return
+    queued = true
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run)
+    else setTimeout(run, 0)
+  }
+  new MutationObserver(schedule).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled', 'aria-label'] })
   run()
 }

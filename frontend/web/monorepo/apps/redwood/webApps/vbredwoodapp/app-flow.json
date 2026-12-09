@@ -597,6 +597,11 @@
       "type": "string",
       "defaultValue": "1408px"
     },
+    "mateuHeaderMaxWidth": {
+      "type": "string",
+      "defaultValue": "1408px",
+      "description": "max-width of the header band's box: the page's, or a record's listing's (3.0.22)"
+    },
     "mateuPageHostClass": {
       "type": "string",
       "defaultValue": "",
@@ -712,6 +717,9 @@
         },
         "prevRoute": "",
         "nextRoute": "",
+        "listPeer": false,
+        "prevName": "",
+        "nextName": "",
         "showBand": false,
         "showInline": false,
         "showListBand": false,
@@ -908,6 +916,16 @@
       "type": "boolean",
       "defaultValue": false,
       "description": "el backend no es alcanzable; sostiene la banda de sin-conexion mientras dure"
+    },
+    "mateuOfflineCapable": {
+      "type": "boolean",
+      "defaultValue": false,
+      "description": "the app works offline (poc/offline.mjs): the header shows the sync indicator"
+    },
+    "mateuOfflineText": {
+      "type": "string",
+      "defaultValue": "",
+      "description": "what the offline band says for an app that works offline (Offline — data from 2 h ago); empty: its own words"
     },
     "mateuLastError": {
       "type": "string",

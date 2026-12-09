@@ -58,6 +58,13 @@ define([
       if (!row || row._group) {
         return; // a GROUP row (@GroupBy) is presentation only: it neither opens nor navigates
       }
+      // a GROUP NODE of a tree (viewable: false) does not open: a click (or Enter) opens or closes it
+      if (!bridge.rowOpens(row)) {
+        if (row.__hasChildren) {
+          await Actions.callChain(context, { chain: 'listingTreeToggled', params: { key: row.__uiKey, value: row.__uiValue } });
+        }
+        return;
+      }
       // gridLayout = masterDetail: the row's fields open in the detail pane beside the list
       if (listing && listing.masterDetail) {
         $application.variables.mateuRowDetail = bridge.masterDetailOf(listing, row);
@@ -78,8 +85,11 @@ define([
         return;
       }
       // @RowRoute: the row opens a ROUTE (the master of a record with tabs that are pages)
-      const rowRoute = listing && listing.rowRoute ? bridge.rowRouteOf(listing.rowRoute, row) : '';
+      // (a relative one — `./${row.id}` — opens one level below the route on screen)
+      const rowRoute = bridge.rowRouteTargetOf(listing, row);
       if (rowRoute) {
+        // navigation in depth: Back finds this collection as it was left; the record gets prev/next
+        bridge.rememberRowOpen($application.variables, $application.constants, listing, row, rowRoute);
         await Actions.fireEvent(context, { name: 'application:mateuNavigate', payload: { route: rowRoute } });
         return;
       }
@@ -88,6 +98,7 @@ define([
       if (!bridge.rowClickOpensRecord(listing)) {
         return;
       }
+      bridge.rememberRowOpen($application.variables, $application.constants, listing, row, '');
       await Actions.callChain(context, {
         chain: 'runMateuAction',
         // the row as the server sent it: not the cells precomputed for the templates (an enum's

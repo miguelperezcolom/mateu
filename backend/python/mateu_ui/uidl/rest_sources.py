@@ -92,6 +92,15 @@ class RestSourceEntry:
     sample: Any = None
     #: A ``sampleFile:`` (JSON or YAML, relative to specs/ui), inlined into ``sample`` at load.
     sample_file: str = ""
+    #: Every call of this source waits for a step-up proof (``stepUp:``); such a source is always
+    #: proxied — a call the browser made itself could not be held. None = none.
+    step_up: Any = None
+
+    def __post_init__(self):
+        if self.step_up is not None and self.source is not None and not self.source.proxy:
+            import dataclasses
+
+            object.__setattr__(self, "source", dataclasses.replace(self.source, proxy=True))
 
     def effective_sample(self) -> Any:
         """The entry's sample, else its source's (Java's ``RestSourceEntry.effectiveSample``)."""

@@ -19,28 +19,49 @@ _LIBRARY_MODULES = ("builtins", "pydantic", "enum", "typing", "abc")
 
 
 def record_title(cls: type, instance: object | None) -> str:
-    """The untranslated title: the declared ``@title`` of the instance's class (else of ``cls``), a
-    developer-written ``__str__``/``__repr__``, else the humanized class name."""
+    """The untranslated title: a ``TitleSupplier``'s answer, the declared ``@title`` of the
+    instance's class (else of ``cls``), a developer-written ``__str__``/``__repr__``, else the
+    tab title — a ``PageTitleSupplier``, ``@page_title``, the humanized class name (Java's
+    ``PageMetadataExtractor.getTitle``)."""
+    from mateu_ui.uidl.suppliers import TitleSupplier
+
     actual = type(instance) if instance is not None else cls
+    if isinstance(instance, TitleSupplier):
+        supplied = instance.title()
+        return "" if supplied is None else str(supplied)
     declared = getattr(actual, "__mateu_title__", None)
     if declared is not None:
         return str(declared)
     if instance is None or _is_component(instance):
-        return humanize(actual.__name__)
+        return _tab_title(actual, instance)
     if not _names_itself(actual, instance):
-        return humanize(actual.__name__)
+        return _tab_title(actual, instance)
     text = str(instance)
     if not text:
-        return humanize(actual.__name__)
+        return _tab_title(actual, instance)
     return template_literal(text)
+
+
+def _tab_title(actual: type, instance: object | None) -> str:
+    """A ``PageTitleSupplier``'s answer, else ``@page_title``, else the humanized class name."""
+    from mateu_ui.uidl.suppliers import PageTitleSupplier
+
+    if isinstance(instance, PageTitleSupplier):
+        supplied = instance.page_title()
+        if supplied:
+            return str(supplied)
+    declared = getattr(actual, "__mateu_page_title__", None)
+    return str(declared) if declared else humanize(actual.__name__)
 
 
 def titled_by_data(cls: type, instance: object | None) -> bool:
     """Whether :func:`record_title` names ``instance`` with DATA — its own ``__str__`` — rather than
     a declared ``@title`` or the class name (Java's ``PageMetadataExtractor.titledByData``): such a
     title travels marked ``title_is_text`` so the web header renders it as text."""
+    from mateu_ui.uidl.suppliers import TitleSupplier
+
     actual = type(instance) if instance is not None else cls
-    if getattr(actual, "__mateu_title__", None) is not None:
+    if isinstance(instance, TitleSupplier) or getattr(actual, "__mateu_title__", None) is not None:
         return False
     if instance is None or _is_component(instance) or not _names_itself(actual, instance):
         return False

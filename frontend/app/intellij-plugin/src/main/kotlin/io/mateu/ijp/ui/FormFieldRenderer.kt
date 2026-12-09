@@ -45,12 +45,13 @@ private val MONEY_STEREOTYPES = setOf("money", "currency")
 fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: JsonNode): JComponent {
     val fieldId = metadata.text("fieldId")
     val dataType = metadata.text("dataType", "string")
-    val stereotype = metadata.text("stereotype")
+    // @Multiline: a multiline field naming no other widget is a text area (FieldStereotypes)
+    val stereotype = FieldStereotypes.of(metadata)
 
     // Rule-driven attribute overrides (SetAttributeValue: hidden/disabled/required) + interpolation
     val ruleAttrs = ctx.fieldAttributes[fieldId] ?: emptyMap()
     if (io.mateu.ijp.state.Expressions.truthy(ruleAttrs["hidden"])) return JPanel().apply { isOpaque = false }
-    val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState)
+    val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState, "route" to ctx.routeScope)
     val label = io.mateu.ijp.state.Expressions.interpolate(metadata.text("label", fieldId), exprCtx)
     val required = if (ruleAttrs.containsKey("required")) {
         io.mateu.ijp.state.Expressions.truthy(ruleAttrs["required"])
@@ -95,6 +96,8 @@ fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: 
         row.add(JBLabel(plain(display)).apply {
             font = font.deriveFont(Font.BOLD)
             horizontalAlignment = javax.swing.SwingConstants.RIGHT
+            // a value longer than its column (an audit trail) is cut by the label: the whole of it on hover
+            toolTipText = plainTip(display)
         }, BorderLayout.CENTER)
         return row
     }
@@ -161,7 +164,7 @@ fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: 
         cb.isEnabled = enabled
         cb.addActionListener { ctx.putState(fieldId, cb.isSelected) }
         cb.alignmentX = Component.LEFT_ALIGNMENT
-        container.add(cb)
+        container.add(withFieldActions(ctx, fieldId, FieldActions.of(metadata), cb, rawValue))
         return container
     }
 
@@ -183,6 +186,8 @@ fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: 
     val input: JComponent = if (readOnlyText != null) {
         ReadOnlyValues.component(readOnlyText, ReadOnlyValues.isMultiline(metadata, readOnlyText))
     } else when {
+        // a text per language (@Multilingual): its switch, show-all and the server's translation
+        stereotype == "multilingual" -> Multilingual.field(ctx, fieldId, metadata, rawValue, enabled, label)
         stereotype == "badge" -> badgeChip(label, io.mateu.ijp.state.Expressions.truthy(value))
         stereotype == "plainText" -> JBLabel(plain(ReadOnlyFieldDisplay.text(metadata, rawValue)))
         // a status: its tone chip (a plain word toned by its meaning, labelled by its option)
@@ -249,7 +254,8 @@ fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: 
     input.alignmentX = Component.LEFT_ALIGNMENT
     // the field's placeholder as the input's empty text (it was never shown)
     applyPlaceholder(input, metadata.text("placeholder"))
-    container.add(input)
+    // the field's own action buttons (@FieldAction) after the input; the caption still names the input
+    container.add(withFieldActions(ctx, fieldId, FieldActions.of(metadata), input, rawValue))
 
     // Bind the caption to the control it names. Until this existed the two were unrelated in the
     // accessibility tree, so the field was announced as an unnamed edit box and the label read as
@@ -675,6 +681,18 @@ private fun gridField(ctx: AppContext, metadata: JsonNode, rows: JsonNode): JCom
     // Speed search: type over the grid to jump to matching rows (guarded for the render probe).
     runCatching { com.intellij.ui.TableSpeedSearch.installOn(table) }
 
+    // The selection is part of the form's state under `<fieldId>_selected_items` (the web grid's
+    // key) — a nested level's grid keeps its path (`conditions-prices-rates_selected_items`), so an
+    // action of that level reads its own grid's rows (HttpRequest.getSelectedRows, A6). A selection
+    // is not an edit: written straight into the state, the form does not become dirty.
+    val fieldId = metadata.text("fieldId")
+    if (fieldId.isNotBlank()) {
+        table.selectionModel.addListSelectionListener { e ->
+            if (e.valueIsAdjusting) return@addListSelectionListener
+            ctx.currentComponentState["${fieldId}_selected_items"] = GridSelection.rows(
+                table.selectedRows.map { table.convertRowIndexToModel(it) }, rowList, ctx.mapper)
+        }
+    }
     val onItemSelection = metadata.text("onItemSelectionActionId")
     if (onItemSelection.isNotBlank()) {
         table.selectionModel.addListSelectionListener { e ->
@@ -824,7 +842,7 @@ internal fun restOptionPairs(json: JsonNode?, resolved: JsonNode): List<Pair<Str
  * from the resolved source — a by-ref surface carries none of its own. Empty on failure.
  */
 internal fun fetchRestOptions(ctx: AppContext, fieldId: String, source: JsonNode): List<Pair<String, String>> = try {
-    val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState)
+    val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState, "route" to ctx.routeScope)
     val resolved = ctx.session.sources.resolveRestSource(source)
     val json = if (ctx.session.sources.viaProxy(source)) ctx.fetchViaProxy("options", fieldId)
                else RestFetch.fetch(ctx.apiClient, source, exprCtx, ctx.session.sources)

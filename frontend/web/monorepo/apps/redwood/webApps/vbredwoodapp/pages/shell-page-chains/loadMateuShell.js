@@ -13,21 +13,13 @@ define([
   'use strict';
 
   /**
-    * Names the expand/collapse icons of the menu groups.
-    *
-    * oj-navigation-list generates them internally as EMPTY `<a role="button">`: a screen
-    * reader announces them as "button", without saying of what. It is not our markup and we cannot
-    * change how JET emits them, but we can name them afterwards, taking the text of the group they
-    * belong to — which is what the user needs to hear.
+    * The expand/collapse icons of the menu groups: oj-navigation-list stamps them as EMPTY
+    * `<a role="button">` inside its role=tree, where only treeitems may be; the group's treeitem
+    * already carries aria-expanded and toggles with the keyboard, so the icon leaves the
+    * accessibility tree (bridge.silenceNavCollapseIcons, poc/a11y.mjs).
    */
   const nameCollapseIcons = () => {
-    const list = document.querySelector('#mateuNavList');
-    if (!list) return;
-    list.querySelectorAll('.oj-navigationlist-collapse-icon').forEach((icon) => {
-      const item = icon.closest('li');
-      const label = item ? (item.textContent || '').trim().split('\n')[0].trim() : '';
-      icon.setAttribute('aria-label', label ? `Desplegar ${label}` : 'Desplegar grupo');
-    });
+    bridge.silenceNavCollapseIcons(document.querySelector('#mateuNavList'));
   };
 
   /**
@@ -62,6 +54,8 @@ define([
       // images, logo, web-component modules and the sseUrl: from the backend's ROOT (not from the
       // @UI's mount), as in the Vaadin renderer
       const assetBase = bridge.mateuAssetBase($application.constants.mateuBaseUrl);
+      // file fields upload to the backend's ROOT (/mateu/v3/upload — fileUploads.mjs)
+      bridge.setUploadAssetBase(assetBase);
       bridge.setElementModuleBase(assetBase);
       const runPageAction = (actionId, parameters, atom) => {
         Actions.fireEvent(window.__mateuShellContext || context, {
@@ -79,6 +73,8 @@ define([
       bridge.installPlanningRange();
       // «I want to…» (ActionPanel): open with its shortcut, show more, hide empty ones, close on pick
       bridge.installActionPanels();
+      // the breadcrumb's level switcher: the ▾ of a record crumb opens the other records of that level
+      bridge.installLevelSwitchers();
       // dashboard with reorderable tiles (ResponsiveGrid.reorderable): drag or Alt+←/→; the
       // order is saved and the content page re-projects the host
       bridge.setTileReorderSink((scope) => Actions.fireEvent(window.__mateuShellContext || context, {
@@ -104,6 +100,8 @@ define([
       // a record's page: its header stays pinned and compacts on scroll
       bridge.installStickyHeader();
       bridge.setPlanningRangeSink(runPageAction);
+      // the tape chart without dragging: a tool row under it (pick, nudge, Apply — the drag's action)
+      bridge.installPlanningTools();
       // toasts with «Undo» (Message.undoable): the action goes back to the content page
       bridge.setUndoSink(runPageAction);
       // a route a toast action, a finished task or an inbox entry names: in-app navigation
@@ -111,6 +109,31 @@ define([
         chain: 'onMateuNavigate', params: { event: { detail: { route: bridge.routeUnderMount(route) || route } } },
       });
       bridge.setToastNavigateSink(navigateToRoute);
+      // OFFLINE operation (poc/offline.mjs): an app that declares offline data (AppDto.offline) gets
+      // the web's offline machinery — one module of this app (resources/offline), loaded only then —:
+      // its screens answered from this browser's copy when the server cannot be reached, changes kept
+      // and synced; the header shows the sync indicator, the band says how old the data is
+      const offlineModuleUrl = typeof requirejs !== 'undefined' && requirejs.toUrl
+        ? new URL(requirejs.toUrl('resources/offline/mateu-offline.js'), document.baseURI).href : null;
+      bridge.enableOffline(offlineModuleUrl, {
+        locale: () => document.documentElement.lang || navigator.language,
+        notify: (text, tone) => Actions.fireEvent(window.__mateuShellContext || context, {
+          name: 'application:mateuChatPreview',
+          payload: { increment: { messages: [{ variant: tone, text, duration: tone === 'error' ? 0 : 4000 }], fragments: [], commands: [] } },
+        }),
+        openRoute: navigateToRoute,
+      });
+      bridge.subscribeOffline((offline) => {
+        $application.variables.mateuOfflineCapable = !!offline.capable;
+        $application.variables.mateuOfflineText = offline.text || '';
+        // the header's sync indicator: the web's element, painted into its placeholder once the
+        // machinery has defined it (offline/web/mateu-sync-indicator.ts)
+        const slot = document.getElementById ? document.getElementById('mateuSyncIndicator') : null;
+        if (slot && offline.capable && !slot.firstChild) {
+          slot.appendChild(document.createElement('mateu-sync-indicator'));
+          slot.hidden = false;
+        }
+      });
       // PROGRESS (LongTask → Progress commands): the task center is document-wide (poc/tasks.mjs) —
       // a blocking task's oj-dialog, the docked task list; Retry / a result action go back through the
       // content page while it is still the screen that started the task
@@ -165,6 +188,11 @@ define([
       }));
       bridge.installKanbans();
       bridge.setKeysActionSink(runPageAction);
+      // @FieldAction: a field's own buttons, put after its control (fieldActions.mjs)
+      bridge.setFieldActionSink(runPageAction);
+      // @Multilingual: a field's translation is a direct call to the backend this shell talks to
+      bridge.setMultilingualBase(base);
+      bridge.installFieldActions();
       // Ctrl+K / ⌘K: the Search-or-go palette (the Ask FAB's chain)
       bridge.setPaletteSink(() => Actions.callChain(window.__mateuShellContext || context, { chain: 'askOracleOpen' }));
       // compare & merge (RecordMerge): picks are DOM state; the merge goes out as a page action
@@ -211,8 +239,11 @@ define([
       // The live regions have to EXIST before anything writes to them: one created
       // and filled in the same tick is often not announced.
       bridge.installAnnouncer();
+      // remembers the user's last click/key: each action request tells how it was set off
+      bridge.installActionOriginTracker();
       // WCAG 1.3.5: a field's autocomplete token reaches its native input (a11y.mjs)
       bridge.installInputPurpose();
+      bridge.installActionReasons();
       // Esc / a click outside a create/edit drawer with unsaved edits asks first (drawers.mjs)
       bridge.installDrawerGuard();
       bridge.mountSkipLink();
@@ -357,6 +388,14 @@ define([
       bridge.setAccessKeysEnabled(!!(reg.shell && reg.shell.accessKeys));
       // E2: the shell's app shortcuts, live header values (and their stream) and idle warning; the
       // context of the chain goes stale, so navigation and app actions always use the latest one
+      // @App(presence): a record page reports «editing» while it holds unsaved changes
+      bridge.setPresenceDirtyReader(() => !!$application.variables.mateuDirty);
+      // a DropZone moves the CHECKED rows of the page's @DragRows listing without dragging (dnd.mjs)
+      bridge.setDragSelectionReader(() => ({
+        listing: $application.variables.mateuListing,
+        rows: $application.variables.mateuListingRows,
+        selection: $application.variables.mateuListingSelection,
+      }));
       bridge.syncAppExtras(reg.shell, {
         base,
         navigate: (route) => Actions.callChain(window.__mateuShellContext || context, {
@@ -367,6 +406,9 @@ define([
         }),
         keepAlive: (actionId) => bridge.runAppLevelAction(base, $application.variables.mateuShellSST,
           $application.variables.mateuAppState || {}, actionId).catch(() => undefined),
+        // saved listing views kept on the server (prefs.mjs): `_saved-views-<action>`
+        savedViews: (action, parameters) => bridge.runAppLevelAction(base, $application.variables.mateuShellSST,
+          $application.variables.mateuAppState || {}, '_saved-views-' + action, parameters),
       });
       // the bell (the App's NotificationsSupplier): the list is requested at startup and when opening it
       // GlobalSearchSupplier: the Ask palette also searches the app's entities (askOracleTyped)

@@ -126,14 +126,28 @@ final class ConstructorResolver {
     }
     List<Object> params = new ArrayList<>();
     for (Parameter parameter : con.getParameters()) {
+      // a multilingual field read back from a listing row arrives as the one text its cell showed
+      var value =
+          io.mateu.core.infra.multilingual.MultilingualText.fromCell(
+              fieldNamed(con.getDeclaringClass(), parameter.getName()),
+              data.get(parameter.getName()),
+              httpRequest);
       params.add(
           ReflectionTypeCoercer.coerce(
               parameter.getType(),
-              data.get(parameter.getName()),
+              value,
               httpRequest,
               getGenericClass(parameter.getParameterizedType()),
               (ReflectionInstanceFactory) factory));
     }
     return params.toArray();
+  }
+
+  private static java.lang.reflect.Field fieldNamed(Class<?> type, String name) {
+    try {
+      return type.getDeclaredField(name);
+    } catch (NoSuchFieldException | SecurityException e) {
+      return null;
+    }
   }
 }

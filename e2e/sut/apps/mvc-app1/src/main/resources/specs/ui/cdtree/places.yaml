@@ -1,0 +1,9 @@
+# Collection detail page over a tree, nothing selected: the noSelection slot beside the tree.
+type: Form
+title: Places (YAML)
+template:
+  type: CollectionDetailPage
+  list:
+    - {type: Partial, ref: place-tree}
+  noSelection:
+    - {type: EmptyState, title: Pick a hotel, description: Choose a hotel in the tree to see it here.}

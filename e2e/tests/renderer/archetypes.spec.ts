@@ -1,4 +1,8 @@
 import { test, expect, Page } from '@playwright/test';
+import { skipKnownGaps } from '../ux/renderers';
+
+// a renderer's known, NAMED gaps (tests/ux/renderers.ts) are known failures there, never silently skipped
+test.beforeEach(({}, testInfo) => skipKnownGaps(testInfo));
 
 /**
  * The page archetypes on any renderer (sample1 /arch/*): semantic assertions only, so the same
@@ -50,9 +54,7 @@ test.describe('page archetypes, on any renderer', () => {
     await calendarSettled(page);
     // the page's › (Vaadin, the drawn grid) or oj-sp-calendar's own «Next month» (Redwood)
     await page.getByRole('button', { name: /^(›|Next month)$/ }).filter({ visible: true }).first().click({ timeout: T });
-    const next = new Date();
-    next.setMonth(next.getMonth() + 1, 1);
-    await expect(page.getByText(next.toLocaleString('en-US', { month: 'long', year: 'numeric' })).first())
-      .toBeVisible({ timeout: T });
+    // the fixture opens on March 2026 (HousekeepingCalendar.ANCHOR), whatever today is
+    await expect(page.getByText('April 2026').first()).toBeVisible({ timeout: T });
   });
 });

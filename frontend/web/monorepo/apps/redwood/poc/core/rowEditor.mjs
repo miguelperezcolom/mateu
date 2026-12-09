@@ -1,8 +1,10 @@
 import { HOST_ID, collectFields } from './tree.mjs'
 import { RICH_TEXT_STEREOTYPES } from './atoms.mjs'
-import { converterOf, dateConverterOf, interpolate } from './content.mjs'
+import { converterOf, dateConverterOf, heldAppScope, interpolate } from './content.mjs'
+import { confirmOfActionIn, selectionOf } from '../actionTree.mjs'
 import { ROW_LINES_FIELD, STATUS_BADGE, findByType, humanizeConstant, isBlank, listingOf, statusTypeOfValue, withoutDefaultSizing } from './listing.mjs'
 import { chromeText, chromeLanguage, moneyText } from '../i18n.mjs'
+import { multilingualTextsOf, multilingualWidgetOf, preferredText } from '../multilingual.mjs'
 import { computeRules, evaluateExpression, evaluateTemplate, fieldFlagsOf, valueChangeActionOf } from '../rules.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): forms: list actions, the modal row editor, field widgets, validation, confirmation, lookups.
 
@@ -300,7 +302,7 @@ const EMPTY_WIDGET_FLAGS = {
   isText: false, isTextArea: false, isNumber: false, isDate: false, isDateTime: false, isBoolean: false,
   isSelect: false, isLookup: false, lookupActionId: '', options: [],
   isRadio: false, isMultiSelect: false, isCheckboxSet: false, isMoney: false, isCapture: false, isPassword: false,
-  isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '',
+  isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '', isMultilingual: false, multilingualTexts: '', multilingualAttributes: '',
   isEmail: false, isUrl: false, currency: '', converter: null, captureMode: '', accept: '', min: 0, max: 0, step: 1,
 }
 
@@ -378,6 +380,8 @@ export function shownReadOnlyValueOf(md, value) {
  */
 export function readOnlyDisplayOf(md, value, data) {
   const f = md || {}
+  // a multilingual value reads as one text: the UI's language, else the first written
+  if (f.stereotype === 'multilingual') return { text: preferredText(multilingualTextsOf(value), chromeLanguage()), badgeClass: '' }
   const options = (f.options && f.options.length) || (data && data[f.fieldId] && data[f.fieldId].content) ? optionsOf(f, data) : []
   const optionLabel = (v) => {
     const option = v == null || v === '' || typeof v === 'object' ? null : options.find((o) => o && o.value == v) // eslint-disable-line eqeqeq
@@ -753,9 +757,23 @@ export const CHECKBOX_SET_STEREOTYPES = { checkbox: true, choice: true }
 // `image` is an image BY ITS URL (typed in, previewed); `uploadableImage` is the one you upload
 export const CAPTURE_MODES = { fileUpload: 'file', uploadableImage: 'image', image: 'url', signature: 'signature', camera: 'camera' }
 
+const UPLOAD_ATTRIBUTE_KEYS = ['maxBytes', 'multiple', 'uploadUrl', 'uploadTicket', 'uploadDirect']
+
+/** The upload attributes of a file field, as the JSON mateu-capture-field reads ('' when none). */
+export function uploadAttributesJsonOf(attributes) {
+  const out = {}
+  for (const a of Array.isArray(attributes) ? attributes : []) {
+    if (a && UPLOAD_ATTRIBUTE_KEYS.includes(a.key) && a.value != null) out[a.key] = String(a.value)
+  }
+  return Object.keys(out).length ? JSON.stringify(out) : ''
+}
+
 /** The widget of an «extra» stereotype, or null if the field is one of the usual ones. */
 export function extraWidgetOf(f, options, value) {
   const st = f.stereotype
+  // a text per language (@Multilingual): mateu-multilingual-field, editable or read-only
+  const multilingual = multilingualWidgetOf(f, value)
+  if (multilingual) return multilingual
   // an editable password is typed into a masked input (oj-input-password): as plain text it
   // showed the secret in clear. A read-only one stays a text value — the fixed mask above.
   if (st === 'password' && !f.readOnly) return { isPassword: true }
@@ -790,7 +808,10 @@ export function extraWidgetOf(f, options, value) {
   // the accept list travels in the field's generic attributes ({key, value} pairs)
   if (CAPTURE_MODES[st]) {
     const declared = ((f.attributes || []).find && (f.attributes || []).find((a) => a && a.key === 'accept')) || {}
-    return { isCapture: true, captureMode: CAPTURE_MODES[st], accept: f.accept || declared.value || '' }
+    // a FILE field carries what uploads need (fileUploads.mjs): the declared maxBytes/multiple and,
+    // when the app registers a storage, the server's uploadUrl/uploadTicket/uploadDirect
+    const upload = CAPTURE_MODES[st] === 'file' ? uploadAttributesJsonOf(f.attributes) : ''
+    return { isCapture: true, captureMode: CAPTURE_MODES[st], accept: f.accept || declared.value || '', upload }
   }
   // slider → oj-slider; stars → oj-rating-gauge; color → mateu-color-field (a hex string: JET's
   // oj-color-spectrum works on oj.Color objects); richText → mateu-rich-text-field (HTML, Delta read)
@@ -923,6 +944,18 @@ export function fieldWidgetOf(f, data, opts) {
   return { ...widget, help, hasHelp: !!help, autocomplete }
 }
 
+/**
+ * A field drawn as a textarea: the declared `textarea` stereotype, or a field that says it is
+ * `multiline` (@Multiline, `multiline: true` in YAML/fluent) and names no other widget — an
+ * oj-input-text turns the line breaks the user types into spaces. Same rule as libs/mateu
+ * `rendersAsTextarea` and React Native's `fieldStereotype`.
+ */
+export function rendersAsTextarea(f) {
+  if (!f) return false
+  if (f.stereotype === 'textarea') return true
+  return f.multiline === true && (!f.stereotype || f.stereotype === 'regular')
+}
+
 function widgetOf(f, data, { lookups, value, textWhenEmpty }) {
   if (f && DISPLAY_ONLY_STEREOTYPES[f.stereotype] && !f.readOnly) f = { ...f, readOnly: true }
   if (isSearchableField(f)) return searchableWidgetOf(f, data, value)
@@ -941,7 +974,7 @@ function widgetOf(f, data, { lookups, value, textWhenEmpty }) {
       options: (extra.isRadio || extra.isMultiSelect || extra.isCheckboxSet) ? optionsOf(f, data) : [],
       ...flags,
       isRadio: false, isMultiSelect: false, isCheckboxSet: false, isMoney: false, isCapture: false, isPassword: false,
-      isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '', min: 0, max: 0, step: 1,
+      isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '', isMultilingual: false, multilingualTexts: '', multilingualAttributes: '', min: 0, max: 0, step: 1,
       isEmail: false, isUrl: false, currency: '',
       converter: null, captureMode: '', accept: '',
       ...extra,
@@ -965,7 +998,8 @@ function widgetOf(f, data, { lookups, value, textWhenEmpty }) {
   const isDate = !isSelect && f.dataType === 'date'
   const isDateTime = !isSelect && f.dataType === 'dateTime'
   const isNumber = !isSelect && !!NUMERIC_TYPES[f.dataType]
-  const isTextArea = !isSelect && (f.stereotype === 'textarea' || !!RICH_TEXT_STEREOTYPES[f.stereotype])
+  const isTextArea = !isSelect && !isBoolean && !isDate && !isDateTime && !isNumber
+    && (rendersAsTextarea(f) || !!RICH_TEXT_STEREOTYPES[f.stereotype])
   return {
     fieldId: f.fieldId,
     label: fieldLabelOf(f),
@@ -1098,11 +1132,18 @@ export function confirmationDefaultsOf(lang) {
  * if it asks for none. Each text falls back to the generic one on its own — as in Vaadin
  * (confirmationTexts.ts): an action that only declares the message brings the rest empty.
  */
-export function confirmationOf(ctx, actionId, lang) {
+export function confirmationOf(ctx, actionId, lang, state) {
   const action = declaredActionOf(ctx, actionId)
-  if (!action || !action.confirmationRequired) return null
-  const texts = action.confirmationTexts || {}
   const defaults = confirmationDefaultsOf(lang)
+  if (!action || !action.confirmationRequired) {
+    // a BUTTON may ask its own question (`confirm`, hierarchical actions: a menu item that confirms
+    // without an Action entry of its own), interpolated with the state and the selected rows
+    const st = state || (ctx && ctx.state) || {}
+    const question = ctx && ctx.tree ? confirmOfActionIn(ctx.tree, actionId,
+      { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(st) }) : null
+    return question ? { ...defaults, message: question } : null
+  }
+  const texts = action.confirmationTexts || {}
   const pick = (value, fallback) => (value != null && String(value).trim() ? String(value) : fallback)
   return {
     title: pick(texts.title, defaults.title),

@@ -137,7 +137,7 @@
       ] }
     },
     {
-      "name": "a :param template: the path value replaces the placeholder in state, data and initialData, and the registry still applies",
+      "name": "a :param template: the path value replaces the placeholder in state, data (and the route scope, data._routeParams) and initialData, and the registry still applies",
       "routes": [{ "route": "orders/:id", "fixedParams": { "mode": "view" } }],
       "template": { "routePattern": "^orders/([^/]+)$", "paramNames": ["id"] },
       "syncPath": "orders/7",
@@ -148,7 +148,7 @@
       }] },
       "expected": { "fragments": [{
         "state": { "id": "7", "mode": "view" },
-        "data": { "id": "7", "mode": "view" },
+        "data": { "id": "7", "mode": "view", "_routeParams": { "id": "7" } },
         "initialData": { "id": "7", "other": 1 }
       }] }
     },

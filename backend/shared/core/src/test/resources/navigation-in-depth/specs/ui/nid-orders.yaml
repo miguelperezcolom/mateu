@@ -1,0 +1,7 @@
+type: Listing
+title: Orders of ${route.customerId}
+rowRoute: ./${row.id}
+rowsSource:
+  url: https://example.test/api/customers/${route.customerId}/orders
+columns:
+  - {type: GridColumn, id: number, label: Number}

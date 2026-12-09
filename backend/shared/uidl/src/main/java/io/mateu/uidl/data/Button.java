@@ -43,8 +43,83 @@ public record Button(
      * the advertised action by id — the id a toolbar dispatches and the one an action is advertised
      * under are not always the same string.
      */
-    boolean rowsSelectedRequired)
+    boolean rowsSelectedRequired,
+    /**
+     * The heading of the section this button belongs to inside its menu (a {@link ButtonGroup}'s
+     * items): consecutive items sharing it are drawn under that heading, apart from the rest.
+     */
+    @io.mateu.uidl.annotations.Experimental("hierarchical actions (since 3.0.22)") String section,
+    /**
+     * An expression (scope {@code state}, {@code data}, {@code appState}, {@code appData}, {@code
+     * selection}, {@code selectionCount}): falsy, the button is disabled. The client evaluates it
+     * as the screen changes; the server re-checks it before running the action.
+     */
+    @io.mateu.uidl.annotations.Experimental("hierarchical actions (since 3.0.22)")
+        String enabledWhen,
+    /** An expression, same scope as {@link #enabledWhen}: falsy, the button is not drawn. */
+    @io.mateu.uidl.annotations.Experimental("hierarchical actions (since 3.0.22)")
+        String visibleWhen,
+    /**
+     * Why the button is disabled ({@code ${…}} interpolated): its tooltip and accessible
+     * description, and the server's answer when the action is refused.
+     */
+    @io.mateu.uidl.annotations.Experimental("hierarchical actions (since 3.0.22)")
+        String disabledReason,
+    /** A question ({@code ${…}} interpolated) the user confirms before the action is sent. */
+    @io.mateu.uidl.annotations.Experimental("hierarchical actions (since 3.0.22)") String confirm)
     implements Component, UserTrigger {
+
+  /** The shape before hierarchical actions (3.0.21): no section, enablement nor confirmation. */
+  public Button(
+      String id,
+      String label,
+      String iconOnLeft,
+      String iconOnRight,
+      String image,
+      ButtonColor color,
+      ButtonVariant variant,
+      ButtonStyle buttonStyle,
+      ButtonSize size,
+      boolean autofocus,
+      boolean disabled,
+      String actionId,
+      Actionable actionable,
+      Runnable runnable,
+      Callable<?> callable,
+      String style,
+      String cssClasses,
+      Object parameters,
+      String shortcut,
+      boolean separatorBefore,
+      boolean rowsSelectedRequired) {
+    this(
+        id,
+        label,
+        iconOnLeft,
+        iconOnRight,
+        image,
+        color,
+        variant,
+        buttonStyle,
+        size,
+        autofocus,
+        disabled,
+        actionId,
+        actionable,
+        runnable,
+        callable,
+        style,
+        cssClasses,
+        parameters,
+        shortcut,
+        separatorBefore,
+        rowsSelectedRequired,
+        null,
+        null,
+        null,
+        null,
+        null);
+  }
 
   @Override
   public ButtonColor color() {

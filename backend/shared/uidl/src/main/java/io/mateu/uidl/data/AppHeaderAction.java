@@ -19,7 +19,33 @@ public record AppHeaderAction(
     String label,
     String icon,
     List<AppHeaderAction> children,
-    @io.mateu.uidl.annotations.Experimental("YAML app shell extras (since 3.0)") String route) {
+    @io.mateu.uidl.annotations.Experimental("YAML app shell extras (since 3.0)") String route,
+    /** The heading of the section it belongs to inside its dropdown. */
+    @io.mateu.uidl.annotations.Experimental("hierarchical actions (since 3.0.22)") String section,
+    /** A line before it. */
+    @io.mateu.uidl.annotations.Experimental("hierarchical actions (since 3.0.22)")
+        boolean separatorBefore,
+    /** Disabled (decided by the server when it builds the header). */
+    @io.mateu.uidl.annotations.Experimental("hierarchical actions (since 3.0.22)") boolean disabled,
+    /** Why it is disabled: tooltip and accessible description. */
+    @io.mateu.uidl.annotations.Experimental("hierarchical actions (since 3.0.22)")
+        String disabledReason,
+    /** A question ({@code ${…}} interpolated) confirmed before it runs. */
+    @io.mateu.uidl.annotations.Experimental("hierarchical actions (since 3.0.22)") String confirm,
+    /**
+     * Expression over {@code appState}/{@code appData}: falsy, disabled (re-checked on the server).
+     */
+    @io.mateu.uidl.annotations.Experimental("hierarchical actions (since 3.0.22)")
+        String enabledWhen,
+    /** Expression over {@code appState}/{@code appData}: falsy, not drawn. */
+    @io.mateu.uidl.annotations.Experimental("hierarchical actions (since 3.0.22)")
+        String visibleWhen) {
+
+  /** The shape before hierarchical actions (3.0.21). */
+  public AppHeaderAction(
+      String actionId, String label, String icon, List<AppHeaderAction> children, String route) {
+    this(actionId, label, icon, children, route, null, false, false, null, null, null, null);
+  }
 
   public AppHeaderAction(
       String actionId, String label, String icon, List<AppHeaderAction> children) {

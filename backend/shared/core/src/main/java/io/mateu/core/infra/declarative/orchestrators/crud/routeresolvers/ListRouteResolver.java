@@ -183,6 +183,10 @@ public class ListRouteResolver implements CrudOrchestratorRouteResolver {
                         MetaAnnotations.isPresent(
                             orchestrator.metadataSource(), io.mateu.uidl.annotations.Compact.class))
                     .rowsSelectionEnabled(orchestrator.selectionEnabled())
+                    // @PageSize / PageSizeSupplier: the listing's DEFAULT page size
+                    .pageSize(
+                        io.mateu.core.infra.declarative.orchestrators.crud.CrudPageSize.of(
+                            orchestrator))
                     .groupBy(
                         io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec.of(
                                 orchestrator.rowClass())

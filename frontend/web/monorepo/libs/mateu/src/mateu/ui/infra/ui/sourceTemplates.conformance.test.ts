@@ -8,13 +8,15 @@ import { interpolateUrl } from './interpolation'
  * browser must send the URL the server's proxy would (Java SourceTemplateCorpusTest runs the same
  * file), so flipping a source to `proxy: true` changes nothing that is sent.
  */
-interface Case { name: string; template: string; state: Record<string, unknown>; expected: string }
+interface Case { name: string; template: string; state: Record<string, unknown>; route?: Record<string, unknown>; expected: string }
 const corpus = JSON.parse(readFileSync(
     fileURLToPath(new URL('../../../../../../../../../../conformance/client/source-templates.json', import.meta.url)), 'utf8',
 )) as { cases: Case[] }
 
 describe('client conformance corpus — source templates (web, the direct leg)', () => {
     for (const c of corpus.cases) {
-        it(c.name, () => expect(interpolateUrl(c.template, c.state as never)).toBe(c.expected))
+        // the route scope reaches a view the way the server sends it: its data's `_routeParams`
+        const data = c.route ? { _routeParams: c.route } : undefined
+        it(c.name, () => expect(interpolateUrl(c.template, c.state as never, data as never)).toBe(c.expected))
     }
 })

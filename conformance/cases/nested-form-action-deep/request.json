@@ -1,0 +1,17 @@
+{
+  "route": "/conformance/nested/hotel/42",
+  "actionId": "nested-form-action-conditions-prices-applyRate",
+  "componentState": {
+    "id": "42",
+    "name": "Hotel 42",
+    "conditions-offers": "none",
+    "conditions-prices-season": "Low",
+    "conditions-prices-rates": [
+      { "code": "BAR", "price": 120 },
+      { "code": "NRF", "price": 99 }
+    ],
+    "conditions-prices-rates_selected_items": [
+      { "code": "NRF", "price": 99 }
+    ]
+  }
+}

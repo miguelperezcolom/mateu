@@ -4,6 +4,8 @@ The Python port of C#'s ReflectionMapper.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from ._common import (  # noqa: F401 - the public import path of every helper
     AccordionLayoutMetadata,
     AccordionPanelMetadata,
@@ -310,6 +312,8 @@ class ReflectionMapper(
         self.translations: Any = None
         #: Live UI push is on (set by SyncHandler.enable_agent_push): the app says so on the wire.
         self.agent_push_enabled: bool = False
+        #: app class → whether it has an offline dataset the caller may hold (set by the handler)
+        self.offline_held: Callable[[Any], bool] | None = None
         #: Remote push can be sent (a push sender is configured) — AppDto.pushNotifications.
         self.push_enabled: bool = False
         #: The app's field type catalogue (a FieldTypeRegistry) for FieldType() markers on
@@ -318,6 +322,26 @@ class ReflectionMapper(
         #: The app's UserProfileSuppliers (``add_mateu(user_profile_suppliers=…)``), asked first
         #: how the signed-in user is shown in the header's user menu.
         self.user_profile_suppliers: list = []
+
+    #: where a signed-in caller's saved listing views are kept: "server" (default) or "browser"
+    #: (``add_mateu(saved_views=…)``; env ``MATEU_SAVED_VIEWS_STORAGE``). EXPERIMENTAL.
+    saved_views_storage: str | None = None
+
+    def saved_views_server_storage(self) -> bool:
+        import os
+
+        storage = self.saved_views_storage or os.environ.get("MATEU_SAVED_VIEWS_STORAGE") or "server"
+        return storage.strip().lower() != "browser"
+
+    def saved_views_owner(self) -> str | None:
+        """The owner of the caller's saved views: the signed-in caller's name, or None."""
+        identity = self.identity_provider() if self.identity_provider else None
+        name = getattr(identity, "name", None)
+        return name if name and str(name).strip() else None
+
+    def saved_views_on_server(self) -> bool:
+        """Whether this caller's saved views live on the server (AppDto.savedViewsOnServer)."""
+        return self.saved_views_server_storage() and self.saved_views_owner() is not None
 
     def signed_in_user(self):
         """The header's user menu: the signed-in user (a ``UserProfileRecord``), or None for an
@@ -381,6 +405,11 @@ class ReflectionMapper(
             return False
         # HiddenInView()/HiddenInEditor()/HiddenInCreate() inside the crud record form they name
         if hidden_in_current_form(f):
+            return False
+        # an archetype's own state (a CollectionDetail's selection): state, never a field
+        from mateu_ui.uidl.archetypes import StateOnly
+
+        if f.has(StateOnly):
             return False
         return self._permitted(f)
 

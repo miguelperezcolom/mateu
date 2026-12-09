@@ -30,5 +30,12 @@ public enum PageWidthStyle {
    * The content touches the viewport edges (no side margins) — for full-bleed canvases such as
    * foldout layouts, gantt charts or planning boards. The Redwood "Edge to Edge" variant.
    */
-  EDGE_TO_EDGE
+  EDGE_TO_EDGE,
+
+  /**
+   * No opinion: the app's default ({@code @App(pageWidth)}) applies, else the renderer infers the
+   * width from the page content. The default of {@code @App(pageWidth)}; on a page it is the same
+   * as declaring nothing. Since 3.0.22.
+   */
+  AUTO
 }

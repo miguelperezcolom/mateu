@@ -87,7 +87,7 @@ content:
 
 ## Renderers
 
-- **Vaadin** draws it with Lumo tokens: the card on `--lumo-base-color`, the small border radius,
+- **Vaadin** draws it with Lumo tokens: the card on `--lumo-base-color`, the theme's border radius,
   no shadow, the heading in `--lumo-font-size-xxl`. In dark mode the illustration deepens with the
   theme.
 - **Redwood** — here Redwood's design guidance decides. Spectra ships no component for this pattern

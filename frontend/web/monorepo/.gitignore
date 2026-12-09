@@ -1,5 +1,6 @@
 node_modules
 dist
+dist-aura
 coverage
 
 # VBCS export reference app — generated Grunt/component-exchange output (80M+ of Oracle assets)

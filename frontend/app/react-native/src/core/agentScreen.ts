@@ -14,6 +14,9 @@ import { buildScreenSummary, editableTargets, focusOf, offeredAction, offeredAct
 
 type Json = Record<string, unknown>;
 
+/** What an agent's operations tell as their origin (RunActionRqDto.origin). */
+const AGENT = { kind: 'agent' as const };
+
 export const AGENT_SCREEN_ACTION = '_agent-screen';
 export const QUERY_KIND = 'query';
 export const QUERY_EVENTS = ['describe-screen', 'set-fields', 'run-action'] as const;
@@ -73,7 +76,8 @@ export interface ScreenView {
   /** The window title the view shows. */
   readonly shownTitle?: string;
   putState(fieldId: string, value: unknown): void;
-  runAction(actionId: string, parameters?: Json): Promise<unknown>;
+  runAction(actionId: string, parameters?: Json, silent?: boolean, background?: boolean,
+            origin?: import('./actionOrigin').ActionOrigin): Promise<unknown>;
 }
 
 /**
@@ -301,7 +305,7 @@ async function answer(query: AgentQuery, deps: QueryDeps): Promise<AgentAnswer> 
     }
     // a row action: the row as the press of its cell sends it (wireWidgets.rowActionParameters)
     const rowParams = actionId.startsWith('action-on-row-') ? { _clickedRow: row } : { ...row };
-    await bounded(view.runAction(actionId, { ...rowParams, ...parameters }), SETTLE_MS);
+    await bounded(view.runAction(actionId, { ...rowParams, ...parameters }, false, false, AGENT), SETTLE_MS);
     return settled();
   }
 
@@ -311,7 +315,7 @@ async function answer(query: AgentQuery, deps: QueryDeps): Promise<AgentAnswer> 
     registry.navigate(offered['navigatesTo'] as string);
     return settled();
   }
-  await bounded(view.runAction(actionId, Object.keys(parameters).length ? parameters : undefined), SETTLE_MS);
+  await bounded(view.runAction(actionId, Object.keys(parameters).length ? parameters : undefined, false, false, AGENT), SETTLE_MS);
   return settled();
 }
 

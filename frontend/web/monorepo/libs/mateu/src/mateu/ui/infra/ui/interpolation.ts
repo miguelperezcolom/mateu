@@ -1,5 +1,8 @@
-import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
-import { evaluate } from "@infra/ui/expression.ts";
+// Same shapes as renderers/types.ts, declared here so this file stays platform-free (React Native
+// loads it through src/shared/mateuLib.ts).
+type ComponentState = Record<string, any>
+type ComponentData = Record<string, any>
+import { evaluate } from "./expression.ts";
 
 /**
  * Extra named variables made available to an interpolated expression, besides
@@ -173,7 +176,18 @@ const buildContext = (
     state?: ComponentState,
     data?: ComponentData,
     extra?: InterpolationContext
-): InterpolationContext => ({ state: state ?? {}, data: data ?? {}, ...extra })
+): InterpolationContext => ({ state: state ?? {}, data: data ?? {}, route: routeScopeOf(data), ...extra })
+
+/**
+ * The `route` scope: the path parameters of every level of the route a view answers
+ * (`/customers/acme/orders/1234` → `{customerId: 'acme', orderId: '1234'}`), which the server sends
+ * in the view's data under `_routeParams` (RouteParamsData). `${route.customerId}` reads it in any
+ * text, source url, rowRoute or rule; `state` keeps carrying path parameters too.
+ */
+export const routeScopeOf = (data?: ComponentData): Record<string, unknown> => {
+    const params = (data as Record<string, unknown> | undefined)?.['_routeParams']
+    return params && typeof params === 'object' && !Array.isArray(params) ? params as Record<string, unknown> : {}
+}
 
 /**
  * Single source of truth for `${...}` label/title interpolation.
@@ -506,6 +520,8 @@ export function interpolateUrl(
 /** A `${…}` resolver for a REST call: interpolates a header/body, and — through `.url` — a url. */
 export type TemplateResolver = ((tpl: string | undefined) => string | undefined) & {
     url?: (tpl: string | undefined) => string | undefined
+    /** the state it resolves against (what an offline answer reads its query from) */
+    state?: Record<string, unknown>
 }
 
 /**
@@ -516,5 +532,6 @@ export type TemplateResolver = ((tpl: string | undefined) => string | undefined)
 export function templateResolver(state?: ComponentState, data?: ComponentData, extra?: InterpolationContext): TemplateResolver {
     const resolve: TemplateResolver = (t) => interpolate(t, state, data, extra)
     resolve.url = (t) => interpolateUrl(t, state, data, extra)
+    resolve.state = (state ?? {}) as Record<string, unknown>
     return resolve
 }

@@ -36,6 +36,7 @@ from .layout import (  # noqa: F401
 from .fields import (  # noqa: F401
     ComponentEntryRecord,
     CrudMetadata,
+    FieldActionRecord,
     FormFieldMetadata,
     NavLinkRecord,
     PairRecord,

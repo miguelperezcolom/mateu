@@ -709,6 +709,107 @@ public class CustomerListPage {
 
 ---
 
+## @FieldAction
+
+:::caution[Experimental]
+Field actions are new in 3.1 and may still change.
+:::
+
+Puts buttons **on a field**: each one runs a method of the class that declares the field, like any other action. That method can answer a message, commands, a drawer or the view itself. It is repeatable and works on any field.
+
+```java
+@FieldAction(method = "review", label = "Review", icon = "vaadin:eye")
+@FieldAction(method = "cleanUp")           // label: "Clean up"
+String description;
+
+public Object review(FieldActionEvent event) {
+  return Message.success("Reviewing " + event.value());
+}
+
+public void cleanUp() {
+  description = "";
+}
+```
+
+### Attributes
+
+| Attribute | Default | Description |
+|-----------|---------|-------------|
+| `method` | — | Name of the method to run, on the class declaring the field |
+| `label` | the method's name, humanized | The button's text |
+| `icon` | none | The button's icon |
+
+### What the method is told
+
+The method may take the `HttpRequest` and/or a `FieldActionEvent`. The event carries:
+
+- `fieldId()`: the field the button was pressed on.
+- `value()`: the value the field held **in the browser**, typed or not yet sent.
+- `language()`: the language on screen. It is null except on a multilingual field.
+- `origin()`: where the action came from ([below](#where-an-action-came-from)).
+
+Naming a method in `@FieldAction` declares it as an action, so it needs no other marker. It must be public, or take the event.
+
+The value and the origin are **client data**: never base an access decision on them. The server still checks that the caller may see the field, and runs only a method that a field of the view declares. Any other `fieldaction-` id is refused.
+
+### On the wire, and in the other backends
+
+A field carries its buttons in `fieldActions` (`actionId` = `fieldaction-<field>-<method>`, `label`, `icon`), and the view advertises those ids. Every renderer draws them after the control: Vaadin (Lumo and Aura), Redwood, Primer, UI5, SLDS, the phone app and the desktop app.
+
+The .NET and Python backends write the same:
+
+```csharp
+[FieldAction(nameof(Review), Label = "Review", Icon = "vaadin:eye")]
+public string Description { get; set; } = "";
+
+public object Review(FieldActionEvent e) => …;
+```
+
+```python
+description: Annotated[str, FieldAction("review", label="Review", icon="vaadin:eye")] = ""
+
+def review(self, event: FieldActionEvent): ...
+```
+
+## Where an action came from
+
+:::caution[Experimental]
+`actionOrigin()` is experimental (since 3.0): its shape may still change.
+:::
+
+Every action request carries its **origin**, as the client tells it:
+
+- **how** it was set off (`ActionTrigger`):
+  - `click`: a click or tap on a control;
+  - `shortcut`: a keyboard shortcut;
+  - `trigger`: OnLoad, OnValueChange, AutoSave or a poll;
+  - `event`: a `@SubscribeTo` subscription;
+  - `agent`: an AI agent operating the screen;
+  - `system`: a server command;
+  - `unknown`: the client said nothing.
+- **which control** fired it (`controlId`): its id, or else the action id it carries.
+- **which field** it belongs to (`fieldId`), for a field's own actions.
+
+Read it from the request:
+
+```java
+@Action
+Object save(HttpRequest httpRequest) {
+    var origin = httpRequest.actionOrigin();
+    if (origin.trigger() == ActionTrigger.shortcut) {
+        log.info("saved with the keyboard");
+    }
+    // two buttons sharing one action: tell them apart by the control
+    var fromHeader = "header-save".equals(origin.controlId());
+    ...
+}
+```
+
+It is **client data**: use it to log, measure or tell two buttons apart, **never** to decide what the
+caller may do. A caller can send any origin. Older clients send none, and `actionOrigin()` then answers
+`ActionOrigin.UNKNOWN`. The ports read the same request member: .NET `RunActionRqDto.Origin`
+(`Trigger`, `ControlId`, `FieldId`) and Python `request.origin` (`trigger`, `control_id`, `field_id`; `None` when the client said nothing).
+
 ## Action method return values
 
 Action methods can return different types to drive the UI after execution:

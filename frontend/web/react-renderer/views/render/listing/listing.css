@@ -1,0 +1,64 @@
+/* the listing looks the wire declares (rowStripes, columnBorders, noRowBorder, noBorder, wrapCellContent) */
+.mateu-row-stripes tbody tr:nth-child(even) td { background: var(--bgColor-muted); }
+.mateu-column-borders td + td, .mateu-column-borders th + th { border-inline-start: var(--borderWidth-thin, 1px) solid var(--borderColor-muted); }
+.mateu-no-row-border td, .mateu-no-row-border th { border-block-end-color: transparent !important; }
+.mateu-no-border table { border-color: transparent !important; }
+.mateu-wrap-cells td { white-space: normal; overflow-wrap: anywhere; }
+/* a cell is ONE line: a long value ends in an ellipsis (its tooltip has it all), so a text column
+   never grows past its share and the columns stay inside the card; wrapCellContent lets it wrap */
+.mateu-cell-text { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mateu-cell-text .mateu-cell-link { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.mateu-wrap-cells .mateu-cell-text, .mateu-wrap-cells .mateu-cell-text .mateu-cell-link { white-space: normal; overflow-wrap: anywhere; }
+.mateu-cell-centered { display: block; text-align: center; }
+/* contentHeight: the rows scroll inside the listing */
+.mateu-listing-scroll { overflow: auto; }
+.mateu-listing-more { display: flex; justify-content: center; padding: var(--base-size-8) 0; grid-area: footer; }
+/* a group header row is not a record: DataTable draws its (unselectable) checkbox disabled — it is not shown */
+.mateu-listing-table tbody tr td:first-child input[type=checkbox]:disabled { visibility: hidden; }
+
+/* multi-line rows (@Line(n), n > 1): the row's extra lines, under line 1, in the same block —
+   no rule between a row's own lines (the rule is between rows), hover and selection tint the whole
+   block; the lines are muted and smaller, start under the first data column, and a long value is
+   cut with an ellipsis (its pair's tooltip has it all) — never wider than the row */
+.mateu-row-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  /* the lines take the row's width, never give it theirs (a long value must not widen the table) */
+  contain: inline-size;
+  width: 100%;
+  font-size: var(--text-body-size-small, .75rem);
+  line-height: 1.5;
+  color: var(--fgColor-muted, #59636e);
+  font-weight: var(--base-text-weight-normal, 400);
+  white-space: normal;
+  text-align: start;
+}
+.mateu-row-line { display: flex; flex-wrap: wrap; column-gap: var(--base-size-16, 1rem); row-gap: 2px; align-items: baseline; min-width: 0; }
+.mateu-row-line__pair { display: inline-flex; align-items: baseline; gap: var(--base-size-4, .25rem); min-width: 0; max-width: 100%; white-space: nowrap; }
+.mateu-row-line__label { flex: none; }
+.mateu-row-line__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fgColor-default, #1f2328); }
+
+/* the multi-line table (kit Table primitives): one <tbody> per record */
+/* each record is its own <tbody> (a design system's Table.Body may drop a className — Primer's
+   does —, so the record is found by structure: a tbody holding a .mateu-lines-row) */
+.mateu-lines-table tbody:has(> tr.mateu-lines-row) > tr:first-child > td,
+.mateu-lines-table tbody:has(> tr.mateu-lines-row) > tr:first-child > th { border-block-end-color: transparent !important; }
+.mateu-lines-table tbody > tr.mateu-lines-row > td,
+.mateu-lines-table tbody > tr.mateu-lines-row > th { border-block-start: 0 !important; padding-block-start: 0; padding-block-end: var(--base-size-8, .5rem); min-width: 0; overflow: hidden; }
+.mateu-lines-table.mateu-row-stripes tbody:nth-of-type(even) > tr > td,
+.mateu-lines-table.mateu-row-stripes tbody:nth-of-type(even) > tr > th { background: var(--bgColor-muted); }
+.mateu-lines-table tbody:has(> tr.mateu-lines-row) > tr > td,
+.mateu-lines-table tbody:has(> tr.mateu-lines-row) > tr > th { box-shadow: none !important; } /* SLDS's hover draws a rule above and below EACH row */
+.mateu-lines-table tbody:hover > tr > td,
+.mateu-lines-table tbody:hover > tr > th { background-color: var(--control-transparent-bgColor-hover, #818b981a); }
+.mateu-lines-table tbody:has(> tr > td input[type=checkbox]:checked) > tr > td,
+.mateu-lines-table tbody:has(> tr > td input[type=checkbox]:checked) > tr > th { background-color: var(--bgColor-accent-muted, #ddf4ff); }
+.mateu-lines-table .mateu-lines-sort { all: unset; display: inline-flex; align-items: center; gap: var(--base-size-4, .25rem); cursor: pointer; font: inherit; color: inherit; }
+.mateu-lines-table .mateu-lines-sort:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: 2px; border-radius: 3px; }
+.mateu-lines-table .mateu-lines-sort[data-sorted=none] svg { visibility: hidden; }
+.mateu-lines-table .mateu-lines-sort:hover svg { visibility: visible; }
+/* Back from a record: the row it was opened from, highlighted (listing/collections — once per return) */
+.mateu-row-returned, .mateu-row-returned > td { background-color: var(--bgColor-accent-muted) !important; }
+.mateu-row-returned { box-shadow: inset 3px 0 0 var(--borderColor-accent-emphasis, var(--fgColor-accent)); }

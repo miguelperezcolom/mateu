@@ -118,6 +118,7 @@ internal sealed partial class SyncHandler
         if (rq.ActionId is "create" or "save")
         {
             EnsureWriteAllowed(crud, crudType, id is null ? "create" : "save");
+            StepUpGate.CheckClass(crudType, rq.ActionId);
             IdempotencyKeys.Checkpoint();
         }
         else if (rq.ActionId is "save-and-next" or "update-row" or "delete" or "new" or "edit")
@@ -125,12 +126,14 @@ internal sealed partial class SyncHandler
             EnsureWriteAllowed(crud, crudType, rq.ActionId);
             if (rq.ActionId == "save-and-next" && (id ?? RowId(rq, element)) is null)
                 EnsureWriteAllowed(crud, crudType, "create");
+            StepUpGate.CheckClass(crudType, rq.ActionId);
             IdempotencyKeys.Checkpoint();
         }
         // the Undo of a delete is gated like the delete it reverses
         else if (rq.ActionId == IRestorable<string>.RestoreAction)
         {
             EnsureWriteAllowed(crud, crudType, "delete");
+            StepUpGate.CheckClass(crudType, rq.ActionId);
             IdempotencyKeys.Checkpoint();
         }
         else if (string.IsNullOrEmpty(rq.ActionId) && mode is "new" or "edit")
@@ -207,7 +210,7 @@ internal sealed partial class SyncHandler
         // method of the crud (security: the actionId comes from the wire).
         var method = ActionGuard.ResolveRowAction(crudType, name);
         if (method is null) throw ActionGuard.NoSuchAction($"{rq.ActionId}");
-        ActionGuard.EnsureMayInvoke(crudType, method, rq.ActionId);
+        ActionGuard.EnsureMayInvoke(crudType, method, rq.ActionId, crud, rq);
         var result = method.Invoke(crud, BuildBulkArguments(method, rq));
         if (result is null) return CrudSearch(crud, element, rq);
         // A result that only TELLS the user something (a Message, or a list of them) changed the
@@ -378,7 +381,12 @@ internal sealed partial class SyncHandler
         var width = crudType.GetProperty("EditDrawerWidth")?.GetValue(crud) as string ?? "36rem";
         var drawer = new ClientSideComponentDto(
             new DrawerMetadataDto("crud-edit-drawer", mode == "new" ? "New" : "Edit", form)
-                { Width = width, InitialData = initialData is null ? null : WithDrawerHost(initialData, rq) },
+                {
+                    Width = width, InitialData = initialData is null ? null : WithDrawerHost(initialData, rq),
+                    // [SplitCrud]: the list and the form side by side — a modeless drawer leaves the
+                    // listing usable behind it (the port idiom of Java's SPLIT crud mediator)
+                    Modeless = crudType.IsDefined(typeof(SplitCrudAttribute), true),
+                },
             "crud-edit-drawer", [], null, null, null);
         return new UIFragmentDto(Target(rq), drawer, null,
             LookupLabels(element, entity, Activator.CreateInstance(crudType)!), "Add", null);
@@ -776,7 +784,10 @@ internal sealed partial class SyncHandler
     }
 
     private static object GetOrNew(object crud, Type crudType, Type element, string? id) =>
-        (id is not null ? crudType.GetMethod("Get")!.Invoke(crud, [id]) : null) ?? New(element);
+        // an offline pack's template sub-request asks for the template record: an empty one under
+        // the template id, never a stored record (no value of a real record reaches a template)
+        OfflineTemplateOf(element, id)
+        ?? (id is not null ? crudType.GetMethod("Get")!.Invoke(crud, [id]) : null) ?? New(element);
 
     private static string? Delete(object crud, string id)
     {

@@ -41,6 +41,14 @@ export function renderBadgeField(host: MateuField, _fieldId: string, value: Fiel
 
 // Property-list row (@Section(propertyList=true)): plain-text value with the label aligned
 // left and the value aligned right, rows separated by a divider line.
+/**
+ * A property row's value: pushed to the row's end, so a one-line value sits flush right; a value too
+ * long for one line becomes a block whose lines start at the same edge (left-aligned) — right-aligned,
+ * each wrapped line started somewhere else and a two-line value (an audit trail) read as ragged
+ * fragments.
+ */
+export const PROPERTY_VALUE_STYLE = 'font-weight: 500; text-align: start; overflow-wrap: anywhere; margin-left: auto; min-width: 0;'
+
 export function renderPropertyRowField(host: MateuField, _fieldId: string, value: FieldValue, _label: FieldLabel, labelText: string): TemplateResult {
     if (!host.field) return html``
         let v = evalIfNecessary(value, host.state, host.data)
@@ -54,15 +62,19 @@ export function renderPropertyRowField(host: MateuField, _fieldId: string, value
         v = shownReadOnlyValue(host.field, v)
         const { isBool, checked, isMoney, display } = displayedValue(v, host.field?.dataType, host.field?.stereotype,
             lookupLabel !== undefined && lookupLabel !== '' ? undefined : host.field?.options)
+        const valueStyle = PROPERTY_VALUE_STYLE + (isMoney ? ' font-variant-numeric: tabular-nums;' : '')
         const valueBody = isBool
             ? html`<vaadin-icon icon="${checked ? 'vaadin:check' : 'vaadin:minus'}" role="img" aria-label="${chromeText(checked ? 'yes' : 'no')}" style="height: var(--lumo-icon-size-s, 1rem); width: var(--lumo-icon-size-s, 1rem);"></vaadin-icon>`
-            : html`<span style="font-weight: 500; text-align: right; word-break: break-word; margin-left: auto;${isMoney ? ' font-variant-numeric: tabular-nums;' : ''}">${display}</span>`
+            : html`<span style="${valueStyle}">${display}</span>`
         const showLabel = labelText && labelText != 'null'
+        const labelBody = showLabel
+            ? html`<span style="color: var(--lumo-secondary-text-color, #888); white-space: nowrap; flex-shrink: 0;">${labelText}</span>`
+            : nothing
         return html`<div
                 id="${host.field.fieldId}"
                 data-colspan="${host.field?.colspan}"
                 style="display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; width: 100%; padding: 0.4rem 0; border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.08)); font-size: var(--lumo-font-size-s, .875rem); ${host.field?.style}"
-        >${showLabel ? html`<span style="color: var(--lumo-secondary-text-color, #888); white-space: nowrap;">${labelText}</span>` : nothing}${valueBody}</div>`
+        >${labelBody}${valueBody}</div>`
 }
 
 export function renderBulletedListField(host: MateuField, _fieldId: string, value: FieldValue, label: FieldLabel, _labelText: string): TemplateResult {
@@ -87,10 +99,13 @@ export function renderPlainTextField(host: MateuField, _fieldId: string, value: 
             ? html`<vaadin-icon icon="${checked ? 'vaadin:check' : 'vaadin:minus'}" role="img" aria-label="${chromeText(checked ? 'yes' : 'no')}" style="height: var(--lumo-icon-size-s, 1rem); width: var(--lumo-icon-size-s, 1rem);"></vaadin-icon>`
             : host.field?.multiline
                 ? html`<span style="font-weight: 500; white-space: pre-wrap; word-break: break-word;">${display}</span>`
-                : html`<span style="font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;${isMoney ? ' font-variant-numeric: tabular-nums;' : ''}">${display}</span>`
+                // a BLOCK box: an inline span ignores overflow, so a long value ran on into the next
+                // column of the form (mateu-field.styles: .mateu-plain-text); the title keeps it whole
+                : html`<span class="mateu-plain-text-value" title="${display === '—' ? nothing : display}" style="font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;${isMoney ? ' font-variant-numeric: tabular-nums;' : ''}">${display}</span>`
         // Read-only plain-text fields render as a vaadin-custom-field with the value as its
         // slotted content, so they sit consistently in the form layout (label on top, value below).
         return html`<vaadin-custom-field
+                class="mateu-plain-text"
                 id="${host.field.fieldId}"
                 label="${label}"
                 data-colspan="${host.field?.colspan}"

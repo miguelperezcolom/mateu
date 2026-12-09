@@ -1,0 +1,5 @@
+type: AppShell
+title: Records
+pageWidth: FULL_WIDTH
+menu:
+  - {type: RouteLink, label: Home, route: home}

@@ -1,0 +1,8 @@
+{
+  "route": "/conformance/collection-detail-tree",
+  "actionId": "view",
+  "parameters": {
+    "id": "royal",
+    "title": "Royal suite"
+  }
+}

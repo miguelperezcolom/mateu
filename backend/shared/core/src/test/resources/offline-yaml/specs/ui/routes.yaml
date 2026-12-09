@@ -1,0 +1,17 @@
+# Fixture for OfflineYamlPagesSyncTest: definition-only pages over REST sources, taken offline.
+type: Routes
+routes:
+  - route: ""
+    layout: app.yaml
+  - route: parts
+    layout: parts.yaml
+  - route: parts/new
+    layout: part-new.yaml
+  - route: parts/:id
+    layout: part.yaml
+    data: part
+  - route: parts/:id/edit
+    layout: part-edit.yaml
+    data: part
+  - route: notes
+    layout: parts.yaml

@@ -65,6 +65,15 @@ public class YamlAppShellTests(ITestOutputHelper output)
         Assert.IsType<AppMetadataDto>(Assert.IsType<ClientSideComponentDto>(increment.Fragments![0].Component).Metadata);
 
     [Fact]
+    public void The_shells_ai_block_carries_the_saved_conversations_url()
+    {
+        // ai.conversations: where the agent keeps the user's conversations (AppDto.conversationsUrl)
+        var app = AppOf(LoadShell("shell-flows"));
+        Assert.Equal("/api/ai/conversations", app.ConversationsUrl);
+        Assert.Equal("Siguiendo al copiloto", app.FollowingLabel);
+    }
+
+    [Fact]
     public void A_shell_without_a_home_route_lands_on_the_mounts_home_or_its_first_menu_item()
     {
         // mount-home/shell: the mount declares `home: dashboard`, the shell no homeRoute (its first

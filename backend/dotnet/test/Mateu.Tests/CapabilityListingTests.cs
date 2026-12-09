@@ -73,6 +73,15 @@ public class NavigableBooks : IListing<CapBook>, INavigable<CapBook, string>
     public CapBook View(string id) => CapBooks.All().First(b => b.Id == id);
 }
 
+/// <summary>Each book lives on another page: View answers where (mirrors Java's URI).</summary>
+[UI("elsewhere-books"), Title("Elsewhere Books")]
+public class ElsewhereBooks : IListing<CapBook>, INavigable<Uri, string>
+{
+    public ListingData<CapBook> Search(SearchRequest request) => ListingData.From(CapBooks.All());
+
+    public Uri View(string id) => new($"/library/{id}", UriKind.Relative);
+}
+
 [UI("editable-books"), Title("Editable Books")]
 public class EditableBooks : IListing<CapBook>, IEditable<CapBook, string>
 {
@@ -105,7 +114,7 @@ public class CreatableBooks : IListing<CapBook>, ICreatable<CapBook, string>
     }
 }
 
-[UI("deletable-books"), Title("Deletable Books")]
+[UI("deletable-books"), Title("Deletable Books"), SubscribeTo("books-changed", "search")]
 public class DeletableBooks : IListing<CapBook>, IDeletable<string>
 {
     public static volatile IReadOnlyList<string>? LastDeleted;
@@ -281,6 +290,14 @@ public class CapabilityListingTests
         Assert.DoesNotContain("\"actionId\":\"edit\"", detail);
     }
 
+    [Fact]
+    public void A_navigable_view_that_answers_a_uri_navigates_there()
+    {
+        var inc = Load(typeof(ElsewhereBooks), "/elsewhere-books/b1");
+        var navigate = Assert.Single(inc.Commands, c => c.Type == "NavigateTo");
+        Assert.Equal("/library/b1", navigate.Data);
+    }
+
     // ── + IEditable (without INavigable) ──────────────────────────────────────
 
     [Fact]
@@ -419,5 +436,14 @@ public class CapabilityListingTests
         Assert.Contains("\"actionId\":\"view\"", json);
         Assert.Contains("\"actionId\":\"new\"", json);
         Assert.Contains("\"actionId\":\"delete\"", json);
+    }
+
+    [Fact]
+    public void A_promoted_listing_keeps_its_own_subscriptions()
+    {
+        // a dialog of the app closing with the listing's event makes it search again (Java's
+        // CrudTriggersBuilder reads the listing class's @SubscribeTo)
+        var json = Render(Load(typeof(DeletableBooks), "/deletable-books"));
+        Assert.Contains("\"books-changed\"", json);
     }
 }

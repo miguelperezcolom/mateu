@@ -107,6 +107,7 @@ public class ReflectionFormFieldMapper {
           .style("width: 100%;")
           .build();
     }
+    Object produced = null;
     if (Callable.class.isAssignableFrom(field.getType())) {
       var value = getValue(field, instance);
       // A Callable is COMPUTED, never typed into: a basic result (a String, a number, a date…) is
@@ -125,13 +126,22 @@ public class ReflectionFormFieldMapper {
             .build();
       }
       fieldType = value.getClass();
+      produced = value;
     }
     // A field whose type is a routed orchestrator (a MultiView subclass) is embedded as a mediator
     // sub-app. This must run before the generic Component branch below, since orchestrators are
     // themselves Components (via DtoSupplier) and their field value is typically null.
     if (EmbeddedOrchestratorFieldBuilder.isOrchestrator(fieldType)) {
+      // a Callable is embedded as the orchestrator it produced (its class and its scope)
       return EmbeddedOrchestratorFieldBuilder.build(
-          prefix, field, instance, initiatorComponentId, httpRequest, maxColumns);
+          prefix,
+          field,
+          fieldType,
+          produced,
+          instance,
+          initiatorComponentId,
+          httpRequest,
+          maxColumns);
     }
     // A field whose type has a registered ComponentAdapter is rendered as an independent island:
     // its value is bridged into a ComponentTreeSupplier, which ComponentToFragmentDtoMapper maps to

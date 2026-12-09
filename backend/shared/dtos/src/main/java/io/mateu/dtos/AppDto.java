@@ -46,6 +46,11 @@ public record AppDto(
      * ai.followingLabel}); null = the renderer's own ("Following", "Siguiendo").
      */
     String followingLabel,
+    /**
+     * Where the agent keeps the user's conversations ({@code @AI(conversations)}, YAML {@code
+     * ai.conversations}); null = none: the chat panel offers no New conversation or History.
+     */
+    String conversationsUrl,
     List<FabDto> fabs,
     boolean themeToggle,
     List<AppContextSelectorDto> contextSelectors,
@@ -189,7 +194,33 @@ public record AppDto(
      * it): read off the identity the framework authenticated, or an app's {@code
      * UserProfileSupplier}. Null for an anonymous caller. Display only.
      */
-    UserProfileDto user)
+    UserProfileDto user,
+    /**
+     * Whether the app has at least one offline dataset the caller may hold: a device may then ask
+     * for the offline manifest ({@code _offline-manifest}) and keep working without connection on
+     * the screens bound to it. False otherwise. Experimental.
+     */
+    boolean offline,
+    /**
+     * The caller's saved listing views are kept on the SERVER (the {@code _saved-views-*} app-level
+     * actions): the app keeps them there ({@code mateu.saved-views.storage}, default {@code
+     * server}) and the caller signed in. False = the renderer keeps them in the browser.
+     * Experimental.
+     */
+    boolean savedViewsOnServer,
+    /**
+     * The colour scheme the app opens in until the user flips the theme toggle
+     * ({@code @App(defaultColorScheme)}, YAML {@code defaultColorScheme}): {@code "light"} or
+     * {@code "dark"}; null = follow the device. The user's stored choice always wins.
+     */
+    String defaultColorScheme,
+    /**
+     * The app's default page width ({@code @App(pageWidth)}, YAML {@code AppShell.pageWidth}) as a
+     * wire name ({@code fixed}|{@code fullWidth}|{@code edgeToEdge}): a page that declares no width
+     * takes it before the renderer infers one — declared page &gt; app default &gt; inferred. Null
+     * = no app default (the inference decides, as before).
+     */
+    String pageWidth)
     implements ComponentMetadataDto {
 
   public AppDto {

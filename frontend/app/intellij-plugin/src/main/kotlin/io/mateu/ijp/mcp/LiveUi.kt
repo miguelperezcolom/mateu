@@ -366,7 +366,7 @@ class LiveUi(private val mapper: ObjectMapper = ObjectMapper()) : McpHost {
             .map { RowOpen.Column(it.text("dataType"), it.text("stereotype"), it.text("actionId"), it.path("editable").asBoolean(false)) }
         val open = RowOpen.openOf(meta.text("rowRoute"), columns) ?: throw McpToolError("The rows of this listing do not open a record.")
         val done = CountDownLatch(1)
-        when (val target = RowOpen.targetOf(open, r)) {
+        when (val target = RowOpen.targetOf(open, r, RowOpen.Scope(state = ctx.currentComponentState, route = ctx.routeScope), ctx.currentRoute)) {
             is RowOpen.Target.Route -> later(done) { ctx.openRoute(target.route); done.countDown() }
             is RowOpen.Target.Action -> later(done) {
                 @Suppress("UNCHECKED_CAST")

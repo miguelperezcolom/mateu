@@ -47,7 +47,9 @@ define([
       if (picked && picked.routeKey && window.__mateuUrlPathMode) {
         const keys = bar.tabs.map((t) => t.routeKey).filter((k) => !!k);
         const current = bridge.currentRoutePathOf(window.location);
-        const path = bridge.tabRoutePath(current, keys, picked.routeKey);
+        // a nested strip's key goes after the keys of the tabs holding it (bar.ancestors), and
+        // choosing an outer tab drops the deeper keys: /hotels/42/conditions/offers
+        const path = bridge.tabPathRoute(current, bar.ancestors || [], keys, picked.routeKey);
         if (path !== current) {
           window.history.pushState(null, '', bridge.urlOfRoute(path));
           $application.variables.mateuSelectedRoute = path;

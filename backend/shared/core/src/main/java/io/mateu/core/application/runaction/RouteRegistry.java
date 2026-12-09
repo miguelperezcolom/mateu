@@ -510,7 +510,10 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
             node.appData(),
             node.defaultChild(),
             node.show(),
-            node.access()));
+            node.access(),
+            node.display(),
+            node.title(),
+            node.kind()));
     for (var child : node.children()) {
       flattenEntry(child, full, full, out);
     }
@@ -665,7 +668,10 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
                 homeEntry.appData(),
                 null,
                 homeEntry.show(),
-                homeEntry.access()));
+                homeEntry.access(),
+                null,
+                homeEntry.title(),
+                homeEntry.kind()));
       }
     }
     return valid;
@@ -842,13 +848,54 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
             dataSourceOf(node, "appData"),
             node.hasNonNull("defaultChild") ? normalize(node.get("defaultChild").asText()) : null,
             node.hasNonNull("show") ? node.get("show").asText() : null,
-            io.mateu.core.application.security.YamlAccess.accessOf(node.get("access"))));
+            io.mateu.core.application.security.YamlAccess.accessOf(node.get("access")),
+            displayOf(node),
+            node.hasNonNull("title") ? node.get("title").asText() : null,
+            kindOf(node)));
     var childrenNode = node.get("children");
     if (childrenNode != null && childrenNode.isArray()) {
       for (var child : childrenNode) {
         flattenNode(child, full, full, out);
       }
     }
+  }
+
+  /**
+   * The authored {@code display:} of a route node — {@code page} or {@code slot}, any other value
+   * WARNs once and counts as not declared (the default applies).
+   */
+  private static String displayOf(com.fasterxml.jackson.databind.JsonNode node) {
+    if (!node.hasNonNull("display")) {
+      return null;
+    }
+    var value = node.get("display").asText().trim().toLowerCase(java.util.Locale.ROOT);
+    if (RouteEntry.DISPLAY_PAGE.equals(value) || RouteEntry.DISPLAY_SLOT.equals(value)) {
+      return value;
+    }
+    log.warn(
+        "Route '{}' declares display '{}': expected 'page' or 'slot'; using the default",
+        node.hasNonNull("route") ? node.get("route").asText() : "",
+        value);
+    return null;
+  }
+
+  /**
+   * The authored {@code kind:} of a route node — {@code collection} or {@code record}, any other
+   * value WARNs and counts as not declared (the kind is inferred from the route).
+   */
+  private static String kindOf(com.fasterxml.jackson.databind.JsonNode node) {
+    if (!node.hasNonNull("kind")) {
+      return null;
+    }
+    var value = node.get("kind").asText().trim().toLowerCase(java.util.Locale.ROOT);
+    if (RouteEntry.KIND_COLLECTION.equals(value) || RouteEntry.KIND_RECORD.equals(value)) {
+      return value;
+    }
+    log.warn(
+        "Route '{}' declares kind '{}': expected 'collection' or 'record'; inferring it",
+        node.hasNonNull("route") ? node.get("route").asText() : "",
+        value);
+    return null;
   }
 
   /**
@@ -884,7 +931,10 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
         entry.appData(),
         entry.defaultChild(),
         entry.show(),
-        entry.access());
+        entry.access(),
+        entry.display(),
+        entry.title(),
+        entry.kind());
   }
 
   /**

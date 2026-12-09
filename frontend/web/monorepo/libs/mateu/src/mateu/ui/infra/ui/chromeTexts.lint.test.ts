@@ -22,7 +22,7 @@ const ROOTS = [
 
 /** Developer/designer tools, not chrome an end user reads; dev overlays; the catalogue itself. */
 const EXCLUDED = [
-    /chromeTexts\.ts$/, /chatTexts\.ts$/, /confirmationTexts\.ts$/,
+    /chromeTexts\.ts$/, /chatTexts\.ts$/, /offlineTexts\.ts$/, /confirmationTexts\.ts$/,
     /mateu-form-editor\.ts$/, /mateu-workflow\.ts$/, /testbench\//, /mateu-debug-overlay\.ts$/,
     /\/compiler\//, /\/stubs\//,
 ]

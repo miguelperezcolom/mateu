@@ -6,9 +6,11 @@
 define([
   'vb/action/actionChain',
   'vb/action/actions',
+  'resources/js/mateu-bridge',
 ], (
   ActionChain,
   Actions,
+  bridge,
 ) => {
   'use strict';
 
@@ -20,12 +22,31 @@ define([
      * @param {string} params.methodName  method announced in the ColumnAction
      * @param {string} params.rowId       id of the row
      * @param {string} params.rowKey      key of the row in the table (_rowNumber)
+     * @param {string} params.confirm     the question its button asks first (ColumnAction.confirm)
+     * @param {Object} params.menuEvent   a pick in the row's ⋮ menu (ojMenuAction): the menu button
+     *                                    names the row and column, the bridge resolves the item
      */
-    async run(context, { methodName, rowId, rowKey }) {
+    async run(context, { methodName, rowId, rowKey, confirm, menuEvent }) {
+      const rows = context.$application.variables.mateuListingRows || [];
+      if (menuEvent) {
+        const holder = menuEvent.target && menuEvent.target.closest ? menuEvent.target.closest('[data-row-key]') : null;
+        const value = menuEvent.detail && menuEvent.detail.selectedValue;
+        const pick = holder ? bridge.rowActionChoiceOf(rows, holder.dataset.rowKey, holder.dataset.column, value) : null;
+        if (!pick) return;
+        ({ methodName, confirm } = pick);
+        rowKey = holder.dataset.rowKey;
+        rowId = pick.rowId;
+      }
       if (!methodName) {
         return;
       }
-      const rows = context.$application.variables.mateuListingRows || [];
+      // its own question (`confirm`) before anything leaves; «No», ✕ or Esc send nothing
+      if (confirm) {
+        context.$page.variables.mateuConfirm = { ...bridge.confirmationDefaultsOf(), message: confirm };
+        const answer = bridge.awaitConfirmation();
+        await Actions.callComponentMethod(context, { selector: '#mateuConfirm', method: 'open' });
+        if (!(await answer)) return;
+      }
       const row = rows.find((r) => String(r._rowNumber) === String(rowKey))
         || rows.find((r) => r.id != null && String(r.id) === String(rowId));
       const parameters = { id: rowId };

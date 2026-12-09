@@ -37,11 +37,13 @@ class SourceTemplatesConformanceTest : TestCase() {
             val expected = c.path("expected").asText()
             val state = c.path("state")
             @Suppress("UNCHECKED_CAST")
+            val route = if (c.has("route")) mapper.convertValue(c.path("route"), Map::class.java) as Map<String, Any?> else emptyMap()
+            @Suppress("UNCHECKED_CAST")
             val asMaps = mapper.convertValue(state, Map::class.java) as Map<String, Any?>
             for ((shape, stateValue) in listOf("nodes" to state, "maps" to asMaps)) {
                 count++
                 val actual = try {
-                    Expressions.interpolateUrl(template, mapOf("state" to stateValue))
+                    Expressions.interpolateUrl(template, mapOf("state" to stateValue, "route" to route))
                 } catch (e: Exception) {
                     "error ${e.message}"
                 }
@@ -52,5 +54,13 @@ class SourceTemplatesConformanceTest : TestCase() {
         }
         assertTrue("the corpus is not empty", count > 10)
         assertTrue(failures.joinToString("\n", "${failures.size} conformance cases failed:\n"), failures.isEmpty())
+    }
+
+    fun testTheRouteScopeFallsBackToTheViewData() {
+        val url = Expressions.interpolateUrl(
+            "https://h/customers/${'$'}{route.customerId}",
+            mapOf("state" to emptyMap<String, Any?>(), "data" to mapOf("_routeParams" to mapOf("customerId" to "acme"))),
+        )
+        assertEquals("https://h/customers/acme", url)
     }
 }

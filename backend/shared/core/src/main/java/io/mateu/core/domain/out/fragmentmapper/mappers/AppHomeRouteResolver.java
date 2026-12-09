@@ -131,6 +131,14 @@ final class AppHomeRouteResolver {
       Optional<Actionable> selectedOption) {
     var provided =
         app.homeServerSideType() != null ? app.homeServerSideType() : app.serverSideType();
+    // An embedded mediator (an orchestrator in a host page's field or tab) names its home Screen
+    // itself, like its home route (getHomeRoute keeps that verbatim). Resolving its route again
+    // against the HOST's request reads it under the host's mount: served at /contracts, the
+    // island's /child-bands became /contracts/child-bands — which a `contracts/:id` route answers
+    // with the host page, so the island loaded the page inside itself, endlessly.
+    if (app.homeServerSideType() != null && isEmbeddedHome(app.homeRoute())) {
+      return app.homeServerSideType();
+    }
     // R2 (App ≠ its Home Screen, coherence-plan #5): the home is a Screen the App points at, not
     // the
     // App itself. When the effective home route resolves to a DIFFERENT routed class than the App
@@ -158,6 +166,14 @@ final class AppHomeRouteResolver {
       }
     }
     return provided;
+  }
+
+  private static boolean isEmbeddedHome(String homeRoute) {
+    return homeRoute != null
+        && homeRoute.contains(
+            io.mateu.core.domain.out.componentmapper.EmbeddedOrchestratorFieldBuilder
+                    .EMBEDDED_MARKER
+                + "=");
   }
 
   /**

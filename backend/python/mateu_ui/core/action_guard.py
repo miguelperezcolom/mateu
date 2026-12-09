@@ -138,7 +138,7 @@ def resolve_view_action(type_, name: str | None):
     return None
 
 
-def ensure_may_invoke(mapper, type_, fn, action_id: str | None) -> None:
+def ensure_may_invoke(mapper, type_, fn, action_id: str | None, instance=None, layout_override=None) -> None:
     """Enforces the access decorators of a resolved action at invocation: the render path only
     disables/hides the button, the wire can still name the action.
 
@@ -155,6 +155,15 @@ def ensure_may_invoke(mapper, type_, fn, action_id: str | None) -> None:
         reason = "disabled_unless"
     if reason is not None:
         deny(f"action '{_for_log(action_id)}' on {type_.__module__}.{type_.__qualname__} denied by {reason}")
+    # the button dispatching it may be disabled for this request (its enabled_when, a compiled
+    # selection): re-checked here, refused with its reason (hierarchical actions, D-B2)
+    from . import action_enablement
+
+    action_enablement.check(mapper, instance, fn, action_id, layout_override)
+    # a @step_up action waits for its proof here: answered with a challenge, it never claims its key
+    from . import step_up
+
+    step_up.check(fn, type_, action_id)
     # the action passed every check it is subject to: only NOW may a repeated Idempotency-Key be
     # answered from memory (a refused request never is)
     from . import idempotency_keys

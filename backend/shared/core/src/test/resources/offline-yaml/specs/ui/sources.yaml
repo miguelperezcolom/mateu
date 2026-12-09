@@ -1,0 +1,25 @@
+type: Sources
+sources:
+  - name: parts
+    source:
+      url: "http://127.0.0.1:8737/parts?page=${state.page ?? 0}&size=${state.size ?? 20}&search=${state.searchText ?? ''}&category=${state.category ?? ''}"
+      itemsPath: content
+    totalPath: totalElements
+  - name: part
+    source: {url: "http://127.0.0.1:8737/parts/${state.id}"}
+  - name: part-create
+    source:
+      url: "http://127.0.0.1:8737/parts"
+      method: POST
+      headers: {Content-Type: application/json}
+      body: '{"id": "${state.id}", "name": "${state.name}", "category": "${state.category}"}'
+  - name: part-update
+    source:
+      url: "http://127.0.0.1:8737/parts/${state.id}"
+      method: PUT
+      headers: {Content-Type: application/json}
+      body: '{"id": "${state.id}", "name": "${state.name}", "category": "${state.category}"}'
+  - name: part-delete
+    source: {url: "http://127.0.0.1:8737/parts/${state.id}", method: DELETE}
+  - name: nowhere
+    source: {url: "http://127.0.0.1:1/nowhere"}

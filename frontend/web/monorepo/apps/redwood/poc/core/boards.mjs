@@ -40,6 +40,31 @@ export const GROUP_ROW_PREFIX = '__mateuGroup:'
 /** Today's line on a gantt (Redwood's danger ink, as the web's marker). */
 export const TODAY_INK = '#c74634' // design-token-ok: oj-gantt referenceObjects svgStyle is a DVT style object painted onto SVG, not a CSS cascade — a var() is not resolved there
 
+/**
+ * What the tape chart's WITHOUT-DRAGGING tool row needs (planning.mjs installPlanningTools; WCAG 2.1.1
+ * Keyboard, 2.5.7 Dragging Movements — the web's mateu-planning-board tool row): the window (first
+ * day + length), the movable rows (no group headers), each block as day indexes (inclusive end, as
+ * the wire sends it) and the gantt's row → tasks layout (a click's getContextByNode resolves to it).
+ * '' when the board neither moves nor resizes.
+ */
+export function planningToolsModelOf(m, rows, from, to) {
+  if (!m.moveActionId && !m.resizeActionId) return ''
+  const idx = (iso) => Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / DAY_MS)
+  const labels = new Map(rows.filter((r) => !r.isGroup).map((r) => [r.id, r.label]))
+  const blocks = (m.blocks || []).map((b) => {
+    const span = b && b.id != null && daySpanOf(b.start, b.end)
+    return span && labels.has(b.resourceId)
+      ? { id: String(b.id), label: b.label || String(b.id), resourceId: b.resourceId, startIdx: idx(span.start), endIdx: idx(span.end) }
+      : null
+  }).filter(Boolean)
+  return JSON.stringify({
+    move: m.moveActionId || '', resize: m.resizeActionId || '', from, days: idx(to) + 1,
+    rows: rows.filter((r) => !r.isGroup).map((r) => ({ id: r.id, label: r.label })),
+    rowTasks: rows.map((r) => (r.tasks || []).map((t) => String(t.id))),
+    blocks,
+  })
+}
+
 export function planningAtomOf(m, id) {
   const columns = m.attributeColumns || []
   const blocks = (m.blocks || []).map((b) => {
@@ -120,6 +145,7 @@ export function planningAtomOf(m, id) {
     rowLabels: rows.map((r) => r.label).join('\u001f'),
     dndMove: m.moveActionId ? 'enabled' : 'disabled',
     taskResizable: m.resizeActionId ? 'enabled' : 'disabled',
+    toolsModel: planningToolsModelOf(m, rows, from, to),
   }
 }
 
@@ -321,7 +347,14 @@ export function groupedRows(rows, md, listing) {
   const groups = (listing && listing.groups) || []
   if (!groupBy || !groups.length) return rows
   const cols = aggregatableColumns(md)
-  const labelCol = cols.some((c) => c.id === groupBy) ? groupBy : (cols[0] && cols[0].id)
+  // the heading goes in the FIRST drawn column (a multi-line listing draws its line-1 columns),
+  // so it reads from the start of the row — a group column at the end of a wide table left the
+  // heading row looking empty, its text scrolled out of view (libs/mateu listingGroups.ts). In
+  // another column than the group's, the heading names it: «Currency: EUR (3)».
+  const drawn = cols.filter((c) => !(Number(c.line) > 1))
+  const labelCol = (drawn[0] || cols[0] || {}).id
+  const groupCol = cols.find((c) => c.id === groupBy)
+  const named = labelCol !== groupBy && groupCol && groupCol.label ? String(groupCol.label).trim() : ''
   const out = []
   let last
   // one key function for the group a row is in AND the rows a group counts: a row with no value is
@@ -333,11 +366,12 @@ export function groupedRows(rows, md, listing) {
       const g = groups.find((x) => String(x.value) === key)
         || { value: key, count: rows.filter((r) => keyOf(r) === key).length, aggregates: {} }
       const groupRow = { _rowNumber: '__mateuGroup:' + i + ':' + key, _group: true, _tone: 'group' }
+      // a date / date-time group reads like its cells (the UI's locale), not as the raw ISO value
+      const typed = groupCol || cols.find((c) => c.id === labelCol) || {}
+      const value = typeof g.value === 'string' && /^(date|dateTime|time)$/.test(typed.dataType || '')
+        ? temporalText(g.value, typed.dataType) : g.value
       for (const c of cols) {
-        // a date / date-time group reads like its cells (the UI's locale), not as the raw ISO value
-        const value = typeof g.value === 'string' && /^(date|dateTime|time)$/.test(c.dataType || '')
-          ? temporalText(g.value, c.dataType) : g.value
-        groupRow[c.id] = c.id === labelCol ? value + ' (' + g.count + ')'
+        groupRow[c.id] = c.id === labelCol ? (named ? named + ': ' : '') + value + ' (' + g.count + ')'
           : c.aggregate ? formatAggregate((g.aggregates || {})[c.id], c) : ''
         // a column that paints its LABEL cell (a date, an amount, an enum — listing.mjs
         // labelCellRows) reads <id>__labelCell: without it the group row was blank there (the

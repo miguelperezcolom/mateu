@@ -8,6 +8,10 @@ import '@vaadin/icons';
 import { safeHref } from '@infra/ui/safeNavigate.ts'
 import { ifDefined } from 'lit/directives/if-defined.js'
 import { chromeText } from '@infra/ui/chromeTexts.ts'
+import '@vaadin/tooltip';
+import { columnActionNode, runActionItem } from '@infra/ui/actionBar.ts'
+import type { ActionNode } from '@infra/ui/actionTree.ts'
+import { renderVaadinActionMenu } from '../renderers/actionMenu'
 
 type XColumn = VaadinGridColumn & { xcolumn?: GridColumn }
 type RowTarget = EventTarget & { row: unknown }
@@ -17,20 +21,9 @@ interface ActionItem {
     label: string
     icon: string
     disabled: boolean
-}
-
-const itemSelected = (e: CustomEvent) => {
-    const obj = {
-        _clickedRow: (e.target as RowTarget).row
-    };
-    e.target?.dispatchEvent(new CustomEvent('action-requested', {
-        detail: {
-            actionId: 'action-on-row-' + e.detail.value.methodNameInCrud,
-            parameters: obj
-        },
-        bubbles: true,
-        composed: true
-    }))
+    disabledReason?: string
+    confirm?: string
+    children?: ActionItem[]
 }
 
 const clicked = (e: CustomEvent) => {
@@ -65,6 +58,18 @@ export const createItem = (a: any) => {
     return item;
 }
 
+/** A row action runs from the cell: enabled, its `confirm` answered, then `action-on-row-<method>` with the row. */
+const runRowAction = (from: HTMLElement, row: unknown, node: ActionNode, confirmed: boolean) =>
+    from.dispatchEvent(new CustomEvent('action-requested', {
+        detail: {
+            actionId: 'action-on-row-' + node.actionId,
+            parameters: { _clickedRow: row },
+            ...(confirmed ? { _confirmed: true } : {}),
+        },
+        bubbles: true,
+        composed: true
+    }))
+
 export const renderMenuCell = (item: any,
                                  _model: GridItemModel<any>,
                                  column: VaadinGridColumn
@@ -72,40 +77,35 @@ export const renderMenuCell = (item: any,
     // A group of one is not a menu: a single action is drawn as its button, so "Open" reads as
     // Open rather than hiding behind "···" (Redwood already draws a group's actions as buttons).
     const group = item[column.path!]?.actions
-    if (group?.length == 1) {
+    if (group?.length == 1 && !group[0]?.children?.length) {
         const action: ActionItem = group[0]
         const iconOnly = action.icon && !action.label
+        const reason = action.disabled ? action.disabledReason : undefined
         return html`
          <vaadin-button theme="tertiary${iconOnly ? ' icon' : ''}" title="${action.label || nothing}" ?disabled=${action.disabled}
-                        @click="${clicked}" .row="${item}" .action="${action}" data-testid="action-${column.path}">
+                        aria-description="${reason ?? nothing}"
+                        @click="${(e: Event) => { const el = e.currentTarget as HTMLElement
+                            runActionItem(columnActionNode(action), {}, confirmed => runRowAction(el, item, columnActionNode(action), confirmed)) }}"
+                        .row="${item}" .action="${action}" data-testid="action-${column.path}">
              ${action.icon ? html`<vaadin-icon icon="${action.icon}"></vaadin-icon>` : nothing}
              ${action.label ? action.label : nothing}
+             ${reason ? html`<vaadin-tooltip slot="tooltip" text="${reason}"></vaadin-tooltip>` : nothing}
          </vaadin-button>
     `
     }
-    const actions = group?.map((a: any) => {
-        if (a.icon) {
-            return {
-                component: createItem(a),
-                methodNameInCrud: a.methodNameInCrud
-            }
-        }
-        return {
-            ...a,text: a.label
-        }
-    })
-    if (!actions || actions.length == 0) {
+    if (!group || group.length == 0) {
         return html``
     }
-    return html`
-                                     <vaadin-menu-bar
-                                         .items=${[{ text: '···', children: actions }]}
-                                         theme="tertiary"
-                                         .row="${item}"
-                                         data-testid="menubar-${column.path}"
-                                         @item-selected="${itemSelected}"
-                                     ></vaadin-menu-bar>
-                                   `
+    // a row's ⋮: a menu button over the action tree (sections, separators, submenus, a disabled
+    // item's reason, a confirm) — the same drawing as any toolbar's menu
+    return renderVaadinActionMenu({
+        label: chromeText('rowActions'),
+        trigger: 'kebab',
+        items: group.map(columnActionNode),
+        scope: { selection: [] },
+        testId: `menubar-${column.path}`,
+        pick: (node, confirmed, from) => runRowAction(from, item, node, confirmed),
+    })
 }
 
 export const renderActionCell = (item: any,

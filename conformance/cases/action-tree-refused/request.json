@@ -1,0 +1,6 @@
+{
+  "route": "/conformance/action-tree",
+  "consumedRoute": "/conformance/action-tree",
+  "actionId": "invoice",
+  "componentState": {"status": "CLOSED"}
+}

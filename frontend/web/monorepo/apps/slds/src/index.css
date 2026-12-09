@@ -1,0 +1,15 @@
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bgColor-default);
+  color: var(--fgColor-default);
+}
+
+/* the served page's mount marker (IndexPage writes it in the root-element region): data, not UI */
+mateu-ui, #mateu-slds {
+  display: none !important;
+}
+
+/* the page header's leading action (a record's «Back to list»): SLDS draws a bare icon button at
+   16px — a 24px target at least (WCAG 2.5.8), the icon centred in it */
+.mateu-page-header__lead .slds-button_icon { min-width: 24px; min-height: 24px; justify-content: center; }

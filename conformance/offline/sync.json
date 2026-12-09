@@ -1,0 +1,935 @@
+{
+  "$comment": "GENERATED expectations: the steps are curated here, every step's `expect` is written by the Java reference (core OfflineProtocolCorpusTest, -Doffline.protocol.write=true). Normalised: nextCursor/schema/build/ticket → <nextCursor>/<schema>/<build>/<ticket>; a 403 → {status: 403}; an error message answer → {error: text}; keysOnly steps compare the answer's top-level keys; a `member` step compares that member of the answer only. Format: design/offline/protocol.md §2.",
+  "fixture": {
+    "$comment": "The app the scenario runs against (Java: core test OfflineFixtures). A root app shell with @Menu entries jobs (AutoCrud of Job, @Offline jobs) and parts (AutoCrud of Part, @Offline parts). Datasets (all @OfflineDataset): jobs BOTH keepFor 7d (CrudStoreSyncSource over the job store), parts DOWN, readings UP over a Reading(Long id, String value) whose push appends, inspections UP over an Inspection(String id, String jobId, String notes, photo String @FileUpload(accept image/*, maxBytes 5000000), sketch String @FileUpload(storage \"elsewhere\")) with fileFields [photo, sketch] whose push appends, payroll DOWN restricted to role manager answering one Part x/Salary/1000. Steps run in order on ONE state; idempotency table empty at start. Identity: `as` = a caller with that role, absent = anonymous. One FileStorage is registered: the default one (name \"\"), so the sketch field (store \"elsewhere\") has none.",
+    "Job": "id String (key), title String @NotEmpty, customer String, status enum OPEN|IN_PROGRESS|DONE, priority Integer, internalNote String @EyesOnly(roles=manager), createdBy String @ReadOnly, version int @Version",
+    "jobs": [
+      {
+        "id": "0190a8a8-0000-7000-8000-000000000001",
+        "title": "Fix pump",
+        "customer": "Acme",
+        "status": "OPEN",
+        "priority": 2,
+        "internalNote": "Owes us money",
+        "createdBy": "ana",
+        "version": 3
+      },
+      {
+        "id": "0190a8a8-0000-7000-8000-000000000002",
+        "title": "Replace filter",
+        "customer": "Globex",
+        "status": "IN_PROGRESS",
+        "priority": 1,
+        "internalNote": null,
+        "createdBy": "ana",
+        "version": 0
+      },
+      {
+        "id": "0190a8a8-0000-7000-8000-000000000003",
+        "title": "Inspect boiler",
+        "customer": "Initech",
+        "status": "DONE",
+        "priority": 3,
+        "internalNote": null,
+        "createdBy": "bob",
+        "version": 1
+      }
+    ],
+    "Part": "id String, name String, price double",
+    "parts": [
+      {
+        "id": "p1",
+        "name": "Valve",
+        "price": 12.5
+      },
+      {
+        "id": "p2",
+        "name": "Filter",
+        "price": 4.0
+      }
+    ]
+  },
+  "scenario": [
+    {
+      "name": "the manifest, anonymous",
+      "action": "_offline-manifest",
+      "expect": {
+        "datasets": [
+          {
+            "name": "jobs",
+            "direction": "both",
+            "key": "id",
+            "conflicts": "ask",
+            "preload": "always",
+            "estimatedRecords": null,
+            "keepForSeconds": 604800,
+            "refuseStale": false,
+            "keepAfterPush": false,
+            "wipeOnSignOut": false,
+            "maxRecords": 10000,
+            "canCreateOffline": true,
+            "fileFields": [ ],
+            "versionField": "version",
+            "schema": "<schema>"
+          },
+          {
+            "name": "parts",
+            "direction": "down",
+            "key": "id",
+            "conflicts": "ask",
+            "preload": "always",
+            "estimatedRecords": null,
+            "keepForSeconds": null,
+            "refuseStale": false,
+            "keepAfterPush": false,
+            "wipeOnSignOut": false,
+            "maxRecords": 10000,
+            "canCreateOffline": false,
+            "fileFields": [ ],
+            "versionField": null,
+            "schema": "<schema>"
+          },
+          {
+            "name": "readings",
+            "direction": "up",
+            "key": "id",
+            "conflicts": "serverWins",
+            "preload": "always",
+            "estimatedRecords": null,
+            "keepForSeconds": null,
+            "refuseStale": false,
+            "keepAfterPush": false,
+            "wipeOnSignOut": false,
+            "maxRecords": 10000,
+            "canCreateOffline": false,
+            "fileFields": [ ],
+            "versionField": null,
+            "schema": "<schema>"
+          },
+          {
+            "name": "inspections",
+            "direction": "up",
+            "key": "id",
+            "conflicts": "ask",
+            "preload": "always",
+            "estimatedRecords": null,
+            "keepForSeconds": null,
+            "refuseStale": false,
+            "keepAfterPush": false,
+            "wipeOnSignOut": false,
+            "maxRecords": 10000,
+            "canCreateOffline": true,
+            "fileFields": [
+              "photo",
+              "sketch"
+            ],
+            "versionField": null,
+            "schema": "<schema>"
+          }
+        ],
+        "routes": [
+          {
+            "dataset": "jobs",
+            "route": "/jobs"
+          },
+          {
+            "dataset": "parts",
+            "route": "/parts"
+          }
+        ]
+      }
+    },
+    {
+      "name": "the manifest, a manager also holds payroll",
+      "action": "_offline-manifest",
+      "as": "manager",
+      "expect": {
+        "datasets": [
+          {
+            "name": "jobs",
+            "direction": "both",
+            "key": "id",
+            "conflicts": "ask",
+            "preload": "always",
+            "estimatedRecords": null,
+            "keepForSeconds": 604800,
+            "refuseStale": false,
+            "keepAfterPush": false,
+            "wipeOnSignOut": false,
+            "maxRecords": 10000,
+            "canCreateOffline": true,
+            "fileFields": [ ],
+            "versionField": "version",
+            "schema": "<schema>"
+          },
+          {
+            "name": "parts",
+            "direction": "down",
+            "key": "id",
+            "conflicts": "ask",
+            "preload": "always",
+            "estimatedRecords": null,
+            "keepForSeconds": null,
+            "refuseStale": false,
+            "keepAfterPush": false,
+            "wipeOnSignOut": false,
+            "maxRecords": 10000,
+            "canCreateOffline": false,
+            "fileFields": [ ],
+            "versionField": null,
+            "schema": "<schema>"
+          },
+          {
+            "name": "readings",
+            "direction": "up",
+            "key": "id",
+            "conflicts": "serverWins",
+            "preload": "always",
+            "estimatedRecords": null,
+            "keepForSeconds": null,
+            "refuseStale": false,
+            "keepAfterPush": false,
+            "wipeOnSignOut": false,
+            "maxRecords": 10000,
+            "canCreateOffline": false,
+            "fileFields": [ ],
+            "versionField": null,
+            "schema": "<schema>"
+          },
+          {
+            "name": "inspections",
+            "direction": "up",
+            "key": "id",
+            "conflicts": "ask",
+            "preload": "always",
+            "estimatedRecords": null,
+            "keepForSeconds": null,
+            "refuseStale": false,
+            "keepAfterPush": false,
+            "wipeOnSignOut": false,
+            "maxRecords": 10000,
+            "canCreateOffline": true,
+            "fileFields": [
+              "photo",
+              "sketch"
+            ],
+            "versionField": null,
+            "schema": "<schema>"
+          },
+          {
+            "name": "payroll",
+            "direction": "down",
+            "key": "id",
+            "conflicts": "ask",
+            "preload": "always",
+            "estimatedRecords": null,
+            "keepForSeconds": null,
+            "refuseStale": false,
+            "keepAfterPush": false,
+            "wipeOnSignOut": false,
+            "maxRecords": 10000,
+            "canCreateOffline": false,
+            "fileFields": [ ],
+            "versionField": null,
+            "schema": "<schema>"
+          }
+        ],
+        "routes": [
+          {
+            "dataset": "jobs",
+            "route": "/jobs"
+          },
+          {
+            "dataset": "parts",
+            "route": "/parts"
+          }
+        ]
+      }
+    },
+    {
+      "name": "the pack of /jobs (its keys)",
+      "action": "_offline-pack",
+      "parameters": {
+        "route": "/jobs"
+      },
+      "keysOnly": true,
+      "expect": {
+        "keys": [
+          "route",
+          "dataset",
+          "build",
+          "list",
+          "view",
+          "edit",
+          "create",
+          "templateId",
+          "searchable",
+          "filters",
+          "offlineActions",
+          "indexFields",
+          "lookups",
+          "fieldTypes"
+        ]
+      }
+    },
+    {
+      "name": "the pack of /jobs: the record's field types (a primitive's false/0 filter is unset)",
+      "action": "_offline-pack",
+      "parameters": {
+        "route": "/jobs"
+      },
+      "member": "fieldTypes",
+      "expect": {
+        "id": "string",
+        "title": "string",
+        "customer": "string",
+        "status": "enum",
+        "priority": "integer",
+        "createdBy": "string",
+        "version": "integerPrimitive"
+      }
+    },
+    {
+      "name": "a route that does not work offline",
+      "action": "_offline-pack",
+      "parameters": {
+        "route": "/nowhere"
+      },
+      "expect": {
+        "error": "This screen does not work offline."
+      }
+    },
+    {
+      "name": "first pull of jobs: every record, the device replaces its copy",
+      "action": "_offline-pull",
+      "parameters": {
+        "dataset": "jobs",
+        "cursor": null,
+        "limit": 500
+      },
+      "expect": {
+        "upserts": [
+          {
+            "createdBy": "ana",
+            "customer": "Acme",
+            "id": "0190a8a8-0000-7000-8000-000000000001",
+            "priority": 2,
+            "status": "OPEN",
+            "title": "Fix pump",
+            "version": 3
+          },
+          {
+            "createdBy": "ana",
+            "customer": "Globex",
+            "id": "0190a8a8-0000-7000-8000-000000000002",
+            "priority": 1,
+            "status": "IN_PROGRESS",
+            "title": "Replace filter",
+            "version": 0
+          },
+          {
+            "createdBy": "bob",
+            "customer": "Initech",
+            "id": "0190a8a8-0000-7000-8000-000000000003",
+            "priority": 3,
+            "status": "DONE",
+            "title": "Inspect boiler",
+            "version": 1
+          }
+        ],
+        "deletedKeys": [ ],
+        "nextCursor": "<nextCursor>",
+        "more": false,
+        "resetRequired": true,
+        "versionField": "version"
+      }
+    },
+    {
+      "name": "a manager reads the restricted field",
+      "action": "_offline-pull",
+      "parameters": {
+        "dataset": "jobs"
+      },
+      "as": "manager",
+      "expect": {
+        "upserts": [
+          {
+            "createdBy": "ana",
+            "customer": "Acme",
+            "id": "0190a8a8-0000-7000-8000-000000000001",
+            "internalNote": "Owes us money",
+            "priority": 2,
+            "status": "OPEN",
+            "title": "Fix pump",
+            "version": 3
+          },
+          {
+            "createdBy": "ana",
+            "customer": "Globex",
+            "id": "0190a8a8-0000-7000-8000-000000000002",
+            "internalNote": null,
+            "priority": 1,
+            "status": "IN_PROGRESS",
+            "title": "Replace filter",
+            "version": 0
+          },
+          {
+            "createdBy": "bob",
+            "customer": "Initech",
+            "id": "0190a8a8-0000-7000-8000-000000000003",
+            "internalNote": null,
+            "priority": 3,
+            "status": "DONE",
+            "title": "Inspect boiler",
+            "version": 1
+          }
+        ],
+        "deletedKeys": [ ],
+        "nextCursor": "<nextCursor>",
+        "more": false,
+        "resetRequired": true,
+        "versionField": "version"
+      }
+    },
+    {
+      "name": "an UP dataset is not pulled",
+      "action": "_offline-pull",
+      "parameters": {
+        "dataset": "readings"
+      },
+      "expect": {
+        "status": 403
+      }
+    },
+    {
+      "name": "an unknown dataset",
+      "action": "_offline-pull",
+      "parameters": {
+        "dataset": "nope"
+      },
+      "expect": {
+        "status": 403
+      }
+    },
+    {
+      "name": "a dataset the caller may not hold",
+      "action": "_offline-pull",
+      "parameters": {
+        "dataset": "payroll"
+      },
+      "expect": {
+        "status": 403
+      }
+    },
+    {
+      "name": "an update from the current version is accepted",
+      "action": "_offline-push",
+      "idempotencyKey": "chg-0001-update",
+      "parameters": {
+        "dataset": "jobs",
+        "change": {
+          "key": "0190a8a8-0000-7000-8000-000000000001",
+          "op": "update",
+          "record": {
+            "id": "0190a8a8-0000-7000-8000-000000000001",
+            "title": "Fix the pump",
+            "version": 3
+          },
+          "changedFields": {
+            "title": "Fix the pump",
+            "internalNote": "hacked"
+          },
+          "baseVersion": 3,
+          "madeAt": "2026-11-29T10:00:00Z",
+          "changeId": "chg-0001-update"
+        }
+      },
+      "expect": {
+        "result": "accepted",
+        "newVersion": 4,
+        "stored": {
+          "createdBy": "ana",
+          "customer": "Acme",
+          "id": "0190a8a8-0000-7000-8000-000000000001",
+          "priority": 2,
+          "status": "OPEN",
+          "title": "Fix the pump",
+          "version": 4
+        }
+      }
+    },
+    {
+      "name": "the same change id again answers the first result",
+      "action": "_offline-push",
+      "idempotencyKey": "chg-0001-update",
+      "parameters": {
+        "dataset": "jobs",
+        "change": {
+          "key": "0190a8a8-0000-7000-8000-000000000001",
+          "op": "update",
+          "record": {
+            "id": "0190a8a8-0000-7000-8000-000000000001",
+            "title": "Fix the pump",
+            "version": 3
+          },
+          "changedFields": {
+            "title": "Fix the pump",
+            "internalNote": "hacked"
+          },
+          "baseVersion": 3,
+          "madeAt": "2026-11-29T10:00:00Z",
+          "changeId": "chg-0001-update"
+        }
+      },
+      "expect": {
+        "result": "accepted",
+        "newVersion": 4,
+        "stored": {
+          "createdBy": "ana",
+          "customer": "Acme",
+          "id": "0190a8a8-0000-7000-8000-000000000001",
+          "priority": 2,
+          "status": "OPEN",
+          "title": "Fix the pump",
+          "version": 4
+        }
+      }
+    },
+    {
+      "name": "an update from an older version is a conflict",
+      "action": "_offline-push",
+      "idempotencyKey": "chg-0002-update",
+      "parameters": {
+        "dataset": "jobs",
+        "change": {
+          "key": "0190a8a8-0000-7000-8000-000000000001",
+          "op": "update",
+          "record": {
+            "id": "0190a8a8-0000-7000-8000-000000000001",
+            "title": "Mine"
+          },
+          "changedFields": {
+            "title": "Mine"
+          },
+          "baseVersion": 1,
+          "madeAt": "2026-11-29T10:00:00Z",
+          "changeId": "chg-0002-update"
+        }
+      },
+      "expect": {
+        "result": "conflict",
+        "current": {
+          "createdBy": "ana",
+          "customer": "Acme",
+          "id": "0190a8a8-0000-7000-8000-000000000001",
+          "priority": 2,
+          "status": "OPEN",
+          "title": "Fix the pump",
+          "version": 4
+        },
+        "currentVersion": 4
+      }
+    },
+    {
+      "name": "CLIENT_WINS re-sends on the current version with a new change id",
+      "action": "_offline-push",
+      "idempotencyKey": "chg-0003-update",
+      "parameters": {
+        "dataset": "jobs",
+        "change": {
+          "key": "0190a8a8-0000-7000-8000-000000000001",
+          "op": "update",
+          "record": {
+            "id": "0190a8a8-0000-7000-8000-000000000001",
+            "title": "Mine"
+          },
+          "changedFields": {
+            "title": "Mine"
+          },
+          "baseVersion": 4,
+          "madeAt": "2026-11-29T10:00:00Z",
+          "changeId": "chg-0003-update"
+        }
+      },
+      "expect": {
+        "result": "accepted",
+        "newVersion": 5,
+        "stored": {
+          "createdBy": "ana",
+          "customer": "Acme",
+          "id": "0190a8a8-0000-7000-8000-000000000001",
+          "priority": 2,
+          "status": "OPEN",
+          "title": "Mine",
+          "version": 5
+        }
+      }
+    },
+    {
+      "name": "an invalid create is rejected with its field errors",
+      "action": "_offline-push",
+      "idempotencyKey": "chg-0004-create",
+      "parameters": {
+        "dataset": "jobs",
+        "change": {
+          "key": "0190a8a8-0000-7000-8000-0000000000dd",
+          "op": "create",
+          "record": {
+            "id": "0190a8a8-0000-7000-8000-0000000000dd",
+            "customer": "Acme"
+          },
+          "changedFields": null,
+          "baseVersion": null,
+          "madeAt": "2026-11-29T10:00:00Z",
+          "changeId": "chg-0004-create"
+        }
+      },
+      "expect": {
+        "result": "rejected",
+        "message": "There are validation errors",
+        "fieldErrors": {
+          "title": "Cannot be empty"
+        }
+      }
+    },
+    {
+      "name": "a create keeps the device's key",
+      "action": "_offline-push",
+      "idempotencyKey": "chg-0005-create",
+      "parameters": {
+        "dataset": "jobs",
+        "change": {
+          "key": "0190a8a8-0000-7000-8000-0000000000dd",
+          "op": "create",
+          "record": {
+            "id": "0190a8a8-0000-7000-8000-0000000000dd",
+            "title": "New job",
+            "status": "OPEN",
+            "priority": 2
+          },
+          "changedFields": null,
+          "baseVersion": null,
+          "madeAt": "2026-11-29T10:00:00Z",
+          "changeId": "chg-0005-create"
+        }
+      },
+      "expect": {
+        "result": "accepted",
+        "newVersion": 0,
+        "stored": {
+          "createdBy": null,
+          "customer": null,
+          "id": "0190a8a8-0000-7000-8000-0000000000dd",
+          "priority": 2,
+          "status": "OPEN",
+          "title": "New job",
+          "version": 0
+        }
+      }
+    },
+    {
+      "name": "a create of a stored key is rejected",
+      "action": "_offline-push",
+      "idempotencyKey": "chg-0006-create",
+      "parameters": {
+        "dataset": "jobs",
+        "change": {
+          "key": "0190a8a8-0000-7000-8000-0000000000dd",
+          "op": "create",
+          "record": {
+            "id": "0190a8a8-0000-7000-8000-0000000000dd",
+            "title": "Again"
+          },
+          "changedFields": null,
+          "baseVersion": null,
+          "madeAt": "2026-11-29T10:00:00Z",
+          "changeId": "chg-0006-create"
+        }
+      },
+      "expect": {
+        "result": "rejected",
+        "message": "A record with this key already exists.",
+        "fieldErrors": { }
+      }
+    },
+    {
+      "name": "a delete",
+      "action": "_offline-push",
+      "idempotencyKey": "chg-0007-delete",
+      "parameters": {
+        "dataset": "jobs",
+        "change": {
+          "key": "0190a8a8-0000-7000-8000-000000000002",
+          "op": "delete",
+          "record": null,
+          "changedFields": null,
+          "baseVersion": 0,
+          "madeAt": "2026-11-29T10:00:00Z",
+          "changeId": "chg-0007-delete"
+        }
+      },
+      "expect": {
+        "result": "accepted",
+        "newVersion": null,
+        "stored": null
+      }
+    },
+    {
+      "name": "an update of a deleted record is rejected",
+      "action": "_offline-push",
+      "idempotencyKey": "chg-0008-update",
+      "parameters": {
+        "dataset": "jobs",
+        "change": {
+          "key": "0190a8a8-0000-7000-8000-000000000002",
+          "op": "update",
+          "record": {
+            "id": "0190a8a8-0000-7000-8000-000000000002",
+            "title": "x"
+          },
+          "changedFields": {
+            "title": "x"
+          },
+          "baseVersion": 0,
+          "madeAt": "2026-11-29T10:00:00Z",
+          "changeId": "chg-0008-update"
+        }
+      },
+      "expect": {
+        "result": "rejected",
+        "message": "This record no longer exists.",
+        "fieldErrors": { }
+      }
+    },
+    {
+      "name": "a DOWN dataset refuses every push",
+      "action": "_offline-push",
+      "idempotencyKey": "chg-0009-update",
+      "parameters": {
+        "dataset": "parts",
+        "change": {
+          "key": "p1",
+          "op": "update",
+          "record": {
+            "id": "p1",
+            "name": "x"
+          },
+          "changedFields": {
+            "name": "x"
+          },
+          "baseVersion": null,
+          "madeAt": "2026-11-29T10:00:00Z",
+          "changeId": "chg-0009-update"
+        }
+      },
+      "expect": {
+        "status": 403
+      }
+    },
+    {
+      "name": "a key that is no UUID cannot create offline",
+      "action": "_offline-push",
+      "idempotencyKey": "chg-0010-create",
+      "parameters": {
+        "dataset": "readings",
+        "change": {
+          "key": "7",
+          "op": "create",
+          "record": {
+            "value": "12"
+          },
+          "changedFields": null,
+          "baseVersion": null,
+          "madeAt": "2026-11-29T10:00:00Z",
+          "changeId": "chg-0010-create"
+        }
+      },
+      "expect": {
+        "status": 403
+      }
+    },
+    {
+      "name": "the pull after the changes",
+      "action": "_offline-pull",
+      "parameters": {
+        "dataset": "jobs"
+      },
+      "expect": {
+        "upserts": [
+          {
+            "createdBy": "ana",
+            "customer": "Acme",
+            "id": "0190a8a8-0000-7000-8000-000000000001",
+            "priority": 2,
+            "status": "OPEN",
+            "title": "Mine",
+            "version": 5
+          },
+          {
+            "createdBy": "bob",
+            "customer": "Initech",
+            "id": "0190a8a8-0000-7000-8000-000000000003",
+            "priority": 3,
+            "status": "DONE",
+            "title": "Inspect boiler",
+            "version": 1
+          },
+          {
+            "createdBy": null,
+            "customer": null,
+            "id": "0190a8a8-0000-7000-8000-0000000000dd",
+            "priority": 2,
+            "status": "OPEN",
+            "title": "New job",
+            "version": 0
+          }
+        ],
+        "deletedKeys": [ ],
+        "nextCursor": "<nextCursor>",
+        "more": false,
+        "resetRequired": true,
+        "versionField": "version"
+      }
+    },
+    {
+      "name": "a DOWN dataset is pulled",
+      "action": "_offline-pull",
+      "parameters": {
+        "dataset": "parts"
+      },
+      "expect": {
+        "upserts": [
+          {
+            "id": "p1",
+            "name": "Valve",
+            "price": 12.5
+          },
+          {
+            "id": "p2",
+            "name": "Filter",
+            "price": 4.0
+          }
+        ],
+        "deletedKeys": [ ],
+        "nextCursor": "<nextCursor>",
+        "more": false,
+        "resetRequired": true,
+        "versionField": null
+      }
+    },
+    {
+      "name": "an upload ticket for a file field, asked at sync time",
+      "action": "_offline-upload-ticket",
+      "parameters": {
+        "dataset": "inspections",
+        "field": "photo",
+        "count": 2
+      },
+      "expect": {
+        "uploadUrl": "/mateu/v3/upload",
+        "ticket": "<ticket>",
+        "maxBytes": 5000000,
+        "accept": "image/*",
+        "direct": false
+      }
+    },
+    {
+      "name": "no ticket for a field that holds no files",
+      "action": "_offline-upload-ticket",
+      "parameters": {
+        "dataset": "inspections",
+        "field": "notes",
+        "count": 1
+      },
+      "expect": {
+        "status": 403
+      }
+    },
+    {
+      "name": "no ticket for a DOWN dataset",
+      "action": "_offline-upload-ticket",
+      "parameters": {
+        "dataset": "parts",
+        "field": "name",
+        "count": 1
+      },
+      "expect": {
+        "status": 403
+      }
+    },
+    {
+      "name": "no ticket when no file storage takes the field",
+      "action": "_offline-upload-ticket",
+      "parameters": {
+        "dataset": "inspections",
+        "field": "sketch",
+        "count": 1
+      },
+      "expect": {
+        "error": "Files cannot be uploaded here."
+      }
+    },
+    {
+      "name": "a push still holding the device's file reference is rejected",
+      "action": "_offline-push",
+      "idempotencyKey": "chg-0011-create",
+      "parameters": {
+        "dataset": "inspections",
+        "change": {
+          "key": "0190a8a8-0000-7000-8000-00000000aa01",
+          "op": "create",
+          "record": {
+            "id": "0190a8a8-0000-7000-8000-00000000aa01",
+            "jobId": "0190a8a8-0000-7000-8000-000000000001",
+            "notes": "Leak",
+            "photo": "mateu-local-file:abc?name=leak.jpg&type=image%2Fjpeg&size=3"
+          },
+          "changedFields": null,
+          "baseVersion": null,
+          "madeAt": "2026-11-29T10:00:00Z",
+          "changeId": "chg-0011-create"
+        }
+      },
+      "expect": {
+        "result": "rejected",
+        "message": "There are validation errors",
+        "fieldErrors": {
+          "photo": "This file has not been uploaded."
+        }
+      }
+    },
+    {
+      "name": "a push holding the stored file is accepted",
+      "action": "_offline-push",
+      "idempotencyKey": "chg-0012-create",
+      "parameters": {
+        "dataset": "inspections",
+        "change": {
+          "key": "0190a8a8-0000-7000-8000-00000000aa02",
+          "op": "create",
+          "record": {
+            "id": "0190a8a8-0000-7000-8000-00000000aa02",
+            "jobId": "0190a8a8-0000-7000-8000-000000000001",
+            "notes": "Leak",
+            "photo": "mateu-file:f1?name=leak.jpg&type=image%2Fjpeg&size=3"
+          },
+          "changedFields": null,
+          "baseVersion": null,
+          "madeAt": "2026-11-29T10:00:00Z",
+          "changeId": "chg-0012-create"
+        }
+      },
+      "expect": {
+        "result": "accepted",
+        "newVersion": null,
+        "stored": {
+          "id": "0190a8a8-0000-7000-8000-00000000aa02",
+          "jobId": "0190a8a8-0000-7000-8000-000000000001",
+          "notes": "Leak",
+          "photo": "mateu-file:f1?name=leak.jpg&type=image%2Fjpeg&size=3",
+          "sketch": null
+        }
+      }
+    }
+  ]
+}

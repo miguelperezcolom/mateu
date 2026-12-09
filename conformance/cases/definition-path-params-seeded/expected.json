@@ -40,6 +40,11 @@
       "style" : "max-width:900px;margin: auto;",
       "type" : "ServerSide"
     },
+    "data" : {
+      "_routeParams" : {
+        "missionId" : "6"
+      }
+    },
     "state" : {
       "missionId" : "6",
       "tab" : "crew"

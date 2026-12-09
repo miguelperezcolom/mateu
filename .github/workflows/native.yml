@@ -1,0 +1,61 @@
+name: Native image
+
+# Mateu apps built as GraalVM native executables: the Spring Boot and Micronaut starters, built with
+# GraalVM against this commit and smoke-tested like their JVM jars (starters/smoke-test.sh). What
+# makes them work is mateu-core's MateuNativeImageFeature + reachability metadata
+# (META-INF/native-image/io.mateu/mateu-core); Quarkus has its own extension (quarkus-mateu), tested
+# in its repository. Slow (two native builds), so not part of the required checks: a failure here is
+# a native regression to fix before the next release.
+
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'starters/spring-mvc/**'
+      - 'starters/micronaut/**'
+      - 'starters/smoke-test.sh'
+      - '.github/workflows/native.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'backend/**'
+      - 'starters/spring-mvc/**'
+      - 'starters/micronaut/**'
+  workflow_dispatch:
+
+# A newer push to the same pull request supersedes the older run: cancel it, or every push of a
+# busy day queues a full run behind the others (2026-12-06: ~50 superseded runs held the runners).
+# Pushes to master/tags and release calls are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-native-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  native-starters:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
+        with:
+          java-version: '25'
+          distribution: 'graalvm-community'
+          cache: 'maven'
+
+      - name: Install the backend reactor (0.0.1-MATEU)
+        run: mvn -B -q install -Dmaven.test.skip -Dgpg.skip=true -Dmateu.api.enforce=false --file backend/pom.xml
+
+      - name: Spring Boot starter, native
+        run: mvn -B -Pnative native:compile -DskipTests -Dmateu.version=0.0.1-MATEU --file starters/spring-mvc/pom.xml
+
+      - name: Micronaut starter, native
+        run: mvn -B package -DskipTests -Dpackaging=native-image -Dmateu.version=0.0.1-MATEU --file starters/micronaut/pom.xml
+
+      - name: Boot both native executables and load their screens
+        run: NATIVE=true starters/smoke-test.sh spring-mvc micronaut

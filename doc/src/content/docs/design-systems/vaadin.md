@@ -7,7 +7,7 @@ The Vaadin renderer is Mateu's default frontend. It uses Vaadin Lumo web compone
 
 ![A form rendered by the Vaadin renderer](/images/docs/design-systems/basic-form-vaadin.png)
 
-**Demo:** https://vaadin.mateu.io/
+**Demo:** https://museums.ec1.mateu.io/ — and every component in the [Mateu Explorer](https://explorer.mateu.io)
 
 ## Add to your project
 
@@ -20,6 +20,9 @@ The Vaadin renderer is Mateu's default frontend. It uses Vaadin Lumo web compone
 ```
 
 This is the renderer used in all Mateu quickstart guides and examples.
+
+Prefer Vaadin's newer **Aura** theme? The same renderer ships themed with Aura as
+`mateu-vaadin-aura` — see [Vaadin with Aura](/design-systems/vaadin-aura/).
 
 ## Characteristics
 

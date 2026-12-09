@@ -38,7 +38,8 @@ class DocumentedYamlExamplesTest {
           "Environment",
           "Types",
           "Project",
-          "Components");
+          "Components",
+          "Offline");
 
   private static Path docs() {
     return Path.of(System.getProperty("user.dir"))

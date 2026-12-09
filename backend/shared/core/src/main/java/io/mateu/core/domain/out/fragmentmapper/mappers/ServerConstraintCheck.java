@@ -74,8 +74,34 @@ public final class ServerConstraintCheck {
         httpRequest, () -> check(instance, httpRequest, forCreationForm));
   }
 
+  /**
+   * The same check, per field: the field's id (an {@code @Inline} nested form's as {@code
+   * parent-child}) → its first violated message, in declaration order; empty when the instance is
+   * valid. What an offline push answers as its {@code fieldErrors}.
+   */
+  public static java.util.Map<String, String> fieldViolations(
+      Object instance, HttpRequest httpRequest, boolean forCreationForm) {
+    var out = new java.util.LinkedHashMap<String, String>();
+    io.mateu.core.domain.out.componentmapper.TranslatorContext.within(
+        httpRequest,
+        () -> {
+          check(instance, httpRequest, forCreationForm, "", out);
+          return out;
+        });
+    return out;
+  }
+
   private static List<String> check(
       Object instance, HttpRequest httpRequest, boolean forCreationForm) {
+    return check(instance, httpRequest, forCreationForm, "", null);
+  }
+
+  private static List<String> check(
+      Object instance,
+      HttpRequest httpRequest,
+      boolean forCreationForm,
+      String prefix,
+      java.util.Map<String, String> byField) {
     var violations = new ArrayList<String>();
     if (instance == null || instance instanceof ValidationSupplier) {
       return violations;
@@ -100,13 +126,25 @@ public final class ServerConstraintCheck {
       }
       // an @Inline nested form's fields are the page's fields (`guest-name`): the client validates
       // them with the page, so the server checks them with the page too
-      if (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Inline.class)) {
-        if (value != null && !(value instanceof ValidationSupplier)) {
-          violations.addAll(check(value, httpRequest, forCreationForm));
+      // ... and so are a sub-form card's, at any depth (ValidationMapper sends the same)
+      if (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Inline.class)
+          || io.mateu.core.domain.out.componentmapper.NestedPrefixes.isNestedForm(field)) {
+        if (value != null && !(value instanceof ValidationSupplier) && prefix.length() < 512) {
+          violations.addAll(
+              check(
+                  value,
+                  httpRequest,
+                  forCreationForm,
+                  io.mateu.core.domain.out.componentmapper.NestedPrefixes.child(
+                      prefix, field.getName()),
+                  byField));
         }
         continue;
       }
       for (String message : violatedMessages(field, value)) {
+        if (byField != null) {
+          byField.putIfAbsent(prefix + field.getName(), message);
+        }
         violations.add(
             FieldMetadataExtractor.getLabel(field, instance, httpRequest) + ": " + message);
       }
@@ -166,6 +204,21 @@ public final class ServerConstraintCheck {
 
   static List<String> violatedMessages(Field field, Object value) {
     var messages = new ArrayList<String>();
+    if (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Multilingual.class)) {
+      // required = a text in the MAIN language, like the client's condition (requiredOf)
+      var main = io.mateu.core.infra.multilingual.MultilingualLanguages.of(field, null).get(0);
+      var text = value instanceof Map<?, ?> map ? map.get(main) : null;
+      var missing = text == null || text.toString().strip().isEmpty();
+      var notNullOnMap = MetaAnnotations.find(field, NotNull.class);
+      if (notNullOnMap != null && missing) {
+        messages.add(ConstraintValidationMapper.notNullMessage(notNullOnMap));
+      }
+      var notEmptyOnMap = MetaAnnotations.find(field, NotEmpty.class);
+      if (notEmptyOnMap != null && missing) {
+        messages.add(ConstraintValidationMapper.notEmptyMessage(notEmptyOnMap));
+      }
+      return messages;
+    }
     var notNull = MetaAnnotations.find(field, NotNull.class);
     if (notNull != null && (isAbsent(value) || length(value) == 0)) {
       messages.add(ConstraintValidationMapper.notNullMessage(notNull));

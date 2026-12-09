@@ -68,11 +68,19 @@
     {
       "id": "project",
       "label": "Project Settings",
-      "description": "The project descriptor (type: Project, specs/ui/project.yaml): the renderer the whole project paints with (vaadin | redwood). One per project — offered only while the project has none.",
+      "description": "The project descriptor (type: Project, specs/ui/project.yaml): the renderer the whole project paints with (vaadin | aura | redwood | primer | ui5 | slds). One per project — offered only while the project has none.",
       "fileName": "project",
       "template": "Mateu Project",
       "schemaType": "Project",
       "singleton": true
+    },
+    {
+      "id": "offline",
+      "label": "Offline Manifest",
+      "description": "What the app takes offline (type: Offline, specs/ui/offline.yaml): the datasets devices download and upload, and the screens that keep working on them without connection. Experimental.",
+      "fileName": "offline",
+      "template": "Mateu Offline",
+      "schemaType": "Offline"
     },
     {
       "id": "page",

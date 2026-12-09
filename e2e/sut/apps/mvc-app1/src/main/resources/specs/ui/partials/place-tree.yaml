@@ -1,0 +1,12 @@
+# The collection of the cdtree pages: regions › countries › hotels, drawn by the listing's tree layout.
+# A hotel row opens it beside the list (rowRoute); a group row (viewable: false) only expands.
+type: Listing
+pageSize: 200
+allRowsVisible: true
+gridLayout: tree
+searchable: true
+rowRoute: yaml/collection-detail-tree/${row.id}
+rowsSource: {ref: e2e-places-tree}
+columns:
+  - {type: GridColumn, id: name, label: Place, identifier: true}
+  - {type: GridColumn, id: info, label: Info}

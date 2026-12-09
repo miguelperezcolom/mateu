@@ -117,21 +117,29 @@ def js_text(v: Any) -> str:
     return template_text(v)
 
 
-def resolve_expression(expr: str, state: dict | None, secret: Callable[[str], str | None]) -> Any:
+def resolve_expression(
+    expr: str,
+    state: dict | None,
+    secret: Callable[[str], str | None],
+    route: dict | None = None,
+) -> Any:
     """The value a ``${...}`` expression names, or None. A plain ``state.a.b`` path keeps its old
     meaning (a FLAT key ``a.b`` wins over a walk); exactly ONE ``encodeURIComponent(x)`` is the
     already-encoded value; anything else is evaluated with the browser's meaning by
     :mod:`proxy_expression` (Java's TemplateInterpolator + ProxyExpression), so a source flipped to
     ``proxy: true`` sends what it sent from the browser. An expression outside that subset renders
-    empty and is logged once."""
+    empty and is logged once. ``route`` is the ``route`` scope (``${route.customerId}``): chosen by the
+    URL the client asked for, it is encoded by position and never chooses the origin, like the state."""
     expr = expr.strip()
     if _PLAIN_STATE_PATH.fullmatch(expr):
         return _state_path(state or {}, expr[6:])
+    if _PLAIN_ROUTE_PATH.fullmatch(expr):
+        return (route or {}).get(expr[6:])
     inner = encode_call_argument(expr)
     if inner is not None:
-        return url_encode(js_text(resolve_expression(inner, state, secret)))
+        return url_encode(js_text(resolve_expression(inner, state, secret, route)))
     try:
-        value = proxy_expression.evaluate(expr, state or {}, secret)
+        value = proxy_expression.evaluate(expr, state or {}, secret, route)
     except proxy_expression.Unsupported as e:
         _warn_unsupported(expr, str(e))
         return None
@@ -140,6 +148,7 @@ def resolve_expression(expr: str, state: dict | None, secret: Callable[[str], st
     return None if value is proxy_expression.UNDEFINED else value
 
 
+_PLAIN_ROUTE_PATH = re.compile(r"route\.[A-Za-z_$][\w$]*")
 _PLAIN_STATE_PATH = re.compile(r"state\.[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*")
 _WARNED: set[str] = set()
 

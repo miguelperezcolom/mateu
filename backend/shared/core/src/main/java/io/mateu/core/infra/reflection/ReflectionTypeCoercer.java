@@ -113,6 +113,10 @@ final class ReflectionTypeCoercer {
                       ? factory.newInstance(genericType, (Map<String, Object>) map, httpRequest)
                       : item));
       return out;
+    } else if (data instanceof Map map && Map.class.isAssignableFrom(type)) {
+      // a Map-typed value (a multilingual text, a free-form map) is the map itself — an interface
+      // cannot be built as an object, and a record component typed Map came back null
+      return new java.util.LinkedHashMap<>(map);
     } else if (data instanceof Map map) {
       if (Amount.class.equals(type)) {
         return new Amount(

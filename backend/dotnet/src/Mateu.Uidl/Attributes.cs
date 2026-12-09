@@ -75,6 +75,26 @@ public sealed class WizardProgressAttribute(string style) : Attribute
     public string Style { get; } = style;
 }
 
+/// <summary>Chooses how a Wizard is laid out: "steps" (default — one step at a time),
+/// "accumulative" (the current step editable under a read-only "Previous answers" recap of every
+/// completed step) or "accordion" (one collapsible panel per step: the current one open and
+/// editable, completed ones collapsed and read-only, upcoming ones disabled). (C# analogue of
+/// Java's @WizardLayout.)</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class WizardLayoutAttribute : Attribute
+{
+    public WizardLayoutAttribute(string mode)
+    {
+        var normalized = (mode ?? "").Trim().ToLowerInvariant();
+        if (normalized is not ("steps" or "accumulative" or "accordion"))
+            throw new ArgumentException($"[WizardLayout]: '{mode}' is not steps, accumulative or accordion", nameof(mode));
+        Mode = normalized;
+    }
+
+    /// <summary>steps | accumulative | accordion.</summary>
+    public string Mode { get; }
+}
+
 /// <summary>Paints a horizontal divider line (&lt;hr&gt;) above the property, occupying the full
 /// form width — for separating groups of contents inside a section or form without starting a new
 /// section. The fluent counterpart is the Separator component.</summary>
@@ -196,11 +216,37 @@ public sealed class GroupByAttribute : Attribute;
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Class)]
 public sealed class RowStatusAttribute : Attribute;
 
+/// <summary>How many selected rows an action needs (design §B selection sugar): compiled by the
+/// server into the button's enabledWhen — <see cref="None"/> <c>selectionCount == 0</c>,
+/// <see cref="One"/> <c>selectionCount == 1</c>, <see cref="Many"/> <c>selectionCount &gt;= 1</c>
+/// (also rowsSelectedRequired). (Java's Selection.)</summary>
+public enum Selection
+{
+    Any,
+    None,
+    One,
+    Many,
+}
+
 /// <summary>A method exposed as a button at the bottom of the page.</summary>
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class)]
 public sealed class ButtonAttribute(string? label = null) : Attribute
 {
     public string? Label { get; } = label;
+    /// <summary>The heading of the section this button belongs to inside its group's menu.</summary>
+    public string? Section { get; init; }
+    /// <summary>An expression (scope state, data, appState, appData, selection, selectionCount);
+    /// falsy → disabled. Re-checked by the server before the method runs.</summary>
+    public string? EnabledWhen { get; init; }
+    /// <summary>An expression; falsy → the button is not drawn.</summary>
+    public string? VisibleWhen { get; init; }
+    /// <summary>The <c>${…}</c> text shown while the button is disabled; also the server's refusal.</summary>
+    public string? DisabledReason { get; init; }
+    /// <summary>The <c>${…}</c> question the client asks (OK/Cancel) before dispatching.</summary>
+    public string? Confirm { get; init; }
+    /// <summary>How many selected rows the button needs; compiled by the server into
+    /// <see cref="EnabledWhen"/> (and, for <see cref="Uidl.Selection.Many"/>, rowsSelectedRequired).</summary>
+    public Selection Selection { get; init; }
 }
 
 /// <summary>A method exposed as a button on the page header's TOOLBAR (Java's <c>@Toolbar</c>):
@@ -227,11 +273,26 @@ public sealed class ToolbarAttribute(string? label = null) : Attribute
     /// order (Java's order).</summary>
     public int Order { get; init; }
     /// <summary>Toolbar buttons sharing a non-blank group are collapsed into ONE dropdown labelled
-    /// with the group name (Java's group).</summary>
+    /// with the group name (Java's group). A <c>/</c> nests: <c>"Documents/Print"</c> is the
+    /// submenu "Print" inside the group "Documents".</summary>
     public string? Group { get; init; }
     /// <summary>This button is its group's PRIMARY action: the group renders as a SPLIT button —
     /// this one runs from the button, the others behind its ▾ (Java's groupPrimary).</summary>
     public bool GroupPrimary { get; init; }
+    /// <summary>The heading of the section this button belongs to inside its group's menu.</summary>
+    public string? Section { get; init; }
+    /// <summary>An expression (scope state, data, appState, appData, selection, selectionCount);
+    /// falsy → disabled. Re-checked by the server before the method runs.</summary>
+    public string? EnabledWhen { get; init; }
+    /// <summary>An expression; falsy → the button is not drawn.</summary>
+    public string? VisibleWhen { get; init; }
+    /// <summary>The <c>${…}</c> text shown while the button is disabled; also the server's refusal.</summary>
+    public string? DisabledReason { get; init; }
+    /// <summary>The <c>${…}</c> question the client asks (OK/Cancel) before dispatching.</summary>
+    public string? Confirm { get; init; }
+    /// <summary>How many selected rows the button needs; compiled by the server into
+    /// <see cref="EnabledWhen"/> (and, for <see cref="Uidl.Selection.Many"/>, rowsSelectedRequired).</summary>
+    public Selection Selection { get; init; }
 }
 
 /// <summary>Declares a method as a server-side ACTION without rendering a button for it: the
@@ -424,6 +485,11 @@ public sealed class AppAttribute(string title) : Attribute
     /// Opt-in. (C# analogue of Java's @App(themeToggle=true).)</summary>
     public bool ThemeToggle { get; set; }
 
+    /// <summary>The colour scheme the app opens in until the user flips the theme toggle:
+    /// <see cref="ColorScheme.System"/> (the default) follows the device. The user's stored choice
+    /// always wins. (C# analogue of Java's @App(defaultColorScheme).)</summary>
+    public ColorScheme DefaultColorScheme { get; set; } = ColorScheme.System;
+
     /// <summary>LIVE UPDATES: every browser keeps one event stream open (shared by its tabs) through
     /// which the server pushes header-value changes (<see cref="LiveHeaderValues.Publish"/>) to every
     /// session. Opt-in. (C# analogue of Java's @App(liveUpdates).) EXPERIMENTAL.</summary>
@@ -479,6 +545,12 @@ public sealed class AppAttribute(string title) : Attribute
     /// (C# analogue of Java's @App(accentColor).)</summary>
     public string AccentColor { get; set; } = "";
 
+    /// <summary>The page width of every page of this app that declares none ([PageWidth] /
+    /// IPageWidthSupplier): applied between a page's own declaration and the renderer's inference —
+    /// declared page &gt; app default &gt; inferred. Auto (the default) keeps the inference.
+    /// (C# analogue of Java's @App(pageWidth), since 3.0.22.)</summary>
+    public PageWidthStyle PageWidth { get; set; } = PageWidthStyle.Auto;
+
     /// <summary>The AI assistant's entry label and icon; blank = the renderer's. (C# analogue of
     /// Java's @App(askLabel, askIcon).)</summary>
     public string AskLabel { get; set; } = "";
@@ -517,11 +589,25 @@ public sealed class LogoAttribute(string value) : Attribute
     public string Value { get; } = value;
 }
 
-/// <summary>The browser tab's icon (a URL). (C# analogue of Java's @FavIcon.)</summary>
+/// <summary>The browser tab's icon (a URL): on the app class, the app's; on a view class, the
+/// page's while it is shown. (C# analogue of Java's @FavIcon.)</summary>
 [AttributeUsage(AttributeTargets.Class)]
 public sealed class FavIconAttribute(string value) : Attribute
 {
     public string Value { get; } = value;
+}
+
+/// <summary>A component shown in the app header (slot <c>widgets</c>): on a public property of the
+/// [App] class whose value is an <see cref="IComponent"/>. An <see cref="IWidgetSupplier"/> app
+/// class wins over these. (C# analogue of Java's @Widget.)</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class WidgetAttribute : Attribute;
+
+/// <summary>Implemented by the [App] class to compute the app header's widgets per request (slot
+/// <c>widgets</c>); wins over [Widget] properties. (C# analogue of Java's WidgetSupplier.)</summary>
+public interface IWidgetSupplier
+{
+    IReadOnlyList<IComponent> Widgets();
 }
 
 /// <summary>The app's navigation drawer starts closed. (C# analogue of Java's @DrawerClosed.)</summary>
@@ -609,6 +695,12 @@ public sealed class AIAttribute(string sse) : Attribute
     /// renderer's own ("Following", "Siguiendo"). (Java's <c>@AI(followingLabel)</c>.)
     /// Experimental (since 3.0).</summary>
     public string FollowingLabel { get; set; } = "";
+
+    /// <summary>Path (or absolute url) where the agent keeps the user's conversations, e.g.
+    /// "/ai/api/conversations": the chat panel then offers New conversation and a History of the
+    /// user's conversations, and shows an agent's declared state. Empty = none. (Java's
+    /// <c>@AI(conversations)</c>.) Experimental (since 3.1).</summary>
+    public string Conversations { get; set; } = "";
 }
 
 /// <summary>A menu entry on an [App] class: a parameterless method returning the target view instance.</summary>
@@ -727,6 +819,12 @@ public sealed class SectionAttribute(string caption) : Attribute
     /// @Section(columns).)</summary>
     public int Columns { get; set; }
 
+    /// <summary>The section's width when it is drawn as a panel beside others (a
+    /// <see cref="FoldoutDetailAttribute">[FoldoutDetail]</see> class's foldout panels).
+    /// <see cref="PanelWidth.Auto"/>, the default, sizes it by its content; the others fix it.
+    /// (Java's @Section(panelWidth).)</summary>
+    public PanelWidth PanelWidth { get; set; } = PanelWidth.Auto;
+
     /// <summary>Inline CSS of the section's content. (Java's @Section(style).)</summary>
     public string Style { get; set; } = "";
 }
@@ -741,6 +839,47 @@ public sealed class ZoneAttribute(string name, string width = "") : Attribute
     public string Name { get; } = name;
     public string Width { get; } = width;
 }
+
+/// <summary>How wide a section is when it is drawn as a panel beside others — a
+/// <see cref="FoldoutDetailAttribute">[FoldoutDetail]</see>'s foldout panels. <c>Auto</c> sizes it by
+/// its content: narrow for a few short fields, medium for a longer form, wide for a list, a table or
+/// a component. (C# analogue of Java's PanelWidth.)</summary>
+public enum PanelWidth
+{
+    Auto,
+    Narrow,
+    Medium,
+    Wide,
+}
+
+/// <summary>Renders the READ-ONLY view of a record of this class (a crud's view page, an editable
+/// view in view mode) as a foldout: an overview with the sections named in <see cref="Overview"/>
+/// (default: the first section with something to show, drawn as a property list) plus one lateral
+/// panel per remaining [Section]. A field with no value (null, blank, an empty collection) is left
+/// out, and so is a section left with nothing to show. Editing and creating keep the regular form.
+/// (C# analogue of Java's @FoldoutDetail.)</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class FoldoutDetailAttribute : Attribute
+{
+    /// <summary>The [Section] captions whose fields make the overview, in this order. Empty = the
+    /// first section with something to show.</summary>
+    public string[] Overview { get; set; } = [];
+
+    /// <summary>Section captions whose panels start folded (closed); every other panel starts open.</summary>
+    public string[] Folded { get; set; } = [];
+
+    /// <summary>Where the overview sits: "vertical" (default, on the left with the panels to its
+    /// right) or "horizontal" (across the top).</summary>
+    public string Orientation { get; set; } = "vertical";
+}
+
+/// <summary>On a <see cref="Crud{T}"/>: the record list and the create/edit form are visible at
+/// the same time — the form opens in a NON-MODAL drawer docked beside the listing (the list stays
+/// usable), the creation form has no Cancel and saving refreshes the listing in place. Implies
+/// <see cref="Crud{T}.EditInDrawer"/>. The port idiom of Java's @SplitCrud (Java splits its crud
+/// mediator's content area; the ports have no mediator).</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class SplitCrudAttribute : Attribute;
 
 /// <summary>Lays the form's section cards out side by side in one horizontal row (equal shares)
 /// instead of stacking them. [Zone] columns take precedence when both are declared.
@@ -867,4 +1006,69 @@ public sealed class HeaderBadgeAttribute(string color = "normal") : Attribute
 public sealed class StepAttribute(int step) : Attribute
 {
     public int Step { get; } = step;
+}
+
+/// <summary>An action of a form field (Java's <c>@FieldAction</c>): a button drawn with the field
+/// that runs a method of the class declaring it, like any other action (it may answer a message,
+/// commands, a drawer, the view…). Repeatable, and usable on any field.
+///
+/// <para>The method may take a <see cref="FieldActionEvent"/> — which field it was pressed on, the
+/// value it held and where the action came from — and/or the <c>RunActionRqDto</c>. Naming it here
+/// declares it as an action, so it needs no other marker. Its id on the wire is
+/// <c>fieldaction-&lt;field&gt;-&lt;method&gt;</c> (both camelCase).</para>
+/// <code>
+/// [FieldAction(nameof(Review), Label = "Review")]
+/// public string Description { get; set; } = "";
+///
+/// public object Review(FieldActionEvent e) => Message.Success($"Reviewing {e.Value}");
+/// </code>
+/// Experimental (since 3.1).</summary>
+[AttributeUsage(AttributeTargets.Property, AllowMultiple = true)]
+public sealed class FieldActionAttribute(string method) : Attribute
+{
+    /// <summary>Name of the method to run, on the class declaring the property.</summary>
+    public string Method { get; } = method;
+
+    /// <summary>The button's label; the method's name, humanized, when empty.</summary>
+    public string Label { get; set; } = "";
+
+    /// <summary>The button's icon (e.g. <c>vaadin:globe</c>); none when empty.</summary>
+    public string Icon { get; set; } = "";
+}
+
+/// <summary>What a <see cref="FieldActionAttribute"/> method is told (Java's
+/// <c>FieldActionEvent</c>): the field it was pressed on, the value the field held in the browser
+/// (a string, number, bool, list or map — as sent), the language on screen (a multilingual field;
+/// null otherwise) and where the action came from (<see cref="Mateu.Dtos.ActionOriginDto.Trigger"/>
+/// is <c>unknown</c> when the client did not say).
+///
+/// <para>The value and the origin are CLIENT DATA: never an input to authorisation.</para>
+/// Experimental (since 3.1).</summary>
+public sealed record FieldActionEvent(string? FieldId, object? Value, string? Language, Mateu.Dtos.ActionOriginDto Origin);
+
+/// <summary>A text written in several languages (Java's <c>@Multilingual</c>): on a
+/// <c>Dictionary&lt;string, string&gt;</c> property (language code → text), drawn as ONE field with a
+/// language switch, a "show all" view and — while the app registers an <see cref="ITextTranslator"/> —
+/// a Translate action and an "auto" switch. The languages are <see cref="Languages"/>, else the app's
+/// (<see cref="ILanguagesSupplier"/> service, else <c>MateuOptions.Languages</c> /
+/// <c>MATEU_LANGUAGES</c>), else English. [Required] requires the FIRST language. Experimental (since 3.1).
+/// <code>
+/// [Multilingual(Languages = ["es", "en", "de"])]
+/// [Required]
+/// public Dictionary&lt;string, string&gt; Description { get; set; } = new();
+/// </code></summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class MultilingualAttribute : Attribute
+{
+    /// <summary>The language codes, the first one the main one.</summary>
+    public string[] Languages { get; set; } = [];
+
+    /// <summary>A text area per language instead of a one-line input.</summary>
+    public bool Multiline { get; set; }
+
+    /// <summary>Whether the field offers machine translation while a translator is registered.</summary>
+    public bool Translatable { get; set; } = true;
+
+    /// <summary>Whether the "auto" switch starts on.</summary>
+    public bool AutoTranslate { get; set; }
 }

@@ -7,11 +7,14 @@ Mateu.Core.ISpecsCache
 Mateu.Core.IdempotencyKeys
 Mateu.Core.InMemoryInboxStore
 Mateu.Core.InMemoryPresenceStore
+Mateu.Core.InMemorySavedViewStore
 Mateu.Core.InferenceSwitches
+Mateu.Core.MultilingualSupport
 Mateu.Core.Observability.MateuTelemetry
 Mateu.Core.PartialRegistry
 Mateu.Core.Presence
 Mateu.Core.Push.ExpoPushSender
 Mateu.Core.Push.InMemoryPushTokenStore
 Mateu.Core.Push.RemotePush
+Mateu.Core.SavedViews
 Mateu.Core.UserProfiles

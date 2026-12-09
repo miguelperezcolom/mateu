@@ -4,9 +4,11 @@
 define([
   'vb/action/actionChain',
   'vb/action/actions',
+  'resources/js/mateu-bridge',
 ], (
   ActionChain,
   Actions,
+  bridge,
 ) => {
   'use strict';
 
@@ -70,6 +72,8 @@ define([
           // the first open may arrive before the element exists — the
           // second refresh (after the stamping) is the one that decorates
         }
+        // the groups' expand icons, stamped again by the refresh, leave the accessibility tree
+        if (!sections) bridge.silenceNavCollapseIcons(document.getElementById('mateuNavList'));
         if (sections) {
           // the focus enters the panel: the marked section, or the first one
           const list = document.getElementById('mateuSectionList');

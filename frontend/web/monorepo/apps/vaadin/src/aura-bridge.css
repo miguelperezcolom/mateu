@@ -1,0 +1,129 @@
+/*
+ * The Aura renderer's bridge (io.mateu:mateu-vaadin-aura only — the Lumo build never loads it).
+ *
+ * Mateu's own elements (filter bar, notices, dashboards, gantt, kanban, drawers…) read Lumo's token
+ * names, each with a literal fallback. Under Aura no Lumo sheet is loaded, so those names are
+ * declared here in terms of Aura's tokens (--aura-*, and the theme-neutral --vaadin-* both themes
+ * define): one place, and every element follows Aura — its accent, its neutrals, its surfaces, its
+ * type scale, dark mode — with no change to the elements, so the Lumo renderer stays exactly as it was.
+ *
+ * Declared on the page AND on <mateu-ui>/<mateu-ux> (where aura.js re-declares Aura's root tokens,
+ * the embedding firewall), so they resolve against the app's own tokens wherever it is mounted.
+ * Branding: set Aura's tokens on `html mateu-ui, html mateu-ui[theme]` (e.g. --aura-accent-color-light)
+ * and these follow.
+ */
+:root,
+mateu-ui,
+mateu-ux {
+  /* text */
+  --lumo-header-text-color: var(--vaadin-text-color);
+  --lumo-body-text-color: var(--vaadin-text-color);
+  --lumo-secondary-text-color: var(--vaadin-text-color-secondary);
+  --lumo-tertiary-text-color: color-mix(in srgb, var(--vaadin-text-color-secondary) 80%, transparent);
+  --lumo-disabled-text-color: var(--vaadin-text-color-disabled);
+
+  /* surfaces and neutral tints (Lumo's "contrast" = the text colour at an opacity) */
+  --lumo-base-color: var(--vaadin-background-color);
+  --lumo-contrast: var(--vaadin-text-color);
+  --lumo-contrast-5pct: color-mix(in srgb, var(--vaadin-text-color) 5%, transparent);
+  --lumo-contrast-10pct: color-mix(in srgb, var(--vaadin-text-color) 10%, transparent);
+  --lumo-contrast-20pct: color-mix(in srgb, var(--vaadin-text-color) 20%, transparent);
+  --lumo-contrast-30pct: color-mix(in srgb, var(--vaadin-text-color) 30%, transparent);
+  --lumo-contrast-40pct: color-mix(in srgb, var(--vaadin-text-color) 40%, transparent);
+  --lumo-contrast-50pct: color-mix(in srgb, var(--vaadin-text-color) 50%, transparent);
+  --lumo-contrast-60pct: color-mix(in srgb, var(--vaadin-text-color) 60%, transparent);
+  --lumo-contrast-70pct: color-mix(in srgb, var(--vaadin-text-color) 70%, transparent);
+  --lumo-contrast-80pct: color-mix(in srgb, var(--vaadin-text-color) 80%, transparent);
+  --lumo-contrast-90pct: color-mix(in srgb, var(--vaadin-text-color) 90%, transparent);
+  --lumo-shade-10pct: color-mix(in srgb, var(--aura-shadow-color) 50%, transparent);
+  --lumo-shade-20pct: var(--aura-shadow-color);
+  --lumo-shade-30pct: color-mix(in srgb, black 30%, transparent);
+  --lumo-shade-40pct: color-mix(in srgb, black 40%, transparent);
+  --lumo-shade-50pct: color-mix(in srgb, black 50%, transparent);
+  --lumo-tint-10pct: color-mix(in srgb, white 10%, transparent);
+
+  /* the accent */
+  --lumo-primary-color: var(--aura-accent-color);
+  --lumo-primary-color-10pct: color-mix(in srgb, var(--aura-accent-color) 10%, transparent);
+  --lumo-primary-color-50pct: color-mix(in srgb, var(--aura-accent-color) 50%, transparent);
+  --lumo-primary-text-color: var(--aura-accent-text-color);
+  --lumo-primary-contrast-color: var(--aura-accent-contrast-color);
+
+  /* status colours: Aura's red / green / yellow */
+  --lumo-error-color: var(--aura-red);
+  --lumo-error-color-10pct: color-mix(in srgb, var(--aura-red) 10%, transparent);
+  --lumo-error-color-50pct: color-mix(in srgb, var(--aura-red) 50%, transparent);
+  --lumo-error-text-color: var(--aura-red-text);
+  --lumo-error-contrast-color: #fff; /* design-token-ok: text on Aura red, which has no contrast token */
+  --lumo-success-color: var(--aura-green);
+  --lumo-success-color-10pct: color-mix(in srgb, var(--aura-green) 10%, transparent);
+  --lumo-success-color-50pct: color-mix(in srgb, var(--aura-green) 50%, transparent);
+  --lumo-success-text-color: var(--aura-green-text);
+  --lumo-success-contrast-color: #fff; /* design-token-ok: text on Aura green, which has no contrast token */
+  --lumo-warning-color: var(--aura-yellow);
+  --lumo-warning-color-10pct: color-mix(in srgb, var(--aura-yellow) 14%, transparent);
+  --lumo-warning-color-50pct: color-mix(in srgb, var(--aura-yellow) 50%, transparent);
+  --lumo-warning-text-color: var(--aura-yellow-text);
+  --lumo-warning-contrast-color: oklch(0.2 0.02 90);
+  --lumo-required-field-indicator-color: var(--aura-red-text);
+
+  /* type */
+  --lumo-font-family: var(--aura-font-family);
+  --lumo-font-family-monospace: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --lumo-font-size-xxs: round(var(--aura-font-size-xs) * 0.9, 0.0625rem);
+  --lumo-font-size-xs: var(--aura-font-size-xs);
+  --lumo-font-size-s: var(--aura-font-size-s);
+  --lumo-font-size-m: var(--aura-font-size-m);
+  --lumo-font-size-l: var(--aura-font-size-l);
+  --lumo-font-size-xl: var(--aura-font-size-xl);
+  --lumo-font-size-xxl: round(var(--aura-font-size-xl) * 1.3, 0.0625rem);
+  --lumo-font-size-xxxl: round(var(--aura-font-size-xl) * 1.75, 0.0625rem);
+  --lumo-line-height-xs: 1.25;
+  --lumo-line-height-s: 1.375;
+  --lumo-line-height-m: var(--aura-base-line-height);
+
+  /* shape, space and size */
+  --lumo-border-radius-s: var(--vaadin-radius-s);
+  --lumo-border-radius-m: var(--vaadin-radius-m);
+  --lumo-border-radius-l: var(--vaadin-radius-l);
+  --lumo-space-xs: var(--vaadin-gap-xs);
+  --lumo-space-s: var(--vaadin-gap-s);
+  --lumo-space-m: var(--vaadin-gap-m);
+  --lumo-space-l: var(--vaadin-gap-l);
+  --lumo-space-xl: var(--vaadin-gap-xl);
+  --lumo-size-s: calc(var(--aura-line-height-s) + 2 * var(--vaadin-padding-xs) + 2px);
+  --lumo-size-m: calc(var(--aura-line-height-m) + 2 * var(--vaadin-padding-block-container) + 2px);
+  --lumo-size-l: calc(var(--aura-line-height-m) + 2 * var(--vaadin-padding-s) + 2px);
+  --lumo-icon-size-s: 1.25em;
+  --lumo-icon-size-m: 1.5em;
+  --lumo-icon-size-l: 2.25em;
+  --lumo-icon-size: var(--lumo-icon-size-m);
+
+  /* elevation */
+  --lumo-box-shadow-xs: var(--aura-shadow-xs);
+  --lumo-box-shadow-s: var(--aura-shadow-s);
+  --lumo-box-shadow-m: var(--aura-shadow-m);
+  --lumo-box-shadow-l: 0 16px 32px -6px var(--aura-shadow-color);
+  --lumo-box-shadow-xl: 0 24px 48px -8px var(--aura-shadow-color);
+  --lumo-clickable-cursor: pointer;
+}
+
+/* The theme toggle (@App(themeToggle)) and mateu-theme.js write theme="dark|light" on <html>, and
+   mateu-ui mirrors it: Aura follows the CSS colour scheme (light-dark()), so the attribute sets it. */
+:root[theme~='dark'],
+mateu-ui[theme~='dark'],
+mateu-ux[theme~='dark'] {
+  color-scheme: dark;
+}
+
+:root[theme~='light'],
+mateu-ui[theme~='light'],
+mateu-ux[theme~='light'] {
+  color-scheme: light;
+}
+
+/* The page is Aura's app background (on <html>); index.css paints body with the Lumo base colour. */
+body {
+  background-color: transparent;
+  color: var(--vaadin-text-color);
+}

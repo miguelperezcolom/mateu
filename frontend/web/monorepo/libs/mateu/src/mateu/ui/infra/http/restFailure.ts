@@ -22,7 +22,8 @@ export const restFailureDuration = (e: unknown): number => e instanceof UnknownR
  * server no longer swallows an upstream 4xx/5xx into an empty body that reads as success.
  */
 export class ProxiedRestError extends Error {
-    constructor(readonly status: number, readonly detail: string | undefined) {
+    constructor(readonly status: number, readonly detail: string | undefined,
+                readonly fieldErrors?: Record<string, string>) {
         super(`Proxied REST fetch failed: ${status}`)
         this.name = 'ProxiedRestError'
     }
@@ -34,5 +35,15 @@ export function proxiedFailureOf(uiIncrement: any): ProxiedRestError | undefined
     if (!err) return undefined
     const status = typeof err?.status === 'number' ? err.status : 0
     const detail = typeof err?.detail === 'string' && err.detail.trim() ? err.detail : undefined
-    return new ProxiedRestError(status, detail)
+    return new ProxiedRestError(status, detail, fieldErrorsFrom(err?.fieldErrors))
+}
+
+/** The `_restfetchError.fieldErrors` the server sent (field → message), only its text entries. */
+export function fieldErrorsFrom(value: unknown): Record<string, string> | undefined {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+    const out: Record<string, string> = {}
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+        if (typeof v === 'string' && v.trim()) out[k] = v
+    }
+    return Object.keys(out).length ? out : undefined
 }
