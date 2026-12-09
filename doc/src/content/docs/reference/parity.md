@@ -428,9 +428,13 @@ templates, `type: AppShell` shells), the REST source catalogue with environments
 `__restfetch__` / `_appsource` proxy; the page and field suppliers (`@pageTitle` too), the wizard's
 accordion / accumulative layouts, every member of a code `AppShell`, header widgets (`@widget` fields
 or a `widgets()` supplier), `@logo` / `@favicon` / `@drawerClosed`, and the audit trail (a view
-answering `history(...)`). It matches the conformance corpus but for `foldout-detail`. Not yet: MCP,
-micro frontends, offline queue, uploads, presence, observability, PWA / mobile manifest and the test
-harness (the bundle exporter is Java-only).
+answering `history(...)`). The mobile UI manifest
+(`GET …/mateu/v3/manifest`, `@mobileApp`, `@app({ mobileQr })`), every page as a Progressive Web App
+(the same manifest bytes, worker, registration script and icons as the other servers), the sign-in
+providers (the manifest's `auth` and `<meta name="mateu-auth">`, all of `conformance/client/sign-in.json`
+byte for byte), the public base path (`MATEU_PUBLIC_BASE_PATH`, a trusted `X-Forwarded-Prefix`) and
+the public test harness (`@mateu/server/testing`). It matches the conformance corpus but for `foldout-detail`. Not yet: MCP,
+micro frontends, offline queue, uploads, presence and observability (the bundle exporter is Java-only).
 
 Port idiom (TypeScript): a supplier is a METHOD the view declares, found on the instance (the
 interfaces in `suppliers.ts` are for the compiler only), with no request argument

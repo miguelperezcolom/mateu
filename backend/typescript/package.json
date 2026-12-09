@@ -34,6 +34,7 @@
   },
   "files": [
     "dist",
+    "pwa",
     "README.md",
     "LICENSE.txt",
     "NOTICE"
@@ -64,6 +65,10 @@
     "./fetch": {
       "types": "./dist/adapters/fetch.d.ts",
       "default": "./dist/adapters/fetch.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
     }
   },
   "scripts": {
