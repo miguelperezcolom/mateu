@@ -8,6 +8,7 @@ import { gzipSync } from "node:zlib";
 import { ZipFile } from "./zip.js";
 import { trimLeadingSlashes, trimTrailingSlashes } from "../core/paths.js";
 import { withColorScheme } from "../core/colorSchemes.js";
+import { normalizePublicBase, rewriteUnderPublicBase } from "../core/publicBase.js";
 
 export const ENV_VAR = "MATEU_UI";
 export const JAR_PREFIX = "static/";
@@ -91,20 +92,30 @@ function attr(value: string): string {
 }
 
 /** Java's IndexPage.mountUi: the AQUIUI region becomes a `<mateu-ui>` aimed at the mount. */
-export function mountUi(html: string, baseUrl: string, debug = false): string {
+export function mountUi(html: string, baseUrl: string, debug = false, publicBase?: string): string {
   const start = html.indexOf(UI_FROM);
   const end = html.indexOf(UI_TO);
   if (start < 0 || end < start) return html;
+  // under a public base the root aims at the PUBLIC path of the mount and carries publicBase
+  const b = normalizePublicBase(publicBase);
+  const mount = b + baseUrl;
   const root =
-    `<mateu-ui baseUrl="${attr(baseUrl)}" pathPrefix="${attr(baseUrl)}"` + (debug ? ' debug="true"' : "") + ' style="width:100%;height:100vh;"></mateu-ui>';
+    `<mateu-ui baseUrl="${attr(mount)}" pathPrefix="${attr(mount)}"` +
+    (b ? ` publicBase="${attr(b)}"` : "") +
+    (debug ? ' debug="true"' : "") +
+    ' style="width:100%;height:100vh;"></mateu-ui>';
   return html.slice(0, start) + root + DEFERRED_BOOT + html.slice(end);
 }
 
 /** The renderer's page aimed at `baseUrl` (the mount, "" for the root) and titled. */
-export function renderIndex(template: string, baseUrl: string, title: string, debug = false, colorScheme?: string): string {
-  const html = template.split(FAVICON_MARKER).join(DEFAULT_FAVICON).split(TITLE_MARKER).join(title);
+export function renderIndex(template: string, baseUrl: string, title: string, debug = false, colorScheme?: string, publicBase?: string): string {
+  let html = template.split(FAVICON_MARKER).join(DEFAULT_FAVICON).split(TITLE_MARKER).join(title);
+  // the template's own root-relative URLs under the public base, BEFORE the root element, which is
+  // written for it already
+  const b = normalizePublicBase(publicBase);
+  html = rewriteUnderPublicBase(html, b);
   // the app's default colour scheme, ahead of the early theme script (no flash of the other one)
-  return withColorScheme(withoutMarkers(mountUi(html, baseUrl, debug)), colorScheme);
+  return withColorScheme(withoutMarkers(mountUi(html, baseUrl, debug, b)), colorScheme);
 }
 
 export function isAsset(path: string | undefined): boolean {

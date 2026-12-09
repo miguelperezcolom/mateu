@@ -88,7 +88,34 @@ authentication middleware established (`req.user`, `c.get("user")`…). Anonymou
 
 Options of `new MateuHttp(classes, options)`: `baseUrl` (the mount), `corsOrigins`, `buildId`
 (`MATEU_BUILD_ID`), `ui` (`MATEU_UI`), `title`, `dev` (`MATEU_ERRORS_DETAILED=true` shows raw errors),
-`translator`, `logger`.
+`translator`, `logger`, `signIn` / `loginOnStart` / `logoutUrl` (the ways to sign in the clients
+offer; `MATEU_AUTH_PROVIDERS` wins), `publicBasePath` (`MATEU_PUBLIC_BASE_PATH`) and
+`forwardedPrefixTrusted` (`MATEU_FORWARDED_PREFIX_TRUSTED`) for a prefix-stripping proxy.
+
+**Phone, desktop and installable app**: `GET …/mateu/v3/manifest` is the UI manifest the Mateu
+mobile app and the desktop hub read (name, icon, colour, wire version, sign-in; `@mobileApp({...})`
+on the app class, `MATEU_MOBILE_*` settings win; `@app({ mobileQr: true })` adds the "Open on
+mobile" button). Every served page is a Progressive Web App (`…/mateu/v3/pwa/manifest.webmanifest`,
+`sw.js`, `register.js`, icons — the same bytes as the other servers); `MATEU_PWA_ENABLED=false` turns
+it off, and it is off with `MATEU_DEV=true`.
+
+## Testing your UIs (`@mateu/server/testing`)
+
+The public test harness (experimental): it drives a UI like a renderer, with no browser and no
+server — open a route, read fields, buttons and listing rows, type, press, follow the shell to its
+home, a crud to `/new` and `/{id}/edit`, stack dialogs and drawers. Every gesture is async.
+
+```ts
+import { MateuTest } from "@mateu/server/testing";
+
+const mateu = MateuTest.start([Shell, Products]);
+const products = await mateu.open("/products");
+expect(products.listing().total).toBe(4);
+await products.button("New").press();
+await products.field("name").set("Tamper");
+await products.button("Save").press();
+expect((await mateu.open("/greeting", MateuTest.user("admin"))).hasField("note")).toBe(true);
+```
 
 ## Serving the web page (`MATEU_UI`)
 
@@ -117,5 +144,5 @@ npm run wire        # regenerate src/dtos/wire.ts from backend/shared/uidl/wire-
 
 Most archetypes beyond what the corpus exercises (GeneralOverview, Foldout, CalendarPage, TodoList…), the static bundle
 exporter, MCP + authoring + live push, micro frontends, offline queue / idempotency keys, uploads,
-presence, observability, PWA / mobile manifest, the public test harness, long-running SSE streams
+presence, observability, long-running SSE streams
 (a streamed action answers one event). See [`reference/parity.md`](../../doc/src/content/docs/reference/parity.md).
