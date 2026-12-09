@@ -305,6 +305,93 @@ export const ListingComponent = fluent<
   }
 >("Crud");
 
+// ── Archetype building blocks: tabs, foldouts, task queues, calendars, gantt charts ─────────────
+
+export const TabLayout = fluent<ComponentProps & { orientation?: string; variant?: string; groupRelationship?: string; adaptable?: boolean }>("TabLayout");
+export const Tab = fluent<ComponentProps & { label?: string; active?: boolean; badge?: string; shortcut?: string; routeKey?: string }>("Tab");
+
+/** One lateral panel of a {@link FoldoutLayout}: `open` is its initial state. */
+export interface FoldoutPanel {
+  id?: string;
+  title?: string;
+  subtitle?: string;
+  icon?: string;
+  open?: boolean;
+  /** The expanded panel's CSS width (e.g. "40rem"); unset = the renderer's default. */
+  width?: string;
+  content?: Component;
+  /** What the panel shows while FOLDED (the Redwood foldout-panel summary slot). */
+  summary?: Component;
+  /** The author left `open` undecided: the renderer opens it while it fits the row. */
+  autoOpen?: boolean;
+}
+/** A foldout's navigation header: prev/next + go-to-parent (each a method's action id). */
+export interface FoldoutNavigation {
+  title?: string;
+  parentLabel?: string;
+  parentActionId?: string;
+  previousActionId?: string;
+  nextActionId?: string;
+}
+/** An always-visible overview beside lateral fold-out panels (the Redwood foldout layout). */
+export const FoldoutLayout = fluent<
+  ComponentProps & { overview?: Component; panels?: FoldoutPanel[]; headerTitle?: string; badges?: string[]; orientation?: "vertical" | "horizontal"; navigation?: FoldoutNavigation; overviewEditActionId?: string }
+>("FoldoutLayout");
+
+/** A chip of a queue card (due date, priority…). */
+export interface Chip {
+  label: string;
+  color?: string;
+}
+export interface QueueItem {
+  id?: string;
+  title?: string;
+  caption?: string;
+  badges?: Chip[];
+  selected?: boolean;
+  actionId?: string;
+  actionLabel?: string;
+}
+export interface QueueGroup {
+  label?: string;
+  items?: QueueItem[];
+}
+/** Groups of clickable work cards (each card dispatches `actionId` with `_item` = its id). */
+export const TaskQueue = fluent<ComponentProps & { actionId?: string; groups?: QueueGroup[] }>("TaskQueue");
+
+/** The views a Calendar can show. */
+export const CalendarView = { month: "month", week: "week", day: "day", list: "list" } as const;
+export type CalendarView = (typeof CalendarView)[keyof typeof CalendarView];
+/** An event of a Calendar: `date` (and `endDate`) as ISO dates (`2026-12-01`) or Dates. */
+export interface CalendarEvent {
+  id?: string;
+  title?: string;
+  date?: string | Date;
+  endDate?: string | Date;
+  startTime?: string;
+  endTime?: string;
+  color?: string;
+  actionId?: string;
+}
+/** A label and a tone for one date's cell. */
+export interface CalendarDay {
+  date: string | Date;
+  label?: string;
+  tone?: string;
+}
+export const Calendar = fluent<ComponentProps & { month?: string | Date; events?: CalendarEvent[]; view?: string; views?: string[]; days?: CalendarDay[]; dayActionId?: string }>("Calendar");
+
+/** A bar of a Gantt chart: `start`/`end` as ISO dates or Dates, `progress` 0–100. */
+export interface GanttTask {
+  id?: string;
+  title?: string;
+  start?: string | Date;
+  end?: string | Date;
+  progress?: number;
+  color?: string;
+}
+export const Gantt = fluent<ComponentProps & { tasks?: GanttTask[]; onTaskSelectionActionId?: string }>("Gantt");
+
 // ── The long tail: layouts, navigation pieces, grids, chat and editors ──────────────────────────
 
 export const Container = fluent<ComponentProps & { content?: Component }>("Container");

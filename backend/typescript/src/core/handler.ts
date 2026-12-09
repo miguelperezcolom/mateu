@@ -1,4 +1,5 @@
 // Builds the sync handler with every request kind wired in.
+import { handleGeneralOverview, isGeneralOverview } from "./generalOverview.js";
 import { AppMapper, isApp, parentLink, renderApp } from "./app.js";
 import { Uploads } from "./uploads.js";
 import type { FileStorage } from "../uidl/uploads.js";
@@ -280,6 +281,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     forType(type, rq) {
       if (isWizard(type)) return handleWizard(handler, type, rq);
       if (isCollectionDetail(type)) return handleCollectionDetail(handler, type, rq);
+      if (isGeneralOverview(type)) return handleGeneralOverview(handler, type, rq);
       return undefined;
     },
   });

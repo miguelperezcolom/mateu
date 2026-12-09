@@ -424,8 +424,14 @@ sort and paging, bulk and record-view buttons, hidden-in surfaces); capability l
 and menus (declared or built in code, context selectors, header actions, app FABs, back link); the
 security defaults (CORS off, strict actions, `eyesOnly` / `readOnlyUnless` / `disabledUnless`
 against the identity the host authenticated); `X-Mateu-Build`; serving a renderer jar with gzipped
-assets; adapters for node:http, Express, Fastify, Hono and Web `fetch`; wizards, the CollectionDetail,
-dashboard and welcome archetypes and the long tail of fluent components; routed tabs, route chains
+assets; adapters for node:http, Express, Fastify, Hono and Web `fetch`; wizards and the page
+archetypes — Dashboard, Welcome, CollectionDetail, Foldout (and `@foldoutDetail` record pages),
+ItemOverview, GeneralOverview (record switcher, info panel, `?record=` in the URL), TodoList,
+CalendarPage (month/week/day views, day cells, event and day clicks), SmartSearchPage, HeroSearch /
+HeroSearchListing, GanttPage, DataManagement (docked end/bottom panels) and the CSV ImportWizard —
+page inference (a plain class with MetricCard fields composes a dashboard, one made only of buttons
+and presentational components a welcome landing; `@autoPage(false)` /
+`MATEU_PAGE_INFERENCE_ENABLED=false` opt out) and the long tail of fluent components; routed tabs, route chains
 authored in code, feature flags, back-link chains and `@subresource` sub-listings; `specs/ui` (mounts,
 `routes.yaml`, YAML pages with actions/triggers/partials/business components, field types, page
 templates, `type: AppShell` shells), the REST source catalogue with environments and the
@@ -441,7 +447,7 @@ OpenTelemetry span and metrics (optional `@opentelemetry/api`) and audit listene
 (the same manifest bytes, worker, registration script and icons as the other servers), the sign-in
 providers (the manifest's `auth` and `<meta name="mateu-auth">`, all of `conformance/client/sign-in.json`
 byte for byte), the public base path (`MATEU_PUBLIC_BASE_PATH`, a trusted `X-Forwarded-Prefix`) and
-the public test harness (`@mateu/server/testing`). It matches the conformance corpus but for `foldout-detail`. Not yet: MCP,
+the public test harness (`@mateu/server/testing`). It matches the whole conformance corpus. Not yet: MCP,
 micro frontends and the offline sync protocol (the bundle exporter is Java-only).
 
 Port idiom (TypeScript): a supplier is a METHOD the view declares, found on the instance (the

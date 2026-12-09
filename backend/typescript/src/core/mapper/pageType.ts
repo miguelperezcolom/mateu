@@ -3,21 +3,25 @@
 // a view holding a MetricCard is a dashboard; anything else is a form.
 import { classMarker } from "../../uidl/meta.js";
 import { viewFields } from "../reflection.js";
+import { inferredPageType } from "../pageInference.js";
 
 export function pageTypeOf(cls: Function): string {
   const explicit = classMarker<string>(cls, "pageTemplate");
   if (explicit) return explicit;
   const family = (cls as unknown as { mateuPageType?: string }).mateuPageType;
   if (family) return family;
+  const instance = prototypeValue(cls);
+  const inferred = instance ? inferredPageType(cls, instance) : undefined;
+  if (inferred) return inferred;
   for (const f of viewFields(cls)) {
-    if (f.type.kind === "component" && (prototypeValue(cls, f.name) as { wireType?: string } | undefined)?.wireType === "MetricCard") return "dashboard";
+    if (f.type.kind === "component" && ((instance as Record<string, unknown> | undefined)?.[f.name] as { wireType?: string } | undefined)?.wireType === "MetricCard") return "dashboard";
   }
   return "form";
 }
 
-function prototypeValue(cls: Function, name: string): unknown {
+function prototypeValue(cls: Function): object | undefined {
   try {
-    return (new (cls as new () => Record<string, unknown>)())[name];
+    return new (cls as new () => object)();
   } catch {
     return undefined;
   }

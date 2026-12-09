@@ -127,6 +127,7 @@ import {
   detailForm,
   type ActionRequest,
   AutoEditableView,
+  foldoutDetail,
   Form,
   Button,
   splitButton,
@@ -1419,6 +1420,32 @@ class ProfileView extends AutoEditableView<Profile> {
   persist(): void {}
 }
 
+@foldoutDetail({ overview: ["Booking", "Amounts"], folded: ["Tracking"] })
+class FoldoutBooking {
+  @section("Booking") locator = "QN29HB";
+  hotel = "MRU01";
+  partner = "";
+  @section("Holder") holder = "Giulia Keller";
+  phone: string | null = null;
+  @section("Payments") payment = " ";
+  @section("Amounts") total = "306.00 EUR";
+  @section("Stay") arrival = "2026-12-01";
+  departure = "2026-12-05";
+  room = "101";
+  board = "BB";
+  rate = "FLEX";
+  @section("Tracking", { panelWidth: "WIDE" }) version = "2";
+}
+
+@ui("/conformance/foldout-detail")
+@title("Booking")
+class FoldoutDetailView extends AutoEditableView<FoldoutBooking> {
+  load(): FoldoutBooking {
+    return new FoldoutBooking();
+  }
+  persist(): void {}
+}
+
 @ui("/conformance/button-groups")
 class ButtonGroupsPage implements ComponentTreeSupplier {
   style(): null {
@@ -1753,6 +1780,7 @@ const cases: Record<string, Function> = {
   "field-action-run": FieldActionsForm,
   "grid-field-detail": GridFieldDetail,
   "editable-view": ProfileView,
+  "foldout-detail": FoldoutDetailView,
   "editable-view-edit": ProfileView,
   "definition-actions": YamlCase,
   "definition-triggers": YamlCase,

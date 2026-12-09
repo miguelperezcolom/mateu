@@ -184,10 +184,8 @@ npm run wire        # regenerate src/dtos/wire.ts from backend/shared/uidl/wire-
 
 ## Not in v1 yet
 
-Most archetypes beyond what the corpus exercises (GeneralOverview, Foldout, CalendarPage, TodoList…), MCP +
-authoring + live push, micro frontends, the offline sync protocol (`conformance/offline/sync.json`). The static
-bundle exporter is Java-only (neither .NET nor Python has one).
-See [`reference/parity.md`](../../doc/src/content/docs/reference/parity.md).
+The static bundle exporter, MCP + authoring + live push, micro frontends, the offline sync protocol
+(`conformance/offline/sync.json`). See [`reference/parity.md`](../../doc/src/content/docs/reference/parity.md).
 
 Since the parity round of 2026-12: the page and field supplier interfaces (`title()`, `subtitle()`,
 `pageTitle()`, `banners()`, `headerBadges()`, `toolbar()`, `buttons()`, `pageWidth()`, `commands()`;

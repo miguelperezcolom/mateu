@@ -5,6 +5,7 @@ import { lookMembers, lookOf } from "./actionEnablement.js";
 import * as observability from "./observability.js";
 import * as idempotency from "./idempotency.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
+import type { Component } from "../uidl/components.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, UserFacingException } from "../uidl/messages.js";
@@ -383,6 +384,8 @@ export class CrudMapper {
 
   mapCrud(cls: Function, element: Function, route: string, instance: CrudBase<unknown>): Json {
     const title = classMarker<string>(cls, "title") ?? humanize(cls.name);
+    // HeroSearch: a centered hero header over the listing, results as cards, no auto-search
+    const hero = (cls as unknown as { heroSearch?: boolean }).heroSearch === true ? (instance as unknown as { heroTitle(): string | undefined; heroSubtitle(): string | undefined; heroImage(): string | undefined }) : undefined;
     const grouped = groupByOf(element) !== undefined;
     const columns: ComponentDto[] = [];
     for (const f of withoutTechnicalId(viewFields(element).filter((f) => this.mapper.visible(f) && !f.has("hiddenInList")), true)) {
@@ -405,7 +408,7 @@ export class CrudMapper {
         columns,
         toolbar,
         filters: this.crudFilters(element),
-        crudlType: "table",
+        crudlType: hero ? "cards" : "table",
         groupBy: groupByOf(element),
         rowStatusField: rowStatusFieldOf(element),
         ...rowClassListingMembers(element),
@@ -417,7 +420,8 @@ export class CrudMapper {
       }),
       { id: "crud", sizing: "fill", style: LISTING_BOX_STYLE },
     );
-    const page = client(meta("Page"), { children: [crud], style: compact ? undefined : FULL_WIDTH });
+    const heroSection = hero ? client(meta("HeroSection", { title: hero.heroTitle(), subtitle: hero.heroSubtitle(), image: hero.heroImage(), centered: true })) : undefined;
+    const page = client(meta("Page"), { children: heroSection ? [heroSection, crud] : [crud], style: compact ? undefined : FULL_WIDTH });
     const actions: Json[] = [
       { id: "search", validationRequired: false },
       { id: "new", validationRequired: false },
@@ -427,7 +431,7 @@ export class CrudMapper {
     ];
     if (classMarker(cls, "inlineEditing")) actions.push({ id: "update-row", validationRequired: true });
     if (isAuditable(cls)) actions.push({ id: HISTORY_ACTION, validationRequired: false });
-    const triggers: Json[] = [{ type: "OnLoad", actionId: "search", times: 1 }, ...this.mapper.eventsOf(cls).triggers];
+    const triggers: Json[] = [...(hero ? [] : [{ type: "OnLoad", actionId: "search", times: 1 }]), ...this.mapper.eventsOf(cls).triggers];
     return stripUndefined({
       type: "ServerSide",
       id: newId(),
@@ -503,14 +507,24 @@ export class CrudMapper {
       }),
       { id: "crud", sizing: "fill", style: LISTING_BOX_STYLE },
     );
+    const pageChildren: ComponentDto[] = [];
+    const smartSearch = (cls as unknown as { smartSearch?: boolean }).smartSearch === true;
+    if (smartSearch) {
+      const smart = instance as unknown as { pageSubtitle(): string | undefined; preSearchContent(): Component | undefined };
+      const subtitle = smart.pageSubtitle();
+      if (subtitle !== undefined && subtitle !== null) pageChildren.push(client(meta("Text", { text: subtitle, container: "div" }), { id: "page-subtitle" }));
+      const preSearch = smart.preSearchContent();
+      if (preSearch) ((crud as Json)["metadata"] as Json)["preSearch"] = [this.mapper.mapComponent(preSearch)];
+    }
+    pageChildren.push(crud);
     let page: ComponentDto;
     const hero = (cls as unknown as { heroSearch?: boolean }).heroSearch === true;
     const heroView = instance as unknown as { heroTitle?: () => string; heroSubtitle?: () => string; heroImage?: () => string };
     if (hero) {
       const heroSection = client(meta("HeroSection", { title: heroView.heroTitle?.(), subtitle: heroView.heroSubtitle?.(), image: heroView.heroImage?.(), centered: true }), { id: "hero" });
-      page = client(meta("VerticalLayout", { spacing: true, horizontalAlignment: "STRETCH", fullWidth: true }), { children: [heroSection, crud] });
-    } else if (bridged) page = client(meta("Page"), { children: [crud], style: FULL_WIDTH });
-    else page = client(meta("Page", { title, pageTitle: humanize(cls.name), pageType: pageTypeOf(cls), toolbar: titleButtons }), { children: [crud] });
+      page = client(meta("VerticalLayout", { spacing: true, horizontalAlignment: "STRETCH", fullWidth: true }), { children: [heroSection, ...pageChildren] });
+    } else if (bridged) page = client(meta("Page"), { children: pageChildren, style: FULL_WIDTH });
+    else page = client(meta("Page", { title, pageTitle: humanize(cls.name), pageType: pageTypeOf(cls), toolbar: titleButtons }), { children: pageChildren });
     return stripUndefined({
       type: "ServerSide",
       id: newId(),
@@ -519,7 +533,7 @@ export class CrudMapper {
       children: [page],
       initialData: {},
       actions,
-      triggers: [...(hero ? [] : [{ type: "OnLoad", actionId: "search", times: 1 }]), ...this.mapper.eventsOf(cls).triggers],
+      triggers: [...(hero || smartSearch ? [] : [{ type: "OnLoad", actionId: "search", times: 1 }]), ...this.mapper.eventsOf(cls).triggers],
       pageWidth: classMarker<string>(cls, "pageWidth"),
       pageType: pageTypeOf(cls),
       style: bridged ? FULL_WIDTH : undefined,
