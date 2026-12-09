@@ -261,9 +261,23 @@ export class AppMapper {
       requiredCapabilities: [...caps].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
       // the app's REST source catalogue: the browser resolves a surface's `ref` against it
       restSources: this.restSources?.wire(),
+      // the app event stream (`_live-updates`), record presence and the idle warning (E2 patterns)
+      liveUpdates: options.liveUpdates || undefined,
+      presence: options.presence || undefined,
+      idleSession: idleSessionOf(options, mount),
     });
     return client(md, { id: "ux_main_app" });
   }
+}
+
+/** `@app({ idleTimeoutMinutes })` → the wire's idleSession (Java's AppShellExtrasMapper.idleSession). */
+function idleSessionOf(options: { idleTimeoutMinutes?: number; idleWarningSeconds?: number; idleSignOutUrl?: string }, mount: string): Json | undefined {
+  const minutes = Number(options.idleTimeoutMinutes ?? 0);
+  if (!(minutes > 0)) return undefined;
+  const timeout = minutes * 60;
+  const warning = Math.max(5, Math.min(Number(options.idleWarningSeconds ?? 60) || 60, timeout));
+  const signOut = options.idleSignOutUrl?.trim() || mount || "/";
+  return { timeoutSeconds: timeout, warningSeconds: warning, signOutUrl: signOut, keepAliveActionId: "_keep-alive" };
 }
 
 /** Renders an app shell for a request (Java's render of the app, the ports' render_app). */
