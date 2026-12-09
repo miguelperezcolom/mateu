@@ -321,7 +321,6 @@ public record AppShell(
         ai,
         presence,
         defaultColorScheme,
-        null,
         null);
   }
 
@@ -409,7 +408,6 @@ public record AppShell(
         ai,
         presence,
         null,
-        null,
         null);
   }
 
@@ -494,7 +492,6 @@ public record AppShell(
         notifications,
         globalSearch,
         ai,
-        null,
         null,
         null,
         null);

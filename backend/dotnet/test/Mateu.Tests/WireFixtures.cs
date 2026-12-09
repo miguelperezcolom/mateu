@@ -2141,6 +2141,7 @@ public class RatesSheetPage : IComponentTreeSupplier
 
     [Action]
     public Message AddRatePlan(RunActionRqDto rq) => new("Add rate plan");
+}
 
 // A master–detail record (design/backoffice-components.md §4): a DENSE read-only header (four
 // property cells per row, label above value) over a read-only grid of lines whose

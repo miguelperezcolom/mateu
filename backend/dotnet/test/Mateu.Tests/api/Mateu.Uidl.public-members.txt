@@ -2600,8 +2600,6 @@ Mateu.Uidl.Selection enum Any
 Mateu.Uidl.Selection enum Many
 Mateu.Uidl.Selection enum None
 Mateu.Uidl.Selection enum One
-Mateu.Uidl.SelectedRowsAttribute ctor(System.String)
-Mateu.Uidl.SelectedRowsAttribute property System.String Grid { get; }
 Mateu.Uidl.Separator ctor()
 Mateu.Uidl.SeparatorBeforeAttribute ctor()
 Mateu.Uidl.ShortcutAttribute ctor(System.String)

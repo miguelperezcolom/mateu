@@ -1,27 +1,27 @@
 
-import{A as e,S as t,T as n,a as r,i,o as a,x as o}from"./vendor-lit.js";import{r as s}from"./chromeTexts.js";import{Dt as c,Mt as l}from"./mateu-vaadin-aura.js";var u=class extends o{constructor(...e){super(...e),this.fieldId=``,this.cameraOpen=!1,this.cameraError=!1,this.fileFallback=e=>{let t=e.target,n=t.files?.[0];if(!n)return;let r=new FileReader;r.onload=()=>this.emit(r.result),r.readAsDataURL(n),t.value=``}}disconnectedCallback(){super.disconnectedCallback(),this.stopStream()}emit(e){this.dispatchEvent(new CustomEvent(`value-changed`,{detail:{value:e,fieldId:this.fieldId},bubbles:!0,composed:!0}))}stopStream(){this.stream?.getTracks().forEach(e=>e.stop()),this.stream=void 0}async openCamera(){this.cameraError=!1;try{this.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:`environment`},audio:!1}),this.cameraOpen=!0,await this.updateComplete;let e=this.renderRoot.querySelector(`video`);e&&(e.srcObject=this.stream,await e.play())}catch{this.stopStream(),this.cameraOpen=!1,this.cameraError=!0}}closeCamera(){this.stopStream(),this.cameraOpen=!1}shoot(){let e=this.renderRoot.querySelector(`video`);if(!e||e.videoWidth===0)return;let t=document.createElement(`canvas`);t.width=e.videoWidth,t.height=e.videoHeight,t.getContext(`2d`).drawImage(e,0,0),this.closeCamera(),this.emit(t.toDataURL(`image/jpeg`,.9))}triggerFallback(){this.renderRoot.querySelector(`input[type=file]`)?.click()}render(){let e=this.value!=null&&this.value!==``;return n`
+import{C as e,E as t,S as n,a as r,i,j as a,o}from"./vendor-lit.js";import{r as s}from"./chromeTexts.js";import{Dt as c,Mt as l}from"./mateu-vaadin-aura.js";var u=class extends n{constructor(...e){super(...e),this.fieldId=``,this.cameraOpen=!1,this.cameraError=!1,this.fileFallback=e=>{let t=e.target,n=t.files?.[0];if(!n)return;let r=new FileReader;r.onload=()=>this.emit(r.result),r.readAsDataURL(n),t.value=``}}disconnectedCallback(){super.disconnectedCallback(),this.stopStream()}emit(e){this.dispatchEvent(new CustomEvent(`value-changed`,{detail:{value:e,fieldId:this.fieldId},bubbles:!0,composed:!0}))}stopStream(){this.stream?.getTracks().forEach(e=>e.stop()),this.stream=void 0}async openCamera(){this.cameraError=!1;try{this.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:`environment`},audio:!1}),this.cameraOpen=!0,await this.updateComplete;let e=this.renderRoot.querySelector(`video`);e&&(e.srcObject=this.stream,await e.play())}catch{this.stopStream(),this.cameraOpen=!1,this.cameraError=!0}}closeCamera(){this.stopStream(),this.cameraOpen=!1}shoot(){let e=this.renderRoot.querySelector(`video`);if(!e||e.videoWidth===0)return;let t=document.createElement(`canvas`);t.width=e.videoWidth,t.height=e.videoHeight,t.getContext(`2d`).drawImage(e,0,0),this.closeCamera(),this.emit(t.toDataURL(`image/jpeg`,.9))}triggerFallback(){this.renderRoot.querySelector(`input[type=file]`)?.click()}render(){let n=this.value!=null&&this.value!==``;return t`
             <input type="file" accept="image/*" capture="environment" style="display: none;"
                    @change="${this.fileFallback}">
-            ${this.cameraOpen?n`
+            ${this.cameraOpen?t`
                 <video class="viewfinder" playsinline muted></video>
                 <div class="actions">
                     <button class="button button--primary" @click="${this.shoot}">${s(`capture`)}</button>
                     <button class="button" @click="${this.closeCamera}">${s(`cancel`)}</button>
                 </div>
-            `:n`
-                ${e?n`<img class="preview" src="${this.value}" alt="Photo"/>`:n`<div class="placeholder" aria-hidden="true">${c(`vaadin:camera`,`width: var(--lumo-icon-size-l, 2.25rem); height: var(--lumo-icon-size-l, 2.25rem);`)}</div>`}
+            `:t`
+                ${n?t`<img class="preview" src="${this.value}" alt="Photo"/>`:t`<div class="placeholder" aria-hidden="true">${c(`vaadin:camera`,`width: var(--lumo-icon-size-l, 2.25rem); height: var(--lumo-icon-size-l, 2.25rem);`)}</div>`}
                 <div class="actions">
                     <button class="button button--primary" @click="${this.openCamera}">
-                        ${e?`Retake`:`Take photo`}
+                        ${n?`Retake`:`Take photo`}
                     </button>
-                    ${this.cameraError?n`
-                        <button class="button" @click="${this.triggerFallback}">Use file / native camera</button>`:t}
-                    ${e?n`
-                        <button class="button button--danger" @click="${()=>this.emit(``)}">${s(`delete`)}</button>`:t}
+                    ${this.cameraError?t`
+                        <button class="button" @click="${this.triggerFallback}">Use file / native camera</button>`:e}
+                    ${n?t`
+                        <button class="button button--danger" @click="${()=>this.emit(``)}">${s(`delete`)}</button>`:e}
                 </div>
-                ${this.cameraError?n`
-                    <div class="error-hint">Camera unavailable — the file picker opens the device camera on phones.</div>`:t}
-            `}`}static{this.styles=e`
+                ${this.cameraError?t`
+                    <div class="error-hint">Camera unavailable — the file picker opens the device camera on phones.</div>`:e}
+            `}`}static{this.styles=a`
         :host {
             display: block;
             max-width: 420px;
@@ -77,4 +77,4 @@ import{A as e,S as t,T as n,a as r,i,o as a,x as o}from"./vendor-lit.js";import{
             font-size: var(--lumo-font-size-xs, 0.75rem);
             color: var(--lumo-secondary-text-color, rgba(0, 0, 0, 0.6));
         }
-    `}};l([r()],u.prototype,`fieldId`,void 0),l([r()],u.prototype,`value`,void 0),l([i()],u.prototype,`cameraOpen`,void 0),l([i()],u.prototype,`cameraError`,void 0),u=l([a(`mateu-camera-capture`)],u);export{u as MateuCameraCapture};
+    `}};l([r()],u.prototype,`fieldId`,void 0),l([r()],u.prototype,`value`,void 0),l([i()],u.prototype,`cameraOpen`,void 0),l([i()],u.prototype,`cameraError`,void 0),u=l([o(`mateu-camera-capture`)],u);export{u as MateuCameraCapture};

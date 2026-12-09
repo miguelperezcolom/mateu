@@ -1,57 +1,128 @@
 
-import{A as e,S as t,T as n,a as r,i,o as a,x as o}from"./vendor-lit.js";import{Mt as s}from"./mateu-vaadin-aura.js";var c=(e,t)=>{let n=[];for(let r of e.sections??[]){let e=!!r.title,i=e&&t.has(r.id);if(e&&n.push({kind:`section`,id:r.id,title:r.title,collapsed:i}),!i)for(let t of r.rows??[])n.push({kind:`row`,row:t,sectionId:r.id,indented:e})}return n},l=e=>new Set((e.sections??[]).filter(e=>e.title&&e.collapsed).map(e=>e.id)),u=e=>{let t=e.columns??[];if(!t.some(e=>e.group))return[];let n=[];for(let e of t){let t=e.group??``,r=n[n.length-1];r&&r.label===t?r.span++:n.push({label:t,span:1})}return n},d=new Set([`info`,`success`,`warning`,`danger`,`neutral`]),f=(e,t)=>e&&d.has(e)?e:t&&d.has(t)?t:``,p=class extends o{constructor(...e){super(...e),this.collapsed=new Set}willUpdate(e){e.has(`grid`)&&this.grid&&!this.seenGrid&&(this.collapsed=l(this.grid)),e.has(`grid`)&&(this.seenGrid=this.grid,this.editing=void 0)}toggle(e){let t=new Set(this.collapsed);t.has(e)?t.delete(e):t.add(e),this.collapsed=t}dispatch(e,t,n,r){let i=this.grid?.columns?.[n];this.dispatchEvent(new CustomEvent(`action-requested`,{detail:{actionId:e,parameters:{_rowId:t,_columnId:i?.id,_value:r}},bubbles:!0,composed:!0}))}commit(e,t,n){if(!this.editing)return;this.editing=void 0;let r=e.cells?.[t]?.value??``;n.value!==r&&this.grid?.editActionId&&this.dispatch(this.grid.editActionId,e.id,t,n.value)}renderCell(e,r){let i=this.grid,a=e.cells?.[r]??{},o=i.columns?.[r],s=f(a.tone,o?.tone),c=!!(e.editable&&i.editActionId),l=`${e.label??``}, ${o?.label??``}: ${a.value??``}`;if(this.editing&&this.editing.rowId===e.id&&this.editing.columnIndex===r)return n`<td class="cell ${s} editing"><input aria-label="${l}" .value="${a.value??``}"
-                @keydown="${t=>{t.key===`Enter`&&this.commit(e,r,t.target),t.key===`Escape`&&(this.editing=void 0)}}"
-                @blur="${t=>this.commit(e,r,t.target)}" /></td>`;let u=()=>{this.editing={rowId:e.id,columnIndex:r}};return a.link&&i.cellActionId?n`<td class="cell ${s}"><button class="link" type="button" aria-label="${l}"
-                @click="${()=>this.dispatch(i.cellActionId,e.id,r,a.value??``)}">${a.value}</button></td>`:n`<td class="cell ${s} ${c?`editable`:``}" tabindex="${c?`0`:t}"
-            aria-label="${c?l:t}"
-            @dblclick="${c?u:t}"
-            @keydown="${c?e=>{(e.key===`Enter`||e.key===`F2`)&&(e.preventDefault(),u())}:t}">${a.value}</td>`}updated(e){let t=this.renderRoot.querySelector(`td.editing input`);t&&(t.focus(),e.has(`editing`)&&t.select())}render(){let e=this.grid;if(!e)return t;let r=e.columns??[],i=u(e);return n`
+import{C as e,E as t,S as n,a as r,i,j as a,o}from"./vendor-lit.js";import{t as s}from"./expression.js";import{i as c,r as l}from"./chromeTexts.js";import{Mt as u}from"./mateu-vaadin-aura.js";var d=`\0`,f=(e,t)=>`${e}${d}${t}`,p=e=>{let t=e.indexOf(d);return{rowId:e.slice(0,t),columnId:e.slice(t+1)}},m=()=>({cells:new Set}),h=e=>e===`cell`||e===`range`||e===`rowRange`?e:`none`,g=(e,t)=>e.rows.includes(t.rowId)&&e.columns.includes(t.columnId)&&!e.disabled?.has(f(t.rowId,t.columnId)),_=(e,t)=>{let n=new Set;for(let r of t)g(e,p(r))&&n.add(r);return n},v=(e,t,n,r)=>h(t)===`none`?m():g(e,r)?{cells:new Set([f(r.rowId,r.columnId)]),anchor:r}:n,y=(e,t,n,r)=>{if(h(t)===`none`)return m();if(!g(e,r))return n;let i=f(r.rowId,r.columnId),a=new Set(n.cells);return a.has(i)?a.delete(i):a.add(i),{cells:a,anchor:r}},b=(e,t,n,r)=>{let i=e.rows.indexOf(n.rowId),a=e.rows.indexOf(r.rowId),o=e.columns.indexOf(n.columnId),s=e.columns.indexOf(r.columnId);if(i<0||a<0||o<0||s<0)return[];let c=[];if(t===`range`){for(let t=Math.min(i,a);t<=Math.max(i,a);t++)for(let n=Math.min(o,s);n<=Math.max(o,s);n++)c.push(f(e.rows[t],e.columns[n]));return c}let l=e.columns.length,u=i*l+o,d=a*l+s;for(let t=Math.min(u,d);t<=Math.max(u,d);t++)c.push(f(e.rows[Math.floor(t/l)],e.columns[t%l]));return c},x=(e,t,n,r)=>{let i=h(t);return i===`none`?m():i===`cell`?y(e,i,n,r):n.anchor?!e.rows.includes(r.rowId)||!e.columns.includes(r.columnId)?n:{cells:_(e,b(e,i,n.anchor,r)),anchor:n.anchor}:v(e,i,n,r)},S=(e,t,n,r,i)=>{let a=h(t);return a===`cell`?v(e,a,n,r):x(e,a,v(e,a,n,r),i)},C=(e,t)=>{let n=[];for(let r of e.rows){let i=e.columns.filter(n=>t.cells.has(f(r,n))&&!e.disabled?.has(f(r,n)));i.length&&n.push({rowId:r,columnIds:i})}return n},w=e=>{let t=new Set;if(Array.isArray(e))for(let n of e){let e=n?.rowId,r=n?.columnIds;if(typeof e==`string`&&Array.isArray(r))for(let n of r)typeof n==`string`&&t.add(f(e,n))}return{cells:t}},T=e=>e.reduce((e,t)=>e+t.columnIds.length,0),E=/^-?\d+$/,D=/^-?(\d+(\.\d*)?|\.\d+)$/,O=(e,t)=>{let n=(t??``).trim();if(n===``)return{ok:!0,value:n};let r=e?.type??`text`;if(r!==`integer`&&r!==`number`)return{ok:!0,value:n};if(!(r===`integer`?E:D).test(n))return{ok:!1,value:n};let i=Number(n);return e?.min!=null&&i<e.min||e?.max!=null&&i>e.max?{ok:!1,value:n}:{ok:!0,value:n}},k=(e,t)=>t.editor??e.editor??null,A=(e,t,n,r)=>{let i=e[n],a=t[r];if(!i||!a||!i.editable||a.past)return!1;let o=i.cells?.[r];return!o?.disabled&&!o?.past},j=(e,t,n,r,i)=>{let a={...e,[t]:{...e[t]??{}}};return r===(i??``)?delete a[t][n]:a[t][n]=r,Object.keys(a[t]).length||delete a[t],a},M=e=>{let t=(e??``).split(/\r?\n/);return t.length&&t[t.length-1]===``&&t.pop(),t.map(e=>e.split(`	`))},N=(e,t,n,r,i,a=()=>``)=>{let o=e.findIndex(e=>e.id===n.rowId),s=t.findIndex(e=>e.id===n.columnId);if(o<0||s<0)return i;let c=i;return M(r).forEach((n,r)=>n.forEach((n,i)=>{let l=o+r,u=s+i;if(l>=e.length||u>=t.length||!A(e,t,l,u))return;let d=O(k(e[l],t[u]),n);d.ok&&(c=j(c,e[l].id,t[u].id,d.value,a(l,u)))})),c},P=e=>{let t=(e??``).trim();return D.test(t)?Number(t):t},F=(e,t,n,r,i=``)=>{for(let a of e??[])if(a?.when)try{if(s(a.when,{value:P(t),row:n,column:r}))return a.tone??i}catch{}return i},I=(e,t)=>{let n=(t??``).trim().toLowerCase(),r=new Set,i=e=>{r.add(e.id),(e.children??[]).forEach(i)},a=e=>{if(!n||[e.label,...Object.values(e.attributes??{})].some(e=>(e??``).toLowerCase().includes(n)))return i(e),!0;let t=!1;for(let n of e.children??[])a(n)&&(t=!0);return t&&r.add(e.id),t};return e.forEach(a),r},L=(e,t,n={})=>{let r=[],i=n.keep??null,a=n.collapsedRows??new Set;for(let n of e.sections??[]){let e=!!n.title,o=n.rows??[];if(i&&!o.some(e=>i.has(e.id)))continue;let s=e&&!i&&t.has(n.id);if(e&&r.push({kind:`section`,id:n.id,title:n.title,header:n.header,collapsed:s}),s)continue;let c=(t,o)=>{if(i&&!i.has(t.id))return;let s=!!t.children?.length,l=s&&(!!i||!a.has(t.id));if(r.push({kind:`row`,row:t,sectionId:n.id,indented:e,depth:o,hasChildren:s,expanded:l}),l)for(let e of t.children)c(e,o+1)};for(let e of o)c(e,0)}return r},R=e=>new Set((e.sections??[]).filter(e=>e.title&&e.collapsed).map(e=>e.id)),z=e=>{let t=new Set,n=e=>{e.collapsed&&e.children?.length&&t.add(e.id),(e.children??[]).forEach(n)};for(let t of e.sections??[])(t.rows??[]).forEach(n);return t},B=e=>{let t=e.columns??[];if(!t.some(e=>e.group))return[];let n=[];for(let e of t){let t=e.group??``,r=n[n.length-1];r&&r.label===t?r.span++:n.push({label:t,span:1})}return n},V=new Set([`info`,`success`,`warning`,`danger`,`neutral`]),H=(e,t)=>e&&V.has(e)?e:t&&V.has(t)?t:``,U={star:`★`,lock:`🔒`,check:`✓`,ok:`✓`,warning:`⚠`,alert:`⚠`,info:`ⓘ`,flag:`⚑`,close:`✕`,cross:`✕`,x:`✕`,dot:`•`,circle:`●`,heart:`♥`,bolt:`⚡`,clock:`⏱`},W=e=>e?U[e.toLowerCase()]??e:``,G=(e,t,n,r,i=!1)=>`${e}, ${t}: ${n}${r?`, ${r}`:``}${i?`, ${l(`matrixChanged`)}`:``}`,K=class extends n{constructor(...e){super(...e),this.collapsed=new Set,this.collapsedRows=new Set,this.selection=m(),this.filterText=``,this.localEdits={},this.shape={rows:[],columns:[]},this.visibleRows=[],this.focusAfterRender=!1,this.stopDrag=()=>this.endDrag()}connectedCallback(){super.connectedCallback(),window.addEventListener(`pointerup`,this.stopDrag)}disconnectedCallback(){window.removeEventListener(`pointerup`,this.stopDrag),super.disconnectedCallback()}willUpdate(e){if(e.has(`grid`)&&this.grid&&!this.seenGrid){this.collapsed=R(this.grid),this.collapsedRows=z(this.grid);let e=this.state?.[this.key(`selection`)];e&&(this.selection=w(e))}e.has(`grid`)&&(this.seenGrid=this.grid,this.editing=void 0),this.toggleAttribute(`has-attributes`,!!this.grid?.attributeColumns?.length)}key(e){return`${this.gridId??`matrix`}_${e}`}get mode(){return this.grid?.selection??`none`}get selecting(){let e=this.mode;return e===`cell`||e===`range`||e===`rowRange`}get batch(){return this.grid?.editMode===`batch`}get edits(){if(!this.batch)return{};if(!this.state)return this.localEdits;let e=this.state[this.key(`edits`)];return e&&typeof e==`object`?e:{}}writeEdits(e){this.state||(this.localEdits=e),this.dispatchEvent(new CustomEvent(`value-changed`,{detail:{fieldId:this.key(`edits`),value:e},bubbles:!0,composed:!0}))}setSelection(e,t=!0){this.selection=e,t&&this.publishSelection()}publishSelection(){let e=C(this.shape,this.selection);this.dispatchEvent(new CustomEvent(`value-changed`,{detail:{fieldId:this.key(`selection`),value:e,seed:!0,replace:!0},bubbles:!0,composed:!0})),this.grid?.selectionActionId&&this.runAction(this.grid.selectionActionId,{_selection:e})}entries(){return C(this.shape,this.selection)}endDrag(){this.dragFrom&&(this.dragFrom=void 0,this.publishSelection())}onPointerDown(e,t){!this.selecting||e.button>0||(e.shiftKey?this.setSelection(x(this.shape,this.mode,this.selection,t)):e.ctrlKey||e.metaKey?this.setSelection(y(this.shape,this.mode,this.selection,t)):(this.dragFrom=t,this.selection=v(this.shape,this.mode,this.selection,t)))}onPointerEnter(e){this.dragFrom&&(this.selection=S(this.shape,this.mode,this.selection,this.dragFrom,e))}clearSelection(){this.setSelection(m())}runAction(e,t){this.dispatchEvent(new CustomEvent(`action-requested`,{detail:{actionId:e,parameters:t},bubbles:!0,composed:!0}))}dispatch(e,t,n,r){let i=this.grid?.columns?.[n];this.runAction(e,{_rowId:t,_columnId:i?.id,_value:r})}toggle(e){let t=new Set(this.collapsed);t.has(e)?t.delete(e):t.add(e),this.collapsed=t}toggleRow(e){let t=new Set(this.collapsedRows);t.has(e)?t.delete(e):t.add(e),this.collapsedRows=t}canEdit(e,t){let n=this.grid;return!n.editActionId&&!this.batch?!1:A(this.visibleRows,n.columns??[],e,t)}displayed(e,t){let n=this.grid?.columns?.[t];return(n?this.edits[e.id]?.[n.id]:void 0)??e.cells?.[t]?.value??``}startEdit(e,t,n){this.editing={rowId:e.id,columnIndex:t,draft:n??this.displayed(e,t),invalid:!1,typed:n!==void 0}}commit(e,t,n){if(!this.editing)return!0;let r=this.grid,i=r.columns[t],a=O(k(e,i),n);if(!a.ok)return this.editing={...this.editing,draft:n,invalid:!0},!1;this.editing=void 0;let o=e.cells?.[t]?.value??``;if(this.batch){let t=j(this.edits,e.id,i.id,a.value,o);JSON.stringify(t)!==JSON.stringify(this.edits)&&this.writeEdits(t)}else a.value!==o&&r.editActionId&&this.dispatch(r.editActionId,e.id,t,a.value);return!0}onEditorKey(e,t,n,r){let i=e.target;e.key===`Enter`?(e.preventDefault(),this.commit(t,r,i.value)&&this.moveFocus(n+1,r)):e.key===`Tab`&&!e.shiftKey?(e.preventDefault(),this.commit(t,r,i.value)&&this.moveFocus(n,r+1)):e.key===`Escape`&&(e.preventDefault(),e.stopPropagation(),this.editing=void 0,this.moveFocus(n,r)),e.stopPropagation()}onEditorBlur(e,t,n){this.editing&&this.editing.rowId===e.id&&this.editing.columnIndex===t&&(this.commit(e,t,n.value)||(this.editing=void 0))}onPaste(e){if(!this.batch||this.editing)return;let t=e.clipboardData?.getData(`text/plain`)??e.clipboardData?.getData?.(`text`)??``;if(!t)return;let n=this.entries()[0],r=n?{rowId:n.rowId,columnId:n.columnIds[0]}:this.focusCell;if(!r)return;e.preventDefault();let i=this.grid.columns??[],a=N(this.visibleRows,i,r,t,this.edits,(e,t)=>this.visibleRows[e]?.cells?.[t]?.value??``);JSON.stringify(a)!==JSON.stringify(this.edits)&&this.writeEdits(a)}moveFocus(e,t){let n=this.grid?.columns??[],r=Math.max(0,Math.min(e,this.visibleRows.length-1)),i=Math.max(0,Math.min(t,n.length-1)),a=this.visibleRows[r],o=n[i];a&&o&&(this.focusCell={rowId:a.id,columnId:o.id},this.focusAfterRender=!0)}onCellKey(e,t,n,r){let i=this.grid,a=i.columns[r],o={rowId:t.id,columnId:a.id},s={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[e.key];if(s){e.preventDefault();let t=Math.max(0,Math.min(n+s[0],this.visibleRows.length-1)),a=Math.max(0,Math.min(r+s[1],i.columns.length-1));this.moveFocus(t,a),e.shiftKey&&this.selecting&&this.focusCell&&this.setSelection(x(this.shape,this.mode,this.selection,this.focusCell));return}if(e.key===` `&&this.selecting){e.preventDefault(),this.setSelection((e.ctrlKey||e.metaKey?y:v)(this.shape,this.mode,this.selection,o));return}if(e.key===`Escape`&&this.selecting&&this.selection.cells.size){e.preventDefault(),this.clearSelection();return}let c=this.canEdit(n,r);(e.key===`Enter`||e.key===`F2`)&&c?(e.preventDefault(),this.startEdit(t,r)):e.key===`Enter`&&t.cells?.[r]?.link&&i.cellActionId?(e.preventDefault(),this.dispatch(i.cellActionId,t.id,r,t.cells[r].value??``)):c&&e.key.length===1&&e.key!==` `&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.preventDefault(),this.startEdit(t,r,e.key))}updated(e){let t=this.renderRoot.querySelector(`td.editing input`);if(t){if(this.shadowRoot?.activeElement!==t&&t.focus(),e.has(`editing`)&&e.get(`editing`)===void 0)try{this.editing?.typed?t.setSelectionRange(t.value.length,t.value.length):t.select()}catch{}}else if(this.focusAfterRender&&this.focusCell){this.focusAfterRender=!1;let e=this.visibleRows.findIndex(e=>e.id===this.focusCell.rowId),t=(this.grid?.columns??[]).findIndex(e=>e.id===this.focusCell.columnId);this.renderRoot.querySelector(`td[data-r="${e}"][data-c="${t}"]`)?.focus()}}renderEditor(n,r,i,a,o,s){let c=k(n,this.grid.columns[i]),u=c?.type===`integer`||c?.type===`number`,d=this.editing;return t`<td class="cell ${o} ${s} editing" role="gridcell" aria-label="${a}" data-r="${r}" data-c="${i}">
+            <input type="${u?`number`:`text`}" aria-label="${a}" .value="${d.draft}"
+                min="${u&&c?.min!=null?c.min:e}"
+                max="${u&&c?.max!=null?c.max:e}"
+                step="${u?c?.step??(c?.type===`integer`?1:`any`):e}"
+                aria-invalid="${d.invalid?`true`:`false`}"
+                title="${d.invalid?l(`matrixInvalidValue`):e}"
+                @input="${e=>{this.editing={...this.editing,draft:e.target.value,invalid:!1}}}"
+                @keydown="${e=>this.onEditorKey(e,n,r,i)}"
+                @blur="${e=>this.onEditorBlur(n,i,e.target)}" /></td>`}renderCell(n,r,i,a){let o=this.grid,s=n.cells?.[i]??{},c=o.columns[i],l={rowId:n.id,columnId:c.id},u=f(n.id,c.id),d=this.edits,p=this.editing&&this.editing.rowId===n.id&&this.editing.columnIndex===i,m=!!d[n.id]&&c.id in d[n.id],h=s.disabled?``:p?this.editing.draft:this.displayed(n,i),g=H((s.disabled?``:F(o.toneRules,h,n.id,c.id,``))||s.tone,c.tone),_=!s.disabled&&s.mark&&V.has(s.mark)?`mark-${s.mark}`:``,v=G(n.label??``,c.label??c.id,h,s.tooltip,m);if(p)return this.renderEditor(n,r,i,v,g,_);let y=!s.disabled&&this.canEdit(r,i),b=!!(s.past||c.past),x=this.selection.cells.has(u),S=this.focusCell?this.focusCell.rowId===n.id&&this.focusCell.columnId===c.id:a?.rowId===n.id&&a.columnId===c.id,C=this.selecting?S?`0`:`-1`:y?`0`:e,w=[`cell`,g,_,y?`editable`:``,b?`past`:``,s.disabled?`disabled`:``,x?`selected`:``,m?`changed`:``].filter(Boolean).join(` `),T=!s.disabled&&s.icon?t`<span class="icon" aria-hidden="true">${W(s.icon)}</span>`:e,E=s.link&&o.cellActionId&&!s.disabled?t`<button class="link" type="button" tabindex="${this.selecting?`-1`:e}" aria-label="${v}"
+                @click="${()=>this.dispatch(o.cellActionId,n.id,i,s.value??``)}">${T}${h}</button>`:t`${T}<span class="value">${h}</span>`;return t`<td class="${w}" role="gridcell" data-r="${r}" data-c="${i}"
+            tabindex="${C}"
+            aria-label="${v}"
+            aria-selected="${this.selecting?x?`true`:`false`:e}"
+            aria-disabled="${s.disabled?`true`:e}"
+            aria-readonly="${o.editActionId||this.batch?y?`false`:`true`:e}"
+            title="${s.tooltip??e}"
+            @focusin="${()=>{this.focusCell=l}}"
+            @pointerdown="${e=>this.onPointerDown(e,l)}"
+            @pointerenter="${()=>this.onPointerEnter(l)}"
+            @dblclick="${y?()=>this.startEdit(n,i):e}"
+            @keydown="${e=>this.onCellKey(e,n,r,i)}">${E}</td>`}renderSelectionBar(){if(!this.selecting)return e;let n=this.entries(),r=T(n);return r?t`<div class="selection-bar" role="toolbar" aria-label="${l(`matrixSelection`)}">
+            <span class="count">${c(`matrixSelectedCount`,{count:r})}</span>
+            ${(this.grid?.selectionActions??[]).map(r=>t`<button type="button" class="bar-action"
+                @click="${()=>this.runAction(r.actionId,{_selection:n})}">${r.icon?t`<span class="icon" aria-hidden="true">${W(r.icon)}</span>`:e}${r.label??r.actionId}</button>`)}
+            <button type="button" class="bar-clear" @click="${()=>this.clearSelection()}">${l(`matrixClearSelection`)}</button>
+        </div>`:e}renderLegend(){let n=this.grid?.legend??[];return n.length?t`<ul class="legend" aria-label="${l(`matrixLegend`)}">
+            ${n.map(e=>{let n=e.tone&&V.has(e.tone)?e.tone:`neutral`;return t`<li><span class="swatch ${e.kind===`mark`?`ring mark-${n}`:n}" aria-hidden="true"></span>${e.label??``}</li>`})}
+        </ul>`:e}render(){let n=this.grid;if(!n)return e;let r=n.columns??[],i=n.attributeColumns??[],a=B(n),o=(n.sections??[]).flatMap(e=>e.rows??[]),s=n.rowFilter&&this.filterText.trim()?I(o,this.filterText):null,c=L(n,this.collapsed,{collapsedRows:this.collapsedRows,keep:s}),u=c.filter(e=>e.kind===`row`);this.visibleRows=u.map(e=>e.row);let d=new Set;for(let e of this.visibleRows)r.forEach((t,n)=>{e.cells?.[n]?.disabled&&d.add(f(e.id,t.id))});this.shape={rows:this.visibleRows.map(e=>e.id),columns:r.map(e=>e.id),disabled:d};let p=this.visibleRows.length&&r.length?{rowId:this.visibleRows[0].id,columnId:r[0].id}:void 0,m=n.addColumnActionId?t`<th class="add-column" role="columnheader" rowspan="${a.length?2:e}"><button type="button" class="add"
+                    aria-label="${n.addColumnLabel??l(`matrixAddColumn`)}" title="${n.addColumnLabel??l(`matrixAddColumn`)}"
+                    @click="${()=>this.runAction(n.addColumnActionId,{})}">+</button></th>`:e,h=e=>t`${i.map((n,r)=>t`<td class="${e} attr" style="left: calc(12rem + ${r*8}rem)"></td>`)}`,g=r.length+ +!!n.addColumnActionId,_=new Map(u.map((e,t)=>[e,t]));return t`
+            ${n.rowFilter?t`<div class="filter"><input type="text" class="row-filter"
+                aria-label="${l(`matrixFilterRows`)}" placeholder="${l(`matrixFilterRows`)}"
+                .value="${this.filterText}" @input="${e=>{this.filterText=e.target.value}}" /></div>`:e}
             <div class="scroller">
-                <table>
+                <table role="grid" aria-label="${n.rowHeaderLabel??l(`matrixGrid`)}"
+                    aria-multiselectable="${this.selecting?`true`:e}"
+                    @paste="${e=>this.onPaste(e)}">
                     <thead>
-                        ${i.length?n`<tr>
-                            <th class="corner" rowspan="2">${e.rowHeaderLabel??``}</th>
-                            ${i.map(e=>n`<th class="group" colspan="${e.span}">${e.label}</th>`)}
-                        </tr>`:t}
-                        <tr>
-                            ${i.length?t:n`<th class="corner">${e.rowHeaderLabel??``}</th>`}
-                            ${r.map(e=>n`<th class="col ${f(null,e.tone)}" scope="col">${e.label??e.id}</th>`)}
+                        ${a.length?t`<tr role="row">
+                            <th class="corner" role="columnheader" rowspan="2">${n.rowHeaderLabel??``}</th>
+                            ${i.map((e,n)=>t`<th class="attr" role="columnheader" rowspan="2" style="left: calc(12rem + ${n*8}rem)">${e.label??e.id}</th>`)}
+                            ${a.map(e=>t`<th class="group" colspan="${e.span}">${e.label}</th>`)}
+                            ${m}
+                        </tr>`:e}
+                        <tr role="row">
+                            ${a.length?e:t`<th class="corner" role="columnheader">${n.rowHeaderLabel??``}</th>`}
+                            ${a.length?e:i.map((e,n)=>t`<th class="attr" role="columnheader" style="left: calc(12rem + ${n*8}rem)">${e.label??e.id}</th>`)}
+                            ${r.map(e=>t`<th class="col ${H(null,e.tone)} ${e.past?`past`:``}" role="columnheader" scope="col">${e.label??e.id}</th>`)}
+                            ${a.length?e:m}
                         </tr>
                     </thead>
                     <tbody>
-                        ${c(e,this.collapsed).map(e=>e.kind===`section`?n`<tr class="section"><th scope="rowgroup" class="rowhead">
-                                    <button type="button" class="toggle" aria-expanded="${e.collapsed?`false`:`true`}"
-                                            @click="${()=>this.toggle(e.id)}"><span class="chevron" aria-hidden="true">${e.collapsed?`▸`:`▾`}</span>${e.title}</button>
-                                </th>${r.map(()=>n`<td class="cell section-cell"></td>`)}</tr>`:n`<tr class="${e.row.emphasis?`emphasis`:``}">
-                                    <th scope="row" class="rowhead ${e.indented?`indented`:``}">${e.row.label}</th>
-                                    ${r.map((t,n)=>this.renderCell(e.row,n))}
+                        ${c.map(a=>a.kind===`section`?t`<tr class="section" role="row"><th scope="rowgroup" class="rowhead" role="rowheader">
+                                    <button type="button" class="toggle" aria-expanded="${a.collapsed?`false`:`true`}"
+                                            @click="${()=>this.toggle(a.id)}"><span class="chevron" aria-hidden="true">${a.collapsed?`▸`:`▾`}</span>${a.title}</button>${a.header?t`<span class="section-header">${a.header}</span>`:e}
+                                </th>${h(`cell section-cell`)}${Array.from({length:g},()=>t`<td class="cell section-cell"></td>`)}</tr>`:t`<tr class="${[a.row.emphasis?`emphasis`:``,a.depth>0?`child`:``].filter(Boolean).join(` `)}" role="row">
+                                    <th scope="row" role="rowheader" class="rowhead ${a.indented?`indented`:``}"
+                                        style="padding-inline-start: calc(${a.indented?1.6:.6}rem + ${a.depth*1.2}rem)">${a.hasChildren?t`<button type="button" class="toggle row-toggle" aria-expanded="${a.expanded?`true`:`false`}"
+                                                @click="${()=>this.toggleRow(a.row.id)}"><span class="chevron" aria-hidden="true">${a.expanded?`▾`:`▸`}</span>${a.row.label}</button>`:a.row.label}</th>
+                                    ${i.map((e,n)=>t`<td class="attr" role="gridcell" style="left: calc(12rem + ${n*8}rem)">${a.row.attributes?.[e.id]??``}</td>`)}
+                                    ${r.map((e,t)=>this.renderCell(a.row,_.get(a),t,p))}
+                                    ${n.addColumnActionId?t`<td class="cell add-cell"></td>`:e}
                                 </tr>`)}
                     </tbody>
                 </table>
             </div>
-        `}static{this.styles=e`
+            ${this.renderSelectionBar()}
+            ${this.renderLegend()}
+        `}static{this.styles=a`
         :host { display: block; max-width: 100%; }
         .scroller { overflow: auto; max-height: 36rem; border: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); border-radius: var(--lumo-border-radius-m, 6px); }
         table { border-collapse: separate; border-spacing: 0; font-size: var(--lumo-font-size-s, 0.875rem); color: var(--lumo-body-text-color, #1a1a1a); }
-        th, td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); white-space: nowrap; background: var(--lumo-base-color, #fff); }
+        th, td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); white-space: nowrap; background-color: var(--lumo-base-color, #fff); }
         thead th { position: sticky; top: 0; z-index: 2; font-weight: 600; text-align: end; }
         thead tr:nth-child(2) th { top: 2rem; }
         thead th.group { text-align: start; }
         th.corner, th.rowhead { position: sticky; left: 0; z-index: 1; text-align: start; min-width: 12rem; }
+        :host([has-attributes]) th.corner, :host([has-attributes]) th.rowhead { width: 12rem; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
         th.corner { z-index: 3; }
-        th.rowhead.indented { padding-inline-start: 1.6rem; font-weight: 500; }
+        th.attr, td.attr { position: sticky; z-index: 1; width: 8rem; min-width: 8rem; max-width: 8rem; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; text-align: start; }
+        thead th.attr { z-index: 3; }
+        th.rowhead.indented { font-weight: 500; }
+        .section-header { margin-inline-start: 0.75rem; font-weight: 400; color: var(--lumo-secondary-text-color, #555); }
         td.cell { text-align: end; min-width: 4.5rem; }
         tr.emphasis td, tr.emphasis th { font-weight: 700; }
-        tr.section th, tr.section td { background: var(--lumo-contrast-5pct, #f5f5f5); }
-        .toggle { font: inherit; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; display: inline-flex; gap: 0.4rem; }
+        tr.section th, tr.section td { background-color: var(--lumo-contrast-5pct, #f5f5f5); }
+        tr.child th, tr.child td { background-image: linear-gradient(var(--lumo-contrast-5pct, rgba(0,0,0,.04)), var(--lumo-contrast-5pct, rgba(0,0,0,.04))); }
+        .toggle { font: inherit; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 24px; }
+        .row-toggle { font-weight: inherit; }
         .chevron { width: 1em; }
         .link { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; color: var(--lumo-primary-text-color, #0b6bcb); text-decoration: underline; }
+        .icon { margin-inline-end: 0.25rem; }
         td.editable { cursor: text; box-shadow: inset 0 -2px 0 var(--lumo-contrast-20pct, rgba(0,0,0,.2)); }
-        td.editing input { width: 4rem; font: inherit; text-align: end; }
-        button:focus-visible, td.editable:focus-visible { outline: 2px solid var(--lumo-primary-color, #0b6bcb); outline-offset: -2px; }
+        td.editing input { width: 4.5rem; font: inherit; text-align: end; }
+        td.editing input[aria-invalid="true"] { outline: 2px solid var(--lumo-error-color, #c62828); }
+        td.past, th.past { color: var(--lumo-secondary-text-color, rgba(0,0,0,.69)); background-color: var(--lumo-contrast-5pct, rgba(0,0,0,.04)); }
+        td.disabled { background-color: var(--lumo-contrast-10pct, rgba(0,0,0,.08)); }
+        td.changed .value { font-style: italic; }
+        td.changed::after { content: '•'; margin-inline-start: 0.2rem; color: var(--lumo-primary-color, #0b6bcb); }
+        td.selected { outline: 2px solid var(--lumo-primary-color, #0b6bcb); outline-offset: -2px;
+            background-image: linear-gradient(var(--lumo-primary-color-10pct, rgba(11,107,203,.12)), var(--lumo-primary-color-10pct, rgba(11,107,203,.12))); }
+        button:focus-visible, td.cell:focus-visible { outline: 2px solid var(--lumo-primary-color, #0b6bcb); outline-offset: -2px; }
         .info { background-color: rgba(0, 110, 200, 0.08); }
         .success { background-color: rgba(30, 140, 60, 0.10); }
         .warning { background-color: rgba(220, 140, 0, 0.16); }
-        .danger { background-color: rgba(200, 40, 30, 0.10); color: #b3261e; }
+        .danger { background-color: rgba(200, 40, 30, 0.10); color: var(--lumo-error-text-color, #b3261e); }
         .neutral { background-color: var(--lumo-contrast-5pct, rgba(0,0,0,.04)); }
-    `}};s([r({attribute:!1})],p.prototype,`grid`,void 0),s([i()],p.prototype,`collapsed`,void 0),s([i()],p.prototype,`editing`,void 0),p=s([a(`mateu-matrix-grid`)],p);export{p as MateuMatrixGrid,u as columnGroupsOf,l as initiallyCollapsed,c as matrixLinesOf,f as toneOf};
+        /* the MARK: an inset ring over the fill, both visible at once */
+        .mark-info { box-shadow: inset 0 0 0 2px var(--lumo-primary-color, rgb(0, 110, 200)); }
+        .mark-success { box-shadow: inset 0 0 0 2px var(--lumo-success-color, rgb(30, 140, 60)); }
+        .mark-warning { box-shadow: inset 0 0 0 2px var(--lumo-warning-color, rgb(220, 140, 0)); }
+        .mark-danger { box-shadow: inset 0 0 0 2px var(--lumo-error-color, rgb(200, 40, 30)); }
+        .mark-neutral { box-shadow: inset 0 0 0 2px var(--lumo-contrast-50pct, rgba(0,0,0,.5)); }
+        .filter { margin-block-end: 0.5rem; }
+        .row-filter { font: inherit; padding: 0.3rem 0.5rem; min-width: 14rem; border: 1px solid var(--lumo-contrast-30pct, rgba(0,0,0,.3)); border-radius: var(--lumo-border-radius-s, 4px); background: var(--lumo-base-color, #fff); color: inherit; }
+        .selection-bar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-block-end: 0.5rem; padding: 0.35rem 0.6rem;
+            border-radius: var(--lumo-border-radius-m, 6px); background: var(--lumo-primary-color-10pct, rgba(11,107,203,.1)); }
+        .selection-bar .count { font-weight: 600; margin-inline-end: 0.5rem; }
+        .selection-bar button, .add { font: inherit; cursor: pointer; padding: 0.2rem 0.6rem; border-radius: var(--lumo-border-radius-s, 4px);
+            border: 1px solid var(--lumo-contrast-30pct, rgba(0,0,0,.3)); background: var(--lumo-base-color, #fff); color: var(--lumo-body-text-color, #1a1a1a); }
+        th.add-column { text-align: center; }
+        .legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; list-style: none; padding: 0; margin: 0.5rem 0 0; font-size: var(--lumo-font-size-s, 0.875rem); }
+        .legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
+        .swatch { display: inline-block; width: 1rem; height: 1rem; border-radius: 3px; border: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); }
+        .swatch.ring { background: transparent; }
+    `}};u([r({attribute:!1})],K.prototype,`grid`,void 0),u([r({attribute:!1})],K.prototype,`gridId`,void 0),u([r({attribute:!1})],K.prototype,`state`,void 0),u([i()],K.prototype,`collapsed`,void 0),u([i()],K.prototype,`collapsedRows`,void 0),u([i()],K.prototype,`editing`,void 0),u([i()],K.prototype,`selection`,void 0),u([i()],K.prototype,`focusCell`,void 0),u([i()],K.prototype,`filterText`,void 0),u([i()],K.prototype,`localEdits`,void 0),K=u([o(`mateu-matrix-grid`)],K);export{K as MateuMatrixGrid,G as cellName,B as columnGroupsOf,W as iconGlyph,R as initiallyCollapsed,z as initiallyCollapsedRows,L as matrixLinesOf,H as toneOf};
