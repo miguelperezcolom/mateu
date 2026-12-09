@@ -120,6 +120,8 @@ export class Mapper {
   /** The keys of the tabs holding the form being mapped, outermost first (Java's
    *  `TabPaths.ENCLOSING_TAB_KEYS`): a strip inside the Conditions tab has `["conditions"]`. */
   tabKeys: string[] = [];
+  /** Live UI push is on: the App says `agentPush: true` (set when the MCP push switch is on). */
+  agentPushEnabled = false;
 
   /** Maps a tab's content with its key added to the enclosing tab keys (a tab without one adds none). */
   withinTab<T>(key: string | undefined, fn: () => T): T {

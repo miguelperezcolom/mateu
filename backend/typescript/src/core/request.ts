@@ -43,6 +43,10 @@ export interface RequestContext {
   nestedFormPath?: string;
   /** A lazy tab's level island is being drawn: no page title of its own. */
   levelIsland?: boolean;
+  /** The client address the adapter reports (live UI push caps anonymous sessions by it). */
+  clientAddress?: string | null;
+  /** The stream an `_agent-channel` request opens (only the SSE endpoint has one). */
+  agentChannel?: import("./agentPush.js").AgentChannel;
   /**
    * Set (to an array) by the SSE endpoint while it runs an action: a LongTask's stream is appended
    * to it — the endpoint streams it — and the action answers the task's first increment. Unset

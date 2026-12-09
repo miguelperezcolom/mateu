@@ -240,6 +240,7 @@ export class AppMapper {
       globalSearchEnabled: globalSearchEnabled || undefined,
       commandCenterEnabled: commandCenterEnabled || undefined,
       chromeless: options.chromeless || undefined,
+      agentPush: this.mapper.agentPushEnabled || undefined,
       accessKeys: options.accessKeys || undefined,
       webMcp: options.webMcp || undefined,
       themeToggle: options.themeToggle || undefined,

@@ -140,6 +140,19 @@ export class SyncHandler {
    * `""`), or undefined — what presents a YAML-only mount (Java's YamlMounts).
    */
   mountShell: (baseUrl: string) => Json | undefined = () => undefined;
+  /** What the authoring plane (`__validate__`, `__preview__`, MCP) reads: the specs and the source catalogue. */
+  authoring: import("./authoring/service.js").AuthoringCatalogues = {};
+  /** Whether the app exposes its authoring plane (the MCP endpoint is on): `__validate__` is served on sync too. */
+  authoringOpen = false;
+  /** The live UI sessions, when push is on (`enableAgentPush`). */
+  agentPush?: import("./agentPush.js").AgentSessions;
+
+  /** Switches live UI push on: the App says `agentPush: true` and the `_agent-*` actions answer. */
+  enableAgentPush(sessions: import("./agentPush.js").AgentSessions): import("./agentPush.js").AgentSessions {
+    this.agentPush = sessions;
+    this.mapper.agentPushEnabled = true;
+    return sessions;
+  }
 
   constructor(registry: MateuRegistry, options: SyncHandlerOptions = {}) {
     this.registry = registry;

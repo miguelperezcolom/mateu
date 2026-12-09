@@ -442,12 +442,14 @@ answering `history(...)`); long-running `LongTask`s with progress, ETA (corpus
 `progress/eta.json`), cancel and reattach over SSE; live header values and the idle keep-alive; the
 OpenTelemetry span and metrics (optional `@opentelemetry/api`) and audit listeners; idempotency keys
 (`Idempotency-Key`, `offline: "queue"`), file uploads through a `FileStorage` (tickets,
-`/mateu/v3/upload`, `/upload/target`) and record presence. The mobile UI manifest
+`/mateu/v3/upload`, `/upload/target`); record presence; the MCP endpoint (operate, the authoring plane with
+`__validate__` / `__preview__` and `mateu_save_spec`, untrusted previews, and live UI push over a
+streamed `_agent-channel`), matching `conformance/mcp` and `conformance/untrusted` exactly. The mobile UI manifest
 (`GET …/mateu/v3/manifest`, `@mobileApp`, `@app({ mobileQr })`), every page as a Progressive Web App
 (the same manifest bytes, worker, registration script and icons as the other servers), the sign-in
 providers (the manifest's `auth` and `<meta name="mateu-auth">`, all of `conformance/client/sign-in.json`
 byte for byte), the public base path (`MATEU_PUBLIC_BASE_PATH`, a trusted `X-Forwarded-Prefix`) and
-the public test harness (`@mateu/server/testing`). It matches the whole conformance corpus. Not yet: MCP,
+the public test harness (`@mateu/server/testing`). It matches the whole conformance corpus. Not yet:
 micro frontends and the offline sync protocol (the bundle exporter is Java-only).
 
 Port idiom (TypeScript): a supplier is a METHOD the view declares, found on the instance (the

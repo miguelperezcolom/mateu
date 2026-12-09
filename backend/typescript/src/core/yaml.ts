@@ -342,6 +342,25 @@ export class YamlSpecs {
     }
   }
 
+  /** Whether a partial of that name exists (`specs/ui/partials/<name>.yaml`). */
+  hasPartial(name: string): boolean {
+    return this.partials.has(name);
+  }
+
+  /** Whether the business component catalogue (components.yaml) holds that name. */
+  hasComponent(name: string): boolean {
+    return this.components.has(name);
+  }
+
+  /**
+   * A layout authored as TEXT (the visual editor's preview, an agent's definition) prepared like a
+   * served page's: partials and component refs spliced in, field types applied, access keys
+   * applied for the caller.
+   */
+  prepareLayout(node: unknown, authorized: (g: AccessGate | undefined) => boolean): Json {
+    return this.guard(this.withFieldTypes(this.expand(node, [])), authorized, []) as Json;
+  }
+
   /** The definition a route renders, as the caller sees it. */
   specFor(route: string | null | undefined, authorized: (g: AccessGate | undefined) => boolean): YamlSpec | undefined {
     if (!this.directory) return undefined;

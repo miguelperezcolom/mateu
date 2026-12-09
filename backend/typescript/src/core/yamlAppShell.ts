@@ -332,6 +332,7 @@ export class YamlAppShell {
       defaultColorScheme: colorSchemeWireValue(n["defaultColorScheme"]),
       commandCenterEnabled: commandCenter || undefined,
       chromeless: chromeless || undefined,
+      agentPush: this.mapper.agentPushEnabled || undefined,
       accessKeys: n["accessKeys"] === true || undefined,
       webMcp: n["webMcp"] === true || undefined,
       mobileQr: n["mobileQr"] === true || undefined,

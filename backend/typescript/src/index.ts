@@ -34,6 +34,14 @@ export type * as wire from "./dtos/wire.js";
 export { MateuHttp, createMateu, isStreamedBody, LIVE_UPDATES, type MateuHttpOptions, type MateuHttpRequest, type MateuHttpResponse } from "./http/server.js";
 export { createSyncHandler, type HandlerOptions } from "./core/handler.js";
 export type { RestDataSource, RestSourceEntry, RestSourceProvenance, SourceOverride } from "./core/restSources.js";
+// The agent-operability plane: the MCP endpoint's protocol, the authoring tools and live UI push.
+export { handleJsonRpc, dispatchTool, projectIncrement, listRoutesFrom, mcpTools, TOOLS, PUSH_TOOLS, DEV_TOOLS, PROTOCOL_VERSION, type McpOptions, type PushTools, type SyncFn } from "./core/mcp.js";
+export { UidlValidator, contextOf as validationContext, MAX_YAML_BYTES, type ValidationContext, type ValidationReport, type Issue as ValidationIssue } from "./core/authoring/validator.js";
+export { listComponents, schemaOf } from "./core/authoring/schemas.js";
+export { RESOURCES as AUTHORING_RESOURCES, resourceText as authoringResourceText, specsSchema } from "./core/authoring/resources.js";
+export { validateUidl, PREVIEW_ACTION, VALIDATE_ACTION } from "./core/authoring/service.js";
+export { neutralize, scriptCapable } from "./core/untrusted.js";
+export { AgentSessions, AgentChannel, Caller as AgentCaller, callPushTool, type AgentSessionsOptions } from "./core/agentPush.js";
 export { mobileManifest, mobileManifestJson, releaseVersion, MANIFEST_PATH, type MobileAppOptions } from "./core/mobileManifest.js";
 export { authBlock, signInMeta, type SignInProvider, type SignInSupplied } from "./core/signInProviders.js";
 export { normalizePublicBase, publicBaseOf } from "./core/publicBase.js";
