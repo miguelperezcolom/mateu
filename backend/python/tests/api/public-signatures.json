@@ -7259,6 +7259,11 @@
      "density_toggle",
      "KEYWORD_ONLY",
      true
+    ],
+    [
+     "web_mcp",
+     "KEYWORD_ONLY",
+     true
     ]
    ]
   },

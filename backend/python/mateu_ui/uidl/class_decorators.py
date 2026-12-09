@@ -507,6 +507,7 @@ def app(
     default_color_scheme: str | ColorScheme = ColorScheme.SYSTEM,
     density: str | Density = Density.DEFAULT,
     density_toggle: bool = False,
+    web_mcp: bool = False,
 ) -> Callable[[type], type]:
     """Application shell. ``variant`` = "" for auto (Java's @App(AUTO) decision table: grouped
     menu → MENU_ON_TOP, more than 7 top-level entries → HAMBURGER_MENU, flat leaf menu → TABS),
@@ -563,6 +564,9 @@ def app(
     the user flips the theme toggle; ``SYSTEM`` (the default) follows the device, and the user's
     stored choice always wins. The served page carries it as ``<meta name="mateu-color-scheme">``
     so it paints before the first frame. Mirrors Java's ``@App(defaultColorScheme)``.
+    ``web_mcp=True`` (EXPERIMENTAL) makes the page offer WebMCP tools in a browser that implements
+    ``document.modelContext``: the browser's agent reads the screen, fills in its fields, presses its
+    actions and navigates the menu, as the user. Mirrors Java's ``@App(webMcp)``.
 
     ``back_link=BackLink.PARENT`` replaces the breadcrumb trail with ONE "← Parent" link to the
     nearest route above the app that resolves to a screen, labelled with its title (Java's
@@ -600,6 +604,7 @@ def app(
         setattr(cls, "__mateu_app_requires__", list(requires) if requires else [])
         setattr(cls, "__mateu_app_live_updates__", live_updates)
         setattr(cls, "__mateu_app_presence__", presence)
+        setattr(cls, "__mateu_app_web_mcp__", web_mcp)
         setattr(cls, "__mateu_app_os_notifications__", os_notifications)
         setattr(cls, "__mateu_app_inbox__", inbox)
         setattr(cls, "__mateu_app_idle__", (idle_timeout_minutes, idle_warning_seconds, idle_sign_out_url))

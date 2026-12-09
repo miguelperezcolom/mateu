@@ -333,6 +333,7 @@ export class YamlAppShell {
       commandCenterEnabled: commandCenter || undefined,
       chromeless: chromeless || undefined,
       accessKeys: n["accessKeys"] === true || undefined,
+      webMcp: n["webMcp"] === true || undefined,
       mobileQr: n["mobileQr"] === true || undefined,
       contextSelectors: selectors,
       contextActions: headerActions,

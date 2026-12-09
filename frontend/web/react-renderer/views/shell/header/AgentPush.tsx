@@ -105,12 +105,17 @@ export function AgentOperatingNotice({ session, app }: { session: MateuSession; 
   }, [operating, until])
   const texts = agentOperatingTexts(document.documentElement.lang || navigator.language)
   useEffect(() => { if (operating) announceLive(texts.operating, false) }, [operating, texts.operating])
-  if (!metaOf(app).agentPush || !operating) return null
+  const meta = metaOf(app)
+  // live UI push, or WebMCP's tools (the browser's own agent): the same notice and the same Stop
+  const webMcp = (app as { webMcp?: boolean }).webMcp === true
+  if ((!meta.agentPush && !webMcp) || !operating) return null
   const stop = () => {
     registry.stopOperating()
-    void session.api.runAction(agentActionRequest(metaOf(app), AGENT_UNPAIR_ACTION, session.agent.session, session.appState) as never)
+    const stopped = () => { session.agent.stopByUser(); announceLive(texts.stopped, false) }
+    if (!meta.agentPush) { stopped(); return }
+    void session.api.runAction(agentActionRequest(meta, AGENT_UNPAIR_ACTION, session.agent.session, session.appState) as never)
       .catch(() => undefined)
-      .finally(() => { session.agent.stopByUser(); announceLive(texts.stopped, false) })
+      .finally(stopped)
   }
   return (
     <div className="mateu-agent-operating" role="alert">

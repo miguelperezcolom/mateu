@@ -123,7 +123,9 @@ public record AppShell(
      * The user's density switch — the twin of {@code @App(densityToggle)} (YAML {@code
      * densityToggle: true}). Null: the class.
      */
-    @Experimental("app-wide density (3.0.23)") Boolean densityToggle)
+    @Experimental("app-wide density (3.0.23)") Boolean densityToggle,
+    /** WebMCP tools — the twin of {@code @App(webMcp)} (YAML {@code webMcp: true}). */
+    @Experimental("WebMCP (3.0)") Boolean webMcp)
     implements Component, PageMainContent {
 
   public AppShell {
@@ -142,7 +144,7 @@ public record AppShell(
     route = route != null ? route : "";
   }
 
-  /** The shell before the app-wide density (3.0.23) — kept for binary compatibility. */
+  /** The shell before the app-wide density and WebMCP (3.0.23) — kept for binary compatibility. */
   public AppShell(
       String clientSideComponentId,
       String route,
@@ -229,6 +231,7 @@ public record AppShell(
         presence,
         defaultColorScheme,
         pageWidth,
+        null,
         null,
         null);
   }
@@ -318,6 +321,7 @@ public record AppShell(
         ai,
         presence,
         defaultColorScheme,
+        null,
         null);
   }
 
@@ -405,6 +409,7 @@ public record AppShell(
         ai,
         presence,
         null,
+        null,
         null);
   }
 
@@ -489,6 +494,7 @@ public record AppShell(
         notifications,
         globalSearch,
         ai,
+        null,
         null,
         null,
         null);

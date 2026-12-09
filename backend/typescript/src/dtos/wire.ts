@@ -187,6 +187,7 @@ export interface AppDto {
   uploadUrl?: string;
   user?: UserProfileDto;
   variant?: AppVariantDto;
+  webMcp?: boolean;
   welcomeMessage?: string;
 }
 

@@ -240,6 +240,7 @@ export class AppMapper {
       commandCenterEnabled: commandCenterEnabled || undefined,
       chromeless: options.chromeless || undefined,
       accessKeys: options.accessKeys || undefined,
+      webMcp: options.webMcp || undefined,
       themeToggle: options.themeToggle || undefined,
       mobileQr: options.mobileQr || undefined,
       // the scheme the app opens in until the user flips the toggle (AppDto.defaultColorScheme)

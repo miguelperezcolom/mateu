@@ -21,7 +21,8 @@ a component catalogue, a guide) and tools to validate, preview and — in develo
 YAML definition. See [Authoring tools](#authoring-tools) and
 [Let an AI author screens via MCP](#let-an-ai-author-screens-via-mcp). And it can send UI to a UI
 that is open in a browser or an app — see [Drive a live UI](#drive-a-live-ui). For prompt-to-app without an
-MCP client, see [Prompt-to-app (AI authoring)](/reference/prompt-to-app/).
+MCP client, see [Prompt-to-app (AI authoring)](/reference/prompt-to-app/). And a browser that
+implements WebMCP can operate the page it shows — see [Let the browser's agent operate the page (WebMCP)](#let-the-browsers-agent-operate-the-page-webmcp).
 
 ## The tools
 
@@ -319,6 +320,67 @@ booking"* is a `mateu_navigate`; *"fill in her phone and save"* is a `mateu_get_
 The wire is specified in [Wire specification → Live UI push](/reference/wire-specification/#live-ui-push)
 and pinned, with the security rules, by `conformance/mcp/push.json`.
 
+## Let the browser's agent operate the page (WebMCP)
+
+:::caution[Experimental]
+[WebMCP](https://webmachinelearning.github.io/webmcp/) is a draft of a W3C community group. Chrome
+offers it as an origin trial (versions 149–156) and Edge as an experiment; Firefox and Safari do not
+implement it. Its API has changed in almost every Chrome release, and Mateu follows it.
+:::
+
+With WebMCP a web page offers **tools** to the AI agent built into the browser. Switch it on for an
+app and its screens become tools the browser's agent can call, with no MCP server and no pairing:
+the agent works in the page the user has open, as that user.
+
+```java
+@UI("")
+@App(webMcp = true)
+public class Home { … }
+```
+
+.NET `[App(WebMcp = true)]`, Python `@app(web_mcp=True)`, YAML `webMcp: true` on a `type: AppShell`.
+On the wire it is `AppDto.webMcp`. Nothing is registered in a browser without
+`document.modelContext`, and Mateu ships no polyfill: an app that wants one loads it itself.
+
+Every web renderer offers the same tools, built by the same rules:
+
+| Renderer | WebMCP |
+|---|---|
+| Vaadin (Lumo) and Vaadin Aura | ✅ |
+| Redwood (Visual Builder) | ✅ — each call runs through the content page's chains, like a live-push query |
+| Primer, SAP (UI5), Salesforce (SLDS) | ✅ |
+| React Native app, desktop app | — not browsers (the desktop app has [its own MCP server](/native/desktop-app/#let-an-ai-agent-operate-the-app-mcp)) |
+
+### The tools
+
+| Tool | What it does |
+|---|---|
+| `mateu_describe_screen` | Reads the screen, in the same shape as `mateu_get_session_screen` ([above](#see-and-operate-what-the-user-has-open)) |
+| `mateu_set_fields` | Types values into editable fields, as the user would |
+| `mateu_run_action` | Presses an action the screen offers; with `row`, a row action of a listing |
+| `mateu_navigate` | Opens a menu entry (only routes of the app's menu) |
+| `action_<id>` | One per action of the screen in front (at most 20), with that screen's editable fields as input: the values are typed in first, then the action is pressed |
+
+The `action_*` tools change with the screen: when the user (or the agent) moves on, the old ones
+go and the new screen's are registered. Each answer is the screen afterwards. Past about 1,500
+characters the answer is shortened to where the user is, the messages and the validation errors,
+and the agent is told to read the screen.
+
+### Security model
+
+- **Off by default.** The tools run inside the user's session, so the app decides whether to offer them.
+- **No new door on the server.** Each call writes only the fields and presses only the actions the
+  screen offers, as a click does. The request carries origin `agent`; strict actions, access rules,
+  write gates and validation apply as for any click. A confirmation the action declares is shown to
+  the user.
+- **The user sees it.** While the agent works, the page shows **"An AI agent is operating this
+  screen"** with **Stop**. Stop removes every tool until the page is loaded again.
+- **Same origin only.** The tools use WebMCP's default visibility: the page itself, same-origin
+  frames and the browser's built-in agent.
+- **Prompt injection.** Tools that return screen data are marked `untrustedContentHint`. Tool
+  descriptions are built from labels the developer declared and stripped of control characters.
+  Actions that may change data are marked `consequentialHint`.
+
 ## The in-app assistant uses the same projection
 
 The built-in AI chat (`@AI(sse=…)`) is the *other* face of the same idea. With every message it now
@@ -336,6 +398,7 @@ One projection, two consumers: external agents (MCP) and the in-app assistant.
 cd frontend/mcp-server && npm test            # projection (against the conformance corpus) + protocol
 MATEU_BASE_URL=http://localhost:8080 node e2e/mcp-probe.mjs   # end-to-end against a live backend
 MATEU_BASE_URL=http://localhost:8080 node e2e/mcp-probe.mjs --native   # the app's own /mateu/mcp
+BASE=http://localhost:8080 ROUTE=/webmcp-lab node e2e/webmcp-probe.mjs   # WebMCP, with a stand-in document.modelContext
 ```
 
 See `frontend/mcp-server/README.md` for the full tool surface and configuration.

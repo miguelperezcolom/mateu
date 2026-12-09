@@ -1,10 +1,10 @@
 
-import{A as e,E as t,S as n,i as r,o as i}from"./vendor-lit.js";import{r as a}from"./chromeTexts.js";import{I as o,wt as s,xt as c}from"./mateu-vaadin.js";var l=class extends n{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await o()}finally{this.stopping=!1}}}render(){return t`
+import{T as e,i as t,k as n,o as r,x as i}from"./vendor-lit.js";import{r as a}from"./chromeTexts.js";import{Mt as o,R as s,kt as c}from"./mateu-vaadin.js";var l=class extends i{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await s()}finally{this.stopping=!1}}}render(){return e`
             <div class="notice" role="status">
                 <span class="dot" aria-hidden="true"></span>
                 <span class="text">${a(`agentOperating`)}</span>
                 <button class="stop" ?disabled="${this.stopping}" @click="${()=>{this.stop()}}">${a(`agentStop`)}</button>
-            </div>`}static{this.styles=e`
+            </div>`}static{this.styles=n`
         :host {
             position: fixed; left: 50%; transform: translateX(-50%);
             bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 1000;
@@ -30,4 +30,4 @@ import{A as e,E as t,S as n,i as r,o as i}from"./vendor-lit.js";import{r as a}fr
         }
         .stop:hover { background: var(--lumo-contrast-10pct, rgba(0, 0, 0, .06)); }
         ${c}
-    `}};s([r()],l.prototype,`stopping`,void 0),l=s([i(`mateu-agent-operating`)],l);
+    `}};o([t()],l.prototype,`stopping`,void 0),l=o([r(`mateu-agent-operating`)],l);

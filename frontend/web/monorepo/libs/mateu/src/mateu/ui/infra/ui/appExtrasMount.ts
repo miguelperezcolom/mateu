@@ -29,6 +29,7 @@ import '@infra/ui/mateu-idle-warning.ts'
  *   stream runs when the app asks for it (liveUpdates.ts);
  * - the idle-session warning (mateu-idle-warning), mounted when the app configures one;
  * - the live UI push channel (`agentPush`): this tab's stream of what an agent sends it (agentChannel.ts).
+ * - WebMCP (`webMcp`): tools for the browser's own agent (webMcpHost.ts).
  *
  * Document-wide singletons: nested MEDIATOR shells are skipped, the top shell owns them.
  */
@@ -104,6 +105,8 @@ export function syncAppExtras(host: Host): void {
 
     // live UI push: what an agent connected through MCP sends to this tab
     syncAgentChannel(md, baseUrl, host)
+    // WebMCP (@App(webMcp)): the browser's own agent gets tools to read and operate this screen
+    syncWebMcpLazily(md, host)
 
     // app shortcuts + "?"
     if ((md.shortcuts?.length ?? 0) > 0) {
@@ -138,3 +141,18 @@ export function syncAppExtras(host: Host): void {
 
 /** The app whose shortcuts are active (the palettes read it). */
 export const activeAppShortcuts = (): AppShortcut[] => app?.shortcuts ?? []
+
+type WebMcpHost = typeof import('@infra/ui/webMcpHost.ts')
+let webMcpHost: Promise<WebMcpHost> | undefined
+
+/**
+ * WebMCP's host is a lazy chunk: it loads only for an app with `webMcp` in a browser that has
+ * `document.modelContext`; once loaded it hears every later change (an app switched off stops it).
+ * The calls stay in order: they all wait on the same import.
+ */
+function syncWebMcpLazily(md: App | undefined, host: Element): void {
+    const able = typeof document !== 'undefined' && typeof (document as unknown as { modelContext?: { registerTool?: unknown } }).modelContext?.registerTool === 'function'
+    if (!webMcpHost && !(md?.webMcp && able)) return
+    webMcpHost ??= import('@infra/ui/webMcpHost.ts')
+    void webMcpHost.then(m => m.syncWebMcp(md, host), e => console.warn('mateu: WebMCP could not start', e))
+}
