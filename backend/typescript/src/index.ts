@@ -44,3 +44,7 @@ export {
   type MicroFrontendSettings,
   type ContentSlotDeclaration,
 } from "./core/microfrontends.js";
+export { mobileManifest, mobileManifestJson, releaseVersion, MANIFEST_PATH, type MobileAppOptions } from "./core/mobileManifest.js";
+export { authBlock, signInMeta, type SignInProvider, type SignInSupplied } from "./core/signInProviders.js";
+export { normalizePublicBase, publicBaseOf } from "./core/publicBase.js";
+export { pwaEnabled, webManifest, webManifestJson } from "./http/pwa.js";

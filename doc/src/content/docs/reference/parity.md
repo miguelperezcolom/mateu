@@ -427,9 +427,13 @@ authored in code, feature flags, back-link chains and `@subresource` sub-listing
 templates, `type: AppShell` shells), the REST source catalogue with environments and the
 `__restfetch__` / `_appsource` proxy; micro frontends resolved in the server (registered remotes,
 budget and cancellation, identity strategies, the fragment cache both sides, content slots with
-their keys checked at registration, embedded chrome). It matches all 142 cases of the conformance
-corpus. Not yet: the bundle exporter, MCP, offline queue, uploads, presence, observability, PWA / mobile
-manifest and the test harness.
+their keys checked at registration, embedded chrome). The mobile UI manifest
+(`GET …/mateu/v3/manifest`, `@mobileApp`, `@app({ mobileQr })`), every page as a Progressive Web App
+(the same manifest bytes, worker, registration script and icons as the other servers), the sign-in
+providers (the manifest's `auth` and `<meta name="mateu-auth">`, all of `conformance/client/sign-in.json`
+byte for byte), the public base path (`MATEU_PUBLIC_BASE_PATH`, a trusted `X-Forwarded-Prefix`) and
+the public test harness (`@mateu/server/testing`). It matches all 142 cases of the conformance corpus.
+Not yet: the bundle exporter, MCP, offline queue, uploads, presence and observability.
 
 ## Renderers
 
