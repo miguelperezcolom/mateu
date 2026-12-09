@@ -1,7 +1,7 @@
 // Express: `app.use(mateuExpress(mateu, { identity: (req) => req.user }))`. Requests Mateu does
 // not answer go on to the next handler.
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { MateuHttp } from "../http/server.js";
+import { isUploadPath, type MateuHttp } from "../http/server.js";
 import type { AdapterOptions } from "./common.js";
 import { readBody, toMateuRequest, writeResponse } from "./node.js";
 
@@ -13,14 +13,15 @@ export function mateuExpress(mateu: MateuHttp, options: AdapterOptions<ExpressRe
       let body: unknown = undefined;
       if (req.method === "POST") {
         // a body parser may have read it already (express.json()); else it is read here
-        body = req.readableEnded ? req.body : await readBody(req);
+        // an upload's bytes are streamed into the store, never read whole first
+        body = req.readableEnded ? req.body : isUploadPath(req.originalUrl ?? req.url) ? req : await readBody(req);
       }
       const rq = toMateuRequest(req, body as Buffer);
       rq.path = req.originalUrl ?? req.url ?? "/";
       rq.principal = options.identity ? ((await options.identity(req)) ?? null) : null;
       const out = await mateu.handle(rq);
       if (out.status === 404 && !out.body) return next();
-      writeResponse(res, out);
+      await writeResponse(res, out);
     } catch (error) {
       next(error);
     }
