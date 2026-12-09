@@ -54,6 +54,11 @@ afterEach(() => {
   for (const s of SETTINGS) delete process.env[s];
 });
 
+/** A manifest body without the release version the package stamps (absent on a dev build). */
+function withoutRelease(body: unknown): string {
+  return String(body).replace(/"mateuVersion":"[^"]*",/, "");
+}
+
 describe("the mobile manifest", () => {
   test("the shared fixtures, byte for byte", () => {
     expect(mobileManifestJson(AcmeApp, undefined)).toBe(ACME);
@@ -103,12 +108,13 @@ describe("the mobile manifest", () => {
   test("the endpoint is public and cacheable, under the mount too", async () => {
     const out = await new MateuHttp([AcmeApp, MmHome]).handle({ method: "GET", path: "/mateu/v3/manifest", headers: {} });
     expect(out.status).toBe(200);
-    expect(String(out.body)).toBe(ACME);
+    // the release build stamps its own version (mateuVersion); the rest of the manifest is fixed
+    expect(withoutRelease(out.body)).toBe(ACME);
     expect(out.headers["Content-Type"]).toBe("application/json");
     expect(out.headers["Cache-Control"]).toBe("public, max-age=300");
     expect(out.headers["X-Content-Type-Options"]).toBe("nosniff");
     const mounted = await new MateuHttp([AcmeApp, MmHome], { baseUrl: "/crm" }).handle({ method: "GET", path: "/crm/mateu/v3/manifest", headers: {} });
-    expect(String(mounted.body)).toBe(ACME);
+    expect(withoutRelease(mounted.body)).toBe(ACME);
   });
 
   test("@app({ mobileQr }) shows the Open on mobile button", async () => {
