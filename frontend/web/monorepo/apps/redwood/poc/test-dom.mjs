@@ -36,7 +36,7 @@ import {
 import { setUploadAssetBase } from './fileUploads.mjs'
 import { setPresenceFetch, syncPresence, notePresencePage, paintPresence, resetPresence } from './presence.mjs'
 import { CAPTURE_MODES } from './core/rowEditor.mjs'
-import { installRowTones, setListingTones, installStickyHeader, overflowTitleOf } from './tables.mjs'
+import { installRowTones, setListingTones, installStickyHeader, overflowTitleOf, installBulkBars, clearGridSelections } from './tables.mjs'
 import { readTileOrder } from './prefs.mjs'
 import { chromeText } from './i18n.mjs'
 import { setChatEventHost } from './chat.mjs'
@@ -2463,6 +2463,59 @@ test('multilingual field: switch, type, commit on change, translate through the 
   assert.equal(widget.multilingualTexts, '{"es":"Mesa"}')
 })
 
+test('bulk bar (§4) on the page: a table\'s selection shows it (its own host, or by data-bulk-for), Clear selection unchecks the table and hides it', () => {
+  const { doc, el, fire } = makeDom()
+  installBulkBars(doc)
+  installBulkBars(doc) // once per document
+  const rows = JSON.stringify([{ sku: 'L1', _rowNumber: 0 }, { sku: 'L2', _rowNumber: 1 }])
+  const keySet = (...k) => ({ values: () => k, clear: () => keySet() })
+  // a grid field: the bar and its table share a host
+  const host = el('div', { 'data-bulk-host': 'true' })
+  const bar = el('div', { class: 'mateu-bulk-bar', hidden: '', 'data-bulk-field': 'lines', 'data-bulk-rows': rows, 'data-count-text': '{count} selected' })
+  const count = el('span', { class: 'mateu-bulk-count' })
+  const rule = el('oj-button', { 'data-bulk-rule': JSON.stringify({ enabledWhen: 'selectionCount == 1', disabledReason: 'Select one row' }) })
+  const menu = el('oj-menu')
+  let menuRefreshed = 0
+  menu.refresh = () => { menuRefreshed++; throw new Error('not upgraded') }
+  const toolbar = el('oj-toolbar')
+  let toolbarRefreshed = 0
+  toolbar.refresh = () => { toolbarRefreshed++ }
+  const clear = el('oj-button', { class: 'mateu-bulk-clear' })
+  toolbar.appendChild(rule); toolbar.appendChild(clear)
+  bar.appendChild(count); bar.appendChild(toolbar); bar.appendChild(menu)
+  const table = el('oj-table', { id: 'linesTable' })
+  host.appendChild(bar); host.appendChild(table)
+  doc.body.appendChild(host)
+  table.selected = { row: keySet(0) }
+  fire(table, 'selectedChanged', { detail: { value: { row: keySet(0) } } })
+  assert.equal(bar.hidden, false)
+  assert.equal(count.textContent, '1 selected')
+  assert.equal(rule.disabled, false)
+  assert.ok(menuRefreshed >= 1 && toolbarRefreshed >= 1)
+  fire(table, 'selectedChanged', { detail: { value: { row: keySet(0, 1) } } })
+  assert.equal(count.textContent, '2 selected')
+  assert.equal(rule.disabled, true)
+  assert.equal(rule.getAttribute('aria-description'), 'Select one row')
+  table.selected = { row: keySet(0, 1) }
+  fire(clear, 'ojAction')
+  assert.equal(bar.hidden, true)
+  assert.deepEqual([...table.selected.row.values()], [], 'the table is unchecked')
+  // a listing: the bar names its table (data-bulk-for); bad rows read as none
+  const listingBar = el('div', { class: 'mateu-bulk-bar', hidden: '', 'data-bulk-for': 'listingTable', 'data-bulk-rows': 'not json' })
+  const listingTable = el('oj-table', { id: 'listingTable' })
+  doc.body.appendChild(listingBar); doc.body.appendChild(listingTable)
+  fire(listingTable, 'selectedChanged', { detail: { value: { row: keySet(0) } } })
+  assert.equal(listingBar.hidden, true)
+  // a table with no bar, another element, an unrelated action: nothing happens
+  const lone = el('oj-table')
+  doc.body.appendChild(lone)
+  fire(lone, 'selectedChanged', { detail: {} })
+  fire(el('div'), 'selectedChanged', { detail: {} })
+  const other = el('oj-button')
+  doc.body.appendChild(other)
+  fire(other, 'ojAction')
+  clearGridSelections()
+})
 
 
 for (const { name, fn } of tests) {

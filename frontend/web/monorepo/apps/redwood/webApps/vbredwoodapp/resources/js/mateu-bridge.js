@@ -194,6 +194,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       chatExpand: 'Widen the assistant',
       chatRestore: 'Restore the width',
       selectRowsFirst: 'You first need to select some rows',
+      bulkSelected: '{count} selected',
+      bulkClear: 'Clear selection',
+      bulkBarLabel: 'Actions on the selected rows',
       kanbanMove: 'Move {card}',
       orgReports: 'Reports',
       kanbanMoveTo: 'Move to {column}',
@@ -561,6 +564,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       chatExpand: 'Ampliar el asistente',
       chatRestore: 'Ancho normal',
       selectRowsFirst: 'Primero tienes que seleccionar alguna fila',
+      bulkSelected: '{count} seleccionadas',
+      bulkClear: 'Quitar la selección',
+      bulkBarLabel: 'Acciones sobre las filas seleccionadas',
       kanbanMove: 'Mover {card}',
       orgReports: 'Equipo',
       kanbanMoveTo: 'Mover a {column}',
@@ -922,6 +928,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       chatExpand: "Élargir l'assistant",
       chatRestore: 'Largeur normale',
       selectRowsFirst: "Sélectionnez d'abord des lignes",
+      bulkSelected: '{count} sélectionnées',
+      bulkClear: 'Effacer la sélection',
+      bulkBarLabel: 'Actions sur les lignes sélectionnées',
       kanbanMove: 'Déplacer {card}',
       orgReports: 'Équipe',
       kanbanMoveTo: 'Déplacer vers {column}',
@@ -1291,6 +1300,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       chatExpand: 'Assistenten verbreitern',
       chatRestore: 'Normale Breite',
       selectRowsFirst: 'Wählen Sie zuerst Zeilen aus',
+      bulkSelected: '{count} ausgewählt',
+      bulkClear: 'Auswahl aufheben',
+      bulkBarLabel: 'Aktionen für die ausgewählten Zeilen',
       kanbanMove: '{card} verschieben',
       orgReports: 'Team',
       kanbanMoveTo: 'Nach {column} verschieben',
@@ -1660,6 +1672,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       chatExpand: 'Ampliar o assistente',
       chatRestore: 'Largura normal',
       selectRowsFirst: 'Primeiro selecione alguma linha',
+      bulkSelected: '{count} selecionadas',
+      bulkClear: 'Limpar a seleção',
+      bulkBarLabel: 'Ações sobre as linhas selecionadas',
       kanbanMove: 'Mover {card}',
       orgReports: 'Equipe',
       kanbanMoveTo: 'Mover para {column}',
@@ -2029,6 +2044,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       chatExpand: "Allarga l'assistente",
       chatRestore: 'Larghezza normale',
       selectRowsFirst: 'Prima seleziona qualche riga',
+      bulkSelected: '{count} selezionate',
+      bulkClear: 'Cancella la selezione',
+      bulkBarLabel: 'Azioni sulle righe selezionate',
       kanbanMove: 'Sposta {card}',
       orgReports: 'Team',
       kanbanMoveTo: 'Sposta in {column}',
@@ -10017,6 +10035,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // labelsAside (a declared single column of short labels, LabelsAsideInference): the labels go
         // to the START of each field, in a 10rem column — Redwood's own label-edge="start"
         for (const l of layouts) { l.labelEdge = m.labelsAside ? 'start' : 'inside'; l.labelWidth = m.labelsAside ? '10rem' : '33%' }
+        // a dense header (@Section(dense = true)): property CELLS, the label above each value
+        for (const l of layouts) if (l.fields.length && l.fields.every((f) => f.propertyCell)) { l.labelEdge = 'top'; l.denseCells = true }
         // @Compact on an ISLAND (the page's own density class is the host container's: an embedded
         // compact form never got it): its form layouts carry the density class themselves
         if (islandCompact) for (const l of layouts) l.densityClass = 'mateu-density-compact'
@@ -10057,7 +10077,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             }
             return out
           }
-          const shown = labelCellRows(statusBadgeRows(rows, leafCols), leafCols).map((row, i) => (rowEditable
+          // a BULK BAR (FormFieldDto.bulkActions): the rows are checked (multiple selection, read-only
+          // too) and the bar over the table acts on them — each row keyed by its position
+          const bulkActions = Array.isArray(m.bulkActions) ? m.bulkActions.filter(Boolean) : []
+          const shown = labelCellRows(statusBadgeRows(rows, leafCols), leafCols).map((row, i) => (bulkActions.length && !rowEditable
+            ? { ...row, _rowNumber: row._rowNumber == null ? i : row._rowNumber }
+            : rowEditable
             ? {
               ...dashEmpty(row),
               _rowNumber: row._rowNumber == null ? i : row._rowNumber,
@@ -10078,6 +10103,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             rowEditable,
             addActionId: rowEditable ? fieldId + '_add' : '',
             addLabel: chromeText('add'),
+            ...(bulkActions.length ? {
+              selectionMode: { row: 'multiple' },
+              bulkBar: bulkBarOf(bulkActions, { scope: { ...actionScope, selection: [] }, rows, fieldId, label: interp }),
+            } : {}),
             // @OnRowSelected: a click on a row (or its shortcut + the row's number) runs the action with
             // the row in _clickedRow (tables.mjs installRowSelection reads these off the grid's root)
             ...(m.onItemSelectionActionId ? {
@@ -11409,6 +11438,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       for (const atom of flatAtoms(block.items)) {
         if (atom && (atom.isButtons || atom.isHero || atom.isPopover)) for (const b of atom.buttons || []) drawn[b.actionId] = true
         if (atom && atom.isRow) for (const b of atom.items || []) if (b.isButton) drawn[b.actionId] = true
+        // a grid's bulk bar draws its actions (and its menus' items)
+        if (atom && atom.bulkBar) for (const id of atom.bulkBar.actionIds || []) drawn[id] = true
       }
     }
     const inTabs = tabOnlyActionIdsOf(tree)
@@ -13208,6 +13239,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const pageSize = effectivePageSize({ asked: pickedListingPageSize(), declared: md.pageSize, served: page.pageSize })
     // QUICK FILTERS (mainFilter): inline fields above the table, out of the smart search's panel
     const filterSplit = quickFiltersSplitOf(filtersOf(ctx))
+    const listingRows = groupedRows(toneRows(rowLinesRows(cellRows, lines.extra), md.rowStatusField), md, loaded)
+    // a BULK BAR (CrudlDto.bulkBar, design/backoffice-components.md §4): the toolbar actions that need
+    // checked rows leave the header for a toolbar over the table, shown while rows are checked
+    const bulkActions = md.bulkBar ? (md.toolbar || []).filter(isSelectionAction) : []
+    const selecting = !!(md.rowsSelectionEnabled || bulkActions.length)
+    const state0 = (ctx && ctx.state) || {}
     return {
       // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
       // table footer with the range and the controls; precomputed (VB CSP)
@@ -13268,8 +13305,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // row SELECTION (Listing.rowsSelectionEnabled): checkboxes in the table, and the toolbar
       // actions receive the checked rows in crud_selected_items — the same contract as Vaadin
       // (HttpRequest.getSelectedRows reads it from the componentState). The mode is PRECOMPUTED (VB CSP).
-      rowsSelectionEnabled: !!md.rowsSelectionEnabled,
-      selectionMode: { row: md.rowsSelectionEnabled ? 'multiple' : 'none' },
+      rowsSelectionEnabled: selecting,
+      selectionMode: { row: selecting ? 'multiple' : 'none' },
+      bulkBar: bulkActions.length ? bulkBarOf(bulkActions, {
+        scope: { state: state0, data: (ctx && ctx.data) || {}, ...heldAppScope(), selection: [] },
+        rows: listingRows.filter((r) => r && r._rowNumber != null).map(rowAsArrived), forTable: 'mateuTable', lang: opts.lang,
+        label: (t) => interpolate(String(t || ''), state0, { data: (ctx && ctx.data) || {} }),
+      }) : null,
       // the actions that make no sense without a selection (Action.rowsSelectedRequired: Delete…)
       // (the declared actions of the ServerSide host, not the buttons)
       // + the toolbar buttons that carry the guard THEMSELVES (Button.rowsSelectedRequired, every
@@ -13279,7 +13321,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         .concat((md.toolbar || []).filter((b) => b && b.rowsSelectedRequired).map((b) => b.actionId)),
       // @RowStatus: each row carries its tone (_tone) — tables.mjs paints it on the oj-table's tr;
       // @GroupBy: interleaved group rows (value (n) + subtotals), presentation only
-      rows: groupedRows(toneRows(rowLinesRows(cellRows, lines.extra), md.rowStatusField), md, loaded),
+      rows: listingRows,
       // @Aggregate: the totals of the filtered set, per column (oj-table footer)
       totals: aggregateFootersOf(md, loaded),
       hasTotals: !!aggregateFootersOf(md, loaded),
@@ -13298,7 +13340,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // Spectra's collection header lays out a FLAT list with its own overflow: a group brings its
       // visible leaves (actionTree.mjs flatActionLeavesOf); a hidden one (visibleWhen) is not drawn; an
       // enabledWhen is re-read with every selection change (selectionRuleOf → listSecondaryForSelection)
-      toolbar: listingToolbarOf(md, ctx),
+      toolbar: listingToolbarOf(bulkActions.length ? { ...md, toolbar: (md.toolbar || []).filter((b) => !bulkActions.includes(b)) } : md, ctx),
       // QUICK selector of the listing: option filters (e.g. an enum in Filters, like
       // the View of the bookings listing) → oj-sp-filter-chip chips next to the smart search;
       // the filters travel as select FormFields in the metadata (sometimes in the mediator,
@@ -15695,6 +15737,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): forms: list actions, the modal row editor, field widgets, validation, confirmation, lookups.
 
   // ── ROW EDITOR of a form list (@DetailFormCustomisation position = modal) ──
@@ -16135,13 +16178,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const raw = s[fieldId] != null ? s[fieldId] : fromData
     // @PlainText: dense read-only TEXT, whatever its type — an amount formatted («€ 1,180.00», it was a
     // read-only currency box), an option by its label; one line cut with an ellipsis unless @Multiline
-    if (md.stereotype === 'plainText') {
+    // a PROPERTY CELL (@Section(dense = true), FormFieldDto.propertyCell): read-only text the same way —
+    // the label above the value, Spectra's read-only form layout (the layout's label-edge is 'top')
+    if (md.stereotype === 'plainText' || md.propertyCell) {
       const plainBuilt = fieldWidgetOf({ ...md, stereotype: '', dataType: 'string', options: [], readOnly: true }, data, { lookups: false, value: raw, textWhenEmpty: true })
       const text = typeof plainBuilt.label === 'string' && plainBuilt.label.includes('${')
         ? { ...plainBuilt, label: interpolate(plainBuilt.label, s, { data: d }) } : plainBuilt
       const colspan = Math.max(1, Math.min(Math.floor(Number(md.colspan) || 1), columns))
       return { ...text, isText: true, readonly: true, value: readOnlyDisplayOf(md, raw, data).text,
-        fieldClass: md.multiline ? 'mateu-plain-multiline' : 'mateu-plain-ellipsis',
+        fieldClass: md.propertyCell ? 'mateu-property-cell' : md.multiline ? 'mateu-plain-multiline' : 'mateu-plain-ellipsis',
+        ...(md.propertyCell ? { propertyCell: true } : {}),
         colspan, colspanAttr: colspan > 1 ? colspan + 'of' + columns : null, placeholder: '', messagesCustom: [] }
     }
     const built = fieldWidgetOf(md, data, { lookups: !md.readOnly, value: raw, textWhenEmpty: true })
@@ -16828,8 +16874,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // a BUTTON may ask its own question (`confirm`, hierarchical actions: a menu item that confirms
       // without an Action entry of its own), interpolated with the state and the selected rows
       const st = state || (ctx && ctx.state) || {}
+      // a bulk bar's action counts the rows checked on ITS grid (`Cancel ${selectionCount} lines?`)
+      const bulkField = ctx && ctx.tree ? bulkFieldOfAction(ctx.tree, actionId) : ''
       const question = ctx && ctx.tree ? confirmOfActionIn(ctx.tree, actionId,
-        { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(st) }) : null
+        { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(bulkField ? withGridFieldSelections(st) : st, bulkField) }) : null
       return question ? { ...defaults, message: question } : null
     }
     const texts = action.confirmationTexts || {}
@@ -26680,6 +26728,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   /** Menus are drawn three levels deep at most: the trigger's menu, a submenu, a sub-submenu. */
   // Plain code-point order (not the locale's): every port picks the same key.
   const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
@@ -26921,6 +26970,120 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function ruleHoldsFor(item, rows) {
     if (!item || !item.rule) return true
     return actionState(item.rule, { ...(item.ruleScope || {}), selection: Array.isArray(rows) ? rows : [] }).enabled
+  }
+
+  // ── The BULK BAR (design/backoffice-components.md §4) ─────────────────────────────────────────
+  // A grid field's `bulkActions` / a listing's selection actions (CrudlDto.bulkBar), drawn in a
+  // toolbar over the table while rows are checked. The bar is projected ONCE, with what does not
+  // depend on the selection; what does (enabledWhen, rowsSelectedRequired) rides each control as
+  // `bulkRule` and tables.mjs re-reads it with the checked rows (no re-projection: a new oj-table
+  // would lose its checks).
+
+  /** What a bulk action's control carries for the bar to re-read with the selection (JSON), or '':
+   *  only a rule that depends on what is checked. */
+  function bulkRuleOf(node) {
+    const n = node || {}
+    const rule = {}
+    if (n.enabledWhen && String(n.enabledWhen).trim()) rule.enabledWhen = String(n.enabledWhen)
+    if (n.rowsSelectedRequired) rule.rowsSelectedRequired = true
+    if (!Object.keys(rule).length) return ''
+    if (n.disabledReason) rule.disabledReason = String(n.disabledReason)
+    if (n.disabled) rule.disabled = true
+    return JSON.stringify(rule)
+  }
+
+  /** Whether a toolbar action belongs in a listing's bulk bar: it needs checked rows (a group: when
+   *  every action in it does). */
+  function isSelectionAction(node) {
+    if (!node) return false
+    const kids = childrenOfAction(node)
+    if (!node.actionId && !node.route && kids.length) return kids.every(isSelectionAction)
+    return !!node.rowsSelectedRequired || /\bselection(Count)?\b/.test(String(node.enabledWhen || ''))
+  }
+
+  const withoutSelectionRules = (node) => {
+    const kids = childrenOfAction(node)
+    return { ...node, enabledWhen: undefined, rowsSelectedRequired: false, __bulkRule: bulkRuleOf(node),
+      ...(kids.length ? { children: kids.map(withoutSelectionRules) } : {}) }
+  }
+  const withBulkRules = (items, entries) => {
+    (items || []).forEach((item, i) => {
+      const e = (entries || [])[i]
+      if (!e || e.kind !== 'item') return
+      item.bulkRule = (e.node && e.node.__bulkRule) || ''
+      if (item.hasSubmenu) withBulkRules(item.submenu, e.children)
+    })
+    return items
+  }
+
+  /** How many of a bulk bar's actions stay inline before «More ▾» takes the rest (B4). */
+  const BULK_BAR_CAPACITY = 4
+
+  /**
+   * A bulk bar's projection: its actions (an oj-button each, a group an oj-menu-button with its menu,
+   * beyond BULK_BAR_CAPACITY a «More actions» menu), each carrying its selection rule (`bulkRule`);
+   * the count text («{count} selected»), the clear label, the bar's accessible name and the rows the
+   * checks are resolved against (JSON). `scope` = what the rules see besides the selection.
+   */
+  function bulkBarOf(buttons, { scope = {}, rows = [], fieldId = '', forTable = '', lang, label = (t) => t } = {}) {
+    const shown = (buttons || []).filter((b) => hasVisibleAction(b, scope)).map(withoutSelectionRules)
+    const { inline, overflow } = overflowSplit(shown, BULK_BAR_CAPACITY, scope)
+    const targetOf = (e) => {
+      const c = e.node || {}
+      return c.actionId ? { kind: 'action', actionId: c.actionId, parameters: c.parameters || {} } : null
+    }
+    const menuOf = (children) => {
+      const entries = menuEntries(children, scope).map(function labelled(e) {
+        return e.kind === 'item' ? { ...e, label: label(e.label || '') || e.actionId || '', children: e.children && e.children.map(labelled) } : e
+      })
+      return withBulkRules(actionMenuItemsOf(entries, targetOf), entries)
+    }
+    const controlOf = (b) => {
+      const st = actionState(b, scope)
+      const kids = childrenOfAction(b)
+      if (!b.actionId && kids.length) {
+        return { isMenu: true, label: label(b.label || '') || chromeText('moreActions', null, lang), disabled: !st.enabled,
+          reason: st.reason || '', bulkRule: '', ...buttonLookOf(b), menuItems: menuOf(kids) }
+      }
+      return { isMenu: false, actionId: b.actionId, label: label(b.label || '') || b.actionId, disabled: !st.enabled,
+        reason: st.reason || '', bulkRule: b.__bulkRule || '', parameters: b.parameters || {}, ...buttonLookOf(b) }
+    }
+    const controls = inline.map(controlOf)
+    if (overflow.length) {
+      controls.push({ isMenu: true, label: chromeText('moreActions', null, lang), disabled: false, reason: '', bulkRule: '',
+        ...buttonLookOf({}), chroming: 'borderless', menuItems: menuOf(overflow) })
+    }
+    const leafIds = []
+    const collect = (b) => { const kids = childrenOfAction(b); if (b.actionId) leafIds.push(b.actionId); kids.forEach(collect) }
+    ;(buttons || []).forEach(collect)
+    return {
+      buttons: controls.map((c, i) => ({ ...c, key: String(i) })),
+      actionIds: leafIds,
+      countText: chromeText('bulkSelected', null, lang),
+      clearLabel: chromeText('bulkClear', null, lang),
+      barLabel: chromeText('bulkBarLabel', null, lang),
+      rows: JSON.stringify((rows || []).map((r, i) => (r && typeof r === 'object' && r._rowNumber == null ? { ...r, _rowNumber: i } : r))),
+      fieldId,
+      forTable,
+    }
+  }
+
+  /** The grid field whose bulk bar holds `actionId` (FormFieldDto.bulkActions, at any depth of `root`),
+   *  or '': what that action's selection rules and confirm text read is THAT grid's selection. */
+  function bulkFieldOfAction(root, actionId) {
+    if (!root || !actionId) return ''
+    const seen = new Set()
+    let found = ''
+    const holds = (nodes) => (nodes || []).some((n) => n && (n.actionId === actionId || holds(n.children)))
+    const walk = (node, depth) => {
+      if (found || !node || typeof node !== 'object' || depth > 60 || seen.has(node)) return
+      seen.add(node)
+      if (Array.isArray(node)) { for (const x of node) walk(x, depth + 1); return }
+      if (Array.isArray(node.bulkActions) && holds(node.bulkActions)) { found = String(node.fieldId || node.id || ''); return }
+      for (const k of Object.keys(node)) { const v = node[k]; if (v && typeof v === 'object') walk(v, depth + 1) }
+    }
+    walk(root, 0)
+    return found
   }
 
 
@@ -30952,6 +31115,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
   // Listing ROW TONES (@RowStatus) and GROUP rows (@GroupBy) on JET's oj-table.
   // oj-table has no per-row class (only cell templates or a whole-row template that
   // would force repainting every column by hand), so a minimal pass over the DOM: each `tr`
@@ -31199,10 +31364,25 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // nested level — nested-form-action-conditions-prices-applyRate — reads the selection of ITS grid
   // (conditions-prices-rates_selected_items) at any depth (design/backoffice-components.md A6).
   const gridSelections = {}
+  // the oj-table a grid's MULTIPLE selection was read from (a bulk bar's grid): a re-projection
+  // replaces the table — a new one with nothing checked — and the old selection goes with it
+  const gridSelectionTables = {}
   function rememberGridSelection(fieldId, row) {
     if (fieldId) gridSelections[String(fieldId)] = row == null ? [] : [row]
+    if (fieldId) delete gridSelectionTables[String(fieldId)]
   }
-  function clearGridSelections() { for (const k of Object.keys(gridSelections)) delete gridSelections[k] }
+  /** The rows checked on a grid field with a bulk bar (design/backoffice-components.md §4), read off
+   *  `table` — they travel as `<fieldId>_selected_items` while that table is on screen. */
+  function rememberGridRows(fieldId, rows, table) {
+    if (!fieldId) return
+    gridSelections[String(fieldId)] = Array.isArray(rows) ? rows : []
+    if (table) gridSelectionTables[String(fieldId)] = table
+    else delete gridSelectionTables[String(fieldId)]
+  }
+  function clearGridSelections() {
+    for (const k of Object.keys(gridSelections)) delete gridSelections[k]
+    for (const k of Object.keys(gridSelectionTables)) delete gridSelectionTables[k]
+  }
 
   /**
    * `componentState` with `<fieldId>_selected_items` for every grid field of it whose row is selected
@@ -31213,6 +31393,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     let out = componentState
     for (const [fieldId, selected] of Object.entries(gridSelections)) {
       const key = fieldId + '_selected_items'
+      const table = gridSelectionTables[fieldId]
+      if (table && table.isConnected === false) { delete gridSelections[fieldId]; delete gridSelectionTables[fieldId]; continue }
       const rows = componentState && componentState[fieldId]
       if (!Array.isArray(rows) || (componentState && componentState[key] !== undefined)) continue
       const plain = (r) => JSON.stringify(r && typeof r === 'object'
@@ -31270,6 +31452,94 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const index = rowShortcutIndexOf(sc, e)
         if (index != null && select(host, index)) { e.preventDefault(); e.stopPropagation(); return }
       }
+    }, true)
+  }
+
+  // ── BULK BAR (design/backoffice-components.md §4) ─────────────────────────────────────────────
+  // Spectra has no bulk bar: Redwood's "table with selection" puts the actions on the selected rows in
+  // a toolbar over the table. The bar (an oj-toolbar, the isGrid atom's / the listing's) is painted
+  // HIDDEN; the selection is DOM state of the oj-table, so this pass — not a round trip, not a
+  // re-projection (a new table would lose its checks) — shows it while rows are checked, writes
+  // «{n} selected» and re-reads each action's rule (enabledWhen / rowsSelectedRequired) with the
+  // checked rows. A grid field's rows then travel as `<fieldId>_selected_items` (rememberGridRows),
+  // a listing's as crud_selected_items (its own selection chain).
+
+  /** A bulk action's enablement for the checked `rows` (its bulkRuleOf JSON): {enabled, reason}. */
+  function bulkControlStateOf(ruleJson, rows) {
+    let rule = null
+    try { rule = ruleJson ? JSON.parse(ruleJson) : null } catch (e) { rule = null }
+    if (!rule) return { enabled: true, reason: '' }
+    const st = actionState(rule, { selection: Array.isArray(rows) ? rows : [] })
+    return { enabled: st.enabled, reason: st.enabled ? '' : (st.reason || '') }
+  }
+
+  /** «{count} selected» for `n` rows (the template travels with the bar, in the page's language). */
+  function bulkCountTextOf(template, n) {
+    return String(template || '{count}').replace(/\{count\}/g, String(n))
+  }
+
+  const bulkBarOfTable = (doc, table) => {
+    const host = table.closest && table.closest('[data-bulk-host]')
+    const own = host && host.querySelector('.mateu-bulk-bar')
+    if (own) return own
+    return table.id ? doc.querySelector('.mateu-bulk-bar[data-bulk-for="' + table.id + '"]') : null
+  }
+  const tableOfBulkBar = (doc, bar) => {
+    if (bar.dataset.bulkFor) return doc.getElementById(bar.dataset.bulkFor)
+    const host = bar.closest('[data-bulk-host]')
+    return host ? host.querySelector('oj-table') : null
+  }
+  const bulkRowsOf = (bar) => {
+    try { const rows = JSON.parse(bar.getAttribute('data-bulk-rows') || '[]'); return Array.isArray(rows) ? rows : [] } catch (e) { return [] }
+  }
+
+  /** A checked row as it travels: without the client's own keys. */
+  function sentRowOf(r) {
+    return r && typeof r === 'object' ? Object.fromEntries(Object.entries(r).filter(([k]) => k !== '_rowNumber' && !k.startsWith('__'))) : r
+  }
+
+  /** Paints `bar` for the rows checked now on its table. */
+  function refreshBulkBar(doc, bar, rowSet) {
+    const table = tableOfBulkBar(doc, bar)
+    const keySet = rowSet || (table && table.selected && table.selected.row)
+    const picked = selectedRowsOf(bulkRowsOf(bar), selectionOfKeySet(keySet))
+    // the rows as the server sent them (the client's own keys — _rowNumber, __… — left out)
+    if (bar.dataset.bulkField) rememberGridRows(bar.dataset.bulkField, picked.map(sentRowOf), table)
+    bar.hidden = picked.length === 0
+    bar.classList.toggle('mateu-bulk-bar-shown', picked.length > 0)
+    const count = bar.querySelector('.mateu-bulk-count')
+    if (count) count.textContent = bulkCountTextOf(bar.getAttribute('data-count-text'), picked.length)
+    for (const el of bar.querySelectorAll('[data-bulk-rule]')) {
+      const st = bulkControlStateOf(el.getAttribute('data-bulk-rule'), picked)
+      el.disabled = !st.enabled
+      if (st.reason) { el.setAttribute('aria-description', st.reason); el.setAttribute('title', st.reason) } else { el.removeAttribute('aria-description'); el.removeAttribute('title') }
+    }
+    for (const menu of bar.querySelectorAll('oj-menu')) if (typeof menu.refresh === 'function') { try { menu.refresh() } catch (e) { /* not upgraded yet */ } }
+    const toolbar = bar.querySelector('oj-toolbar')
+    if (picked.length && toolbar && typeof toolbar.refresh === 'function') { try { toolbar.refresh() } catch (e) { /* not upgraded yet */ } }
+    return picked
+  }
+
+  function installBulkBars(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuBulkBars) return
+    doc.__mateuBulkBars = true
+    // oj-table's selectedChanged does not bubble: heard in CAPTURE on the document
+    doc.addEventListener('selectedChanged', (e) => {
+      const table = e.target
+      if (!table || String(table.tagName).toLowerCase() !== 'oj-table') return
+      const bar = bulkBarOfTable(doc, table)
+      if (!bar) return
+      const value = e.detail && e.detail.value
+      refreshBulkBar(doc, bar, value && value.row)
+    }, true)
+    // «Clear selection»: unchecks the table, whose selectedChanged hides the bar
+    doc.addEventListener('ojAction', (e) => {
+      const button = e.target && e.target.closest ? e.target.closest('.mateu-bulk-clear') : null
+      if (!button) return
+      const bar = button.closest('.mateu-bulk-bar')
+      const table = bar && tableOfBulkBar(doc, bar)
+      if (table) clearTableSelection(table)
+      if (bar) refreshBulkBar(doc, bar, { values: () => [] })
     }, true)
   }
 
@@ -45696,7 +45966,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'installKeys', 'installHover', 'installBpmn', 'installCookieConsent', 'installContextMenus',
     'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installActionOriginTracker', 'installInputPurpose', 'installActionReasons',
     'trackPressedControls', 'installRecordMerges', 'installFactActions', 'installToc', 'installScoreboards', 'installPaymentPickers', 'installRowClickSelectionGuard',
-    'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection',
+    'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection', 'installBulkBars',
     'installFieldActions', 'installLevelSwitchers',
   ])
 
@@ -46320,6 +46590,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // @OnRowSelected on a grid field: row click / shortcut + number (tables.mjs)
     installRowSelection,
     setRowSelectSink,
+    // a grid's / a listing's bulk bar (design/backoffice-components.md §4): shown while rows are checked
+    installBulkBars,
     clearGridSelections,
     rowShortcutIndexOf,
     installStickyHeader,

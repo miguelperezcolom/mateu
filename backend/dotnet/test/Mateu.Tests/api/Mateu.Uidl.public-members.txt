@@ -358,6 +358,7 @@ Mateu.Uidl.BreadcrumbAttribute property System.String Url { get; }
 Mateu.Uidl.Breadcrumbs ctor(System.String)
 Mateu.Uidl.Breadcrumbs property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Breadcrumb> Items { get;init; }
 Mateu.Uidl.Breadcrumbs property System.String CurrentItemText { get;init; }
+Mateu.Uidl.BulkBarAttribute ctor()
 Mateu.Uidl.BulletedList ctor()
 Mateu.Uidl.BulletedList property System.Collections.Generic.IReadOnlyList<System.String> Items { get;init; }
 Mateu.Uidl.BulletedListAttribute ctor()
@@ -385,9 +386,12 @@ Mateu.Uidl.Button static method Mateu.Uidl.Button Split(Mateu.Uidl.Button, Mateu
 Mateu.Uidl.Button static method Mateu.Uidl.MenuSeparator Separator()
 Mateu.Uidl.ButtonAttribute ctor(System.String = null)
 Mateu.Uidl.ButtonAttribute property Mateu.Uidl.Selection Selection { get;init; }
+Mateu.Uidl.ButtonAttribute property System.Int32 Order { get;init; }
 Mateu.Uidl.ButtonAttribute property System.String Confirm { get;init; }
 Mateu.Uidl.ButtonAttribute property System.String DisabledReason { get;init; }
 Mateu.Uidl.ButtonAttribute property System.String EnabledWhen { get;init; }
+Mateu.Uidl.ButtonAttribute property System.String ForGrid { get;init; }
+Mateu.Uidl.ButtonAttribute property System.String Group { get;init; }
 Mateu.Uidl.ButtonAttribute property System.String Label { get; }
 Mateu.Uidl.ButtonAttribute property System.String Section { get;init; }
 Mateu.Uidl.ButtonAttribute property System.String VisibleWhen { get;init; }
@@ -1586,6 +1590,7 @@ Mateu.Uidl.ListingComponent ctor()
 Mateu.Uidl.ListingComponent property Mateu.Uidl.RestDataSource RowsSource { get;init; }
 Mateu.Uidl.ListingComponent property System.Boolean AllRowsVisible { get;init; }
 Mateu.Uidl.ListingComponent property System.Boolean AutoFocusOnSearchText { get;init; }
+Mateu.Uidl.ListingComponent property System.Boolean BulkBar { get;init; }
 Mateu.Uidl.ListingComponent property System.Boolean ColumnBorders { get;init; }
 Mateu.Uidl.ListingComponent property System.Boolean ColumnReorderingAllowed { get;init; }
 Mateu.Uidl.ListingComponent property System.Boolean Compact { get;init; }
@@ -2536,6 +2541,7 @@ Mateu.Uidl.SearchableAttribute ctor(System.Type)
 Mateu.Uidl.SearchableAttribute property System.Type Selector { get; }
 Mateu.Uidl.SectionAttribute ctor(System.String)
 Mateu.Uidl.SectionAttribute property Mateu.Uidl.PanelWidth PanelWidth { get;set; }
+Mateu.Uidl.SectionAttribute property System.Boolean Dense { get;set; }
 Mateu.Uidl.SectionAttribute property System.Boolean Frameless { get;set; }
 Mateu.Uidl.SectionAttribute property System.Boolean PropertyList { get;set; }
 Mateu.Uidl.SectionAttribute property System.Boolean Sticky { get;set; }
@@ -2549,12 +2555,12 @@ Mateu.Uidl.SectionAttribute property System.String Zone { get;set; }
 Mateu.Uidl.SelectedItem ctor(System.Object, System.String)
 Mateu.Uidl.SelectedItem property System.Object Id { get;init; }
 Mateu.Uidl.SelectedItem property System.String Label { get;init; }
+Mateu.Uidl.SelectedRowsAttribute ctor(System.String)
+Mateu.Uidl.SelectedRowsAttribute property System.String Grid { get; }
 Mateu.Uidl.Selection enum Any
 Mateu.Uidl.Selection enum Many
 Mateu.Uidl.Selection enum None
 Mateu.Uidl.Selection enum One
-Mateu.Uidl.SelectedRowsAttribute ctor(System.String)
-Mateu.Uidl.SelectedRowsAttribute property System.String Grid { get; }
 Mateu.Uidl.Separator ctor()
 Mateu.Uidl.SeparatorBeforeAttribute ctor()
 Mateu.Uidl.ShortcutAttribute ctor(System.String)

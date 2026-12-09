@@ -119,6 +119,11 @@ final class FormSectionGrouper {
                 public String viewMoreAction() {
                   return "";
                 }
+
+                @Override
+                public boolean dense() {
+                  return false;
+                }
               };
         }
         sectionFields = null;
@@ -150,6 +155,7 @@ final class FormSectionGrouper {
         && a.frameless() == b.frameless()
         && a.editAction().equals(b.editAction())
         && a.addAction().equals(b.addAction())
-        && a.viewMoreAction().equals(b.viewMoreAction());
+        && a.viewMoreAction().equals(b.viewMoreAction())
+        && a.dense() == b.dense();
   }
 }

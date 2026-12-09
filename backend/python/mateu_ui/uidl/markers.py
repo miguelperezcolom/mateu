@@ -64,6 +64,11 @@ class Section:
     #: class's foldout panels). ``PanelWidth.AUTO``, the default, sizes it by its content; the
     #: others fix it (Java's @Section(panelWidth)).
     panel_width: PanelWidth = PanelWidth.AUTO
+    #: A DENSE read-only header: every data field of the section becomes a property CELL (label
+    #: above the plain-text value) laid out in ``columns`` columns (4 when unset) — the header of
+    #: a master-detail record. Grid and component fields stay as they are; wins over
+    #: ``property_list`` (Java's @Section(dense=true)). Experimental.
+    dense: bool = False
 
 
 @dataclass(frozen=True)

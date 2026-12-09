@@ -57,6 +57,7 @@ import {
   type ComponentTreeSupplier,
   toc,
   listOf,
+  label,
   onRowSelected,
   StatusList,
   compact,
@@ -743,6 +744,68 @@ class BulkBooks extends Listing(Book) {
   })
   withdraw(request: { selectedRows: unknown[] }): Message {
     return new Message(`${request.selectedRows.length} withdrawn`);
+  }
+}
+
+class OrderLine {
+  sku = "";
+  product = "";
+  quantity = 0;
+  static of(sku: string, product: string, quantity: number): OrderLine {
+    return Object.assign(new OrderLine(), { sku, product, quantity });
+  }
+}
+
+/** A master–detail record (design/backoffice-components.md §4): a DENSE read-only header over a
+ *  read-only grid of lines whose `@button({ forGrid })` methods form its bulk bar. */
+@ui("/conformance/dense-header-bulk-bar")
+@title("Order A-1001")
+class DenseHeaderOrder {
+  @section("Order", { dense: true }) number = "A-1001";
+  customer = "Northwind";
+  status = "OPEN";
+  currency = "EUR";
+  warehouse = "Madrid";
+  @label("Sales rep") salesRep = "Ana";
+
+  @section("Lines") @readOnly() @listOf(OrderLine) lines: OrderLine[] = [OrderLine.of("L1", "Desk", 2), OrderLine.of("L2", "Chair", 4), OrderLine.of("L3", "Lamp", 1)];
+
+  @button(undefined, { forGrid: "lines", order: 1, selection: "many" })
+  confirmLines(rq: ActionRequest): Message {
+    return Message.success("Confirmed " + (rq.selectedRows as OrderLine[]).map((l) => l.sku).join(", "));
+  }
+
+  @button(undefined, { forGrid: "lines", order: 2, selection: "many", confirm: "Cancel ${selectionCount} lines?" })
+  cancelLines(rq: ActionRequest): Message {
+    return Message.success(`Cancelled ${rq.selectedRows!.length} lines`);
+  }
+
+  @button(undefined, { forGrid: "lines", group: "More", order: 3, selection: "one" })
+  splitLine(rq: ActionRequest): Message {
+    return Message.success("Split " + (rq.selectedRows as OrderLine[])[0]!.sku);
+  }
+
+  @button(undefined, { forGrid: "lines", group: "More", order: 4 })
+  duplicateLines(rq: ActionRequest): Message {
+    return Message.success(`Duplicated ${rq.selectedRows!.length} lines`);
+  }
+}
+
+/** A listing that asks for a BULK BAR: its selection actions are drawn above the rows. */
+@ui("/conformance/bulk-bar-listing")
+@title("Books")
+class BulkBarBooks extends Listing(Book) {
+  search(): Book[] {
+    return [...BOOKS];
+  }
+
+  override bulkBar(): boolean {
+    return true;
+  }
+
+  @listToolbarButton(undefined, { selection: "many" })
+  archive(request: { selectedRows: unknown[] }): Message {
+    return Message.success(`${request.selectedRows.length} archived`);
   }
 }
 
@@ -1580,6 +1643,10 @@ const cases: Record<string, Function> = {
   "listing-filters": FilteredBooks,
   "bulk-actions-listing": BulkBooks,
   "bulk-actions-unlabeled": UnlabeledBulkBooks,
+  "bulk-bar-listing": BulkBarBooks,
+  "dense-header-bulk-bar": DenseHeaderOrder,
+  "dense-header-bulk-bar-action": DenseHeaderOrder,
+  "dense-header-bulk-bar-refused": DenseHeaderOrder,
   "listing-navigable": NavigableBooks,
   "listing-columns": MeasurementsListing,
   "crud-grouped": SalesCrud,

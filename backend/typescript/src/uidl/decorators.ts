@@ -214,6 +214,10 @@ export interface SectionOptions {
   sticky?: boolean;
   columns?: number;
   style?: string;
+  /** A DENSE read-only header: every data field becomes a property CELL (label above the
+   *  plain-text value) laid out in `columns` columns (4 when unset). Grid and component fields stay
+   *  as they are. Wins over `propertyList`. */
+  dense?: boolean;
 }
 export interface SectionMarker extends Required<SectionOptions> {
   caption: string;
@@ -230,6 +234,7 @@ export function section(caption: string, options: SectionOptions = {}): AnyDecor
     sticky: options.sticky ?? false,
     columns: options.columns ?? 0,
     style: options.style ?? "",
+    dense: options.dense ?? false,
   };
   return marker({ section: s });
 }
@@ -360,8 +365,20 @@ export interface ActionLookOptions {
   selection?: "any" | "none" | "one" | "many";
 }
 
+/** The options of a `@button`: the hierarchical-action members plus its place among the buttons. */
+export interface ButtonOptions extends ActionLookOptions {
+  /** Buttons sharing a group collapse into one menu button labelled with the group's name. */
+  group?: string;
+  /** Its place among its siblings (ascending). */
+  order?: number;
+  /** The grid field (its name, e.g. `"lines"`) whose BULK BAR this button joins instead of the
+   *  page's button row: shown above that grid once rows are selected; `request.selectedRows` is
+   *  that grid's selection and its expressions see that grid's selection. Not validated. */
+  forGrid?: string;
+}
+
 /** A button under the form (its label = the method's name humanized, unless given). */
-export const button = (label?: string, options?: ActionLookOptions): AnyDecorator =>
+export const button = (label?: string, options?: ButtonOptions): AnyDecorator =>
   marker({ button: options && Object.keys(options).length ? { ...options, label } : (label ?? true) });
 
 export interface ToolbarOptions extends ActionLookOptions {

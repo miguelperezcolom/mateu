@@ -7,6 +7,7 @@ import { usePageFabs, type FabLike } from '@mr/shell/fabs'
 import { ComponentRenderer } from './ComponentRenderer'
 import { labelVariantOf } from './looks'
 import { WireIcon } from './catalogue/display/shared'
+import { bulkBarActionIds, withoutBulkActions } from '@rn/core/bulkBar'
 import { HeaderButton, HeaderButtons, isCommitButton, splitToolbar, useHeaderPress } from './page/HeaderButtons'
 import { PageStatus, PeerNav, RecordSwitcherControl, useAutoPeerNav, useHeaderNavigate } from './page/HeaderExtras'
 import { usePageLayout } from './page/PageToc'
@@ -59,7 +60,7 @@ export function PageRenderer({ component, metadata, state, data }: { component: 
   const headerRef = useRef<HTMLDivElement>(null)
   const { active, jump } = usePageLayout(rootRef, headerRef, { toc, count: sections.entries.length, layoutKey: children })
 
-  const headerOf = usePageHeader({ metadata, ctx, level, compact: chrome === 'COMPACT', noCrumbs: !!chrome, noHeader, readOnly })
+  const headerOf = usePageHeader({ component, metadata, ctx, level, compact: chrome === 'COMPACT', noCrumbs: !!chrome, noHeader, readOnly })
   const hidden = chrome === 'NONE' && level === 0
   const header = hidden ? null : headerOf.parts ? <PageHeaderMarkup {...headerOf.parts} /> : headerOf.row
 
@@ -82,8 +83,8 @@ export function PageRenderer({ component, metadata, state, data }: { component: 
  * the whole page around its header — Fiori's dynamic page — takes them as they are), or, for a header
  * with no title area (noHeader, COMPACT chrome), the row of widgets and actions it is.
  */
-function usePageHeader({ metadata, ctx, level, compact, noCrumbs, noHeader, readOnly }: {
-  metadata: Dict; ctx: Ctx; level: number; compact: boolean; noCrumbs: boolean; noHeader: boolean; readOnly: boolean
+function usePageHeader({ component, metadata, ctx, level, compact, noCrumbs, noHeader, readOnly }: {
+  component: Dict; metadata: Dict; ctx: Ctx; level: number; compact: boolean; noCrumbs: boolean; noHeader: boolean; readOnly: boolean
 }): { parts: HeaderParts | null; row: React.ReactNode } {
   const controller = useController()
   const navigate = useHeaderNavigate()
@@ -109,9 +110,11 @@ function usePageHeader({ metadata, ctx, level, compact, noCrumbs, noHeader, read
   const onPeerSide = declaredPeerNav ? undefined : auto?.onSide
   const hasPeers = !!onPeerSide || (!!peerNav && !!(peerNav['prevRoute'] || peerNav['nextRoute']))
   const widgets = (metadata['header'] as unknown[] | undefined) ?? []
-  const toolbarAll = ((metadata['toolbar'] as Dict[] | undefined) ?? []).filter((b) => b && (b['label'] || (b['children'] as unknown[] | undefined)?.length))
+  // a listing that asks for a bulk bar (§4) draws its selection actions there, not in the page header
+  const inBulkBars = bulkBarActionIds(component)
+  const toolbarAll = withoutBulkActions(((metadata['toolbar'] as Dict[] | undefined) ?? []).filter((b) => b && (b['label'] || (b['children'] as unknown[] | undefined)?.length)), inBulkBars)
   // the declared @Action buttons a read-only page does not offer
-  const declared = readOnly ? [] : ((metadata['actions'] as Dict[] | undefined) ?? []).filter((a) => a && a['label'])
+  const declared = readOnly ? [] : withoutBulkActions(((metadata['actions'] as Dict[] | undefined) ?? []).filter((a) => a && a['label']), inBulkBars)
   // Back reads as a chevron before the title — only where there IS a title area to put it in
   const { back, nav, actions } = splitToolbar([...toolbarAll, ...declared], !noHeader)
   // the trail: a top-level page's own, not inside a micro frontend

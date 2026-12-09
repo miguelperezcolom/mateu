@@ -259,11 +259,11 @@ same concepts.
 - `io.mateu.uidl.annotations.AI`: `conversations`, `followLabel`, `followingLabel`
 - `io.mateu.uidl.annotations.Action`: `offline`
 - `io.mateu.uidl.annotations.App`: `accessKeys`, `defaultColorScheme`, `idleSignOutUrl`, `idleTimeoutMinutes`, `idleWarningSeconds`, `inbox`, `liveUpdates`, `mobileQr`, `osNotifications`, `pageWidth`, `presence`
-- `io.mateu.uidl.annotations.Button`: `confirm`, `disabledReason`, `enabledWhen`, `groupPrimary`, `section`, `selection`, `visibleWhen`
+- `io.mateu.uidl.annotations.Button`: `confirm`, `disabledReason`, `enabledWhen`, `forGrid`, `groupPrimary`, `section`, `selection`, `visibleWhen`
 - `io.mateu.uidl.annotations.FileUpload`: `INLINE`, `maxBytes`, `multiple`, `storage`
 - `io.mateu.uidl.annotations.ListToolbarButton`: `confirm`, `disabledReason`, `enabledWhen`, `section`, `selection`, `visibleWhen`
 - `io.mateu.uidl.annotations.Menu`: `display`, `image`
-- `io.mateu.uidl.annotations.Section`: `addAction`, `editAction`, `viewMoreAction`
+- `io.mateu.uidl.annotations.Section`: `addAction`, `dense`, `editAction`, `viewMoreAction`
 - `io.mateu.uidl.annotations.Toolbar`: `confirm`, `disabledReason`, `enabledWhen`, `groupPrimary`, `section`, `selection`, `visibleWhen`
 - `io.mateu.uidl.annotations.ViewToolbarButton`: `confirm`, `disabledReason`, `enabledWhen`, `section`, `selection`, `visibleWhen`
 - `io.mateu.uidl.annotations.WelcomeBanner`: `overline`, `tone`
@@ -278,6 +278,7 @@ same concepts.
 - `io.mateu.uidl.data.Direction`: `parse`
 - `io.mateu.uidl.data.FieldLink`: `presentation`
 - `io.mateu.uidl.data.FoldoutPanel`: `autoOpen`, `summary`
+- `io.mateu.uidl.data.FormField`: `bulkActions`, `propertyCell`
 - `io.mateu.uidl.data.GridColumn`: `tones`
 - `io.mateu.uidl.data.HeroSection`: `overline`, `tone`
 - `io.mateu.uidl.data.Image`: `Image`, `alt`
@@ -306,9 +307,10 @@ same concepts.
 - `io.mateu.uidl.fluent.Action`: `offline`
 - `io.mateu.uidl.fluent.AppShell`: `accessKeys`, `ai`, `contextSelectors`, `globalSearch`, `headerActions`, `headerValues`, `idleSignOutUrl`, `idleTimeoutMinutes`, `idleWarningSeconds`, `liveUpdates`, `mobileQr`, `notifications`, `presence`, `shortcuts`
 - `io.mateu.uidl.fluent.Form`: `badges`, `banners`, `confirmOnNavigationIfDirty`, `fabs`, `kpis`, `overline`, `peerNav`, `recordSwitcher`, `template`, `timestamp`, `titlePlaceholder`
-- `io.mateu.uidl.fluent.Listing`: `dragType`, `preSearch`, `rowStatusField`
+- `io.mateu.uidl.fluent.Listing`: `bulkBar`, `dragType`, `preSearch`, `rowStatusField`
 - `io.mateu.uidl.interfaces.Actionable`: `presentation`
 - `io.mateu.uidl.interfaces.HttpRequest`: `actionOrigin`, `getRemoteAddress`
+- `io.mateu.uidl.interfaces.Listing`: `bulkBar`
 - `io.mateu.uidl.interfaces.NotificationsSupplier`: `dismissNotifications`, `notificationDetail`, `onNotificationAction`
 
 **Internal members** of otherwise stable types (`@Internal`: framework plumbing, outside the promise — do not call or override them):

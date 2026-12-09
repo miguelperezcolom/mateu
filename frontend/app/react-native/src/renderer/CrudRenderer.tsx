@@ -74,6 +74,8 @@ import {
   type SortState,
 } from './crudListing';
 import { flattenColumnGroups } from './columnGroups';
+import { asksForBulkBar, splitBulkToolbar } from '../core/bulkBar';
+import { BulkBar } from './BulkBar';
 import { splitFilters, valuesOf } from '../core/listingControls';
 import { isMultiLine, linePairTitle, rowLines, splitLines } from '../core/listingLines';
 
@@ -135,7 +137,10 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   // ("+ New") instead of one more pill in the action row; the other toolbar buttons stay there.
   // a routed listing's toolbar is shown by its page (the web's rule): not twice
   const pageShowsToolbar = usePageShowsToolbar();
-  const { create: createButton, rest: toolbar } = splitCreateAction(pageShowsToolbar ? [] : ((metadata['toolbar'] as ButtonDto[]) ?? []));
+  // a listing that asks for a bulk bar (§4) draws its selection actions there, even when its page
+  // shows the rest of its toolbar
+  const { toolbar: plainToolbar, bulk: bulkButtons } = splitBulkToolbar(((metadata['toolbar'] as ButtonDto[]) ?? []) as unknown as Record<string, unknown>[], asksForBulkBar(metadata));
+  const { create: createButton, rest: toolbar } = splitCreateAction(pageShowsToolbar ? [] : (plainToolbar as unknown as ButtonDto[]));
   // the FAB floats above the pagination bar (measured), the list scrolls clear of it
   const [paginationHeight, setPaginationHeight] = useState(0);
   const fabClearance = createButton ? { paddingBottom: CREATE_FAB_CLEARANCE } : undefined;
@@ -147,7 +152,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   // belongs to); the "Move to…" picker of the zones on screen accepting the type does the same over
   // the selected rows (see dragDrop.ts / RowDrag.tsx), so selection turns on too.
   const dragType = (metadata['dragType'] as string | null | undefined) ?? null;
-  const rowsSelectionEnabled = metadata['rowsSelectionEnabled'] === true || !!dragType;
+  const rowsSelectionEnabled = metadata['rowsSelectionEnabled'] === true || !!dragType || bulkButtons.length > 0;
   const [moveOpen, setMoveOpen] = useState(false);
   const [dropZones, setDropZones] = useState<MountedDropZone[]>([]);
   useEffect(() => {
@@ -783,6 +788,17 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
             </View>
           )}
         </View>
+      )}
+
+      {bulkButtons.length > 0 && (
+        <BulkBar
+          count={selectedRows.length}
+          buttons={bulkButtons}
+          ctx={{ state, data, appState: controller.session.appState }}
+          scope={actionScopeOf({ state, data, appState: controller.session.appState }, listingId, selectedRows)}
+          runAction={(id, parameters) => void controller.runAction(id, parameters)}
+          onClear={() => syncSelection([])}
+        />
       )}
 
       {!searchable && (allColDefs.length > 1 || filters.length > 0) && (

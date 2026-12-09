@@ -247,6 +247,19 @@ public sealed class ButtonAttribute(string? label = null) : Attribute
     /// <summary>How many selected rows the button needs; compiled by the server into
     /// <see cref="EnabledWhen"/> (and, for <see cref="Uidl.Selection.Many"/>, rowsSelectedRequired).</summary>
     public Selection Selection { get; init; }
+    /// <summary>Buttons sharing a non-blank group are collapsed into ONE dropdown labelled with the
+    /// group name, at the first one's place (Java's @Button(group)). A <c>/</c> nests.</summary>
+    public string? Group { get; init; }
+    /// <summary>Position among its siblings, ascending — reflection does not keep declaration
+    /// order (Java's @Button(order)).</summary>
+    public int Order { get; init; }
+    /// <summary>The grid property (its camelCase name, e.g. <c>"lines"</c>) whose BULK BAR this
+    /// button joins instead of the page's button row: the bar shows above that grid once rows are
+    /// selected, a list parameter of the method receives that grid's selected rows and the
+    /// button's expressions see that grid's selection. Not validated — acting on child rows is no
+    /// submit of the record. Blank: a page button. (Java's @Button(forGrid).) Experimental (bulk
+    /// bar, since 3.0.23).</summary>
+    public string? ForGrid { get; init; }
 }
 
 /// <summary>A method exposed as a button on the page header's TOOLBAR (Java's <c>@Toolbar</c>):
@@ -827,6 +840,13 @@ public sealed class SectionAttribute(string caption) : Attribute
 
     /// <summary>Inline CSS of the section's content. (Java's @Section(style).)</summary>
     public string Style { get; set; } = "";
+
+    /// <summary>A DENSE read-only header: every data field of the section becomes a property CELL
+    /// (label above value, plain-text value) laid out in <see cref="Columns"/> columns (4 when
+    /// unset) — the header of a master–detail record. Grid and component fields stay as they are.
+    /// Wins over <see cref="PropertyList"/>. (Java's @Section(dense).) Experimental (dense header,
+    /// since 3.0.23).</summary>
+    public bool Dense { get; set; }
 }
 
 /// <summary>A named column of a multi-column form. Declare several on the class (order matters)

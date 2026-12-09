@@ -2911,3 +2911,19 @@ oj-sp-foldout-layout .pagination-dot {
   justify-content: center;
   align-items: center;
 }
+
+/* BULK BAR (design/backoffice-components.md §4; tables.mjs installBulkBars): the toolbar over a table
+   while rows are checked — Redwood's "table with selection" keeps the actions on the selected rows
+   in the table's own toolbar. A neutral band, the count first, Clear selection last. */
+.mateu-bulk-bar[hidden] { display: none; }
+.mateu-bulk-bar {
+  background: rgb(var(--oj-palette-neutral-rgb-20, 240, 238, 236));
+  border-radius: var(--oj-core-border-radius-md, 6px);
+  padding: 0.25rem 0.5rem;
+}
+.mateu-bulk-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; width: 100%; }
+.mateu-bulk-count { margin-inline-end: 0.75rem; }
+.mateu-bulk-toolbar .mateu-bulk-clear { margin-inline-start: auto; }
+/* a dense header's property cell (@Section(dense = true)): the value as plain text, wrapping */
+.mateu-property-cell { white-space: normal; }
+oj-input-text.mateu-property-cell .oj-text-field-container { border-color: transparent !important; background: transparent !important; box-shadow: none !important; }

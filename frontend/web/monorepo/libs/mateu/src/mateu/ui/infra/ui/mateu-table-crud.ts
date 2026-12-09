@@ -1,5 +1,7 @@
 import { announceUrlChange, URL_CHANGED_EVENT } from '@infra/ui/urlChanges.ts'
 import { hasSelection, requiresSelection, sameSelection, selectionStillOnScreen, SELECTION_CHANGED_EVENT } from "@infra/ui/selectionGate";
+import { splitForBulkBar, withSelectionCleared } from "@infra/ui/bulkBar.ts";
+import "@infra/ui/mateu-bulk-bar.ts";
 import { byLine } from './listingLines'
 import { stampButton } from "@infra/ui/renderers/nodeIdStamp.ts";
 import {customElement, property, state} from "lit/decorators.js";
@@ -1469,6 +1471,25 @@ export class MateuTableCrud extends LitElement {
     toolbarScope = (): ActionScope =>
         actionScopeOf({ state: this.state, data: this.data, appState: this.appState, appData: this.appData }, this.id)
 
+    /** Empties this listing's row selection (the bulk bar's "Clear selection"). */
+    clearSelection = () => {
+        this.state = withSelectionCleared(this.state, [...new Set([`${this.id}_selected_items`, 'crud_selected_items'])])
+        this.dispatchEvent(new CustomEvent(SELECTION_CHANGED_EVENT, { bubbles: true, composed: true }))
+    }
+
+    /** Puts the focus on the rows (the bulk bar is gone once the selection is cleared). */
+    focusRows = () => {
+        const deep = (root: ParentNode): HTMLElement | null => {
+            for (const el of Array.from(root.querySelectorAll('*'))) {
+                if (el.localName === 'vaadin-grid' || el.localName === 'table') return el as HTMLElement
+                const inner = (el as HTMLElement).shadowRoot ? deep((el as HTMLElement).shadowRoot!) : null
+                if (inner) return inner
+            }
+            return null
+        }
+        void this.updateComplete.then(() => deep(this.renderRoot as ParentNode)?.focus())
+    }
+
     handleToolbarButtonClick = (button: Button, confirmed = false, event?: Event) => {
         // A toolbar button carrying a route NAVIGATES on the client (a "New" that goes to a create
         // page, say) instead of running a server action — the same door a rowRoute opens. The
@@ -1601,7 +1622,19 @@ export class MateuTableCrud extends LitElement {
             }
             return false
         })()
-        const toolbar = pageShowsToolbar ? [] : (metadata?.toolbar ?? [])
+        // a listing asking for a bulk bar (§4) draws the actions that need a selection in it, above
+        // the rows, instead of in the toolbar (its own, or the page header's — mateu-page drops them)
+        const { toolbar: ownToolbar, bulk: bulkActions } = splitForBulkBar(metadata?.toolbar, metadata?.bulkBar)
+        const toolbar = pageShowsToolbar ? [] : ownToolbar
+        const bulkBarHtml = bulkActions.length ? html`<div style="flex-shrink: 0; padding-inline: var(--mateu-edge-header-gutter, 0px); box-sizing: border-box;">
+            <mateu-bulk-bar
+                .buttons="${bulkActions}"
+                .scope="${scope}"
+                .evalLabel="${this.evalLabel}"
+                .press="${(button: Button, confirmed: boolean, _from: HTMLElement, event?: Event) => this.handleToolbarButtonClick(button, confirmed, event)}"
+                .clear="${this.clearSelection}"
+                .returnFocus="${this.focusRows}"
+            ></mateu-bulk-bar></div>` : nothing
         // Back reads as a chevron before the title (see toolbarButtonKinds); cancel stays a button.
         const navButtons = toolbar.filter(b => isNavButton(b.actionId) && !isBackButton(b.actionId))
         const backButtons = toolbar.filter(b => isBackButton(b.actionId))
@@ -2129,6 +2162,7 @@ export class MateuTableCrud extends LitElement {
                         <div style="flex: 1; min-width: 0;">${componentRenderer.get()?.renderFilterBar(this, this.component, this.baseUrl, this.state, this.data, this.appState, this.appData, true)}</div>
                         ${this.renderColumnChooser()}
                     </div>
+                    ${bulkBarHtml}
                     <div data-crud-area style="flex: 1; overflow-y: auto; min-height: 0; display: flex; flex-direction: column;">${contentHtml}</div>
                     <div style="flex-shrink: 0; ${EDGE_GUTTER}">${paginationHtml}</div>
                 </div>
@@ -2188,6 +2222,7 @@ export class MateuTableCrud extends LitElement {
                     <div style="flex: 1; min-width: 0;">${componentRenderer.get()?.renderFilterBar(this, this.component, this.baseUrl, this.state, this.data, this.appState, this.appData)}</div>
                     ${this.renderColumnChooser()}
                 </div>
+                    ${bulkBarHtml}
                     <div data-crud-area style="flex: 1; overflow-y: auto; min-height: 0; display: flex; flex-direction: column;">${contentHtml}</div>
                 <div style="flex-shrink: 0; ${EDGE_GUTTER}">${paginationHtml}</div>
             </div>

@@ -486,6 +486,10 @@ internal sealed partial class ReflectionMapper
     /// (mirrors Java's PageFormBuilder.getFormColumns; see <see cref="FormColumnsInference"/>).</summary>
     internal static int FormColumns(Type? type) => FormColumnsInference.FormColumns(type);
 
+    /// <summary>A dense header's columns when [Section(Columns)] leaves them unset (Java's
+    /// SectionFormRenderer.DENSE_COLUMNS).</summary>
+    internal const int DenseColumns = 4;
+
     /// <summary>A section's column count: its [Section(Columns)] when set, else the form's.</summary>
     private static int SectionColumns(SectionAttribute? section, Type? formType) =>
         section?.Columns >= 1 ? section.Columns : FormColumns(formType);
@@ -503,7 +507,24 @@ internal sealed partial class ReflectionMapper
         // (label left / value right, divider between rows), stacked full-width — so the body is a
         // plain vertical layout instead of the responsive form layout (mirrors Java's
         // SectionFormRenderer.asPropertyList).
-        var body = bodyOverride ?? (section?.PropertyList == true
+        // [Section(Dense = true)]: the form layout keeps its columns (4 unless declared), labels
+        // never aside, and every data field becomes a read-only property CELL — label above the
+        // plain-text value (mirrors Java's SectionFormRenderer.asPropertyGrid). Wins over PropertyList.
+        if (section?.Dense == true)
+        {
+            columns = columnsOverride ?? (section.Columns >= 1 ? section.Columns : DenseColumns);
+            fields = fields.Select(f => f.Metadata is FormFieldMetadataDto ff
+                                        && ff.Stereotype != "grid" && ff.DataType != "component"
+                ? f with { Metadata = ff with { PropertyCell = true, ReadOnly = true } }
+                : f).ToList();
+        }
+        var body = bodyOverride ?? (section?.Dense == true
+            ? Client(new FormLayoutMetadataDto
+            {
+                MaxColumns = columns,
+                ColumnWidth = formType?.Find<CompactAttribute>() != null ? "7em" : null,
+            }, null, FormRows(fields, columns))
+            : section?.PropertyList == true
             ? Client(new VerticalLayoutMetadataDto { HorizontalAlignment = "STRETCH" }, null,
                 fields.Select(f => f.Metadata is FormFieldMetadataDto ff && ff.Stereotype != "grid"
                     ? f with { Metadata = ff with { PropertyRow = true, ReadOnly = true, Colspan = 1 } }
@@ -633,7 +654,8 @@ internal sealed partial class ReflectionMapper
                 DegradeToClient = slot.DegradeToClient,
                 Style = "width: 100%;",
             });
-        if (GridRowType(p) is { } rowType) return MapGridField(p, rowType, instance, readOnly);
+        // a [ReadOnly] grid property is display-only like any [ReadOnly] field (Java's @ReadOnly on the list field)
+        if (GridRowType(p) is { } rowType) return MapGridField(p, rowType, instance, readOnly || p.Find<ReadOnlyAttribute>() != null);
         // [Text]: the value shown as a text block bound to the state (Java: the @Text branch of
         // ReflectionFormFieldMapper).
         if (p.Find<TextAttribute>() is { } text)
@@ -984,12 +1006,55 @@ internal sealed partial class ReflectionMapper
     /// the group nests (<c>"Documents/Print"</c>: the submenu "Print" inside "Documents"), the same
     /// rule applied at every level.</summary>
     private List<ButtonDto> GroupedToolbar(List<MethodInfo> methods) =>
-        GroupLevel(methods.Select(m => (m, PathOf(m.Find<ToolbarAttribute>()!.Group))).ToList(), 0, top: true);
+        GroupLevel(methods.Select(m => (m, PathOf(m.Find<ToolbarAttribute>()!.Group))).ToList(), 0, top: true,
+            MapToolbarButton, m => m.Find<ToolbarAttribute>()!.GroupPrimary,
+            m => m.Find<ToolbarAttribute>()!.SeparatorBefore);
+
+    /// <summary>The [Button] methods (no [Toolbar]) as a button row, ordered by their
+    /// <c>Order</c> (stable) and grouped by their <c>Group</c> like the toolbar (Java's
+    /// PageButtonsBuilder.groupRawButtons); <paramref name="actionPrefix"/> is put before every
+    /// action id (a nested form's <c>nested-form-action-&lt;path&gt;-</c>).</summary>
+    private List<ButtonDto> GroupedButtons(IEnumerable<MethodInfo> methods, string actionPrefix = "") =>
+        GroupLevel(methods.OrderBy(m => m.Find<ButtonAttribute>()?.Order ?? 0)
+                .Select(m => (m, PathOf(m.Find<ButtonAttribute>()?.Group))).ToList(), 0, top: true,
+            m => actionPrefix.Length == 0 ? MapButton(m) : MapButton(m) with { ActionId = actionPrefix + Naming.CamelCase(m.Name) },
+            _ => false, _ => false);
+
+    /// <summary>The grid a [Button(ForGrid)] method acts on (its bulk bar); null for any other.</summary>
+    internal static string? ForGridOf(MethodInfo m) =>
+        m.Find<ButtonAttribute>()?.ForGrid is { } g && !string.IsNullOrWhiteSpace(g) ? g.Trim() : null;
+
+    /// <summary>A bulk-bar action not also on the toolbar: advertised and run without validation
+    /// (Java's FieldActionCollector.isBulkBarAction / RunMethodActionRunner.validationRequired).</summary>
+    internal static bool IsBulkBarOnly(MethodInfo m) => ForGridOf(m) is not null && m.Find<ToolbarAttribute>() is null;
+
+    /// <summary>The BULK BAR of the grid property <paramref name="grid"/> (design/backoffice-components.md
+    /// §4): the [Button(ForGrid)] methods of the form naming it, as wire buttons grouped like a button
+    /// row; null when it has none. Inside a nested form the actions run through the
+    /// <c>nested-form-action-</c> scheme, like the grid's row selection.</summary>
+    private List<ButtonDto>? BulkActionsOf(PropertyInfo grid, object? instance)
+    {
+        if (instance is null) return null;
+        var name = Naming.CamelCase(grid.Name);
+        var methods = instance.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            .Where(m => !m.IsSpecialName && ForGridOf(m) is { } g && (g == name || g == grid.Name)
+                        && ForCurrentAudience(m) && Authorized(m.Find<EyesOnlyAttribute>())
+                        && !(instance is IVisibilitySupplier visibility && visibility.IsHidden(m.Name)))
+            .ToList();
+        if (methods.Count == 0) return null;
+        var prefix = FieldPrefix.Length > 0 ? NestedFormActionPrefix + FieldPrefix : "";
+        var buttons = GroupedButtons(methods, prefix);
+        if (instance is IDisabledSupplier disabledSupplier)
+            buttons = DisabledButtons(buttons, methods.Where(m => disabledSupplier.IsDisabled(m.Name))
+                .Select(m => prefix + Naming.CamelCase(m.Name)).ToHashSet());
+        return buttons;
+    }
 
     private static string[] PathOf(string? group) =>
         (group ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-    private List<ButtonDto> GroupLevel(List<(MethodInfo Method, string[] Path)> members, int depth, bool top)
+    private List<ButtonDto> GroupLevel(List<(MethodInfo Method, string[] Path)> members, int depth, bool top,
+        Func<MethodInfo, ButtonDto> map, Func<MethodInfo, bool> isPrimary, Func<MethodInfo, bool> separatorBefore)
     {
         var order = new List<string>();
         var groups = new Dictionary<string, List<(MethodInfo Method, string[] Path)>>();
@@ -1003,20 +1068,21 @@ internal sealed partial class ReflectionMapper
         foreach (var key in order)
         {
             var list = groups[key];
-            var first = list[0].Method.Find<ToolbarAttribute>()!;
+            var first = list[0].Method;
             if (list[0].Path.Length <= depth)
             {
-                var solo = MapToolbarButton(list[0].Method);
+                var solo = map(list[0].Method);
                 output.Add(top ? solo : solo with { SeparatorBefore = false });
                 continue;
             }
             // the members directly in THIS group: the first GroupPrimary makes it a split button
             var primary = list.FirstOrDefault(x => x.Path.Length == depth + 1
-                                                   && x.Method.Find<ToolbarAttribute>()!.GroupPrimary).Method;
-            var rest = GroupLevel(list.Where(x => x.Method != primary).ToList(), depth + 1, top: false);
-            var separator = top && first.SeparatorBefore;
+                                                   && isPrimary(x.Method)).Method;
+            var rest = GroupLevel(list.Where(x => x.Method != primary).ToList(), depth + 1, top: false,
+                map, isPrimary, separatorBefore);
+            var separator = top && separatorBefore(first);
             output.Add(primary is not null
-                ? MapToolbarButton(primary) with { Children = rest, Split = true, SeparatorBefore = separator }
+                ? map(primary) with { Children = rest, Split = true, SeparatorBefore = separator }
                 : new ButtonDto(Naming.HumanizeConstant(key), "") { Children = rest, SeparatorBefore = separator });
         }
         return output;
@@ -1074,8 +1140,12 @@ internal sealed partial class ReflectionMapper
         var label = m.Find<ButtonAttribute>()?.Label
                     ?? m.Find<LabelAttribute>()?.Value
                     ?? Naming.Humanize(m.Name);
-        return ActionEnablement.Dressed(new ButtonDto(T(label), Naming.CamelCase(m.Name))
+        var id = Naming.CamelCase(m.Name);
+        return ActionEnablement.Dressed(new ButtonDto(T(label), id)
         {
+            // a bulk-bar button takes its style from its id like any wire button (Java's
+            // FormMapper.mapToButtonDto: a cancel is tertiary)
+            ButtonStyle = ForGridOf(m) is not null ? ComponentMapper.ToolbarStyleOf(id) : null,
             Shortcut = m.Find<ShortcutAttribute>()?.Keys,
             Disabled = !Authorized(m.Find<DisabledUnlessAttribute>()),
         }, m);

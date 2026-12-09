@@ -1319,6 +1319,7 @@
   "Crud": {
    "class": [],
    "members": {
+    "bulk_bar": [],
     "can_create": [],
     "can_delete": [],
     "can_edit": [],
@@ -2667,6 +2668,7 @@
   "HeroSearch": {
    "class": [],
    "members": {
+    "bulk_bar": [],
     "can_create": [],
     "can_delete": [],
     "can_edit": [],
@@ -2753,6 +2755,7 @@
     ]
    ],
    "members": {
+    "bulk_bar": [],
     "filters": [
      [
       "request",
@@ -3271,6 +3274,7 @@
   "Listing": {
    "class": [],
    "members": {
+    "bulk_bar": [],
     "grid_layout": [],
     "search": [
      [
@@ -5788,6 +5792,11 @@
      "panel_width",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "dense",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -5924,6 +5933,7 @@
     ]
    ],
    "members": {
+    "bulk_bar": [],
     "filters": [
      [
       "request",
@@ -7247,6 +7257,21 @@
     ],
     [
      "selection",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "for_grid",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "group",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "order",
      "KEYWORD_ONLY",
      true
     ]

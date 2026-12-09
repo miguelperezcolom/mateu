@@ -1877,6 +1877,9 @@
       "oj-menu-button": {
         "path": "ojs/ojbutton"
       },
+      "oj-toolbar": {
+        "path": "ojs/ojtoolbar"
+      },
       "oj-menu": {
         "path": "ojs/ojmenu"
       },

@@ -217,6 +217,7 @@ internal sealed partial class ReflectionMapper
             GroupActions = groupActions,
             RowStatusField = RowStatusFieldOf(row),
             DragType = DragTypeOf(viewType),
+            BulkBar = viewType.Find<BulkBarAttribute>() != null,
             // [Compact] on the crud/listing: dense rows (Java: Listing.compact)
             Compact = viewType.Find<CompactAttribute>() != null,
             // [RestListing]: rows fetched client-side from an arbitrary REST endpoint.
@@ -426,6 +427,7 @@ internal sealed partial class ReflectionMapper
             // [Compact] on the crud/listing: dense rows (Java: Listing.compact)
             Compact = viewType.Find<CompactAttribute>() != null,
             RowsSelectionEnabled = canDelete,
+            BulkBar = viewType.Find<BulkBarAttribute>() != null,
             // [PageSize] / IPageSizeSupplier: the listing's DEFAULT page size
             PageSize = PageSizeOf(viewType, crud),
         }, "crud", []) with { Sizing = "fill", Style = ListingBoxStyle };
@@ -547,6 +549,7 @@ internal sealed partial class ReflectionMapper
             // [Compact] on the crud/listing: dense rows (Java: Listing.compact)
             Compact = viewType.Find<CompactAttribute>() != null,
             RowsSelectionEnabled = profile.CanDelete,
+            BulkBar = viewType.Find<BulkBarAttribute>() != null,
             // [PageSize] / IPageSizeSupplier: the listing's DEFAULT page size
             PageSize = PageSizeOf(viewType, instance),
         }, "crud", []) with { Sizing = "fill", Style = ListingBoxStyle };
@@ -848,6 +851,8 @@ internal sealed partial class ReflectionMapper
                 : readOnly ? null : fieldId + "_selected",
             RowSelectionShortcut = onRow is { Shortcut.Length: > 0 } ? onRow.Shortcut : null,
             FieldActions = FieldActionIds.ButtonsOf(p, FieldPrefix, T),
+            // the grid's bulk bar: the form's [Button(ForGrid = <this grid>)] methods
+            BulkActions = BulkActionsOf(p, instance),
             Colspan = p.Find<ColspanAttribute>()?.Value ?? 1,
             Style = gridStyle,
             // [DetailForm] customises the row editor (Java's @DetailFormCustomisation + @MasterDetail)

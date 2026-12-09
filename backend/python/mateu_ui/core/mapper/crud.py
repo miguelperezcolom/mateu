@@ -231,6 +231,8 @@ class CrudMapperMixin(MixinBase):
                 compact=bool(class_flag(cls, "__mateu_compact__", False)),
                 # a full Crud has all the capabilities: delete needs row selection
                 rows_selection_enabled=True,
+                # Crud.bulk_bar(): the selection actions in a bulk bar (Java's CrudlDto.bulkBar)
+                bulk_bar=_bulk_bar(instance if instance is not None else cls),
                 # @page_size / PageSizeSupplier: the listing's DEFAULT page size
                 page_size=declared_page_size(
                     instance if instance is not None
@@ -598,6 +600,8 @@ class CrudMapperMixin(MixinBase):
                          searchable=searchable,
                          can_edit=editable,
                          rows_selection_enabled=deletable,
+                         # Listing.bulk_bar(): the selection actions in a bulk bar
+                         bulk_bar=_bulk_bar(cls),
                          filters=listing_filters,
                          grid_layout=cls().grid_layout(),
                          group_by=self.group_by_of(row_type) if row_type is not None else None,
@@ -1159,3 +1163,19 @@ def declared_toc(*classes) -> bool | None:
         if value is not None:
             return value
     return None
+
+
+def _bulk_bar(target) -> bool:
+    """``bulk_bar()`` of a listing or crud (an instance, else a fresh one of the class); False
+    when it does not answer True."""
+    obj = target
+    if isinstance(target, type):
+        try:
+            obj = target()
+        except Exception:  # noqa: BLE001 — a class that cannot be built asks for no bulk bar
+            return False
+    ask = getattr(obj, "bulk_bar", None)
+    try:
+        return bool(ask()) if callable(ask) else False
+    except Exception:  # noqa: BLE001
+        return False

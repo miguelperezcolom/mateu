@@ -302,6 +302,7 @@ internal static class ComponentMapper
             RowStatusField = l.RowStatusField,
             DragType = l.DragType,
             RowsSelectionEnabled = l.RowsSelectionEnabled,
+            BulkBar = l.BulkBar,
         }) with { Id = l.Id ?? "crud", Sizing = "fill" },
         // a form that fills a page template carries its slots laid out (PageTemplateLayout)
         Form f => Dto(f, MapFormHeader(f), PageTemplateLayout.ContentOf(f, MapContent)),
@@ -512,7 +513,7 @@ internal static class ComponentMapper
 
     /// <summary>The style a header button takes from its action id when it declares none (Java's
     /// FormMapper.resolveStyle): save/create are primary, a cancel/back is tertiary.</summary>
-    private static string? ToolbarStyleOf(string? id) => id switch
+    internal static string? ToolbarStyleOf(string? id) => id switch
     {
         null or "" => null,
         "save" or "create" => "primary",

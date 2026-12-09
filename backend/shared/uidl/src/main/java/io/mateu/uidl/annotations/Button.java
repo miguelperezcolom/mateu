@@ -88,4 +88,15 @@ public @interface Button {
   /** A question ({@code ${…}} interpolated) the user confirms before the action is sent. */
   @Experimental("hierarchical actions (since 3.0.22)")
   String confirm() default "";
+
+  /**
+   * The grid field (its name, e.g. {@code "lines"}) whose BULK BAR this button joins instead of the
+   * page's button row: the bar shows above that grid once rows are selected ("2 selected ·
+   * [Confirm] [Cancel] [More ▾] · Clear"), and a {@code List<Row>} parameter of the method receives
+   * that grid's selected rows. The button's expressions see that grid's selection. Not validated
+   * unless an {@link Action} says so — acting on child rows is no submit of the record. Blank: a
+   * page button.
+   */
+  @Experimental("bulk bar (since 3.0.23)")
+  String forGrid() default "";
 }

@@ -3643,6 +3643,238 @@ test('deep nesting (A3): a field in a COLLAPSED panel (accordion, details) insid
   setPanelExpanded('det:det1', false)
 })
 
+
+// ── dense header + bulk bar (design/backoffice-components.md §4): the Java golden of
+// conformance/cases/dense-header-bulk-bar(-action) and bulk-bar-listing ───────────────────────────
+import { bulkBarOf as bbOf, bulkRuleOf as bbRule, bulkFieldOfAction as bbField, isSelectionAction as bbIsSel, actionMenuChoiceOf as bbChoice } from './actionTree.mjs'
+import { bulkControlStateOf as bbState, bulkCountTextOf as bbCount, rememberGridRows as bbRemember, sentRowOf as bbSent } from './tables.mjs'
+import { listHeaderVarsOf as bbHeaderVars } from './pageProjection.mjs'
+import { confirmationOf as bbConfirmation } from './core/rowEditor.mjs'
+import { withBulkBars as bbMarkup } from './make-html.mjs'
+
+test('dense header (§4): the property cells sit in ONE four-column read-only form layout, labels above the values', () => {
+  const reg = reduceContexts(empty(), dnCase('dense-header-bulk-bar', 'expected.json'))
+  const atoms = hostContentOf(reg.contexts[HOST_ID], null, {}).flatMap((b) => flatAtoms(b.items))
+  const dense = atoms.filter((a) => a.isFormLayout && a.denseCells)
+  assert.equal(dense.length, 1)
+  assert.equal(dense[0].columns, 4)
+  assert.equal(dense[0].labelEdge, 'top')
+  assert.equal(dense[0].readonly, true)
+  assert.deepEqual(dense[0].fields.map((f) => f.label), ['Number', 'Customer', 'Status', 'Currency', 'Warehouse', 'Sales rep'])
+  assert.ok(dense[0].fields.every((f) => f.isText && f.readonly && f.fieldClass === 'mateu-property-cell'))
+})
+
+test('bulk bar (§4): the grid of lines checks its rows and carries its bar — the actions out of the form\'s action row', () => {
+  const wire = dnCase('dense-header-bulk-bar', 'expected.json')
+  const reg = reduceContexts(empty(), wire)
+  const blocks = hostContentOf(reg.contexts[HOST_ID], null, {})
+  const atoms = blocks.flatMap((b) => flatAtoms(b.items))
+  const grid = atoms.find((a) => a.isGrid && a.fieldId === 'lines')
+  assert.deepEqual(grid.selectionMode, { row: 'multiple' }, 'read-only, and still checkable')
+  assert.ok(grid.rows.every((r, i) => r._rowNumber === i), 'each row keyed by its position')
+  const bar = grid.bulkBar
+  assert.equal(bar.fieldId, 'lines')
+  assert.equal(bar.countText, '{count} selected')
+  assert.equal(bar.clearLabel, 'Clear selection')
+  assert.equal(bar.barLabel, 'Actions on the selected rows')
+  assert.deepEqual(bar.buttons.map((b) => [b.isMenu, b.label]), [[false, 'Confirm lines'], [false, 'Cancel lines'], [true, 'More']])
+  // projected once, enabled: the selection rule rides each control and is re-read with the checks
+  assert.ok(bar.buttons.every((b) => !b.disabled))
+  assert.deepEqual(JSON.parse(bar.buttons[0].bulkRule), { enabledWhen: 'selectionCount >= 1', rowsSelectedRequired: true, disabledReason: 'Select at least one row' })
+  const more = bar.buttons[2].menuItems
+  assert.deepEqual(more.map((i) => i.label), ['Split line', 'Duplicate lines'])
+  assert.equal(JSON.parse(more[0].bulkRule).enabledWhen, 'selectionCount == 1')
+  assert.equal(more[1].bulkRule, '')
+  assert.deepEqual(bbChoice(more, more[0].value), { kind: 'action', actionId: 'splitLine', parameters: {}, confirm: '' }, 'a pick runs (the rule was re-read on screen)')
+  assert.deepEqual(bar.actionIds, ['confirmLines', 'cancelLines', 'splitLine', 'duplicateLines'])
+  // the bulk actions are drawn by the bar only: no fallback row repeats them
+  const others = atoms.filter((a) => a.isButtons).flatMap((a) => a.buttons.map((b) => b.actionId))
+  for (const id of bar.actionIds) assert.ok(!others.includes(id), id + ' is not repeated in a button row')
+  assert.deepEqual(JSON.parse(bar.rows).map((r) => r.sku), ['L1', 'L2', 'L3'].slice(0, JSON.parse(bar.rows).length))
+})
+
+test('bulk bar (§4): the rules read the CHECKED rows; the count, the clear, the rows that travel', () => {
+  const confirm = bbRule({ enabledWhen: 'selectionCount >= 1', rowsSelectedRequired: true, disabledReason: 'Select at least one row' })
+  assert.deepEqual(bbState(confirm, []), { enabled: false, reason: 'Select at least one row' })
+  assert.deepEqual(bbState(confirm, [{ sku: 'L1' }]), { enabled: true, reason: '' })
+  const split = bbRule({ enabledWhen: 'selectionCount == 1', disabledReason: 'Select one row' })
+  assert.equal(bbState(split, [{}, {}]).reason, 'Select one row')
+  assert.equal(bbState(split, [{}]).enabled, true)
+  assert.equal(bbRule({ actionId: 'x' }), '', 'no rule: nothing to re-read')
+  assert.deepEqual(bbState('', []), { enabled: true, reason: '' })
+  assert.equal(bbCount('{count} selected', 2), '2 selected')
+  assert.deepEqual(bbSent({ sku: 'L1', _rowNumber: 0, __key: '0' }), { sku: 'L1' })
+})
+
+test('bulk bar (§4): an action of the bar sends ITS grid\'s checked rows, and its confirm counts them', () => {
+  dnClear()
+  try {
+    const wire = dnCase('dense-header-bulk-bar', 'expected.json')
+    const request = dnCase('dense-header-bulk-bar-action', 'request.json')
+    const reg = reduceContexts(empty(), wire)
+    const host = reg.contexts[HOST_ID]
+    const lines = host.state.lines
+    assert.ok(Array.isArray(lines))
+    // the rows checked on screen are the state's own (the request names L1 and L3)
+    const wanted = request.componentState.lines_selected_items.map((r) => r.sku)
+    const picked = lines.filter((r) => wanted.includes(r.sku))
+    assert.equal(picked.length, 2)
+    bbRemember('lines', picked, { isConnected: true })
+    const plan = dnOutbound(reg, request.actionId, { draft: {} })
+    assert.deepEqual(plan.componentState.lines_selected_items, picked)
+    assert.ok(Array.isArray(lines))
+    assert.equal(bbField(host.tree, 'cancelLines'), 'lines')
+    assert.equal(bbField(host.tree, 'duplicateLines'), 'lines', 'inside the More group too')
+    assert.equal(bbField(host.tree, 'print'), '')
+    const question = bbConfirmation(host, 'cancelLines', 'en')
+    assert.equal(question.message, 'Cancel ' + picked.length + ' lines?')
+    // a table replaced by a re-projection takes its checks with it
+    bbRemember('lines', picked, { isConnected: false })
+    assert.equal(dnOutbound(reg, request.actionId, { draft: {} }).componentState.lines_selected_items, undefined)
+  } finally { dnClear() }
+})
+
+test('bulk bar (§4): a listing asking for one (CrudlDto.bulkBar) draws its selection actions there, not in the header', () => {
+  const reg = reduceContexts(empty(), dnCase('bulk-bar-listing', 'expected.json'))
+  const l = listingOf(reg.contexts[HOST_ID])
+  assert.equal(l.rowsSelectionEnabled, true)
+  assert.deepEqual(l.selectionMode, { row: 'multiple' })
+  assert.equal(l.bulkBar.forTable, 'mateuTable')
+  assert.deepEqual(l.bulkBar.buttons.map((b) => b.actionId), ['archive'])
+  assert.ok(!l.toolbar.some((b) => b.actionId === 'archive'), 'out of the header')
+  const vars = bbHeaderVars(l)
+  assert.equal(vars.mateuListPrimaryId, '')
+  assert.ok(bbIsSel({ actionId: 'x', rowsSelectedRequired: true }))
+  assert.ok(bbIsSel({ actionId: 'x', enabledWhen: 'selectionCount == 1' }))
+  assert.ok(!bbIsSel({ actionId: 'x' }))
+  assert.ok(bbIsSel({ label: 'g', children: [{ actionId: 'a', rowsSelectedRequired: true }] }))
+  // beyond four actions, «More actions» takes the rest
+  const many = bbOf([1, 2, 3, 4, 5].map((n) => ({ actionId: 'a' + n, label: 'A' + n })), {})
+  assert.deepEqual(many.buttons.map((b) => b.label), ['A1', 'A2', 'A3', 'More actions'])
+  assert.deepEqual(many.buttons[3].menuItems.map((i) => i.label), ['A4', 'A5'])
+})
+
+test('bulk bar (§4): the template is an oj-toolbar over the table, hidden until rows are checked, named for assistive tech', () => {
+  const html = bbMarkup('    <!-- @bulk-bar $current.data.bulkBar -->')
+  assert.ok(html.startsWith('    <div class="mateu-bulk-bar'))
+  assert.match(html, / hidden /)
+  assert.match(html, /<oj-toolbar[^>]*:aria-label="\[\[ \$current\.data\.bulkBar\.barLabel \]\]"/)
+  assert.match(html, /class="mateu-bulk-count[^"]*" role="status"/)
+  assert.match(html, /on-oj-action="\[\[ \$listeners\.\{\{blockAction\}\} \]\]"/)
+  assert.match(html, /:data-bulk-rule=/)
+  assert.match(html, /mateu-bulk-clear/)
+  const listing = bbMarkup('<!-- @bulk-bar $application.variables.mateuListing.bulkBar hostBlockAction hostMenuAction -->')
+  assert.match(listing, /\$listeners\.hostBlockAction/)
+  assert.match(listing, /\$listeners\.hostMenuAction/)
+  // the generated page carries both
+  const page = readFileSync(join(here, '..', 'webApps', 'vbredwoodapp', 'flows', 'main', 'pages', 'main-start-page.html'), 'utf8')
+  assert.ok(page.includes('mateuListing.bulkBar.barLabel'), 'the listing body')
+  assert.ok(page.includes('$current.data.bulkBar.barLabel'), 'the grid atom')
+})
+
+import { refreshBulkBar as bbRefresh, withGridFieldSelections as bbWith } from './tables.mjs'
+test('bulk bar (§4): on screen — shown with the first checked row, the count written, each rule re-read, hidden with none', () => {
+  dnClear()
+  const el = (attrs = {}) => {
+    const a = { ...attrs }
+    return { disabled: false, textContent: '', attrs: a, getAttribute: (k) => (k in a ? a[k] : null),
+      setAttribute: (k, v) => { a[k] = String(v) }, removeAttribute: (k) => { delete a[k] } }
+  }
+  const confirm = el({ 'data-bulk-rule': bbRule({ enabledWhen: 'selectionCount >= 1', disabledReason: 'Select at least one row' }) })
+  const split = el({ 'data-bulk-rule': bbRule({ enabledWhen: 'selectionCount == 1', disabledReason: 'Select one row' }) })
+  const count = el()
+  const rows = [{ sku: 'L1', _rowNumber: 0 }, { sku: 'L2', _rowNumber: 1 }, { sku: 'L3', _rowNumber: 2 }]
+  const table = { isConnected: true, selected: null }
+  const classes = new Set()
+  const bar = {
+    hidden: true, dataset: { bulkField: 'lines' }, classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) },
+    getAttribute: (k) => ({ 'data-bulk-rows': JSON.stringify(rows), 'data-count-text': '{count} selected' })[k] || null,
+    closest: () => ({ querySelector: () => table }),
+    querySelector: (q) => (q === '.mateu-bulk-count' ? count : null),
+    querySelectorAll: (q) => (q === '[data-bulk-rule]' ? [confirm, split] : []),
+  }
+  const keys = (...k) => ({ values: () => k })
+  bbRefresh({}, bar, keys(0, 2))
+  assert.equal(bar.hidden, false)
+  assert.equal(count.textContent, '2 selected')
+  assert.equal(confirm.disabled, false)
+  assert.equal(split.disabled, true)
+  assert.equal(split.attrs['aria-description'], 'Select one row')
+  assert.deepEqual(bbWith({ lines: [{ sku: 'L1' }, { sku: 'L2' }, { sku: 'L3' }] }).lines_selected_items, [{ sku: 'L1' }, { sku: 'L3' }])
+  bbRefresh({}, bar, keys(1))
+  assert.equal(split.disabled, false)
+  assert.equal(split.attrs['aria-description'], undefined)
+  bbRefresh({}, bar, keys())
+  assert.equal(bar.hidden, true)
+  assert.equal(confirm.disabled, true)
+  assert.equal(bbWith({ lines: [{ sku: 'L1' }] }).lines_selected_items, undefined, 'nothing checked, nothing sent')
+  dnClear()
+})
+
+test('date range ends: an object, Vaadin\'s "from;to" text with an end missing, anything else', async () => {
+  const { dateRangeEndsOf } = await import('./core/rowEditor.mjs')
+  assert.deepEqual(dateRangeEndsOf({ from: '2026-01-01' }), { from: '2026-01-01', to: null })
+  assert.deepEqual(dateRangeEndsOf('2026-01-01;'), { from: '2026-01-01', to: null })
+  assert.deepEqual(dateRangeEndsOf(';2026-02-01'), { from: null, to: '2026-02-01' })
+  assert.deepEqual(dateRangeEndsOf('2026-01-01'), { from: null, to: null })
+  assert.deepEqual(dateRangeEndsOf(null), { from: null, to: null })
+})
+
+test('bulk bar edges: rules, selection actions, overflow and groups, rows numbered, the field of an action', () => {
+  assert.equal(bbRule(null), '')
+  assert.equal(bbRule({ enabledWhen: '  ' }), '')
+  assert.deepEqual(JSON.parse(bbRule({ rowsSelectedRequired: true, disabledReason: 'No', disabled: true })),
+    { rowsSelectedRequired: true, disabledReason: 'No', disabled: true })
+  assert.equal(bbIsSel(null), false)
+  assert.equal(bbIsSel({ actionId: 'x', enabledWhen: 'selectionCount > 1' }), true)
+  assert.equal(bbIsSel({ actionId: 'x' }), false)
+  assert.equal(bbIsSel({ label: 'G', children: [{ actionId: 'a', rowsSelectedRequired: true }, { actionId: 'b', rowsSelectedRequired: true }] }), true)
+  assert.equal(bbIsSel({ label: 'G', children: [{ actionId: 'a', rowsSelectedRequired: true }, { actionId: 'b' }] }), false)
+  const empty = bbOf()
+  assert.deepEqual(empty.buttons, [])
+  assert.equal(empty.rows, '[]')
+  const many = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ actionId: id, rowsSelectedRequired: true }))
+  const bar = bbOf([...many, { label: '', children: [{ actionId: 'g1' }, { actionId: 'g2', label: 'Two' }] }],
+    { rows: [{ id: 1 }, { id: 2, _rowNumber: 7 }, 'raw'], fieldId: 'lines', forTable: 't' })
+  assert.ok(bar.buttons.length <= 5)
+  assert.equal(bar.buttons[bar.buttons.length - 1].isMenu, true, 'the rest go into «More»')
+  assert.ok(bar.actionIds.includes('g2'))
+  assert.deepEqual(JSON.parse(bar.rows), [{ id: 1, _rowNumber: 0 }, { id: 2, _rowNumber: 7 }, 'raw'])
+  assert.equal(bar.buttons[0].label, 'a', 'no label: the id')
+  const grouped = bbOf([{ label: '', children: [{ actionId: 'x' }] }])
+  assert.equal(grouped.buttons[0].isMenu, true)
+  assert.ok(grouped.buttons[0].label)
+  assert.equal(bbField(null, 'x'), '')
+  assert.equal(bbField({}, ''), '')
+  const cyclic = { children: [] }
+  cyclic.children.push(cyclic)
+  cyclic.form = [{ fieldId: 'lines', bulkActions: [{ label: 'G', children: [{ actionId: 'deep' }] }] }]
+  assert.equal(bbField(cyclic, 'deep'), 'lines')
+  assert.equal(bbField([{ id: 'grid', bulkActions: [{ actionId: 'y' }] }], 'y'), 'grid')
+  assert.equal(bbField(cyclic, 'nowhere'), '')
+})
+
+test('grid field selections: a gone table, a state that already carries it, rows gone, nothing selected', async () => {
+  const t = await import('./tables.mjs')
+  t.clearGridSelections()
+  t.rememberGridRows('', [{ a: 1 }])
+  t.rememberGridRows('lines', 'no', null)
+  assert.deepEqual(t.withGridFieldSelections({ lines: [{ a: 1 }] }), { lines: [{ a: 1 }] }, 'nothing checked')
+  t.rememberGridRows('lines', [{ a: 1, _rowNumber: 0 }], { isConnected: true })
+  assert.deepEqual(t.withGridFieldSelections({ lines: [{ a: 1 }] }).lines_selected_items.length, 1)
+  assert.equal(t.withGridFieldSelections({ lines: [{ a: 2 }] }).lines_selected_items, undefined, 'the row is gone')
+  assert.deepEqual(t.withGridFieldSelections({ lines: [{ a: 1 }], lines_selected_items: [] }).lines_selected_items, [], 'the state wins')
+  assert.equal(t.withGridFieldSelections({ lines: 'x' }).lines_selected_items, undefined)
+  assert.equal(t.withGridFieldSelections(undefined), undefined)
+  t.rememberGridRows('lines', [{ a: 1 }], { isConnected: false })
+  assert.equal(t.withGridFieldSelections({ lines: [{ a: 1 }] }).lines_selected_items, undefined, 'a table no longer on screen')
+  t.rememberGridSelection('one', null)
+  t.rememberGridSelection('one', 'raw')
+  assert.deepEqual(t.withGridFieldSelections({ one: ['raw'] }).one_selected_items, ['raw'])
+  t.rememberGridSelection('', 'x')
+  t.clearGridSelections()
+})
+
 console.log(`  (deep nesting) ${pass} tests PMS OK`)
 
 test('matrix model: the edges — no mode, unknown cells, odd entries, blank and bounded values, rules and filters over nulls', async () => {

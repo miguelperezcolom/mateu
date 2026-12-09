@@ -558,6 +558,7 @@ export interface CrudlDto {
   type: "Crud";
   allRowsVisible?: boolean;
   autoFocusOnSearchText?: boolean;
+  bulkBar?: boolean;
   canEdit?: boolean;
   child?: boolean;
   columnBorders?: boolean;
@@ -866,6 +867,7 @@ export interface FormFieldDto {
   autofocus?: boolean;
   badges?: Array<BadgeDto>;
   bold?: boolean;
+  bulkActions?: Array<ButtonDto>;
   colspan?: number;
   columns?: Array<ComponentDto>;
   cssClasses?: string;
@@ -892,6 +894,7 @@ export interface FormFieldDto {
   optionsColumns?: number;
   optionsSource?: RestDataSourceDto;
   placeholder?: string;
+  propertyCell?: boolean;
   propertyRow?: boolean;
   readOnly?: boolean;
   remoteCoordinates?: RemoteCoordinatesDto;

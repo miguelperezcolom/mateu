@@ -37,6 +37,9 @@ export const CATALOGUE: string[] = [
   // hierarchical actions: a toolbar menu with sections/submenus, a selection-driven listing toolbar, row menus
   '/hierarchical-actions',
   '/hierarchical-actions-listing',
+  // a dense read-only header over a grid with its bulk bar, and a listing drawing one (§4)
+  '/backoffice/order/A-1001',
+  '/backoffice/order-lines',
   // archetypes
   '/arch/welcome',
   '/arch/welcome-banner',

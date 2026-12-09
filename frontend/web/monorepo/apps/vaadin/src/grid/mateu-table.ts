@@ -22,6 +22,7 @@ import '@vaadin/grid/vaadin-grid-filter-column.js';
 import '@vaadin/grid/vaadin-grid-selection-column.js';
 import Table from "@mateu/shared/apiClients/dtos/componentmetadata/Table";
 import Crud from "@mateu/shared/apiClients/dtos/componentmetadata/Crud";
+import { splitForBulkBar } from "@infra/ui/bulkBar.ts";
 import { dragMimeOf, publishDragSelection } from "@infra/ui/dragAndDrop.ts";
 import { rowToneOf } from "@infra/ui/rowTone.ts";
 import GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn";
@@ -439,6 +440,12 @@ export class MateuTable extends LitElement {
         }
     }
 
+
+    /** A listing drawing its selection actions in a bulk bar selects rows for them (§4). */
+    private selectsForBulkBar(): boolean {
+        const crud = this.metadata as Crud | undefined
+        return !!crud?.bulkBar && splitForBulkBar(crud.toolbar, true).bulk.length > 0
+    }
     render():TemplateResult {
 
         const listing = this.data[this.id] as ListingData | undefined
@@ -562,7 +569,7 @@ export class MateuTable extends LitElement {
                     theme="${theme}"
                     style="${this.metadata?.gridStyle}"
             >
-                ${this.metadata?.rowsSelectionEnabled?html`
+                ${(this.metadata?.rowsSelectionEnabled || this.selectsForBulkBar())?html`
                     <vaadin-grid-selection-column></vaadin-grid-selection-column>
                 `:nothing}
                 ${this.metadata?.detailPath && !this.metadata?.useButtonForDetail ? detailIndicatorColumn(isGroupRow, multiLine ? this.isDetailOpen : undefined) : nothing}

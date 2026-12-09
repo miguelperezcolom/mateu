@@ -25,10 +25,12 @@ fun renderPage(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
 
     // Header (NORTH): title / subtitle / toolbar / banners — shared with the Form (PageChrome).
     val exprCtx = mapOf<String, Any?>("state" to r.ctx.currentComponentState, "appState" to r.ctx.appState, "route" to r.ctx.routeScope)
-    PageChrome.header(r, metadata, exprCtx, state, data)?.let { root.add(it, BorderLayout.NORTH) }
-
     // Body (CENTER): a single child fills; several stack vertically.
     val children = if (component.path("children").isArray) component.path("children").toList() else emptyList()
+    // a listing below that asks for a bulk bar draws its selection actions THERE: the page's toolbar
+    // (which repeats a listing page's actions) leaves them out
+    val headerMetadata = BulkBars.withoutToolbarActions(metadata, BulkBars.bulkActionIdsBelow(children))
+    PageChrome.header(r, headerMetadata, exprCtx, state, data)?.let { root.add(it, BorderLayout.NORTH) }
     val body: JComponent = if (children.size == 1) {
         r.render(children[0], state, data)
     } else {

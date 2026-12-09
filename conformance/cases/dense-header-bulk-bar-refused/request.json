@@ -1,0 +1,12 @@
+{
+  "route": "/conformance/dense-header-bulk-bar",
+  "consumedRoute": "/conformance/dense-header-bulk-bar",
+  "actionId": "splitLine",
+  "componentState": {
+    "number": "A-1001",
+    "lines_selected_items": [
+      {"sku": "L1", "product": "Desk", "quantity": 2},
+      {"sku": "L3", "product": "Lamp", "quantity": 1}
+    ]
+  }
+}

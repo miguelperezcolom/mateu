@@ -103,6 +103,13 @@ class FormFieldMetadata(Wire):
     #: The field's own buttons (``FieldAction()``; Java's FormFieldDto.fieldActions), drawn with
     #: it; None when it has none. Experimental.
     field_actions: "list[FieldActionRecord] | None" = None
+    #: A dense header's cell (``Section(dense=True)``; Java's FormFieldDto.propertyCell):
+    #: read-only, the label above the plain-text value. Experimental.
+    property_cell: bool = False
+    #: A grid field's BULK BAR (``@button(for_grid=...)``; Java's FormFieldDto.bulkActions): the
+    #: actions on its selected rows, drawn above the grid while rows are selected; None when it
+    #: has none. Experimental.
+    bulk_actions: "list[Button] | None" = None
 
 
 class FieldActionRecord(Wire):
@@ -231,6 +238,9 @@ class CrudMetadata(Wire):
     #: Row selection checkboxes on (a Deletable listing / a full crud); mirrors
     #: CrudlDto.rowsSelectionEnabled.
     rows_selection_enabled: bool = False
+    #: The toolbar actions needing a selection are drawn in a bulk bar shown while rows are
+    #: selected (``Listing.bulk_bar()``; mirrors CrudlDto.bulkBar). Experimental.
+    bulk_bar: bool = False
     #: What an empty result shows (mirrors CrudlDto.emptyStateMessage).
     empty_state_message: str | None = None
     #: Rows fetched CLIENT-SIDE from an arbitrary (non-Mateu) REST endpoint (@rest_listing): the

@@ -136,7 +136,9 @@ internal sealed partial class ReflectionMapper
         var methods = nestedType.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Where(m => ForCurrentAudience(m) && Authorized(m.Find<EyesOnlyAttribute>())).ToList();
         return (methods.Where(m => m.Find<ToolbarAttribute>() != null).ToList(),
-            methods.Where(m => m.Find<ButtonAttribute>() != null && m.Find<ToolbarAttribute>() == null).ToList());
+            // a bulk-bar button ([Button(ForGrid)]) is drawn above its grid, not with the form's
+            methods.Where(m => m.Find<ButtonAttribute>() != null && m.Find<ToolbarAttribute>() == null
+                               && ForGridOf(m) is null).ToList());
     }
 
     /// <summary>A section's inline nested objects' triggers as small buttons: the [Toolbar] ones
@@ -204,7 +206,8 @@ internal sealed partial class ReflectionMapper
             foreach (var a in FieldActions(nestedType)) Add(a with { Id = prefix + a.Id });
             foreach (var m in methods.Where(m => m.Find<ActionAttribute>() == null
                                                  && (m.Find<ButtonAttribute>() != null || m.Find<ToolbarAttribute>() != null)))
-                Add(Of(m, true));
+                // a bulk-bar action works on its grid's selected rows: no submit of the form
+                Add(Of(m, !IsBulkBarOnly(m)));
             foreach (var m in methods.Where(m => m.Find<FabAttribute>() != null)) Add(Of(m, false));
             // the nested form's own nested forms, at any depth: a sub-tab's action bar is
             // advertised like a first-level one

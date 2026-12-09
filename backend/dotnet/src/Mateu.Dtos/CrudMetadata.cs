@@ -86,6 +86,11 @@ public record CrudMetadataDto(
     /// them; a bare listing shows none — mirrors CrudlDto.rowsSelectionEnabled).</summary>
     public bool RowsSelectionEnabled { get; init; }
 
+    /// <summary>The toolbar actions that need a selection are drawn in a BULK BAR shown above the
+    /// rows while some are selected (mirrors CrudlDto.bulkBar). Omitted when false.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BulkBar { get; init; }
+
     /// <summary>What an empty result shows (mirrors CrudlDto.emptyStateMessage); omitted when null.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? EmptyStateMessage { get; init; }

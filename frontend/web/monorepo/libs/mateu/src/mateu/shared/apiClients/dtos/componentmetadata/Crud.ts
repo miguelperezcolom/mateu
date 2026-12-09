@@ -13,6 +13,9 @@ export default interface Crud extends Table {
     searchable: boolean
     filters: FormField[]
     toolbar: Button[]
+    /** Draw the toolbar actions that need a selection in a BULK BAR above the rows, shown while
+     * rows are selected, instead of in the toolbar (design/backoffice-components.md §4). */
+    bulkBar?: boolean
     clientSidePagination: boolean
     searchOnEnter: boolean
     autoFocusOnSearchText: boolean

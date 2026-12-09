@@ -277,6 +277,8 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     // @OnRowSelected on a grid field: row click / shortcut + number (tables.mjs)
     installRowSelection,
     setRowSelectSink,
+    // a grid's / a listing's bulk bar (design/backoffice-components.md §4): shown while rows are checked
+    installBulkBars,
     clearGridSelections,
     rowShortcutIndexOf,
     installStickyHeader,

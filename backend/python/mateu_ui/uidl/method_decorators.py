@@ -94,10 +94,23 @@ def button(
     disabled_reason: str | None = None,
     confirm: str | None = None,
     selection: "Selection | str | None" = None,
+    for_grid: str | None = None,
+    group: str | None = None,
+    order: int = 0,
 ):
     """A method exposed as a button below the form (Java's ``@Button``). ``section``,
     ``enabled_when``, ``visible_when``, ``disabled_reason``, ``confirm`` and ``selection`` are the
-    hierarchical-actions members (see :class:`ActionLook`)."""
+    hierarchical-actions members (see :class:`ActionLook`).
+
+    ``order`` places it among its siblings (ascending) and buttons sharing a non-blank ``group``
+    collapse into ONE menu button labelled with the group name (a ``/`` nests), like
+    ``@toolbar``'s.
+
+    ``for_grid`` (the name of a grid field of the form, e.g. ``"lines"``) moves the button into
+    that grid's BULK BAR instead of the form's button row: the bar shows above the grid once rows
+    are selected, a ``list[Row]`` parameter of the method receives that grid's selected rows and
+    the button's expressions see that grid's selection. Not validated — acting on child rows is
+    no submit of the record (Java's ``@Button(forGrid)``). Experimental."""
     if callable(arg) and not isinstance(arg, str):  # used bare: arg is the method
         setattr(arg, "__mateu_button__", True)
         return arg
@@ -105,6 +118,11 @@ def button(
     def deco(fn):
         setattr(fn, "__mateu_button__", arg or True)
         _set_action_look(fn, section, enabled_when, visible_when, disabled_reason, confirm, selection, "@button")
+        if group or order:
+            setattr(fn, "__mateu_button_look__", ToolbarLook(order=order, group=_blank_to_none(group)))
+        grid = _blank_to_none(for_grid)
+        if grid is not None:
+            setattr(fn, "__mateu_for_grid__", grid.strip())
         return fn
 
     return deco

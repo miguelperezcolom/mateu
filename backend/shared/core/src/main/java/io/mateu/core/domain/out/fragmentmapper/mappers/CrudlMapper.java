@@ -134,6 +134,7 @@ public class CrudlMapper {
             .columnReorderingAllowed(crudl.columnReorderingAllowed())
             .pageSize(crudl.pageSize())
             .rowsSelectionEnabled(crudl.rowsSelectionEnabled())
+            .bulkBar(crudl.bulkBar())
             .header(
                 crudl.header().stream()
                     .map(

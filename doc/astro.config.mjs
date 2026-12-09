@@ -253,6 +253,7 @@ export default defineConfig({
 									items: [
 										{ slug: 'ux-patterns/filters-and-listing' },
 										{ slug: 'ux-patterns/bulk-actions' },
+										{ slug: 'ux-patterns/dense-header-and-bulk-bar', label: 'Dense Header & Bulk Bar' },
 										{ slug: 'ux-patterns/saved-views' },
 										{ slug: 'ux-patterns/aggregates', label: 'Totals & Row Grouping' },
 										{ slug: 'ux-patterns/column-chooser' },

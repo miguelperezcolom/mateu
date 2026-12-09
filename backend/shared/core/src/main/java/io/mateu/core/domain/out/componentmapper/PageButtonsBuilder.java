@@ -131,6 +131,9 @@ final class PageButtonsBuilder {
       Object instance, HttpRequest httpRequest, Class<? extends Annotation> marker) {
     return getAllMethods(instance.getClass()).stream()
         .filter(method -> MetaAnnotations.isPresent(method, marker))
+        // a bulk-bar button (@Button(forGrid)) is drawn above its grid, not with the page's
+        .filter(
+            method -> marker != io.mateu.uidl.annotations.Button.class || forGrid(method) == null)
         .filter(method -> isVisible(instance, method, httpRequest))
         .map(
             method ->
@@ -395,6 +398,54 @@ final class PageButtonsBuilder {
         separatorBefore,
         order,
         enablement);
+  }
+
+  /** The grid a {@code @Button(forGrid)} method acts on; null for a page button. */
+  static String forGrid(Method method) {
+    var ann = MetaAnnotations.find(method, io.mateu.uidl.annotations.Button.class);
+    return ann == null || ann.forGrid().isBlank() ? null : ann.forGrid().trim();
+  }
+
+  /**
+   * The BULK BAR of the grid field {@code gridName} (design/backoffice-components.md §4): the
+   * {@code @Button(forGrid = gridName)} methods of {@code instance}, grouped like any button row
+   * (groups, submenus, sections). Inside a nested form ({@code prefix} not blank) the actions run
+   * through the {@code nested-form-action-} scheme, like the grid's row selection.
+   */
+  static List<UserTrigger> getGridActions(
+      Object instance, String gridName, String prefix, HttpRequest httpRequest) {
+    if (instance == null || gridName == null) {
+      return List.of();
+    }
+    var rawButtons =
+        getAllMethods(instance.getClass()).stream()
+            .filter(method -> gridName.equals(forGrid(method)))
+            .filter(method -> isVisible(instance, method, httpRequest))
+            .map(
+                method ->
+                    getRawButtonFromMethod(
+                        method,
+                        io.mateu.uidl.annotations.Button.class,
+                        isDisabled(instance, method, httpRequest),
+                        httpRequest))
+            .map(
+                r ->
+                    prefix == null || prefix.isEmpty()
+                        ? r
+                        : new RawButton(
+                            r.label(),
+                            "nested-form-action-" + prefix + r.actionId(),
+                            r.disabled(),
+                            r.buttonStyle(),
+                            r.buttonColor(),
+                            r.buttonSize(),
+                            r.group(),
+                            r.groupPrimary(),
+                            r.separatorBefore(),
+                            r.order(),
+                            r.enablement()))
+            .toList();
+    return new ArrayList<>(groupRawButtons(rawButtons));
   }
 
   static List<? extends UserTrigger> getFabs(Object instance, HttpRequest httpRequest) {

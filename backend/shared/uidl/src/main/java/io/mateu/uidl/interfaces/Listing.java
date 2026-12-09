@@ -179,6 +179,16 @@ public interface Listing<Row> extends ActionHandler, ActionSupplier {
   }
 
   /**
+   * Draw the toolbar actions that need a selection in a BULK BAR shown above the rows while some
+   * are selected ("3 selected · [actions] · Clear") instead of in the toolbar, where they wait
+   * disabled. False by default.
+   */
+  @io.mateu.uidl.annotations.Experimental("bulk bar (since 3.0.23)")
+  default boolean bulkBar() {
+    return false;
+  }
+
+  /**
    * The layout this listing renders in. Undeclared ({@link GridLayout#auto}) is a plain {@code
    * table} — override to ask for {@code cards}, {@code list}, {@code masterDetail} or {@code tree}.
    */

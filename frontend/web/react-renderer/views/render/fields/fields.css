@@ -81,9 +81,12 @@
 .mateu-grid-field tr.clickable { cursor: pointer; }
 .mateu-grid-field tr.clickable:hover td { background: var(--bgColor-muted); }
 .mateu-grid-field tr[aria-selected="true"] td { background: var(--bgColor-accent-muted); }
+.mateu-grid-field tr.selected td { background: var(--bgColor-accent-muted); }
+/* the selection column of a grid with a bulk bar (§4): just the checkbox */
+.mateu-grid-field .mateu-grid-select { inline-size: 1%; white-space: nowrap; }
 .mateu-grid-field td.actions { inline-size: 1%; white-space: nowrap; text-align: end; }
 /* an editor fills its cell; a status label, a check, a button keeps its own size */
-.mateu-grid-field td:not(.actions) > :is(input, select, textarea, [data-component=TextInput], [data-component=Select]) { inline-size: 100%; min-inline-size: 6rem; }
+.mateu-grid-field td:not(.actions):not(.mateu-grid-select) > :is(input, select, textarea, [data-component=TextInput], [data-component=Select]) { inline-size: 100%; min-inline-size: 6rem; }
 
 .mateu-bullets { margin: 0; padding-inline-start: var(--base-size-20); }
 .mateu-plain-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -113,3 +116,10 @@
 }
 .mateu-labels-aside [data-component="FormControl"][data-has-label][class*="ControlVerticalLayout"] > :not(label),
 .mateu-labels-aside .mateu-field > :not(:first-child) { grid-column: 2; }
+
+/* a dense header's property cell (§4): the label above the value, small and muted, no input chrome */
+.mateu-property-cell { display: flex; flex-direction: column; gap: var(--base-size-2, 2px); min-width: 0; padding-block: var(--base-size-4); }
+.mateu-property-cell__label { font: var(--text-caption-shorthand, inherit); font-size: var(--text-caption-size, 0.75rem); color: var(--fgColor-muted); text-transform: none; letter-spacing: 0.01em; }
+.mateu-property-cell__value { overflow-wrap: anywhere; min-width: 0; }
+/* a row of property cells: four a row wide (the dense header's maxColumns), fewer when narrow */
+.mateu-property-cells { display: grid; gap: var(--base-size-8) var(--base-size-24); grid-template-columns: repeat(auto-fill, minmax(min(100%, max(10rem, calc((100% - 3 * var(--base-size-24)) / 4))), 1fr)); }

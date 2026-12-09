@@ -1,5 +1,7 @@
 import { surfaceAtomOf } from './surfaces.mjs'
 import { shortcutMatches } from './actionPanels.mjs'
+import { actionState } from './actionTree.mjs'
+import { clearTableSelection, selectedRowsOf, selectionOfKeySet } from './core/listing.mjs'
 // Listing ROW TONES (@RowStatus) and GROUP rows (@GroupBy) on JET's oj-table.
 // oj-table has no per-row class (only cell templates or a whole-row template that
 // would force repainting every column by hand), so a minimal pass over the DOM: each `tr`
@@ -247,10 +249,25 @@ let rowSelectSink = null
 // nested level — nested-form-action-conditions-prices-applyRate — reads the selection of ITS grid
 // (conditions-prices-rates_selected_items) at any depth (design/backoffice-components.md A6).
 const gridSelections = {}
+// the oj-table a grid's MULTIPLE selection was read from (a bulk bar's grid): a re-projection
+// replaces the table — a new one with nothing checked — and the old selection goes with it
+const gridSelectionTables = {}
 export function rememberGridSelection(fieldId, row) {
   if (fieldId) gridSelections[String(fieldId)] = row == null ? [] : [row]
+  if (fieldId) delete gridSelectionTables[String(fieldId)]
 }
-export function clearGridSelections() { for (const k of Object.keys(gridSelections)) delete gridSelections[k] }
+/** The rows checked on a grid field with a bulk bar (design/backoffice-components.md §4), read off
+ *  `table` — they travel as `<fieldId>_selected_items` while that table is on screen. */
+export function rememberGridRows(fieldId, rows, table) {
+  if (!fieldId) return
+  gridSelections[String(fieldId)] = Array.isArray(rows) ? rows : []
+  if (table) gridSelectionTables[String(fieldId)] = table
+  else delete gridSelectionTables[String(fieldId)]
+}
+export function clearGridSelections() {
+  for (const k of Object.keys(gridSelections)) delete gridSelections[k]
+  for (const k of Object.keys(gridSelectionTables)) delete gridSelectionTables[k]
+}
 
 /**
  * `componentState` with `<fieldId>_selected_items` for every grid field of it whose row is selected
@@ -261,6 +278,8 @@ export function withGridFieldSelections(componentState) {
   let out = componentState
   for (const [fieldId, selected] of Object.entries(gridSelections)) {
     const key = fieldId + '_selected_items'
+    const table = gridSelectionTables[fieldId]
+    if (table && table.isConnected === false) { delete gridSelections[fieldId]; delete gridSelectionTables[fieldId]; continue }
     const rows = componentState && componentState[fieldId]
     if (!Array.isArray(rows) || (componentState && componentState[key] !== undefined)) continue
     const plain = (r) => JSON.stringify(r && typeof r === 'object'
@@ -318,5 +337,93 @@ export function installRowSelection(doc = typeof document !== 'undefined' ? docu
       const index = rowShortcutIndexOf(sc, e)
       if (index != null && select(host, index)) { e.preventDefault(); e.stopPropagation(); return }
     }
+  }, true)
+}
+
+// ── BULK BAR (design/backoffice-components.md §4) ─────────────────────────────────────────────
+// Spectra has no bulk bar: Redwood's "table with selection" puts the actions on the selected rows in
+// a toolbar over the table. The bar (an oj-toolbar, the isGrid atom's / the listing's) is painted
+// HIDDEN; the selection is DOM state of the oj-table, so this pass — not a round trip, not a
+// re-projection (a new table would lose its checks) — shows it while rows are checked, writes
+// «{n} selected» and re-reads each action's rule (enabledWhen / rowsSelectedRequired) with the
+// checked rows. A grid field's rows then travel as `<fieldId>_selected_items` (rememberGridRows),
+// a listing's as crud_selected_items (its own selection chain).
+
+/** A bulk action's enablement for the checked `rows` (its bulkRuleOf JSON): {enabled, reason}. */
+export function bulkControlStateOf(ruleJson, rows) {
+  let rule = null
+  try { rule = ruleJson ? JSON.parse(ruleJson) : null } catch (e) { rule = null }
+  if (!rule) return { enabled: true, reason: '' }
+  const st = actionState(rule, { selection: Array.isArray(rows) ? rows : [] })
+  return { enabled: st.enabled, reason: st.enabled ? '' : (st.reason || '') }
+}
+
+/** «{count} selected» for `n` rows (the template travels with the bar, in the page's language). */
+export function bulkCountTextOf(template, n) {
+  return String(template || '{count}').replace(/\{count\}/g, String(n))
+}
+
+const bulkBarOfTable = (doc, table) => {
+  const host = table.closest && table.closest('[data-bulk-host]')
+  const own = host && host.querySelector('.mateu-bulk-bar')
+  if (own) return own
+  return table.id ? doc.querySelector('.mateu-bulk-bar[data-bulk-for="' + table.id + '"]') : null
+}
+const tableOfBulkBar = (doc, bar) => {
+  if (bar.dataset.bulkFor) return doc.getElementById(bar.dataset.bulkFor)
+  const host = bar.closest('[data-bulk-host]')
+  return host ? host.querySelector('oj-table') : null
+}
+const bulkRowsOf = (bar) => {
+  try { const rows = JSON.parse(bar.getAttribute('data-bulk-rows') || '[]'); return Array.isArray(rows) ? rows : [] } catch (e) { return [] }
+}
+
+/** A checked row as it travels: without the client's own keys. */
+export function sentRowOf(r) {
+  return r && typeof r === 'object' ? Object.fromEntries(Object.entries(r).filter(([k]) => k !== '_rowNumber' && !k.startsWith('__'))) : r
+}
+
+/** Paints `bar` for the rows checked now on its table. */
+export function refreshBulkBar(doc, bar, rowSet) {
+  const table = tableOfBulkBar(doc, bar)
+  const keySet = rowSet || (table && table.selected && table.selected.row)
+  const picked = selectedRowsOf(bulkRowsOf(bar), selectionOfKeySet(keySet))
+  // the rows as the server sent them (the client's own keys — _rowNumber, __… — left out)
+  if (bar.dataset.bulkField) rememberGridRows(bar.dataset.bulkField, picked.map(sentRowOf), table)
+  bar.hidden = picked.length === 0
+  bar.classList.toggle('mateu-bulk-bar-shown', picked.length > 0)
+  const count = bar.querySelector('.mateu-bulk-count')
+  if (count) count.textContent = bulkCountTextOf(bar.getAttribute('data-count-text'), picked.length)
+  for (const el of bar.querySelectorAll('[data-bulk-rule]')) {
+    const st = bulkControlStateOf(el.getAttribute('data-bulk-rule'), picked)
+    el.disabled = !st.enabled
+    if (st.reason) { el.setAttribute('aria-description', st.reason); el.setAttribute('title', st.reason) } else { el.removeAttribute('aria-description'); el.removeAttribute('title') }
+  }
+  for (const menu of bar.querySelectorAll('oj-menu')) if (typeof menu.refresh === 'function') { try { menu.refresh() } catch (e) { /* not upgraded yet */ } }
+  const toolbar = bar.querySelector('oj-toolbar')
+  if (picked.length && toolbar && typeof toolbar.refresh === 'function') { try { toolbar.refresh() } catch (e) { /* not upgraded yet */ } }
+  return picked
+}
+
+export function installBulkBars(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc || doc.__mateuBulkBars) return
+  doc.__mateuBulkBars = true
+  // oj-table's selectedChanged does not bubble: heard in CAPTURE on the document
+  doc.addEventListener('selectedChanged', (e) => {
+    const table = e.target
+    if (!table || String(table.tagName).toLowerCase() !== 'oj-table') return
+    const bar = bulkBarOfTable(doc, table)
+    if (!bar) return
+    const value = e.detail && e.detail.value
+    refreshBulkBar(doc, bar, value && value.row)
+  }, true)
+  // «Clear selection»: unchecks the table, whose selectedChanged hides the bar
+  doc.addEventListener('ojAction', (e) => {
+    const button = e.target && e.target.closest ? e.target.closest('.mateu-bulk-clear') : null
+    if (!button) return
+    const bar = button.closest('.mateu-bulk-bar')
+    const table = bar && tableOfBulkBar(doc, bar)
+    if (table) clearTableSelection(table)
+    if (bar) refreshBulkBar(doc, bar, { values: () => [] })
   }, true)
 }
