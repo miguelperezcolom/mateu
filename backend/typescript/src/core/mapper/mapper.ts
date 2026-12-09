@@ -36,6 +36,7 @@ import {
   type MethodInfo,
 } from "../reflection.js";
 import { currentRequest } from "../request.js";
+import { Uploads, type FileUploadOptions } from "../uploads.js";
 import { normalizeRoute, typeName } from "../registry.js";
 import { rowCell, toWire } from "../values.js";
 
@@ -99,6 +100,8 @@ export function stateExpression(key: string): string {
 
 export class Mapper {
   translator?: Translator;
+  /** The registered file stores and the upload-ticket secret. */
+  uploads?: Uploads;
   /** The prefix the fields being mapped carry (`supplier-` inside an inline supplier). */
   prefix = "";
   level = 0;
@@ -354,8 +357,13 @@ export class Mapper {
       if (ml.autoTranslate) attributes.push({ key: "autoTranslate", value: "true" });
       if (ml.translatable === false) attributes.push({ key: "translatable", value: "false" });
     }
-    const fileUpload = f.marker<{ accept?: string }>("fileUpload");
-    if (fileUpload?.accept) attributes.push({ key: "accept", value: fileUpload.accept });
+    const fileUpload = f.marker<FileUploadOptions>("fileUpload");
+    if (fileUpload) {
+      // declared accept / maxBytes / multiple / storage, then — with a matching store and an
+      // editable field — uploadUrl / uploadTicket (bound to the caller) / uploadDirect
+      const multiple = fileUpload.multiple === true || f.type.kind === "list";
+      attributes.push(...(this.uploads ?? new Uploads()).fieldAttributes(fileUpload, fieldId, multiple, ro, currentRequest().identity));
+    }
     const style = f.marker<string>("fieldStyle") ?? f.marker<string>("style");
     const md = meta("FormField", {
       fieldId,

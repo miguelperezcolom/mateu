@@ -70,7 +70,9 @@ TypeScript ≥ 5.2 with **standard (TC39) decorators** — do NOT set `experimen
 
 `MateuHttp` is framework-neutral: `handle({ method, path, headers, body, principal })` →
 `{ status, headers, body }`. It answers `POST …/mateu/v3/sync/{route}` and `…/mateu/v3/sse/{route}`
-(the same increment as one SSE event), the renderer's page and assets, the error boundary (the same
+(the same increment as one SSE event — or, for a `LongTask`, `_progress-resume` and `_live-updates`,
+many: the body is then an `AsyncIterable<string>` every adapter streams, and the client going away
+ends it), the renderer's page and assets, the error boundary (the same
 texts as the other servers, with an `X-Mateu-Correlation-Id`), `X-Mateu-Build`, and the JSON-body
 guard (415). **CORS is off** unless `corsOrigins` / `MATEU_CORS_ALLOWED_ORIGINS` lists origins.
 
@@ -160,9 +162,48 @@ npm run typecheck && npm run lint && npm run build
 npm run wire        # regenerate src/dtos/wire.ts from backend/shared/uidl/wire-schema.json
 ```
 
+## Long-running tasks, live updates, observability
+
+- **`LongTask`** (EXPERIMENTAL): an action returns `LongTask.create("Importing").withProgressBar()
+  .run(function* (p) { … yield p.step("Row 2", { done: 2, total: 3 }); })` (sync or async
+  generator). Over `…/mateu/v3/sse` every update streams as a `Progress` command carrying the whole
+  state of the task (with the server's ETA, conformance `progress/eta.json`); over `sync` it runs to
+  the end. `background()`, `backgroundable()`, `cancellable()`/`onCancel(...)`, `retryable()`,
+  `resultAction(...)`, `notifyWhenDone()`, `closeAfter(s)`, `withCommand(...)`. The work runs hot:
+  a closed stream leaves it running for `progressReattachGraceSeconds` (env
+  `MATEU_PROGRESS_REATTACH_GRACE_SECONDS`, default 60) so a reload resumes it (`_progress-resume`);
+  `_progress-cancel` and `_progress-tasks` answer only the caller that started it.
+- **Live updates** (`@app({ liveUpdates: true })`): `LiveHeaderValues.publish(id, value)` reaches
+  every open session through `_live-updates` (heartbeat 20 s, closes after 5 min); `@app({
+  idleTimeoutMinutes })` declares the idle warning, whose "Stay signed in" calls the app's
+  `keepAlive()` (`_keep-alive`).
+- **Observability**: one span `mateu <action> <route template>` and the metrics
+  `mateu.request.duration` / `mateu.request.errors` through `@opentelemetry/api` when the app has it
+  (an optional peer dependency, loaded dynamically; `MATEU_TELEMETRY_ENABLED=false` switches it
+  off); `auditListeners: [{ onAction(event) {…} }]` hear every request once it ended (who, route,
+  action, view, record ids, outcome — never values).
+
+## Offline queue, uploads, presence
+
+- **Idempotency keys**: a sync request carrying `Idempotency-Key` runs once per caller, view, action
+  and key; a repeat replays the first answer (joining a run still in flight). The key is claimed only
+  where the action is about to run, after its checks, so a refused request is never answered from
+  memory. In memory, per process: in-flight runs never evicted ("Too many pending requests" when
+  full), finished answers LRU + TTL (`MATEU_IDEMPOTENCY_MAX_ENTRIES` 2000, `…_TTL_SECONDS` 24 h,
+  `…_MAX_ENTRIES_PER_CALLER` 100, `…_JOIN_SECONDS` 60); the same key with another request →
+  "Idempotency key reused". `@actionOptions({ offline: "queue" })` → `ActionDto.offline`.
+- **Uploads** (EXPERIMENTAL): implement `FileStorage` and pass `fileStorages: [store]`; a
+  `@fileUpload({ accept, maxBytes, multiple, storage })` field then carries `uploadUrl` /
+  `uploadTicket` (HMAC-signed, caller-bound, 8 h; `uploadsSecret` / `MATEU_UPLOADS_SECRET`, which a
+  multi-instance deployment must set) / `uploadDirect`, and its value is a `mateu-file:` reference.
+  `POST /mateu/v3/upload` takes the raw bytes — node:http, Express and `fetch`/Hono stream them into
+  the store (Fastify's body parser buffers them, under its own `bodyLimit`) — and `…/upload/target`
+  hands out a store's pre-signed target.
+- **Presence** (EXPERIMENTAL, `@app({ presence: true })`): the `_presence` action and the changes
+  pushed on `_live-updates`; `presenceStore` replaces the bounded in-memory store.
+
 ## Not in v1 yet
 
 Most archetypes beyond what the corpus exercises (GeneralOverview, Foldout, CalendarPage, TodoList…), the static bundle
-exporter, MCP + authoring + live push, offline queue / idempotency keys, uploads,
-presence, observability, long-running SSE streams
-(a streamed action answers one event). See [`reference/parity.md`](../../doc/src/content/docs/reference/parity.md).
+exporter, MCP + authoring + live push, the offline sync protocol
+(`conformance/offline/sync.json`). See [`reference/parity.md`](../../doc/src/content/docs/reference/parity.md).
