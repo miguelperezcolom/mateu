@@ -1,4 +1,4 @@
-import{i as e,n as t,t as n}from"./decorate-D1ynBJn5.js";import{a as r,d as i,t as a}from"./lit-DSH4rRgP.js";import{r as o}from"./chromeTexts-DaD0R154.js";import{_ as s,cn as c}from"./index-D2q4tFFu.js";var l=class extends a{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await s()}finally{this.stopping=!1}}}render(){return r`
+import{i as e,n as t,t as n}from"./decorate-D1ynBJn5.js";import{a as r,d as i,t as a}from"./lit-DSH4rRgP.js";import{r as o}from"./chromeTexts-DaD0R154.js";import{gn as s,y as c}from"./index-DAxQ0wLV.js";var l=class extends a{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await c()}finally{this.stopping=!1}}}render(){return r`
             <div class="notice" role="status">
                 <span class="dot" aria-hidden="true"></span>
                 <span class="text">${o(`agentOperating`)}</span>
@@ -28,5 +28,5 @@ import{i as e,n as t,t as n}from"./decorate-D1ynBJn5.js";import{a as r,d as i,t 
             border-radius: var(--lumo-border-radius-m, .25rem); padding: .15rem .6rem;
         }
         .stop:hover { background: var(--lumo-contrast-10pct, rgba(0, 0, 0, .06)); }
-        ${c}
+        ${s}
     `}};n([t()],l.prototype,`stopping`,void 0),l=n([e(`mateu-agent-operating`)],l);
