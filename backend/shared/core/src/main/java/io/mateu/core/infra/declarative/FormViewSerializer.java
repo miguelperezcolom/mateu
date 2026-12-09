@@ -61,6 +61,11 @@ final class FormViewSerializer {
                   // via Jackson, and an unconstructible Callable/Supplier/Component husk would
                   // fail the whole nested object's rehydration.
                   map.put(field.getName(), cleanedNested);
+                  if (value instanceof io.mateu.uidl.data.Amount) {
+                    // one field, edited as a whole by its widget: no flattened copies — a stale
+                    // `total-value` beside the edited `total` would win when the state is read back
+                    return;
+                  }
                   map.putAll(
                       cleanedNested.entrySet().stream()
                           .collect(
