@@ -1,6 +1,8 @@
 // Turns a view class + instance into the Mateu component tree — the TypeScript analogue of Java's
 // reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
 // so the normalised wire is identical (held by the conformance corpus).
+import { contentSlotComponent, withServerResolution } from "../microfrontends.js";
+import type { ContentSlotOptions } from "../../uidl/decorators.js";
 import { lookMembers, lookOf } from "../actionEnablement.js";
 import {
   badge as subresourceBadge,
@@ -19,9 +21,12 @@ import {
   title as subresourceTitle,
 } from "../subresources.js";
 import { routedTabKey, shows } from "../routedTabs.js";
+import { HOST_SAVE_MARKER, isLazyTab, LEVEL_MARKER, participatesInHostSave } from "../recordEditing.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../../dtos/build.js";
 import type { AccessGate, SectionMarker } from "../../uidl/decorators.js";
-import { Component } from "../../uidl/components.js";
+import { Button, Component, HorizontalLayout } from "../../uidl/components.js";
+import { supplier } from "../../uidl/suppliers.js";
+import type { PageBanner } from "../../uidl/messages.js";
 import { classMarker, metaOf } from "../../uidl/meta.js";
 import { camelCase, humanize, humanizeConstant } from "../naming.js";
 import {
@@ -86,6 +91,16 @@ export function isNestedFormType(cls: Function): boolean {
   return viewFields(cls).length > 0;
 }
 
+/** A bound overlay's Apply: its state written into the host's under `boundStatePath` (client-side). */
+export const BOUND_APPLY = "bound-apply";
+/** A bound overlay's Cancel: closed, nothing written (client-side). */
+export const BOUND_CANCEL = "bound-cancel";
+
+/** The host-state key prefix a bound overlay edits: `nestedPath` (`prices-`) + the bind, dots as dashes. */
+export function boundStatePath(bind: string, nestedPath: string): string {
+  return nestedPath + bind.trim().replace(/\./g, "-").replace(/^-+/, "");
+}
+
 export function isNestedFormField(f: FieldInfo): boolean {
   return !f.name.startsWith("_") && f.type.kind === "class" && isNestedFormType(f.type.cls);
 }
@@ -107,6 +122,8 @@ export class Mapper {
   /** The keys of the tabs holding the form being mapped, outermost first (Java's
    *  `TabPaths.ENCLOSING_TAB_KEYS`): a strip inside the Conditions tab has `["conditions"]`. */
   tabKeys: string[] = [];
+  /** Live UI push is on: the App says `agentPush: true` (set when the MCP push switch is on). */
+  agentPushEnabled = false;
 
   /** Maps a tab's content with its key added to the enclosing tab keys (a tab without one adds none). */
   withinTab<T>(key: string | undefined, fn: () => T): T {
@@ -296,6 +313,8 @@ export class Mapper {
       f.has("generatedValue") ||
       (f.has("editableOnlyWhenCreating") && mode !== "new") ||
       (mode === "edit" && isTechnicalId(f)) ||
+      // locked for this request (Java's ReadOnlySupplier)
+      Boolean(supplier<(n: string) => boolean>(instance, "isReadOnly")?.(f.name)) ||
       !this.authorized(f.marker<AccessGate>("readOnlyUnless")) ||
       !this.authorized(classMarker<AccessGate>(instance.constructor, "readOnlyUnless"))
     );
@@ -303,6 +322,11 @@ export class Mapper {
 
   mapField(f: FieldInfo, instance: object, readOnly = false, prefix = this.prefix): ComponentDto {
     const fieldId = prefix + f.name;
+    const slot = f.marker<ContentSlotOptions>("contentSlot");
+    if (slot) {
+      // a hole for managed content: the field's value is irrelevant, the host resolves the slot
+      return contentSlotComponent({ key: slot.key, fallback: slot.fallback, timeoutMs: slot.timeoutMs, degradeToClient: slot.degradeToClient, style: "width: 100%;" }, (s) => this.T(s));
+    }
     if (this.gridRowType(f)) return this.mapGridField(f, instance, readOnly, prefix);
     // an orchestrator held by a field (a sub-listing): its own island
     if (isSubresource(f) || (isOrchestrator(fieldClass(f)) && !(instance instanceof fieldClass(f)!))) return this.mapOrchestratorField(f, instance, 1);
@@ -334,12 +358,19 @@ export class Mapper {
         actionId: notice["actionId"],
       } as unknown as Component);
     }
-    const label = this.T(f.marker<string>("label") ?? humanize(f.name));
-    const required = f.has("required");
+    // a LabelSupplier's non-empty answer wins over @label (Java's FieldMetadataExtractor.getLabel)
+    const suppliedLabel = supplier<(n: string) => string | null | undefined>(instance, "labelOf")?.(f.name);
+    const label = suppliedLabel ? suppliedLabel : this.T(f.marker<string>("label") ?? humanize(f.name));
+    const required = f.has("required") || Boolean(supplier<(n: string) => boolean>(instance, "isRequired")?.(f.name));
     const ro = this.isReadOnlyField(f, instance, readOnly);
     const plain = f.has("plainText") || classMarker<boolean>(instance.constructor, "plainText") === true;
     const multiline = f.has("multiline");
-    const stereotype = this.stereotypeOf(f, plain, multiline, instance.constructor);
+    // a StereotypeSupplier's answer wins over the field's own (Java's FieldTypeMapper.getStereotype)
+    const suppliedStereotype = supplier<(n: string) => string | null | undefined>(instance, "stereotypeOf")?.(f.name);
+    const stereotype = suppliedStereotype ? suppliedStereotype : this.stereotypeOf(f, plain, multiline, instance.constructor);
+    const suppliedDescription = supplier<(n: string) => string | null | undefined>(instance, "descriptionOf")?.(f.name);
+    const suppliedStyle = supplier<(n: string) => string | null | undefined>(instance, "styleOf")?.(f.name);
+    const suppliedColspan = supplier<(n: string) => number>(instance, "colspanOf")?.(f.name) ?? 0;
     const attributes: Json[] = [];
     const divStyle = f.marker<string>("divStyle");
     if (divStyle) attributes.push({ key: "divStyle", value: divStyle });
@@ -357,7 +388,7 @@ export class Mapper {
       const multiple = fileUpload.multiple === true || f.type.kind === "list";
       attributes.push(...(this.uploads ?? new Uploads()).fieldAttributes(fileUpload, fieldId, multiple, ro, currentRequest().identity));
     }
-    const style = f.marker<string>("fieldStyle") ?? f.marker<string>("style");
+    const style = suppliedStyle || f.marker<string>("fieldStyle") || f.marker<string>("style");
     const md = meta("FormField", {
       fieldId,
       dataType: this.inferDataType(f.type, f, plain),
@@ -369,8 +400,8 @@ export class Mapper {
       options: this.fieldOptions(f, instance),
       treeLeavesOnly: f.marker<{ leavesOnly: boolean }>("treeSelect")?.leavesOnly || undefined,
       stepButtonsVisible: f.type.kind === "integer" || undefined,
-      colspan: f.marker<number>("colspan") ?? 1,
-      description: f.has("help") ? this.T(f.marker<string>("help")!) : undefined,
+      colspan: suppliedColspan > 0 ? suppliedColspan : (f.marker<number>("colspan") ?? 1),
+      description: suppliedDescription ? suppliedDescription : f.has("help") ? this.T(f.marker<string>("help")!) : undefined,
       placeholder: f.has("placeholder") ? this.T(f.marker<string>("placeholder")!) : undefined,
       sliderMin: f.marker<number>("sliderMin"),
       sliderMax: f.marker<number>("sliderMax") ?? 100,
@@ -449,6 +480,10 @@ export class Mapper {
     const inline = f.has("inline");
     let marked = `${route}?${EMBEDDED_MARKER}=1`;
     if (inline) marked += `&${INLINE_MARKER}=1`;
+    // an island taking part in the host's save: its editor without Save / Cancel, its state posted
+    // with the host's validated actions under this key
+    const hostSaveKey = participatesInHostSave(f) ? this.prefix + f.name : undefined;
+    if (hostSaveKey) marked += `&${HOST_SAVE_MARKER}=${hostSaveKey}`;
     const ctx = marker ? subresourceContext(f, instance) : {};
     if (marker) {
       marked += `&${HIDE_TITLE_MARKER}=1`;
@@ -474,6 +509,7 @@ export class Mapper {
     );
     const initial: Json = { [EMBEDDED_MARKER]: true };
     if (inline) initial[INLINE_MARKER] = true;
+    if (hostSaveKey) initial[HOST_SAVE_MARKER] = hostSaveKey;
     if (marker) Object.assign(initial, { [HIDE_TITLE_MARKER]: true }, ctx);
     const value = (instance as Json)[f.name];
     if (value && typeof value === "object") Object.assign(initial, seedState(value));
@@ -499,6 +535,49 @@ export class Mapper {
       if (parts.length) content = client(meta("VerticalLayout"), { children: [...parts, wrapper], style: "width: 100%; gap: .25rem;", cssClasses: "mateu-subresource" });
     }
     return client(meta("CustomField", { label: "", content, colspan: maxColumns }), { id: "fieldId", style: "width: 100%;" });
+  }
+
+  /**
+   * A LAZY TAB's level (Java's EmbeddedOrchestratorFieldBuilder.lazyLevel): the nested form a field
+   * holds, sent as an island loaded the first time it is shown. The island is addressed by the
+   * level's type (its route is only a namespace), starts from the level's current values and takes
+   * part in the host's save: the client posts its state under the field's path
+   * (`_islands.conditions-allotment`), merged into the host's before the host is built.
+   */
+  mapLazyLevel(f: FieldInfo, instance: object): ComponentDto {
+    const value = this.nestedValue(instance, f);
+    const cls = value ? (value.constructor as Function) : fieldClass(f)!;
+    const key = this.prefix + f.name;
+    const route = `/_level/${instance.constructor.name}/${key}`;
+    const marked = `${route}?${EMBEDDED_MARKER}=1&${LAZY_MARKER}=1&${LEVEL_MARKER}=1&${HOST_SAVE_MARKER}=${key}`;
+    const islandType = typeName(cls);
+    const componentId = "_level_" + key;
+    const app = client(
+      meta("App", {
+        title: "",
+        variant: "MEDIATOR",
+        route,
+        homeRoute: marked,
+        homeConsumedRoute: route,
+        homeServerSideType: islandType,
+        serverSideType: islandType,
+        layout: "SINGLE_SLOT",
+        style: "width: 100%;",
+      }),
+      { id: componentId + "_app", style: "width: 100%;" },
+    );
+    // the level's current values: the island starts where the host is
+    const initial: Json = { ...(value ? this.formInitialData(cls, value) : {}), [EMBEDDED_MARKER]: true, [LEVEL_MARKER]: true, [HOST_SAVE_MARKER]: key };
+    return {
+      type: "ServerSide",
+      id: componentId,
+      serverSideType: islandType,
+      route: marked,
+      children: [app],
+      initialData: initial,
+      actions: [{ id: "*" }],
+      style: "width: 100%;",
+    } as unknown as ComponentDto;
   }
 
   /** A field holding a nested data object (Java's NestedFormFieldBuilder). */
@@ -527,7 +606,7 @@ export class Mapper {
       value ? this.formCards(cls, value) : [],
       methodsWith(cls, "toolbar").map((m) => ({ ...this.mapToolbarButton(m), actionId: actionPrefix + camelCase(m.name) })),
       methodsWith(cls, "button")
-        .filter((m) => m.markers["toolbar"] === undefined)
+        .filter((m) => m.markers["toolbar"] === undefined && !forGridOf(m))
         .map((m) => ({ ...this.mapButton(m), actionId: actionPrefix + camelCase(m.name) })),
       value ? this.badges(cls, value) : [],
     ]);
@@ -547,7 +626,7 @@ export class Mapper {
       const cls = value ? (value.constructor as Function) : type;
       const prefix = NESTED_ACTION_PREFIX + this.prefix + f.name + "-";
       for (const m of methodsWith(cls, "toolbar")) toolbar.push(this.sectionButton(prefix, m, "toolbar"));
-      for (const m of methodsWith(cls, "button")) if (m.markers["toolbar"] === undefined) footer.push(this.sectionButton(prefix, m, "button"));
+      for (const m of methodsWith(cls, "button")) if (m.markers["toolbar"] === undefined && !forGridOf(m)) footer.push(this.sectionButton(prefix, m, "button"));
     }
     return [toolbar, footer];
   }
@@ -610,6 +689,8 @@ export class Mapper {
   }
 
   mapGridField(f: FieldInfo, instance: object, readOnly: boolean, prefix = ""): ComponentDto {
+    // a @readOnly() list is a read-only grid (no editing column, no detail form)
+    readOnly = readOnly || f.has("readOnly");
     const fieldId = prefix + f.name;
     const rowType = this.gridRowType(f)!;
     const inline = !readOnly && f.has("inlineEditing");
@@ -678,8 +759,24 @@ export class Mapper {
       minHeightWhenDetailVisible: detail["minHeightWhenDetailVisible"],
       detailPath,
       useButtonForDetail: detailPath !== undefined || undefined,
+      bulkActions: this.bulkActionsOf(f, instance, prefix),
     });
     return client(md, { id: fieldId, style });
+  }
+
+  /**
+   * The grid's BULK BAR (design/backoffice-components.md §4): the `@button({ forGrid: <this field> })`
+   * methods of the form that declares it, grouped and ordered like a button row; undefined when it
+   * has none. Inside a nested form they run through the `nested-form-action-` scheme.
+   */
+  bulkActionsOf(f: FieldInfo, instance: object, prefix: string): Json[] | undefined {
+    const methods = sortedByButtonOrder(methodsWith(instance.constructor as Function, "button").filter((m) => forGridOf(m) === f.name && this.authorized(m.markers["eyesOnly"] as AccessGate)));
+    if (!methods.length) return undefined;
+    const buttons = methods.map((m) => {
+      const b = this.mapButton(m);
+      return prefix ? { ...b, actionId: NESTED_ACTION_PREFIX + prefix + camelCase(m.name) } : b;
+    });
+    return groupedButtons(methods, buttons, "button");
   }
 
   /** A field holding a component (or a function returning one): its content, as a CustomField. */
@@ -743,6 +840,9 @@ export class Mapper {
   // ── Layout ────────────────────────────────────────────────────────────────────────────────
 
   formCards(cls: Function, instance: object, readOnly = false, columnWidth?: string): ComponentDto[] {
+    // the record shown read-only by a page that asked for it (a crud's view page, an editable view
+    // in view mode) — not a class merely declaring readOnly: @foldoutDetail only draws record views
+    const recordView = readOnly;
     readOnly = readOnly || classMarker<boolean>(cls, "readOnly") === true;
     const fields = viewFields(cls).filter((f) => this.visible(f) && (readOnly || !f.has("version")));
     // a form WITHOUT sections is one tab strip; with sections, a tab groups the fields of ITS
@@ -769,6 +869,13 @@ export class Mapper {
     const aside = this.labelsAside(cls, fields, maxColumns);
     const declaredZones = classMarker<[string, string][]>(cls, "zones");
     if (declaredZones && sections.length > 1) return [this.buildZones(declaredZones, sections, instance, readOnly, cls)];
+    // @foldoutDetail: the read-only record as an overview plus one foldout panel per remaining
+    // section (zones win; editing and creating keep the regular form) — Java's FoldoutDetailRenderer
+    const foldout = classMarker<FoldoutDetailMarker>(cls, "foldoutDetail");
+    if (foldout && recordView && sections.length > 1) {
+      const drawn = this.foldoutDetail(foldout, sections, instance, maxColumns);
+      if (drawn) return [drawn];
+    }
     if (classMarker<boolean>(cls, "foldedLayout") && sections.length > 1) {
       return [
         client(meta("HorizontalLayout", { spacing: true, wrap: true }), {
@@ -807,6 +914,49 @@ export class Mapper {
     return cards;
   }
 
+  /**
+   * `@foldoutDetail`: the record as a FoldoutLayout — the overview (the sections it names, else the
+   * first one with something to show, each a property list headed by its title when there are
+   * several) plus one panel per remaining section with content. Empty fields and the sections they
+   * leave empty are left out; undefined when no section has content. Java's FoldoutDetailRenderer.
+   */
+  foldoutDetail(foldout: FoldoutDetailMarker, sections: FormSection[], instance: object, maxColumns: number): ComponentDto | undefined {
+    const shown: [number, FormSection, FieldInfo[]][] = [];
+    sections.forEach((s, i) => {
+      const kept = s.fields.filter((f) => !foldoutEmpty(f, instance));
+      if (kept.length) shown.push([i, s, kept]);
+    });
+    if (!shown.length) return undefined;
+    const overview = foldout.overview.length ? foldout.overview.flatMap((t) => shown.filter((s) => s[1].title === t)) : [shown[0]!];
+    const overviewChildren: ComponentDto[] = [];
+    for (const [, s, fields] of overview) {
+      if (overview.length > 1 && s.title && s.title.trim()) {
+        overviewChildren.push(client(meta("Text", { text: this.T(s.title), container: "h5" }), { style: "margin: 0.5rem 0 0 0;" }));
+      }
+      overviewChildren.push(
+        client(meta("VerticalLayout"), {
+          children: [client(meta("VerticalLayout", { horizontalAlignment: "STRETCH" }), { children: this.mapFields(fields, instance, true).map(asPropertyRow), style: "width: 100%;" })],
+          style: "width: 100%;",
+        }),
+      );
+    }
+    const overviewIds = new Set(overview.map((s) => s[0]));
+    const children: ComponentDto[] = [slotted(singleOrStack(overviewChildren), "overview")];
+    const infos: Json[] = [];
+    for (const [i, s, fields] of shown) {
+      if (overviewIds.has(i)) continue;
+      const [toolbar, footer] = this.inlineTriggers(fields, instance);
+      const body = client(meta("VerticalLayout"), {
+        children: [client(meta("FormLayout", { maxColumns }), { children: this.formRows(this.mapFields(fields, instance, true), maxColumns) })],
+        style: "width: 100%;",
+      });
+      const content = [...(toolbar.length ? [rightRow(toolbar)] : []), body, ...(footer.length ? [rightRow(footer)] : [])];
+      children.push(slotted(singleOrStack(content), `panel-${infos.length}`));
+      infos.push(stripUndefined({ title: s.title ? this.T(s.title) : s.title ?? undefined, open: !foldout.folded.includes(s.title ?? ""), width: panelWidthOf(s.marker, fields) }));
+    }
+    return client(meta("FoldoutLayout", { panels: infos, orientation: foldout.orientation }), { id: "_foldout", children });
+  }
+
   /** The body of a section whose fields carry tabs (its untabbed fields + tab strip), else undefined. */
   private tabbedSectionBody(cls: Function, fields: FieldInfo[], instance: object, readOnly: boolean): ComponentDto | undefined {
     if (!fields.some((f) => f.has("tab") || isSubresource(f))) return undefined;
@@ -840,10 +990,15 @@ export class Mapper {
     const tabs = groups.map((g) => {
       const label = this.T(g.name);
       const count = g.fields.filter(isSubresource).length;
+      const lazy = isLazyTab(g.fields);
+      // a lazy tab (load ON_OPEN): its nested levels are islands loaded when shown, after its
+      // plain fields (Java's LazyTabs.content)
+      const levels = lazy ? g.fields.filter((f) => isNestedFormField(f) && !isOrchestrator(fieldClass(f)) && !isSubresource(f) && !f.has("inline")) : [];
+      const plain = g.fields.filter((f) => !levels.includes(f));
       const mapped: ComponentDto[] = [];
       // the strips inside this tab name it as their ancestor (a nested tab path in the URL)
       this.withinTab(g.key, () => {
-        for (const f of g.fields) {
+        for (const f of plain) {
           // a sub-listing: an island in the tab (Java's EmbeddedOrchestratorFieldBuilder)
           if (isSubresource(f) || isOrchestrator(fieldClass(f))) mapped.push(this.mapOrchestratorField(f, instance, maxColumns, [label, count, g.fields.length]));
           else mapped.push(...this.mapFields([f], instance, readOnly));
@@ -851,6 +1006,9 @@ export class Mapper {
       });
       // a grid opening the tab and named like it would repeat the tab's title
       const fieldsOfTab = dropRepeatedGridLabel(mapped, label);
+      let content: ComponentDto[] = plain.length || !levels.length ? [client(meta("FormLayout", { maxColumns }), { children: this.formRows(fieldsOfTab, maxColumns) })] : [];
+      for (const f of levels) content.push(this.mapLazyLevel(f, instance));
+      if (content.length > 1) content = [client(meta("VerticalLayout"), { children: content, style: "width: 100%;" })];
       return client(
         meta("Tab", {
           label,
@@ -858,8 +1016,9 @@ export class Mapper {
           routeKey: g.key || undefined,
           badge: subresourceBadge(g.fields, instance),
           shortcut: g.shortcut || undefined,
+          lazy: lazy || undefined,
         }),
-        { children: [client(meta("FormLayout", { maxColumns }), { children: this.formRows(fieldsOfTab, maxColumns) })] },
+        { children: content },
       );
     });
     return client(meta("TabLayout", { groupRelationship: "alternative", adaptable: this.layoutInference(cls) || undefined }), {
@@ -986,6 +1145,12 @@ export class Mapper {
     let body: ComponentDto;
     if (options.body) {
       body = options.body;
+    } else if (section?.dense) {
+      // a dense header: property cells (label above value), 4 per row unless declared, never aside
+      const columns = section.columns >= 1 ? section.columns : DENSE_COLUMNS;
+      body = client(meta("FormLayout", { maxColumns: columns, columnWidth: options.columnWidth }), {
+        children: this.formRows(fields.map((f) => asPropertyCell(f)), columns),
+      });
     } else if (section?.propertyList) {
       body = client(meta("VerticalLayout", { horizontalAlignment: "STRETCH" }), {
         children: fields.map((f) => asPropertyRow(f)),
@@ -1105,6 +1270,18 @@ export class Mapper {
   // ── Page decorations ──────────────────────────────────────────────────────────────────────
 
   banners(cls: Function, instance: object): Json[] {
+    // the banners the page supplies in code win over its @banner methods
+    const supplied = supplier<() => PageBanner[] | null>(instance, "banners");
+    if (supplied) {
+      return (supplied() ?? []).map((b) => ({
+        theme: b.theme,
+        title: b.title,
+        description: b.description || undefined,
+        hasIcon: false,
+        hasCloseButton: b.closeable ? true : undefined,
+        timeoutSeconds: b.timeoutSeconds || undefined,
+      }));
+    }
     return methodsWith(cls, "banner").map((m) => {
       const a = m.markers["banner"] as Json;
       const ret = m.fn.call(instance);
@@ -1135,6 +1312,14 @@ export class Mapper {
   }
 
   badges(cls: Function, instance: object): Json[] {
+    // the badges the page supplies in code win over its @headerBadge fields; a blank one is skipped
+    const supplied = supplier<() => Component[] | null>(instance, "headerBadges");
+    if (supplied) {
+      return (supplied() ?? [])
+        .map((b) => b as unknown as { text?: string; color?: string; pill?: boolean })
+        .filter((b) => b && typeof b.text === "string" && b.text.trim())
+        .map((b) => ({ type: "Badge", text: b.text, color: b.color || "normal", pill: b.pill || undefined }));
+    }
     const out: Json[] = [];
     for (const f of viewFields(cls)) {
       const hb = f.marker<{ label?: string; color?: string }>("headerBadge");
@@ -1191,8 +1376,15 @@ export class Mapper {
         rules.push({ filter: "true", action: "SetDataValue", fieldName: f.name, fieldAttribute: "hidden", expression: hidden, result: "Continue" });
       }
     }
-    const supplier = instance as { rules?: () => Json[] };
-    if (typeof supplier.rules === "function") rules.push(...supplier.rules().map((r) => ({ result: "Continue", ...r })));
+    // fields the form disables for this request (Java's DisabledSupplier → a disabled rule)
+    const disabledBy = supplier<(n: string) => boolean>(instance, "isDisabled");
+    if (disabledBy) {
+      for (const f of viewFields(cls)) {
+        if (disabledBy(f.name)) rules.push({ filter: "true", action: "SetDataValue", fieldName: f.name, fieldAttribute: "disabled", expression: "true", result: "Continue" });
+      }
+    }
+    const ruleSupplier = instance as { rules?: () => Json[] };
+    if (typeof ruleSupplier.rules === "function") rules.push(...ruleSupplier.rules().map((r) => ({ result: "Continue", ...r })));
     return rules;
   }
 
@@ -1217,13 +1409,28 @@ export class Mapper {
 
   // ── Buttons ───────────────────────────────────────────────────────────────────────────────
 
+  /** A supplied button as a page toolbar/button entry (Java's FormMapper.mapToButtonDto): the
+   *  style a well-known id implies (save/create primary, cancel/back tertiary, delete error). */
+  formButton(b: Component): Json {
+    const dto = this.mapComponent(b);
+    const md = this.buttonMetadata({ ...((dto["metadata"] as Json) ?? {}) }, false);
+    const out: Json = { ...md };
+    const id = (out["actionId"] as string) ?? "";
+    if (!out["buttonStyle"] && (id === "save" || id === "create")) out["buttonStyle"] = "primary";
+    else if (!out["buttonStyle"] && (id.startsWith("cancel") || id === "back" || id === "backToList")) out["buttonStyle"] = "tertiary";
+    if (!out["color"] && (id === "delete" || id === "delete-edit" || id.startsWith("delete-"))) out["color"] = "error";
+    return out;
+  }
+
   mapButton(m: MethodInfo): Json {
     const marker = m.markers["button"];
     const label = typeof marker === "string" ? marker : (((marker as Json | undefined)?.["label"] as string | undefined) ?? (m.markers["label"] as string) ?? humanize(m.name));
+    const actionId = camelCase(m.name);
     return {
       type: "Button",
       label: this.T(label),
-      actionId: camelCase(m.name),
+      actionId,
+      buttonStyle: impliedButtonStyle(actionId),
       shortcut: (m.markers["shortcut"] as string) ?? (m.markers["action"] as Json | undefined)?.["shortcut"],
       disabled: !this.authorized(m.markers["disabledUnless"] as AccessGate) || undefined,
       ...lookMembers(lookOf(m.markers)),
@@ -1260,6 +1467,7 @@ export class Mapper {
     if ((c as Component).wireType === "EmbeddedView" && this.embed) return this.embed((c as unknown as { view: object }).view, this.hostRoute);
     if (anyC["type"] === "ClientSide" || anyC["type"] === "ServerSide") return c as ComponentDto;
     const wireType = (c as Component).wireType;
+    if (wireType === "ContentSlot") return contentSlotComponent(c as Json as Parameters<typeof contentSlotComponent>[0], (s) => this.T(s));
     const props: Json = {};
     let children: ComponentDto[] = [];
     const childKeys = CHILD_KEYS[wireType] ?? [];
@@ -1275,6 +1483,7 @@ export class Mapper {
       }
       props[k] = this.mapProp(v);
     }
+    if ((wireType === "Dialog" || wireType === "Drawer") && "bind" in props) this.bindOverlay(props);
     const special = this.specialMetadata(wireType, c as Component, props, children);
     return client(special.metadata, {
       id: (anyC["id"] as string) ?? undefined,
@@ -1284,6 +1493,26 @@ export class Mapper {
       slot: anyC["slot"] as string,
       sizing: special.sizing ?? (anyC["sizing"] as string),
     });
+  }
+
+  /**
+   * A dialog / drawer BOUND to the host's state (`bind: "roomRates"`, Java's BoundOverlays): its
+   * `boundStatePath` is the bind relative to the level whose action opened it (a nested form's
+   * action carries its path, `prices-`), dots read as dashes; its footer gets Cancel
+   * (`bound-cancel`) and the primary Apply (`bound-apply`) after what the developer put there.
+   * Both are handled by the renderer, never sent.
+   */
+  private bindOverlay(props: Json): void {
+    const bind = props["bind"];
+    delete props["bind"];
+    if (typeof bind !== "string" || !bind.trim()) return;
+    props["boundStatePath"] = boundStatePath(bind, currentRequest().nestedFormPath ?? "");
+    const declared = props["footer"] as ComponentDto | undefined;
+    const content: (Component | ComponentDto)[] = [];
+    if (declared) content.push(declared);
+    content.push(new Button({ label: this.T("Cancel"), actionId: BOUND_CANCEL }));
+    content.push(new Button({ label: this.T("Apply"), actionId: BOUND_APPLY, buttonStyle: "primary" }));
+    props["footer"] = this.mapComponent(new HorizontalLayout({ content: content as Component[], spacing: true, style: "width: 100%; justify-content: flex-end;" }));
   }
 
   private mapProp(v: unknown): unknown {
@@ -1311,7 +1540,7 @@ export class Mapper {
       case "Form": {
         for (const key of ["toolbar", "buttons"]) {
           const list = props[key] as ComponentDto[] | undefined;
-          if (list) props[key] = list.map((b) => this.buttonMetadata({ ...((b["metadata"] as Json) ?? {}) }, false));
+          if (list) props[key] = list.map((b) => this.buttonMetadata(withFormButtonStyle({ ...((b["metadata"] as Json) ?? {}) }), false));
         }
         return { metadata: meta("Form", props), children };
       }
@@ -1324,6 +1553,9 @@ export class Mapper {
               dataType: col["dataType"] ?? "string",
               stereotype: col["stereotype"] ?? "regular",
               autoWidth: !col["width"],
+              // icons by value / tone rules: blank tone/label/rules dropped, none = absent (3.0.23)
+              icons: fluentIcons(col["icons"]),
+              toneWhen: fluentToneRules(col["toneWhen"]),
             }),
             { id: col["id"] as string },
           ),
@@ -1344,8 +1576,57 @@ export class Mapper {
           autoFocusOnSearchText: props["autoFocusOnSearchText"] ?? true,
         };
         delete md["listingType"];
-        return { metadata: meta("Crud", md), children, sizing: "fill" };
+        // row tone rules, span grouping, summary position (Java's CrudlMapper, 3.0.23)
+        md["rowToneWhen"] = fluentToneRules(props["rowToneWhen"]);
+        const span = String(props["groupDisplay"] ?? "").trim().toLowerCase() === "span";
+        md["groupDisplay"] = span ? "span" : undefined;
+        const declaredColumns = Array.isArray(props["groupColumns"]) ? (props["groupColumns"] as unknown[]).map(String) : [];
+        md["groupColumns"] = span ? (declaredColumns.length ? declaredColumns : props["groupBy"] ? [String(props["groupBy"])] : []) : undefined;
+        md["summaryPosition"] = String(props["summaryPosition"] ?? "").trim().toLowerCase() === "bottom" ? "bottom" : undefined;
+        return { metadata: meta("Crud", stripUndefined(md)), children, sizing: "fill" };
       }
+      case "FoldoutLayout": {
+        // the overview and each panel's content (and folded summary) travel as slotted children;
+        // the panels' headers in metadata (Java's FoldoutLayoutMapper)
+        const kids: ComponentDto[] = [];
+        const overview = props["overview"] as ComponentDto | undefined;
+        if (overview) kids.push({ ...overview, slot: "overview" });
+        const panels = ((props["panels"] as Json[]) ?? []).map((p, i) => {
+          if (p["content"]) kids.push({ ...(p["content"] as ComponentDto), slot: `panel-${i}` });
+          if (p["summary"]) kids.push({ ...(p["summary"] as ComponentDto), slot: `summary-${i}` });
+          return stripUndefined({ title: p["title"], subtitle: p["subtitle"], icon: p["icon"], open: p["open"] !== false, width: p["width"], autoOpen: p["autoOpen"] ? true : undefined });
+        });
+        const badges = props["badges"] as unknown[] | undefined;
+        return {
+          metadata: meta("FoldoutLayout", {
+            panels,
+            headerTitle: props["headerTitle"],
+            badges: badges?.length ? badges : undefined,
+            orientation: props["orientation"] ?? "vertical",
+            navigation: props["navigation"],
+            overviewEditActionId: props["overviewEditActionId"],
+          }),
+          children: [...kids, ...children],
+        };
+      }
+      case "Calendar": {
+        const isoDate = (v: unknown) => (v === undefined || v === null ? undefined : String(v).slice(0, 10));
+        return {
+          metadata: meta("Calendar", {
+            ...props,
+            month: isoDate(props["month"]),
+            events: ((props["events"] as Json[]) ?? []).map((e) => stripUndefined({ ...e, date: isoDate(e["date"]), endDate: isoDate(e["endDate"]) })),
+            days: props["days"] ? (props["days"] as Json[]).map((d) => stripUndefined({ ...d, date: isoDate(d["date"]) })) : undefined,
+          }),
+          children,
+        };
+      }
+      case "Gantt": {
+        const isoDate = (v: unknown) => (v === undefined || v === null ? undefined : String(v).slice(0, 10));
+        return { metadata: meta("Gantt", { ...props, tasks: ((props["tasks"] as Json[]) ?? []).map((t) => stripUndefined({ ...t, start: isoDate(t["start"]), end: isoDate(t["end"]) })) }), children };
+      }
+      case "TaskQueue":
+        return { metadata: meta("TaskQueue", props), children };
       case "ConfirmDialog":
         return { metadata: meta("ConfirmDialog", { openedCondition: "true", ...props }), children };
       case "Text":
@@ -1384,6 +1665,18 @@ export class Mapper {
           metadata: meta("GridColumn", { align: numeric ? "end" : undefined, ...props, dataType: props["dataType"] ?? "string", stereotype: props["stereotype"] ?? "regular", autoWidth: !props["width"] }),
           children,
         };
+      }
+      case "MatrixGrid":
+        return { metadata: meta("MatrixGrid", matrixGridMetadata(props)), children };
+      case "MicroFrontend": {
+        // resolved by the host while it builds the response (core/microfrontends.ts), or as before
+        const server = props["resolve"] === "SERVER";
+        const timeoutMs = props["timeoutMs"] as number | undefined;
+        delete props["resolve"];
+        delete props["timeoutMs"];
+        const md = meta("MicroFrontend", { ...props, style: (_c as Component).style, cssClasses: (_c as Component).cssClasses });
+        if (server) withServerResolution(md, { timeoutMs: typeof timeoutMs === "number" && timeoutMs > 0 ? timeoutMs : undefined, degradeToClient: true });
+        return { metadata: md, children };
       }
       case "VirtualList": {
         const page = props["page"] as Json | undefined;
@@ -1453,6 +1746,107 @@ function menuEntries(entries: unknown): Json[] | undefined {
     const submenus = menuEntries(e["submenu"]);
     return { label: e["label"], path: e["path"], route: submenus ? undefined : e["path"], submenus, visible: true };
   });
+}
+
+/** A fluent form's toolbar/buttons: save/create are primary, cancel…/back/backToList tertiary (Java FormMapper.resolveStyle). */
+function withFormButtonStyle(b: Json): Json {
+  if (b["buttonStyle"] !== undefined && b["buttonStyle"] !== null) return b;
+  const id = b["actionId"];
+  if (typeof id !== "string") return b;
+  if (id === "save" || id === "create") return { ...b, buttonStyle: "primary" };
+  if (id.startsWith("cancel") || id === "back" || id === "backToList") return { ...b, buttonStyle: "tertiary" };
+  return b;
+}
+
+// ── MatrixGrid: the Java MatrixGridMapper's rules (defaults travel as absent; one cell per column) ──
+
+const blankToNull = (v: unknown): string | undefined => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+const isObj = (v: unknown): v is Json => !!v && typeof v === "object" && !Array.isArray(v);
+
+function matrixEditor(e: unknown): Json | undefined {
+  if (!isObj(e)) return undefined;
+  return { type: blankToNull(e["type"]) ?? "text", min: e["min"] ?? undefined, max: e["max"] ?? undefined, step: e["step"] ?? undefined };
+}
+
+function matrixColumns(cols: unknown): Json[] {
+  return (Array.isArray(cols) ? cols : []).filter(isObj).map((c) => ({
+    id: c["id"],
+    label: c["label"],
+    group: c["group"],
+    tone: c["tone"],
+    past: c["past"] === true,
+    editor: matrixEditor(c["editor"]),
+  }));
+}
+
+function matrixRow(row: Json, columnCount: number): Json {
+  const given = Array.isArray(row["cells"]) ? (row["cells"] as unknown[]) : [];
+  const cells: Json[] = [];
+  for (let i = 0; i < columnCount; i++) {
+    const cell = i < given.length ? given[i] : null;
+    cells.push(
+      isObj(cell)
+        ? {
+            value: cell["value"] === null || cell["value"] === undefined ? "" : String(cell["value"]),
+            tone: cell["tone"],
+            link: cell["link"] === true,
+            mark: blankToNull(cell["mark"]),
+            icon: blankToNull(cell["icon"]),
+            tooltip: blankToNull(cell["tooltip"]),
+            disabled: cell["disabled"] === true,
+            past: cell["past"] === true,
+          }
+        : { value: "", link: false },
+    );
+  }
+  const attributes: Record<string, string> = {};
+  if (isObj(row["attributes"])) for (const [k, v] of Object.entries(row["attributes"])) if (v !== null && v !== undefined) attributes[k] = String(v);
+  return {
+    id: row["id"],
+    label: row["label"],
+    cells,
+    editable: row["editable"] === true,
+    emphasis: row["emphasis"] === true,
+    children: (Array.isArray(row["children"]) ? row["children"] : []).filter(isObj).map((c) => matrixRow(c, columnCount)),
+    collapsed: row["collapsed"] === true,
+    editor: matrixEditor(row["editor"]),
+    attributes,
+  };
+}
+
+function matrixGridMetadata(props: Json): Json {
+  const columns = matrixColumns(props["columns"]);
+  const sections = (Array.isArray(props["sections"]) ? props["sections"] : []).map((s, i) => {
+    const section = isObj(s) ? s : {};
+    return {
+      id: blankToNull(section["id"]) ?? "section" + i,
+      title: section["title"],
+      collapsed: section["collapsed"] === true,
+      rows: (Array.isArray(section["rows"]) ? section["rows"] : []).filter(isObj).map((r) => matrixRow(r, columns.length)),
+      header: blankToNull(section["header"]),
+    };
+  });
+  const list = (v: unknown) => (Array.isArray(v) ? v.filter(isObj) : []);
+  return {
+    rowHeaderLabel: props["rowHeaderLabel"],
+    columns,
+    sections,
+    cellActionId: props["cellActionId"],
+    editActionId: props["editActionId"],
+    // the defaults travel as absent: "absent == default" (none / immediate)
+    selection: props["selection"] && props["selection"] !== "none" ? props["selection"] : undefined,
+    selectionActions: list(props["selectionActions"]).map((a) => ({ actionId: a["actionId"], label: a["label"], icon: a["icon"] })),
+    selectionActionId: blankToNull(props["selectionActionId"]),
+    editMode: props["editMode"] && props["editMode"] !== "immediate" ? props["editMode"] : undefined,
+    toneRules: list(props["toneRules"])
+      .filter((r) => blankToNull(r["when"]) !== undefined)
+      .map((r) => ({ when: r["when"], tone: r["tone"] })),
+    legend: list(props["legend"]).map((l) => ({ label: l["label"], tone: l["tone"], kind: l["kind"] ?? "fill" })),
+    rowFilter: props["rowFilter"] === true,
+    attributeColumns: matrixColumns(props["attributeColumns"]),
+    addColumnActionId: blankToNull(props["addColumnActionId"]),
+    addColumnLabel: blankToNull(props["addColumnLabel"]),
+  };
 }
 
 const CHILD_KEYS: Record<string, string[]> = {
@@ -1528,6 +1922,123 @@ function footerRow(buttons: ComponentDto[]): ComponentDto {
   return client(meta("HorizontalLayout", { spacing: false }), { children: buttons, style: "justify-content: flex-end; width: 100%;" });
 }
 
+/** The style a `@button` declaring none takes from its id (Java's FormMapper.resolveStyle):
+ *  save / create are primary, a leave action (cancel…, back, backToList) tertiary. */
+function impliedButtonStyle(actionId: string): string | undefined {
+  if (actionId === "save" || actionId === "create") return "primary";
+  if (actionId.startsWith("cancel") || actionId === "back" || actionId === "backToList") return "tertiary";
+  return undefined;
+}
+
+/** The grid a `@button({ forGrid })` method acts on; undefined for a page button. */
+export function forGridOf(m: MethodInfo): string | undefined {
+  const marker = m.markers["button"];
+  const grid = marker && typeof marker === "object" ? ((marker as Json)["forGrid"] as string | undefined) : undefined;
+  return grid && grid.trim() ? grid.trim() : undefined;
+}
+
+/** The look object a method's `kind` marker carries (`@button(label, {…})`, `@toolbar({…})`). */
+function markerLook(m: MethodInfo, kind: string): Json {
+  const marker = m.markers[kind];
+  return marker && typeof marker === "object" ? (marker as Json) : {};
+}
+
+/** Methods sorted by their `@button` / `@toolbar` `order` (stable: declaration order on ties). */
+export function sortedByButtonOrder(methods: MethodInfo[], kind = "button"): MethodInfo[] {
+  return [...methods].sort((a, b) => ((markerLook(a, kind)["order"] as number) ?? 0) - ((markerLook(b, kind)["order"] as number) ?? 0));
+}
+
+/** Buttons grouped like Java's PageButtonsBuilder: members sharing a `group` collapse into one
+ *  menu button (a SPLIT button when one of them is `groupPrimary`). */
+export function groupedButtons(methods: MethodInfo[], buttons: Json[], kind = "toolbar"): Json[] {
+  const order: string[] = [];
+  const groups = new Map<string, [Json, Json][]>();
+  methods.forEach((m, i) => {
+    const look = markerLook(m, kind);
+    const group = look["group"] as string | undefined;
+    const key = group && group.trim() ? group : "__solo__" + m.name;
+    if (!groups.has(key)) {
+      groups.set(key, []);
+      order.push(key);
+    }
+    groups.get(key)!.push([look, buttons[i]!]);
+  });
+  const out: Json[] = [];
+  for (const key of order) {
+    const members = groups.get(key)!;
+    const [firstLook, first] = members[0]!;
+    const group = firstLook["group"] as string | undefined;
+    if (!(group && group.trim())) {
+      out.push(first);
+      continue;
+    }
+    const primary = members.find(([look]) => look["groupPrimary"])?.[1];
+    const rest = members.filter(([, b]) => b !== primary).map(([, b]) => ({ ...b, separatorBefore: undefined }));
+    const separator = firstLook["separatorBefore"] ? true : undefined;
+    if (primary) out.push({ ...primary, children: rest, split: true, separatorBefore: separator });
+    else out.push({ type: "Button", label: humanizeConstantGroup(group), actionId: "", children: rest, separatorBefore: separator });
+  }
+  return out;
+}
+
+function humanizeConstantGroup(s: string): string {
+  return s.length > 1 ? s[0]!.toUpperCase() + s.slice(1).replace(/_/g, " ").toLowerCase() : s;
+}
+
+/** A dense header's columns when `@section({ columns })` leaves them unset (Java's DENSE_COLUMNS). */
+export const DENSE_COLUMNS = 4;
+
+/** A dense section's data field as a read-only property CELL (grid / component fields untouched). */
+function asPropertyCell(field: ComponentDto): ComponentDto {
+  const m = (field as Json)["metadata"] as Json;
+  if (m?.["type"] !== "FormField" || m["stereotype"] === "grid" || m["dataType"] === "component") return field;
+  m["propertyCell"] = true;
+  m["readOnly"] = true;
+  return field;
+}
+
+interface FoldoutDetailMarker {
+  overview: string[];
+  folded: string[];
+  orientation: string;
+}
+
+/** A @foldoutDetail panel's widths (Java's FoldoutDetailRenderer NARROW / MEDIUM / WIDE). */
+const PANEL_WIDTHS: Record<string, string> = { NARROW: "20rem", MEDIUM: "28rem", WIDE: "44rem" };
+
+/** A foldout panel's width: the section's `panelWidth` when it fixes one; otherwise wide for a
+ *  list, a mapping or a component, narrow for up to four fields, medium for more. */
+function panelWidthOf(section: SectionMarker | null, fields: FieldInfo[]): string {
+  const declared = section?.panelWidth ?? "AUTO";
+  if (PANEL_WIDTHS[declared]) return PANEL_WIDTHS[declared]!;
+  if (fields.some((f) => ["list", "map", "component"].includes(f.type.kind))) return PANEL_WIDTHS["WIDE"]!;
+  return fields.length <= 4 ? PANEL_WIDTHS["NARROW"]! : PANEL_WIDTHS["MEDIUM"]!;
+}
+
+/** Whether a field has nothing to show in a foldout: null, a blank string, an empty list or map. */
+function foldoutEmpty(f: FieldInfo, instance: object): boolean {
+  const value = (instance as Record<string, unknown>)[f.name];
+  if (value === null || value === undefined) return true;
+  if (typeof value === "string") return !value.trim();
+  if (Array.isArray(value)) return value.length === 0;
+  if (value instanceof Map || value instanceof Set) return value.size === 0;
+  if (typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) return Object.keys(value).length === 0;
+  return false;
+}
+
+function slotted(component: ComponentDto, slot: string): ComponentDto {
+  (component as Json)["slot"] = slot;
+  return component;
+}
+
+function singleOrStack(children: ComponentDto[]): ComponentDto {
+  return children.length === 1 ? children[0]! : client(meta("VerticalLayout"), { children, style: "width: 100%;" });
+}
+
+function rightRow(buttons: ComponentDto[]): ComponentDto {
+  return client(meta("HorizontalLayout", { spacing: true }), { children: buttons, style: "justify-content: flex-end; width: 100%;" });
+}
+
 function asPropertyRow(field: ComponentDto): ComponentDto {
   const m = (field as Json)["metadata"] as Json;
   if (m["type"] !== "FormField" || m["stereotype"] === "grid") return field;
@@ -1584,3 +2095,32 @@ function isComponentClass(cls: Function): boolean {
 }
 
 export { COMPACT_STYLE };
+
+
+/** A fluent/YAML column's icons by value on the wire: value → {icon, tone?, label?}, blank
+ * tone/label left out, none = undefined (Java's GridColumnMapper.mapIcons, 3.0.23). */
+function fluentIcons(raw: unknown): Json | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: Json = {};
+  for (const [value, spec] of Object.entries(raw as Json)) {
+    if (!spec || typeof spec !== "object") continue;
+    const s = spec as Json;
+    const icon = String(s["icon"] ?? "").trim();
+    if (!icon) continue;
+    const blank = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+    out[value] = stripUndefined({ icon, tone: blank(s["tone"]), label: blank(s["label"]) });
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Tone rules on the wire: blank expressions/tones dropped, none = undefined (Java's
+ * GridColumnMapper.mapToneRules, 3.0.23). */
+function fluentToneRules(raw: unknown): Json[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out = raw
+    .filter((r) => r && typeof r === "object")
+    .map((r) => r as Json)
+    .map((r) => ({ expression: String(r["expression"] ?? r["expr"] ?? "").trim(), tone: String(r["tone"] ?? "").trim() }))
+    .filter((r) => r.expression && r.tone);
+  return out.length ? out : undefined;
+}

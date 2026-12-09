@@ -8,7 +8,7 @@ import { LiveHeaderValues } from "../uidl/live.js";
 import { client, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import type { Mapper } from "./mapper/mapper.js";
-import { humanize, humanizeConstant, pageWidthWireName } from "./naming.js";
+import { densityWireName, humanize, humanizeConstant, pageWidthWireName } from "./naming.js";
 import { RestProxy, restfetchError, ProxyError } from "./proxy.js";
 import type { RestDataSource, RestSourceRegistry } from "./restSources.js";
 import { increment, type Increment } from "./sync.js";
@@ -194,7 +194,7 @@ export class YamlAppShell {
     return "TABS";
   }
 
-  private headerAction(a: Json, mount: string): Json {
+  headerAction(a: Json, mount: string): Json {
     const route = text(a["route"]);
     const children = Array.isArray(a["children"]) ? (a["children"] as Json[]).filter((c) => c && typeof c === "object").map((c) => this.headerAction(c, mount)) : undefined;
     return stripUndefined({
@@ -206,7 +206,7 @@ export class YamlAppShell {
     });
   }
 
-  private selector(s: Json): Json {
+  selector(s: Json): Json {
     const name = String(s["fieldName"] ?? "");
     const label = text(s["label"]);
     const source = sourceOf(s["optionsSource"]);
@@ -220,7 +220,7 @@ export class YamlAppShell {
     });
   }
 
-  private shortcuts(raw: unknown, mount: string): Json[] {
+  shortcuts(raw: unknown, mount: string): Json[] {
     const out: Json[] = [];
     for (const s of (Array.isArray(raw) ? raw : []) as Json[]) {
       if (!s || typeof s !== "object") continue;
@@ -244,7 +244,7 @@ export class YamlAppShell {
     return out;
   }
 
-  private idleSession(n: Json, mount: string): Json | undefined {
+  idleSession(n: Json, mount: string): Json | undefined {
     const minutes = Number(n["idleTimeoutMinutes"] ?? 0);
     if (!(minutes > 0)) return undefined;
     const timeout = minutes * 60;
@@ -319,6 +319,9 @@ export class YamlAppShell {
       cssClasses: text(n["cssClasses"]),
       accentColor: blank(n["accentColor"]),
       pageWidth: pageWidthWireName(n["pageWidth"]),
+      // app-wide density (`COMPACT`/`compact`, else the ordinary one) + the user's switch (3.0.23)
+      density: densityWireName(n["density"]),
+      densityToggle: n["densityToggle"] === true || undefined,
       sseUrl,
       mcpUrl: text(ai["mcp"]),
       uploadUrl: text(ai["upload"]),
@@ -329,7 +332,9 @@ export class YamlAppShell {
       defaultColorScheme: colorSchemeWireValue(n["defaultColorScheme"]),
       commandCenterEnabled: commandCenter || undefined,
       chromeless: chromeless || undefined,
+      agentPush: this.mapper.agentPushEnabled || undefined,
       accessKeys: n["accessKeys"] === true || undefined,
+      webMcp: n["webMcp"] === true || undefined,
       mobileQr: n["mobileQr"] === true || undefined,
       contextSelectors: selectors,
       contextActions: headerActions,

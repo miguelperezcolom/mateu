@@ -41,4 +41,22 @@ export default interface GridColumn extends ComponentMetadata {
     /** What each raw VALUE reads as (`IN_HOUSE: "In house"`) — an enum column's labels, the same
      *  its form options use. Display only: the row keeps the raw value. */
     valueLabels?: Record<string, string> | null
+    /** An icon per VALUE (@IconCell/@IconFor; key = the value as text): drawn in its tone, with its
+     *  label as accessible name and tooltip. A value with no entry is drawn as before. */
+    icons?: Record<string, IconSpec> | null
+    /** Cell tone rules (@ToneWhen on the field): the first whose expression holds for the row tones the cell. */
+    toneWhen?: ToneRule[] | null
+}
+
+/** One icon of `GridColumn.icons`: tone/label absent when blank. */
+export interface IconSpec {
+    icon: string
+    tone?: string | null
+    label?: string | null
+}
+
+/** A tone rule: `expression` evaluated with the row in scope as `row`; `tone` when it holds. */
+export interface ToneRule {
+    expression: string
+    tone: string
 }

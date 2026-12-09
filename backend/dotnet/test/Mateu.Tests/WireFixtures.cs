@@ -1234,6 +1234,45 @@ public class NtRate
     public int Price { get; set; }
 }
 
+/// <summary>Record editing across levels (lazy-tab, bound-dialog): a record whose Prices level edits
+/// its room rates in a dialog BOUND to the host's state, and whose Allotment tab is built on open
+/// (its level travels as a lazy island). Names as Java's (they reach the wire).</summary>
+[Title("Hotel")]
+public class W1Hotel
+{
+    public string? Id { get; set; }
+    [Tab("Prices", Key = "prices")] public W1Prices Prices { get; set; } = new();
+    [Tab("Allotment", Key = "allotment", Load = TabLoad.OnOpen)] public W1Allotment Allotment { get; set; } = new();
+}
+
+public class W1Prices
+{
+    public string? Season { get; set; } = "High";
+    public W1RoomRates RoomRates { get; set; } = new();
+
+    [Toolbar]
+    public Dialog EditRates() => new()
+    {
+        // Java's builder leaves the header's close button off
+        HeaderTitle = "Edit rates", Bind = "roomRates", Content = new EmbeddedView(RoomRates), CloseButtonOnHeader = false,
+    };
+}
+
+public class W1RoomRates
+{
+    public int DoubleRoom { get; set; } = 120;
+    public int SingleRoom { get; set; } = 90;
+}
+
+public class W1Allotment
+{
+    public int Released { get; set; }
+}
+
+/// <summary>record-edit-in-place: the plain CRUD whose record page is its editor.</summary>
+[UI("conformance/crud-in-place"), Title("Products"), RecordPage(EditInPlace = true)]
+public class InPlaceProductsCrud : ProductsCrud;
+
 /// <summary>The routed-tabs chains, authored in code (Java's RoutedTabsRoutes).</summary>
 public class RoutedTabsRoutes : IRouteEntrySupplier
 {
@@ -1261,6 +1300,7 @@ public class RoutedTabsRoutes : IRouteEntrySupplier
         RouteEntry.Of("conformance/rt/only/:id", typeof(RtOnlySubnets).FullName!),
         RouteEntry.Of("conformance/rt/trap", typeof(RtInlineTrap).FullName!),
         RouteEntry.Of("conformance/nested/hotel/:id", typeof(NtHotel).FullName!),
+        RouteEntry.Of("conformance/w1/hotel/:id", typeof(W1Hotel).FullName!),
     ];
 }
 
@@ -1898,4 +1938,273 @@ public class FieldSuppliersForm : ILabelSupplier, IDescriptionSupplier, IStyleSu
     public bool IsReadOnly(string memberName) => memberName == nameof(Code);
 
     public bool IsHidden(string memberName) => memberName == nameof(Secret);
+}
+
+// ── Wave 2 (date matrices): matrix-selection(-action), matrix-editor(-save), matrix-spreadsheet.
+// Mirror Java's MatrixConformanceFixtures. Dates are fixed: nothing here depends on today.
+
+public static class MatrixFixtureCells
+{
+    /// <summary>A cell of the strip: past before 4 May, closed 10–14 May, on request 20 May, an
+    /// event 1 June.</summary>
+    public static MatrixCell StripCell(DateOnly day)
+    {
+        if (day < new DateOnly(2026, 5, 4)) return new MatrixCell("") { Past = true };
+        var cell = new MatrixCell("");
+        var weekend = day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+        if (day >= new DateOnly(2026, 5, 10) && day <= new DateOnly(2026, 5, 14))
+            cell = cell with { Tone = "danger", Tooltip = "Closed" };
+        else if (weekend)
+            cell = cell with { Tone = "neutral" };
+        if (day == new DateOnly(2026, 5, 20)) cell = cell with { Mark = "warning", Tooltip = "On request" };
+        if (day == new DateOnly(2026, 6, 1)) cell = cell with { Icon = "star", Tooltip = "Trade fair" };
+        return cell;
+    }
+}
+
+[UI("conformance/matrix-selection"), Title("Inventory")]
+public class InventoryStripPage : IComponentTreeSupplier
+{
+    public IComponent Component() => new Form
+    {
+        Title = "Inventory",
+        Content =
+        [
+            MatrixGrid.MonthDayStrip("inventory", new DateOnly(2026, 5, 1), new DateOnly(2026, 6, 1),
+                MatrixFixtureCells.StripCell) with
+            {
+                RowHeaderLabel = "Month",
+                Legend =
+                [
+                    MatrixLegendItem.Fill("Closed", "danger"),
+                    MatrixLegendItem.Fill("Weekend", "neutral"),
+                    MatrixLegendItem.Mark("On request", "warning"),
+                ],
+                SelectionActions =
+                [
+                    new MatrixSelectionAction("stopSell", "Stop sell") { Icon = "lock" },
+                    new MatrixSelectionAction("openSell", "Open sell"),
+                ],
+            },
+        ],
+    };
+
+    public string? Style => null;
+
+    [Action]
+    public Message StopSell(RunActionRqDto rq)
+    {
+        var days = MatrixSelection.Dates(rq, "inventory");
+        if (days.Count == 0) return new Message("Nothing selected");
+        static string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        return new Message($"Stop sell: {days.Count} days, {Iso(days[0])} to {Iso(days[^1])}");
+    }
+
+    [Action]
+    public Message OpenSell(RunActionRqDto rq) =>
+        new($"Open sell: {MatrixSelection.From(rq, "inventory").Count}");
+}
+
+[UI("conformance/matrix-editor"), Title("Allotment")]
+public class AllotmentPage : IComponentTreeSupplier
+{
+    private static MatrixRow SubRow(string id, string label, bool editable, MatrixEditor? editor, params MatrixCell[] cells) =>
+        new(id, label) { Editable = editable, Editor = editor, Cells = cells };
+
+    public IComponent Component() => new Form
+    {
+        Title = "Allotment",
+        Toolbar = [new Button("Save", "save")],
+        Content =
+        [
+            new MatrixGrid
+            {
+                Id = "allotment",
+                RowHeaderLabel = "Room type",
+                EditMode = MatrixEditMode.Batch,
+                Selection = MatrixSelectionMode.Range,
+                SelectionActions = [new MatrixSelectionAction("closeSales", "Close sales")],
+                ToneRules = [new MatrixToneRule("value < 0", "danger"), new MatrixToneRule("value === 0", "warning")],
+                Legend =
+                [
+                    MatrixLegendItem.Fill("Overbooked", "danger"),
+                    MatrixLegendItem.Mark("Changed by the hotel", "info"),
+                ],
+                Columns =
+                [
+                    new MatrixColumn("2026-05-11", "Mon 11") { Group = "May 2026", Past = true },
+                    new MatrixColumn("2026-05-12", "Tue 12") { Group = "May 2026" },
+                    new MatrixColumn("2026-05-13", "Wed 13") { Group = "May 2026" },
+                    new MatrixColumn("2026-05-14", "Thu 14") { Group = "May 2026" },
+                ],
+                Sections =
+                [
+                    new MatrixSection
+                    {
+                        Id = "rooms",
+                        Title = "Rooms",
+                        Header = "Contract 2026 · net rates",
+                        Rows =
+                        [
+                            new MatrixRow("dbl", "Double room")
+                            {
+                                Emphasis = true,
+                                Cells = [MatrixCell.Of(10), MatrixCell.Of(10), MatrixCell.Of(8), MatrixCell.Of(8)],
+                                Children =
+                                [
+                                    SubRow("dbl-allot", "Allotment", true, MatrixEditor.Integer(0, null),
+                                        MatrixCell.Of(10), MatrixCell.Of(10),
+                                        new MatrixCell("8") { Mark = "info", Tooltip = "Changed by the hotel on 2 May" },
+                                        MatrixCell.Of(8)),
+                                    SubRow("dbl-release", "Release (days)", true, MatrixEditor.Integer(0, 30),
+                                        MatrixCell.Of(7), MatrixCell.Of(7), MatrixCell.Of(7), MatrixCell.Of(3)),
+                                    SubRow("dbl-free", "Free", false, null,
+                                        MatrixCell.Of(2), MatrixCell.Of(0),
+                                        new MatrixCell("-1") { Tone = "danger", Tooltip = "One room overbooked" },
+                                        MatrixCell.Of(3)),
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    };
+
+    public string? Style => null;
+
+    [Action]
+    public Message Save(RunActionRqDto rq)
+    {
+        var edits = MatrixEdits.From(rq, "allotment");
+        return new Message($"Saved {edits.Count}: "
+                           + string.Join(", ", edits.Select(e => $"{e.RowId}@{e.ColumnId}={e.Value}")));
+    }
+
+    [Action]
+    public Message CloseSales(RunActionRqDto rq) =>
+        new($"Closed {MatrixSelection.From(rq, "allotment").Count}");
+}
+
+[UI("conformance/matrix-spreadsheet"), Title("Rates")]
+public class RatesSheetPage : IComponentTreeSupplier
+{
+    private static MatrixRow RateRow(string id, string label, string code, string board, string bar) =>
+        new(id, label)
+        {
+            Editable = true,
+            Attributes = new Dictionary<string, string?> { ["code"] = code, ["board"] = board },
+            Cells = [MatrixCell.Of(bar), MatrixCell.Of("")],
+        };
+
+    public IComponent Component() => new Form
+    {
+        Title = "Rates",
+        Toolbar = [new Button("Save", "save")],
+        Content =
+        [
+            new MatrixGrid
+            {
+                Id = "rates",
+                RowHeaderLabel = "Room",
+                EditMode = MatrixEditMode.Batch,
+                Selection = MatrixSelectionMode.Range,
+                RowFilter = true,
+                AddColumnActionId = "addRatePlan",
+                AddColumnLabel = "Add rate plan",
+                AttributeColumns = [new MatrixColumn("code", "Code"), new MatrixColumn("board", "Board")],
+                Columns =
+                [
+                    new MatrixColumn("bar", "BAR") { Editor = new MatrixEditor("number") { Min = 0, Step = 0.5 } },
+                    new MatrixColumn("note", "Note") { Editor = MatrixEditor.Text() },
+                ],
+                Sections =
+                [
+                    new MatrixSection
+                    {
+                        Rows =
+                        [
+                            RateRow("dbl-bb", "Double", "DBL", "BB", "120.00"),
+                            RateRow("dbl-hb", "Double", "DBL", "HB", "150.00"),
+                            RateRow("sgl-bb", "Single", "SGL", "BB", "90.00"),
+                        ],
+                    },
+                ],
+            },
+        ],
+    };
+
+    public string? Style => null;
+
+    [Action]
+    public Message Save(RunActionRqDto rq) => new($"Saved {MatrixEdits.From(rq, "rates").Count}");
+
+    [Action]
+    public Message AddRatePlan(RunActionRqDto rq) => new("Add rate plan");
+}
+
+// A master–detail record (design/backoffice-components.md §4): a DENSE read-only header (four
+// property cells per row, label above value) over a read-only grid of lines whose
+// [Button(ForGrid)] methods form its bulk bar — plain, one asking for confirmation, and a menu
+// with a ONE-row action. A bulk action is not validated and receives the grid's selected rows.
+[UI("conformance/dense-header-bulk-bar"), Title("Order A-1001")]
+public class DenseHeaderOrder
+{
+    [Section("Order", Dense = true)]
+    public string Number { get; set; } = "A-1001";
+    public string Customer { get; set; } = "Northwind";
+    public string Status { get; set; } = "OPEN";
+    public string Currency { get; set; } = "EUR";
+    public string Warehouse { get; set; } = "Madrid";
+    [Label("Sales rep")]
+    public string SalesRep { get; set; } = "Ana";
+
+    [Section("Lines")]
+    [ReadOnly]
+    public List<OrderLine> Lines { get; set; } =
+    [
+        new("L1", "Desk", 2),
+        new("L2", "Chair", 4),
+        new("L3", "Lamp", 1),
+    ];
+
+    [Button(ForGrid = "lines", Order = 1, Selection = Selection.Many)]
+    public Message ConfirmLines(List<OrderLine> picked) =>
+        Message.Success("Confirmed " + string.Join(", ", picked.Select(l => l.Sku)));
+
+    [Button(ForGrid = "lines", Order = 2, Selection = Selection.Many, Confirm = "Cancel ${selectionCount} lines?")]
+    public Message CancelLines(List<OrderLine> picked) => Message.Success($"Cancelled {picked.Count} lines");
+
+    [Button(ForGrid = "lines", Group = "More", Order = 3, Selection = Selection.One)]
+    public Message SplitLine(List<OrderLine> picked) => Message.Success("Split " + picked[0].Sku);
+
+    [Button(ForGrid = "lines", Group = "More", Order = 4)]
+    public Message DuplicateLines(List<OrderLine> picked) => Message.Success($"Duplicated {picked.Count} lines");
+
+    public class OrderLine
+    {
+        public string Sku { get; set; } = "";
+        public string Product { get; set; } = "";
+        public int Quantity { get; set; }
+
+        public OrderLine() { }
+
+        public OrderLine(string sku, string product, int quantity)
+        {
+            Sku = sku;
+            Product = product;
+            Quantity = quantity;
+        }
+    }
+}
+
+// A listing that asks for a BULK BAR ([BulkBar]): its toolbar actions that need a selection are
+// drawn above the rows while some are selected, not in the toolbar.
+[UI("conformance/bulk-bar-listing"), Title("Books"), BulkBar]
+public class BulkBarBooks : IListing<Book>
+{
+    public ListingData<Book> Search(SearchRequest request) => ListingData.From(Books.All());
+
+    [ListToolbarButton(Selection = Selection.Many)]
+    public Message Archive(List<Book> selection) => Message.Success($"{selection.Count} archived");
 }

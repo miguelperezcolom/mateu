@@ -1,4 +1,7 @@
 // Builds the sync handler with every request kind wired in.
+import { handleGeneralOverview, isGeneralOverview } from "./generalOverview.js";
+import { DefaultRemoteRegistry, MicroFrontendServerResolver, RemoteIdentityStrategies, remotesFromSettings, settingsFrom, type MicroFrontendHttpClient } from "./microfrontends.js";
+import { CorrelationIdProvider, FragmentCacheStore, MicroFrontendResolutionListener, RemoteCatalogSupplier, RemoteIdentityStrategy, RemoteRegistry, type RemoteDescriptor } from "../uidl/remote.js";
 import { AppMapper, isApp, parentLink, renderApp } from "./app.js";
 import { Uploads } from "./uploads.js";
 import type { FileStorage } from "../uidl/uploads.js";
@@ -10,6 +13,7 @@ import { handleEditableView } from "./editableView.js";
 import { isEditableView } from "../uidl/editableViews.js";
 import { isWizard } from "../uidl/wizard.js";
 import { crudElementType, listingTypes } from "../uidl/crud.js";
+import { AUDIT_ISLAND_MARKER, HISTORY_ACTION, isAuditable } from "../uidl/auditTrail.js";
 import { classMarker } from "../uidl/meta.js";
 import { MateuForbiddenException } from "../uidl/messages.js";
 import type { Logger } from "./errors.js";
@@ -19,15 +23,18 @@ import { SyncHandler } from "./sync.js";
 import { FeatureFlags, RouteEntrySupplier } from "../uidl/routes.js";
 import { mountOf, pendingAppAncestor } from "./routedTabs.js";
 import { islandCrud } from "./subresources.js";
+import { levelIsland } from "./recordEditing.js";
 import { definitionPageType, definitionWindowTitle, mapYamlNode, restSourceOf, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
-import { currentRequest } from "./request.js";
+import { currentRequest, withOverride } from "./request.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { RestSourceRegistry, type RestDataSource, type RestSourceEntry } from "./restSources.js";
 import { callState, RestProxy } from "./proxy.js";
 import { appSourceAnswer, backLinkParent, YamlAppShell } from "./yamlAppShell.js";
-import { increment } from "./sync.js";
+import { increment, type Increment } from "./sync.js";
 import { viewFields } from "./reflection.js";
+import { AGENT_PUSH_ACTIONS, agentPushCommand, BIND_ACTION, CHANNEL_ACTION, channelAction, PAIRING_KEY, SCREEN_ACTION } from "./agentPush.js";
+import { PREVIEW_ACTION, previewResponse, VALIDATE_ACTION, validateResponse } from "./authoring/service.js";
 
 export interface HandlerOptions {
   translator?: Translator;
@@ -50,6 +57,51 @@ export interface HandlerOptions {
   uploadsSecret?: string;
   /** Where record presence is kept (`@app({ presence: true })`; default: in memory, bounded). */
   presenceStore?: PresenceStore;
+  // ── micro frontends resolved in the server and content slots (EXPERIMENTAL) ──
+  /** The remotes the host may call (win over MATEU_REMOTES / RemoteCatalogSupplier classes on the same id). */
+  remotes?: RemoteDescriptor[];
+  /** How long the host waits for a fragment naming no timeout whose remote names none (500; MATEU_MICROFRONTENDS_DEFAULT_TIMEOUT_MS). */
+  defaultTimeoutMs?: number;
+  /** The most a view ever waits for its remotes (2000; MATEU_MICROFRONTENDS_MAX_BUDGET_MS). */
+  maxBudgetMs?: number;
+  /** The remote content slots are resolved against (`content`; MATEU_CONTENT_SLOTS_REMOTE). */
+  contentRemoteId?: string;
+  /** The route a slot key names on it (`/content-slots/{key}`; MATEU_CONTENT_SLOTS_ROUTE). */
+  contentRoute?: string;
+  /** Whether `__content_slots__` answers the slot descriptor (MATEU_CONTENT_SLOTS_DESCRIPTOR_ENABLED). */
+  contentSlotsDescriptorEnabled?: boolean;
+  /** Replaces Mateu's remote registry (and then `remotes`, the suppliers and the settings). */
+  remoteRegistry?: RemoteRegistry;
+  /** Identity strategies besides `none` and `forward-authorization` (a token exchange). */
+  identityStrategies?: RemoteIdentityStrategy[];
+  fragmentCacheStore?: FragmentCacheStore;
+  correlationIdProvider?: CorrelationIdProvider;
+  resolutionListeners?: MicroFrontendResolutionListener[];
+  /** How the host calls the remotes (default: `fetch`). */
+  microFrontendHttpClient?: MicroFrontendHttpClient;
+}
+
+/** The registered classes that extend `base`, built with no arguments. */
+function discovered<T>(registry: MateuRegistry, base: abstract new () => T): T[] {
+  return registry.classes().filter((c) => c.prototype instanceof base).map((c) => new (c as new () => T)());
+}
+
+/** The server-side micro frontend resolver: the options win over the discovered classes, which win over Mateu's defaults. */
+function microFrontendResolver(registry: MateuRegistry, options: HandlerOptions, logger: Logger | undefined): MicroFrontendServerResolver {
+  const settings = settingsFrom({ ...options, selfBaseUrl: options.selfBaseUrl });
+  return new MicroFrontendServerResolver({
+    registry:
+      options.remoteRegistry ??
+      discovered(registry, RemoteRegistry as unknown as abstract new () => RemoteRegistry)[0] ??
+      new DefaultRemoteRegistry(discovered(registry, RemoteCatalogSupplier as unknown as abstract new () => RemoteCatalogSupplier), [...remotesFromSettings(undefined, logger), ...(options.remotes ?? [])], logger),
+    http: options.microFrontendHttpClient,
+    cache: options.fragmentCacheStore ?? discovered(registry, FragmentCacheStore as unknown as abstract new () => FragmentCacheStore)[0],
+    identities: new RemoteIdentityStrategies([...discovered(registry, RemoteIdentityStrategy as unknown as abstract new () => RemoteIdentityStrategy), ...(options.identityStrategies ?? [])]),
+    correlation: options.correlationIdProvider ?? discovered(registry, CorrelationIdProvider as unknown as abstract new () => CorrelationIdProvider)[0],
+    listeners: [...discovered(registry, MicroFrontendResolutionListener as unknown as abstract new () => MicroFrontendResolutionListener), ...(options.resolutionListeners ?? [])],
+    settings,
+    logger,
+  });
 }
 
 function isTerminalRoute(route: string | null | undefined): boolean {
@@ -59,11 +111,30 @@ function isTerminalRoute(route: string | null | undefined): boolean {
 
 export function createSyncHandler(registry: MateuRegistry, options: HandlerOptions = {}): SyncHandler {
   const handler = new SyncHandler(registry, { translator: options.translator, logger: options.logger });
+  handler.microFrontends = microFrontendResolver(registry, options, handler.logger);
+  handler.contentSlotsDescriptorEnabled = options.contentSlotsDescriptorEnabled ?? ["1", "true", "yes", "on"].includes((process.env["MATEU_CONTENT_SLOTS_DESCRIPTOR_ENABLED"] ?? "").trim().toLowerCase());
   if (options.presenceStore) handler.presenceStore = options.presenceStore;
   handler.mapper.uploads = new Uploads(options.fileStorages ?? [], { secret: options.uploadsSecret });
   const apps = new AppMapper(handler.mapper, registry);
   handler.ext.add({
     before(rq) {
+      // live UI push: the UI side of the agent channel — app-level, whatever the type and route
+      if (rq.actionId && AGENT_PUSH_ACTIONS.has(rq.actionId)) return agentPushAction(handler, rq);
+      // the authoring plane's reserved actions: a YAML page rendered from text, and its validator
+      if (rq.actionId === PREVIEW_ACTION || rq.actionId === VALIDATE_ACTION) {
+        // a class-level eyesOnly view / a refused YAML route is for the authorized only, whichever
+        // way the request names it — its server-side type, its route or a sub-route of it
+        for (const named of [
+          rq.serverSideType ? registry.resolve(rq.serverSideType, null) : undefined,
+          rq.route ? registry.resolve(null, rq.route) : undefined,
+          rq.route ? registry.resolveByPrefix(rq.route)?.[0] : undefined,
+        ]) {
+          if (named) handler.ensureClassAccess(named);
+        }
+        const match = rq.route ? routes.match(rq.route) : undefined;
+        if (match && !handler.mapper.authorized(match.entry.access)) throw new MateuForbiddenException("route refused");
+        return rq.actionId === PREVIEW_ACTION ? previewResponse(handler, rq) : validateResponse(handler, rq);
+      }
       if (rq.actionId === "__restfetch__") return restFetch(rq);
       if (rq.actionId === "_appsource") {
         const mount = routes.mountOf(rq.route);
@@ -117,6 +188,17 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
           return renderApp(handler, apps, t0, rq);
         }
       }
+      // an Auditable view's History (and its dialog's own search): answered before the view's own
+      // handlers — a crud would answer `history` with "no such action" and the dialog's `search`
+      // with the crud's rows (Java's AuditActionRunner)
+      if (rq.actionId === HISTORY_ACTION || (rq.actionId === "search" && rq.componentState?.[AUDIT_ISLAND_MARKER] === true)) {
+        const audited = resolveBy(rq, isAuditable);
+        if (audited) return cruds.auditAction(audited[0], rq);
+      }
+      // a lazy tab's level island (/_level/<Host>/<key>): the nested form, drawn as a form of its
+      // own without a page title (Java's EmbeddedOrchestratorFieldBuilder.lazyLevel)
+      const level = levelIsland(registry, rq.route, rq.serverSideType);
+      if (level) return withOverride({ levelIsland: true }, () => handler.handleView(level, rq));
       // a CRUD (by type, or by the route prefix of its /new, /:id, /:id/edit sub-routes)
       const crud = resolveBy(rq, (c) => crudElementType(c) !== undefined);
       if (crud) return cruds.handleCrud(crud[0], crudElementType(crud[0])!, crud[1], rq);
@@ -148,6 +230,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   };
   const restSources = new RestSourceRegistry(specsDirectory, options.environment ?? currentRequest().environment ?? null, options.restSources ?? []);
   handler.restSources = restSources;
+  handler.authoring = { specs, restSources };
   apps.restSources = restSources;
   const proxyFor = (rq: import("./request.js").RunActionRq) =>
     new RestProxy({ selfBaseUrl: options.selfBaseUrl, secrets: options.secrets, timeoutMillis: options.proxyTimeoutMillis, route: routes.match(rq.route)?.pathParams ?? {} });
@@ -267,6 +350,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     forType(type, rq) {
       if (isWizard(type)) return handleWizard(handler, type, rq);
       if (isCollectionDetail(type)) return handleCollectionDetail(handler, type, rq);
+      if (isGeneralOverview(type)) return handleGeneralOverview(handler, type, rq);
       return undefined;
     },
   });
@@ -290,4 +374,17 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   };
   handler.appMapper = apps;
   return handler;
+}
+
+/** `_agent-channel` (the stream's first increment: the session's status), `_agent-pair`
+ *  (`{_agentPairing: {code, expiresInSeconds}}`), `_agent-unpair` (`{_agentPairing: null}`),
+ *  `_agent-screen` / `_agent-bind` (`{}`). The session's owner is the caller's principal NAME. */
+function agentPushAction(handler: SyncHandler, rq: import("./request.js").RunActionRq): Increment {
+  const ctx = currentRequest();
+  const principal = ctx.identity?.name || null;
+  const answer = channelAction(handler.agentPush, rq.actionId ?? "", rq.parameters as Json | undefined, principal, ctx.agentChannel, ctx.clientAddress);
+  if (rq.actionId === CHANNEL_ACTION) return increment({ commands: [agentPushCommand(answer)] });
+  const target = handler.target(rq);
+  if (rq.actionId === SCREEN_ACTION || rq.actionId === BIND_ACTION) return increment({ fragments: [{ targetComponentId: target, data: {}, action: "Replace" }] });
+  return increment({ fragments: [{ targetComponentId: target, data: { [PAIRING_KEY]: answer["pairing"] ?? null }, action: "Replace" }] });
 }

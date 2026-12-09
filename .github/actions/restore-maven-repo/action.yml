@@ -1,0 +1,17 @@
+# Restores the shared local Maven repository (~/.m2/repository) that warm-caches.yml writes on
+# master. RESTORE ONLY: a pull request never saves it (a PR-scoped entry can only be read by that PR,
+# and the 65 of them that piled up evicted the shared ones). The exact key is every pom.xml of the
+# repository; a PR that changes one still restores master's latest entry (restore-keys) and only
+# downloads the difference.
+#
+# The key MUST stay identical to the one warm-caches.yml saves under.
+name: Restore the shared Maven repository
+description: Restore-only ~/.m2/repository, written on master by warm-caches.yml
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.m2/repository
+        key: maven-repo-v1-${{ hashFiles('**/pom.xml') }}
+        restore-keys: maven-repo-v1-

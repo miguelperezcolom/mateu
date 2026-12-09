@@ -70,7 +70,29 @@ public record CrudlDto(
     // the row field whose value (success | warning | danger | info | neutral) tones the row
     String rowStatusField,
     // rows can be dragged onto a DropZone accepting this type (@DragRows)
-    String dragType)
+    String dragType,
+    // the toolbar actions that need a selection are drawn in a bulk bar shown while rows are
+    // selected
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+        boolean bulkBar,
+    // row tones by rule (@ToneWhen on the row class): the first expression over the row that holds
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        List<ToneRuleDto> rowToneWhen,
+    // "span": one row per child, the groupColumns blank on rows that repeat the group; null =
+    // headers
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String groupDisplay,
+    // the parent's columns shown once per group (groupDisplay "span")
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        List<String> groupColumns,
+    // where the summary band is drawn: "bottom"; null = top
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String summaryPosition)
     implements ComponentMetadataDto {
 
   public CrudlDto {

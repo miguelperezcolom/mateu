@@ -67,6 +67,15 @@ public record FormFieldMetadataDto(string FieldId, string DataType, string Label
     /// <summary>Property-list sections ([Section(PropertyList = true)]): render as a read-only row
     /// with the label aligned left and the plain-text value aligned right, divider between rows.</summary>
     public bool PropertyRow { get; init; }
+    /// <summary>A dense header's cell ([Section(Dense = true)]): read-only, the label above the
+    /// plain-text value (mirrors FormFieldDto.propertyCell). Omitted when false.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PropertyCell { get; init; }
+    /// <summary>A grid field's BULK BAR: the actions on its selected rows ([Button(ForGrid)]),
+    /// drawn above the grid while rows are selected (mirrors FormFieldDto.bulkActions). Omitted
+    /// when the grid has none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ButtonDto>? BulkActions { get; init; }
     /// <summary>Navigation link rendered as an icon at the right side of this field; null = no link.</summary>
     public NavLinkDto? Link { get; init; }
 

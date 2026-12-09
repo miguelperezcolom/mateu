@@ -15,6 +15,8 @@ import utilityCss from '@vaadin/vaadin-lumo-styles/dist/utility.css?inline';
 // Mateu's look: a token layer over Lumo (outlined fields, softer corners, slate neutrals). Injected
 // LAST, after the scoped token firewall below — see the comment at the top of mateu-look.css.
 import mateuLookCss from './mateu-look.css?inline';
+// App-wide compact density (data-mateu-density="compact" on <html>, libs/mateu density.ts).
+import densityCss from './density-lumo.css?inline';
 import '@vaadin/icons/vaadin-iconset.js';
 
 import {registerLateStyles, registerSectionCardStyles} from './vaadinStyles.js';
@@ -92,3 +94,9 @@ lookSheet.setAttribute('data-mateu-look', '');
 lookSheet.textContent = mateuLookCss;
 // after BOTH Lumo sheets (the global one is in <body>), so it wins every equal-specificity tie
 document.body.appendChild(lookSheet);
+
+const densitySheet = document.createElement('style');
+densitySheet.setAttribute('data-mateu-density-tokens', '');
+densitySheet.textContent = densityCss;
+// after the look: a compact app re-tunes the same tokens
+document.body.appendChild(densitySheet);

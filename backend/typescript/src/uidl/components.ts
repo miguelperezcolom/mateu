@@ -152,6 +152,12 @@ export interface DrawerProps extends ComponentProps {
   modeless?: boolean;
   noPadding?: boolean;
   initialData?: Record<string, unknown>;
+  /**
+   * BINDS the drawer to the host's state under this path, relative to the level whose action
+   * opened it (`roomRates` from a `prices` action edits `prices-roomRates`): Apply writes its state
+   * back into the host (dirty until the host's own Save), Cancel drops it. Experimental.
+   */
+  bind?: string;
 }
 /** A panel sliding in from a viewport edge over the page (returned from an action). */
 export const Drawer = fluent<DrawerProps>("Drawer");
@@ -170,6 +176,8 @@ export interface DialogProps extends ComponentProps {
   modeless?: boolean;
   noPadding?: boolean;
   closeButtonOnHeader?: boolean;
+  /** BINDS the dialog to the host's state under this path (see `DrawerProps.bind`). Experimental. */
+  bind?: string;
 }
 /** A modal (or modeless) dialog over the page (returned from an action). */
 export const Dialog = fluent<DialogProps>("Dialog");
@@ -271,6 +279,10 @@ export interface ListingColumn {
   tones?: Record<string, string>;
   priority?: number;
   actionId?: string;
+  /** The icon each value is drawn as: value → {icon, tone, label} (3.0.23). */
+  icons?: Record<string, { icon: string; tone?: string; label?: string }>;
+  /** Cell tone rules, in order (3.0.23). */
+  toneWhen?: { expression: string; tone: string }[];
 }
 /** A listing placed in a component tree (rows from a REST source or the view's `search`). */
 export const ListingComponent = fluent<
@@ -292,6 +304,93 @@ export const ListingComponent = fluent<
     [flag: string]: unknown;
   }
 >("Crud");
+
+// ── Archetype building blocks: tabs, foldouts, task queues, calendars, gantt charts ─────────────
+
+export const TabLayout = fluent<ComponentProps & { orientation?: string; variant?: string; groupRelationship?: string; adaptable?: boolean }>("TabLayout");
+export const Tab = fluent<ComponentProps & { label?: string; active?: boolean; badge?: string; shortcut?: string; routeKey?: string }>("Tab");
+
+/** One lateral panel of a {@link FoldoutLayout}: `open` is its initial state. */
+export interface FoldoutPanel {
+  id?: string;
+  title?: string;
+  subtitle?: string;
+  icon?: string;
+  open?: boolean;
+  /** The expanded panel's CSS width (e.g. "40rem"); unset = the renderer's default. */
+  width?: string;
+  content?: Component;
+  /** What the panel shows while FOLDED (the Redwood foldout-panel summary slot). */
+  summary?: Component;
+  /** The author left `open` undecided: the renderer opens it while it fits the row. */
+  autoOpen?: boolean;
+}
+/** A foldout's navigation header: prev/next + go-to-parent (each a method's action id). */
+export interface FoldoutNavigation {
+  title?: string;
+  parentLabel?: string;
+  parentActionId?: string;
+  previousActionId?: string;
+  nextActionId?: string;
+}
+/** An always-visible overview beside lateral fold-out panels (the Redwood foldout layout). */
+export const FoldoutLayout = fluent<
+  ComponentProps & { overview?: Component; panels?: FoldoutPanel[]; headerTitle?: string; badges?: string[]; orientation?: "vertical" | "horizontal"; navigation?: FoldoutNavigation; overviewEditActionId?: string }
+>("FoldoutLayout");
+
+/** A chip of a queue card (due date, priority…). */
+export interface Chip {
+  label: string;
+  color?: string;
+}
+export interface QueueItem {
+  id?: string;
+  title?: string;
+  caption?: string;
+  badges?: Chip[];
+  selected?: boolean;
+  actionId?: string;
+  actionLabel?: string;
+}
+export interface QueueGroup {
+  label?: string;
+  items?: QueueItem[];
+}
+/** Groups of clickable work cards (each card dispatches `actionId` with `_item` = its id). */
+export const TaskQueue = fluent<ComponentProps & { actionId?: string; groups?: QueueGroup[] }>("TaskQueue");
+
+/** The views a Calendar can show. */
+export const CalendarView = { month: "month", week: "week", day: "day", list: "list" } as const;
+export type CalendarView = (typeof CalendarView)[keyof typeof CalendarView];
+/** An event of a Calendar: `date` (and `endDate`) as ISO dates (`2026-12-01`) or Dates. */
+export interface CalendarEvent {
+  id?: string;
+  title?: string;
+  date?: string | Date;
+  endDate?: string | Date;
+  startTime?: string;
+  endTime?: string;
+  color?: string;
+  actionId?: string;
+}
+/** A label and a tone for one date's cell. */
+export interface CalendarDay {
+  date: string | Date;
+  label?: string;
+  tone?: string;
+}
+export const Calendar = fluent<ComponentProps & { month?: string | Date; events?: CalendarEvent[]; view?: string; views?: string[]; days?: CalendarDay[]; dayActionId?: string }>("Calendar");
+
+/** A bar of a Gantt chart: `start`/`end` as ISO dates or Dates, `progress` 0–100. */
+export interface GanttTask {
+  id?: string;
+  title?: string;
+  start?: string | Date;
+  end?: string | Date;
+  progress?: number;
+  color?: string;
+}
+export const Gantt = fluent<ComponentProps & { tasks?: GanttTask[]; onTaskSelectionActionId?: string }>("Gantt");
 
 // ── The long tail: layouts, navigation pieces, grids, chat and editors ──────────────────────────
 
@@ -334,3 +433,52 @@ export const NotFound = fluent<ComponentProps & { title?: string; message?: stri
 export const CookieConsent = fluent<ComponentProps & { message?: string; dismiss?: string; learnMore?: string; learnMoreLink?: string; position?: "Top" | "Bottom" | "TopLeft" | "TopRight" | "BottomLeft" | "BottomRight"; cookieName?: string }>("CookieConsent");
 export const FormEditor = fluent<ComponentProps & { value?: string }>("FormEditor");
 export const Workflow = fluent<ComponentProps & { value?: string }>("Workflow");
+
+/** Where a MicroFrontend is resolved for its first paint: the renderer (`CLIENT`) or the host (`SERVER`). */
+export type Resolve = "CLIENT" | "SERVER";
+/** How much of its own page chrome an EMBEDDED MicroFrontend keeps (any value makes it embedded). */
+export type EmbeddedChrome = "NONE" | "COMPACT" | "PAGE";
+
+export interface MicroFrontendProps extends ComponentProps {
+  baseUrl?: string;
+  route?: string;
+  /** Extra app state seeded into the island's requests. */
+  appState?: Record<string, unknown>;
+  /**
+   * Who asks the remote for the first paint: the renderer (`CLIENT`, the default — the wire is
+   * exactly as before) or the host while it builds the view (`SERVER`: the base url must be under a
+   * registered remote; slow, failing or down → as CLIENT). EXPERIMENTAL.
+   */
+  resolve?: Resolve;
+  /** How long the host waits for it when SERVER-resolved; undefined = the remote's default. */
+  timeoutMs?: number;
+  serverSideType?: string;
+  consumedRoute?: string;
+  actionId?: string;
+  /**
+   * Set = EMBEDDED in this page, a block rather than a page of its own: it never names the window,
+   * touches the address bar or the favicon, and draws no breadcrumb; NONE also drops its page
+   * header, COMPACT keeps only the header actions, PAGE the header as is. EXPERIMENTAL.
+   */
+  chrome?: EmbeddedChrome;
+}
+/** A remote Mateu UI embedded as an island inside this page (it runs its own sync loop). */
+export const MicroFrontend = fluent<MicroFrontendProps>("MicroFrontend");
+
+export interface ContentSlotProps extends ComponentProps {
+  /** `application.screen.name`: lower case words, dot-separated, at least three segments. */
+  key?: string;
+  fallback?: string;
+  /** How long the host waits for the content; undefined = the content remote's default. */
+  timeoutMs?: number;
+  /** For the content editors (the backoffice). */
+  description?: string;
+  /** Lets the renderer ask when the content does not arrive in time. */
+  degradeToClient?: boolean;
+}
+/**
+ * A hole for managed content filled by the content service, resolved by the host while it builds
+ * the view and replaced by its `fallback` (nothing when blank) when there is none. EXPERIMENTAL; the
+ * fluent twin of the `@contentSlot` field decorator.
+ */
+export const ContentSlot = fluent<ContentSlotProps>("ContentSlot");

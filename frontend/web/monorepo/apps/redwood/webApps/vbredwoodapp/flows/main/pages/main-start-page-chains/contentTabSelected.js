@@ -62,7 +62,8 @@ define([
       if (!host) {
         return;
       }
-      const projected = bridge.hostContentOf(host, null, {
+      // the page's island stays in its slot (with what was typed in it): back on its tab it is there
+      const projected = bridge.hostContentOf(host, bridge.pageIslandBlocksOf($application.variables, context.$page.variables.mateuIslandDraft), {
         title: $application.variables.mateuHostTitle || '',
         activeTabs: $application.variables.mateuActiveTabs,
         // the header band already paints the host's EntityHeader: without this it reappeared in the content

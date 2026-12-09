@@ -134,6 +134,7 @@ public class CrudlMapper {
             .columnReorderingAllowed(crudl.columnReorderingAllowed())
             .pageSize(crudl.pageSize())
             .rowsSelectionEnabled(crudl.rowsSelectionEnabled())
+            .bulkBar(crudl.bulkBar())
             .header(
                 crudl.header().stream()
                     .map(
@@ -201,6 +202,17 @@ public class CrudlMapper {
             .rowsSource(mapRestDataSource(crudl.rowsSource()))
             .rowStatusField(crudl.rowStatusField())
             .dragType(crudl.dragType())
+            .rowToneWhen(GridColumnMapper.mapToneRules(crudl.rowToneWhen()))
+            .groupDisplay(
+                crudl.groupDisplay() == io.mateu.uidl.annotations.GroupDisplay.SPAN ? "span" : null)
+            .groupColumns(
+                crudl.groupDisplay() == io.mateu.uidl.annotations.GroupDisplay.SPAN
+                    ? groupColumnsOf(crudl)
+                    : null)
+            .summaryPosition(
+                crudl.summaryPosition() == io.mateu.uidl.annotations.SummaryPosition.BOTTOM
+                    ? "bottom"
+                    : null)
             .build();
     return new ClientSideComponentDto(
         crudlDto,
@@ -218,5 +230,13 @@ public class CrudlMapper {
   private static io.mateu.dtos.RestDataSourceDto mapRestDataSource(
       io.mateu.uidl.data.RestDataSource source) {
     return FieldMapper.mapRestDataSource(source);
+  }
+
+  /** The parent's columns of a SPAN grouping: the declared ones, else the group column alone. */
+  private static List<String> groupColumnsOf(io.mateu.uidl.fluent.Listing crudl) {
+    if (crudl.groupColumns() != null && !crudl.groupColumns().isEmpty()) {
+      return crudl.groupColumns();
+    }
+    return crudl.groupBy() != null ? List.of(crudl.groupBy()) : List.of();
   }
 }

@@ -43,4 +43,40 @@ object ChromeLanguage {
     )
 
     fun switcherTexts(locale: Locale?): SwitcherTexts = pick(locale, SWITCHER_TEXTS)
+
+    /** The bulk bar's words (backoffice §4) — the web's chromeTexts keys. */
+    data class BulkBarTexts(
+        /** `bulkSelected`: the count, `{count}` = the selected rows. */
+        private val selected: String,
+        /** `bulkClearSelection`: the button that empties the selection. */
+        val clearSelection: String,
+        /** `bulkBarName`: the bar's accessible name. */
+        val barName: String,
+    ) {
+        fun selected(count: Int): String = selected.replace("{count}", count.toString())
+    }
+
+    val BULK_BAR_TEXTS: Map<String, BulkBarTexts> = mapOf(
+        "en" to BulkBarTexts("{count} selected", "Clear selection", "Actions on the selected rows"),
+        "es" to BulkBarTexts("{count} seleccionados", "Quitar selección", "Acciones sobre las filas seleccionadas"),
+        "fr" to BulkBarTexts("{count} sélectionnés", "Effacer la sélection", "Actions sur les lignes sélectionnées"),
+        "de" to BulkBarTexts("{count} ausgewählt", "Auswahl aufheben", "Aktionen für die ausgewählten Zeilen"),
+        "pt" to BulkBarTexts("{count} selecionados", "Limpar seleção", "Ações nas linhas selecionadas"),
+        "it" to BulkBarTexts("{count} selezionati", "Cancella selezione", "Azioni sulle righe selezionate"),
+    )
+
+    fun bulkBarTexts(locale: Locale?): BulkBarTexts = pick(locale, BULK_BAR_TEXTS)
+    /** Back-office wave 1: the density switch (`compactView`) and a listing's summary band (`listingSummary`). */
+    data class BackOfficeTexts(val compactView: String, val summary: String)
+
+    val BACK_OFFICE_TEXTS: Map<String, BackOfficeTexts> = mapOf(
+        "en" to BackOfficeTexts("Compact view", "Summary"),
+        "es" to BackOfficeTexts("Vista compacta", "Resumen"),
+        "fr" to BackOfficeTexts("Vue compacte", "Récapitulatif"),
+        "de" to BackOfficeTexts("Kompakte Ansicht", "Zusammenfassung"),
+        "pt" to BackOfficeTexts("Vista compacta", "Resumo"),
+        "it" to BackOfficeTexts("Vista compatta", "Riepilogo"),
+    )
+
+    fun backOfficeTexts(locale: Locale? = MoneyValues.uiLocale()): BackOfficeTexts = pick(locale, BACK_OFFICE_TEXTS)
 }

@@ -77,8 +77,131 @@ public record Listing(
     /**
      * Rows can be dragged onto a DropZone accepting this type (@DragRows); null = not draggable.
      */
-    @Experimental("listing pattern gaps (since 3.0)") String dragType)
+    @Experimental("listing pattern gaps (since 3.0)") String dragType,
+    /**
+     * The toolbar actions that need a selection (selection rule or {@code rowsSelectedRequired})
+     * leave the toolbar for a BULK BAR shown above the rows while some are selected ("3 selected ·
+     * [actions] · Clear"), like a grid field's (design/backoffice-components.md §4).
+     */
+    @Experimental("bulk bar (since 3.0.23)") boolean bulkBar,
+    /**
+     * Row tones by RULE (@ToneWhen on the row class): the first expression over the row that holds
+     * tones the row, before {@code rowStatusField}. Null = none.
+     */
+    @Experimental("tone by rule (3.0.23)") List<io.mateu.uidl.data.ToneRule> rowToneWhen,
+    /** How the {@code groupBy} groups are shown: HEADER (null, the default) or SPAN. */
+    @Experimental("parent-span grouping (3.0.23)")
+        io.mateu.uidl.annotations.GroupDisplay groupDisplay,
+    /** With {@code groupDisplay: SPAN}, the parent's columns shown once per group. */
+    @Experimental("parent-span grouping (3.0.23)") List<String> groupColumns,
+    /** Where the summary band (@Summary) is drawn: TOP (null, the default) or BOTTOM. */
+    @Experimental("listing summary band (3.0.23)")
+        io.mateu.uidl.annotations.SummaryPosition summaryPosition)
     implements Component, PageMainContent {
+
+  /** The shape before 3.0.23: no bulk bar, tone rules, parent-span grouping nor summary band. */
+  public Listing(
+      ListingType listingType,
+      String id,
+      String title,
+      String subtitle,
+      List<Trigger> triggers,
+      List<UserTrigger> toolbar,
+      List<GridContent> columns,
+      boolean searchable,
+      List<FormField> filters,
+      String style,
+      String cssClasses,
+      String emptyStateMessage,
+      Boolean searchOnEnter,
+      Boolean autoFocusOnSearchText,
+      boolean allRowsVisible,
+      int size,
+      boolean lazyLoading,
+      boolean lazyColumnRendering,
+      boolean infiniteScrolling,
+      boolean useButtonForDetail,
+      boolean columnReorderingAllowed,
+      int pageSize,
+      boolean rowsSelectionEnabled,
+      List<Component> header,
+      List<Component> footer,
+      List<Component> preSearch,
+      boolean wrapCellContent,
+      boolean compact,
+      boolean noBorder,
+      boolean noRowBorder,
+      boolean columnBorders,
+      boolean rowStripes,
+      String vaadinGridCellBackground,
+      String vaadinGridCellPadding,
+      String gridStyle,
+      String detailPath,
+      String rowRoute,
+      String onRowSelectionChangedActionId,
+      String contentHeight,
+      int initialPage,
+      FiltersLayout filtersLayout,
+      GridLayout gridLayout,
+      String groupBy,
+      List<UserTrigger> groupActions,
+      io.mateu.uidl.data.RestDataSource rowsSource,
+      String rowStatusField,
+      String dragType) {
+    this(
+        listingType,
+        id,
+        title,
+        subtitle,
+        triggers,
+        toolbar,
+        columns,
+        searchable,
+        filters,
+        style,
+        cssClasses,
+        emptyStateMessage,
+        searchOnEnter,
+        autoFocusOnSearchText,
+        allRowsVisible,
+        size,
+        lazyLoading,
+        lazyColumnRendering,
+        infiniteScrolling,
+        useButtonForDetail,
+        columnReorderingAllowed,
+        pageSize,
+        rowsSelectionEnabled,
+        header,
+        footer,
+        preSearch,
+        wrapCellContent,
+        compact,
+        noBorder,
+        noRowBorder,
+        columnBorders,
+        rowStripes,
+        vaadinGridCellBackground,
+        vaadinGridCellPadding,
+        gridStyle,
+        detailPath,
+        rowRoute,
+        onRowSelectionChangedActionId,
+        contentHeight,
+        initialPage,
+        filtersLayout,
+        gridLayout,
+        groupBy,
+        groupActions,
+        rowsSource,
+        rowStatusField,
+        dragType,
+        false,
+        null,
+        null,
+        null,
+        null);
+  }
 
   public Boolean autoFocusOnSearchText() {
     return autoFocusOnSearchText != null ? autoFocusOnSearchText : true;

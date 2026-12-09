@@ -31,11 +31,12 @@ export function toWire(type: FieldType | undefined, value: unknown): unknown {
   return value;
 }
 
-/** A row cell (a listing, a grid): dates as their DATE, enums by name, scalars as they are. */
-export function rowCell(type: FieldType | undefined, value: unknown): unknown {
+/** A row cell (a listing, a grid): dates as their DATE — a field DECLARED `@dateTime` whole —,
+ *  enums by name, scalars as they are. */
+export function rowCell(type: FieldType | undefined, value: unknown, declaredDateTime = false): unknown {
   if (value === undefined || value === null) return null;
   if (type?.kind === "enum") return enumName(type.enum, value) ?? null;
-  if (value instanceof Date) return isoDate(value);
+  if (value instanceof Date) return declaredDateTime ? isoDateTime(value) : isoDate(value);
   return value;
 }
 

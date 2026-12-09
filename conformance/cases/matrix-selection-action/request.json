@@ -1,0 +1,10 @@
+{
+  "route": "/conformance/matrix-selection",
+  "actionId": "stopSell",
+  "componentState": {},
+  "parameters": {
+    "_selection": [
+      { "rowId": "2026-05", "columnIds": ["d10", "d11", "d12", "d13", "d14"] }
+    ]
+  }
+}

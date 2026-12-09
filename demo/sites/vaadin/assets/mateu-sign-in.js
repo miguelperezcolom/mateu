@@ -1,17 +1,17 @@
 
-import{E as e,S as t,T as n,a as r,k as i,o as a,x as o}from"./vendor-lit.js";import{i as s,r as c}from"./chromeTexts.js";import{Ct as l,St as u,v as d,wt as f}from"./mateu-vaadin.js";var p=class extends o{constructor(...e){super(...e),this.providers=[],this.cancellable=!1,this.onKeydown=e=>{e.key===`Escape`&&this.cancellable&&(e.preventDefault(),this.cancel())}}connectedCallback(){super.connectedCallback(),this.addEventListener(`keydown`,this.onKeydown)}disconnectedCallback(){super.disconnectedCallback(),this.removeEventListener(`keydown`,this.onKeydown),this.trap?.release(),this.trap=void 0}firstUpdated(){let e=this.renderRoot.querySelector(`[role="dialog"]`);e&&(this.trap=u(e,{initialFocus:()=>this.renderRoot.querySelector(`button.provider`)})),this.message&&l(this.message,{politeness:`assertive`})}select(e){this.dispatchEvent(new CustomEvent(`mateu-sign-in-selected`,{detail:{provider:e},bubbles:!0,composed:!0}))}cancel(){this.dispatchEvent(new CustomEvent(`mateu-sign-in-cancelled`,{bubbles:!0,composed:!0}))}glyph(t){let r=d(t);return r?n`<span class="glyph" aria-hidden="true">${r}</span>`:n`<span class="glyph" aria-hidden="true">${e`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.85 12.15 19 4M18 5l2 2M15 8l2 2"/></svg>`}</span>`}render(){return n`
+import{A as e,C as t,D as n,E as r,S as i,a,o}from"./vendor-lit.js";import{i as s,r as c}from"./chromeTexts.js";import{At as l,Mt as u,jt as d,v as f}from"./mateu-vaadin.js";var p=class extends i{constructor(...e){super(...e),this.providers=[],this.cancellable=!1,this.onKeydown=e=>{e.key===`Escape`&&this.cancellable&&(e.preventDefault(),this.cancel())}}connectedCallback(){super.connectedCallback(),this.addEventListener(`keydown`,this.onKeydown)}disconnectedCallback(){super.disconnectedCallback(),this.removeEventListener(`keydown`,this.onKeydown),this.trap?.release(),this.trap=void 0}firstUpdated(){let e=this.renderRoot.querySelector(`[role="dialog"]`);e&&(this.trap=l(e,{initialFocus:()=>this.renderRoot.querySelector(`button.provider`)})),this.message&&d(this.message,{politeness:`assertive`})}select(e){this.dispatchEvent(new CustomEvent(`mateu-sign-in-selected`,{detail:{provider:e},bubbles:!0,composed:!0}))}cancel(){this.dispatchEvent(new CustomEvent(`mateu-sign-in-cancelled`,{bubbles:!0,composed:!0}))}glyph(e){let t=f(e);return t?r`<span class="glyph" aria-hidden="true">${t}</span>`:r`<span class="glyph" aria-hidden="true">${n`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.85 12.15 19 4M18 5l2 2M15 8l2 2"/></svg>`}</span>`}render(){return r`
             <div class="page">
                 <div class="panel" role="dialog" aria-modal="true" aria-labelledby="mateu-sign-in-title">
                     <h1 id="mateu-sign-in-title">${c(`signInTitle`)}</h1>
-                    ${this.message?n`<p class="message" role="alert">${this.message}</p>`:n`<p class="hint">${c(this.providers.length>1?`signInChoose`:`signInHint`)}</p>`}
+                    ${this.message?r`<p class="message" role="alert">${this.message}</p>`:r`<p class="hint">${c(this.providers.length>1?`signInChoose`:`signInHint`)}</p>`}
                     <ul class="providers">
-                        ${this.providers.map(e=>n`
+                        ${this.providers.map(e=>r`
                             <li><button class="provider" type="button" data-provider="${e.id}"
                                         @click="${()=>this.select(e)}">${this.glyph(e)}<span class="label">${s(`signInWith`,{provider:e.label})}</span></button></li>`)}
                     </ul>
-                    ${this.cancellable?n`<button class="cancel" type="button" @click="${()=>this.cancel()}">${c(`cancel`)}</button>`:t}
+                    ${this.cancellable?r`<button class="cancel" type="button" @click="${()=>this.cancel()}">${c(`cancel`)}</button>`:t}
                 </div>
-            </div>`}static{this.styles=i`
+            </div>`}static{this.styles=e`
         :host {
             position: fixed;
             inset: 0;
@@ -88,4 +88,4 @@ import{E as e,S as t,T as n,a as r,k as i,o as a,x as o}from"./vendor-lit.js";im
             background: none;
             color: var(--lumo-primary-text-color, #1d4ed8);
         }
-    `}};f([r({attribute:!1})],p.prototype,`providers`,void 0),f([r()],p.prototype,`message`,void 0),f([r({type:Boolean})],p.prototype,`cancellable`,void 0),p=f([a(`mateu-sign-in`)],p);var m=e=>new Promise(t=>{document.querySelectorAll(`mateu-sign-in`).forEach(e=>e.remove());let n=document.createElement(`mateu-sign-in`);n.providers=e.providers,n.message=e.message,n.cancellable=e.cancellable;let r=e=>{n.remove(),t(e)};n.addEventListener(`mateu-sign-in-selected`,e=>r(e.detail.provider)),n.addEventListener(`mateu-sign-in-cancelled`,()=>r(null)),document.body.appendChild(n)});export{m as showSignInChooser};
+    `}};u([a({attribute:!1})],p.prototype,`providers`,void 0),u([a()],p.prototype,`message`,void 0),u([a({type:Boolean})],p.prototype,`cancellable`,void 0),p=u([o(`mateu-sign-in`)],p);var m=e=>new Promise(t=>{document.querySelectorAll(`mateu-sign-in`).forEach(e=>e.remove());let n=document.createElement(`mateu-sign-in`);n.providers=e.providers,n.message=e.message,n.cancellable=e.cancellable;let r=e=>{n.remove(),t(e)};n.addEventListener(`mateu-sign-in-selected`,e=>r(e.detail.provider)),n.addEventListener(`mateu-sign-in-cancelled`,()=>r(null)),document.body.appendChild(n)});export{m as showSignInChooser};

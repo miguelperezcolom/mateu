@@ -385,7 +385,23 @@ function expandListing(node: FluentNode): Component {
         } else if (key === 'preSearch' && Array.isArray(value)) {
             // the smart filter search's pre-search content: components, expanded in place (CrudlMapper)
             if (value.length > 0) metadata[key] = (value as FluentNode[]).map(expandComponent)
+        } else if (key === 'rowToneWhen') {
+            const rules = toneRulesOf(value)
+            if (rules) metadata[key] = rules
+        } else if (key === 'groupDisplay' || key === 'groupColumns' || key === 'summaryPosition') {
+            continue // CrudlMapper's wire names, below
         } else metadata[key] = value // filters/rowsSource/title/rowRoute pass through
+    }
+    // parent-span grouping and the summary band position, as CrudlMapper sends them: "span" with the
+    // parent's columns (declared, else the group column alone); "bottom"; absent otherwise
+    if (typeof fields.groupDisplay === 'string' && fields.groupDisplay.trim().toUpperCase() === 'SPAN') {
+        metadata.groupDisplay = 'span'
+        const declared = Array.isArray(fields.groupColumns) ? (fields.groupColumns as unknown[]).map(String) : []
+        metadata.groupColumns = declared.length > 0 ? declared
+            : typeof fields.groupBy === 'string' ? [fields.groupBy] : []
+    }
+    if (typeof fields.summaryPosition === 'string' && fields.summaryPosition.trim().toUpperCase() === 'BOTTOM') {
+        metadata.summaryPosition = 'bottom'
     }
 
     return {
@@ -404,7 +420,51 @@ function expandColumn(node: FluentNode): Component {
         metadata?: Record<string, unknown>
     }
     if (node.id !== undefined && wire.metadata) wire.metadata.id = node.id
+    if (wire.metadata) {
+        // icons by value and tone rules, as GridColumnMapper sends them: blank tone/label dropped,
+        // an empty map / no valid rule → absent
+        if ('icons' in wire.metadata) {
+            const icons = iconsOf(wire.metadata.icons)
+            if (icons) wire.metadata.icons = icons
+            else delete wire.metadata.icons
+        }
+        if ('toneWhen' in wire.metadata) {
+            const rules = toneRulesOf(wire.metadata.toneWhen)
+            if (rules) wire.metadata.toneWhen = rules
+            else delete wire.metadata.toneWhen
+        }
+    }
     return wire as unknown as Component
+}
+
+const trimmedOrNull = (v: unknown): string | null =>
+    typeof v === 'string' && v.trim() !== '' ? v.trim() : null
+
+/** Tone rules on the wire (GridColumnMapper.mapToneRules): blank expressions/tones dropped, none → undefined. */
+function toneRulesOf(value: unknown): { expression: string, tone: string }[] | undefined {
+    if (!Array.isArray(value)) return undefined
+    const rules = value.flatMap((rule) => {
+        const expression = trimmedOrNull((rule as Record<string, unknown> | null)?.expression)
+        const tone = trimmedOrNull((rule as Record<string, unknown> | null)?.tone)
+        return expression && tone ? [{ expression, tone }] : []
+    })
+    return rules.length > 0 ? rules : undefined
+}
+
+/** `icons:` (value → {icon, tone, label}) on the wire: tone/label absent when blank, empty → undefined. */
+function iconsOf(value: unknown): Record<string, Record<string, string>> | undefined {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+    const out: Record<string, Record<string, string>> = {}
+    for (const [key, spec] of Object.entries(value as Record<string, unknown>)) {
+        const s = (spec ?? {}) as Record<string, unknown>
+        const entry: Record<string, string> = { icon: String(s.icon ?? '') }
+        const tone = trimmedOrNull(s.tone)
+        const label = trimmedOrNull(s.label)
+        if (tone) entry.tone = tone
+        if (label) entry.label = label
+        out[key] = entry
+    }
+    return Object.keys(out).length > 0 ? out : undefined
 }
 
 /** camelCase of a label — the server's Humanizer.toCamelCase, for an action id nobody declared. */

@@ -9,6 +9,7 @@ import { actionScopeOf } from '@rn/core/actionMenus'
 import { ActionTreeButton, ButtonRow, useActionRunner } from './actions/ActionMenus'
 import { buttonGroupMembers, splitButtonParts } from '@rn/core/buttonGroup'
 import { tabHoldingField, tabPathIndex, tabPathRoute } from '@rn/core/tabRoutes'
+import { tabPanelDrawn } from '@rn/core/recordEditing'
 import { modeForWidth } from '@infra/ui/adaptiveTabsMode.ts'
 import { useController, ViewHost } from '@mr/render/ViewHost'
 import { FieldRenderer } from './FieldRenderer'
@@ -52,8 +53,9 @@ export function ComponentRenderer({ component, state, data }: Props) {
 
 /** A nested ServerSide node is an embedded island with its own controller (its state, its actions). */
 function Island({ component }: { component: Dict }) {
-  const { session } = useController()
-  return <ViewHost session={session} serverSideNode={component} embedded />
+  const host = useController()
+  // the view it sits in: a validated action there posts this island when it takes part (_hostSave)
+  return <ViewHost session={host.session} serverSideNode={component} embedded hostView={host} />
 }
 
 
@@ -95,6 +97,16 @@ const page: Draw = ({ component, m, state, data }) => <PageRenderer component={c
 // the form's columns (the server inferred or was told how many): a responsive grid
 const formLayout: Draw = ({ component, m, state, data }) => {
   const columns = Math.max(1, Number(m['maxColumns'] ?? m['columns'] ?? 1) || 1)
+  // a dense header (@Section(dense)): its property cells flow as ONE grid, four a row wide (or the
+  // section's columns), fewer when narrow — the rows the server grouped them in are not kept
+  const cells = propertyCellsOf(component)
+  if (cells) {
+    return (
+      <div className="mateu-property-cells" style={columns !== 4 ? { gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, max(10rem, calc((100% - ${columns - 1} * var(--base-size-24)) / ${columns}))), 1fr))` } : undefined}>
+        {cells.map((cell, i) => <ComponentRenderer key={i} component={cell} state={state} data={data} />)}
+      </div>
+    )
+  }
   // labelsAside (the dense back-office idiom, inferred or declared): label left in a 10rem column
   return (
     <div className={m['labelsAside'] === true ? 'mateu-labels-aside' : undefined} style={{
@@ -476,6 +488,11 @@ function TabLayout({ component, m, state, data }: { component: Dict; m: Dict; st
     const reveal = revealed()
     if (reveal >= 0 && `t${reveal}` !== selected) setSelected(`t${reveal}`)
   }
+  // the tabs shown so far: a lazy tab's panel (@Tab(load = ON_OPEN)) is drawn once shown, then kept —
+  // the others are mounted (hidden) by the design system's panels as before
+  const selectedIndex = Number(selected.slice(1))
+  const [shown, setShown] = useState<ReadonlySet<number>>(() => new Set([selectedIndex]))
+  if (!shown.has(selectedIndex)) setShown(new Set([...shown, selectedIndex]))
   // the user chose a tab: a keyed one becomes the URL
   const choose = (value: string) => {
     setSelected(value)
@@ -537,7 +554,7 @@ function TabLayout({ component, m, state, data }: { component: Dict; m: Dict; st
         <UnderlinePanels.Panel key={`p${i}`} value={`t${i}`}>
           <div style={{ paddingTop: 'var(--base-size-16)' }}>
             <TabKeyScope.Provider value={routeKeys[i] ? [...ancestors, routeKeys[i] as string] : ancestors}>
-              {childrenOf(tab).map((c, k) => <ComponentRenderer key={k} component={c} state={state} data={data} />)}
+              {tabPanelDrawn(tab, i, selectedIndex, shown, true) && childrenOf(tab).map((c, k) => <ComponentRenderer key={k} component={c} state={state} data={data} />)}
             </TabKeyScope.Provider>
           </div>
         </UnderlinePanels.Panel>
@@ -570,6 +587,12 @@ function ContentButton({ metadata, state, data }: { metadata: Dict; state: Dict;
 }
 
 /** How many of the form layout's columns a child takes: the whole row, its declared colspan, or one. */
+/** The fields of a form layout made only of property cells (directly or in its rows); else null. */
+function propertyCellsOf(component: unknown): unknown[] | null {
+  const flat = childrenOf(component).flatMap((child) => (meta(child)['type'] === 'FormRow' ? childrenOf(child) : [child]))
+  return flat.length > 0 && flat.every((f) => meta(f)['type'] === 'FormField' && meta(f)['propertyCell'] === true) ? flat : null
+}
+
 function spanOf(child: unknown, columns: number): string | undefined {
   if (spansAll(child)) return '1 / -1'
   const span = Number(meta(child)['colspan'] ?? 0)

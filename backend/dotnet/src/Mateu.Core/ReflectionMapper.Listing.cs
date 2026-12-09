@@ -170,6 +170,9 @@ internal sealed partial class ReflectionMapper
                 LeadingPath = LeadingPathOf(p),
                 TooltipPath = TooltipPathOf(p),
                 ValueLabels = ValueLabelsOf(p),
+                // [IconFor] / [ToneWhen]: icons by value, cell tones by rule (Java's ListingColumnBuilder)
+                Icons = IconsOf(p),
+                ToneWhen = ToneRulesOf(p),
             }))
             .Select(c => AsListingColumn(WithFieldType(c, row), row))
             .ToList();
@@ -214,9 +217,15 @@ internal sealed partial class ReflectionMapper
             Filters = MapListingFilters(filters),
             GridLayout = gridLayout,
             GroupBy = GroupByOf(row),
+            // [ToneWhen] on the row class, [GroupBy(Display = Span)], [Summary(Position)] (3.0.23)
+            RowToneWhen = ToneRulesOf(row),
+            GroupDisplay = GroupDisplayOf(row),
+            GroupColumns = GroupColumnsOf(row),
+            SummaryPosition = SummaryPositionOf(row),
             GroupActions = groupActions,
             RowStatusField = RowStatusFieldOf(row),
             DragType = DragTypeOf(viewType),
+            BulkBar = viewType.Find<BulkBarAttribute>() != null,
             // [Compact] on the crud/listing: dense rows (Java: Listing.compact)
             Compact = viewType.Find<CompactAttribute>() != null,
             // [RestListing]: rows fetched client-side from an arbitrary REST endpoint.
@@ -360,6 +369,9 @@ internal sealed partial class ReflectionMapper
                     LeadingPath = LeadingPathOf(p),
                     TooltipPath = TooltipPathOf(p),
                     ValueLabels = ValueLabelsOf(p),
+                    // [IconFor] / [ToneWhen]: icons by value, cell tones by rule (Java's ListingColumnBuilder)
+                    Icons = IconsOf(p),
+                    ToneWhen = ToneRulesOf(p),
                     // The first column is the row-open affordance (mirrors the Java crud wire).
                     ActionId = rowsClickable && index == 0 ? "view" : null,
                 });
@@ -421,11 +433,17 @@ internal sealed partial class ReflectionMapper
             Filters = MapCrudFilters(element),
             CrudlType = hero is not null ? "cards" : "table",
             GroupBy = GroupByOf(element),
+            // [ToneWhen] on the row class, [GroupBy(Display = Span)], [Summary(Position)] (3.0.23)
+            RowToneWhen = ToneRulesOf(element),
+            GroupDisplay = GroupDisplayOf(element),
+            GroupColumns = GroupColumnsOf(element),
+            SummaryPosition = SummaryPositionOf(element),
             RowStatusField = RowStatusFieldOf(element),
             DragType = DragTypeOf(viewType),
             // [Compact] on the crud/listing: dense rows (Java: Listing.compact)
             Compact = viewType.Find<CompactAttribute>() != null,
             RowsSelectionEnabled = canDelete,
+            BulkBar = viewType.Find<BulkBarAttribute>() != null,
             // [PageSize] / IPageSizeSupplier: the listing's DEFAULT page size
             PageSize = PageSizeOf(viewType, crud),
         }, "crud", []) with { Sizing = "fill", Style = ListingBoxStyle };
@@ -479,6 +497,9 @@ internal sealed partial class ReflectionMapper
                 LeadingPath = LeadingPathOf(p),
                 TooltipPath = TooltipPathOf(p),
                 ValueLabels = ValueLabelsOf(p),
+                // [IconFor] / [ToneWhen]: icons by value, cell tones by rule (Java's ListingColumnBuilder)
+                Icons = IconsOf(p),
+                ToneWhen = ToneRulesOf(p),
                 // Rows open through their first column: the read-only detail when navigable, the
                 // edit drawer when editable-without-navigable (both dispatch "view").
                 ActionId = rowsClickable && index == 0 ? "view" : null,
@@ -542,11 +563,17 @@ internal sealed partial class ReflectionMapper
             Filters = listingFilters,
             GridLayout = gridLayout,
             GroupBy = GroupByOf(profile.RowType),
+            // [ToneWhen] on the row class, [GroupBy(Display = Span)], [Summary(Position)] (3.0.23)
+            RowToneWhen = ToneRulesOf(profile.RowType),
+            GroupDisplay = GroupDisplayOf(profile.RowType),
+            GroupColumns = GroupColumnsOf(profile.RowType),
+            SummaryPosition = SummaryPositionOf(profile.RowType),
             RowStatusField = RowStatusFieldOf(profile.RowType),
             DragType = DragTypeOf(viewType),
             // [Compact] on the crud/listing: dense rows (Java: Listing.compact)
             Compact = viewType.Find<CompactAttribute>() != null,
             RowsSelectionEnabled = profile.CanDelete,
+            BulkBar = viewType.Find<BulkBarAttribute>() != null,
             // [PageSize] / IPageSizeSupplier: the listing's DEFAULT page size
             PageSize = PageSizeOf(viewType, instance),
         }, "crud", []) with { Sizing = "fill", Style = ListingBoxStyle };
@@ -649,6 +676,51 @@ internal sealed partial class ReflectionMapper
             .Select(x => new ButtonDto(x.Attribute!.Label, Naming.CamelCase(x.Method.Name)))
             .GroupBy(b => b.ActionId).Select(g => g.First())
             .ToList();
+
+    /// <summary>[IconFor] on a row property: value → icon (blank tone/label omitted); null when
+    /// none (Java's ListingSummarySpec.iconsOf + GridColumnMapper.mapIcons).</summary>
+    internal static IReadOnlyDictionary<string, IconSpecDto>? IconsOf(PropertyInfo p)
+    {
+        var icons = new Dictionary<string, IconSpecDto>();
+        foreach (var icon in p.FindAll<IconForAttribute>())
+            icons[icon.Value] = new IconSpecDto(icon.Icon, BlankToNull(icon.Tone), BlankToNull(icon.Label));
+        return icons.Count == 0 ? null : icons;
+    }
+
+    /// <summary>[ToneWhen] rules of a row property or the row class, in declaration order; blank
+    /// expressions/tones dropped, none = null (Java's ListingSummarySpec.toneRulesOf +
+    /// GridColumnMapper.mapToneRules).</summary>
+    internal static IReadOnlyList<ToneRuleDto>? ToneRulesOf(MemberInfo element)
+    {
+        var rules = element.FindAll<ToneWhenAttribute>()
+            .Where(r => BlankToNull(r.Expr) is not null && BlankToNull(r.Tone) is not null)
+            .Select(r => new ToneRuleDto(r.Expr.Trim(), r.Tone.Trim()))
+            .ToList();
+        return rules.Count == 0 ? null : rules;
+    }
+
+    private static string? BlankToNull(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    private static GroupByAttribute? GroupByAttributeOf(Type row) =>
+        EditableProperties(row).Select(p => p.Find<GroupByAttribute>()).FirstOrDefault(g => g is not null);
+
+    /// <summary>"span" for a [GroupBy(Display = Span)] row class, else null (Java's CrudlMapper).</summary>
+    internal static string? GroupDisplayOf(Type row) =>
+        GroupByAttributeOf(row)?.Display == GroupDisplay.Span ? "span" : null;
+
+    /// <summary>The parent's columns of a span grouping: the declared ones, else the group column
+    /// alone; null without span (Java's CrudlMapper.groupColumnsOf).</summary>
+    internal static IReadOnlyList<string>? GroupColumnsOf(Type row)
+    {
+        var groupBy = GroupByAttributeOf(row);
+        if (groupBy?.Display != GroupDisplay.Span) return null;
+        if (groupBy.Columns is { Length: > 0 } declared) return declared;
+        return GroupByOf(row) is { } key ? [key] : [];
+    }
+
+    /// <summary>"bottom" when the row class's [Summary] band goes under the rows, else null.</summary>
+    internal static string? SummaryPositionOf(Type row) =>
+        row.Find<SummaryAttribute>()?.Position == SummaryPosition.Bottom ? "bottom" : null;
 
     internal static string? GroupByOf(Type row) =>
         EditableProperties(row).FirstOrDefault(p => p.Find<GroupByAttribute>() != null) is { } group
@@ -848,6 +920,8 @@ internal sealed partial class ReflectionMapper
                 : readOnly ? null : fieldId + "_selected",
             RowSelectionShortcut = onRow is { Shortcut.Length: > 0 } ? onRow.Shortcut : null,
             FieldActions = FieldActionIds.ButtonsOf(p, FieldPrefix, T),
+            // the grid's bulk bar: the form's [Button(ForGrid = <this grid>)] methods
+            BulkActions = BulkActionsOf(p, instance),
             Colspan = p.Find<ColspanAttribute>()?.Value ?? 1,
             Style = gridStyle,
             // [DetailForm] customises the row editor (Java's @DetailFormCustomisation + @MasterDetail)

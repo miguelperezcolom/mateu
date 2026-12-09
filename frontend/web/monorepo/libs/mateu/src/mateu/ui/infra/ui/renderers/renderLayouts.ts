@@ -19,6 +19,7 @@ import FormField from "@mateu/shared/apiClients/dtos/componentmetadata/FormField
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
 import { gridCell } from "@infra/ui/renderers/gridPrimitive.ts";
 import { chromeText } from '@infra/ui/chromeTexts.ts'
+import { lazyTabPanel } from '@infra/ui/lazyTabPanel.ts'
 
 /*
  * Design-system-neutral layout renderers — flex / CSS grid / native <details>, no `@vaadin`.
@@ -201,7 +202,7 @@ export const renderTabLayout = (container: LitElement, component: ClientSideComp
                     <details data-node-id="${nodeIdAttr(cs)}" ?open="${index === activeIndex}" style="border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1));">
                         <summary style="cursor: pointer; padding: var(--lumo-space-s, .5rem) 0; font-weight: 600;">${label}</summary>
                         <div style="padding: var(--lumo-space-m, 1rem) 0;">
-                            ${cs.children?.map(grandChild => renderComponent(container, grandChild, baseUrl, state, data, appState, appData))}
+                            ${lazyTabPanel((cs.metadata as Tab).lazy, () => cs.children?.map(grandChild => renderComponent(container, grandChild, baseUrl, state, data, appState, appData)))}
                         </div>
                     </details>
                 `

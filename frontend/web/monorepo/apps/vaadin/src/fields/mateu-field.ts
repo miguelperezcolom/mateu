@@ -38,7 +38,7 @@ import { renderFieldActionButtons } from './fieldActionButtons'
 import { renderStringField } from './string'
 import { renderFileUploadField } from './string/capture'
 import { renderMultilingualField } from './multilingual'
-import { renderReadOnlyMarkupField, renderBadgeField, renderPropertyRowField, renderBulletedListField, renderPlainTextField, renderFoldoutReadOnlyField, renderReadOnlyField } from './readOnly'
+import { renderReadOnlyMarkupField, renderBadgeField, renderPropertyRowField, renderPropertyCellField, renderBulletedListField, renderPlainTextField, renderFoldoutReadOnlyField, renderReadOnlyField } from './readOnly'
 import { renderSearchableMultiField } from './searchableMulti'
 import { renderFileField } from './file'
 import { renderNumberField, renderIntegerField } from './number'
@@ -790,6 +790,7 @@ export class MateuField extends LitElement {
 
         // a text per language: its own element, editable or read-only (before every value-shape branch)
         if (this.field?.stereotype == 'multilingual') return renderMultilingualField(this, value, label, labelText)
+        if (this.field?.propertyCell) return renderPropertyCellField(this, fieldId, value, label, labelText)
         if (this.field?.propertyRow) return renderPropertyRowField(this, fieldId, value, label, labelText)
         if (this.field?.stereotype == 'badge') return renderBadgeField(this, fieldId, value, label, labelText)
         if (this.field?.stereotype == 'plainText') return renderPlainTextField(this, fieldId, value, label, labelText)

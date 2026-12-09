@@ -1,3 +1,4 @@
+import type { Component } from "./components.js";
 // CRUDs and capability listings.
 //
 //   class ProductsCrud extends Crud(Product) { fetch() {…} get(id) {…} save(p) {…} delete(id) {…} }
@@ -6,7 +7,7 @@
 // A listing grows by DECLARING capabilities, as in the other servers: it is Navigable when it has
 // a `view(id)` method, Editable with `edit(id)` + `save(form)`, Creatable with `creationForm()` +
 // `create(form)`, Deletable with `deleteAllById(ids)`.
-import type { Ctor } from "./meta.js";
+import { classMarker, type Ctor } from "./meta.js";
 
 export interface Sort {
   field: string;
@@ -27,11 +28,33 @@ export interface SearchRequest<F = unknown> {
 }
 
 /** A page of rows: `totalElements` set = the rows are already the page (database pushdown). */
+/** One value of a summary line: the column label, its value (absent = none) and how to format it. */
+export interface SummaryValue {
+  label: string;
+  value?: number;
+  dataType: "money" | "integer" | "number";
+  tone?: string;
+}
+
+/** One line of a listing's summary band (label absent = a single unlabelled totals line). */
+export interface SummaryLine {
+  label?: string;
+  values: SummaryValue[];
+}
+
+/** A listing's always-visible summary band (`@summary`). Since 3.0.23. */
+export interface ListingSummaryBand {
+  lines: SummaryLine[];
+}
+
 export class ListingData<T> {
   constructor(
     readonly rows: T[],
     readonly totalElements?: number,
     readonly pageSize?: number,
+    /** The summary band this page carries; none = computed from the rows when the row class
+     *  declares `@summary` (3.0.23). */
+    readonly summary?: ListingSummaryBand,
   ) {}
 }
 
@@ -61,11 +84,28 @@ export abstract class CrudBase<T> {
   canCreate(): boolean {
     return true;
   }
+  /** Draw the selection actions in a BULK BAR above the rows while some are selected (see
+   *  ListingBase.bulkBar). False by default. */
+  bulkBar(): boolean {
+    return false;
+  }
   canEdit(): boolean {
     return true;
   }
   canDelete(): boolean {
     return true;
+  }
+  /**
+   * When true the record's page (`/orders/7`) is its EDIT form — Save and Reload in its toolbar,
+   * the unsaved-changes guard on, no `/edit` hop. By default `@recordPage({ editInPlace: true })`
+   * on the crud. Needs the crud to edit (`canEdit()`). Experimental.
+   */
+  editInPlace(): boolean {
+    return classMarker<{ editInPlace?: boolean }>(this.constructor, "recordPage")?.editInPlace === true;
+  }
+  /** The label of an edit-in-place record page's Reload (`cancel-edit`). */
+  reloadLabel(): string {
+    return "Reload";
   }
   idOf(entity: T): string | undefined {
     const id = (entity as { id?: unknown } | null)?.id;
@@ -81,6 +121,29 @@ export function Crud<T extends object>(entity: Ctor<T>) {
   }
   Object.defineProperty(C, CRUD, { value: true });
   return C;
+}
+
+/**
+ * A search-first page over a writable entity crud: a centered hero header over the crud listing,
+ * results as cards, starting EMPTY — the user searches (Python's HeroSearch, a Crud). For a
+ * read-only page over a declarative listing with its own filters, use {@link HeroSearchListing}.
+ */
+export function HeroSearch<T extends object>(entity: Ctor<T>) {
+  abstract class H extends Crud<T>(entity) {
+    static override readonly mateuPageType: string = "landing";
+    static readonly heroSearch = true;
+    heroTitle(): string | undefined {
+      return undefined;
+    }
+    heroSubtitle(): string | undefined {
+      return undefined;
+    }
+    /** A background image URL, rendered with a dark overlay. */
+    heroImage(): string | undefined {
+      return undefined;
+    }
+  }
+  return H;
 }
 
 export function crudElementType(cls: Function | undefined): Ctor | undefined {
@@ -100,6 +163,12 @@ export abstract class ListingBase<T, F = unknown> {
   abstract search(request: SearchRequest<F>): Awaitable<T[] | ListingData<T>>;
   gridLayout(): string {
     return "auto";
+  }
+  /** Draw the toolbar actions that need a selection in a BULK BAR shown above the rows while
+   *  some are selected ("3 selected · [actions] · Clear selection") instead of in the toolbar.
+   *  False by default. */
+  bulkBar(): boolean {
+    return false;
   }
 }
 
@@ -152,4 +221,24 @@ export function HeroSearchListing<T extends object, F = unknown>(row: Ctor<T>, o
     }
   }
   return H;
+}
+
+/**
+ * A smart search page (the Redwood "Smart Search" template): a standalone, search-first page — an
+ * optional intro line under the title, the smart search bar (typed filter facets and chips) and the
+ * results. Read-only and starts EMPTY (the user searches). Java's SmartSearchPage.
+ */
+export function SmartSearchPage<T extends object, F = unknown>(row: Ctor<T>, options: ListingOptions<F> = {}) {
+  abstract class S extends Listing<T, F>(row, { searchable: true, ...options }) {
+    static readonly smartSearch = true;
+    /** An intro line under the page title, above the smart search bar. */
+    pageSubtitle(): string | undefined {
+      return undefined;
+    }
+    /** What the page shows BEFORE the first search (a dashboard, tips…); replaced by the results. */
+    preSearchContent(): Component | undefined {
+      return undefined;
+    }
+  }
+  return S;
 }

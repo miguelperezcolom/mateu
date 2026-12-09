@@ -277,3 +277,8 @@ html, body { background: var(--slds-g-color-surface-1, #f3f3f3); }
 /* the object's icon tile in a page header (a Lightning standard icon: white glyph on its colour) */
 .mateu-object-icon { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: .25rem; color: #fff; flex: none; }
 .mateu-object-icon svg { fill: currentColor; color: #fff; }
+
+/* a grid field's column headers: SLDS's muted ink (on-surface-1) misses 4.5:1 on its header band
+   (surface-container-2) at the header's 12px — the table header's own ink, as SLDS's data tables.
+   One step more specific than fields.css' `.mateu-grid-field th`, which loads after this file. */
+.mateu-grid-field table th { color: var(--slds-g-color-on-surface-2, #2e2e2e); }

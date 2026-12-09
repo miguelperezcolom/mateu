@@ -54,4 +54,75 @@ test.describe('deep nesting reference screen', () => {
     await selected(page, 'Prices');
     await expect(page.getByRole('textbox', { name: /Season/ }).first()).toBeFocused({ timeout: 10000 });
   });
+
+  // ---------------------------------------------------------------- wave 1: one Save (A1/A2/A5)
+
+  test('a bound dialog writes back into the record and the record\'s Save sees it', async ({ page }) => {
+    await page.goto('/backoffice/hotel/42/conditions/prices');
+    await page.getByRole('textbox', { name: /Season/ }).first().fill('High');
+    await page.getByRole('button', { name: 'Edit rates' }).first().click();
+    const dialog = page.getByRole('dialog').first();
+    await expect(dialog).toBeVisible({ timeout: 15000 });
+    await dialog.getByRole('tab', { name: 'Single room' }).click();
+    const price = dialog.getByRole('spinbutton', { name: 'Price' }).first();
+    await price.fill('95');
+    await price.press('Tab');
+    await dialog.getByRole('button', { name: 'Apply' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15000 });
+    await page.getByRole('button', { name: 'Save' }).first().click();
+    await expect(page.getByText(/single 95/).first()).toBeVisible({ timeout: 15000 });
+  });
+
+  test('cancelling a bound dialog changes nothing', async ({ page }) => {
+    await page.goto('/backoffice/hotel/42/conditions/prices');
+    await page.getByRole('textbox', { name: /Season/ }).first().fill('High');
+    await page.getByRole('button', { name: 'Edit rates' }).first().click();
+    const dialog = page.getByRole('dialog').first();
+    await dialog.getByRole('tab', { name: 'Single room' }).click();
+    const price = dialog.getByRole('spinbutton', { name: 'Price' }).first();
+    await price.fill('70');
+    await price.press('Tab');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15000 });
+    await page.getByRole('button', { name: 'Save' }).first().click();
+    await expect(page.getByText(/single 90/).first()).toBeVisible({ timeout: 15000 });
+  });
+
+  test('an island that takes part in the record\'s Save is saved by it', async ({ page }) => {
+    await page.goto('/backoffice/hotel/42/conditions/offers');
+    const headline = page.getByRole('textbox', { name: /Headline/ }).first();
+    await expect(headline).toBeVisible({ timeout: 15000 });
+    // the island has no Save of its own: the record's is the only one
+    await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(1);
+    await headline.fill('Summer deal');
+    await tab(page, 'Prices').click();
+    await page.getByRole('textbox', { name: /Season/ }).first().fill('High');
+    await page.getByRole('button', { name: 'Save' }).first().click();
+    await expect(page.getByText(/offers: Summer deal/).first()).toBeVisible({ timeout: 15000 });
+  });
+
+  test('a tab built when opened loads its level the first time it is shown', async ({ page }) => {
+    await page.goto('/backoffice/hotel/42/conditions/prices');
+    await expect(page.getByRole('button', { name: 'Apply rate' }).first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Red: closed to sale')).toHaveCount(0);
+    await tab(page, 'Allotment').click();
+    await expect(page.getByText('Red: closed to sale').first()).toBeVisible({ timeout: 15000 });
+    await page.getByRole('button', { name: 'Release rooms' }).first().click();
+    await expect(page.getByText(/Rooms released/).first()).toBeVisible({ timeout: 15000 });
+  });
+
+  test('an edit-in-place record page is its edit form', async ({ page }) => {
+    await page.goto('/backoffice/rooms/R-01');
+    const name = page.getByRole('textbox', { name: /Name/ }).first();
+    await expect(name).toBeEditable({ timeout: 15000 });
+    await expect(page.getByRole('button', { name: 'Reload' }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
+    await name.fill('Double deluxe');
+    await page.getByRole('button', { name: 'Save' }).first().click();
+    await page.goto('/backoffice/rooms/R-01');
+    await expect(page.getByRole('textbox', { name: /Name/ }).first()).toHaveValue('Double deluxe', { timeout: 15000 });
+    // put it back for the next run against the same server
+    await page.getByRole('textbox', { name: /Name/ }).first().fill('Double');
+    await page.getByRole('button', { name: 'Save' }).first().click();
+  });
 });

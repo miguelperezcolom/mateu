@@ -635,6 +635,8 @@ def _listing(node: dict, partials: PartialRegistry, chain: list[str]) -> fluent.
             width=_str(c.get("width")),
             align=_str(c.get("align")),
             tones={str(k): str(v) for k, v in tones.items()} if isinstance(tones, dict) else None,
+            icons=dict(c["icons"]) if isinstance(c.get("icons"), dict) else None,
+            tone_when=tuple(_maps(c, "toneWhen")),
         )
 
     def components(key: str) -> tuple:
@@ -686,6 +688,10 @@ def _listing(node: dict, partials: PartialRegistry, chain: list[str]) -> fluent.
         auto_focus_on_search_text=bool(node.get("autoFocusOnSearchText", True)),
         filters_layout=_str(node.get("filtersLayout")),
         group_by=_str(node.get("groupBy")),
+        row_tone_when=tuple(_maps(node, "rowToneWhen")),
+        group_display=_str(node.get("groupDisplay")),
+        group_columns=tuple(str(x) for x in (node.get("groupColumns") or ()) if x is not None),
+        summary_position=_str(node.get("summaryPosition")),
         row_status_field=_str(node.get("rowStatusField")),
         drag_type=_str(node.get("dragType")),
         rows_selection_enabled=bool(node.get("rowsSelectionEnabled", False)),

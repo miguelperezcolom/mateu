@@ -1,0 +1,55 @@
+{
+  "fragments" : [ {
+    "action" : "Replace",
+    "data" : {
+      "crud" : {
+        "page" : {
+          "content" : [ {
+            "amount" : 10.5,
+            "currency" : "EUR",
+            "invoice" : "F-1",
+            "ref" : "P-1"
+          }, {
+            "_rowNumber" : 1,
+            "amount" : 4.0,
+            "currency" : "USD",
+            "ref" : "P-2"
+          }, {
+            "_rowNumber" : 2,
+            "amount" : 2.0,
+            "currency" : "EUR",
+            "invoice" : "F-3",
+            "ref" : "P-3"
+          } ],
+          "pageSize" : 3,
+          "totalElements" : 3
+        },
+        "summary" : {
+          "lines" : [ {
+            "label" : "EUR",
+            "values" : [ {
+              "dataType" : "money",
+              "label" : "Amount",
+              "value" : 12.5
+            }, {
+              "dataType" : "integer",
+              "label" : "Invoice",
+              "value" : 2
+            } ]
+          }, {
+            "label" : "USD",
+            "values" : [ {
+              "dataType" : "money",
+              "label" : "Amount",
+              "value" : 4.0
+            }, {
+              "dataType" : "integer",
+              "label" : "Invoice"
+            } ]
+          } ]
+        }
+      }
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

@@ -35,7 +35,11 @@ public interface ReactiveListing<Row> extends ActionHandler {
                         Map.of(
                             "crud",
                             GroupActions.applyVisibility(
-                                this, crudlData.withSynthesizedGroups(rowClass()), httpRequest))))
+                                this,
+                                crudlData
+                                    .withSynthesizedGroups(rowClass())
+                                    .withSynthesizedSummary(rowClass()),
+                                httpRequest))))
         .flux();
   }
 

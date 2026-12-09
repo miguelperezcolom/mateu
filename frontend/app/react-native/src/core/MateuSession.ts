@@ -163,6 +163,10 @@ export class MateuSession {
   /** Host hook: close the topmost overlay. */
   closeTopOverlay: () => void = () => {};
 
+  /** Host hook: a bound overlay's `bound-apply` / `bound-cancel` (core/recordEditing.ts), handled
+   *  on the topmost overlay when it is bound — true when one took it. Never sent to the server. */
+  boundOverlayAction: (actionId: string) => boolean = () => false;
+
   /** Host hook: dirty-guard confirmation — resolve true to discard unsaved changes and leave. */
   confirmDiscard: () => Promise<boolean> = async () => true;
 
@@ -380,6 +384,7 @@ export class MateuSession {
       this.openOverlay = (c, s, d, opener) => storesFrom.openOverlay(c, s, d, opener ? { ...opener, session: opener.session ?? this } : { route: '', consumedRoute: '', serverSideType: '', session: this });
       this.updateOverlayState = (id, state) => storesFrom.updateOverlayState(id, state);
       this.closeTopOverlay = () => storesFrom.closeTopOverlay();
+      this.boundOverlayAction = (actionId) => storesFrom.boundOverlayAction(actionId);
       this.openView = (target) => storesFrom.openView(target);
     }
   }

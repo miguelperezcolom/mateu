@@ -12,6 +12,8 @@ import { AgentOperatingNotice, useAgentChannel } from './header/AgentPush'
 import { useColorControl } from './header/theme'
 import { OfflineBand } from './offline/OfflineSlots'
 import { useSavedViewsServer } from '../../shell/savedViews'
+import { useDensity } from '@mr/shell/density'
+import { useWebMcp } from '../../shell/webMcp'
 
 const MobileQrDialog = React.lazy(() => import('./header/MobileQr'))
 
@@ -44,6 +46,9 @@ export function useAppShell({ session, app, current, onNavigate }: {
   const defaultColorScheme = app['defaultColorScheme']
   useEffect(() => { color?.setAppDefault(defaultColorScheme) }, [color, defaultColorScheme])
 
+  // @App(density) / @App(densityToggle): the whole page's density (shell/density.ts)
+  const density = useDensity(app)
+
   const menu = useMemo(() => visibleItems(app['menu'] as MenuItem[] | undefined), [app])
   const currentRoute = current?.route ?? ''
   const [paneOpen, setPaneOpen] = useState(app['drawerClosed'] !== true)
@@ -54,6 +59,8 @@ export function useAppShell({ session, app, current, onNavigate }: {
 
   const navigate = (t: NavTarget) => { setDrawer(false); setHub(null); onNavigate(t) }
   const activate = useMenuActivation(session, app, target, navigate)
+  // WebMCP (@App(webMcp)): the browser's own agent gets tools to read and operate this screen
+  useWebMcp(session, agentMeta, activate)
   const h: MenuHandlers = { currentRoute, activate, openCards: (g) => { setDrawer(false); setCards(g) } }
 
   const title = String(app['title'] ?? '') || 'Mateu' // i18n-ok: the product name
@@ -66,7 +73,7 @@ export function useAppShell({ session, app, current, onNavigate }: {
     else setDrawer(true)
   }
   return {
-    narrow, color, layout, target, agentMeta, themeToggle, menu, currentRoute,
+    narrow, color, density, layout, target, agentMeta, themeToggle, menu, currentRoute,
     paneOpen, setPaneOpen, drawer, setDrawer, qr, setQr, cards, setCards, hub, setHub,
     menuSearch: Number(app['totalMenuOptions'] ?? 0) > 10,
     navigate, activate, h, goHome: () => navigate({ label: '', ...appHomeOf(app) }),

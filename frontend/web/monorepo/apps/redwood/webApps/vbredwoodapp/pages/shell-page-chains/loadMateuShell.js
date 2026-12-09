@@ -92,6 +92,11 @@ define([
       // @Toc: the sticky sections index — click / Ctrl+Alt+N jump, the section in view highlighted
       bridge.installToc();
       bridge.setMatrixActionSink(runPageAction);
+      // a MatrixGrid's selection (<id>_selection, a seed) and batch edits (<id>_edits, dirty) go to the
+      // context that owns the grid (the content page's matrixStateChanged chain)
+      bridge.setMatrixStateSink((surfaceId, key, value, dirty) => Actions.fireEvent(window.__mateuShellContext || context, {
+        name: 'application:mateuMatrixState', payload: { surfaceId: surfaceId || '', key, value, dirty: !!dirty },
+      }));
       // Map: JET has no street map → Leaflet (cdnjs) + OSM tiles; a marker launches its action
       bridge.installMaps();
       bridge.setMapActionSink(runPageAction);
@@ -201,6 +206,8 @@ define([
       // @OnRowSelected on a grid field: a row click / its shortcut + the row's number
       bridge.installRowSelection();
       bridge.setRowSelectSink(runPageAction);
+      // bulk bars over a grid / a listing: shown while rows are checked, rules re-read with them
+      bridge.installBulkBars();
       // app shortcuts + «?» + quick launch, live header values, the idle warning (appExtras.mjs)
       bridge.installAppExtras();
 
@@ -261,6 +268,8 @@ define([
         onSettle: ({ failure }) => {
           $application.variables.mateuBusy = false;
           bridge.noteAgentTransport(-1);
+          // WebMCP: an answer may have changed the screen — its tools are read again once quiet
+          bridge.webMcpScreenChanged();
           bridge.clearPressedControlBusy();
           // 'cancelled' is our own decision (navigation, abort): it is never news.
           if (failure && failure.kind !== 'cancelled') {
@@ -584,6 +593,10 @@ define([
         fire: (query) => Actions.fireEvent(liveContext(), { name: 'application:mateuAgentQuery', payload: { query } }),
       });
       $application.variables.mateuAgentPush = !!(reg.shell && reg.shell.agentPush);
+      // WEBMCP (@App(webMcp), poc/webMcp.mjs): in a browser with document.modelContext the page
+      // offers the browser's own agent tools to read and operate the screen; each call runs as a
+      // query of the page's own through the same content-page chain (agentQueryRun) as above.
+      bridge.syncWebMcp(reg.shell, { navigate: navigateToRoute });
       bridge.syncAgentPush(reg.shell, {
         base,
         route: () => liveContext().$application.variables.mateuSelectedRoute || '',

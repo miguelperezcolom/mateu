@@ -78,6 +78,95 @@ public final class EmbeddedOrchestratorFieldBuilder {
   /** Marker on a lazy ({@code @Subresource(load = ON_OPEN)}) island: loaded when shown. */
   static final String LAZY_MARKER = "_lazy";
 
+  /**
+   * Marker of an island taking part in its host's save (design A2/A5): its value is the key the
+   * client posts the island's state under ({@code componentState._islands.<key>}).
+   */
+  public static final String HOST_SAVE_MARKER =
+      io.mateu.core.infra.declarative.orchestrators.HostSaveIslands.HOST_SAVE_MARKER;
+
+  /** Marker of a lazy tab's level island: the level is drawn without a page header of its own. */
+  static final String LEVEL_MARKER = "_level";
+
+  /** Whether the current request is a lazy tab's level island (no page header of its own). */
+  public static boolean isLevelRequest(HttpRequest httpRequest) {
+    var rq = httpRequest == null ? null : httpRequest.runActionRq();
+    if (rq == null) {
+      return false;
+    }
+    if (rq.componentState() != null
+        && "true".equals(String.valueOf(rq.componentState().get(LEVEL_MARKER)))) {
+      return true;
+    }
+    return (rq.route() != null && rq.route().contains(LEVEL_MARKER + "=1"))
+        || (rq.serverSideComponentRoute() != null
+            && rq.serverSideComponentRoute().contains(LEVEL_MARKER + "=1"));
+  }
+
+  /** Whether the current request is an island taking part in its host's save. */
+  public static boolean isHostSaveRequest(HttpRequest httpRequest) {
+    var rq = httpRequest == null ? null : httpRequest.runActionRq();
+    if (rq == null) {
+      return false;
+    }
+    if (rq.componentState() != null && rq.componentState().get(HOST_SAVE_MARKER) != null) {
+      return true;
+    }
+    return (rq.route() != null && rq.route().contains(HOST_SAVE_MARKER + "="))
+        || (rq.serverSideComponentRoute() != null
+            && rq.serverSideComponentRoute().contains(HOST_SAVE_MARKER + "="));
+  }
+
+  /**
+   * A LAZY TAB's level (design A5): the nested form a field holds, sent as an island loaded the
+   * first time it is shown instead of with the page. The island is addressed by the level's type
+   * (its route is only a namespace), starts from the level's current values (the host's state under
+   * the field's path) and takes part in the host's save: the client posts its state under that path
+   * ({@code _islands.conditions-allotment}) and the server merges it into the host's before the
+   * host is built ({@code HostSaveIslands.mergeLevels}).
+   */
+  static Component lazyLevel(
+      String prefix,
+      Field field,
+      Object hostInstance,
+      String initiatorComponentId,
+      HttpRequest httpRequest,
+      int maxColumns) {
+    var value =
+        hostInstance == null || hostInstance instanceof Class
+            ? null
+            : io.mateu.core.infra.reflection.read.ValueProvider.getValueOrNewInstance(
+                field, hostInstance, httpRequest);
+    var type = userClassOf(value != null ? value.getClass() : field.getType());
+    var key = (prefix == null ? "" : prefix) + field.getName();
+    var route = "/_level/" + field.getDeclaringClass().getSimpleName() + "/" + key;
+    var markedRoute =
+        route
+            + "?"
+            + EMBEDDED_MARKER
+            + "=1&"
+            + LAZY_MARKER
+            + "=1&"
+            + LEVEL_MARKER
+            + "=1&"
+            + HOST_SAVE_MARKER
+            + "="
+            + key;
+    var componentId = (initiatorComponentId != null ? initiatorComponentId : "") + "_level_" + key;
+    Map<String, Object> initialData = new LinkedHashMap<>();
+    if (value != null) {
+      // the level's current values: the island starts where the host is
+      if (io.mateu.core.domain.ComponentState.getState(value, httpRequest)
+          instanceof Map<?, ?> state) {
+        state.forEach((k, v) -> initialData.put(String.valueOf(k), v));
+      }
+    }
+    initialData.put(EMBEDDED_MARKER, true);
+    initialData.put(LEVEL_MARKER, true);
+    initialData.put(HOST_SAVE_MARKER, key);
+    return mediator(type, route, markedRoute, componentId, initialData, httpRequest);
+  }
+
   /** Whether the current request is an island whose listing must not draw its own title. */
   public static boolean isHideTitleRequest(HttpRequest httpRequest) {
     var rq = httpRequest == null ? null : httpRequest.runActionRq();
@@ -195,6 +284,15 @@ public final class EmbeddedOrchestratorFieldBuilder {
     if (inline) {
       markedRoute += "&" + INLINE_MARKER + "=1";
     }
+    // an island taking part in the host's save (design A2): its editor without Save / Cancel, its
+    // state posted with the host's validated actions under this key
+    var hostSaveKey =
+        inline && MetaAnnotations.find(field, Inline.class).participatesInHostSave()
+            ? (prefix == null ? "" : prefix) + field.getName()
+            : null;
+    if (hostSaveKey != null) {
+      markedRoute += "&" + HOST_SAVE_MARKER + "=" + hostSaveKey;
+    }
     var subresourceContext =
         subresource != null
             ? Subresources.context(field, hostInstance, httpRequest)
@@ -226,6 +324,9 @@ public final class EmbeddedOrchestratorFieldBuilder {
     initialData.put(EMBEDDED_MARKER, true);
     if (inline) {
       initialData.put(INLINE_MARKER, true);
+    }
+    if (hostSaveKey != null) {
+      initialData.put(HOST_SAVE_MARKER, hostSaveKey);
     }
     if (subresource != null) {
       initialData.put(HIDE_TITLE_MARKER, true);

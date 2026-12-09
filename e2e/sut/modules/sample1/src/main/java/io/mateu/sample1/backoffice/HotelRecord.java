@@ -50,6 +50,17 @@ public class HotelRecord {
   @Toolbar
   @Action(validationRequired = true)
   public Message save() {
-    return new Message("Saved " + name + " (season " + conditions.prices.season + ")");
+    // the Offers island was saved first, with what the user typed (A2)
+    var single = conditions.prices.roomRates.singleRoom;
+    return new Message(
+        "Saved "
+            + name
+            + " (season "
+            + conditions.prices.season
+            + ", single "
+            + (single.isEmpty() ? "-" : single.get(0).getPrice())
+            + ", offers: "
+            + HotelOffersView.stored()
+            + ")");
   }
 }

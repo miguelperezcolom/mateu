@@ -1,6 +1,8 @@
 // Handles one POST …/mateu/v3/sync/{route} → a UIIncrement. The TypeScript port of the ports'
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
+import { inferredTree } from "./pageInference.js";
+import { builtInActionIds } from "./mapper/view.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
 import { WIRE_VERSION } from "../dtos/wire.js";
 import type { AccessGate } from "../uidl/decorators.js";
@@ -16,6 +18,9 @@ import { camelCase } from "./naming.js";
 import { methodMarkers, viewFields, type FieldInfo } from "./reflection.js";
 import { MateuRegistry, normalizeRoute, typeName } from "./registry.js";
 import { currentRequest, withOverride, type RunActionRq } from "./request.js";
+import { mergeLevels } from "./recordEditing.js";
+import { saveHostSaveIslands } from "./editableView.js";
+import { CONTENT_SLOTS_ACTION, CONTENT_SLOTS_KEY, contentSlotDescriptor, MicroFrontendServerResolver, stampFragmentCache, withoutWindowCommands } from "./microfrontends.js";
 import * as progress from "./progress.js";
 import * as observability from "./observability.js";
 import * as idempotency from "./idempotency.js";
@@ -29,6 +34,7 @@ import { withBackLinkBreadcrumbs, withRouteParams } from "./routedTabs.js";
 import { describeViolations, formViolations, VALIDATION_TITLE } from "./validation.js";
 import { fromWire } from "./values.js";
 import { SyncExtensions } from "./extensions.js";
+import { supplier } from "../uidl/suppliers.js";
 import { referencedSourceNames } from "./restSources.js";
 
 export type Increment = Json;
@@ -72,6 +78,20 @@ export interface ActionRequest {
    * each row is rebuilt as that class (its fields named like the row's keys).
    */
   selectedRowsOf<T extends object = Record<string, unknown>>(field: string, rowType?: new () => T): T[];
+}
+
+/** The grid a `@button({ forGrid })` method acts on (its bulk bar); undefined for any other. */
+function bulkBarGridOf(markers: Record<string, unknown>): string | undefined {
+  const b = markers["button"];
+  const grid = b && typeof b === "object" ? ((b as Record<string, unknown>)["forGrid"] as string | undefined) : undefined;
+  return grid && grid.trim() ? grid.trim() : undefined;
+}
+
+/** Whether running the method submits (validates) the form: a @button / @toolbar does, a grid's
+ *  bulk-bar button (`forGrid`, acting on its selected rows) does not unless it is also a @toolbar. */
+function validates(markers: Record<string, unknown>): boolean {
+  if (markers["toolbar"] !== undefined) return true;
+  return markers["button"] !== undefined && !bulkBarGridOf(markers);
 }
 
 /** The selection of the grid `field` the client sent: under `path` first, then the bare name. */
@@ -121,6 +141,19 @@ export class SyncHandler {
    * `""`), or undefined — what presents a YAML-only mount (Java's YamlMounts).
    */
   mountShell: (baseUrl: string) => Json | undefined = () => undefined;
+  /** What the authoring plane (`__validate__`, `__preview__`, MCP) reads: the specs and the source catalogue. */
+  authoring: import("./authoring/service.js").AuthoringCatalogues = {};
+  /** Whether the app exposes its authoring plane (the MCP endpoint is on): `__validate__` is served on sync too. */
+  authoringOpen = false;
+  /** The live UI sessions, when push is on (`enableAgentPush`). */
+  agentPush?: import("./agentPush.js").AgentSessions;
+
+  /** Switches live UI push on: the App says `agentPush: true` and the `_agent-*` actions answer. */
+  enableAgentPush(sessions: import("./agentPush.js").AgentSessions): import("./agentPush.js").AgentSessions {
+    this.agentPush = sessions;
+    this.mapper.agentPushEnabled = true;
+    return sessions;
+  }
 
   constructor(registry: MateuRegistry, options: SyncHandlerOptions = {}) {
     this.registry = registry;
@@ -143,17 +176,60 @@ export class SyncHandler {
     return rq?.initiatorComponentId ?? "";
   }
 
+  /** Resolves the micro frontends declared SERVER and the content slots (core/microfrontends.ts). */
+  microFrontends?: MicroFrontendServerResolver;
+  /** Whether the reserved `__content_slots__` action answers the content slot descriptor. */
+  contentSlotsDescriptorEnabled = false;
+
   async handle(rq: RunActionRq): Promise<Increment> {
+    if (rq.actionId === CONTENT_SLOTS_ACTION) return this.contentSlotsResponse();
+    // the islands taking part in the host's save: a lazy level's posted state joins the host's
+    // under its path before the host is built (Java's HostSaveIslands.mergeLevels)
+    rq = mergeLevels(rq, this.registry.byTypeName(rq.serverSideType));
     const route = rq.route;
     const routing = { route, flags: this.featureFlags, routes: this.routes, registry: this.registry };
-    const answer = await withOverride({ routing }, async () => {
+    const microFrontends = { pending: false };
+    let answer = await withOverride({ routing, microFrontends }, async () => {
       const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });
     const messages = answer["messages"] as Json[] | undefined;
     if (messages) answer["messages"] = messages.map(wireMessage);
     this.withReferencedRestSources(answer);
+    const request = currentRequest();
+    // the REMOTE side: a view other hosts embed declares on its loads whether they may cache it
+    if (!rq.actionId || rq.actionId === "__load__") answer = stampFragmentCache(answer, rq.actionId, request, this.fragmentCacheCandidates(rq), this.logger) as Increment;
+    // the HOST side: what this server resolves (resolve SERVER, content slots) — never for a
+    // PREVIEW, whose tree comes from the request (a previewed island stays client-resolved)
+    if (microFrontends.pending) {
+      if (this.microFrontends && rq.actionId !== "__preview__") answer = (await this.microFrontends.resolve(answer, request)) as Increment;
+      else MicroFrontendServerResolver.forget(answer);
+    }
+    // an EMBEDDED micro frontend is a block of another page: the window is that page's
+    if (rq.embeddedChrome && rq.embeddedChrome.trim()) answer = withoutWindowCommands(answer) as Increment;
     return aimedAtTheInitiator(answer, rq.initiatorComponentId ?? "");
+  }
+
+  /** The routed view declaring a fragment cache policy: an instance for a method, the class for the decorator. */
+  private fragmentCacheCandidates(rq: RunActionRq): unknown[] {
+    const cls = this.registry.resolve(rq.serverSideType, rq.route);
+    if (!cls) return [];
+    if (typeof (cls.prototype as Record<string, unknown>)?.["fragmentCachePolicy"] === "function") {
+      try {
+        return [new (cls as new () => object)()];
+      } catch {
+        return [];
+      }
+    }
+    return [cls];
+  }
+
+  /** `__content_slots__`: every content slot of the application, served only when enabled. */
+  private contentSlotsResponse(): Increment {
+    if (!this.contentSlotsDescriptorEnabled) {
+      throw new MateuForbiddenException(`${CONTENT_SLOTS_ACTION} is served only with contentSlotsDescriptorEnabled (MATEU_CONTENT_SLOTS_DESCRIPTOR_ENABLED)`);
+    }
+    return increment({ appData: { [CONTENT_SLOTS_KEY]: contentSlotDescriptor(this.registry.contentSlots.values()) } });
   }
 
   private async handleInner(rq: RunActionRq): Promise<Increment> {
@@ -190,6 +266,9 @@ export class SyncHandler {
     if (special) return special;
     const instance = this.newInstance(type);
     this.bindState(instance, rq.componentState ?? {});
+    // an archetype whose data depends on the inbound request (Python's `http_request`)
+    const bind = (instance as { mateuBindRequest?: (rq: RunActionRq) => void }).mateuBindRequest;
+    if (typeof bind === "function") bind.call(instance, rq);
     if (!rq.actionId) return this.render(type, instance, rq, options);
     return this.runAction(type, instance, rq, options);
   }
@@ -275,9 +354,19 @@ export class SyncHandler {
 
   async render(type: Function, instance: object, rq: RunActionRq, options: MapViewOptions = {}): Promise<Increment> {
     const route = rq.consumedRoute !== undefined && rq.consumedRoute !== null ? rq.consumedRoute : "_empty";
-    const composed = !options.layoutOverride && isTreeSupplier(instance);
+    const composed = !options.layoutOverride && (isTreeSupplier(instance) || inferredTree(type, instance) !== undefined);
     const view = mapView(this.mapper, type, instance, route, options);
-    return this.fragmentResponse(this.mapper.T(recordTitle(type, instance)), view, rq, this.lookupLabels(type, instance), !composed || ownMarker(type, "title") !== undefined);
+    // a lazy tab's level island is a block of the host page: it does not name the window
+    const namesWindow = !currentRequest().levelIsland && (!composed || ownMarker(type, "title") !== undefined);
+    const out = this.fragmentResponse(this.mapper.T(recordTitle(type, instance)), view, rq, this.lookupLabels(type, instance), namesWindow);
+    // the commands the page answers with every render, after its window title (Java's
+    // CommandMapper: CommandSupplier.commands)
+    const commands = supplier<() => UICommand[] | null>(instance, "commands");
+    if (commands) {
+      const t = this.target(rq);
+      out["commands"] = [...((out["commands"] as Json[]) ?? []), ...(commands() ?? []).map((c) => c.toWire(t))];
+    }
+    return out;
   }
 
   fragmentResponse(title: string, component: Json, rq: RunActionRq | undefined, data?: Json, withTitleCommand = true): Increment {
@@ -323,13 +412,15 @@ export class SyncHandler {
 
   // ── Actions ───────────────────────────────────────────────────────────────────────────────
 
-  /** `nestedPath`: the path of the nested form whose action runs (`conditions-prices-`), or "". */
-  actionRequest(rq: RunActionRq, nestedPath = ""): ActionRequest {
+  /** `nestedPath`: the path of the nested form whose action runs (`conditions-prices-`), or "".
+   *  `grid`: a bulk-bar action's grid, whose selected rows become `selectedRows`. */
+  actionRequest(rq: RunActionRq, nestedPath = "", grid?: string): ActionRequest {
     const parameters = rq.parameters ?? {};
     const clicked = parameters["_clickedRow"];
     const componentState = rq.componentState ?? {};
     return {
       rq,
+      selectedRows: grid ? selectedRowsOf(componentState, nestedPath, grid) : undefined,
       actionId: rq.actionId ?? "",
       parameters,
       componentState,
@@ -374,6 +465,9 @@ export class SyncHandler {
       if (sel) ids.add(camelCase(sel.method));
     }
     for (const id of triggeredActionIds(type)) ids.add(id);
+    const refresh = (type as unknown as { mateuRefresh?: { actionId: string } }).mateuRefresh;
+    if (refresh) ids.add(refresh.actionId);
+    for (const id of builtInActionIds(type)) ids.add(id);
     const appActions = (instance as { appActions?: () => { actionId: string | null; children?: unknown[] }[] }).appActions;
     if (typeof appActions === "function") {
       const walk = (list: { actionId: string | null; children?: unknown[] }[]) => {
@@ -384,9 +478,10 @@ export class SyncHandler {
       };
       walk(appActions.call(instance));
     }
-    if (isTreeSupplier(instance)) {
+    const inferred = isTreeSupplier(instance) ? undefined : inferredTree(type, instance);
+    if (isTreeSupplier(instance) || inferred) {
       try {
-        walkIds(instance.component(), ids);
+        walkIds(inferred ?? (instance as { component(): unknown }).component(), ids);
       } catch {
         /* a tree that cannot be built advertises nothing */
       }
@@ -410,15 +505,19 @@ export class SyncHandler {
     if (!this.mapper.authorized(markers["eyesOnly"] as AccessGate) || !this.mapper.authorized(markers["disabledUnless"] as AccessGate)) {
       throw new MateuForbiddenException(`action '${actionId}' denied`);
     }
-    ensureEnabled(instance, markers, actionId, rq);
+    const grid = bulkBarGridOf(markers);
+    ensureEnabled(instance, markers, actionId, rq, grid);
     // the action passed every check it is subject to: only NOW may a repeated Idempotency-Key be
     // answered from memory (a refused request never is)
     idempotency.checkpoint();
-    if (markers["button"] !== undefined || markers["toolbar"] !== undefined) {
+    if (validates(markers)) {
       const broken = formViolations(this.mapper, type, instance);
       if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
+      // the islands taking part in the host's save save first, each with the state it posted; a
+      // refusal stops the host's action here
+      await saveHostSaveIslands(this, type, rq);
     }
-    const result = await fn.call(instance, this.actionRequest(rq));
+    const result = await fn.call(instance, this.actionRequest(rq, "", grid));
     return this.afterAction(type, instance, rq, result, options);
   }
 
@@ -480,13 +579,29 @@ export class SyncHandler {
     const name = Object.getOwnPropertyNames(Object.getPrototypeOf(nested)).find((n) => camelCase(n) === methodId) ?? methodId;
     const markers = methodMarkers(nestedType, name) ?? {};
     if (!this.mapper.authorized(markers["eyesOnly"] as AccessGate) || !this.mapper.authorized(markers["disabledUnless"] as AccessGate)) throw new MateuForbiddenException("denied");
-    ensureEnabled(nested, markers, methodId, rq);
+    const grid = bulkBarGridOf(markers);
+    ensureEnabled(nested, markers, methodId, rq, grid ? nestedPath + grid : undefined);
     idempotency.checkpoint();
-    if (markers["button"] !== undefined || markers["toolbar"] !== undefined) {
+    if (validates(markers)) {
       const broken = formViolations(this.mapper, type, instance);
       if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
+      await saveHostSaveIslands(this, type, rq);
     }
-    const result = await fn.call(nested, this.actionRequest(rq, nestedPath));
+    // the overlays it answers are bound relative to this level (Java's NESTED_FORM_PATH)
+    return withOverride({ nestedFormPath: nestedPath }, () => this.afterNestedAction(fn, type, instance, nested, rq, nestedPath, options, grid));
+  }
+
+  private async afterNestedAction(
+    fn: (...a: unknown[]) => unknown,
+    type: Function,
+    instance: object,
+    nested: object,
+    rq: RunActionRq,
+    nestedPath: string,
+    options: MapViewOptions,
+    grid?: string,
+  ): Promise<Increment> {
+    const result = await fn.call(nested, this.actionRequest(rq, nestedPath, grid));
     if (result === nested || result === instance) return this.render(type, instance, rq, options);
     if (Array.isArray(result) && (result.includes(nested) || result.includes(instance))) {
       const restItems = result.filter((r) => r !== nested && r !== instance);

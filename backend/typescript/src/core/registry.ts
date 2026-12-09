@@ -2,6 +2,7 @@
 // route (the analogue of Java's routed class providers, .NET's and Python's MateuRegistry).
 import { classMarker, ownMarker } from "../uidl/meta.js";
 import { trimSlashes } from "./paths.js";
+import { ContentSlotKeyError, contentSlotsOf, type ContentSlotDeclaration } from "./microfrontends.js";
 
 export function normalizeRoute(route: string | null | undefined): string {
   const r = trimSlashes(route ?? "");
@@ -18,6 +19,8 @@ export class MateuRegistry {
   private readonly byRoute = new Map<string, Function>();
   private readonly mounts: string[] = [];
   appType?: Function;
+  /** The `@contentSlot` fields of the registered classes, by key (a malformed or repeated key fails registration). */
+  readonly contentSlots = new Map<string, ContentSlotDeclaration>();
 
   constructor(classes: Function[] = []) {
     for (const c of classes) this.register(c);
@@ -29,6 +32,7 @@ export class MateuRegistry {
     if (existing && existing !== cls) {
       throw new Error(`Two registered classes are called ${name}: the wire names a view by its class name, rename one`);
     }
+    this.registerContentSlots(cls);
     this.byName.set(name, cls);
     const route = ownMarker<string>(cls, "ui");
     if (route !== undefined) {
@@ -37,6 +41,19 @@ export class MateuRegistry {
       if (classMarker(cls, "app") !== undefined) {
         if (norm === "" || !this.appType) this.appType = cls;
         if (norm) this.mounts.push(norm);
+      }
+    }
+  }
+
+  /** Records the content slots `cls` and its bases declare; the same declaration seen twice is not a duplicate. */
+  private registerContentSlots(cls: Function): void {
+    for (let c: Function | null = cls; c && c !== Function.prototype && c !== Object; c = Object.getPrototypeOf(c)) {
+      for (const slot of contentSlotsOf(c)) {
+        const previous = this.contentSlots.get(slot.key);
+        if (previous && (previous.declaredIn !== slot.declaredIn || previous.field !== slot.field)) {
+          throw new ContentSlotKeyError(`ContentSlot key '${slot.key}' of ${slot.declaredIn}.${slot.field} is already used by ${previous.declaredIn}.${previous.field}`);
+        }
+        this.contentSlots.set(slot.key, slot);
       }
     }
   }

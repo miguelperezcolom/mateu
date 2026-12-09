@@ -17,6 +17,8 @@ internal static class Naming
         {
             var c = s[i];
             if (i > 0 && char.IsUpper(c) && !char.IsUpper(s[i - 1])) sb.Append(' ');
+            // a number is a word of its own, as Java's Humanizer splits it (W1Hotel → "W 1 hotel")
+            else if (i > 0 && char.IsDigit(c) && char.IsLetter(s[i - 1])) sb.Append(' ');
             sb.Append(i == 0 ? char.ToUpperInvariant(c) : char.ToLowerInvariant(c));
         }
         return sb.ToString();

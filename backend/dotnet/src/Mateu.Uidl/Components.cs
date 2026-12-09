@@ -872,46 +872,79 @@ public sealed record ActionPanel : ComponentBase
 
 /// <summary>A column of a <see cref="MatrixGrid"/>. Consecutive columns sharing a Group (e.g. the
 /// month) get a spanning header above theirs; Tone (info, success, warning, danger, neutral) tints
-/// the whole column — weekends, a special event.</summary>
+/// the whole column — weekends, a special event. Past greys the column and leaves its cells
+/// read-only (a day already gone); Editor types its cells, over the row's editor (wave 2,
+/// experimental).</summary>
 public sealed record MatrixColumn(string Id, string Label)
 {
     public string? Group { get; init; }
     public string? Tone { get; init; }
+    /// <summary>Greyed, never edited (a day already gone). Experimental (since 3.0).</summary>
+    public bool Past { get; init; }
+    /// <summary>How the column's cells are edited; wins over the row's. Experimental (since 3.0).</summary>
+    public MatrixEditor? Editor { get; init; }
 }
 
-/// <summary>A cell of a <see cref="MatrixGrid"/>: its displayed Value, an optional Tone and whether
-/// it is a Link that runs the grid's CellActionId.</summary>
+/// <summary>A cell of a <see cref="MatrixGrid"/>: its displayed Value, an optional Tone (its FILL)
+/// and whether it is a Link that runs the grid's CellActionId. Since wave 2 (experimental): Mark is
+/// a second, independent state drawn as a ring in a tone; Icon a glyph token beside the value;
+/// Tooltip a text shown on hover/focus and read with the cell; Disabled a cell that does not exist
+/// (31 February) — never selected nor edited; Past a greyed cell — shown, not edited.</summary>
 public sealed record MatrixCell(string? Value)
 {
     public string? Tone { get; init; }
     public bool Link { get; init; }
+    public string? Mark { get; init; }
+    public string? Icon { get; init; }
+    public string? Tooltip { get; init; }
+    public bool Disabled { get; init; }
+    public bool Past { get; init; }
 
     public static MatrixCell Of(object? value) => new(value is null ? "" : Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture));
+
+    /// <summary>A cell that does not exist in the grid's shape (a day a month does not have).</summary>
+    public static MatrixCell None() => new("") { Disabled = true };
 }
 
 /// <summary>A row of a <see cref="MatrixGrid"/>: one cell per column, in column order. Editable lets
-/// its cells be edited in place; Emphasis marks a total or key row.</summary>
+/// its cells be edited in place; Emphasis marks a total or key row. Since wave 2 (experimental):
+/// Children are sub-rows drawn indented and shaded under it, starting folded when Collapsed; Editor
+/// types its cells; Attributes are values shown in the grid's AttributeColumns and matched by its
+/// row filter.</summary>
 public sealed record MatrixRow(string Id, string Label)
 {
     public IReadOnlyList<MatrixCell> Cells { get; init; } = [];
     public bool Editable { get; init; }
     public bool Emphasis { get; init; }
+    public IReadOnlyList<MatrixRow> Children { get; init; } = [];
+    public bool Collapsed { get; init; }
+    public MatrixEditor? Editor { get; init; }
+    public IReadOnlyDictionary<string, string?>? Attributes { get; init; }
 }
 
 /// <summary>A collapsible group of rows of a <see cref="MatrixGrid"/>; Collapsed is its initial
-/// state. A blank Id gets "section&lt;index&gt;" on the wire.</summary>
+/// state. A blank Id gets "section&lt;index&gt;" on the wire. Header is a free text drawn on the
+/// section's header line, beside its title (wave 2, experimental).</summary>
 public sealed record MatrixSection
 {
     public string? Id { get; init; }
     public string? Title { get; init; }
     public bool Collapsed { get; init; }
     public IReadOnlyList<MatrixRow> Rows { get; init; } = [];
+    public string? Header { get; init; }
 }
 
 /// <summary>A MATRIX of values by column — typically metrics or types (rows) by dates (columns), the
 /// shape of an availability or forecast grid. A Link cell dispatches CellActionId on click; a cell of
 /// an Editable row commits through EditActionId. Both receive { _rowId, _columnId, _value } as action
-/// parameters.</summary>
+/// parameters.
+/// <para>Wave 2 (experimental): Selection lets the user select cells — the selection travels as
+/// <c>&lt;id&gt;_selection</c> and with every SelectionActions bulk action (<see cref="MatrixSelection"/>);
+/// SelectionActionId runs on every change. EditMode Batch keeps edits in the page's state until its
+/// Save (<see cref="MatrixEdits"/>); ToneRules re-tone cells as the user types; Legend explains fills
+/// and marks; RowFilter shows a filter box, AttributeColumns frozen columns of the rows' attributes;
+/// AddColumnActionId a "+" column header labelled AddColumnLabel. <see cref="MonthDayStrip"/> builds
+/// a month × day strip.</para></summary>
 public sealed record MatrixGrid : ComponentBase
 {
     public string? RowHeaderLabel { get; init; }
@@ -919,6 +952,58 @@ public sealed record MatrixGrid : ComponentBase
     public IReadOnlyList<MatrixSection> Sections { get; init; } = [];
     public string? CellActionId { get; init; }
     public string? EditActionId { get; init; }
+    public MatrixSelectionMode Selection { get; init; } = MatrixSelectionMode.None;
+    public IReadOnlyList<MatrixSelectionAction> SelectionActions { get; init; } = [];
+    public string? SelectionActionId { get; init; }
+    public MatrixEditMode EditMode { get; init; } = MatrixEditMode.Immediate;
+    public IReadOnlyList<MatrixToneRule> ToneRules { get; init; } = [];
+    public IReadOnlyList<MatrixLegendItem> Legend { get; init; } = [];
+    public bool RowFilter { get; init; }
+    public IReadOnlyList<MatrixColumn> AttributeColumns { get; init; } = [];
+    public string? AddColumnActionId { get; init; }
+    public string? AddColumnLabel { get; init; }
+
+    /// <summary>Column id of a day of the month in a <see cref="MonthDayStrip"/>: d1 … d31.</summary>
+    public static string DayColumnId(int dayOfMonth) => "d" + dayOfMonth;
+
+    /// <summary>Row id of a month in a <see cref="MonthDayStrip"/>: 2026-05.</summary>
+    public static string MonthRowId(int year, int month) =>
+        year.ToString("D4", System.Globalization.CultureInfo.InvariantCulture) + "-"
+        + month.ToString("D2", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>A month × day strip: one row per month from <paramref name="from"/>'s month to
+    /// <paramref name="to"/>'s (both included; the day of either is ignored), 31 day columns
+    /// (d1…d31); the days a month does not have are disabled cells. Each real day's cell comes from
+    /// <paramref name="cellOf"/>. Rows are labelled "May 2026" — in English unless a
+    /// <paramref name="culture"/> is given. Selection is RowRange (a date range across months); set
+    /// the other members with <c>with { … }</c>. Experimental (since 3.0).</summary>
+    public static MatrixGrid MonthDayStrip(string id, DateOnly from, DateOnly to,
+        Func<DateOnly, MatrixCell?> cellOf, System.Globalization.CultureInfo? culture = null)
+    {
+        culture ??= System.Globalization.CultureInfo.GetCultureInfo("en");
+        var columns = Enumerable.Range(1, 31)
+            .Select(d => new MatrixColumn(DayColumnId(d), d.ToString(System.Globalization.CultureInfo.InvariantCulture)))
+            .ToList();
+        var rows = new List<MatrixRow>();
+        for (var m = new DateOnly(from.Year, from.Month, 1); m <= new DateOnly(to.Year, to.Month, 1); m = m.AddMonths(1))
+        {
+            var length = DateTime.DaysInMonth(m.Year, m.Month);
+            var cells = new List<MatrixCell>();
+            for (var d = 1; d <= 31; d++)
+                cells.Add(d > length ? MatrixCell.None() : cellOf(new DateOnly(m.Year, m.Month, d)) ?? MatrixCell.Of(""));
+            var name = culture.DateTimeFormat.GetMonthName(m.Month);
+            if (name.Length > 0) name = culture.TextInfo.ToUpper(name[0]) + name[1..];
+            rows.Add(new MatrixRow(MonthRowId(m.Year, m.Month),
+                name + " " + m.Year.ToString(System.Globalization.CultureInfo.InvariantCulture)) { Cells = cells });
+        }
+        return new MatrixGrid
+        {
+            Id = id,
+            Columns = columns,
+            Sections = [new MatrixSection { Id = "months", Rows = rows }],
+            Selection = MatrixSelectionMode.RowRange,
+        };
+    }
 }
 
 /// <summary>One point on a <see cref="Map"/> (mirrors Java's MapMarker): a pin at Latitude/Longitude
@@ -1415,6 +1500,10 @@ public sealed record ListingColumn(string Id, string Label)
     public string? Align { get; init; }
     /// <summary>A status column's badge tone per value (success | warning | danger | info | neutral).</summary>
     public IReadOnlyDictionary<string, string>? Tones { get; init; }
+    /// <summary>The icon each value is drawn as (Java's GridColumn.icons, 3.0.23).</summary>
+    public IReadOnlyDictionary<string, IconSpec>? Icons { get; init; }
+    /// <summary>Cell tone rules, in order (Java's GridColumn.toneWhen, 3.0.23).</summary>
+    public IReadOnlyList<ToneRule>? ToneWhen { get; init; }
     /// <summary>Which columns go first when the listing must drop some (1 = most important); null
     /// = unranked.</summary>
     public int? Priority { get; init; }
@@ -1506,6 +1595,18 @@ public sealed record ListingComponent : ComponentBase
     public string? DragType { get; init; }
     /// <summary>Row selection checkboxes.</summary>
     public bool RowsSelectionEnabled { get; init; }
+    /// <summary>The toolbar actions that need a selection are drawn in a bulk bar shown while rows
+    /// are selected (Java's fluent Listing.bulkBar). Experimental.</summary>
+    public bool BulkBar { get; init; }
+
+    /// <summary>Row tone rules (Java's Listing.rowToneWhen, 3.0.23).</summary>
+    public IReadOnlyList<ToneRule>? RowToneWhen { get; init; }
+    /// <summary>How the groups are shown; null = heading rows (Java's Listing.groupDisplay, 3.0.23).</summary>
+    public GroupDisplay? GroupDisplay { get; init; }
+    /// <summary>With span grouping: the parent's columns; null = the group column alone (3.0.23).</summary>
+    public IReadOnlyList<string>? GroupColumns { get; init; }
+    /// <summary>Where the summary band is drawn; null = above the rows (3.0.23).</summary>
+    public SummaryPosition? SummaryPosition { get; init; }
 }
 
 /// <summary>An outlined card wrapping a component.</summary>
@@ -1650,6 +1751,11 @@ public enum DrawerSize { S, M, L, Xl }
 
 public sealed record Drawer : ComponentBase
 {
+    /// <summary>Binds the overlay to a sub-tree of the host's state (<c>"roomRates"</c>, dots for
+    /// deeper paths): it edits a copy, its Apply writes it back into the host (left unsaved until
+    /// the host's own Save) and its Cancel drops it — both handled by the renderer. (Mirrors Java's
+    /// Dialog/Drawer.bind.)</summary>
+    public string? Bind { get; init; }
     public string? HeaderTitle { get; init; }
     public string? Subtitle { get; init; }
     public IComponent? Header { get; init; }
@@ -1679,6 +1785,11 @@ public sealed record Drawer : ComponentBase
 /// page. (C# analogue of io.mateu.uidl.data.Dialog.)</summary>
 public sealed record Dialog : ComponentBase
 {
+    /// <summary>Binds the overlay to a sub-tree of the host's state (<c>"roomRates"</c>, dots for
+    /// deeper paths): it edits a copy, its Apply writes it back into the host (left unsaved until
+    /// the host's own Save) and its Cancel drops it — both handled by the renderer. (Mirrors Java's
+    /// Dialog/Drawer.bind.)</summary>
+    public string? Bind { get; init; }
     public string? HeaderTitle { get; init; }
     public IComponent? Header { get; init; }
     public IComponent? Content { get; init; }

@@ -13,6 +13,43 @@ export interface MenuEntry {
   rules?: Record<string, unknown>[];
 }
 
+/** A header context selector of a code shell (the twin of `@appContext`). */
+export interface AppContextSelector {
+  fieldName: string;
+  label?: string;
+  options?: { value: string; label?: string }[];
+}
+
+/** A keyboard shortcut of the shell (the twin of `@appShortcut`): a route or an action. */
+export interface AppShortcutEntry {
+  key?: string;
+  route?: string;
+  actionId?: string;
+  label?: string;
+  code?: string;
+}
+
+/** A live value in the app header (`UICommand.updateHeaderValue` / LiveHeaderValues update it). */
+export interface HeaderValue {
+  id: string;
+  label?: string;
+  value?: string;
+}
+
+/** The AI chat of a code shell. */
+export interface AppAiChat {
+  sse?: string;
+  mcp?: string;
+  upload?: string;
+  followLabel?: string;
+  followingLabel?: string;
+}
+
+/** Header widgets computed per request (wins over the `@widget` fields). */
+export interface WidgetSupplier {
+  widgets(): import("./components.js").Component[];
+}
+
 export interface AppShell {
   title?: string;
   subtitle?: string;
@@ -23,8 +60,42 @@ export interface AppShell {
   backLink?: "parent" | "none";
   /** The width of every page that declares none; unset = the `@app` decorator decides. */
   pageWidth?: "fixed" | "fullWidth" | "edgeToEdge";
+  /** The app-wide density (twin of `@app({ density })`); undefined = the decorator decides. */
+  density?: "compact" | "default";
+  /** Offers the user a "Compact view" switch (twin of `@app({ densityToggle })`); undefined = the decorator. */
+  densityToggle?: boolean;
   /** The scheme the app opens in (twin of `@app({ defaultColorScheme })`); undefined = the decorator. */
   defaultColorScheme?: "light" | "dark" | "system";
+  // ── everything else a code shell can carry (the twin of a YAML `type: AppShell`); a member left
+  //    undefined keeps what the `@app` decorator says ──
+  homeBaseUrl?: string;
+  homeServerSideType?: string;
+  homeUriPrefix?: string;
+  homeConsumedRoute?: string;
+  layout?: "SINGLE_SLOT" | "SPLIT";
+  logo?: string;
+  favicon?: string;
+  drawerClosed?: boolean;
+  style?: string;
+  cssClasses?: string;
+  accentColor?: string;
+  themeToggle?: boolean;
+  commandCenter?: boolean;
+  chromeless?: boolean;
+  accessKeys?: boolean;
+  mobileQr?: boolean;
+  liveUpdates?: boolean;
+  presence?: boolean;
+  idleTimeoutMinutes?: number;
+  idleWarningSeconds?: number;
+  idleSignOutUrl?: string;
+  shortcuts?: AppShortcutEntry[];
+  headerValues?: HeaderValue[];
+  contextSelectors?: AppContextSelector[];
+  headerActions?: AppHeaderAction[];
+  ai?: AppAiChat;
+  /** Components in the header's `widgets` slot. */
+  widgets?: import("./components.js").Component[];
 }
 
 /** An app whose whole shell is computed at request time. */

@@ -432,6 +432,54 @@ class AppVariant(str, Enum):
         return variant.value if isinstance(variant, AppVariant) else variant
 
 
+class Density(Enum):
+    """How dense an app's screens are drawn (``@app(density=...)``, YAML ``AppShell.density``):
+    ``COMPACT`` condenses every screen like ``@compact`` does for one page (smaller controls and
+    spacing; same font size). The member values are the wire names. Java's ``Density`` (since
+    3.0.23, EXPERIMENTAL)."""
+
+    DEFAULT = "default"
+    COMPACT = "compact"
+
+
+class SummaryPosition(Enum):
+    """Where a listing's summary band (``@summary``) is drawn: ``TOP`` (between the filter bar and
+    the rows, the default) or ``BOTTOM``. Java's ``SummaryPosition`` (since 3.0.23)."""
+
+    TOP = "top"
+    BOTTOM = "bottom"
+
+
+def summary(by: str = "", position: str | SummaryPosition = SummaryPosition.TOP) -> Callable[[type], type]:
+    """On a listing ROW class: an always-visible SUMMARY BAND above the listing — one line per
+    distinct value of the field ``by`` (blank = one line), each with the value of every
+    ``Aggregate()`` column over the WHOLE filtered result set, recomputed with every search. A
+    custom listing may return its own lines (``ListingData(summary=...)``), otherwise they are
+    computed from the rows it returned. Java's ``@Summary`` (since 3.0.23, EXPERIMENTAL)."""
+    where = coerce_enum(position, SummaryPosition, "@summary(position)")
+
+    def deco(cls: type) -> type:
+        setattr(cls, "__mateu_summary__", ((by or "").strip(), where))
+        return cls
+
+    return deco
+
+
+def tone_when(expr: str, tone: str) -> Callable[[type], type]:
+    """On a listing ROW class: tones the whole ROW when an expression over the row holds
+    (``@tone_when("row.amount < 0", "danger")``); stackable, in declaration order — the first rule
+    that holds wins. For a cell use the ``ToneWhen(...)`` field marker. Java's ``@ToneWhen`` on
+    the row class (since 3.0.23, EXPERIMENTAL; wire ``Crud.rowToneWhen``)."""
+
+    def deco(cls: type) -> type:
+        # decorators apply bottom-up: prepend, so the rules keep the order they are written in
+        own = list(cls.__dict__.get("__mateu_tone_when__", ()))
+        setattr(cls, "__mateu_tone_when__", [(expr, tone)] + own)
+        return cls
+
+    return deco
+
+
 def app(
     title_: str,
     variant: str | AppVariant = "",
@@ -457,6 +505,9 @@ def app(
     presence: bool = False,
     page_width: str | PageWidth | None = None,
     default_color_scheme: str | ColorScheme = ColorScheme.SYSTEM,
+    density: str | Density = Density.DEFAULT,
+    density_toggle: bool = False,
+    web_mcp: bool = False,
 ) -> Callable[[type], type]:
     """Application shell. ``variant`` = "" for auto (Java's @App(AUTO) decision table: grouped
     menu → MENU_ON_TOP, more than 7 top-level entries → HAMBURGER_MENU, flat leaf menu → TABS),
@@ -513,6 +564,9 @@ def app(
     the user flips the theme toggle; ``SYSTEM`` (the default) follows the device, and the user's
     stored choice always wins. The served page carries it as ``<meta name="mateu-color-scheme">``
     so it paints before the first frame. Mirrors Java's ``@App(defaultColorScheme)``.
+    ``web_mcp=True`` (EXPERIMENTAL) makes the page offer WebMCP tools in a browser that implements
+    ``document.modelContext``: the browser's agent reads the screen, fills in its fields, presses its
+    actions and navigates the menu, as the user. Mirrors Java's ``@App(webMcp)``.
 
     ``back_link=BackLink.PARENT`` replaces the breadcrumb trail with ONE "← Parent" link to the
     nearest route above the app that resolves to a screen, labelled with its title (Java's
@@ -521,8 +575,13 @@ def app(
     ``page_width=PageWidth.FULL_WIDTH`` (since 3.0.22) is the width of every page of the app that
     declares none (``@page_width``): applied between a page's own declaration and the renderer's
     inference — declared page > app default > inferred. None (the default) keeps the inference
-    (Java's ``@App(pageWidth)``)."""
+    (Java's ``@App(pageWidth)``).
+
+    ``density=Density.COMPACT`` (since 3.0.23, EXPERIMENTAL) condenses every screen of the app —
+    forms, listings and the shell — like ``@compact`` does for one page; ``density_toggle=True``
+    offers the user a "Compact view" switch (Java's ``@App(density, densityToggle)``)."""
     back = coerce_enum(back_link, BackLink, "@app(back_link)")
+    app_density = coerce_enum(density, Density, "@app(density)")
     app_page_width = (
         None if page_width is None else coerce_enum(page_width, PageWidth, "@app(page_width)").value
     )
@@ -545,6 +604,7 @@ def app(
         setattr(cls, "__mateu_app_requires__", list(requires) if requires else [])
         setattr(cls, "__mateu_app_live_updates__", live_updates)
         setattr(cls, "__mateu_app_presence__", presence)
+        setattr(cls, "__mateu_app_web_mcp__", web_mcp)
         setattr(cls, "__mateu_app_os_notifications__", os_notifications)
         setattr(cls, "__mateu_app_inbox__", inbox)
         setattr(cls, "__mateu_app_idle__", (idle_timeout_minutes, idle_warning_seconds, idle_sign_out_url))
@@ -555,6 +615,8 @@ def app(
             "ask_label": ask_label.strip() or None,
             "ask_icon": ask_icon.strip() or None,
             "page_width": app_page_width,
+            "density": "compact" if app_density is Density.COMPACT else None,
+            "density_toggle": bool(density_toggle),
         })
         # coherence-plan #5: @app(route="/x") declares BOTH that the class is an app AND its route —
         # the single decorator, equivalent to @ui("/x") @app(...). Blank = the route comes from a
@@ -734,6 +796,20 @@ def edit_in_drawer(cls: type) -> type:
     the listing's search in place. The analogue of Java's ``Crud.editInDrawer()``."""
     setattr(cls, "__mateu_edit_in_drawer__", True)
     return cls
+
+
+def record_page(edit_in_place: bool = False) -> Callable[[type], type]:
+    """Class-level, on a Crud view: how its record page behaves. ``edit_in_place=True`` makes the
+    record's page (``/orders/7``) its EDIT form — Save and Reload in its toolbar, the
+    unsaved-changes guard on, no ``/edit`` hop. Opt-in: by default the record page stays read-only
+    (Java's ``@RecordPage(editInPlace)``; experimental since 3.0.23). A crud may also override
+    :meth:`~mateu_ui.uidl.Crud.edit_in_place`."""
+
+    def deco(cls: type) -> type:
+        setattr(cls, "__mateu_edit_in_place__", bool(edit_in_place))
+        return cls
+
+    return deco
 
 
 def split_crud(cls: type) -> type:

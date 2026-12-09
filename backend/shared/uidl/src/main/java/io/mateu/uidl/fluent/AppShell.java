@@ -113,7 +113,19 @@ public record AppShell(
      * {@code pageWidth: FULL_WIDTH}). Null or {@code AUTO}: the class, else the renderer infers it.
      * When both are present the shell's own value wins.
      */
-    io.mateu.uidl.annotations.PageWidthStyle pageWidth)
+    io.mateu.uidl.annotations.PageWidthStyle pageWidth,
+    /**
+     * How dense every screen is — the twin of {@code @App(density)} (YAML {@code density:
+     * COMPACT}). Null: the class. When both are present the shell's own value wins.
+     */
+    @Experimental("app-wide density (3.0.23)") io.mateu.uidl.annotations.Density density,
+    /**
+     * The user's density switch — the twin of {@code @App(densityToggle)} (YAML {@code
+     * densityToggle: true}). Null: the class.
+     */
+    @Experimental("app-wide density (3.0.23)") Boolean densityToggle,
+    /** WebMCP tools — the twin of {@code @App(webMcp)} (YAML {@code webMcp: true}). */
+    @Experimental("WebMCP (3.0)") Boolean webMcp)
     implements Component, PageMainContent {
 
   public AppShell {
@@ -130,6 +142,98 @@ public record AppShell(
         variant != null ? variant : hasRemoteMenu(menu) ? AppVariant.MENU_ON_TOP : AppVariant.TABS;
     layout = layout != null ? layout : AppLayout.SINGLE_SLOT;
     route = route != null ? route : "";
+  }
+
+  /** The shell before the app-wide density and WebMCP (3.0.23) — kept for binary compatibility. */
+  public AppShell(
+      String clientSideComponentId,
+      String route,
+      String homeRoute,
+      String homeBaseUrl,
+      String homeServerSideType,
+      String homeUriPrefix,
+      String homeConsumedRoute,
+      String serverSideType,
+      String favicon,
+      String pageTitle,
+      String title,
+      String subtitle,
+      List<Actionable> menu,
+      AppVariant variant,
+      AppLayout layout,
+      List<Component> widgets,
+      boolean drawerClosed,
+      String style,
+      String cssClasses,
+      String logo,
+      String accentColor,
+      io.mateu.uidl.annotations.BackLink backLink,
+      List<Action> actions,
+      Boolean themeToggle,
+      Boolean commandCenter,
+      Boolean chromeless,
+      Boolean accessKeys,
+      List<io.mateu.uidl.data.AppShortcutEntry> shortcuts,
+      List<io.mateu.uidl.data.HeaderValue> headerValues,
+      Boolean liveUpdates,
+      Integer idleTimeoutMinutes,
+      Integer idleWarningSeconds,
+      String idleSignOutUrl,
+      Boolean mobileQr,
+      List<io.mateu.uidl.data.AppContextSelector> contextSelectors,
+      List<io.mateu.uidl.data.AppHeaderAction> headerActions,
+      io.mateu.uidl.data.AppNotificationsSource notifications,
+      io.mateu.uidl.data.AppGlobalSearchSource globalSearch,
+      io.mateu.uidl.data.AppAiChat ai,
+      Boolean presence,
+      ColorScheme defaultColorScheme,
+      io.mateu.uidl.annotations.PageWidthStyle pageWidth) {
+    this(
+        clientSideComponentId,
+        route,
+        homeRoute,
+        homeBaseUrl,
+        homeServerSideType,
+        homeUriPrefix,
+        homeConsumedRoute,
+        serverSideType,
+        favicon,
+        pageTitle,
+        title,
+        subtitle,
+        menu,
+        variant,
+        layout,
+        widgets,
+        drawerClosed,
+        style,
+        cssClasses,
+        logo,
+        accentColor,
+        backLink,
+        actions,
+        themeToggle,
+        commandCenter,
+        chromeless,
+        accessKeys,
+        shortcuts,
+        headerValues,
+        liveUpdates,
+        idleTimeoutMinutes,
+        idleWarningSeconds,
+        idleSignOutUrl,
+        mobileQr,
+        contextSelectors,
+        headerActions,
+        notifications,
+        globalSearch,
+        ai,
+        presence,
+        defaultColorScheme,
+        pageWidth,
+        null,
+        null,
+        null);
   }
 
   /** The shell before the app-wide page width (3.0.22) — kept for binary compatibility. */

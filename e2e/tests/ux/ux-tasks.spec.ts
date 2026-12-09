@@ -228,6 +228,26 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(field(page, 'Season')).toBeFocused({ timeout: 10000 });
   });
 
+  test('a deep record: edit a level, an island and a bound dialog, then one Save keeps them all', async ({ page }) => {
+    // design/backoffice-components.md A2/A5: one edit state across levels (HotelRecord)
+    test.setTimeout(120000);
+    const tab = (name: string) => page.getByRole('tab', { name, exact: true })
+      .or(page.getByRole('link', { name, exact: true }))
+      .or(page.getByRole('button', { name, exact: true }))
+      .first();
+    await open(page, '/backoffice/hotel/42/conditions/offers');
+    // the Offers island has no Save of its own: the record's Save saves it
+    await expect(field(page, 'Headline')).toBeVisible({ timeout: 15000 });
+    await field(page, 'Headline').fill('Spring offer');
+    await tab('Prices').click();
+    await field(page, 'Season').fill('Spring');
+    await button(page, 'Save').click();
+    await expect(page.getByText(/offers: Spring offer/).first()).toBeVisible({ timeout: 15000 });
+    // the Allotment tab is built when opened
+    await tab('Allotment').click();
+    await expect(button(page, 'Release rooms')).toBeVisible({ timeout: 15000 });
+  });
+
   test('a toolbar menu reaches an action three levels down and runs it', async ({ page }) => {
     // hierarchical actions (design/backoffice-components.md §B): Documents › Print › Formats › A4
     await open(page, '/hierarchical-actions');
@@ -268,6 +288,49 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(openButton).toBeEnabled();
     await openButton.click();
     await expect(page.getByText('open O-001').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+  });
+
+  test('confirm two lines of an order from the bulk bar', async ({ page }) => {
+    // design/backoffice-components.md §4: a dense header over the lines; the grid's bulk bar shows
+    // only while lines are selected and acts on them
+    test.setTimeout(90000);
+    await open(page, '/backoffice/order/A-1001');
+    // the dense header: each value is read with its label
+    await expect(page.getByText('Northwind Traders').first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Sales rep', { exact: true }).first()).toBeVisible();
+    const confirm = page.getByRole('button', { name: 'Confirm lines', exact: true }).filter({ visible: true });
+    await expect(page.getByText('Desk').first()).toBeVisible();
+    // no selection, no bar
+    await expect(confirm).toHaveCount(0);
+    const rows = page.getByRole('checkbox').filter({ visible: true });
+    const pick = async (n: number) => {
+      const box = rows.nth(n);
+      await box.check({ timeout: 3000 }).catch(() => box.dispatchEvent('click'));
+      await expect(box).toBeChecked();
+    };
+    // the first checkbox selects them all: lines L1 and L3
+    await pick(1);
+    await pick(3);
+    await expect(page.getByText(/2 selected/).filter({ visible: true }).first()).toBeVisible({ timeout: 10000 });
+    await confirm.first().click();
+    await expect(page.getByText('Confirmed L1, L3').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+  });
+
+  test('a listing that asks for a bulk bar shows its action once rows are selected', async ({ page }) => {
+    await open(page, '/backoffice/order-lines');
+    await expect(page.getByText('Desk').first()).toBeVisible({ timeout: 15000 });
+    const archive = page.getByRole('button', { name: 'Archive', exact: true }).filter({ visible: true });
+    await expect(archive).toHaveCount(0);
+    const box = page.getByRole('checkbox').filter({ visible: true }).nth(1);
+    await box.check({ timeout: 3000 }).catch(() => box.dispatchEvent('click'));
+    await expect(page.getByText(/1 selected/).filter({ visible: true }).first()).toBeVisible({ timeout: 10000 });
+    await archive.first().click();
+    await expect(page.getByText('1 lines archived').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+    // Clear selection empties it and the bar goes
+    const box2 = page.getByRole('checkbox').filter({ visible: true }).nth(2);
+    await box2.check({ timeout: 3000 }).catch(() => box2.dispatchEvent('click'));
+    await page.getByRole('button', { name: 'Clear selection' }).filter({ visible: true }).first().click();
+    await expect(archive).toHaveCount(0, { timeout: 10000 });
   });
 
   // 3.0.22 (owner decision): a record opened from a listing keeps the listing's header — the title
@@ -370,6 +433,46 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(page.getByText('2001', { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
   });
 
+
+  test('an order book shows each order once, its line types and a summary per currency that follows the search', async ({ page }) => {
+    // OrderLinesListing (wave 1 §2–§3): one row per order line, the order columns drawn only on
+    // its first line (@GroupBy(display = SPAN)), the line type as an icon named by its label, and a
+    // band with one line per currency above the grid, recomputed by every search
+    await open(page, '/order-lines');
+    await expect(page.getByText('MAD → LPA').first()).toBeVisible({ timeout: 15000 });
+    // ORD-1 and ORD-3 have two lines each: their ref is on screen once
+    await expect(page.getByText('ORD-1', { exact: true }).filter({ visible: true })).toHaveCount(1);
+    await expect(page.getByText('ORD-3', { exact: true }).filter({ visible: true })).toHaveCount(1);
+    // the line type is an icon whose accessible name is its label
+    await expect(page.locator('[aria-label="Flight"], [title="Flight"]').filter({ visible: true }).first()).toBeVisible();
+    // the summary band: one line per currency, before any search
+    const summary = page.getByRole('group', { name: 'Summary' }).or(page.getByRole('region', { name: 'Summary' })).first();
+    await expect(summary).toBeVisible();
+    await expect(summary).toContainText('EUR');
+    await expect(summary).toContainText('USD');
+    // a search for one customer: the band follows it (Northwind only bought in EUR)
+    const search = page.getByRole('searchbox').or(page.getByRole('textbox', { name: /search/i })).or(page.getByRole('combobox', { name: /search/i })).first();
+    await search.fill('Northwind');
+    await search.press('Enter');
+    await expect(summary).not.toContainText('USD', { timeout: 15000 });
+    await expect(summary).toContainText('EUR');
+  });
+
+  test('a compact app is compact everywhere, and the user can switch back to the ordinary density', async ({ page }) => {
+    // CompactBackOfficeApp: @App(density = COMPACT, densityToggle = true)
+    await page.addInitScript(() => { try { localStorage.removeItem('mateu-density'); } catch { /* */ } });
+    await open(page, '/compact-app/orders');
+    const density = () => page.evaluate(() => document.documentElement.getAttribute('data-mateu-density'));
+    await expect.poll(density, { timeout: 15000 }).toBe('compact');
+    const toggle = page.getByRole('switch', { name: 'Compact view' })
+      .or(page.getByRole('checkbox', { name: 'Compact view' }))
+      .or(page.getByRole('button', { name: 'Compact view' })).first();
+    await toggle.click();
+    await expect.poll(density).not.toBe('compact');
+    // the choice is the user's: it is kept for the next visit
+    const stored = await page.evaluate(() => localStorage.getItem('mateu-density'));
+    expect(stored).toBe('default');
+  });
 });
 
 /**

@@ -1,0 +1,10 @@
+{
+  "messages" : [ {
+    "duration" : 5000,
+    "persistence" : "toast",
+    "position" : "middle",
+    "text" : "Stop sell: 5 days, 2026-05-10 to 2026-05-14",
+    "variant" : "success"
+  } ],
+  "wireVersion" : "3.0"
+}

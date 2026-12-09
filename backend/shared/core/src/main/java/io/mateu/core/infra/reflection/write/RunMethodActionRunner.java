@@ -132,6 +132,12 @@ public class RunMethodActionRunner implements ActionRunner {
       // buttons included: the server re-checks the same thing — the holding view, whose state
       // carries the nested form's fields too
       checkConstraints(view, m, command);
+      if (requiresValidation(m)) {
+        // the islands taking part in the host's save (@Inline(participatesInHostSave)) save first,
+        // each with the state it posted; a refusal stops the host's save here (design A2)
+        io.mateu.core.infra.declarative.orchestrators.HostSaveIslands.saveIslands(
+            view, command.httpRequest());
+      }
       Object result = invoke(m, instance, command);
       if (result == null) {
         var state = ComponentState.getState(instance, command.httpRequest());
@@ -233,8 +239,12 @@ public class RunMethodActionRunner implements ActionRunner {
     if (action != null) {
       return action.validationRequired();
     }
-    return MetaAnnotations.isPresent(m, io.mateu.uidl.annotations.Button.class)
-        || MetaAnnotations.isPresent(m, io.mateu.uidl.annotations.Toolbar.class);
+    var button = MetaAnnotations.find(m, io.mateu.uidl.annotations.Button.class);
+    if (button != null && !button.forGrid().isBlank()) {
+      // a grid's bulk bar acts on its selected rows: no submit of the form
+      return MetaAnnotations.isPresent(m, io.mateu.uidl.annotations.Toolbar.class);
+    }
+    return button != null || MetaAnnotations.isPresent(m, io.mateu.uidl.annotations.Toolbar.class);
   }
 
   /**
@@ -312,13 +322,25 @@ public class RunMethodActionRunner implements ActionRunner {
     }
   }
 
+  /** The grid a {@code @Button(forGrid)} method acts on; null for any other method. */
+  private static String bulkBarGrid(Method m) {
+    var button = MetaAnnotations.find(m, io.mateu.uidl.annotations.Button.class);
+    return button == null || button.forGrid().isBlank() ? null : button.forGrid().trim();
+  }
+
   public static Object[] createParameters(Method m, RunActionCommand command) {
     List<Object> params = new ArrayList<>();
     for (Parameter p : m.getParameters()) {
       if (List.class.isAssignableFrom(p.getType())) {
         var type = getGenericClass(p.getParameterizedType());
-        params.add(command.httpRequest().getSelectedRows(type));
-        recordSelectedIds(command, type);
+        var grid = bulkBarGrid(m);
+        if (grid != null) {
+          // a bulk-bar action (@Button(forGrid)): the rows selected in ITS grid
+          params.add(command.httpRequest().getSelectedRows(grid, type));
+        } else {
+          params.add(command.httpRequest().getSelectedRows(type));
+          recordSelectedIds(command, type);
+        }
       } else if (HttpRequest.class.equals(p.getType())) {
         params.add(command.httpRequest());
       } else if (FieldActionEvent.class.equals(p.getType())) {

@@ -49,8 +49,83 @@ public record GridColumn(
     // — @Label > an overridden toString() > the humanized name, the same rule as form options.
     // Display only: the row keeps the raw value, so sorting, filtering, selection and editing are
     // unchanged. Null = values are shown as they are.
-    java.util.Map<String, String> valueLabels)
+    java.util.Map<String, String> valueLabels,
+    // The icon each VALUE is drawn as (@IconFor): value -> icon, tone, accessible label. A value
+    // with no entry is drawn as before. Null = none.
+    @Experimental("icon by value (3.0.23)") java.util.Map<String, IconSpec> icons,
+    // Cell tones by RULE (@ToneWhen on the field): the first expression over the row that holds
+    // tones the cell, before the value tones. Null = none.
+    @Experimental("tone by rule (3.0.23)") List<ToneRule> toneWhen)
     implements GridContent {
+
+  /** The shape before icons by value and tone rules (3.0.23). */
+  public GridColumn(
+      String id,
+      String label,
+      FieldDataType dataType,
+      FieldStereotype stereotype,
+      String style,
+      String cssClasses,
+      ColumnAlignment align,
+      boolean sortable,
+      String sortingProperty,
+      boolean filterable,
+      boolean frozen,
+      boolean frozenToEnd,
+      boolean autoWidth,
+      String flexGrow,
+      boolean resizable,
+      String width,
+      String tooltipPath,
+      String actionId,
+      String text,
+      String captionPath,
+      String leadingPath,
+      Integer priority,
+      boolean identifier,
+      boolean editable,
+      String editorType,
+      List<Option> editorOptions,
+      Double weight,
+      String aggregate,
+      Integer line,
+      java.util.Map<String, String> tones,
+      java.util.Map<String, String> valueLabels) {
+    this(
+        id,
+        label,
+        dataType,
+        stereotype,
+        style,
+        cssClasses,
+        align,
+        sortable,
+        sortingProperty,
+        filterable,
+        frozen,
+        frozenToEnd,
+        autoWidth,
+        flexGrow,
+        resizable,
+        width,
+        tooltipPath,
+        actionId,
+        text,
+        captionPath,
+        leadingPath,
+        priority,
+        identifier,
+        editable,
+        editorType,
+        editorOptions,
+        weight,
+        aggregate,
+        line,
+        tones,
+        valueLabels,
+        null,
+        null);
+  }
 
   /** The shape before {@code valueLabels} (v3.0 beta): no display labels per value. */
   public GridColumn(

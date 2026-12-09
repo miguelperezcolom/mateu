@@ -101,7 +101,7 @@ internal static class ActionEnablement
     {
         var (enabledWhen, reason) = Find(instance, method, actionId);
         if (enabledWhen is null) return;
-        var scope = ScopeOf(rq);
+        var scope = ScopeOf(rq, method is null ? null : BulkBarGridOf(method, actionId));
         bool enabled;
         try
         {
@@ -189,10 +189,26 @@ internal static class ActionEnablement
 
     private sealed record Scope(IReadOnlyDictionary<string, object?> State, IReadOnlyDictionary<string, object?> Roots);
 
-    private static Scope ScopeOf(RunActionRqDto rq)
+    /// <summary>The grid a bulk-bar button ([Button(ForGrid)]) acts on, as its state key reads —
+    /// under the nested form it lives in (<c>nested-form-action-&lt;path&gt;-&lt;method&gt;</c>);
+    /// null for any other button (Java's ActionEnablement.bulkBarGridOf).</summary>
+    private static string? BulkBarGridOf(MethodInfo method, string actionId)
+    {
+        if (ReflectionMapper.ForGridOf(method) is not { } grid) return null;
+        var path = "";
+        if (actionId.StartsWith(ReflectionMapper.NestedFormActionPrefix, StringComparison.Ordinal))
+        {
+            var rest = actionId[ReflectionMapper.NestedFormActionPrefix.Length..];
+            var last = rest.LastIndexOf('-');
+            if (last >= 0) path = rest[..(last + 1)];
+        }
+        return path + grid;
+    }
+
+    private static Scope ScopeOf(RunActionRqDto rq, string? listingId = null)
     {
         var state = rq.ComponentState ?? new Dictionary<string, object?>();
-        var selection = SelectionOf(state);
+        var selection = SelectionOf(state, listingId);
         return new Scope(state, new Dictionary<string, object?>
         {
             ["appState"] = (IReadOnlyDictionary<string, object?>)(rq.AppState ?? new Dictionary<string, object?>()),
@@ -203,6 +219,15 @@ internal static class ActionEnablement
 
     /// <summary>The selected rows: <c>state.crud_selected_items</c> when it is a list, else the first
     /// (by ordinal sorted key) <c>*_selected_items</c> holding a list, else an empty list.</summary>
+    internal static object SelectionOf(IReadOnlyDictionary<string, object?> state, string? listingId)
+    {
+        // a button acting on ONE listing or grid (a bulk bar's): that grid's selection first
+        // (the clients' selectionOf(state, listingId))
+        if (listingId is not null && state.TryGetValue(listingId + "_selected_items", out var own) && IsList(own))
+            return own!;
+        return SelectionOf(state);
+    }
+
     internal static object SelectionOf(IReadOnlyDictionary<string, object?> state)
     {
         if (state.TryGetValue("crud_selected_items", out var crud) && IsList(crud)) return crud!;

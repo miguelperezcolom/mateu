@@ -59,6 +59,7 @@ Mateu.Uidl.Bpmn
 Mateu.Uidl.Breadcrumb
 Mateu.Uidl.BreadcrumbAttribute
 Mateu.Uidl.Breadcrumbs
+Mateu.Uidl.BulkBarAttribute
 Mateu.Uidl.BulletedList
 Mateu.Uidl.BulletedListAttribute
 Mateu.Uidl.BusinessComponentAttribute
@@ -123,6 +124,7 @@ Mateu.Uidl.DataManagement
 Mateu.Uidl.DataManagementPage
 Mateu.Uidl.DateRange
 Mateu.Uidl.DeclaredRestSource
+Mateu.Uidl.Density
 Mateu.Uidl.DetailFormAttribute
 Mateu.Uidl.DetailPartAttribute
 Mateu.Uidl.Details
@@ -209,6 +211,7 @@ Mateu.Uidl.GridGroupColumn
 Mateu.Uidl.GridTrack
 Mateu.Uidl.GroupActionAttribute
 Mateu.Uidl.GroupByAttribute
+Mateu.Uidl.GroupDisplay
 Mateu.Uidl.GroupRelationship
 Mateu.Uidl.GroupSummaries
 Mateu.Uidl.GroupSummary
@@ -337,6 +340,8 @@ Mateu.Uidl.IValueGenerator
 Mateu.Uidl.IVisibilitySupplier
 Mateu.Uidl.IWidgetSupplier
 Mateu.Uidl.Icon
+Mateu.Uidl.IconForAttribute
+Mateu.Uidl.IconSpec
 Mateu.Uidl.IdAttribute
 Mateu.Uidl.Identity
 Mateu.Uidl.IdentityGatedAttribute
@@ -368,6 +373,7 @@ Mateu.Uidl.ListingComponent
 Mateu.Uidl.ListingData
 Mateu.Uidl.ListingData`1
 Mateu.Uidl.ListingExport
+Mateu.Uidl.ListingSummaryBand
 Mateu.Uidl.Listing`2
 Mateu.Uidl.LiveHeaderValues
 Mateu.Uidl.LiveNotifications
@@ -388,9 +394,20 @@ Mateu.Uidl.MasterDetailView
 Mateu.Uidl.MateuEnvironment
 Mateu.Uidl.MatrixCell
 Mateu.Uidl.MatrixColumn
+Mateu.Uidl.MatrixEditMode
+Mateu.Uidl.MatrixEditor
+Mateu.Uidl.MatrixEdits
+Mateu.Uidl.MatrixEdits+Edit
 Mateu.Uidl.MatrixGrid
+Mateu.Uidl.MatrixLegendItem
+Mateu.Uidl.MatrixLegendKind
 Mateu.Uidl.MatrixRow
 Mateu.Uidl.MatrixSection
+Mateu.Uidl.MatrixSelection
+Mateu.Uidl.MatrixSelection+Cell
+Mateu.Uidl.MatrixSelectionAction
+Mateu.Uidl.MatrixSelectionMode
+Mateu.Uidl.MatrixToneRule
 Mateu.Uidl.MenuBar
 Mateu.Uidl.MenuDisplay
 Mateu.Uidl.MenuGroupAttribute
@@ -494,6 +511,7 @@ Mateu.Uidl.ReadOnlyAttribute
 Mateu.Uidl.ReadOnlyUnlessAttribute
 Mateu.Uidl.RecordChange`1
 Mateu.Uidl.RecordMerge
+Mateu.Uidl.RecordPageAttribute
 Mateu.Uidl.RecordSwitcher
 Mateu.Uidl.RemoteDescriptor
 Mateu.Uidl.RemoteMenuAttribute
@@ -525,8 +543,8 @@ Mateu.Uidl.SearchRequestExtensions
 Mateu.Uidl.SearchableAttribute
 Mateu.Uidl.SectionAttribute
 Mateu.Uidl.SelectedItem
-Mateu.Uidl.Selection
 Mateu.Uidl.SelectedRowsAttribute
+Mateu.Uidl.Selection
 Mateu.Uidl.Separator
 Mateu.Uidl.SeparatorBeforeAttribute
 Mateu.Uidl.ShortcutAttribute
@@ -565,11 +583,16 @@ Mateu.Uidl.SubresourceLoad
 Mateu.Uidl.SubscribeToAttribute
 Mateu.Uidl.SubscriptionSource
 Mateu.Uidl.SubtitleAttribute
+Mateu.Uidl.SummaryAttribute
+Mateu.Uidl.SummaryLine
+Mateu.Uidl.SummaryPosition
+Mateu.Uidl.SummaryValue
 Mateu.Uidl.SwitcherType
 Mateu.Uidl.SyncDirection
 Mateu.Uidl.SyncPage`1
 Mateu.Uidl.TabAttribute
 Mateu.Uidl.TabLayout
+Mateu.Uidl.TabLoad
 Mateu.Uidl.TabPanel
 Mateu.Uidl.TaskProgress
 Mateu.Uidl.TaskQueue
@@ -588,6 +611,8 @@ Mateu.Uidl.TocAttribute
 Mateu.Uidl.TodoList`1
 Mateu.Uidl.Toggle
 Mateu.Uidl.ToggleExtensions
+Mateu.Uidl.ToneRule
+Mateu.Uidl.ToneWhenAttribute
 Mateu.Uidl.ToolbarAttribute
 Mateu.Uidl.Tooltip
 Mateu.Uidl.TooltipAttribute

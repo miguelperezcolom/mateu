@@ -183,6 +183,7 @@ public class ListRouteResolver implements CrudOrchestratorRouteResolver {
                         MetaAnnotations.isPresent(
                             orchestrator.metadataSource(), io.mateu.uidl.annotations.Compact.class))
                     .rowsSelectionEnabled(orchestrator.selectionEnabled())
+                    .bulkBar(orchestrator.bulkBar())
                     // @PageSize / PageSizeSupplier: the listing's DEFAULT page size
                     .pageSize(
                         io.mateu.core.infra.declarative.orchestrators.crud.CrudPageSize.of(
@@ -194,6 +195,18 @@ public class ListRouteResolver implements CrudOrchestratorRouteResolver {
                     .rowStatusField(
                         io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec
                             .rowStatusFieldOf(orchestrator.rowClass()))
+                    .rowToneWhen(
+                        io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec
+                            .toneRulesOf(orchestrator.rowClass()))
+                    .groupDisplay(
+                        io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec
+                            .groupDisplayOf(orchestrator.rowClass()))
+                    .groupColumns(
+                        io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec
+                            .groupColumnsOf(orchestrator.rowClass()))
+                    .summaryPosition(
+                        io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec
+                            .summaryPositionOf(orchestrator.rowClass()))
                     .dragType(
                         io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec
                             .dragTypeOf(orchestrator.metadataSource()))

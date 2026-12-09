@@ -37,6 +37,7 @@ in the same change.
 | Page suppliers — `TitleSupplier`, `SubtitleSupplier`, `PageTitleSupplier` (+ `@PageTitle`), `BannerSupplier`, `HeaderBadgesSupplier`, `ToolbarSupplier`, `ButtonsSupplier`, `PageWidthSupplier` (the page width also on `PageDto`), `CommandSupplier` — and field suppliers — `LabelSupplier`, `DescriptionSupplier`, `StyleSupplier`, `StereotypeSupplier`, `ColspanSupplier`, `DisabledSupplier` (a field rule and the buttons), `RequiredSupplier`, `ReadOnlySupplier`, `VisibilitySupplier`; plus the `Hydratable` / `PostHydrationHandler` hooks (cases `page-suppliers`, `page-title`, `field-suppliers`) | ✅ | ✅ | ✅ |
 | Header overline + title placeholder (`@Overline`/`@TitlePlaceholder` and their suppliers `OverlineSupplier`/`TitlePlaceholderSupplier`, in both ports) | ✅ | ✅ | ✅ |
 | App-wide page width (`@App(pageWidth)` / `AppShell.pageWidth` → `AppDto.pageWidth`; .NET `[App(PageWidth)]`, Python `@app(page_width=)`, TypeScript `@app({ pageWidth })`), between a page's own width and the inference; a record page (crud view/edit/new, editable view) carries the record's `@Toc` / `@PageWidth` (case `app-page-width`) | ✅ | ✅ | ✅ |
+| App-wide density (`@App(density = COMPACT, densityToggle)` / `AppShell.density` → `AppDto.density`, `densityToggle`; .NET `[App(Density, DensityToggle)]`, Python `@app(density=, density_toggle=)`, TypeScript `@app({ density, densityToggle })`) (case `density-app`) | ✅ | ✅ | ✅ |
 | Tabs, stereotypes, shortcuts, compact, dirty guard. An action's shortcut is in both ports (`[Shortcut]`, `@shortcut`), and so is a tab's (`@Tab(shortcut = "alt+1")` → `[Tab(Shortcut = …)]` / `Tab(shortcut=…)`; case `tab-shortcuts`) | ✅ | ✅ | ✅ |
 | Redwood pattern gaps (2026-10-10): display records (`Toggle` + `WizardDisplay`/`CrudDisplay`/`GeneralOverviewDisplay`), wizard drafts/skip/early completion/`beforeStepNavigate` (ports: steps by number), edit-drawer save-and-next + error banner, `GeneralOverview` info slot, foldout `summary`, `DataManagement` docked panels, header `RecordSwitcherSupplier`, `@Section` edit/add/view-more, hero tone, `Announce` command, smart-search pre-search content — see [Page templates](/ux-patterns/page-templates/#display-options-one-tri-state-grammar) | ✅ | ✅ | ✅ |
 | Adaptive layout inference (radios, folding, tabs) | ✅ | ✅ | ✅ |
@@ -53,6 +54,7 @@ in the same change.
 | High-level UX components (Kanban, Timeline, Stat, Calendar, PricingTable, OrgChart, Heatmap, Funnel, TrendChart, FeatureGrid, Testimonials, Faq, CalloutCard, CommentThread, FileList, ComparisonCard, Checklist, ProgressSteps) | ✅ | ✅ | ✅ |
 | Front-office components (EntityHeader, Meter, TaskProgress, StatusList, TaskQueue, ResourceGrid, OfferCard incl. toggle state, AddOnPicker, Ledger, PaymentPicker, ProcessMonitor, Notice incl. status/noIcon/content, BulletedList) | ✅ | ✅ | ✅ |
 | Section polish (`@SeparatorBefore`, text sizes, `@Section(propertyList/frameless)`, responsive zones) | ✅ | ✅ | ✅ |
+| Dense header + grid bulk bar (`@Section(dense)`, `@Button(forGrid)`, listing `bulkBar`) | ✅ | ✅ | ✅ |
 | `Anchor` (external links, `target` + rel=noopener) | ✅ | ✅ | ✅ |
 | Card menus (`@Menu(display = cards)` / `MenuGroup` / `menu_group`) | ✅ | ✅ | ✅ |
 | `ActionPanel` (categorised "I want to…" actions) | ✅ | ✅ | ✅ |
@@ -101,6 +103,8 @@ in the same change.
 | Editable grids / inline CRUD editing (`@InlineEditing` + update-row) | ✅ | ✅ | ✅ |
 | Bulk list actions (`@ListToolbarButton` + typed selection) | ✅ | ✅ | ✅ |
 | Listing aggregates & grouping (`@Aggregate`/`@GroupBy` + summaries) | ✅ | ✅ | ✅ |
+| Listing cells by value and by rule (`@IconFor`, `@ToneWhen` on a field and on the row class — .NET `[IconFor]`/`[ToneWhen]`, Python `IconFor`/`ToneWhen` markers + `@tone_when`) and parent rows drawn once per group (`@GroupBy(display = SPAN, columns)`) (cases `cell-icons-tones`, `group-span`) | ✅ | ✅ | ✅ |
+| Summary band per key that follows the filters (`@Summary(by, position)` → `ListingData.summary`; .NET `[Summary]`, Python `@summary`) (case `summary-band`) | ✅ | ✅ | ✅ |
 | Group header actions (`@GroupAction` buttons on group rows, `_groupValue` parameter; Python `@group_action` + `GroupActionVisibility`) | ✅ | ✅ | ✅ |
 | Group summaries synthesized for custom `Listing`s (`ListingData.withSynthesizedGroups`) | ✅ | ✅ | ✅ |
 | Optimistic locking (`@Version` → conflict dialog on save/update-row, `_forceOverwrite`) | ✅ | ✅ | ✅ |
@@ -420,22 +424,43 @@ sort and paging, bulk and record-view buttons, hidden-in surfaces); capability l
 and menus (declared or built in code, context selectors, header actions, app FABs, back link); the
 security defaults (CORS off, strict actions, `eyesOnly` / `readOnlyUnless` / `disabledUnless`
 against the identity the host authenticated); `X-Mateu-Build`; serving a renderer jar with gzipped
-assets; adapters for node:http, Express, Fastify, Hono and Web `fetch`; wizards, the CollectionDetail,
-dashboard and welcome archetypes and the long tail of fluent components; routed tabs, route chains
+assets; adapters for node:http, Express, Fastify, Hono and Web `fetch`; wizards and the page
+archetypes — Dashboard, Welcome, CollectionDetail, Foldout (and `@foldoutDetail` record pages),
+ItemOverview, GeneralOverview (record switcher, info panel, `?record=` in the URL), TodoList,
+CalendarPage (month/week/day views, day cells, event and day clicks), SmartSearchPage, HeroSearch /
+HeroSearchListing, GanttPage, DataManagement (docked end/bottom panels) and the CSV ImportWizard —
+page inference (a plain class with MetricCard fields composes a dashboard, one made only of buttons
+and presentational components a welcome landing; `@autoPage(false)` /
+`MATEU_PAGE_INFERENCE_ENABLED=false` opt out) and the long tail of fluent components; routed tabs, route chains
 authored in code, feature flags, back-link chains and `@subresource` sub-listings; `specs/ui` (mounts,
 `routes.yaml`, YAML pages with actions/triggers/partials/business components, field types, page
 templates, `type: AppShell` shells), the REST source catalogue with environments and the
-`__restfetch__` / `_appsource` proxy; long-running `LongTask`s with progress, ETA (corpus
+`__restfetch__` / `_appsource` proxy; the page and field suppliers (`@pageTitle` too), the wizard's
+accordion / accumulative layouts, every member of a code `AppShell`, header widgets (`@widget` fields
+or a `widgets()` supplier), `@logo` / `@favicon` / `@drawerClosed`, and the audit trail (a view
+answering `history(...)`); long-running `LongTask`s with progress, ETA (corpus
 `progress/eta.json`), cancel and reattach over SSE; live header values and the idle keep-alive; the
 OpenTelemetry span and metrics (optional `@opentelemetry/api`) and audit listeners; idempotency keys
 (`Idempotency-Key`, `offline: "queue"`), file uploads through a `FileStorage` (tickets,
-`/mateu/v3/upload`, `/upload/target`) and record presence. The mobile UI manifest
+`/mateu/v3/upload`, `/upload/target`); record presence; the MCP endpoint (operate, the authoring plane with
+`__validate__` / `__preview__` and `mateu_save_spec`, untrusted previews, and live UI push over a
+streamed `_agent-channel`), matching `conformance/mcp` and `conformance/untrusted` exactly; micro frontends resolved in the server (registered remotes,
+budget and cancellation, identity strategies, the fragment cache both sides, content slots with
+their keys checked at registration, embedded chrome). The mobile UI manifest
 (`GET …/mateu/v3/manifest`, `@mobileApp`, `@app({ mobileQr })`), every page as a Progressive Web App
 (the same manifest bytes, worker, registration script and icons as the other servers), the sign-in
 providers (the manifest's `auth` and `<meta name="mateu-auth">`, all of `conformance/client/sign-in.json`
 byte for byte), the public base path (`MATEU_PUBLIC_BASE_PATH`, a trusted `X-Forwarded-Prefix`) and
-the public test harness (`@mateu/server/testing`). It matches all 142 cases of the
-conformance corpus. Not yet: the bundle exporter, MCP, micro frontends and the offline sync protocol.
+the public test harness (`@mateu/server/testing`). It matches the whole conformance corpus. Not yet: the
+offline sync protocol (the bundle exporter is Java-only).
+
+Port idiom (TypeScript): a supplier is a METHOD the view declares, found on the instance (the
+interfaces in `suppliers.ts` are for the compiler only), with no request argument
+(`currentRequest()` carries it). Field suppliers answer through `…Of(fieldName)` — `labelOf`,
+`descriptionOf`, `styleOf`, `stereotypeOf`, `colspanOf` — and `isDisabled` / `isRequired` /
+`isReadOnly` / `isHidden`, because a bare `label(field)` would collide with a lookup's
+`label(field, id)` and `style()` with a component tree's. `Auditable` likewise: a view is audited by
+declaring `history(searchText, filters, pageable)`.
 
 ## Renderers
 

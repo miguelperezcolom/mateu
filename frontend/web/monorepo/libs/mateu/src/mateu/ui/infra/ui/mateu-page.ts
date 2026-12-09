@@ -1,4 +1,6 @@
 import { css, html, LitElement, nothing, PropertyValues, TemplateResult } from "lit";
+import { pageHeaderWithoutBulkActions } from "@infra/ui/bulkBar.ts";
+import type { ActionNode } from "@infra/ui/actionTree.ts";
 import { customElement, property, state } from 'lit/decorators.js';
 import PageComponent from "@mateu/shared/apiClients/dtos/componentmetadata/PageComponent.ts";
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent.ts";
@@ -571,6 +573,22 @@ export class MateuPage extends LitElement {
         return (this.component?.children ?? []).some(walk)
     }
 
+    private _headerFor?: { metadata: unknown, children: unknown, header: unknown }
+
+    /** The header's metadata: a listing on this page that draws a bulk bar takes its selection
+     *  actions out of the header (they are in the bar). Same object while nothing changed — the
+     *  header re-fits its toolbar whenever it gets a new one. */
+    private _headerMetadata(metadata: PageComponent | undefined): PageComponent | undefined {
+        const children = this.component?.children
+        if (this._headerFor && this._headerFor.metadata === metadata && this._headerFor.children === children) {
+            return this._headerFor.header as PageComponent | undefined
+        }
+        const header = pageHeaderWithoutBulkActions(metadata as unknown as { toolbar?: ActionNode[] } | undefined,
+            this.component as unknown as Parameters<typeof pageHeaderWithoutBulkActions>[1]) as unknown as PageComponent | undefined
+        this._headerFor = { metadata, children, header }
+        return header
+    }
+
     render(): TemplateResult {
         const metadata = this.component?.metadata as PageComponent
         const allStaticBanners: Banner[] = (metadata as any)?.banners ?? []
@@ -587,7 +605,7 @@ export class MateuPage extends LitElement {
                  header scrolled away with it and the index's scrollspy never left its first entry. -->
             <div class="page-header-wrap ${this._tocVisible ? 'sticky-header' : ''}">
                 <mateu-content-header
-                    .metadata="${metadata}"
+                    .metadata="${this._headerMetadata(metadata)}"
                     .baseUrl="${this.baseUrl}"
                     .state="${this.state}"
                     .data="${this.data}"

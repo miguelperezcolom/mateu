@@ -163,6 +163,7 @@ in Java, and the page header shows it beside the title; on a crud it is `action-
 ## Related
 
 - [Filters & Listing](/ux-patterns/filters-and-listing/) — finding the rows to act on
+- [Dense header & bulk bar](/ux-patterns/dense-header-and-bulk-bar/) — the same actions in a bar that appears with the selection, on a listing or on a record's grid
 - [Task queue](/ux-patterns/task-queue/) — when each item needs individual attention instead
 
 **See it live in the Explorer:** [Bulk actions on selected rows](https://explorer.mateu.io/behaviour/listings/bulk-actions)

@@ -47,7 +47,9 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     // the list slot of a Collection Detail page: the collection, beside the record it opens
     val inCollectionList = r.inCollectionList
     val panel = JPanel(BorderLayout(0, JBUI.scale(JBGap)))
-    panel.border = JBUI.Borders.empty(16)
+    // app-wide density (AppDto.density compact): tighter insets and rows
+    val compact = ctx.session.compact
+    panel.border = JBUI.Borders.empty(if (compact) 8 else 16)
 
     // ── header: title/subtitle + toolbar ──
     val header = verticalPanel(4)
@@ -64,7 +66,10 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         header.addStacked(l, 4)
     }
     // Crud toolbar (New, export…) → the native host toolbar when available (tool window title).
-    val toolbar = metadata.arr("toolbar")
+    // `bulkBar` (backoffice §4): the actions that need a selection leave the toolbar for the bulk
+    // bar above the rows; the others stay.
+    val bulkBarAsked = metadata.bool("bulkBar")
+    val (bulkActions, toolbar) = BulkBars.splitToolbar(metadata.arr("toolbar"), bulkBarAsked)
     // A listing inside a page keeps its buttons on its own header: the host toolbar is the page's.
     // §B: the toolbar's expressions see THIS listing's selected rows
     val toolbarListingId = component.text("id").ifBlank { metadata.text("id") }.ifBlank { null }
@@ -96,6 +101,8 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
             valueLabels = StatusTones.valueLabelsOf(cm),
             // @Line(n): n > 1 = drawn under the row as a «Label: value» pair (ListingLines)
             line = cm.path("line").takeIf { it.isNumber }?.asInt() ?: 1,
+            // the column's wire metadata: cell tone rules (toneWhen), icons by value (ListingTones)
+            meta = cm,
         )
     }
     // The action id used to open a row's detail: the first link column (e.g. the id column's "view").
@@ -104,12 +111,29 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     val actionSpecs = allSpecs.filter { it.kind == ColKind.ACTIONS }
     // @Line: the table's columns are line 1; the columns of the other lines are drawn under each
     // row, spanning it (LinesTable below). The cards/list layout keeps every column on its card.
-    val tableDrawsLines = ListingLines.isMultiLine(allSpecs.filterNot { it.kind == ColKind.ACTIONS }.map { it.line }) &&
-        !ListingCards.isCardLayout(metadata.text("gridLayout"))
-    val isTableColumn = { s: ColSpec -> s.kind != ColKind.ACTIONS && (!tableDrawsLines || ListingLines.lineOf(s.line) == 1) }
+    // The cards/list layout draws them as the card's «Label: value» lines (not as ordinary fields).
+    val multiLine = ListingLines.isMultiLine(allSpecs.filterNot { it.kind == ColKind.ACTIONS }.map { it.line })
+    val tableDrawsLines = multiLine && !ListingCards.isCardLayout(metadata.text("gridLayout"))
+    val isTableColumn = { s: ColSpec -> s.kind != ColKind.ACTIONS && (!multiLine || ListingLines.lineOf(s.line) == 1) }
     val specs = allSpecs.filter(isTableColumn)
-    val lineColumns = if (!tableDrawsLines) emptyList() else allSpecs.filterNot { it.kind == ColKind.ACTIONS }
+    val allLineColumns = if (!multiLine) emptyList() else allSpecs.filterNot { it.kind == ColKind.ACTIONS }
         .map { ListingLines.Column(it.id, it.label, it.line, it.valueLabels) }
+    val lineColumns = if (tableDrawsLines) allLineColumns else emptyList()
+    val cardLineColumns = if (multiLine && !tableDrawsLines) allLineColumns else emptyList()
+
+    // Back-office cells (wave 1 §2): parent-span grouping (groupDisplay "span": no heading rows, the
+    // parent's columns blank below a group's first row) and row tones (rowToneWhen / rowStatusField).
+    val spanGroups = GroupSpan.isSpan(metadata)
+    val spanColumns = if (spanGroups) GroupSpan.columnsOf(metadata) else emptyList()
+    // one mark per data row of the page on screen (model order), set by applyData
+    var spanMarks: List<GroupSpan.Mark> = emptyList()
+    val rowToned = metadata.path("rowToneWhen").let { it.isArray && it.size() > 0 } || metadata.text("rowStatusField").isNotBlank()
+    val cellRuled = specs.any { it.meta.path("toneWhen").let { t -> t.isArray && t.size() > 0 } || it.meta.path("icons").isObject }
+    // a blank parent cell: the row keeps its value, the cell draws none
+    val blankRenderer = object : DefaultTableCellRenderer() {
+        override fun setValue(value: Any?) { text = "" }
+    }.apply { htmlDisabled() }
+    val groupRule = com.intellij.ui.JBColor(Color(0x8C, 0x8C, 0x8C), Color(0x75, 0x75, 0x75))
     // each shown column's wire metadata (width / autoWidth / flexGrow), by model index like specs
     val specColumns = metadata.leafColumns().map { c -> c.path("metadata").takeIf { it.isObject } ?: c }.filterIndexed { i, _ -> isTableColumn(allSpecs[i]) }
 
@@ -139,11 +163,70 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         override fun getCellRenderer(row: Int, column: Int): TableCellRenderer {
             val m = getModel() as? CrudTableModel
             if (m != null && m.isSynthetic(convertRowIndexToModel(row))) return syntheticRenderer
+            // span grouping: below a group's first row its parent columns are drawn blank (the row
+            // keeps its data, selection, click and editing)
+            if (spanGroups) {
+                val mark = spanMarks.getOrNull(convertRowIndexToModel(row))
+                val spec = specs.getOrNull(convertColumnIndexToModel(column))
+                if (mark != null && spec != null && !mark.start && spec.id in mark.blank) return withLinesDescription(blankRenderer, column)
+            }
             val own = super.getCellRenderer(row, column)
             // a numeric VALUE in a column typed as text: right-aligned and formatted (IJ-07)
             if (m != null && own !is NumberCellRenderer &&
                 m.isNumberAt(convertRowIndexToModel(row), convertColumnIndexToModel(column))) return withLinesDescription(numberRenderer, column)
             return withLinesDescription(own, column)
+        }
+
+        // Cell tones, icons by value and row tones (ListingTones, the tone-rules corpus)
+        override fun prepareRenderer(renderer: TableCellRenderer, row: Int, column: Int): Component {
+            if (!rowToned && !cellRuled) return super.prepareRenderer(renderer, row, column)
+            // a DefaultTableCellRenderer KEEPS a colour set on it for every later cell: start each
+            // cell from the table's colours, so a toned cell or row does not tint the next ones
+            (renderer as? DefaultTableCellRenderer)?.let { it.foreground = null; it.background = null }
+            val c = super.prepareRenderer(renderer, row, column)
+            val m = getModel() as? CrudTableModel ?: return c
+            val modelRow = convertRowIndexToModel(row)
+            val node = m.rowAt(modelRow) ?: return c
+            val spec = specs.getOrNull(convertColumnIndexToModel(column)) ?: return c
+            val selected = isRowSelected(row)
+            val blanked = renderer === blankRenderer
+            if (cellRuled && !blanked) decorateToneCell(c, renderer, spec.kind == ColKind.STATUS, spec.meta, spec.id, node, selected)
+            if (rowToned && !selected) {
+                ListingTones.rowTone(metadata, node)?.let { t ->
+                    val tone = ToneColors.toneOf(t)
+                    c.background = ToneColors.background(tone)
+                    (c as? JComponent)?.let { jc ->
+                        jc.isOpaque = true
+                        // the coloured left edge of a toned row
+                        if (column == 0) jc.border = javax.swing.BorderFactory.createCompoundBorder(
+                            javax.swing.BorderFactory.createMatteBorder(0, JBUI.scale(3), 0, 0, ToneColors.solid(tone).first),
+                            jc.border,
+                        )
+                    }
+                }
+            }
+            return c
+        }
+
+        // span grouping: a group's first row carries a stronger top rule (never above the first row)
+        override fun paintComponent(g: java.awt.Graphics) {
+            super.paintComponent(g)
+            if (!spanGroups || rowCount < 2) return
+            val clip = g.clipBounds ?: java.awt.Rectangle(0, 0, width, height)
+            val first = maxOf(1, rowAtPoint(java.awt.Point(0, clip.y)).takeIf { it >= 0 } ?: 1)
+            val last = rowAtPoint(java.awt.Point(0, clip.y + clip.height)).takeIf { it >= 0 } ?: (rowCount - 1)
+            val g2 = g.create()
+            try {
+                g2.color = groupRule
+                for (r in first..last) {
+                    val mark = spanMarks.getOrNull(convertRowIndexToModel(r)) ?: continue
+                    if (!mark.start) continue
+                    val y = super.getCellRect(r, 0, true).y
+                    g2.fillRect(0, y - 1, width, JBUI.scale(2))
+                }
+            } finally {
+                g2.dispose()
+            }
         }
 
         // A column with a tooltipPath shows that field of the row on hover (multi-line as HTML);
@@ -164,7 +247,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     }
     table.plainCells()
     table.setShowGrid(true)
-    table.rowHeight = JBUI.scale(30)
+    table.rowHeight = JBUI.scale(if (compact) 22 else 30)
     table.putClientProperty("terminateEditOnFocusLost", true)
     // Speed search: type over the table to jump to matching rows (guarded: needs no full IDE, but
     // keep the render probe safe).
@@ -184,7 +267,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     // Bulk row selection (@RowsSelection crud): native JTable multi-selection; the selected row
     // objects (as they came off the wire — synthetic group/totals rows excluded) travel in the
     // component state under `crud_selected_items`, where rowsSelectedRequired actions expect them.
-    if (metadata.bool("rowsSelectionEnabled")) {
+    if (metadata.bool("rowsSelectionEnabled") || bulkActions.isNotEmpty()) {
         table.rowSelectionAllowed = true
         table.selectionModel.selectionMode = javax.swing.ListSelectionModel.MULTIPLE_INTERVAL_SELECTION
         table.selectionModel.addListSelectionListener { e ->
@@ -239,7 +322,10 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     for ((i, spec) in specs.withIndex()) {
         val column = table.columnModel.getColumn(i)
         when (spec.kind) {
-            ColKind.STATUS -> column.cellRenderer = StatusCellRenderer(spec.tones, spec.valueLabels)
+            ColKind.STATUS -> column.cellRenderer = StatusCellRenderer(spec.tones, spec.valueLabels) { viewRow ->
+                // a toned status column keeps its badge, in the tone its rules give (toneWhen)
+                model.rowAt(table.convertRowIndexToModel(viewRow))?.let { ListingTones.cellTone(spec.meta, spec.id, it) }
+            }
             ColKind.LINK -> column.cellRenderer = LinkCellRenderer(spec.text, io.mateu.ijp.offline.OfflineTexts(io.mateu.ijp.ui.MoneyValues.uiLocale())["notSynced"])
             else -> if (spec.stereotype == "image" && !spec.editable) {
                 // an image column shows the picture, not its url (the museums' works listed the
@@ -698,11 +784,37 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
             else -> null
         }
         val images = specs.withIndex().filter { it.value.stereotype == "image" }.map { it.index }.toSet()
-        val cards = ListingCards.panel(model, metadata.text("gridLayout") == "list", { !model.isSynthetic(it) }, open, images, ctx.session.baseUrl)
+        // @Line(n > 1) columns: the card's «Label: value» lines, under its fields
+        val extraLines: ((Int) -> List<List<ListingLines.Pair>>)? = if (cardLineColumns.isEmpty()) null
+        else { i -> model.rowAt(i)?.let { ListingLines.rowLines(cardLineColumns, it) } ?: emptyList() }
+        val cards = ListingCards.panel(model, metadata.text("gridLayout") == "list", { !model.isSynthetic(it) }, open, images, ctx.session.baseUrl, extraLines)
         // inside a page the page scrolls: a scroll pane of its own collapsed to a strip there
         resultsHost.add(if (r.enclosingPages > 0) cards else JBScrollPane(cards).apply { border = null }, BorderLayout.CENTER)
     } else {
         resultsHost.add(RowsScrollPane(table), BorderLayout.CENTER)
+    }
+    // §3 summary band: the search answer's `summary`, above the grid (or below it with
+    // summaryPosition "bottom"); replaced on every search, hidden when an answer carries none
+    val summaryBand = SummaryBandPanel()
+    val summaryAtBottom = metadata.text("summaryPosition") == "bottom"
+    if (summaryAtBottom) resultsHost.add(summaryBand, BorderLayout.SOUTH)
+    // the bulk bar, just above the rows, while some are selected (synthetic group/total rows are
+    // not records: they do not count)
+    val bulkBar = if (bulkActions.isNotEmpty()) {
+        ctx.currentComponentState["crud_selected_items"] = emptyList<Any?>()
+        BulkBar(ctx, bulkActions, toolbarListingId,
+            count = { table.selectedRows.count { model.rowAt(table.convertRowIndexToModel(it)) != null } },
+            clear = { table.clearSelection() })
+    } else null
+    // BorderLayout holds one component per side: the summary band over the bulk bar
+    val north = listOfNotNull(if (summaryAtBottom) null else summaryBand, bulkBar)
+    when (north.size) {
+        1 -> resultsHost.add(north[0], BorderLayout.NORTH)
+        2 -> resultsHost.add(javax.swing.JPanel(BorderLayout()).apply {
+            isOpaque = false
+            add(north[0], BorderLayout.NORTH)
+            add(north[1], BorderLayout.SOUTH)
+        }, BorderLayout.NORTH)
     }
     // `preSearch` (the smart-search page's "dashboard"): shown IN PLACE of the results until this
     // listing's first search answers; from then on the results own the spot for good (a later
@@ -753,7 +865,10 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         val rows = extractRows(eff)
         // the page on screen, for the desktop MCP server's screen summary
         ctx.noteListingPage(component.text("id"), listing)
-        model.setEntries(buildEntries(rows, specs, groupBy, listing, allSpecs.firstOrNull { it.id == groupBy }?.label))
+        // span grouping draws no heading rows: the marks say which parent cells are blank
+        spanMarks = if (spanGroups) GroupSpan.marks(groupBy, spanColumns, rows) else emptyList()
+        model.setEntries(buildEntries(rows, specs, if (spanGroups) "" else groupBy, listing, allSpecs.firstOrNull { it.id == groupBy }?.label))
+        summaryBand.show(listing.path("summary"))
         // the listing's own empty message travels in its search answer (ListingData.emptyStateMessage)
         table.emptyText.text = plain(listingEmptyMessage(listing, metadata))
         // `width` / `@ColumnWidth("auto")` (autoWidth) / flexGrow 0 — the desktop ignored them all;
@@ -1023,6 +1138,7 @@ private data class ColSpec(
     val tones: Map<String, String> = emptyMap(),
     val valueLabels: Map<String, String> = emptyMap(),
     val line: Int = 1,
+    val meta: JsonNode = com.fasterxml.jackson.databind.node.MissingNode.getInstance(),
 ) {
     /** What the whole-row-open rule reads of this column (RowOpen.isDisplayColumn). */
     fun rowOpenColumn() = RowOpen.Column(dataType = dataType, stereotype = stereotype, actionId = actionId, editable = editable)
@@ -1198,6 +1314,8 @@ internal object NotSyncedMark {
 private class StatusCellRenderer(
     private val tones: Map<String, String> = emptyMap(),
     private val valueLabels: Map<String, String> = emptyMap(),
+    /** The tone the column's rules give the row on screen at a view row (toneWhen), else null. */
+    private val ruledTone: (Int) -> String? = { null },
 ) : TableCellRenderer {
     override fun getTableCellRendererComponent(
         table: JTable, value: Any?, isSelected: Boolean, hasFocus: Boolean, row: Int, column: Int,
@@ -1210,7 +1328,7 @@ private class StatusCellRenderer(
         if (node != null && !node.isNull && !node.isMissingNode) {
             // the badge reads as the value's label; its tone is picked by the RAW value
             val text = StatusTones.cellText(node, valueLabels)
-            val type = StatusTones.statusType(node, tones)
+            val type = StatusTones.typeOfTone(runCatching { ruledTone(row) }.getOrNull()) ?: StatusTones.statusType(node, tones)
             if (text.isNotBlank()) wrapper.add(statusBadge(text, type), java.awt.GridBagConstraints().apply {
                 anchor = java.awt.GridBagConstraints.WEST
                 weightx = 1.0

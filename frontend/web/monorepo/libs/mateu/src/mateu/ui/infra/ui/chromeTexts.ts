@@ -21,6 +21,10 @@ const en = {
     closeChat: 'Close the assistant',
     darkMode: 'Switch to dark mode',
     lightMode: 'Switch to light mode',
+    // @App(densityToggle): the switch to the compact density, beside the theme toggle
+    compactView: 'Compact view',
+    // the always-visible summary band of a listing (@Summary): its accessible name
+    listingSummary: 'Summary',
     // "Open on mobile" (@App(mobileQr)): the QR that adds this UI to the Mateu mobile app
     openOnMobile: 'Open on mobile',
     mobileQrTitle: 'Open {app} on your phone',
@@ -446,6 +450,10 @@ const en = {
     planningKeys: 'Arrow keys move it, Shift+Left/Right change its length, Enter applies, Escape cancels',
     planningPending: '{block}: {resource}, {start} to {end}',
     dropSelected: 'Move the selected rows here ({count})',
+    // the bulk bar of a grid / listing (design/backoffice-components.md §4)
+    bulkSelected: '{count} selected',
+    bulkClearSelection: 'Clear selection',
+    bulkActionsName: 'Actions on the selected rows',
     paginationTotal: '{count} items',
     paginationTotalOne: '1 item',
     singleKeyShortcuts: 'Single-key shortcuts (such as ?). Ctrl+/ always opens this list',
@@ -454,6 +462,16 @@ const en = {
     appContextChanging: '{label}: {value}. Reloading the app…',
     // an SSE answer a proxy (a CDN) answered with an error page instead of the stream (SSEService)
     streamCutByProxy: 'The streamed answer did not arrive (HTTP {status}): a proxy between this page and the server, such as a CDN, cut it.',
+    // MatrixGrid (wave 2): selection bar, row filter, add column, legend, a batch edit
+    matrixSelection: 'Selection',
+    matrixSelectedCount: '{count} selected',
+    matrixClearSelection: 'Clear selection',
+    matrixFilterRows: 'Filter rows',
+    matrixAddColumn: 'Add column',
+    matrixLegend: 'Legend',
+    matrixChanged: 'changed',
+    matrixInvalidValue: 'The value is not valid',
+    matrixGrid: 'Matrix',
 }
 
 type Catalogue = Record<keyof typeof en, string>
@@ -464,6 +482,10 @@ const es: Catalogue = {
     closeChat: 'Cerrar el asistente',
     darkMode: 'Cambiar a modo oscuro',
     lightMode: 'Cambiar a modo claro',
+    // @App(densityToggle): the switch to the compact density, beside the theme toggle
+    compactView: 'Vista compacta',
+    // the always-visible summary band of a listing (@Summary): its accessible name
+    listingSummary: 'Resumen',
     openOnMobile: 'Abrir en el móvil',
     mobileQrTitle: 'Abre {app} en tu móvil',
     mobileQrAlt: 'Código QR que abre {app} en la app Mateu',
@@ -859,6 +881,10 @@ const es: Catalogue = {
     planningKeys: 'Las flechas lo mueven, Mayús+Izquierda/Derecha cambian su duración, Intro aplica, Escape cancela',
     planningPending: '{block}: {resource}, del {start} al {end}',
     dropSelected: 'Mover aquí las filas seleccionadas ({count})',
+    // the bulk bar of a grid / listing (design/backoffice-components.md §4)
+    bulkSelected: '{count} seleccionadas',
+    bulkClearSelection: 'Quitar la selección',
+    bulkActionsName: 'Acciones sobre las filas seleccionadas',
     paginationTotal: '{count} elementos',
     paginationTotalOne: '1 elemento',
     singleKeyShortcuts: 'Atajos de una sola tecla (como ?). Ctrl+/ siempre abre esta lista',
@@ -867,6 +893,16 @@ const es: Catalogue = {
     appContextChanging: '{label}: {value}. Recargando la aplicación…',
     // an SSE answer a proxy (a CDN) answered with an error page instead of the stream (SSEService)
     streamCutByProxy: 'La respuesta en streaming no llegó (HTTP {status}): un proxy entre esta página y el servidor, como un CDN, la cortó.',
+    // MatrixGrid (wave 2): selection bar, row filter, add column, legend, a batch edit
+    matrixSelection: 'Selección',
+    matrixSelectedCount: '{count} seleccionadas',
+    matrixClearSelection: 'Quitar la selección',
+    matrixFilterRows: 'Filtrar filas',
+    matrixAddColumn: 'Añadir columna',
+    matrixLegend: 'Leyenda',
+    matrixChanged: 'cambiada',
+    matrixInvalidValue: 'El valor no es válido',
+    matrixGrid: 'Matriz',
 }
 
 const fr: Catalogue = {
@@ -875,6 +911,10 @@ const fr: Catalogue = {
     closeChat: "Fermer l'assistant",
     darkMode: 'Passer en mode sombre',
     lightMode: 'Passer en mode clair',
+    // @App(densityToggle): the switch to the compact density, beside the theme toggle
+    compactView: 'Vue compacte',
+    // the always-visible summary band of a listing (@Summary): its accessible name
+    listingSummary: 'Récapitulatif',
     openOnMobile: 'Ouvrir sur mobile',
     mobileQrTitle: 'Ouvrir {app} sur votre téléphone',
     mobileQrAlt: "QR code qui ouvre {app} dans l'app Mateu",
@@ -1248,6 +1288,10 @@ const fr: Catalogue = {
     planningKeys: 'Les flèches le déplacent, Maj+Gauche/Droite changent sa durée, Entrée applique, Échap annule',
     planningPending: '{block} : {resource}, du {start} au {end}',
     dropSelected: 'Déplacer ici les lignes sélectionnées ({count})',
+    // the bulk bar of a grid / listing (design/backoffice-components.md §4)
+    bulkSelected: '{count} sélectionnées',
+    bulkClearSelection: 'Effacer la sélection',
+    bulkActionsName: 'Actions sur les lignes sélectionnées',
     paginationTotal: '{count} éléments',
     paginationTotalOne: '1 élément',
     singleKeyShortcuts: 'Raccourcis à une seule touche (comme ?). Ctrl+/ ouvre toujours cette liste',
@@ -1281,6 +1325,16 @@ const fr: Catalogue = {
     userMenuOf: 'Compte : {name}',
     // an SSE answer a proxy (a CDN) answered with an error page instead of the stream (SSEService)
     streamCutByProxy: 'La réponse en continu n\'est pas arrivée (HTTP {status}) : un proxy entre cette page et le serveur, comme un CDN, l\'a coupée.',
+    // MatrixGrid (wave 2): selection bar, row filter, add column, legend, a batch edit
+    matrixSelection: 'Sélection',
+    matrixSelectedCount: '{count} sélectionnées',
+    matrixClearSelection: 'Effacer la sélection',
+    matrixFilterRows: 'Filtrer les lignes',
+    matrixAddColumn: 'Ajouter une colonne',
+    matrixLegend: 'Légende',
+    matrixChanged: 'modifiée',
+    matrixInvalidValue: 'La valeur n\'est pas valide',
+    matrixGrid: 'Matrice',
 }
 
 const de: Catalogue = {
@@ -1289,6 +1343,10 @@ const de: Catalogue = {
     closeChat: 'Assistenten schließen',
     darkMode: 'Zum dunklen Modus wechseln',
     lightMode: 'Zum hellen Modus wechseln',
+    // @App(densityToggle): the switch to the compact density, beside the theme toggle
+    compactView: 'Kompakte Ansicht',
+    // the always-visible summary band of a listing (@Summary): its accessible name
+    listingSummary: 'Zusammenfassung',
     openOnMobile: 'Auf dem Handy öffnen',
     mobileQrTitle: '{app} auf dem Handy öffnen',
     mobileQrAlt: 'QR-Code, der {app} in der Mateu-App öffnet',
@@ -1662,6 +1720,10 @@ const de: Catalogue = {
     planningKeys: 'Pfeiltasten verschieben, Umschalt+Links/Rechts ändern die Dauer, Eingabe übernimmt, Escape bricht ab',
     planningPending: '{block}: {resource}, {start} bis {end}',
     dropSelected: 'Ausgewählte Zeilen hierher verschieben ({count})',
+    // the bulk bar of a grid / listing (design/backoffice-components.md §4)
+    bulkSelected: '{count} ausgewählt',
+    bulkClearSelection: 'Auswahl aufheben',
+    bulkActionsName: 'Aktionen für die ausgewählten Zeilen',
     paginationTotal: '{count} Einträge',
     paginationTotalOne: '1 Eintrag',
     singleKeyShortcuts: 'Tastenkürzel mit einer Taste (wie ?). Strg+/ öffnet diese Liste immer',
@@ -1695,6 +1757,16 @@ const de: Catalogue = {
     userMenuOf: 'Konto: {name}',
     // an SSE answer a proxy (a CDN) answered with an error page instead of the stream (SSEService)
     streamCutByProxy: 'Die gestreamte Antwort kam nicht an (HTTP {status}): ein Proxy zwischen dieser Seite und dem Server, etwa ein CDN, hat sie abgebrochen.',
+    // MatrixGrid (wave 2): selection bar, row filter, add column, legend, a batch edit
+    matrixSelection: 'Auswahl',
+    matrixSelectedCount: '{count} ausgewählt',
+    matrixClearSelection: 'Auswahl aufheben',
+    matrixFilterRows: 'Zeilen filtern',
+    matrixAddColumn: 'Spalte hinzufügen',
+    matrixLegend: 'Legende',
+    matrixChanged: 'geändert',
+    matrixInvalidValue: 'Der Wert ist ungültig',
+    matrixGrid: 'Matrix',
 }
 
 const pt: Catalogue = {
@@ -1703,6 +1775,10 @@ const pt: Catalogue = {
     closeChat: 'Fechar o assistente',
     darkMode: 'Mudar para o modo escuro',
     lightMode: 'Mudar para o modo claro',
+    // @App(densityToggle): the switch to the compact density, beside the theme toggle
+    compactView: 'Vista compacta',
+    // the always-visible summary band of a listing (@Summary): its accessible name
+    listingSummary: 'Resumo',
     openOnMobile: 'Abrir no celular',
     mobileQrTitle: 'Abra {app} no seu celular',
     mobileQrAlt: 'Código QR que abre {app} no app Mateu',
@@ -2076,6 +2152,10 @@ const pt: Catalogue = {
     planningKeys: 'As setas o movem, Shift+Esquerda/Direita mudam sua duração, Enter aplica, Esc cancela',
     planningPending: '{block}: {resource}, de {start} a {end}',
     dropSelected: 'Mover para cá as linhas selecionadas ({count})',
+    // the bulk bar of a grid / listing (design/backoffice-components.md §4)
+    bulkSelected: '{count} selecionadas',
+    bulkClearSelection: 'Limpar seleção',
+    bulkActionsName: 'Ações sobre as linhas selecionadas',
     paginationTotal: '{count} itens',
     paginationTotalOne: '1 item',
     singleKeyShortcuts: 'Atalhos de uma só tecla (como ?). Ctrl+/ sempre abre esta lista',
@@ -2109,6 +2189,16 @@ const pt: Catalogue = {
     userMenuOf: 'Conta: {name}',
     // an SSE answer a proxy (a CDN) answered with an error page instead of the stream (SSEService)
     streamCutByProxy: 'A resposta em streaming não chegou (HTTP {status}): um proxy entre esta página e o servidor, como uma CDN, cortou-a.',
+    // MatrixGrid (wave 2): selection bar, row filter, add column, legend, a batch edit
+    matrixSelection: 'Seleção',
+    matrixSelectedCount: '{count} selecionadas',
+    matrixClearSelection: 'Limpar a seleção',
+    matrixFilterRows: 'Filtrar linhas',
+    matrixAddColumn: 'Adicionar coluna',
+    matrixLegend: 'Legenda',
+    matrixChanged: 'alterada',
+    matrixInvalidValue: 'O valor não é válido',
+    matrixGrid: 'Matriz',
 }
 
 const it: Catalogue = {
@@ -2117,6 +2207,10 @@ const it: Catalogue = {
     closeChat: "Chiudi l'assistente",
     darkMode: 'Passa alla modalità scura',
     lightMode: 'Passa alla modalità chiara',
+    // @App(densityToggle): the switch to the compact density, beside the theme toggle
+    compactView: 'Vista compatta',
+    // the always-visible summary band of a listing (@Summary): its accessible name
+    listingSummary: 'Riepilogo',
     openOnMobile: 'Apri sul cellulare',
     mobileQrTitle: 'Apri {app} sul tuo telefono',
     mobileQrAlt: "Codice QR che apre {app} nell'app Mateu",
@@ -2490,6 +2584,10 @@ const it: Catalogue = {
     planningKeys: 'Le frecce lo spostano, Maiusc+Sinistra/Destra cambiano la durata, Invio applica, Esc annulla',
     planningPending: '{block}: {resource}, dal {start} al {end}',
     dropSelected: 'Sposta qui le righe selezionate ({count})',
+    // the bulk bar of a grid / listing (design/backoffice-components.md §4)
+    bulkSelected: '{count} selezionate',
+    bulkClearSelection: 'Cancella selezione',
+    bulkActionsName: 'Azioni sulle righe selezionate',
     paginationTotal: '{count} elementi',
     paginationTotalOne: '1 elemento',
     singleKeyShortcuts: 'Scorciatoie a un solo tasto (come ?). Ctrl+/ apre sempre questo elenco',
@@ -2523,6 +2621,16 @@ const it: Catalogue = {
     userMenuOf: 'Account: {name}',
     // an SSE answer a proxy (a CDN) answered with an error page instead of the stream (SSEService)
     streamCutByProxy: 'La risposta in streaming non è arrivata (HTTP {status}): un proxy tra questa pagina e il server, come una CDN, l\'ha interrotta.',
+    // MatrixGrid (wave 2): selection bar, row filter, add column, legend, a batch edit
+    matrixSelection: 'Selezione',
+    matrixSelectedCount: '{count} selezionate',
+    matrixClearSelection: 'Cancella la selezione',
+    matrixFilterRows: 'Filtra le righe',
+    matrixAddColumn: 'Aggiungi colonna',
+    matrixLegend: 'Legenda',
+    matrixChanged: 'modificata',
+    matrixInvalidValue: 'Il valore non è valido',
+    matrixGrid: 'Matrice',
 }
 
 /** The languages Mateu's chrome speaks. A language outside this list falls back to English. */

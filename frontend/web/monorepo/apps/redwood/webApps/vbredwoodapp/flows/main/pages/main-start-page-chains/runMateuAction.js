@@ -105,9 +105,12 @@ define([
         listingRows: $application.variables.mateuListingRows,
         listingSelection: $application.variables.mateuListingSelection,
         formSections: $application.variables.mateuFormSections,
+        island: { id: $application.variables.mateuIslandId, draft: $page.variables.mateuIslandDraft, seed: $application.variables.mateuIslandSeed },
       });
       // the chat's generated screen arrives answered: none of the outbound checks apply to it
-      const preset = id === bridge.CHAT_PREVIEW_PAINT_ACTION ? (increment || { fragments: [] }) : null;
+      // …and so is a BOUND overlay's Apply / Cancel (A2): answered here, never sent
+      const preset = id === bridge.CHAT_PREVIEW_PAINT_ACTION ? (increment || { fragments: [] })
+        : bridge.boundOverlayAnswerOf(before, id, { draft: $page.variables.mateuDraft, drawerDraft: $page.variables.mateuDrawerDraft });
       if (!preset && plan.stop === 'selectionRequired') {
         $page.variables.mateuToastText = bridge.chromeText('selectRowsFirst');
         await Actions.callComponentMethod(context, { selector: '#mateuToast', method: 'open' });
@@ -610,7 +613,7 @@ define([
       // typed edits still in the draft (an overlay opened over them) stay unsaved changes (R-7)
       // (an overlay's MarkAsClean is the overlay's, not the page's: only the page's own actions count)
       vars.mateuDirty = bridge.pageDirtyAfterAction({ wasDirty: $application.variables.mateuDirty, draft: $page.variables.mateuDraft,
-        hostBefore: overlayBefore ? null : host, hostAfter: overlayBefore ? null : hostAfter, replaced: reRendered });
+        hostBefore: overlayBefore ? null : host, hostAfter: overlayBefore ? null : hostAfter, replaced: reRendered, bound: preset && preset.bound ? preset : null });
       const committed = staged.commit();
       if (bridge.keepsViewport({ navigate: effects.navigate, flipRoute, reRendered })) viewport.restore(); // same screen: stay put
       // the oj-tab-bar parses its <ul> on initialization and the for-each's <li>s arrive later: without
@@ -673,6 +676,8 @@ define([
         await Actions.callComponentMethod(context, { selector: '#mateuRowEditor', method: 'close' });
       }
 
+      // the notices already on the band: if this answer navigates, they go (its own stay)
+      const noticesBefore = [...($application.variables.mateuNoticeKeys || [])];
       // toast with the starter's pattern: variable + open() of the local oj-sp-messages-toast
       for (const toast of allToasts) {
         // an error or warning goes to the shell's message banner (the Redwood toast only confirms)
@@ -727,7 +732,7 @@ define([
           // own URL and reloaded nothing.
           await Actions.fireEvent(context, {
             name: 'application:mateuNavigate',
-            payload: { route: effects.navigate.route, force: true },
+            payload: { route: effects.navigate.route, force: true, staleNotices: noticesBefore },
           });
         }
       }

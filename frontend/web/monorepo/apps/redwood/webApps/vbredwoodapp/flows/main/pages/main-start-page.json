@@ -1061,6 +1061,19 @@
         }
       ]
     },
+    "application:mateuMatrixState": {
+      "chains": [
+        {
+          "chain": "matrixStateChanged",
+          "parameters": {
+            "surfaceId": "{{ $event.surfaceId }}",
+            "key": "{{ $event.key }}",
+            "value": "{{ $event.value }}",
+            "dirty": "{{ $event.dirty }}"
+          }
+        }
+      ]
+    },
     "application:mateuTilesReordered": {
       "chains": [
         {
@@ -1863,6 +1876,9 @@
       },
       "oj-menu-button": {
         "path": "ojs/ojbutton"
+      },
+      "oj-toolbar": {
+        "path": "ojs/ojtoolbar"
       },
       "oj-menu": {
         "path": "ojs/ojmenu"

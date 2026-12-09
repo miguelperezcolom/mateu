@@ -1,12 +1,13 @@
 // App shells: an `@app` class (menu from `@menuItem` methods) or an AppSupplier (the shell built in
 // code) → the App component (Java's AppMapper, the ports' map_app / render_app).
-import { client, meta, stripUndefined, type Json } from "../dtos/build.js";
+import { client, meta, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
+import { YamlAppShell } from "./yamlAppShell.js";
 import type { AccessGate, AppOptions, MenuItemOptions } from "../uidl/decorators.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
 import type { AppHeaderAction, AppShell, MenuEntry } from "../uidl/app.js";
 import type { Mapper } from "./mapper/mapper.js";
-import { humanize, humanizeConstant, pageWidthWireName } from "./naming.js";
-import { enumMembers, methodsWith, type EnumLike } from "./reflection.js";
+import { densityWireName, humanize, humanizeConstant, pageWidthWireName } from "./naming.js";
+import { enumMembers, methodsWith, viewFields, type EnumLike } from "./reflection.js";
 import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
 import { currentRequest, type RunActionRq } from "./request.js";
 import { increment, type Increment, type SyncHandler } from "./sync.js";
@@ -239,7 +240,9 @@ export class AppMapper {
       globalSearchEnabled: globalSearchEnabled || undefined,
       commandCenterEnabled: commandCenterEnabled || undefined,
       chromeless: options.chromeless || undefined,
+      agentPush: this.mapper.agentPushEnabled || undefined,
       accessKeys: options.accessKeys || undefined,
+      webMcp: options.webMcp || undefined,
       themeToggle: options.themeToggle || undefined,
       mobileQr: options.mobileQr || undefined,
       // the scheme the app opens in until the user flips the toggle (AppDto.defaultColorScheme)
@@ -248,13 +251,16 @@ export class AppMapper {
       accentColor: options.accentColor,
       // the code shell's own page width wins over @app({ pageWidth }) (Java's AppMapper.getPageWidth)
       pageWidth: pageWidthWireName(shell?.pageWidth) ?? pageWidthWireName(options.pageWidth),
+      // app-wide density + the user's switch: the code shell's own values win (AppMapper.getDensity, 3.0.23)
+      density: densityWireName(shell?.density ?? options.density),
+      densityToggle: (shell?.densityToggle ?? options.densityToggle) || undefined,
       askLabel: options.askLabel,
       askIcon: options.askIcon,
-      logo: options.logo,
-      favicon: options.favicon,
-      drawerClosed: options.drawerClosed || undefined,
-      style: options.style,
-      cssClasses: options.cssClasses,
+      logo: options.logo ?? classMarker<string>(cls, "logo"),
+      favicon: options.favicon ?? classMarker<string>(cls, "favicon"),
+      drawerClosed: options.drawerClosed || classMarker<boolean>(cls, "drawerClosed") || undefined,
+      style: options.style ?? classMarker<string>(cls, "style"),
+      cssClasses: options.cssClasses ?? classMarker<string>(cls, "cssClasses"),
       noBreadcrumbs: Boolean(options.noBreadcrumbs || classMarker(cls, "noBreadcrumbs") || backLinkParent) || undefined,
       locale: currentRequest().locale ?? undefined,
       requiredCapabilities: [...caps].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
@@ -265,7 +271,90 @@ export class AppMapper {
       presence: options.presence || undefined,
       idleSession: idleSessionOf(options, mount),
     });
-    return client(md, { id: "ux_main_app" });
+    // @app({ liveUpdates, presence, idleTimeoutMinutes… }): the same lowering as a YAML shell
+    if (options.liveUpdates) md["liveUpdates"] = true;
+    if (options.presence) md["presence"] = true;
+    const idle = this.yamlShell().idleSession(options as unknown as Json, mount);
+    if (idle) md["idleSession"] = idle;
+    if (shell) this.withCodeShell(md, shell, mount);
+    const children = this.widgets(cls, instance, shell);
+    return client(md, { id: "ux_main_app", children, style: (md["style"] as string) || undefined, cssClasses: (md["cssClasses"] as string) || undefined });
+  }
+
+  private yamlShell(): YamlAppShell {
+    return new YamlAppShell(this.mapper, this.restSources, (n) => this.mapper.mapComponent(n as never));
+  }
+
+  /** Every member a code AppShell carries beyond title/menu/home, lowered through the SAME helpers
+   *  as a YAML `type: AppShell`; a member the shell leaves undefined keeps what `@app` says
+   *  (Java's AppMapper, the ports' _with_code_shell). */
+  private withCodeShell(md: Json, shell: AppShell, mount: string): void {
+    const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+    const yaml = this.yamlShell();
+    for (const name of ["homeBaseUrl", "homeServerSideType", "homeUriPrefix", "homeConsumedRoute", "logo", "favicon", "style", "cssClasses", "accentColor"] as const) {
+      const v = text(shell[name]);
+      if (v !== undefined) md[name] = v;
+    }
+    if (shell.layout !== undefined) md["layout"] = shell.layout.trim().toUpperCase() === "SPLIT" ? "SPLIT" : "SINGLE_SLOT";
+    for (const name of ["drawerClosed", "themeToggle", "accessKeys", "mobileQr", "liveUpdates", "presence"] as const) {
+      if (shell[name] !== undefined) md[name] = shell[name] ? true : undefined;
+    }
+    if (shell.chromeless !== undefined) md["chromeless"] = shell.chromeless || undefined;
+    if (shell.commandCenter !== undefined || shell.chromeless !== undefined) md["commandCenterEnabled"] = Boolean(shell.commandCenter || shell.chromeless) || undefined;
+    if (shell.ai) {
+      md["sseUrl"] = text(shell.ai.sse);
+      md["mcpUrl"] = text(shell.ai.mcp);
+      md["uploadUrl"] = text(shell.ai.upload);
+      md["followLabel"] = text(shell.ai.followLabel);
+      md["followingLabel"] = text(shell.ai.followingLabel);
+    }
+    // the shell's own entries first, then the ones the app class adds
+    const selectors = (shell.contextSelectors ?? []).filter((s) => text(s.fieldName)).map((s) => yaml.selector({ ...s, fieldName: s.fieldName.trim() } as unknown as Json));
+    if (selectors.length) md["contextSelectors"] = [...selectors, ...((md["contextSelectors"] as Json[]) ?? [])];
+    const actionNode = (a: AppHeaderAction): Json => ({ ...a, children: a.children?.map(actionNode) }) as unknown as Json;
+    const actions = (shell.headerActions ?? []).map((a) => {
+      const base = yaml.headerAction(actionNode(a), mount);
+      return stripUndefined({
+        ...base,
+        section: blankToUndefined(a.section),
+        separatorBefore: a.separatorBefore || undefined,
+        disabled: a.disabled || undefined,
+        disabledReason: blankToUndefined(a.disabledReason),
+        confirm: blankToUndefined(a.confirm),
+        enabledWhen: blankToUndefined(a.enabledWhen),
+        visibleWhen: blankToUndefined(a.visibleWhen),
+      });
+    });
+    if (actions.length) md["contextActions"] = [...actions, ...((md["contextActions"] as Json[]) ?? [])];
+    const shortcuts = yaml.shortcuts(shell.shortcuts ?? [], mount);
+    if (shortcuts.length) md["shortcuts"] = shortcuts;
+    const values = (shell.headerValues ?? []).filter((v) => v && v.id).map((v) => stripUndefined({ id: v.id, label: text(v.label), value: v.value }));
+    if (values.length) md["headerValues"] = values;
+    const idle = yaml.idleSession(shell as unknown as Json, mount);
+    if (idle) md["idleSession"] = idle;
+    const caps = new Set<string>((md["requiredCapabilities"] as string[]) ?? []);
+    if (md["sseUrl"]) caps.add("sse");
+    if (md["commandCenterEnabled"]) caps.add("command-center");
+    if (((md["contextSelectors"] as Json[]) ?? []).length) caps.add("context-selectors");
+    if (((md["contextActions"] as Json[]) ?? []).length) caps.add("header-actions");
+    md["requiredCapabilities"] = [...caps].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    for (const k of Object.keys(md)) if (md[k] === undefined) delete md[k];
+  }
+
+  /** The header widgets (slot `widgets`): the code shell's, then a WidgetSupplier's — which wins
+   *  over the `@widget` fields (Java's WidgetSupplier). */
+  private widgets(cls: Function, instance: object, shell: AppShell | undefined): ComponentDto[] {
+    const components: unknown[] = [...(shell?.widgets ?? [])];
+    const supplied = (instance as { widgets?: () => unknown[] }).widgets;
+    if (typeof supplied === "function") components.push(...(supplied.call(instance) ?? []));
+    else {
+      for (const f of viewFields(cls)) {
+        if (!f.has("widget")) continue;
+        const v = (instance as Json)[f.name];
+        if (v !== null && v !== undefined) components.push(v);
+      }
+    }
+    return components.map((w) => ({ ...this.mapper.mapComponent(w as never), slot: "widgets" }));
   }
 }
 

@@ -116,6 +116,8 @@ public interface Listing<Row> extends ActionHandler, ActionSupplier {
     // implementation didn't compute them itself, then hide the @GroupAction buttons the listing
     // declares not applicable per group.
     data = GroupActions.applyVisibility(this, data.withSynthesizedGroups(rowClass()), httpRequest);
+    // @Summary rows: the band from the returned rows when the listing did not compute it itself
+    data = data.withSynthesizedSummary(rowClass());
     return new Data(Map.of(getCrudId(httpRequest), data));
   }
 
@@ -175,6 +177,16 @@ public interface Listing<Row> extends ActionHandler, ActionSupplier {
   }
 
   default boolean selectionEnabled() {
+    return false;
+  }
+
+  /**
+   * Draw the toolbar actions that need a selection in a BULK BAR shown above the rows while some
+   * are selected ("3 selected · [actions] · Clear") instead of in the toolbar, where they wait
+   * disabled. False by default.
+   */
+  @io.mateu.uidl.annotations.Experimental("bulk bar (since 3.0.23)")
+  default boolean bulkBar() {
     return false;
   }
 

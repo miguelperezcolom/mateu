@@ -896,6 +896,84 @@ class WireConformanceTest {
   }
 
   /**
+   * A master–detail record (design/backoffice-components.md §4): a DENSE read-only header (four
+   * property cells per row, label above value) over a read-only grid of lines whose
+   * {@code @Button(forGrid)} methods form its bulk bar — plain, one asking for confirmation, and a
+   * menu with a ONE-row action. A bulk action is not validated and receives the grid's selected
+   * rows.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/dense-header-bulk-bar")
+  @Title("Order A-1001")
+  public static class DenseHeaderOrder {
+    @Section(value = "Order", dense = true)
+    public String number = "A-1001";
+
+    public String customer = "Northwind";
+    public String status = "OPEN";
+    public String currency = "EUR";
+    public String warehouse = "Madrid";
+
+    @io.mateu.uidl.annotations.Label("Sales rep")
+    public String salesRep = "Ana";
+
+    @Section("Lines")
+    @io.mateu.uidl.annotations.ReadOnly
+    public List<OrderLine> lines =
+        new ArrayList<>(
+            List.of(
+                new OrderLine("L1", "Desk", 2),
+                new OrderLine("L2", "Chair", 4),
+                new OrderLine("L3", "Lamp", 1)));
+
+    @io.mateu.uidl.annotations.Button(
+        forGrid = "lines",
+        order = 1,
+        selection = io.mateu.uidl.annotations.ActionSelection.MANY)
+    public Message confirmLines(List<OrderLine> picked) {
+      return Message.success(
+          "Confirmed " + String.join(", ", picked.stream().map(l -> l.sku).toList()));
+    }
+
+    @io.mateu.uidl.annotations.Button(
+        forGrid = "lines",
+        order = 2,
+        selection = io.mateu.uidl.annotations.ActionSelection.MANY,
+        confirm = "Cancel ${selectionCount} lines?")
+    public Message cancelLines(List<OrderLine> picked) {
+      return Message.success("Cancelled " + picked.size() + " lines");
+    }
+
+    @io.mateu.uidl.annotations.Button(
+        forGrid = "lines",
+        group = "More",
+        order = 3,
+        selection = io.mateu.uidl.annotations.ActionSelection.ONE)
+    public Message splitLine(List<OrderLine> picked) {
+      return Message.success("Split " + picked.get(0).sku);
+    }
+
+    @io.mateu.uidl.annotations.Button(forGrid = "lines", group = "More", order = 4)
+    public Message duplicateLines(List<OrderLine> picked) {
+      return Message.success("Duplicated " + picked.size() + " lines");
+    }
+
+    public static class OrderLine {
+      public String sku = "";
+      public String product = "";
+      public int quantity = 0;
+
+      public OrderLine() {}
+
+      public OrderLine(String sku, String product, int quantity) {
+        this.sku = sku;
+        this.product = product;
+        this.quantity = quantity;
+      }
+    }
+  }
+
+  /**
    * Hierarchical actions (design/backoffice-components.md §B): a group nesting a submenu, a named
    * section, a separator, enablement with a reason, visibility, confirmation and a split button
    * whose secondary item carries a section. Fluent, for the same ordering reason as {@link
@@ -1452,6 +1530,62 @@ class WireConformanceTest {
     }
   }
 
+  /**
+   * Wave 1 record editing (lazy-tab, bound-dialog): a record whose Allotment tab is built on open
+   * (its level an island loaded when shown, part of the host's save) and whose Prices level opens a
+   * dialog BOUND to its own state (Apply writes it back into the host's).
+   */
+  @SuppressWarnings("unused")
+  @Title("Hotel")
+  public static class W1Hotel {
+    public String id;
+
+    @Tab(value = "Prices", key = "prices")
+    public W1Prices prices = new W1Prices();
+
+    @Tab(value = "Allotment", key = "allotment", load = Tab.Load.ON_OPEN)
+    public W1Allotment allotment = new W1Allotment();
+  }
+
+  @SuppressWarnings("unused")
+  public static class W1Prices {
+    public String season = "High";
+
+    public W1RoomRates roomRates = new W1RoomRates();
+
+    @io.mateu.uidl.annotations.Toolbar
+    public io.mateu.uidl.data.Dialog editRates() {
+      return io.mateu.uidl.data.Dialog.builder()
+          .headerTitle("Edit rates")
+          .bind("roomRates")
+          .content(new io.mateu.uidl.data.ModelViewComponent(roomRates))
+          .build();
+    }
+  }
+
+  @SuppressWarnings("unused")
+  public static class W1RoomRates {
+    public int doubleRoom = 120;
+    public int singleRoom = 90;
+  }
+
+  @SuppressWarnings("unused")
+  public static class W1Allotment {
+    public int released = 0;
+  }
+
+  /** The plain CRUD whose record page is its edit form (record-edit-in-place). */
+  @UI("/conformance/crud-in-place")
+  @Title("Products")
+  @io.mateu.uidl.annotations.RecordPage(editInPlace = true)
+  public static class InPlaceProductsCrud
+      extends io.mateu.core.infra.declarative.orchestrators.crud.AutoCrud<Product> {
+    @Override
+    public io.mateu.uidl.interfaces.CrudStore<Product> store() {
+      return productStore();
+    }
+  }
+
   /** A master whose tab is a CRUD of the customer's orders (routed-tabs-crud-*). */
   @SuppressWarnings("unused")
   @io.mateu.uidl.annotations.App(io.mateu.uidl.fluent.AppVariant.TABS)
@@ -1706,6 +1840,7 @@ class WireConformanceTest {
               "notes"),
           io.mateu.uidl.data.RouteEntry.of("conformance/rt/vcn/:id", RtVcnPage.class.getName()),
           io.mateu.uidl.data.RouteEntry.of("conformance/nested/hotel/:id", NtHotel.class.getName()),
+          io.mateu.uidl.data.RouteEntry.of("conformance/w1/hotel/:id", W1Hotel.class.getName()),
           new io.mateu.uidl.data.RouteEntry(
               "conformance/rt/accounts/:customerId",
               null,
@@ -2720,6 +2855,32 @@ class WireConformanceTest {
   }
 
   /**
+   * A listing that asks for a BULK BAR (design/backoffice-components.md §4): its toolbar actions
+   * that need a selection are drawn above the rows while some are selected, not in the toolbar. One
+   * action only, for the method-order reason of {@link BulkBooks}.
+   */
+  @UI("/conformance/bulk-bar-listing")
+  @Title("Books")
+  public static class BulkBarBooks implements io.mateu.uidl.interfaces.Listing<Book> {
+    @Override
+    public io.mateu.uidl.data.ListingData<Book> search(
+        io.mateu.uidl.data.SearchRequest request, HttpRequest httpRequest) {
+      return books();
+    }
+
+    @Override
+    public boolean bulkBar() {
+      return true;
+    }
+
+    @io.mateu.uidl.annotations.ListToolbarButton(
+        selection = io.mateu.uidl.annotations.ActionSelection.MANY)
+    public Message archive(List<Book> selection) {
+      return Message.success(selection.size() + " archived");
+    }
+  }
+
+  /**
    * A plain listing whose bulk method declares no {@code @Label}: Java labels the button with the
    * bare method name (not humanised), in the listing's toolbar and in the page header's.
    */
@@ -3260,8 +3421,13 @@ class WireConformanceTest {
           java.util.Map.entry("crud-search", ProductsCrud.class),
           java.util.Map.entry("action-effects", ActionEffectsPage.class),
           java.util.Map.entry("action-tree-refused", ActionTreePage.class),
+          java.util.Map.entry("dense-header-bulk-bar-action", DenseHeaderOrder.class),
+          java.util.Map.entry("dense-header-bulk-bar-refused", DenseHeaderOrder.class),
           java.util.Map.entry("collection-detail-tree-view", CatalogueTree.class),
           java.util.Map.entry("drawer", DrawerPage.class),
+          java.util.Map.entry(
+              "matrix-selection-action", MatrixConformanceFixtures.InventoryStripPage.class),
+          java.util.Map.entry("matrix-editor-save", MatrixConformanceFixtures.AllotmentPage.class),
           java.util.Map.entry("dialog-placement", DialogPlacementPage.class),
           java.util.Map.entry("crud-hidden-in-edit", EmployeesCrud.class),
           java.util.Map.entry("crud-hidden-in-new", EmployeesCrud.class),
@@ -3302,6 +3468,9 @@ class WireConformanceTest {
           java.util.Map.entry("routed-tabs-key-in-url", RtVcnPage.class),
           java.util.Map.entry("nested-tab-keys", NtHotel.class),
           java.util.Map.entry("nested-form-action-deep", NtHotel.class),
+          java.util.Map.entry("lazy-tab", W1Hotel.class),
+          java.util.Map.entry("bound-dialog", W1Hotel.class),
+          java.util.Map.entry("record-edit-in-place", InPlaceProductsCrud.class),
           java.util.Map.entry("routed-tabs-deep-link", RtCustomerMaster.class),
           java.util.Map.entry("routed-tabs-crud-listing", RtAccountOrders.class),
           java.util.Map.entry("routed-tabs-crud-search", RtAccountOrders.class),
@@ -3315,7 +3484,11 @@ class WireConformanceTest {
           java.util.Map.entry("crud-generated-edit", ParityConformanceFixtures.CasesCrud.class),
           java.util.Map.entry("wizard-labels", ParityConformanceFixtures.LabelledWizard.class),
           java.util.Map.entry(
-              "listing-mapped-values", ParityConformanceFixtures.TicketsListing.class));
+              "listing-mapped-values", ParityConformanceFixtures.TicketsListing.class),
+          java.util.Map.entry(
+              "cell-icons-tones", BackofficeConformanceFixtures.ShipmentsListing.class),
+          java.util.Map.entry("group-span", BackofficeConformanceFixtures.OrderItemsListing.class),
+          java.util.Map.entry("summary-band", BackofficeConformanceFixtures.PaymentsListing.class));
 
   private static final List<String> CASES =
       List.of(
@@ -3387,8 +3560,17 @@ class WireConformanceTest {
           "crud-view",
           "generic-components",
           "button-groups",
+          "matrix-selection",
+          "matrix-selection-action",
+          "matrix-editor",
+          "matrix-editor-save",
+          "matrix-spreadsheet",
           "action-tree",
           "action-tree-refused",
+          "dense-header-bulk-bar",
+          "dense-header-bulk-bar-action",
+          "dense-header-bulk-bar-refused",
+          "bulk-bar-listing",
           "triggers",
           "field-help",
           "field-hints",
@@ -3422,6 +3604,10 @@ class WireConformanceTest {
           "app-source-proxied",
           "app-source-no-such-role",
           "app-page-width",
+          "density-app",
+          "cell-icons-tones",
+          "group-span",
+          "summary-band",
           "definition-path-params",
           "definition-path-params-seeded",
           "inline-form",
@@ -3451,6 +3637,9 @@ class WireConformanceTest {
           "routed-tabs-key-in-url",
           "nested-tab-keys",
           "nested-form-action-deep",
+          "lazy-tab",
+          "bound-dialog",
+          "record-edit-in-place",
           "routed-tabs-deep-link",
           "trail-deep-path",
           "routed-tabs-crud-listing",
@@ -3546,6 +3735,7 @@ class WireConformanceTest {
             FieldSuppliersForm.class,
             AccessAnnotations.class,
             ProductsCrud.class,
+            InPlaceProductsCrud.class,
             FilteredBooks.class,
             NavigableBooks.class,
             SalesCrud.class,
@@ -3563,7 +3753,12 @@ class WireConformanceTest {
             FailingActionPage.class,
             GenericComponentsPage.class,
             ButtonGroupsPage.class,
+            MatrixConformanceFixtures.InventoryStripPage.class,
+            MatrixConformanceFixtures.AllotmentPage.class,
+            MatrixConformanceFixtures.RatesSheetPage.class,
             ActionTreePage.class,
+            DenseHeaderOrder.class,
+            BulkBarBooks.class,
             TriggersForm.class,
             FieldHelpForm.class,
             FieldActionsForm.class,
@@ -3609,7 +3804,10 @@ class WireConformanceTest {
             ParityConformanceFixtures.FieldDecorations.class,
             ParityConformanceFixtures.ClassRulesForm.class,
             ParityConformanceFixtures.BannerOptionsPage.class,
-            ParityConformanceFixtures.AuditedPrices.class);
+            ParityConformanceFixtures.AuditedPrices.class,
+            BackofficeConformanceFixtures.ShipmentsListing.class,
+            BackofficeConformanceFixtures.OrderItemsListing.class,
+            BackofficeConformanceFixtures.PaymentsListing.class);
     // Like the other backends' runners, no view of the local socket: a relative proxied url fails
     // before any call, whatever listens on this machine's port 8080 (definition-proxied-bulk).
     mateu.withoutSelfBaseUrl();
@@ -3789,6 +3987,7 @@ class WireConformanceTest {
           "routed-tabs-crud-listing",
           "crud-edit",
           "crud-view",
+          "record-edit-in-place",
           "crud-hidden-in-edit",
           "crud-hidden-in-new",
           "crud-hidden-constraints-edit",
@@ -4010,6 +4209,7 @@ class WireConformanceTest {
           "routed-tabs-crud-listing",
           "crud-edit",
           "crud-view",
+          "record-edit-in-place",
           "crud-hidden-in-edit",
           "crud-hidden-in-new",
           "crud-hidden-constraints-edit",

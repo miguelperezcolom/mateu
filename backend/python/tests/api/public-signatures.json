@@ -494,6 +494,16 @@
      true
     ],
     [
+     "density",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "density_toggle",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
      "home_base_url",
      "POSITIONAL_OR_KEYWORD",
      true
@@ -1319,6 +1329,7 @@
   "Crud": {
    "class": [],
    "members": {
+    "bulk_bar": [],
     "can_create": [],
     "can_delete": [],
     "can_edit": [],
@@ -1331,6 +1342,7 @@
      ]
     ],
     "display": [],
+    "edit_in_place": [],
     "excel_exportable": [],
     "fetch": [
      [
@@ -1383,6 +1395,7 @@
      ]
     ],
     "pdf_exportable": [],
+    "reload_label": [],
     "save": [
      [
       "entity",
@@ -1527,6 +1540,12 @@
      ]
     ]
    }
+  },
+  "Density": {
+   "enum": [
+    "COMPACT",
+    "DEFAULT"
+   ]
   },
   "DescriptionSupplier": {
    "class": [],
@@ -2542,7 +2561,24 @@
    }
   },
   "GroupBy": {
-   "class": []
+   "class": [
+    [
+     "display",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "columns",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "GroupDisplay": {
+   "enum": [
+    "HEADER",
+    "SPAN"
+   ]
   },
   "GroupSummary": {
    "class": [
@@ -2667,6 +2703,7 @@
   "HeroSearch": {
    "class": [],
    "members": {
+    "bulk_bar": [],
     "can_create": [],
     "can_delete": [],
     "can_edit": [],
@@ -2679,6 +2716,7 @@
      ]
     ],
     "display": [],
+    "edit_in_place": [],
     "excel_exportable": [],
     "fetch": [
      [
@@ -2734,6 +2772,7 @@
      ]
     ],
     "pdf_exportable": [],
+    "reload_label": [],
     "save": [
      [
       "entity",
@@ -2753,6 +2792,7 @@
     ]
    ],
    "members": {
+    "bulk_bar": [],
     "filters": [
      [
       "request",
@@ -2833,6 +2873,30 @@
    "members": {
     "hydrate": []
    }
+  },
+  "IconFor": {
+   "class": [
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "icon",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "tone",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "Identity": {
    "class": [
@@ -3121,7 +3185,13 @@
    }
   },
   "Inline": {
-   "class": []
+   "class": [
+    [
+     "participates_in_host_save",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "InlineEditing": {
    "class": []
@@ -3271,6 +3341,7 @@
   "Listing": {
    "class": [],
    "members": {
+    "bulk_bar": [],
     "grid_layout": [],
     "search": [
      [
@@ -3305,6 +3376,11 @@
     ],
     [
      "page_size",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "summary",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -3359,6 +3435,15 @@
      ]
     ]
    }
+  },
+  "ListingSummaryBand": {
+   "class": [
+    [
+     "lines",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "LiveHeaderValues": {
    "class": [],
@@ -5788,6 +5873,11 @@
      "panel_width",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "dense",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -5924,6 +6014,7 @@
     ]
    ],
    "members": {
+    "bulk_bar": [],
     "filters": [
      [
       "request",
@@ -6193,6 +6284,50 @@
     "subtitle": []
    }
   },
+  "SummaryLine": {
+   "class": [
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "values",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "SummaryPosition": {
+   "enum": [
+    "BOTTOM",
+    "TOP"
+   ]
+  },
+  "SummaryValue": {
+   "class": [
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "data_type",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "tone",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "SwitcherType": {
    "enum": [
     "context",
@@ -6308,7 +6443,18 @@
      "shortcut",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "load",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
+   ]
+  },
+  "TabLoad": {
+   "enum": [
+    "EAGER",
+    "ON_OPEN"
    ]
   },
   "TemplateImage": {
@@ -6479,6 +6625,20 @@
     "disabled",
     "off",
     "on"
+   ]
+  },
+  "ToneWhen": {
+   "class": [
+    [
+     "expr",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "tone",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
    ]
   },
   "ToolbarSupplier": {
@@ -7089,6 +7249,21 @@
      "default_color_scheme",
      "KEYWORD_ONLY",
      true
+    ],
+    [
+     "density",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "density_toggle",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "web_mcp",
+     "KEYWORD_ONLY",
+     true
     ]
    ]
   },
@@ -7247,6 +7422,21 @@
     ],
     [
      "selection",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "for_grid",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "group",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "order",
      "KEYWORD_ONLY",
      true
     ]
@@ -7763,6 +7953,15 @@
     ]
    ]
   },
+  "record_page": {
+   "function": [
+    [
+     "edit_in_place",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "remote_menu": {
    "function": [
     [
@@ -8127,6 +8326,20 @@
     ]
    ]
   },
+  "summary": {
+   "function": [
+    [
+     "by",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "position",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "title": {
    "function": [
     [
@@ -8151,6 +8364,20 @@
      "arg",
      "POSITIONAL_OR_KEYWORD",
      true
+    ]
+   ]
+  },
+  "tone_when": {
+   "function": [
+    [
+     "expr",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "tone",
+     "POSITIONAL_OR_KEYWORD",
+     false
     ]
    ]
   },
@@ -10084,6 +10311,11 @@
      "left",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "bind",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -10190,6 +10422,11 @@
     ],
     [
      "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "bind",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -11913,6 +12150,16 @@
      "action_id",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "icons",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "tone_when",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -12152,6 +12399,26 @@
      "rows_selection_enabled",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "row_tone_when",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "group_display",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "group_columns",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "summary_position",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -12317,9 +12584,35 @@
      "link",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "mark",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "icon",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "tooltip",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "disabled",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "past",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ],
    "members": {
+    "none": [],
     "of": [
      [
       "value",
@@ -12350,8 +12643,95 @@
      "tone",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "past",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "editor",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
+  },
+  "MatrixEditMode": {
+   "enum": [
+    "batch",
+    "immediate"
+   ]
+  },
+  "MatrixEditor": {
+   "class": [
+    [
+     "type",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "min",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "max",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "step",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ],
+   "members": {
+    "integer": [
+     [
+      "min",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ],
+     [
+      "max",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ]
+    ],
+    "number": [],
+    "text": []
+   }
+  },
+  "MatrixEdits": {
+   "class": [],
+   "members": {
+    "edits_of": [
+     [
+      "raw",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "from_request": [
+     [
+      "request",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "grid_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "state_key": [
+     [
+      "grid_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
   },
   "MatrixGrid": {
    "class": [
@@ -12394,7 +12774,156 @@
      "css_classes",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "selection",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "selection_actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "selection_action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "edit_mode",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "tone_rules",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "legend",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "row_filter",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "attribute_columns",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "add_column_action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "add_column_label",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
+   ],
+   "members": {
+    "day_column_id": [
+     [
+      "day_of_month",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "month_day_strip": [
+     [
+      "id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "from_",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "to",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "cell_of",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "locale",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ]
+    ],
+    "month_row_id": [
+     [
+      "year",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "month",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
+  "MatrixLegendItem": {
+   "class": [
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "tone",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "kind",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ],
+   "members": {
+    "fill": [
+     [
+      "label",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "tone",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "mark": [
+     [
+      "label",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "tone",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
+  "MatrixLegendKind": {
+   "enum": [
+    "fill",
+    "mark"
    ]
   },
   "MatrixRow": {
@@ -12423,6 +12952,26 @@
      "emphasis",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "children",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "collapsed",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "editor",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "attributes",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -12445,6 +12994,95 @@
     ],
     [
      "rows",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "header",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "MatrixSelection": {
+   "class": [],
+   "members": {
+    "cells_of": [
+     [
+      "raw",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "dates": [
+     [
+      "request",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "grid_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "from_request": [
+     [
+      "request",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "grid_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "state_key": [
+     [
+      "grid_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
+  "MatrixSelectionAction": {
+   "class": [
+    [
+     "action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "icon",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "MatrixSelectionMode": {
+   "enum": [
+    "cell",
+    "none",
+    "range",
+    "rowRange"
+   ]
+  },
+  "MatrixToneRule": {
+   "class": [
+    [
+     "when",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "tone",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -12927,6 +13565,15 @@
    "members": {
     "resolved_by_server": []
    }
+  },
+  "ModelViewComponent": {
+   "class": [
+    [
+     "model",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
   },
   "NotFound": {
    "class": [
@@ -14385,6 +15032,11 @@
     ],
     [
      "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "lazy",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

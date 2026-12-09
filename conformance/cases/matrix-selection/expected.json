@@ -1,0 +1,187 @@
+{
+  "commands" : [ {
+    "data" : "Inventory",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "actions" : [ {
+        "id" : "stopSell"
+      }, {
+        "id" : "openSell"
+      } ],
+      "children" : [ {
+        "children" : [ {
+          "metadata" : {
+            "columns" : [ {
+              "label" : "1"
+            }, {
+              "label" : "2"
+            }, {
+              "label" : "3"
+            }, {
+              "label" : "4"
+            }, {
+              "label" : "5"
+            }, {
+              "label" : "6"
+            }, {
+              "label" : "7"
+            }, {
+              "label" : "8"
+            }, {
+              "label" : "9"
+            }, {
+              "label" : "10"
+            }, {
+              "label" : "11"
+            }, {
+              "label" : "12"
+            }, {
+              "label" : "13"
+            }, {
+              "label" : "14"
+            }, {
+              "label" : "15"
+            }, {
+              "label" : "16"
+            }, {
+              "label" : "17"
+            }, {
+              "label" : "18"
+            }, {
+              "label" : "19"
+            }, {
+              "label" : "20"
+            }, {
+              "label" : "21"
+            }, {
+              "label" : "22"
+            }, {
+              "label" : "23"
+            }, {
+              "label" : "24"
+            }, {
+              "label" : "25"
+            }, {
+              "label" : "26"
+            }, {
+              "label" : "27"
+            }, {
+              "label" : "28"
+            }, {
+              "label" : "29"
+            }, {
+              "label" : "30"
+            }, {
+              "label" : "31"
+            } ],
+            "legend" : [ {
+              "kind" : "fill",
+              "label" : "Closed",
+              "tone" : "danger"
+            }, {
+              "kind" : "fill",
+              "label" : "Weekend",
+              "tone" : "neutral"
+            }, {
+              "kind" : "mark",
+              "label" : "On request",
+              "tone" : "warning"
+            } ],
+            "rowHeaderLabel" : "Month",
+            "sections" : [ {
+              "rows" : [ {
+                "cells" : [ {
+                  "past" : true
+                }, {
+                  "past" : true
+                }, {
+                  "past" : true
+                }, { }, { }, { }, { }, { }, {
+                  "tone" : "neutral"
+                }, {
+                  "tone" : "danger",
+                  "tooltip" : "Closed"
+                }, {
+                  "tone" : "danger",
+                  "tooltip" : "Closed"
+                }, {
+                  "tone" : "danger",
+                  "tooltip" : "Closed"
+                }, {
+                  "tone" : "danger",
+                  "tooltip" : "Closed"
+                }, {
+                  "tone" : "danger",
+                  "tooltip" : "Closed"
+                }, { }, {
+                  "tone" : "neutral"
+                }, {
+                  "tone" : "neutral"
+                }, { }, { }, {
+                  "mark" : "warning",
+                  "tooltip" : "On request"
+                }, { }, { }, {
+                  "tone" : "neutral"
+                }, {
+                  "tone" : "neutral"
+                }, { }, { }, { }, { }, { }, {
+                  "tone" : "neutral"
+                }, {
+                  "tone" : "neutral"
+                } ],
+                "label" : "May 2026"
+              }, {
+                "cells" : [ {
+                  "icon" : "star",
+                  "tooltip" : "Trade fair"
+                }, { }, { }, { }, { }, {
+                  "tone" : "neutral"
+                }, {
+                  "tone" : "neutral"
+                }, { }, { }, { }, { }, { }, {
+                  "tone" : "neutral"
+                }, {
+                  "tone" : "neutral"
+                }, { }, { }, { }, { }, { }, {
+                  "tone" : "neutral"
+                }, {
+                  "tone" : "neutral"
+                }, { }, { }, { }, { }, { }, {
+                  "tone" : "neutral"
+                }, {
+                  "tone" : "neutral"
+                }, { }, { }, {
+                  "disabled" : true
+                } ],
+                "label" : "June 2026"
+              } ]
+            } ],
+            "selection" : "rowRange",
+            "selectionActions" : [ {
+              "actionId" : "stopSell",
+              "icon" : "lock",
+              "label" : "Stop sell"
+            }, {
+              "actionId" : "openSell",
+              "label" : "Open sell"
+            } ],
+            "type" : "MatrixGrid"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "title" : "Inventory",
+          "type" : "Form"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

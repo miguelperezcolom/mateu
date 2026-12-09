@@ -20,3 +20,12 @@ mateu-ui, #mateu-ui5 {
 }
 
 /* the shared chrome (unsupported box, skip link, markdown, .sr-only) is views/base.css, in the contract tokens (tokens.css) */
+
+/* App-wide density (data-mateu-density on <html>, react-renderer shell/density.ts): UI5's own compact
+   density is the `ui5-content-density-compact` class main.tsx puts on <body>; Mateu's own spacing
+   (the contract tokens) tightens with it — fonts unchanged */
+[data-mateu-density=compact] {
+  --stack-gap-normal: .75rem;
+  --stack-gap-spacious: 1rem;
+  --stack-gap-condensed: .25rem;
+}

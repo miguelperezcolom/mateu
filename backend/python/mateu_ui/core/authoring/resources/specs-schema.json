@@ -1052,6 +1052,15 @@
         "pageWidth" : {
           "$ref" : "#/$defs/PageWidthStyle"
         },
+        "density" : {
+          "$ref" : "#/$defs/Density"
+        },
+        "densityToggle" : {
+          "type" : "boolean"
+        },
+        "webMcp" : {
+          "type" : "boolean"
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -3292,6 +3301,10 @@
         }
       }
     },
+    "Density" : {
+      "type" : "string",
+      "enum" : [ "DEFAULT", "COMPACT" ]
+    },
     "Details" : {
       "description" : "A collapsible block with a summary that expands to reveal its content.",
       "type" : "object",
@@ -3392,6 +3405,9 @@
           "type" : "string"
         },
         "initialData" : { },
+        "bind" : {
+          "type" : "string"
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -3572,6 +3588,9 @@
           "type" : "string"
         },
         "initialData" : { },
+        "bind" : {
+          "type" : "string"
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -4605,6 +4624,15 @@
             "$ref" : "#/$defs/FormFieldAction"
           }
         },
+        "propertyCell" : {
+          "type" : "boolean"
+        },
+        "bulkActions" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/UserTrigger"
+          }
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -5301,6 +5329,15 @@
         "valueLabels" : {
           "type" : "object"
         },
+        "icons" : {
+          "type" : "object"
+        },
+        "toneWhen" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/ToneRule"
+          }
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -5382,6 +5419,10 @@
           "type" : "string"
         }
       }
+    },
+    "GroupDisplay" : {
+      "type" : "string",
+      "enum" : [ "HEADER", "SPAN" ]
     },
     "GroupRelationship" : {
       "type" : "string",
@@ -6148,6 +6189,27 @@
         "dragType" : {
           "type" : "string"
         },
+        "bulkBar" : {
+          "type" : "boolean"
+        },
+        "rowToneWhen" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/ToneRule"
+          }
+        },
+        "groupDisplay" : {
+          "$ref" : "#/$defs/GroupDisplay"
+        },
+        "groupColumns" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string"
+          }
+        },
+        "summaryPosition" : {
+          "$ref" : "#/$defs/SummaryPosition"
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -6367,6 +6429,21 @@
         },
         "link" : {
           "type" : "boolean"
+        },
+        "mark" : {
+          "type" : "string"
+        },
+        "icon" : {
+          "type" : "string"
+        },
+        "tooltip" : {
+          "type" : "string"
+        },
+        "disabled" : {
+          "type" : "boolean"
+        },
+        "past" : {
+          "type" : "boolean"
         }
       }
     },
@@ -6384,6 +6461,33 @@
         },
         "tone" : {
           "type" : "string"
+        },
+        "past" : {
+          "type" : "boolean"
+        },
+        "editor" : {
+          "$ref" : "#/$defs/MatrixEditor"
+        }
+      }
+    },
+    "MatrixEditMode" : {
+      "type" : "string",
+      "enum" : [ "immediate", "batch" ]
+    },
+    "MatrixEditor" : {
+      "type" : "object",
+      "properties" : {
+        "type" : {
+          "type" : "string"
+        },
+        "min" : {
+          "type" : "number"
+        },
+        "max" : {
+          "type" : "number"
+        },
+        "step" : {
+          "type" : "number"
         }
       }
     },
@@ -6426,6 +6530,48 @@
         "cssClasses" : {
           "type" : "string"
         },
+        "selection" : {
+          "$ref" : "#/$defs/MatrixSelectionMode"
+        },
+        "selectionActions" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixSelectionAction"
+          }
+        },
+        "selectionActionId" : {
+          "type" : "string"
+        },
+        "editMode" : {
+          "$ref" : "#/$defs/MatrixEditMode"
+        },
+        "toneRules" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixToneRule"
+          }
+        },
+        "legend" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixLegendItem"
+          }
+        },
+        "rowFilter" : {
+          "type" : "boolean"
+        },
+        "attributeColumns" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixColumn"
+          }
+        },
+        "addColumnActionId" : {
+          "type" : "string"
+        },
+        "addColumnLabel" : {
+          "type" : "string"
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -6443,6 +6589,24 @@
           "description" : "Disabled unless the caller satisfies it (a FormField, which has no disabled state, becomes read-only)."
         }
       }
+    },
+    "MatrixLegendItem" : {
+      "type" : "object",
+      "properties" : {
+        "label" : {
+          "type" : "string"
+        },
+        "tone" : {
+          "type" : "string"
+        },
+        "kind" : {
+          "$ref" : "#/$defs/MatrixLegendKind"
+        }
+      }
+    },
+    "MatrixLegendKind" : {
+      "type" : "string",
+      "enum" : [ "fill", "mark" ]
     },
     "MatrixRow" : {
       "type" : "object",
@@ -6464,6 +6628,21 @@
         },
         "emphasis" : {
           "type" : "boolean"
+        },
+        "children" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixRow"
+          }
+        },
+        "collapsed" : {
+          "type" : "boolean"
+        },
+        "editor" : {
+          "$ref" : "#/$defs/MatrixEditor"
+        },
+        "attributes" : {
+          "type" : "object"
         }
       }
     },
@@ -6484,6 +6663,38 @@
           "items" : {
             "$ref" : "#/$defs/MatrixRow"
           }
+        },
+        "header" : {
+          "type" : "string"
+        }
+      }
+    },
+    "MatrixSelectionAction" : {
+      "type" : "object",
+      "properties" : {
+        "actionId" : {
+          "type" : "string"
+        },
+        "label" : {
+          "type" : "string"
+        },
+        "icon" : {
+          "type" : "string"
+        }
+      }
+    },
+    "MatrixSelectionMode" : {
+      "type" : "string",
+      "enum" : [ "none", "cell", "range", "rowRange" ]
+    },
+    "MatrixToneRule" : {
+      "type" : "object",
+      "properties" : {
+        "when" : {
+          "type" : "string"
+        },
+        "tone" : {
+          "type" : "string"
         }
       }
     },
@@ -9192,12 +9403,16 @@
       "type" : "string",
       "enum" : [ "DOCUMENT", "COMPONENT", "SELF" ]
     },
+    "SummaryPosition" : {
+      "type" : "string",
+      "enum" : [ "TOP", "BOTTOM" ]
+    },
     "SwitcherType" : {
       "type" : "string",
       "enum" : [ "object", "context" ]
     },
     "Tab" : {
-      "description" : "One tab of a TabLayout: a label (with an optional badge) and the content it shows. active makes it the tab selected on first render; shortcut (e.g. \"alt+1\") selects it from the keyboard.",
+      "description" : "One tab of a TabLayout: a label (with an optional badge) and the content it shows. active makes it the tab selected on first render; shortcut (e.g. \"alt+1\") selects it from the keyboard; lazy builds it when first opened.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -9228,6 +9443,9 @@
         },
         "badge" : {
           "type" : "string"
+        },
+        "lazy" : {
+          "type" : "boolean"
         },
         "note" : {
           "type" : "string",
@@ -9610,6 +9828,17 @@
           "type" : "string"
         },
         "actionId" : {
+          "type" : "string"
+        }
+      }
+    },
+    "ToneRule" : {
+      "type" : "object",
+      "properties" : {
+        "expression" : {
+          "type" : "string"
+        },
+        "tone" : {
           "type" : "string"
         }
       }

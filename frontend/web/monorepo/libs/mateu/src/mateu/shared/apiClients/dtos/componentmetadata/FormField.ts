@@ -1,3 +1,4 @@
+import Button from "@mateu/shared/apiClients/dtos/componentmetadata/Button";
 import Validation from "./Validation";
 import Badge from "./Badge";
 import Option from "@mateu/shared/apiClients/dtos/componentmetadata/Option";
@@ -60,6 +61,12 @@ export default interface FormField extends ComponentMetadata {
     treeLeavesOnly?: boolean
     multiline?: boolean
     propertyRow?: boolean
+    /** A field of a `@Section(dense = true)` section: read-only, drawn as a PROPERTY CELL — the
+     * label above the value, the value as plain text, no input chrome. */
+    propertyCell?: boolean
+    /** A grid field's BULK BAR: the actions on its selected rows (`<fieldId>_selected_items`),
+     * drawn above the grid while some rows are selected. Its presence turns row selection on. */
+    bulkActions?: Button[] | undefined
     link?: NavLink | undefined
     /** The field's own action buttons (`@FieldAction`), drawn after its control. */
     fieldActions?: FieldAction[] | undefined

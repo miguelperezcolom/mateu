@@ -55,7 +55,7 @@ class ActionHandlerMixin(MixinBase):
         if fn is None:
             action_guard.no_such_action(type_, rq.action_id)
         action_guard.ensure_may_invoke(self.mapper, type_, fn, rq.action_id, instance, layout_override)
-        if getattr(fn, "__mateu_button__", None) or getattr(fn, "__mateu_toolbar__", None):
+        if _validated(fn):
             # a @button / @toolbar is advertised validation_required: the client checks the
             # form's constraints first, and the server does not take its word for it
             from ..validation import VALIDATION_TITLE, describe, form_violations
@@ -63,6 +63,8 @@ class ActionHandlerMixin(MixinBase):
             broken = form_violations(self.mapper, type_, instance)
             if broken:
                 raise UserFacingException(describe(broken), title=VALIDATION_TITLE)
+            # the islands taking part in this save are saved first, with what they posted
+            self.save_host_islands(type_, rq)
         method = fn.__get__(instance, type_)
         result = method(*self._build_arguments(method, rq))
         if result is instance:
@@ -133,7 +135,7 @@ class ActionHandlerMixin(MixinBase):
         if fn is None:
             action_guard.no_such_action(type_, rq.action_id)
         action_guard.ensure_may_invoke(self.mapper, nested_type, fn, rq.action_id)
-        if getattr(fn, "__mateu_button__", None) or getattr(fn, "__mateu_toolbar__", None):
+        if _validated(fn):
             # the client validated the whole PAGE (nested fields included) before a
             # validation_required action: the server re-checks the holding view
             from ..validation import VALIDATION_TITLE, describe, form_violations
@@ -141,6 +143,7 @@ class ActionHandlerMixin(MixinBase):
             broken = form_violations(self.mapper, type_, instance)
             if broken:
                 raise UserFacingException(describe(broken), title=VALIDATION_TITLE)
+            self.save_host_islands(type_, rq)
         method = fn.__get__(nested, nested_type)
         result = method(*self._build_arguments(method, rq))
         if result is nested or result is instance:
@@ -150,6 +153,45 @@ class ActionHandlerMixin(MixinBase):
             rendered = self.render(type_, instance, rq, layout_override)
             return _merge(rendered, self.map_result(rest, rq)) if rest else rendered
         return self.map_result(result, rq)
+
+    def save_host_islands(self, host_type, rq: RunActionRq) -> None:
+        """Saves the ORCHESTRATOR islands that take part in the host's save — each with the state
+        it posted under ``_islands.<key>`` — before the host's validated action runs (design A2,
+        Java's HostSaveIslands.saveAll). A key naming no ``Inline(participates_in_host_save=True)``
+        editable view of the host is refused (403): the client chooses no island to save. A refusal
+        of an island (its constraints, a read-only view) stops the host's save."""
+        from mateu_ui.uidl.editable_views import EditableView
+
+        from .. import host_save_islands
+        from ..mapper.crud_modes import without_hidden_inputs
+        from ..validation import VALIDATION_TITLE, describe, form_violations
+
+        posted = host_save_islands.posted_islands(rq.component_state)
+        if not posted:
+            return
+        for key, island_state in posted.items():
+            f = host_save_islands.field_at(host_type, key)
+            if (
+                f is None
+                or not (isinstance(f.type, type) and issubclass(f.type, EditableView))
+                or not _participates(f)
+                or not self.mapper.visible(f)
+            ):
+                action_guard.deny(f"not an island taking part in the host's save: {key[:60]}")
+            island_type = f.type
+            action_guard.ensure_class_access(self.mapper, island_type)
+            island_rq = rq.model_copy(update={"component_state": dict(island_state)})
+            view = island_type()
+            view.http_request = island_rq
+            self.bind_state(view, island_rq.component_state)
+            if view.read_only():
+                action_guard.deny(f"save: {island_type.__name__} is read-only")
+            editor = view.editor()
+            self.bind_state(editor, without_hidden_inputs(type(editor), island_rq.component_state, False))
+            broken = form_violations(self.mapper, type(editor), editor)
+            if broken:
+                raise UserFacingException(describe(broken), title=VALIDATION_TITLE)
+            view.save(editor)
 
     @staticmethod
     def _translate_target(type_, action_id: str):
@@ -242,6 +284,9 @@ class ActionHandlerMixin(MixinBase):
         if not params:
             return []
         clicked = (rq.parameters or {}).get("_clickedRow")
+        # a bulk-bar action (@button(for_grid)): a list[Row] parameter gets the rows selected in
+        # ITS grid (Java's RunMethodActionRunner.createParameters → getSelectedRows(grid, type))
+        grid = getattr(method, "__mateu_for_grid__", None)
         # Under `from __future__ import annotations` (or a quoted hint) the annotation is a STRING:
         # compared as it was, the request was never injected — the method got None.
         try:
@@ -260,6 +305,10 @@ class ActionHandlerMixin(MixinBase):
                 or (ann is inspect.Parameter.empty and p.name == "request")
             ):
                 args.append(rq)
+            elif grid and typing.get_origin(ann) is list:
+                row_args = typing.get_args(ann)
+                row_type = row_args[0] if row_args and isinstance(row_args[0], type) else None
+                args.append(rq.selected_rows(camel_case(grid), row_type if row_type not in (dict, None) else None))
             elif ann is FieldActionEvent:
                 # a field's action is told the field, its value, the language and the origin
                 args.append(field_actions.event_of(rq))
@@ -438,3 +487,20 @@ def _names_method(cls, method_id: str) -> bool:
         if not n.startswith("__")
     )
 
+
+
+def _validated(fn) -> bool:
+    """A ``@button`` / ``@toolbar`` is validated before it runs — except a bulk-bar button
+    (``@button(for_grid)``, not also a ``@toolbar``): acting on a grid's selected rows is no
+    submit of the form (Java's RunMethodActionRunner.isValidationRequired)."""
+    if getattr(fn, "__mateu_toolbar__", None):
+        return True
+    return bool(getattr(fn, "__mateu_button__", None)) and not getattr(fn, "__mateu_for_grid__", None)
+
+
+def _participates(f) -> bool:
+    """Whether a field is marked ``Inline(participates_in_host_save=True)``."""
+    from mateu_ui.uidl import Inline
+
+    marker = f.marker(Inline)
+    return marker is not None and bool(getattr(marker, "participates_in_host_save", False))

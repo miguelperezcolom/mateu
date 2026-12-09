@@ -1,14 +1,16 @@
 import { applyColumnPrefs } from '../prefs.mjs'
 import { walkWithinSurface, findPageLevel } from './tree.mjs'
 import { dragMimeOf } from './atoms.mjs'
-import { actionMenuChoiceOf, actionMenuItemsOf, actionState, flatActionLeavesOf, menuEntries, selectionOf, selectionRuleOf } from '../actionTree.mjs'
+import { actionMenuChoiceOf, actionMenuItemsOf, actionState, bulkBarOf, flatActionLeavesOf, isSelectionAction, menuEntries, selectionOf, selectionRuleOf } from '../actionTree.mjs'
 import { buttonRouteOf, clearUiValues, heldAppScope, columnPrefsReader, islandContentOf, interpolate, isExternalRoute, rowRouteOf, dataProviderFactory, uiValueOf } from './content.mjs'
-import { safeHref, treeDisclosureOf } from './display.mjs'
+import { iconClassOf, safeHref, treeDisclosureOf } from './display.mjs'
 import { stableHashOf } from './overviews.mjs'
 import { currentRoutePathOf, urlOfRoute } from '../mount.mjs'
 import { optionsOf } from './rowEditor.mjs'
 import { aggregateFootersOf, groupedRows, toneRows } from './boards.mjs'
 import { chromeText, chromeLanguage, dateConverterOptions, moneyText, temporalText } from '../i18n.mjs'
+import { cellIconOf, cellIconToneClassOf, cellToneClassOf, cellToneOf, groupSpanMarksOf, isSpanGrouping, rowToneByRulesOf, summaryBandOf } from './cellRules.mjs'
+import { appDensity } from '../density.mjs'
 import { defaultPageSizeOf, effectivePageSize, pageSizeOfUrlValue, pageSizeOptionsOf, pageSizeUrlParamOf, pickListingPageSize, pickedListingPageSize, quickFiltersSplitOf, quickFilterValuesOf, withoutQuickFilterValues } from '../listingControls.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): listings: the table, paging, sort, selection, filters and the smart search bar.
 
@@ -485,7 +487,15 @@ export function listingBaseOf(ctx, opts = {}) {
   if (collection && tree) openTreeRowsOnNewSearch(String((ctx.state || {}).search || ''), null)
   const content = withCurrentRow(tree ? treeRowsOf(page.content || [], tableColumns, TREE_KEY + (crudNode.id || 'crud') + ':') : keyedRows(page.content || []),
     currentRowTestOf(ctx, crudNode, md))
-  const cellRows = rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || [])
+  // CELLS BY VALUE AND BY RULE (GridColumn.icons / toneWhen): <id>__toneCell, or a status badge in
+  // the rule's tone — evaluated against the row AS IT ARRIVED (content), see cellRuleRows
+  const cellRows = cellRuleRows(rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []),
+    content, tableColumns)
+  // SPAN GROUPING (groupDisplay "span"): no heading rows; the parent's columns (groupColumns) are
+  // drawn once, on the group's first row — the others read a blank <id>__spanCell (spanCellRows)
+  const span = !tree && isSpanGrouping(md) ? groupSpanMarksOf(content, md.groupBy, md.groupColumns) : null
+  const spanColumns = new Set(span ? (md.groupColumns || []).map(String) : [])
+  const spanFields = {}
   const footers = aggregateFootersOf(md, loaded) || {}
   // the columns sized by the DEFAULT rule (they declare no width/flexGrow): id → their compact
   // width (fit) — finishColumnSizing lets them grow when no other column does
@@ -520,6 +530,13 @@ export function listingBaseOf(ctx, opts = {}) {
     if (c.dataType === 'status') {
       def.template = 'cellStatusBadge'
     }
+    // ICON BY VALUE / CELL TONE BY RULE (GridColumn.icons / toneWhen): the cell reads
+    // <id>__toneCell (cellRuleRows) — a status column keeps its badge (in the rule's tone) unless it
+    // draws icons
+    if (toneCellColumn(c) && (!def.template || (def.template === 'cellStatusBadge' && hasCellIcons(c)))) {
+      def.field = c.id + TONE_CELL_SUFFIX
+      def.template = 'cellToned'
+    }
     // PRIMARY COLUMN (@PrimaryColumn: stereotype 'primary'): image before the title
     // (leadingPath, e.g. the guest's flag) and a caption line below (captionPath) —
     // row fields that are not columns. Precomputed per row in primaryCellRows (CSP).
@@ -544,7 +561,7 @@ export function listingBaseOf(ctx, opts = {}) {
     // a tree has no order of its own to change; a collection is in the dataset's order
     if (tree || collection) def.sortable = 'disabled'
     const align = alignOf(c)
-    if (align && !def.template) {
+    if (align && (!def.template || def.template === 'cellToned')) {
       def.className = 'oj-helper-text-align-' + align
       def.headerClassName = 'oj-helper-text-align-' + align
       def.footerClassName = 'oj-helper-text-align-' + align
@@ -575,6 +592,11 @@ export function listingBaseOf(ctx, opts = {}) {
     // WHOLE-ROW CLICK: a cell with its own click (editor, buttons, link, menu, component,
     // column with its own action) carries the class mateuRowClicked respects — see isDisplayColumn
     if (isDisplayColumn(c)) def.className = (def.className ? def.className + ' ' : '') + NO_OPEN_CELL_CLASS
+    // a parent column of a span grouping reads its blankable copy (an editor is never blanked)
+    if (spanColumns.has(String(c.id)) && !c.editable && !treeColumn) {
+      spanFields[c.id] = def.field
+      def.field = c.id + SPAN_CELL_SUFFIX
+    }
     // a column the wire freezes keeps its edge (GridColumn.frozen / frozenToEnd)
     if (c.frozen) def.frozenEdge = 'start'
     else if (c.frozenToEnd) def.frozenEdge = 'end'
@@ -601,6 +623,16 @@ export function listingBaseOf(ctx, opts = {}) {
   const pageSize = effectivePageSize({ asked: pickedListingPageSize(), declared: md.pageSize, served: page.pageSize })
   // QUICK FILTERS (mainFilter): inline fields above the table, out of the smart search's panel
   const filterSplit = quickFiltersSplitOf(filtersOf(ctx))
+  // rowToneWhen (the first rule that holds) wins over @RowStatus — evaluated on the rows as they
+  // arrived; span grouping draws no heading rows (groupedRows sees no groupBy) and marks each
+  // group's first row (_groupStart: its stronger top rule, tables.mjs)
+  const listingRows = groupedRows(spanCellRows(ruleToneRows(rowLinesRows(cellRows, lines.extra), content, md), span, spanFields),
+    span ? { ...md, groupBy: null } : md, loaded)
+  // a BULK BAR (CrudlDto.bulkBar, design/backoffice-components.md §4): the toolbar actions that need
+  // checked rows leave the header for a toolbar over the table, shown while rows are checked
+  const bulkActions = md.bulkBar ? (md.toolbar || []).filter(isSelectionAction) : []
+  const selecting = !!(md.rowsSelectionEnabled || bulkActions.length)
+  const state0 = (ctx && ctx.state) || {}
   return {
     // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
     // table footer with the range and the controls; precomputed (VB CSP)
@@ -646,7 +678,10 @@ export function listingBaseOf(ctx, opts = {}) {
     // PRECOMPUTED (VB CSP).
     // And a @Compact listing (CrudlDto.compact) asks for the same work density: 'grid'
     // rows instead of the airy 'list' ones.
-    display: md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
+    // And the APP-WIDE compact density (@App(density) / the user's "Compact view", density.mjs) too;
+    // baseDisplay = the listing's own, what the switch goes back to (the table's data-base-display).
+    display: appDensity() === 'compact' || md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
+    baseDisplay: md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
     // WORK table: a row click does NOT navigate (cells are edited in place)
     editable: (md.columns || []).some((col) => (col.metadata || col).editable),
     // the accessible NAME of an in-cell editor = its column header (the cellEdit* templates read it)
@@ -661,8 +696,13 @@ export function listingBaseOf(ctx, opts = {}) {
     // row SELECTION (Listing.rowsSelectionEnabled): checkboxes in the table, and the toolbar
     // actions receive the checked rows in crud_selected_items — the same contract as Vaadin
     // (HttpRequest.getSelectedRows reads it from the componentState). The mode is PRECOMPUTED (VB CSP).
-    rowsSelectionEnabled: !!md.rowsSelectionEnabled,
-    selectionMode: { row: md.rowsSelectionEnabled ? 'multiple' : 'none' },
+    rowsSelectionEnabled: selecting,
+    selectionMode: { row: selecting ? 'multiple' : 'none' },
+    bulkBar: bulkActions.length ? bulkBarOf(bulkActions, {
+      scope: { state: state0, data: (ctx && ctx.data) || {}, ...heldAppScope(), selection: [] },
+      rows: listingRows.filter((r) => r && r._rowNumber != null).map(rowAsArrived), forTable: 'mateuTable', lang: opts.lang,
+      label: (t) => interpolate(String(t || ''), state0, { data: (ctx && ctx.data) || {} }),
+    }) : null,
     // the actions that make no sense without a selection (Action.rowsSelectedRequired: Delete…)
     // (the declared actions of the ServerSide host, not the buttons)
     // + the toolbar buttons that carry the guard THEMSELVES (Button.rowsSelectedRequired, every
@@ -672,10 +712,13 @@ export function listingBaseOf(ctx, opts = {}) {
       .concat((md.toolbar || []).filter((b) => b && b.rowsSelectedRequired).map((b) => b.actionId)),
     // @RowStatus: each row carries its tone (_tone) — tables.mjs paints it on the oj-table's tr;
     // @GroupBy: interleaved group rows (value (n) + subtotals), presentation only
-    rows: groupedRows(toneRows(rowLinesRows(cellRows, lines.extra), md.rowStatusField), md, loaded),
+    rows: listingRows,
     // @Aggregate: the totals of the filtered set, per column (oj-table footer)
     totals: aggregateFootersOf(md, loaded),
     hasTotals: !!aggregateFootersOf(md, loaded),
+    // the SUMMARY BAND (ListingData.summary): part of the search answer, so it follows the filters
+    // and is gone when a search returns none; above the table, or below with summaryPosition bottom
+    ...summaryProjectionOf(loaded, md, opts.lang),
     rowStatusField: md.rowStatusField || '',
     // @DragRows: rows are dragged (JET oj-table dnd) with this MIME type — dnd.mjs
     dragType: md.dragType || '',
@@ -691,7 +734,7 @@ export function listingBaseOf(ctx, opts = {}) {
     // Spectra's collection header lays out a FLAT list with its own overflow: a group brings its
     // visible leaves (actionTree.mjs flatActionLeavesOf); a hidden one (visibleWhen) is not drawn; an
     // enabledWhen is re-read with every selection change (selectionRuleOf → listSecondaryForSelection)
-    toolbar: listingToolbarOf(md, ctx),
+    toolbar: listingToolbarOf(bulkActions.length ? { ...md, toolbar: (md.toolbar || []).filter((b) => !bulkActions.includes(b)) } : md, ctx),
     // QUICK selector of the listing: option filters (e.g. an enum in Filters, like
     // the View of the bookings listing) → oj-sp-filter-chip chips next to the smart search;
     // the filters travel as select FormFields in the metadata (sometimes in the mediator,
@@ -2465,4 +2508,100 @@ export function isBlank(value) {
   if (value == null) return true
   if (Array.isArray(value)) return value.length === 0
   return String(value).trim() === ''
+}
+
+// ── cells by value and by rule, span grouping, summary band (back-office wave 1 §2/§3) ─────────
+// The rules themselves live in cellRules.mjs (pinned by conformance/client/tone-rules.json and
+// group-span.json); here they are laid on the listing's rows, precomputed (VB CSP).
+
+/** The cell a column with icons / tone rules reads: {text, title, cls, hasIcon, iconCls, label}. */
+export const TONE_CELL_SUFFIX = '__toneCell'
+/** The cell a parent column of a span grouping reads: its painted value, or blank on a group's inner rows. */
+export const SPAN_CELL_SUFFIX = '__spanCell'
+
+const hasCellIcons = (c) => !!(c && c.icons && typeof c.icons === 'object' && Object.keys(c.icons).length)
+const hasToneRules = (c) => !!(c && Array.isArray(c.toneWhen) && c.toneWhen.length)
+
+/** Whether a column paints its cells through <id>__toneCell / a toned badge (not an editor, a row-action or a primary cell). */
+export function toneCellColumn(c) {
+  return !!c && (hasCellIcons(c) || hasToneRules(c)) && !c.editable && c.dataType !== 'actionGroup' && c.stereotype !== 'primary'
+}
+
+/**
+ * Lays the cell rules on the rows: a status column without icons keeps its badge, in the rule's tone
+ * when one holds; any other ruled column gets <id>__toneCell — the icon by value (its tone's colour,
+ * the label as accessible name and tooltip) or the text it would paint, in the tone's colour (the
+ * value stays readable: never colour alone). `raw` = the rows as they arrived, index-aligned.
+ */
+export function cellRuleRows(rows, raw, columns) {
+  const cols = (columns || []).map((col) => col.metadata || col).filter(toneCellColumn)
+  if (!cols.length) return rows
+  const text = (v) => (v == null ? '' : (typeof v === 'object' ? String(v.message || v.text || v.label || '') : String(v)))
+  return rows.map((row, i) => {
+    const arrived = (raw && raw[i]) || row
+    const out = { ...row }
+    for (const c of cols) {
+      const tone = cellToneOf(c, arrived)
+      const icon = cellIconOf(c, arrived)
+      const painted = out[c.id]
+      if (c.dataType === 'status' && !hasCellIcons(c)) {
+        if (tone && painted && typeof painted === 'object') out[c.id] = { ...painted, badgeClass: STATUS_BADGE[statusTypeOfTone(tone)] || STATUS_BADGE.NONE }
+        continue
+      }
+      const clip = columnWidthOf(c).maxWidth ? ' mateu-cell-clip' : ''
+      if (icon) {
+        out[c.id + TONE_CELL_SUFFIX] = {
+          text: '', title: icon.label, label: icon.label, hasIcon: true, cls: '',
+          iconCls: 'mateu-cell-icon ' + (iconClassOf(icon.icon) || '') + (icon.tone ? ' ' + cellIconToneClassOf(icon.tone) : ''),
+        }
+      } else if (c.dataType === 'status') {
+        // a status column that draws icons for SOME values: the others keep their badge
+        const badge = painted && typeof painted === 'object' ? painted : null
+        out[c.id + TONE_CELL_SUFFIX] = {
+          text: badge ? String(badge.message == null ? '' : badge.message) : text(painted), title: '', label: '', hasIcon: false, iconCls: '',
+          cls: badge ? (tone ? STATUS_BADGE[statusTypeOfTone(tone)] || STATUS_BADGE.NONE : badge.badgeClass || '') : '',
+        }
+      } else {
+        const shown = text(valueLabelOf(c, arrived[c.id]))
+        out[c.id + TONE_CELL_SUFFIX] = { text: shown, title: clip ? shown : '', label: '', hasIcon: false, iconCls: '', cls: (cellToneClassOf(tone) + clip).trim() }
+      }
+    }
+    return out
+  })
+}
+
+/** Each row's tone (_tone): the first rowToneWhen rule that holds, else @RowStatus; `raw` index-aligned. */
+export function ruleToneRows(rows, raw, md) {
+  if (!md || (!md.rowStatusField && !(Array.isArray(md.rowToneWhen) && md.rowToneWhen.length))) return rows
+  return rows.map((r, i) => {
+    const tone = rowToneByRulesOf(md, (raw && raw[i]) || r)
+    return tone ? { ...r, _tone: tone } : r
+  })
+}
+
+/** SPAN GROUPING: <id>__spanCell = the field's painted value on a group's first row, blank on the
+ *  others; `_groupStart` marks a group's first row but the page's first (its stronger top rule). */
+export function spanCellRows(rows, marks, fields) {
+  if (!marks) return rows
+  const ids = Object.keys(fields || {})
+  return rows.map((row, i) => {
+    const m = marks[i] || { start: true, blank: [] }
+    const out = { ...row }
+    for (const id of ids) out[id + SPAN_CELL_SUFFIX] = m.blank.indexOf(id) >= 0 ? '' : row[fields[id]]
+    if (m.start && i > 0) out._groupStart = true
+    return out
+  })
+}
+
+/** The summary band's projection: {summary, hasSummary, summaryTop, summaryBottom, summaryLabel}. */
+export function summaryProjectionOf(loaded, md, lang) {
+  const band = summaryBandOf(loaded && loaded.summary)
+  const bottom = !!md && md.summaryPosition === 'bottom'
+  return {
+    summary: band || { lines: [] },
+    hasSummary: !!band,
+    summaryTop: !!band && !bottom,
+    summaryBottom: !!band && bottom,
+    summaryLabel: chromeText('listingSummary', null, chromeLanguage(lang)),
+  }
 }

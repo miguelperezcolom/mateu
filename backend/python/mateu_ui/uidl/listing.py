@@ -151,6 +151,12 @@ class Crud(Generic[T]):
         ``ListingExporter`` for ``ExportFormat.PDF`` is registered — Mateu ships no PDF engine."""
         return False
 
+    def bulk_bar(self) -> bool:
+        """Override to return True and the toolbar actions that need a selection are drawn in a
+        BULK BAR shown above the rows while some are selected instead of in the toolbar (Java's
+        ``Listing.bulkBar()``). Experimental."""
+        return False
+
     @staticmethod
     def id_of(entity) -> str | None:
         v = getattr(entity, "id", None)
@@ -180,6 +186,18 @@ class Crud(Generic[T]):
         """Whether the user may delete records here (Java's ``Crud.canDelete()``). False drops the
         Delete button and refuses a forced ``delete`` (403)."""
         return True
+
+    def edit_in_place(self) -> bool:
+        """When True the record's page (``/orders/7``) is its EDIT form — Save and Reload in its
+        toolbar, the unsaved-changes guard on, no ``/edit`` hop (Java's ``Crud.editInPlace()``).
+        Opt-in: by default ``@record_page(edit_in_place=True)`` on the crud, else False. Needs the
+        crud to edit (:meth:`can_edit`); an ``@edit_in_drawer`` crud keeps its drawer."""
+        return bool(getattr(type(self), "__mateu_edit_in_place__", False))
+
+    def reload_label(self) -> str:
+        """The label of an edit-in-place record page's Reload (:meth:`edit_in_place`): it goes back
+        to the record, reloaded from the store, discarding the edits."""
+        return "Reload"
 
     def save_and_next_label(self) -> str:
         """The edit drawer's "Save and next" label."""
@@ -299,6 +317,35 @@ class GroupSummary:
 
 
 @dataclass(frozen=True)
+class SummaryValue:
+    """One value of a summary band line: its label (``Amount``), the value, how it reads
+    (``money``, ``integer``, ``number``; None = as is) and an optional tone. Java's
+    ``SummaryValue`` (since 3.0.23, EXPERIMENTAL)."""
+
+    label: str
+    value: object | None = None
+    data_type: str | None = None
+    tone: str | None = None
+
+
+@dataclass(frozen=True)
+class SummaryLine:
+    """One line of a summary band: what it stands for (``EUR``; None = the only line) and its
+    values. Java's ``SummaryLine`` (since 3.0.23)."""
+
+    label: str | None = None
+    values: tuple = ()
+
+
+@dataclass(frozen=True)
+class ListingSummaryBand:
+    """The always-visible summary band of a listing (``@summary`` on the row class): one line per
+    key, returned with every page so it follows the filters. Java's ``ListingSummaryBand``."""
+
+    lines: tuple = ()
+
+
+@dataclass(frozen=True)
 class ListingData:
     """What a listing search returns: the ``Row`` objects plus an optional real total. With
     ``total_elements`` set the framework treats ``rows`` as the already-paged window (database
@@ -313,6 +360,9 @@ class ListingData:
     #: The size of the page ``rows`` is (with ``total_elements``): None = the size asked for.
     #: Java's ``ListingData.from(rows)`` answers one page holding every row (page size = rows).
     page_size: int | None = None
+    #: The summary band (``@summary`` rows) the search computed itself; None = the framework
+    #: computes it from the returned rows (Java's ``ListingData.withSynthesizedSummary``).
+    summary: ListingSummaryBand | None = None
 
     @staticmethod
     def of(rows: Iterable) -> "ListingData":
@@ -351,6 +401,12 @@ class Listing(Generic[R]):
         whose row type carries a self-referential children list, and is never auto-selected. The
         Python analogue of ``ListingBackend.gridLayout``."""
         return "auto"
+
+    def bulk_bar(self) -> bool:
+        """Draw the toolbar actions that need a selection in a BULK BAR shown above the rows
+        while some are selected ("3 selected · [actions] · Clear selection") instead of in the
+        toolbar. False by default (Java's ``Listing.bulkBar()``). Experimental."""
+        return False
 
 
 class Filterable(Generic[F]):

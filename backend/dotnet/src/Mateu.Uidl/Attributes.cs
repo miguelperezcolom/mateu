@@ -205,7 +205,16 @@ public sealed class PrimaryColumnAttribute : Attribute
 /// the per-group value of every [Aggregate] column. One [GroupBy] column per row class.
 /// (C# analogue of Java's @GroupBy.)</summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Class)]
-public sealed class GroupByAttribute : Attribute;
+public sealed class GroupByAttribute : Attribute
+{
+    /// <summary>How the groups are shown: Header (a heading row per group, the default) or Span
+    /// (one row per child item, the parent's columns drawn once). (Java's @GroupBy(display), 3.0.23.)</summary>
+    public GroupDisplay Display { get; set; } = GroupDisplay.Header;
+
+    /// <summary>With Span: the parent's columns (camelCase field ids) left blank on the rows that
+    /// repeat the group; empty = the group column alone. (Java's @GroupBy(columns), 3.0.23.)</summary>
+    public string[] Columns { get; set; } = [];
+}
 
 /// <summary>Marks the property of a listing ROW whose value tones the whole row — a reservation
 /// due out, a room out of order, a charge in dispute. The value names the tone: success, warning,
@@ -247,6 +256,19 @@ public sealed class ButtonAttribute(string? label = null) : Attribute
     /// <summary>How many selected rows the button needs; compiled by the server into
     /// <see cref="EnabledWhen"/> (and, for <see cref="Uidl.Selection.Many"/>, rowsSelectedRequired).</summary>
     public Selection Selection { get; init; }
+    /// <summary>Buttons sharing a non-blank group are collapsed into ONE dropdown labelled with the
+    /// group name, at the first one's place (Java's @Button(group)). A <c>/</c> nests.</summary>
+    public string? Group { get; init; }
+    /// <summary>Position among its siblings, ascending — reflection does not keep declaration
+    /// order (Java's @Button(order)).</summary>
+    public int Order { get; init; }
+    /// <summary>The grid property (its camelCase name, e.g. <c>"lines"</c>) whose BULK BAR this
+    /// button joins instead of the page's button row: the bar shows above that grid once rows are
+    /// selected, a list parameter of the method receives that grid's selected rows and the
+    /// button's expressions see that grid's selection. Not validated — acting on child rows is no
+    /// submit of the record. Blank: a page button. (Java's @Button(forGrid).) Experimental (bulk
+    /// bar, since 3.0.23).</summary>
+    public string? ForGrid { get; init; }
 }
 
 /// <summary>A method exposed as a button on the page header's TOOLBAR (Java's <c>@Toolbar</c>):
@@ -502,6 +524,12 @@ public sealed class AppAttribute(string title) : Attribute
     /// @App(presence).) EXPERIMENTAL.</summary>
     public bool Presence { get; set; }
 
+    /// <summary>WebMCP: in a browser that implements WebMCP (<c>document.modelContext</c>) the page offers
+    /// the browser's AI agent tools to read the screen, fill in its fields, press its actions and
+    /// navigate the menu, as the user. Opt-in and experimental. (C# analogue of Java's
+    /// @App(webMcp = true).)</summary>
+    public bool WebMcp { get; set; }
+
     /// <summary>OS-LEVEL NOTIFICATIONS: a new inbox entry and a background task that finished also
     /// raise an operating-system notification while the app is not in front (the Web Notifications
     /// API, local notifications on a phone). Permission is asked only from a user gesture in the
@@ -550,6 +578,15 @@ public sealed class AppAttribute(string title) : Attribute
     /// declared page &gt; app default &gt; inferred. Auto (the default) keeps the inference.
     /// (C# analogue of Java's @App(pageWidth), since 3.0.22.)</summary>
     public PageWidthStyle PageWidth { get; set; } = PageWidthStyle.Auto;
+
+    /// <summary>How dense every screen of the app is drawn: Compact condenses forms, listings and
+    /// the shell's chrome like a page's [Compact] does for one page; Default keeps the design
+    /// system's spacing. (C# analogue of Java's @App(density), since 3.0.23.)</summary>
+    public Density Density { get; set; } = Density.Default;
+
+    /// <summary>Offers the user a "Compact view" switch next to the theme toggle; their choice is
+    /// kept on the device. (C# analogue of Java's @App(densityToggle), since 3.0.23.)</summary>
+    public bool DensityToggle { get; set; }
 
     /// <summary>The AI assistant's entry label and icon; blank = the renderer's. (C# analogue of
     /// Java's @App(askLabel, askIcon).)</summary>
@@ -827,6 +864,13 @@ public sealed class SectionAttribute(string caption) : Attribute
 
     /// <summary>Inline CSS of the section's content. (Java's @Section(style).)</summary>
     public string Style { get; set; } = "";
+
+    /// <summary>A DENSE read-only header: every data field of the section becomes a property CELL
+    /// (label above value, plain-text value) laid out in <see cref="Columns"/> columns (4 when
+    /// unset) — the header of a master–detail record. Grid and component fields stay as they are.
+    /// Wins over <see cref="PropertyList"/>. (Java's @Section(dense).) Experimental (dense header,
+    /// since 3.0.23).</summary>
+    public bool Dense { get; set; }
 }
 
 /// <summary>A named column of a multi-column form. Declare several on the class (order matters)
@@ -1071,4 +1115,14 @@ public sealed class MultilingualAttribute : Attribute
 
     /// <summary>Whether the "auto" switch starts on.</summary>
     public bool AutoTranslate { get; set; }
+}
+
+/// <summary>On a <see cref="Crud{T}"/>: how its record page behaves. <see cref="EditInPlace"/>
+/// opens the record already editable on its own route (Save + Reload, unsaved changes guarded)
+/// instead of a read-only view with Edit. (Mirrors Java's @RecordPage.)</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class RecordPageAttribute : Attribute
+{
+    /// <summary>The record page is the editor.</summary>
+    public bool EditInPlace { get; init; }
 }

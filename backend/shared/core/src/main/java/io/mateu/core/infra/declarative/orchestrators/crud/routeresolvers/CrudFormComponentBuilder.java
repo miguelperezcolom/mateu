@@ -130,7 +130,12 @@ public class CrudFormComponentBuilder {
       buttons.add(
           new Button(
               io.mateu.core.infra.declarative.BuiltInTexts.translate(
-                  orchestrator.cancelLabel(), httpRequest),
+                  // edit in place: there is no view page to go back to — "cancel" reloads the
+                  // record from the store, discarding the edits
+                  !isCreation && orchestrator.recordPageEdits()
+                      ? orchestrator.reloadLabel()
+                      : orchestrator.cancelLabel(),
+                  httpRequest),
               isCreation ? "cancel-new" : "cancel-edit"));
     }
     // The edit form persists through "save" (Crud.save → the editor's state); "create" would

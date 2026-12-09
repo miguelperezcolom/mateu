@@ -234,6 +234,7 @@ class AppMapperMixin(MixinBase):
             header_values=self._header_values(cls, shell),
             live_updates=self._live_updates(cls, shell),
             presence=self._presence(cls, shell),
+            web_mcp=self._web_mcp(cls, shell),
             # offline operation (EXPERIMENTAL): the app has a dataset the caller may hold
             offline=bool(self.offline_held(cls)) if getattr(self, "offline_held", None) else False,
             # the header's user menu: the signed-in user, None (omitted) when anonymous
@@ -261,6 +262,11 @@ class AppMapperMixin(MixinBase):
         shell_page_width = page_width_wire_name(getattr(shell, "page_width", None)) if shell else None
         if shell_page_width is not None:
             meta.page_width = shell_page_width
+        # the code shell's own density wins over @app(density) (Java's AppMapper.getDensity)
+        if shell is not None and getattr(shell, "density", None) is not None:
+            meta.density = density_wire_name(shell.density)
+        if shell is not None and getattr(shell, "density_toggle", None) is not None:
+            meta.density_toggle = bool(shell.density_toggle)
         if shell is not None:
             meta = self._with_code_shell(meta, shell, mount)
             meta = meta.model_copy(update={"required_capabilities": self._required_capabilities(
@@ -412,6 +418,11 @@ class AppMapperMixin(MixinBase):
                 action_id=action_id, code=code,
             ))
         return out
+
+    def _web_mcp(self, cls, shell) -> bool:
+        if shell is not None and getattr(shell, "web_mcp", None) is not None:
+            return bool(shell.web_mcp)
+        return bool(getattr(cls, "__mateu_app_web_mcp__", False))
 
     def _presence(self, cls, shell) -> bool:
         if shell is not None and getattr(shell, "presence", None) is not None:
@@ -856,7 +867,19 @@ def _app_presentation(cls) -> dict:
         "ask_label": declared["ask_label"],
         "ask_icon": declared["ask_icon"],
         "page_width": declared.get("page_width"),
+        "density": declared.get("density"),
+        "density_toggle": bool(declared.get("density_toggle", False)),
     }
+
+
+def density_wire_name(value) -> str | None:
+    """A density given as the enum, its name or its wire name: ``"compact"`` when it says compact
+    (any case), else None = the ordinary density — what a YAML shell's ``density:`` reads too
+    (Java's YamlAppLoader.densityOf)."""
+    if value is None:
+        return None
+    raw = str(getattr(value, "value", value)).strip()
+    return "compact" if raw.lower() == "compact" else None
 
 
 def page_width_wire_name(value) -> str | None:

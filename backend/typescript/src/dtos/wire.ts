@@ -134,6 +134,8 @@ export interface AppDto {
   conversationsUrl?: string;
   cssClasses?: string;
   defaultColorScheme?: string;
+  density?: string;
+  densityToggle?: boolean;
   drawerClosed?: boolean;
   fabs?: Array<FabDto>;
   favicon?: string;
@@ -185,6 +187,7 @@ export interface AppDto {
   uploadUrl?: string;
   user?: UserProfileDto;
   variant?: AppVariantDto;
+  webMcp?: boolean;
   welcomeMessage?: string;
 }
 
@@ -558,6 +561,7 @@ export interface CrudlDto {
   type: "Crud";
   allRowsVisible?: boolean;
   autoFocusOnSearchText?: boolean;
+  bulkBar?: boolean;
   canEdit?: boolean;
   child?: boolean;
   columnBorders?: boolean;
@@ -576,6 +580,8 @@ export interface CrudlDto {
   gridStyle?: string;
   groupActions?: Array<ButtonDto>;
   groupBy?: string;
+  groupColumns?: Array<string>;
+  groupDisplay?: string;
   hasActionOnSelectedRow?: boolean;
   header?: Array<ComponentDto>;
   infiniteScrolling?: boolean;
@@ -591,6 +597,7 @@ export interface CrudlDto {
   rowRoute?: string;
   rowStatusField?: string;
   rowStripes?: boolean;
+  rowToneWhen?: Array<ToneRuleDto>;
   rowsSelectionEnabled?: boolean;
   rowsSource?: RestDataSourceDto;
   searchOnEnter?: boolean;
@@ -599,6 +606,7 @@ export interface CrudlDto {
   showCards?: boolean;
   size?: number;
   subtitle?: string;
+  summaryPosition?: string;
   title?: string;
   toolbar?: Array<ButtonDto>;
   useButtonForDetail?: boolean;
@@ -654,6 +662,7 @@ export interface DetailsDto {
 
 export interface DialogDto {
   type: "Dialog";
+  boundStatePath?: string;
   closeButtonOnHeader?: boolean;
   content?: ComponentDto;
   draggable?: boolean;
@@ -683,6 +692,7 @@ export interface DivDto {
 
 export interface DrawerDto {
   type: "Drawer";
+  boundStatePath?: string;
   collapsible?: boolean;
   content?: ComponentDto;
   footer?: ComponentDto;
@@ -866,6 +876,7 @@ export interface FormFieldDto {
   autofocus?: boolean;
   badges?: Array<BadgeDto>;
   bold?: boolean;
+  bulkActions?: Array<ButtonDto>;
   colspan?: number;
   columns?: Array<ComponentDto>;
   cssClasses?: string;
@@ -892,6 +903,7 @@ export interface FormFieldDto {
   optionsColumns?: number;
   optionsSource?: RestDataSourceDto;
   placeholder?: string;
+  propertyCell?: boolean;
   propertyRow?: boolean;
   readOnly?: boolean;
   remoteCoordinates?: RemoteCoordinatesDto;
@@ -997,6 +1009,7 @@ export interface GridColumnDto {
   flexGrow?: string;
   frozen?: boolean;
   frozenToEnd?: boolean;
+  icons?: Record<string, IconSpecDto>;
   id?: string;
   identifier?: boolean;
   label?: string;
@@ -1009,6 +1022,7 @@ export interface GridColumnDto {
   stereotype?: string;
   style?: string;
   text?: string;
+  toneWhen?: Array<ToneRuleDto>;
   tones?: Record<string, string>;
   tooltipPath?: string;
   valueLabels?: Record<string, string>;
@@ -1090,6 +1104,12 @@ export interface HorizontalLayoutDto {
 export interface IconDto {
   type: "Icon";
   icon?: string;
+}
+
+export interface IconSpecDto {
+  icon?: string;
+  label?: string;
+  tone?: string;
 }
 
 export interface IdleSessionDto {
@@ -1204,30 +1224,64 @@ export interface MasterDetailLayoutDto {
 }
 
 export interface MatrixCellDto {
+  disabled?: boolean;
+  icon?: string;
   link?: boolean;
+  mark?: string;
+  past?: boolean;
   tone?: string;
+  tooltip?: string;
   value?: string;
 }
 
 export interface MatrixColumnDto {
+  editor?: MatrixEditorDto;
   group?: string;
   id?: string;
   label?: string;
+  past?: boolean;
   tone?: string;
+}
+
+export interface MatrixEditorDto {
+  max?: number;
+  min?: number;
+  step?: number;
+  type?: string;
 }
 
 export interface MatrixGridDto {
   type: "MatrixGrid";
+  addColumnActionId?: string;
+  addColumnLabel?: string;
+  attributeColumns?: Array<MatrixColumnDto>;
   cellActionId?: string;
   columns?: Array<MatrixColumnDto>;
   editActionId?: string;
+  editMode?: string;
+  legend?: Array<MatrixLegendItemDto>;
+  rowFilter?: boolean;
   rowHeaderLabel?: string;
   sections?: Array<MatrixSectionDto>;
+  selection?: string;
+  selectionActionId?: string;
+  selectionActions?: Array<MatrixSelectionActionDto>;
+  toneRules?: Array<MatrixToneRuleDto>;
+}
+
+export interface MatrixLegendItemDto {
+  kind?: string;
+  label?: string;
+  tone?: string;
 }
 
 export interface MatrixRowDto {
+  attributes?: Record<string, string>;
   cells?: Array<MatrixCellDto>;
+  children?: Array<MatrixRowDto>;
+  collapsed?: boolean;
   editable?: boolean;
+  editor?: MatrixEditorDto;
   emphasis?: boolean;
   id?: string;
   label?: string;
@@ -1235,9 +1289,21 @@ export interface MatrixRowDto {
 
 export interface MatrixSectionDto {
   collapsed?: boolean;
+  header?: string;
   id?: string;
   rows?: Array<MatrixRowDto>;
   title?: string;
+}
+
+export interface MatrixSelectionActionDto {
+  actionId?: string;
+  icon?: string;
+  label?: string;
+}
+
+export interface MatrixToneRuleDto {
+  tone?: string;
+  when?: string;
 }
 
 export interface MenuBarDto {
@@ -1920,6 +1986,7 @@ export interface TabDto {
   badge?: string;
   id?: string;
   label?: string;
+  lazy?: boolean;
   routeKey?: string;
   shortcut?: string;
 }
@@ -1993,6 +2060,11 @@ export interface TimelineItemDto {
   id?: string;
   timestamp?: string;
   title?: string;
+}
+
+export interface ToneRuleDto {
+  expression?: string;
+  tone?: string;
 }
 
 export interface TooltipDto {

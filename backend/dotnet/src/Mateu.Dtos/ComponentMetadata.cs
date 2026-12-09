@@ -493,21 +493,69 @@ public record DropZoneMetadataDto(
     string? Subtitle) : ComponentMetadataDto;
 
 /// <summary>Matrix grid: rows × columns in collapsible sections; every row carries exactly one cell
-/// per column (mirrors Java's MatrixGridDto).</summary>
+/// per column (mirrors Java's MatrixGridDto). The wave 2 members (experimental) travel ABSENT at
+/// their default: Selection null = none, EditMode null = immediate.</summary>
 public record MatrixGridMetadataDto(
     string? RowHeaderLabel,
     IReadOnlyList<MatrixColumnDto> Columns,
     IReadOnlyList<MatrixSectionDto> Sections,
     string? CellActionId,
-    string? EditActionId) : ComponentMetadataDto;
+    string? EditActionId) : ComponentMetadataDto
+{
+    /// <summary><c>cell</c> | <c>range</c> | <c>rowRange</c>; null = no selection.</summary>
+    public string? Selection { get; init; }
+    public IReadOnlyList<MatrixSelectionActionDto> SelectionActions { get; init; } = [];
+    public string? SelectionActionId { get; init; }
+    /// <summary><c>batch</c>; null = immediate.</summary>
+    public string? EditMode { get; init; }
+    public IReadOnlyList<MatrixToneRuleDto> ToneRules { get; init; } = [];
+    public IReadOnlyList<MatrixLegendItemDto> Legend { get; init; } = [];
+    public bool RowFilter { get; init; }
+    public IReadOnlyList<MatrixColumnDto> AttributeColumns { get; init; } = [];
+    public string? AddColumnActionId { get; init; }
+    public string? AddColumnLabel { get; init; }
+}
 
-public record MatrixColumnDto(string? Id, string? Label, string? Group, string? Tone);
+public record MatrixColumnDto(string? Id, string? Label, string? Group, string? Tone)
+{
+    public bool Past { get; init; }
+    public MatrixEditorDto? Editor { get; init; }
+}
 
-public record MatrixSectionDto(string Id, string? Title, bool Collapsed, IReadOnlyList<MatrixRowDto> Rows);
+public record MatrixSectionDto(string Id, string? Title, bool Collapsed, IReadOnlyList<MatrixRowDto> Rows)
+{
+    public string? Header { get; init; }
+}
 
-public record MatrixRowDto(string? Id, string? Label, IReadOnlyList<MatrixCellDto> Cells, bool Editable, bool Emphasis);
+public record MatrixRowDto(string? Id, string? Label, IReadOnlyList<MatrixCellDto> Cells, bool Editable, bool Emphasis)
+{
+    public IReadOnlyList<MatrixRowDto> Children { get; init; } = [];
+    public bool Collapsed { get; init; }
+    public MatrixEditorDto? Editor { get; init; }
+    public IReadOnlyDictionary<string, string> Attributes { get; init; } = new Dictionary<string, string>();
+}
 
-public record MatrixCellDto(string Value, string? Tone, bool Link);
+public record MatrixCellDto(string Value, string? Tone, bool Link)
+{
+    public string? Mark { get; init; }
+    public string? Icon { get; init; }
+    public string? Tooltip { get; init; }
+    public bool Disabled { get; init; }
+    public bool Past { get; init; }
+}
+
+/// <summary>How a matrix cell is edited: <c>integer</c> | <c>number</c> | <c>text</c>, bounds and
+/// step (mirrors Java's MatrixEditorDto).</summary>
+public record MatrixEditorDto(string Type, double? Min, double? Max, double? Step);
+
+/// <summary>A bulk action over a matrix's selected cells.</summary>
+public record MatrixSelectionActionDto(string? ActionId, string? Label, string? Icon);
+
+/// <summary>A client-evaluated tone rule of a matrix: the first matching <c>when</c> wins.</summary>
+public record MatrixToneRuleDto(string When, string? Tone);
+
+/// <summary>A legend entry of a matrix: <c>kind</c> = <c>fill</c> | <c>mark</c>.</summary>
+public record MatrixLegendItemDto(string? Label, string? Tone, string Kind);
 
 /// <summary>Street map: centre ("lat, lon"), zoom, markers and the action a marker click runs
 /// (with { _markerId }) — mirrors Java's MapDto.</summary>

@@ -2,7 +2,7 @@
 // `@section("Identity")`, `@button()` — so the rule is the same for all of them. The names and the
 // options are the other servers' (Java's annotations, .NET's attributes, Python's markers) in
 // camelCase.
-import { mark, marker, type Ctor } from "./meta.js";
+import { mark, marker, prependMarker, type Ctor } from "./meta.js";
 import type { EnumLike } from "../core/reflection.js";
 
 type AnyDecorator = (value: unknown, context: DecoratorContext) => void;
@@ -24,6 +24,12 @@ export interface AppOptions {
   /** The width of every page that declares none (`@pageWidth`), before the renderer infers one —
    *  declared page > app default > inferred (Java's `@App(pageWidth)`, since 3.0.22). */
   pageWidth?: "fixed" | "fullWidth" | "edgeToEdge";
+  /** The density of the whole app: "compact" condenses the shell, forms and listings (the
+   *  per-page `@compact` app-wide); unset = the ordinary density. Java's `@App(density)`, 3.0.23. */
+  density?: "compact" | "default";
+  /** Offers the user a "Compact view" switch next to the theme toggle (stored per browser).
+   *  Java's `@App(densityToggle)`, 3.0.23. */
+  densityToggle?: boolean;
   askLabel?: string;
   askIcon?: string;
   backLink?: "parent" | "none";
@@ -34,6 +40,8 @@ export interface AppOptions {
   commandCenter?: boolean;
   chromeless?: boolean;
   accessKeys?: boolean;
+  /** @experimental The screen offers WebMCP tools to the browser's agent (wire `webMcp`). */
+  webMcp?: boolean;
   logo?: string;
   favicon?: string;
   drawerClosed?: boolean;
@@ -68,6 +76,8 @@ export function mobileApp(options: import("../core/mobileManifest.js").MobileApp
 export const appContext = (label?: string, options?: EnumLike): AnyDecorator => marker({ appContext: { label, enum: options } });
 
 export const title = (value: string): AnyDecorator => marker({ title: value });
+/** The browser-tab title (`pageTitle` + the SetWindowTitle command), not the heading. */
+export const pageTitle = (value: string): AnyDecorator => marker({ pageTitle: value });
 export const subtitle = (value: string): AnyDecorator => marker({ subtitle: value });
 export const overline = (value: string): AnyDecorator => marker({ overline: value });
 export const titlePlaceholder = (value: string): AnyDecorator => marker({ titlePlaceholder: value });
@@ -97,11 +107,39 @@ export const pageTemplate = (value: string): AnyDecorator => marker({ pageTempla
 /** What the view model of a route is as a level of the navigation path — "collection" or "record" —
  * for the trail; a route's `kind:` wins over it (Java's @Level). EXPERIMENTAL. */
 export const level = (kind: "collection" | "record"): AnyDecorator => marker({ level: kind });
+/** The app shell's logo (on an `@app` class). */
+export const logo = (value: string): AnyDecorator => marker({ logo: value });
+/** The browser tab's icon: of the whole app on an `@app` class, of the page on a view. */
+export const favicon = (value: string): AnyDecorator => marker({ favicon: value });
+/** The app shell's drawer starts closed (on an `@app` class). */
+export const drawerClosed = (): AnyDecorator => marker({ drawerClosed: true });
+/** A component field shown in the app header's `widgets` slot (on an `@app` class). */
+export const widget = (): AnyDecorator => marker({ widget: true });
 export const style = (value: string): AnyDecorator => marker({ style: value });
 export const cssClasses = (value: string): AnyDecorator => marker({ cssClasses: value });
 export const emits = (name: string): AnyDecorator => marker({ emits: name });
 export const autoSave = (options: { debounceMillis?: number; action?: string } = {}): AnyDecorator =>
   marker({ autoSave: { debounceMillis: options.debounceMillis ?? 800, action: options.action ?? "save" } });
+
+export interface FoldoutDetailOptions {
+  /** The sections the overview is made of (default: the first one with something to show). */
+  overview?: string[];
+  /** The sections whose panel starts closed. */
+  folded?: string[];
+  orientation?: "vertical" | "horizontal";
+}
+/**
+ * The READ-ONLY view of a record of this class (a crud's view page, an editable view in view mode)
+ * drawn as a foldout: an overview made of the sections named in `overview` plus one lateral panel
+ * per remaining section. A field with no value is left out, and so is a section left empty; a
+ * section named in `folded` starts closed. Editing and creating keep the regular form. Panel
+ * widths follow `@section(…, { panelWidth })`. Java's @FoldoutDetail.
+ */
+export function foldoutDetail(options: FoldoutDetailOptions = {}): AnyDecorator {
+  const orientation = options.orientation ?? "vertical";
+  if (orientation !== "vertical" && orientation !== "horizontal") throw new Error(`@foldoutDetail(orientation): ${String(orientation)} is not vertical or horizontal`);
+  return marker({ foldoutDetail: { overview: options.overview ?? [], folded: options.folded ?? [], orientation } });
+}
 
 /** `@zones(["left", "64%"], ["right", "36%"])`: sections lay out side by side. */
 export function zones(...declared: [name: string, width: string][]): AnyDecorator {
@@ -214,7 +252,17 @@ export interface SectionOptions {
   sticky?: boolean;
   columns?: number;
   style?: string;
+  /** A DENSE read-only header: every data field becomes a property CELL (label above the
+   *  plain-text value) laid out in `columns` columns (4 when unset). Grid and component fields stay
+   *  as they are. Wins over `propertyList`. */
+  dense?: boolean;
+  /** The section's width when drawn as a panel beside others (the foldout panels of a
+   *  `@foldoutDetail` class): "AUTO" (by its content, the default), "NARROW", "MEDIUM" or "WIDE". */
+  panelWidth?: PanelWidth;
 }
+/** How wide a section is when drawn as a panel beside others (Java's PanelWidth). */
+export type PanelWidth = "AUTO" | "NARROW" | "MEDIUM" | "WIDE";
+export const PanelWidth = { AUTO: "AUTO", NARROW: "NARROW", MEDIUM: "MEDIUM", WIDE: "WIDE" } as const;
 export interface SectionMarker extends Required<SectionOptions> {
   caption: string;
 }
@@ -230,6 +278,8 @@ export function section(caption: string, options: SectionOptions = {}): AnyDecor
     sticky: options.sticky ?? false,
     columns: options.columns ?? 0,
     style: options.style ?? "",
+    dense: options.dense ?? false,
+    panelWidth: options.panelWidth ?? "AUTO",
   };
   return marker({ section: s });
 }
@@ -239,6 +289,13 @@ export interface TabOptions {
   key?: string;
   show?: string;
   shortcut?: string;
+  /**
+   * When the tab's content is built: "EAGER" (the default) with the page, or "ON_OPEN" the first
+   * time it is opened — the tab is `lazy` on the wire and its nested levels (fields holding a form
+   * of their own) are islands loaded when shown, whose edits join the host's save (Java's
+   * `@Tab(load = ON_OPEN)`). Experimental.
+   */
+  load?: "EAGER" | "ON_OPEN";
 }
 export const tab = (name: string, options: TabOptions = {}): AnyDecorator => marker({ tab: { name, ...options } });
 
@@ -265,7 +322,28 @@ export const photoCapture = (): AnyDecorator => marker({ photoCapture: true });
 export const treeSelect = (options: { leavesOnly?: boolean } = {}): AnyDecorator =>
   marker({ treeSelect: { leavesOnly: options.leavesOnly ?? false } });
 export const lookup = (): AnyDecorator => marker({ lookup: true });
-export const inline = (): AnyDecorator => marker({ inline: true });
+export interface InlineOptions {
+  /**
+   * On an editable-view field (an island): the island takes part in the HOST's save instead of
+   * owning its own — it shows its editor without Save/Cancel, its state is posted with the host's
+   * validated actions (`_islands.<field>`) and saved right before the host's action runs (Java's
+   * `@Inline(participatesInHostSave = true)`). Experimental.
+   */
+  participatesInHostSave?: boolean;
+}
+export const inline = (options: InlineOptions = {}): AnyDecorator =>
+  marker(options.participatesInHostSave ? { inline: true, participatesInHostSave: true } : { inline: true });
+
+export interface RecordPageOptions {
+  /** The record's page is its edit form (Save / Reload), with no separate `/edit` route. */
+  editInPlace?: boolean;
+}
+/**
+ * How a crud's record page behaves (Java's `@RecordPage`): `editInPlace: true` makes the record's
+ * page (`/orders/7`) its edit form — Save and Reload in its toolbar, the unsaved-changes guard on,
+ * no `/edit` hop. Opt-in. Experimental.
+ */
+export const recordPage = (options: RecordPageOptions = {}): AnyDecorator => marker({ recordPage: { editInPlace: options.editInPlace ?? false } });
 export const kpi = (title?: string): AnyDecorator => marker({ kpi: { title } });
 export const timestamp = (prefix = ""): AnyDecorator => marker({ timestamp: prefix });
 export const textField = (options: { container?: string; size?: string; noMargins?: boolean } = {}): AnyDecorator =>
@@ -276,7 +354,33 @@ export const optionsLayout = (columns: number): AnyDecorator => marker({ options
 export const fieldStyle = (value: string): AnyDecorator => marker({ fieldStyle: value });
 export const onRowSelected = (method: string, shortcut = ""): AnyDecorator => marker({ onRowSelected: { method, shortcut } });
 export const version = (): AnyDecorator => marker({ version: true });
-export const groupBy = (): AnyDecorator => marker({ groupBy: true });
+export interface GroupByOptions {
+  /** "span" = parent-span grouping: no heading rows, the parent's columns are drawn once per group
+   *  (Java's `GroupDisplay.SPAN`, 3.0.23); "header" (the default) = a heading row per group. */
+  display?: "header" | "span";
+  /** The parent's columns of a span grouping; none = the group column alone. */
+  columns?: string[];
+}
+export const groupBy = (options: GroupByOptions = {}): AnyDecorator =>
+  marker({ groupBy: true, groupDisplay: options.display === "span" ? "span" : undefined, groupColumns: options.columns?.length ? [...options.columns] : undefined });
+
+/** A cell value drawn as an icon (repeatable, one per value): `@iconFor("AIR", "vaadin:airplane",
+ *  { tone: "info", label: "Air" })`. Java's `@IconFor`, 3.0.23. */
+export function iconFor(value: string, icon: string, options: { tone?: string; label?: string } = {}): AnyDecorator {
+  return (_v, context) => prependMarker(context, "iconFor", { value, icon, tone: options.tone, label: options.label });
+}
+
+/** A tone by rule (repeatable, in declaration order), evaluated in the browser over the row:
+ *  on a field it tones the cell, on the row class the whole row. `@toneWhen("row.amount < 0",
+ *  "danger")`. Java's `@ToneWhen`, 3.0.23. */
+export function toneWhen(expr: string, tone: string): AnyDecorator {
+  return (_v, context) => prependMarker(context, "toneWhen", { expression: expr, tone });
+}
+
+/** The always-visible summary band of a listing (on the row class): one line per distinct value of
+ *  `by` (none = one totals line), one value per `@aggregate` column. Java's `@Summary`, 3.0.23. */
+export const summary = (options: { by?: string; position?: "top" | "bottom" } = {}): AnyDecorator =>
+  marker({ summary: { by: options.by ?? "", position: options.position ?? "top" } });
 export type AggregateFunction = "sum" | "avg" | "min" | "max" | "count";
 export const aggregate = (fn: AggregateFunction): AnyDecorator => marker({ aggregate: fn });
 export const hiddenInList = (): AnyDecorator => marker({ hiddenInList: true });
@@ -360,8 +464,20 @@ export interface ActionLookOptions {
   selection?: "any" | "none" | "one" | "many";
 }
 
+/** The options of a `@button`: the hierarchical-action members plus its place among the buttons. */
+export interface ButtonOptions extends ActionLookOptions {
+  /** Buttons sharing a group collapse into one menu button labelled with the group's name. */
+  group?: string;
+  /** Its place among its siblings (ascending). */
+  order?: number;
+  /** The grid field (its name, e.g. `"lines"`) whose BULK BAR this button joins instead of the
+   *  page's button row: shown above that grid once rows are selected; `request.selectedRows` is
+   *  that grid's selection and its expressions see that grid's selection. Not validated. */
+  forGrid?: string;
+}
+
 /** A button under the form (its label = the method's name humanized, unless given). */
-export const button = (label?: string, options?: ActionLookOptions): AnyDecorator =>
+export const button = (label?: string, options?: ButtonOptions): AnyDecorator =>
   marker({ button: options && Object.keys(options).length ? { ...options, label } : (label ?? true) });
 
 export interface ToolbarOptions extends ActionLookOptions {
@@ -423,6 +539,9 @@ export const wizardCompletionAction = (label = "Finish", options: { availableFro
 /** The wording of the built-in Back / Next buttons. */
 export const wizardLabels = (labels: { back?: string; next?: string }): AnyDecorator => marker({ wizardLabels: labels });
 /** The progress indicator: a bar (default), step bullets, or a sticky right-hand rail. */
+/** How a Wizard is laid out: one step at a time (default), the current step under a read-only
+ *  "Previous answers" recap (`accumulative`), or one panel per step (`accordion`). */
+export const wizardLayout = (mode: "steps" | "accumulative" | "accordion"): AnyDecorator => marker({ wizardLayout: mode });
 export const wizardProgress = (style: "bar" | "steps" | "rail"): AnyDecorator => marker({ wizardProgress: style });
 
 // ── Page pieces, listing values, class rules ─────────────────────────────────────────────────
@@ -530,3 +649,23 @@ export interface SubresourceOptions {
  * an embedded listing in one of the page's tabs, given the parent as context (Java's @Subresource). */
 export const subresource = (type: Ctor, options: SubresourceOptions = {}): AnyDecorator =>
   marker({ subresource: { tab: "", order: 0, help: "", load: "ON_OPEN", showTitle: true, context: [], ...options }, type: { kind: "class", cls: type } });
+
+export interface ContentSlotOptions {
+  /** `application.screen.name` (lower case letters, digits and dashes, dot-separated, ≥ 3 segments), unique in the app. */
+  key: string;
+  fallback?: string;
+  /** How long the host waits for the content; 0 = the content remote's default. */
+  timeoutMs?: number;
+  /** For the content editors (the backoffice). */
+  description?: string;
+  degradeToClient?: boolean;
+}
+
+/**
+ * A hole for managed content (help texts, notices, editorial blocks) filled by the content service
+ * (EXPERIMENTAL): the field — whose value is irrelevant — renders as a micro frontend the HOST
+ * resolves while it builds the view, against the registered content remote, at the route the key
+ * names. It never blocks the screen: an empty slot or a content service that is down, slow or
+ * failing paints `fallback` (nothing when blank). The key is checked when the view is registered.
+ */
+export const contentSlot = (options: ContentSlotOptions): AnyDecorator => marker({ contentSlot: options });

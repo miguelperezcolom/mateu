@@ -43,6 +43,7 @@ define([
       const edit = surfaceId ? bridge.surfaceFieldEditOf($application.variables.mateuRegistry, surfaceId, fieldId, detail.value) : null;
       if (edit) {
         $application.variables.mateuRegistry = edit.registry;
+        if (edit.marksDirty) $application.variables.mateuDirty = true; // a level's edit is the page's (A2/A5)
         if (edit.actionId) await Actions.callChain(context, { chain: 'runMateuSurfaceAction', params: { surfaceId, actionId: edit.actionId } });
         return;
       }

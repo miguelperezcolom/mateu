@@ -436,6 +436,7 @@ class LayoutMapperMixin(MixinBase):
                     "key": tb.key if tb is not None else None,
                     "show": tb.show if tb is not None else None,
                     "shortcut": tb.shortcut if tb is not None else "",
+                    "lazy": tb is not None and str(getattr(tb, "load", "EAGER")).upper().endswith("ON_OPEN"),
                     "fields": [],
                 })
             groups[-1]["fields"].append(f)
@@ -459,10 +460,15 @@ class LayoutMapperMixin(MixinBase):
             label = self.T(g["name"])
             count = sum(1 for f in g["fields"] if subresources.is_subresource(f))
             mapped = []
+            lazy = bool(g.get("lazy"))
+            levels = []
             # the strips inside this tab name it as their ancestor (a nested tab path in the URL)
             with routed_tabs.within_tab(g["key"]):
                 for f in g["fields"]:
-                    if subresources.is_subresource(f) or subresources.is_orchestrator(f.type):
+                    if lazy and self.is_lazy_level(f):
+                        # a lazy tab's level: an island loaded when the tab is shown (design A5)
+                        levels.append(self.map_lazy_level(f, instance))
+                    elif subresources.is_subresource(f) or subresources.is_orchestrator(f.type):
                         # a sub-listing: an island in the tab (Java's EmbeddedOrchestratorFieldBuilder)
                         mapped.append(self.map_orchestrator_field(
                             f, instance, max_columns, (label, count, len(g["fields"]))
@@ -472,9 +478,16 @@ class LayoutMapperMixin(MixinBase):
                         mapped.extend(self.map_fields([f], instance, read_only))
             # a grid opening the tab and named like it would repeat the tab's title
             mapped = drop_repeated_grid_label(mapped, label)
-            form_layout = self.client(
-                FormLayoutMetadata(max_columns=max_columns), None, self.form_rows(mapped, max_columns)
-            )
+            tab_children: list = []
+            if mapped or not levels:
+                tab_children.append(self.client(
+                    FormLayoutMetadata(max_columns=max_columns), None, self.form_rows(mapped, max_columns)
+                ))
+            tab_children.extend(levels)
+            if len(tab_children) > 1:
+                tab_children = [ClientSideComponent(
+                    metadata=VerticalLayoutMetadata(), children=tab_children, style="width: 100%;",
+                )]
             active = routed_key == g["key"] if routed_key is not None else bool(g["open"])
             comps.append(
                 self.client(
@@ -482,9 +495,10 @@ class LayoutMapperMixin(MixinBase):
                         label=label, active=active, route_key=g["key"] or None,
                         badge=subresources.badge(g["fields"], instance),
                         shortcut=g.get("shortcut") or None,
+                        lazy=lazy,
                     ),
                     None,
-                    [form_layout],
+                    tab_children,
                 )
             )
         # Developer-declared tabs always carry the group semantics; they are adaptable (renderers
@@ -496,6 +510,18 @@ class LayoutMapperMixin(MixinBase):
             ),
             children=comps,
             style="width: 100%;",
+        )
+
+    @staticmethod
+    def is_lazy_level(f) -> bool:
+        """A field a lazy tab draws as a LEVEL island: a nested form (never an orchestrator or a
+        sub-resource, which are islands of their own already)."""
+        from .. import subresources
+
+        return (
+            nested_forms.is_nested_form_field(f)
+            and not subresources.is_orchestrator(f.type)
+            and not subresources.is_subresource(f)
         )
 
     # ── Layout inference (the @auto_layout decision table, see layout_inference) ─
@@ -704,6 +730,17 @@ class LayoutMapperMixin(MixinBase):
         # SectionFormRenderer.asPropertyList).
         if body is not None:
             pass
+        elif section is not None and section.dense:
+            # Section(dense=True): a dense read-only header — the form layout keeps its columns
+            # (4 unless declared), labels never aside, every data field a property CELL (label
+            # above the plain-text value); grids and components untouched (Java's
+            # SectionFormRenderer.asPropertyGrid)
+            columns = section.columns if section.columns >= 1 else DENSE_COLUMNS
+            body = self.client(
+                FormLayoutMetadata(max_columns=columns, labels_aside=False, column_width=column_width),
+                None,
+                self.form_rows([self._as_property_cell(f) for f in fields], columns),
+            )
         elif section is not None and section.property_list:
             body = ClientSideComponent(
                 metadata=VerticalLayoutMetadata(horizontal_alignment="STRETCH"),
@@ -834,7 +871,7 @@ class LayoutMapperMixin(MixinBase):
             for name, fn in methods_with(cls, "__mateu_toolbar__"):
                 toolbar.append(self._section_button(prefix, name, fn, "__mateu_toolbar__"))
             for name, fn in methods_with(cls, "__mateu_button__"):
-                if not hasattr(fn, "__mateu_toolbar__"):
+                if not hasattr(fn, "__mateu_toolbar__") and not getattr(fn, "__mateu_for_grid__", None):
                     footer.append(self._section_button(prefix, name, fn, "__mateu_button__"))
         return toolbar, footer
 
@@ -906,6 +943,15 @@ class LayoutMapperMixin(MixinBase):
             metadata=CardMetadata(content=div),
             children=[],
             css_classes="mateu-section",
+        )
+
+    @staticmethod
+    def _as_property_cell(field: ClientSideComponent) -> ClientSideComponent:
+        meta = field.metadata
+        if not isinstance(meta, FormFieldMetadata) or meta.stereotype == "grid" or meta.data_type == "component":
+            return field
+        return field.model_copy(
+            update={"metadata": meta.model_copy(update={"property_cell": True, "read_only": True})}
         )
 
     @staticmethod
@@ -1040,6 +1086,11 @@ def proportional_zone_tracks(tracks: list[str]) -> list[str]:
 
 def _is_sticky(section: Section | None) -> bool:
     return section is not None and section.sticky
+
+
+#: A dense header's columns when ``Section(columns)`` leaves them unset (Java's
+#: SectionFormRenderer.DENSE_COLUMNS).
+DENSE_COLUMNS = 4
 
 
 def _section_columns(section: Section | None, form_columns: int) -> int:

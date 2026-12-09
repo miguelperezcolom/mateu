@@ -1,4 +1,7 @@
-# Writes, on master, the cache entries the PR jobs of run_tests.yml READ.
+# Writes, on master, the cache entries the PR jobs of run_tests.yml (and examples, docs, native,
+# explorer) READ. The PR jobs only RESTORE: an entry a pull request saves is readable by that PR alone,
+# and before 2026-12 eleven identical 390 MB npm caches, fourteen uv caches and three GraalVM Maven
+# caches — one per PR — filled the repository's 10 GB quota and evicted the shared entries.
 #
 # GitHub scopes a cache entry to the ref that wrote it: a PR can restore entries written by its own
 # branch or by the base branch (master), never by another PR. run_tests.yml only runs on pull
@@ -9,6 +12,11 @@
 #    flaky "Could not find bundled plugin with ID: 'com.intellij.java'" comes from (see
 #    scripts/intellij-gradle.sh); a restored, complete index skips that step entirely.
 #  - the Playwright browsers (~150 MB) of the e2e and renderer-vb jobs.
+#  - the local Maven repository (`maven-repo-v1-…`, .github/actions/restore-maven-repo): every Java
+#    job of every PR used to download the whole dependency tree from Maven Central, which answers 429
+#    to that burst. ONE entry per pom.xml hash, built from scratch (never grown from the previous one,
+#    so stale versions do not pile up), without the reactor's own artifacts.
+#  - npm's download cache of the frontend-lib job (`npm-frontend-lib-v1-…`, ~400 MB).
 #
 # The keys are IDENTICAL to the ones run_tests.yml uses, so a change to either must change both.
 # The weekly run keeps the entries from being evicted (GitHub drops entries unused for 7 days).
@@ -18,6 +26,14 @@ on:
   push:
     branches: [master]
     paths:
+      - '**/pom.xml'
+      - '.github/actions/restore-maven-repo/**'
+      - 'frontend/web/monorepo/package-lock.json'
+      - 'frontend/app/react-native/package-lock.json'
+      - 'frontend/app/vscode-extension/package-lock.json'
+      - 'frontend/web/monorepo/apps/primer/package-lock.json'
+      - 'frontend/web/monorepo/apps/ui5/package-lock.json'
+      - 'frontend/web/monorepo/apps/slds/package-lock.json'
       - 'frontend/app/intellij-plugin/build.gradle.kts'
       - 'frontend/app/intellij-plugin/gradle/**'
       - 'e2e/package-lock.json'
@@ -29,6 +45,16 @@ on:
 
 permissions:
   contents: read
+
+# Maven Central answers 429 to bursts of downloads from shared runner addresses: retry them (run_tests.yml
+# explains; MAVEN_ARGS is read by `mvn` since 3.9).
+env:
+  MAVEN_ARGS: >-
+    -Daether.connector.http.retryHandler.count=8
+    -Daether.connector.http.retryHandler.interval=5000
+    -Daether.connector.http.retryHandler.intervalMax=60000
+    -Daether.connector.http.retryHandler.serviceUnavailable=429,503
+    -Dmaven.wagon.http.retryHandler.count=8
 
 concurrency:
   group: warm-caches
@@ -111,3 +137,124 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('e2e/package-lock.json') }}
+
+  # The key MUST match .github/actions/restore-maven-repo/action.yml. What is built here is what the PR
+  # jobs build: the backend reactor, the e2e SUT apps of every leg, demo-vb, the Micronaut 5 profile,
+  # and (best effort) the starters, the demos and the native starters' plugins of examples/native.yml.
+  maven-repo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # 21 last, so it is the default; JAVA_HOME_25_X64 for the Micronaut 5 profile and the starters
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: |
+            25
+            21
+          distribution: zulu
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # Computed ONCE, on the clean checkout: the best-effort step below rewrites the examples' pins
+      # and the builds write pom.xml files under target/, either of which would change hashFiles.
+      - name: The key
+        id: key
+        run: echo "key=maven-repo-v1-${{ hashFiles('**/pom.xml') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Look for the entry
+        id: maven
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+
+      - name: The backend reactor (what every Java job of run_tests.yml builds first)
+        if: steps.maven.outputs.cache-hit != 'true'
+        run: |
+          mvn -v
+          mvn -B install -DskipTests -Dgpg.skip=true -Darchetype.test.skip=true --file backend/pom.xml
+
+      - name: The e2e SUT apps of every leg, and demo-vb
+        if: steps.maven.outputs.cache-hit != 'true'
+        run: |
+          for leg in core webflux-quarkus micronaut-helidon; do scripts/ci-e2e-leg.sh "$leg" build; done
+          mvn -B package -DskipTests --file demo/demo-vb/pom.xml
+
+      - name: The Micronaut 5 profile
+        if: steps.maven.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: >-
+          JAVA_HOME=$JAVA_HOME_25_X64 mvn -B verify -Pmicronaut5 -DskipTests -Dgpg.skip=true
+          -Dmaven.javadoc.skip=true -Dmateu.api.enforce=false --file backend/pom.xml -pl micronaut/micronaut-core
+
+      # examples.yml's and native.yml's trees, best effort: a failure here only means those jobs
+      # download a little more. The pins are pointed at the reactor exactly as examples.yml does.
+      - name: The starters, the demos and the native plugins (best effort)
+        if: steps.maven.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: |
+          grep -rlE --include=pom.xml '<mateu.version>[0-9]+\.[0-9]' starters demo \
+            | xargs -r sed -i -E 's#<mateu.version>[0-9]+\.[0-9][^<]*</mateu.version>#<mateu.version>0.0.1-MATEU</mateu.version>#'
+          export JAVA_HOME=$JAVA_HOME_25_X64
+          mvn -B package -DskipTests -Dmateu.version=0.0.1-MATEU -Dmateu.bundle.mock=true --file starters/pom.xml || true
+          mvn -B compile -Dmateu.version=0.0.1-MATEU --file demo/pom.xml || true
+          mvn -B -Pnative dependency:resolve-plugins -Dmateu.version=0.0.1-MATEU --file starters/spring-mvc/pom.xml || true
+
+      # Not the reactor's own artifacts (0.0.1-MATEU, the SUT's SNAPSHOTs): every job builds them from
+      # its own commit, and a stale copy must never stand in for one.
+      - name: Drop the locally built artifacts
+        if: steps.maven.outputs.cache-hit != 'true'
+        run: |
+          find ~/.m2/repository -type d \( -name '0.0.1-MATEU' -o -name '*-SNAPSHOT' \) -prune -exec rm -rf {} +
+          du -sh ~/.m2/repository
+
+      - name: Share it
+        if: steps.maven.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.key.outputs.key }}
+
+  # The key MUST match run_tests.yml's frontend-lib "Restore the npm cache" step; the installs are its.
+  npm-frontend-lib:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Look for the entry
+        id: npm
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: npm-frontend-lib-v1-${{ hashFiles('frontend/web/monorepo/package-lock.json', 'frontend/app/react-native/package-lock.json', 'frontend/app/vscode-extension/package-lock.json', 'frontend/web/monorepo/apps/primer/package-lock.json', 'frontend/web/monorepo/apps/ui5/package-lock.json', 'frontend/web/monorepo/apps/slds/package-lock.json') }}
+          lookup-only: true
+
+      - name: Download what frontend-lib installs
+        if: steps.npm.outputs.cache-hit != 'true'
+        run: |
+          (cd frontend/web/monorepo && npm ci --workspace mateu --workspace mateu-visual-editor --workspace mateu-vaadin --workspace mateu-vaadin-aura --include-workspace-root --ignore-scripts --no-audit --no-fund)
+          for d in frontend/app/react-native frontend/app/vscode-extension frontend/web/monorepo/apps/primer frontend/web/monorepo/apps/ui5 frontend/web/monorepo/apps/slds; do
+            (cd "$d" && npm ci --ignore-scripts --no-audit --no-fund)
+          done
+          du -sh ~/.npm
+
+      - name: Share it
+        if: steps.npm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: npm-frontend-lib-v1-${{ hashFiles('frontend/web/monorepo/package-lock.json', 'frontend/app/react-native/package-lock.json', 'frontend/app/vscode-extension/package-lock.json', 'frontend/web/monorepo/apps/primer/package-lock.json', 'frontend/web/monorepo/apps/ui5/package-lock.json', 'frontend/web/monorepo/apps/slds/package-lock.json') }}

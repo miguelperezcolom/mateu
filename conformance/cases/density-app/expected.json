@@ -1,0 +1,25 @@
+{
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "metadata" : {
+        "density" : "compact",
+        "densityToggle" : true,
+        "homeRoute" : "home",
+        "layout" : "SINGLE_SLOT",
+        "menu" : [ {
+          "label" : "Home",
+          "path" : "/home",
+          "route" : "/home",
+          "visible" : true
+        } ],
+        "title" : "Back office",
+        "totalMenuOptions" : 1,
+        "type" : "App",
+        "variant" : "TABS"
+      },
+      "type" : "ClientSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

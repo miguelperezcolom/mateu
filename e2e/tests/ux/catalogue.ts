@@ -30,9 +30,16 @@ export const CATALOGUE: string[] = [
   '/grouped-grid',
   '/bulk-actions',
   '/inline-books',
+  // date matrices (wave 2): month × day strip, matrix editor, spreadsheet grid
+  '/matrix-strip',
+  '/matrix-editor',
+  '/matrix-sheet',
   // hierarchical actions: a toolbar menu with sections/submenus, a selection-driven listing toolbar, row menus
   '/hierarchical-actions',
   '/hierarchical-actions-listing',
+  // a dense read-only header over a grid with its bulk bar, and a listing drawing one (§4)
+  '/backoffice/order/A-1001',
+  '/backoffice/order-lines',
   // archetypes
   '/arch/welcome',
   '/arch/welcome-banner',
@@ -52,6 +59,11 @@ export const CATALOGUE: string[] = [
   // under @App(pageWidth = FULL_WIDTH) — the 3.0.19 "white box over the grey canvas" report
   '/record-shell/tasks/r1',
   '/record-shell-wide/tasks/r1',
+  // wave 1 §1–§3 (design/backoffice-components.md): parent columns once per order, icons by value,
+  // tone rules, a summary band per currency — and the same listing in an app that is compact
+  // everywhere (with the user's "Compact view" switch)
+  '/order-lines',
+  '/compact-app/orders',
   // overlays, status, shells
   '/overlays',
   '/status-demo',

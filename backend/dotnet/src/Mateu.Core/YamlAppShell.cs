@@ -78,6 +78,8 @@ internal static class YamlAppShell
             DrawerClosed = Bool(root, "drawerClosed"),
             AccentColor = Blank(Str(root, "accentColor")),
             PageWidth = ReflectionMapper.PageWidthFromText(Str(root, "pageWidth")),
+            Density = ReflectionMapper.DensityFromText(Str(root, "density")),
+            DensityToggle = Bool(root, "densityToggle"),
             SseUrl = ai is null ? null : Blank(Str(ai, "sse")),
             McpUrl = ai is null ? null : Blank(Str(ai, "mcp")),
             UploadUrl = ai is null ? null : Blank(Str(ai, "upload")),
@@ -92,6 +94,7 @@ internal static class YamlAppShell
             MobileQr = Bool(root, "mobileQr"),
             LiveUpdates = Bool(root, "liveUpdates"),
             Presence = Bool(root, "presence"),
+            WebMcp = Bool(root, "webMcp"),
             Shortcuts = Maps(root, "shortcuts").Select(s => Shortcut(s, appRoute)).OfType<AppShortcutDto>().ToList(),
             HeaderValues = Maps(root, "headerValues").Where(v => Blank(Str(v, "id")) is not null)
                 .Select(v => new HeaderValueDto(Str(v, "id")!.Trim(), Blank(Str(v, "label")), Str(v, "value"))).ToList(),

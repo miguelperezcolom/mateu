@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { ActionList, ActionMenu, Dialog, IconButton } from '@kit'
-import { ChevronDownIcon, DeviceMobileIcon, SearchIcon } from '@kit/icons'
+import { ChevronDownIcon, DeviceMobileIcon, FoldIcon, SearchIcon, UnfoldIcon } from '@kit/icons'
 import { type MateuSession, type NavTarget } from '@rn/core/MateuSession'
 import { type HeaderAction } from '@rn/core/embeddedAppExtras'
 import { type HeaderValue } from '@rn/core/appShellExtras'
@@ -95,6 +95,13 @@ export function AppShell({ session, app, current, onNavigate, children }: {
               <OfflineIndicatorItem session={session} />
               {app['notificationsEnabled'] === true && (
                 <li className="slds-global-actions__item slds-global-actions__notifications"><NotificationBell session={session} app={{ ...app, ...target }} onNavigate={navigate} /></li>
+              )}
+              {/* @App(densityToggle): the "Compact view" switch */}
+              {s.density.offered && (
+                <li className="slds-global-actions__item">
+                  <IconButton icon={s.density.compact ? UnfoldIcon : FoldIcon} variant="invisible" size="small"
+                    aria-label={tx('compactView')} aria-pressed={s.density.compact} onClick={s.density.toggle} />
+                </li>
               )}
               <li className="slds-global-actions__item"><ConnectAi session={session} app={agentMeta} /></li>
               {app['mobileQr'] === true && (

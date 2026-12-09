@@ -505,7 +505,11 @@ function overlayProjectionOf(reg, id) {
     }
   }
   const fields = fieldListOf(surface, ctx.state, ctx.data)
-  const actions = actionsOf(surface).filter((a) => !contentActionIds.has(a.actionId))
+  // an overlay that embeds a form (its surface) keeps its OWN footer too — a BOUND overlay's
+  // Cancel / Apply (A2) live there, not in the form
+  const footer = surface !== ctx.tree && ctx.tree && ctx.tree.metadata && ctx.tree.metadata.footer
+  const footerActions = footer ? actionsOf(footer).filter((a) => !actionsOf(surface).some((b) => b.actionId === a.actionId)) : []
+  const actions = actionsOf(surface).concat(footerActions).filter((a) => !contentActionIds.has(a.actionId))
   // the Spectra drawer template the panel is painted with (spectraDrawerOf): its error banner
   // replaces the danger Notice the crud puts on top of the form, which then leaves the content
   const sp = isDialog ? null : spectraDrawerOf(ctx, { fields, actions })

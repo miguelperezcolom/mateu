@@ -184,7 +184,7 @@ public class WireConformanceTests
     /// <c>__step</c> — so its actions and state stay out as well.</para>
     private static readonly HashSet<string> Mediated =
         ["crud", "crud-grouped", "listing-navigable", "wizard", "wizard-step-2", "wizard-accordion", "wizard-accumulative", "crud-new", "crud-edit", "crud-view",
-         "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new",
+         "record-edit-in-place", "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new",
          "crud-hidden-constraints-edit", "crud-hidden-constraints-new",
          "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
          "wizard-labels", "crud-generated-new", "crud-generated-edit"];
@@ -202,7 +202,7 @@ public class WireConformanceTests
     /// ports on the record's (<c>/new</c>, <c>/P-001/edit</c>) — the mediator protocol, left out on
     /// every side (Java's <c>MEDIATED_FORMS</c>).</summary>
     private static readonly HashSet<string> MediatedForms =
-        ["crud-new", "crud-edit", "crud-view", "crud-hidden-in-edit", "crud-hidden-in-new",
+        ["crud-new", "crud-edit", "crud-view", "record-edit-in-place", "crud-hidden-in-edit", "crud-hidden-in-new",
          "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button",
          "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
          "crud-generated-new", "crud-generated-edit"];
@@ -329,6 +329,10 @@ public class WireConformanceTests
         { "button-groups", typeof(Wire.ButtonGroupsPage) },
         { "action-tree", typeof(Wire.ActionTreePage) },
         { "action-tree-refused", typeof(Wire.ActionTreePage) },
+        { "dense-header-bulk-bar", typeof(Wire.DenseHeaderOrder) },
+        { "dense-header-bulk-bar-action", typeof(Wire.DenseHeaderOrder) },
+        { "dense-header-bulk-bar-refused", typeof(Wire.DenseHeaderOrder) },
+        { "bulk-bar-listing", typeof(Wire.BulkBarBooks) },
         { "field-actions", typeof(Wire.FieldActionsForm) },
         { "field-action-run", typeof(Wire.FieldActionsForm) },
         { "multilingual-field", typeof(Wire.MultilingualFieldForm) },
@@ -403,6 +407,9 @@ public class WireConformanceTests
         { "subresource-search", typeof(Wire.RtSubnets) },
         { "nested-tab-keys", typeof(Wire.NtHotel) },
         { "nested-form-action-deep", typeof(Wire.NtHotel) },
+        { "lazy-tab", typeof(Wire.W1Hotel) },
+        { "bound-dialog", typeof(Wire.W1Hotel) },
+        { "record-edit-in-place", typeof(Wire.InPlaceProductsCrud) },
         // the parity cases of 3.0 GA (ParityFixtures.cs, Java's ParityConformanceFixtures)
         { "page-decorations", typeof(Wire.PageDecorationsPage) },
         { "page-decorations-supplied", typeof(Wire.SuppliedDecorationsPage) },
@@ -410,6 +417,11 @@ public class WireConformanceTests
         { "tabs-in-sections", typeof(Wire.TabsInSections) },
         { "listing-column-options", typeof(Wire.ShipmentsListing) },
         { "listing-mapped-values", typeof(Wire.TicketsListing) },
+        // the wave-1 back-office cases (BackofficeFixtures.cs, Java's BackofficeConformanceFixtures)
+        { "density-app", typeof(YamlCase) },
+        { "cell-icons-tones", typeof(Wire.Backoffice.ShipmentsListing) },
+        { "group-span", typeof(Wire.Backoffice.OrderItemsListing) },
+        { "summary-band", typeof(Wire.Backoffice.PaymentsListing) },
         { "crud-generated-new", typeof(Wire.CasesCrud) },
         { "crud-generated-edit", typeof(Wire.CasesCrud) },
         { "wizard-labels", typeof(Wire.LabelledWizard) },
@@ -425,6 +437,12 @@ public class WireConformanceTests
         { "yaml-template", typeof(YamlCase) },
         { "yaml-eyes-only", typeof(YamlCase) },
         { "yaml-environment", typeof(YamlCase) },
+        // wave 2 (date matrices), MatrixConformanceFixtures in Java
+        { "matrix-selection", typeof(Wire.InventoryStripPage) },
+        { "matrix-selection-action", typeof(Wire.InventoryStripPage) },
+        { "matrix-editor", typeof(Wire.AllotmentPage) },
+        { "matrix-editor-save", typeof(Wire.AllotmentPage) },
+        { "matrix-spreadsheet", typeof(Wire.RatesSheetPage) },
     };
 
     /// <summary>Stands for "no fixture type": the case is a <c>specs/ui/</c> directory of its own.</summary>

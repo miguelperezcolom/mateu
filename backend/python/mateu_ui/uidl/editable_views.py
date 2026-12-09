@@ -30,7 +30,7 @@ class EditableView(Generic[V, E]):
     ``http_request`` is the request in flight (set by the handler before any method runs), the
     port's analogue of Java's ``HttpRequest`` parameter."""
 
-    http_request = None
+    http_request: Any = None
 
     def view(self) -> V:
         raise NotImplementedError("an EditableView implements view()")
@@ -97,7 +97,7 @@ class MasterDetailView:
     an event its own subscription turns into a route change), and the selection rides the state
     (``_mdPart``) and the route (``…/__md/<key>``)."""
 
-    http_request = None
+    http_request: Any = None
 
     def load(self) -> None:
         """Populate the section fields (master + parts). Called on every (re)render."""

@@ -59,6 +59,25 @@ export function mark(context: DecoratorContext, markers: Markers): void {
   Object.assign(member.markers, markers);
 }
 
+/** Adds `item` to the list marker `key` of the decorated class/field/method, keeping the DECLARATION
+ *  order of repeated decorators (they are applied bottom-up, so each one goes first). */
+export function prependMarker(context: DecoratorContext, key: string, item: unknown): void {
+  const record = own(context.metadata);
+  let markers: Markers;
+  if (context.kind === "class") markers = record.markers;
+  else {
+    const name = String((context as { name: string | symbol }).name);
+    const map = context.kind === "method" || context.kind === "getter" ? record.methods : record.fields;
+    let member = map.get(name);
+    if (!member) {
+      member = { name, markers: {} };
+      map.set(name, member);
+    }
+    markers = member.markers;
+  }
+  markers[key] = [item, ...((markers[key] as unknown[] | undefined) ?? [])];
+}
+
 /** A decorator usable on a class, a field or a method that only adds markers. */
 export function marker(markers: Markers) {
   return (_value: unknown, context: DecoratorContext): void => mark(context, markers);
@@ -96,4 +115,15 @@ export function ownMarker<T = unknown>(cls: Function, name: string): T | undefin
   const md = (cls as unknown as Record<symbol, unknown>)[Symbol.metadata as symbol] as Record<symbol, unknown> | undefined;
   if (!md || !Object.prototype.hasOwnProperty.call(md, KEY)) return undefined;
   return (md[KEY] as ClassMeta).markers[name] as T | undefined;
+}
+
+/** The fields THIS class declares (not inherited), with their markers. */
+export function ownFieldMarkers(cls: Function): Map<string, Markers> {
+  // a subclass with no decorators of its own reaches its parent's metadata through the static chain
+  if (!Object.prototype.hasOwnProperty.call(cls, Symbol.metadata as symbol)) return new Map();
+  const md = (cls as unknown as Record<symbol, unknown>)[Symbol.metadata as symbol] as Record<symbol, unknown> | undefined;
+  const out = new Map<string, Markers>();
+  if (!md || !Object.prototype.hasOwnProperty.call(md, KEY)) return out;
+  for (const [name, member] of (md[KEY] as ClassMeta).fields) out.set(name, member.markers);
+  return out;
 }

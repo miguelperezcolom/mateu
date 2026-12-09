@@ -64,6 +64,19 @@ class Section:
     #: class's foldout panels). ``PanelWidth.AUTO``, the default, sizes it by its content; the
     #: others fix it (Java's @Section(panelWidth)).
     panel_width: PanelWidth = PanelWidth.AUTO
+    #: A DENSE read-only header: every data field of the section becomes a property CELL (label
+    #: above the plain-text value) laid out in ``columns`` columns (4 when unset) — the header of
+    #: a master-detail record. Grid and component fields stay as they are; wins over
+    #: ``property_list`` (Java's @Section(dense=true)). Experimental.
+    dense: bool = False
+
+
+class TabLoad(str, Enum):
+    """When a tab's content is built (Java's ``@Tab.Load``): with the page, or the first time the
+    tab is opened. A ``str`` enum, so ``Tab(load="ON_OPEN")`` reads the same."""
+
+    EAGER = "EAGER"
+    ON_OPEN = "ON_OPEN"
 
 
 @dataclass(frozen=True)
@@ -81,6 +94,11 @@ class Tab:
     #: The key combination that selects the tab (``"alt+1"``) — in place, no round trip. Same
     #: syntax as an action shortcut (Java's @Tab(shortcut)).
     shortcut: str = ""
+    #: When the tab's content is built: ``TabLoad.EAGER`` (the default) with the page, or
+    #: ``TabLoad.ON_OPEN`` the first time the tab is opened — the tab is ``lazy`` on the wire and its
+    #: nested level (a field holding a form of its own) is an island loaded when shown, whose edits
+    #: join the host's save (Java's @Tab(load); experimental since 3.0.23).
+    load: str = "EAGER"
 
 
 @dataclass(frozen=True)
@@ -155,6 +173,12 @@ class Inline:
     On a field holding a routed VIEW (an embedded island): the island renders without its own
     page chrome — its title drops to a sub-heading, no badges/KPIs — so it blends into the host
     section or tab (Java's ``@Inline`` on an embedded orchestrator field)."""
+
+    #: On an embedded EDITABLE VIEW field: the island takes part in the HOST's save instead of
+    #: owning its own — it shows its editor without Save/Cancel, its state is posted with the host's
+    #: validated actions (under ``_islands.<field>``) and saved right before the host's action runs
+    #: (Java's @Inline(participatesInHostSave); experimental since 3.0.23).
+    participates_in_host_save: bool = False
 
 
 @dataclass(frozen=True)
@@ -398,13 +422,58 @@ class PrimaryColumn:
     leading: str | None = None
 
 
+class GroupDisplay(str, Enum):
+    """How a ``GroupBy()`` listing shows its groups (Java's ``GroupDisplay``, since 3.0.23):
+    ``HEADER`` = a heading row per group (the default); ``SPAN`` = one row per child item, the
+    group's (parent's) ``columns`` shown once — blank on the rows that repeat the group."""
+
+    HEADER = "HEADER"
+    SPAN = "SPAN"
+
+
 @dataclass(frozen=True)
 class GroupBy:
     """Groups the listing rows by this column: the column becomes the implicit primary sort so
     rows of the same value are contiguous, and the grid renders a group subtotal row whenever
     the value changes — showing the group value, its row count over the WHOLE filtered set, and
     the per-group value of every ``Aggregate()`` column. One ``GroupBy()`` column per row class.
-    The Python analogue of Java's ``@GroupBy``."""
+    The Python analogue of Java's ``@GroupBy``.
+
+    ``display=GroupDisplay.SPAN`` (since 3.0.23, EXPERIMENTAL) draws no heading rows: the
+    parent's ``columns`` (field names; empty = the group column alone) are shown once per group."""
+
+    display: GroupDisplay | str = GroupDisplay.HEADER
+    columns: tuple = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.display, GroupDisplay):
+            object.__setattr__(self, "display", GroupDisplay(str(self.display).upper()))
+        object.__setattr__(self, "columns", tuple(self.columns or ()))
+
+
+@dataclass(frozen=True)
+class IconFor:
+    """On a listing row field: draws the cell as an ICON chosen by its value — repeat it once per
+    value (``Annotated[str, IconFor("AIR", "vaadin:airplane", label="Air"), IconFor(...)]``). The
+    cell keeps its value; ``label`` is the icon's accessible name and tooltip (blank = the value,
+    humanized); ``tone`` its colour. The Python analogue of Java's ``@IconFor`` (since 3.0.23,
+    EXPERIMENTAL; wire ``GridColumn.icons``)."""
+
+    value: str
+    icon: str
+    tone: str = ""
+    label: str = ""
+
+
+@dataclass(frozen=True)
+class ToneWhen:
+    """On a listing row field: tones the CELL when an expression over the row holds
+    (``ToneWhen("row.amount < 0", "danger")``); repeat it for several rules, the first that holds
+    wins. On the row class use ``@tone_when(...)`` for the whole ROW. The Python analogue of
+    Java's ``@ToneWhen`` (since 3.0.23, EXPERIMENTAL; wire ``GridColumn.toneWhen``)."""
+
+    expr: str
+    tone: str
 
 
 @dataclass(frozen=True)

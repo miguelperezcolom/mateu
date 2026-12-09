@@ -15,4 +15,7 @@ export default interface Tab extends ComponentMetadata {
     /** A count drawn on the tab (the rows of its eager @Subresource listings). */
     badge?: string
 
+    /** Declared `@Tab(load = ON_OPEN)`: the panel is drawn only once the tab has been shown. */
+    lazy?: boolean
+
 }

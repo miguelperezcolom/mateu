@@ -61,6 +61,9 @@ internal sealed partial class SyncHandler
         switch (rq.ActionId)
         {
             case null or "":
+                // an island taking part in its host's save opens on its editor, with no Save of its own
+                if (embedded && HostSaveKey(rq) is { } hostSave && !ReflectionMapper.EditableViewReadOnly(type, view))
+                    return EditableViewPage(type, view, "edit", rq, embedded, inline, hostSave);
                 if (editing) EnsureEditable(type, view);
                 return EditableViewPage(type, view, editing ? "edit" : "view", rq, embedded, inline);
             case "edit":
@@ -116,11 +119,11 @@ internal sealed partial class SyncHandler
     }
 
     private UIIncrementDto EditableViewPage(Type type, IEditableView view, string mode, RunActionRqDto rq, bool embedded,
-        bool inline)
+        bool inline, string? hostSave = null)
     {
         var model = mode == "edit" ? view.LoadEditor() : view.LoadView();
         var route = string.IsNullOrEmpty(rq.ConsumedRoute) ? "_empty" : rq.ConsumedRoute!;
-        var component = _mapper.MapEditableViewPage(type, view, model, mode, route, embedded, inline);
+        var component = _mapper.MapEditableViewPage(type, view, model, mode, route, embedded, inline, hostSave);
         return FragmentResponse(_mapper.TitleOf(model.GetType(), model), component, rq,
             LookupLabels(model.GetType(), model, LookupHost(view, model)), emitWindowTitle: !embedded);
     }

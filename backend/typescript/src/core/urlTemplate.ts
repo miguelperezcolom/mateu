@@ -121,6 +121,23 @@ function originEnd(t: string): number {
   return 0;
 }
 
+/**
+ * The first placeholder in the ORIGIN of `template` that is not configuration (a `${secret.X}`) — a
+ * value the client would choose the host with, which {@link interpolateUrl} refuses — or undefined.
+ * The validator's `proxy_unsafe_template` (Java's UrlOrigin.clientChosen).
+ */
+export function clientChosenOrigin(template: string | null | undefined): string | undefined {
+  if (!template || !template.includes("${")) return undefined;
+  const origin = originEnd(template);
+  for (const m of template.matchAll(/\$\{([^}]+)\}/g)) {
+    if (m.index! >= origin) break;
+    const expr = m[1]!.trim();
+    const inner = encodeCallArgument(expr);
+    if (!SECRET_REF.test((inner ?? expr).trim())) return expr;
+  }
+  return undefined;
+}
+
 /** Each `${expr}` of `template` resolved by `valueOf` (already text), encoded by position; throws when a value is refused. */
 export function interpolateUrl(template: string | null | undefined, valueOf: (expr: string) => string): string {
   if (!template || !template.includes("${")) return template ?? "";

@@ -627,6 +627,8 @@ internal static class YamlComponentBuilder
             Width = Str(c, "width"),
             Align = Str(c, "align"),
             Tones = TonesOf(c),
+            Icons = IconsOf(c),
+            ToneWhen = ToneRulesOf(c, "toneWhen"),
         }).ToList(),
         Filters = Maps(map, "filters").Select(f => Build(f, partials, chain)).OfType<FormField>().ToList(),
         RowsSource = SourceOf(map, "rowsSource"),
@@ -660,6 +662,13 @@ internal static class YamlComponentBuilder
         AutoFocusOnSearchText = Bool(map, "autoFocusOnSearchText", true),
         FiltersLayout = Str(map, "filtersLayout"),
         GroupBy = Str(map, "groupBy"),
+        RowToneWhen = ToneRulesOf(map, "rowToneWhen"),
+        GroupDisplay = string.Equals(Str(map, "groupDisplay")?.Trim(), "span", StringComparison.OrdinalIgnoreCase)
+            ? Mateu.Uidl.GroupDisplay.Span : null,
+        GroupColumns = map.TryGetValue("groupColumns", out var gc) && gc is IEnumerable<object> groupColumns
+            ? groupColumns.Select(x => x?.ToString() ?? "").Where(x => x.Length > 0).ToList() : null,
+        SummaryPosition = string.Equals(Str(map, "summaryPosition")?.Trim(), "bottom", StringComparison.OrdinalIgnoreCase)
+            ? Mateu.Uidl.SummaryPosition.Bottom : null,
         RowStatusField = Str(map, "rowStatusField"),
         DragType = Str(map, "dragType"),
         RowsSelectionEnabled = Bool(map, "rowsSelectionEnabled"),
@@ -677,6 +686,23 @@ internal static class YamlComponentBuilder
                     : new Option(opt?.ToString() ?? "", opt?.ToString() ?? ""))
                 .ToList()
             : [];
+
+    /// <summary>A column's <c>icons:</c> map (value → {icon, tone, label}), or null.</summary>
+    private static IReadOnlyDictionary<string, IconSpec>? IconsOf(IDictionary<object, object> column) =>
+        column.TryGetValue("icons", out var i) && i is IDictionary<object, object> icons
+            ? icons.Where(e => e.Key is string && e.Value is IDictionary<object, object> spec && Str(spec, "icon") is not null)
+                .ToDictionary(e => (string)e.Key, e =>
+                {
+                    var spec = (IDictionary<object, object>)e.Value;
+                    return new IconSpec(Str(spec, "icon")!, Str(spec, "tone"), Str(spec, "label"));
+                })
+            : null;
+
+    /// <summary>A list of <c>{expression, tone}</c> tone rules, or null.</summary>
+    private static IReadOnlyList<ToneRule>? ToneRulesOf(IDictionary<object, object> map, string key) =>
+        map.ContainsKey(key)
+            ? Maps(map, key).Select(r => new ToneRule(Str(r, "expression") ?? "", Str(r, "tone") ?? "")).ToList()
+            : null;
 
     /// <summary>A status column's <c>tones:</c> map (value → tone), or null.</summary>
     private static IReadOnlyDictionary<string, string>? TonesOf(IDictionary<object, object> column) =>

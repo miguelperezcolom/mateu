@@ -82,4 +82,46 @@ public record ListingSummarySpec(Map<String, AggregateFunction> aggregates, Stri
     sorts.stream().filter(sort -> !groupBy.equals(sort.field())).forEach(prepended::add);
     return new Pageable(pageable.page(), pageable.size(), prepended);
   }
+
+  /** The {@code @ToneWhen} rules of a row field or row class, or null. */
+  public static List<io.mateu.uidl.data.ToneRule> toneRulesOf(
+      java.lang.reflect.AnnotatedElement element) {
+    return io.mateu.core.domain.out.componentmapper.CellRules.toneRulesOf(element);
+  }
+
+  /** The {@code @IconFor} icons of a row field (value → icon), or null. */
+  public static Map<String, io.mateu.uidl.data.IconSpec> iconsOf(Field field) {
+    return io.mateu.core.domain.out.componentmapper.CellRules.iconsOf(field);
+  }
+
+  /** How the row class's {@code @GroupBy} groups are shown; null = headings (the default). */
+  public static io.mateu.uidl.annotations.GroupDisplay groupDisplayOf(Class<?> rowClass) {
+    var groupBy = groupByAnnotationOf(rowClass);
+    return groupBy != null && groupBy.display() == io.mateu.uidl.annotations.GroupDisplay.SPAN
+        ? io.mateu.uidl.annotations.GroupDisplay.SPAN
+        : null;
+  }
+
+  /** The parent's columns of a SPAN grouping as declared (empty = the group column alone). */
+  public static List<String> groupColumnsOf(Class<?> rowClass) {
+    var groupBy = groupByAnnotationOf(rowClass);
+    return groupBy != null && groupBy.columns().length > 0 ? List.of(groupBy.columns()) : null;
+  }
+
+  /** Where the row class's summary band is drawn; null = top (or no band). */
+  public static io.mateu.uidl.annotations.SummaryPosition summaryPositionOf(Class<?> rowClass) {
+    var summary = io.mateu.uidl.data.SummaryBands.declaredOn(rowClass);
+    return summary != null && summary.position() == io.mateu.uidl.annotations.SummaryPosition.BOTTOM
+        ? io.mateu.uidl.annotations.SummaryPosition.BOTTOM
+        : null;
+  }
+
+  private static GroupBy groupByAnnotationOf(Class<?> rowClass) {
+    if (rowClass == null) return null;
+    for (Field field : allFields(rowClass)) {
+      var groupBy = MetaAnnotations.find(field, GroupBy.class);
+      if (groupBy != null) return groupBy;
+    }
+    return null;
+  }
 }

@@ -30,7 +30,8 @@ from mateu_ui.dtos import (
     Trigger,
     VerticalLayoutMetadata,
 )
-from mateu_ui.uidl.markers import ColumnWidth, Line, Priority, Style
+from mateu_ui.uidl.markers import ColumnWidth, GroupDisplay, IconFor, Line, Priority, Style, ToneWhen
+from mateu_ui.dtos.records import IconSpec, ToneRule
 from mateu_ui.uidl.markers import Status as StatusMarker
 from mateu_ui.uidl.page_size import PageSizeSupplier, declared_page_size
 from mateu_ui.uidl import (
@@ -224,6 +225,7 @@ class CrudMapperMixin(MixinBase):
                 filters=self.crud_filters(element),
                 crudl_type="cards" if hero is not None else "table",
                 group_by=self.group_by_of(element),
+                **listing_shape(element),
                 group_actions=self.group_action_buttons(cls),
                 row_status_field=self.row_status_field_of(element),
                 drag_type=self.drag_type_of(cls),
@@ -231,6 +233,8 @@ class CrudMapperMixin(MixinBase):
                 compact=bool(class_flag(cls, "__mateu_compact__", False)),
                 # a full Crud has all the capabilities: delete needs row selection
                 rows_selection_enabled=True,
+                # Crud.bulk_bar(): the selection actions in a bulk bar (Java's CrudlDto.bulkBar)
+                bulk_bar=_bulk_bar(instance if instance is not None else cls),
                 # @page_size / PageSizeSupplier: the listing's DEFAULT page size
                 page_size=declared_page_size(
                     instance if instance is not None
@@ -598,9 +602,12 @@ class CrudMapperMixin(MixinBase):
                          searchable=searchable,
                          can_edit=editable,
                          rows_selection_enabled=deletable,
+                         # Listing.bulk_bar(): the selection actions in a bulk bar
+                         bulk_bar=_bulk_bar(cls),
                          filters=listing_filters,
                          grid_layout=cls().grid_layout(),
                          group_by=self.group_by_of(row_type) if row_type is not None else None,
+                         **listing_shape(row_type),
                          group_actions=self.group_action_buttons(cls),
                          row_status_field=(self.row_status_field_of(row_type)
                                            if row_type is not None else None),
@@ -756,7 +763,7 @@ class CrudMapperMixin(MixinBase):
     def map_entity_form(
         self, crud_type, element, entity, mode: str, route: str,
         can_edit: bool = True, can_create: bool = True, save_action_id: str = "create",
-        save_and_next: Button | None = None,
+        save_and_next: Button | None = None, cancel_label: str = "Cancel",
     ) -> ServerSideComponent:
         # a creation form starts with what the server generates for its GeneratedValue() fields
         # (Java's GeneratedValueInitializer, on a "new" request only)
@@ -774,13 +781,13 @@ class CrudMapperMixin(MixinBase):
         with crud_form_mode(mode):
             return self._map_entity_form(
                 crud_type, element, entity, mode, route, can_edit, can_create, save_action_id,
-                save_and_next,
+                save_and_next, cancel_label,
             )
 
     def _map_entity_form(
         self, crud_type, element, entity, mode: str, route: str,
         can_edit: bool = True, can_create: bool = True, save_action_id: str = "create",
-        save_and_next: Button | None = None,
+        save_and_next: Button | None = None, cancel_label: str = "Cancel",
     ) -> ServerSideComponent:
         """The detail/edit/create form of a crud or capability listing. ``can_edit`` /
         ``can_create`` trim the view-mode toolbar to the declared capabilities (``can_create`` is
@@ -820,7 +827,12 @@ class CrudMapperMixin(MixinBase):
             if save_action_id == "create":
                 save_action_id = "save"
             toolbar = [
-                Button(label="Cancel", action_id="cancel-edit", button_style="tertiary"),
+                # an edit-in-place record page's "cancel" reloads the record (Java's
+                # CrudFormComponentBuilder: reloadLabel)
+                Button(
+                    label="Cancel" if cancel_label == "Cancel" else self.T(cancel_label),
+                    action_id="cancel-edit", button_style="tertiary",
+                ),
                 Button(label="Save", action_id=save_action_id, button_style="primary"),
             ]
             if save_and_next is not None:
@@ -1116,7 +1128,56 @@ def column_options(meta: GridColumnMeta, f) -> GridColumnMeta:
     style = f.marker(Style)
     if style is not None and style.value:
         update["style"] = style.value
+    # IconFor(): the icon each value is drawn as; ToneWhen(): cell tones by rule (3.0.23)
+    icons = {
+        m.value: IconSpec(icon=m.icon, tone=_blank_to_none(m.tone), label=_blank_to_none(m.label))
+        for m in f.markers if isinstance(m, IconFor)
+    }
+    if icons:
+        update["icons"] = icons
+    rules = tone_rules([(m.expr, m.tone) for m in f.markers if isinstance(m, ToneWhen)])
+    if rules:
+        update["tone_when"] = rules
     return meta.model_copy(update=update) if update else meta
+
+
+def _blank_to_none(s) -> str | None:
+    return s.strip() if isinstance(s, str) and s.strip() else None
+
+
+def tone_rules(pairs) -> list[ToneRule] | None:
+    """Tone rules on the wire: None when there are none, blank expressions/tones dropped (Java's
+    GridColumnMapper.mapToneRules)."""
+    out = [
+        ToneRule(expression=_blank_to_none(e), tone=_blank_to_none(t))
+        for e, t in (pairs or [])
+        if _blank_to_none(e) is not None and _blank_to_none(t) is not None
+    ]
+    return out or None
+
+
+def listing_shape(row_type) -> dict:
+    """What a row class says about its listing beyond the columns (3.0.23, Java's
+    ListingSummarySpec + CrudlMapper): row tone rules (@tone_when), a SPAN grouping's display and
+    parent columns (declared, else the group column alone) and the summary band's position."""
+    if row_type is None:
+        return {}
+    out: dict = {}
+    rows = tone_rules(getattr(row_type, "__mateu_tone_when__", None))
+    if rows:
+        out["row_tone_when"] = rows
+    for f in view_fields(row_type):
+        marker = f.marker(GroupBy)
+        if marker is None:
+            continue
+        if marker.display is GroupDisplay.SPAN:
+            out["group_display"] = "span"
+            out["group_columns"] = [camel_case(c) for c in marker.columns] or [camel_case(f.name)]
+        break
+    declared = getattr(row_type, "__mateu_summary__", None)
+    if declared is not None and getattr(declared[1], "value", None) == "bottom":
+        out["summary_position"] = "bottom"
+    return out
 
 
 def listing_column(meta: GridColumnMeta, t, grouped: bool = False) -> GridColumnMeta:
@@ -1159,3 +1220,19 @@ def declared_toc(*classes) -> bool | None:
         if value is not None:
             return value
     return None
+
+
+def _bulk_bar(target) -> bool:
+    """``bulk_bar()`` of a listing or crud (an instance, else a fresh one of the class); False
+    when it does not answer True."""
+    obj = target
+    if isinstance(target, type):
+        try:
+            obj = target()
+        except Exception:  # noqa: BLE001 — a class that cannot be built asks for no bulk bar
+            return False
+    ask = getattr(obj, "bulk_bar", None)
+    try:
+        return bool(ask()) if callable(ask) else False
+    except Exception:  # noqa: BLE001
+        return False

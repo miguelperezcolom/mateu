@@ -11,8 +11,8 @@ dependency tree — do not edit by hand.
   @salesforce-ux/design-system@2.264.3  (BSD-3-Clause)
   @sqlite.org/sqlite-wasm@3.54.1-build1  (Apache-2.0)
   @types/trusted-types@2.0.7  (MIT)
-  dompurify@3.5.0  ((MPL-2.0 OR Apache-2.0))
-  marked@18.2.1  (MIT)
+  dompurify@3.5.1  ((MPL-2.0 OR Apache-2.0))
+  marked@18.4.1  (MIT)
   nanoid@6.0.2  (MIT)
   react@19.3.1  (MIT)
   react-dom@19.3.1  (MIT)
@@ -337,7 +337,7 @@ Source: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/tru
     SOFTWARE
 
 ------------------------------------------------------------------------------
-dompurify@3.5.0
+dompurify@3.5.1
 Licence: (MPL-2.0 OR Apache-2.0)
 Source: https://github.com/cure53/DOMPurify
 
@@ -923,7 +923,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 
 ------------------------------------------------------------------------------
-marked@18.2.1
+marked@18.4.1
 Licence: MIT
 Source: https://marked.js.org
 

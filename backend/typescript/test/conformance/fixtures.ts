@@ -57,6 +57,7 @@ import {
   type ComponentTreeSupplier,
   toc,
   listOf,
+  label,
   onRowSelected,
   StatusList,
   compact,
@@ -90,6 +91,7 @@ import {
   step,
   wizardCompletionAction,
   wizardLabels,
+  wizardLayout,
   noBreadcrumbs,
   breadcrumbs,
   pageAvatar,
@@ -125,6 +127,7 @@ import {
   detailForm,
   type ActionRequest,
   AutoEditableView,
+  foldoutDetail,
   Form,
   Button,
   splitButton,
@@ -145,8 +148,15 @@ import {
   multilingual,
   EmbeddedView,
   ListingComponent,
+  recordPage,
+  RouteEntrySupplier,
+  type RouteEntry,
+  typeName,
 } from "../../src/index.js";
 import { moreCases } from "./fixtures-more.js";
+import { matrixCases } from "./matrixFixtures.js";
+import { backofficeCases } from "./fixtures-backoffice.js";
+import { gapCases } from "./fixtures-gaps.js";
 import { routedTabsCases, routedTabsClasses } from "./routedTabsFixtures.js";
 import { deepNestingCases, deepNestingClasses } from "./deepNestingFixtures.js";
 import type { Fixtures } from "./runner.js";
@@ -669,6 +679,12 @@ class ProductsCrud extends Crud(Product) {
   delete(): void {}
 }
 
+/** The plain CRUD whose record page is its edit form (record-edit-in-place, Java's InPlaceProductsCrud). */
+@ui("/conformance/crud-in-place")
+@title("Products")
+@recordPage({ editInPlace: true })
+class InPlaceProductsCrud extends ProductsCrud {}
+
 @ui("/conformance/view-toolbar-button")
 @title("Products")
 class ProductsWithViewButton extends ProductsCrud {
@@ -742,6 +758,68 @@ class BulkBooks extends Listing(Book) {
   })
   withdraw(request: { selectedRows: unknown[] }): Message {
     return new Message(`${request.selectedRows.length} withdrawn`);
+  }
+}
+
+class OrderLine {
+  sku = "";
+  product = "";
+  quantity = 0;
+  static of(sku: string, product: string, quantity: number): OrderLine {
+    return Object.assign(new OrderLine(), { sku, product, quantity });
+  }
+}
+
+/** A master–detail record (design/backoffice-components.md §4): a DENSE read-only header over a
+ *  read-only grid of lines whose `@button({ forGrid })` methods form its bulk bar. */
+@ui("/conformance/dense-header-bulk-bar")
+@title("Order A-1001")
+class DenseHeaderOrder {
+  @section("Order", { dense: true }) number = "A-1001";
+  customer = "Northwind";
+  status = "OPEN";
+  currency = "EUR";
+  warehouse = "Madrid";
+  @label("Sales rep") salesRep = "Ana";
+
+  @section("Lines") @readOnly() @listOf(OrderLine) lines: OrderLine[] = [OrderLine.of("L1", "Desk", 2), OrderLine.of("L2", "Chair", 4), OrderLine.of("L3", "Lamp", 1)];
+
+  @button(undefined, { forGrid: "lines", order: 1, selection: "many" })
+  confirmLines(rq: ActionRequest): Message {
+    return Message.success("Confirmed " + (rq.selectedRows as OrderLine[]).map((l) => l.sku).join(", "));
+  }
+
+  @button(undefined, { forGrid: "lines", order: 2, selection: "many", confirm: "Cancel ${selectionCount} lines?" })
+  cancelLines(rq: ActionRequest): Message {
+    return Message.success(`Cancelled ${rq.selectedRows!.length} lines`);
+  }
+
+  @button(undefined, { forGrid: "lines", group: "More", order: 3, selection: "one" })
+  splitLine(rq: ActionRequest): Message {
+    return Message.success("Split " + (rq.selectedRows as OrderLine[])[0]!.sku);
+  }
+
+  @button(undefined, { forGrid: "lines", group: "More", order: 4 })
+  duplicateLines(rq: ActionRequest): Message {
+    return Message.success(`Duplicated ${rq.selectedRows!.length} lines`);
+  }
+}
+
+/** A listing that asks for a BULK BAR: its selection actions are drawn above the rows. */
+@ui("/conformance/bulk-bar-listing")
+@title("Books")
+class BulkBarBooks extends Listing(Book) {
+  search(): Book[] {
+    return [...BOOKS];
+  }
+
+  override bulkBar(): boolean {
+    return true;
+  }
+
+  @listToolbarButton(undefined, { selection: "many" })
+  archive(request: { selectedRows: unknown[] }): Message {
+    return Message.success(`${request.selectedRows.length} archived`);
   }
 }
 
@@ -1080,6 +1158,16 @@ class SignUpWizard extends Wizard {
   }
 }
 
+@ui("/conformance/wizard-accordion")
+@title("Sign up")
+@wizardLayout("accordion")
+class AccordionSignUpWizard extends SignUpWizard {}
+
+@ui("/conformance/wizard-accumulative")
+@title("Sign up")
+@wizardLayout("accumulative")
+class AccumulativeSignUpWizard extends SignUpWizard {}
+
 @ui("/conformance/wizard-completion-error")
 @title("Sign up")
 class RefusedSignUpWizard extends SignUpWizard {
@@ -1332,6 +1420,32 @@ class ProfileView extends AutoEditableView<Profile> {
   persist(): void {}
 }
 
+@foldoutDetail({ overview: ["Booking", "Amounts"], folded: ["Tracking"] })
+class FoldoutBooking {
+  @section("Booking") locator = "QN29HB";
+  hotel = "MRU01";
+  partner = "";
+  @section("Holder") holder = "Giulia Keller";
+  phone: string | null = null;
+  @section("Payments") payment = " ";
+  @section("Amounts") total = "306.00 EUR";
+  @section("Stay") arrival = "2026-12-01";
+  departure = "2026-12-05";
+  room = "101";
+  board = "BB";
+  rate = "FLEX";
+  @section("Tracking", { panelWidth: "WIDE" }) version = "2";
+}
+
+@ui("/conformance/foldout-detail")
+@title("Booking")
+class FoldoutDetailView extends AutoEditableView<FoldoutBooking> {
+  load(): FoldoutBooking {
+    return new FoldoutBooking();
+  }
+  persist(): void {}
+}
+
 @ui("/conformance/button-groups")
 class ButtonGroupsPage implements ComponentTreeSupplier {
   style(): null {
@@ -1525,6 +1639,42 @@ class FluentCrudlOptionsPage implements ComponentTreeSupplier {
   }
 }
 
+// Wave 1 record editing (lazy-tab, bound-dialog): a record whose Allotment tab is built on open (its
+// level an island loaded when shown, part of the host's save) and whose Prices level opens a dialog
+// BOUND to its own state (Apply writes it back into the host's). Java's W1Hotel › W1Prices ›
+// W1RoomRates, W1Allotment, bound to /conformance/w1/hotel/:id.
+export class W1RoomRates {
+  doubleRoom = 120;
+  singleRoom = 90;
+}
+
+export class W1Prices {
+  season = "High";
+  roomRates = new W1RoomRates();
+
+  @toolbar()
+  editRates(): InstanceType<typeof Dialog> {
+    return new Dialog({ headerTitle: "Edit rates", bind: "roomRates", closeButtonOnHeader: false, content: new EmbeddedView(this.roomRates) });
+  }
+}
+
+export class W1Allotment {
+  released = 0;
+}
+
+@title("Hotel")
+export class W1Hotel {
+  id: string | null = null;
+  @tab("Prices", { key: "prices" }) prices = new W1Prices();
+  @tab("Allotment", { key: "allotment", load: "ON_OPEN" }) allotment = new W1Allotment();
+}
+
+export class W1Routes extends RouteEntrySupplier {
+  routes(): RouteEntry[] {
+    return [{ route: "conformance/w1/hotel/:id", viewModel: typeName(W1Hotel) }];
+  }
+}
+
 const cases: Record<string, Function> = {
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
@@ -1579,6 +1729,10 @@ const cases: Record<string, Function> = {
   "listing-filters": FilteredBooks,
   "bulk-actions-listing": BulkBooks,
   "bulk-actions-unlabeled": UnlabeledBulkBooks,
+  "bulk-bar-listing": BulkBarBooks,
+  "dense-header-bulk-bar": DenseHeaderOrder,
+  "dense-header-bulk-bar-action": DenseHeaderOrder,
+  "dense-header-bulk-bar-refused": DenseHeaderOrder,
   "listing-navigable": NavigableBooks,
   "listing-columns": MeasurementsListing,
   "crud-grouped": SalesCrud,
@@ -1603,6 +1757,8 @@ const cases: Record<string, Function> = {
   wizard: SignUpWizard,
   "wizard-step-2": SignUpWizard,
   "wizard-completion-error": RefusedSignUpWizard,
+  "wizard-accordion": AccordionSignUpWizard,
+  "wizard-accumulative": AccumulativeSignUpWizard,
   "wizard-labels": LabelledWizard,
   "page-no-breadcrumbs": PageNoBreadcrumbs,
   "page-breadcrumbs": PageBreadcrumbs,
@@ -1624,6 +1780,7 @@ const cases: Record<string, Function> = {
   "field-action-run": FieldActionsForm,
   "grid-field-detail": GridFieldDetail,
   "editable-view": ProfileView,
+  "foldout-detail": FoldoutDetailView,
   "editable-view-edit": ProfileView,
   "definition-actions": YamlCase,
   "definition-triggers": YamlCase,
@@ -1641,6 +1798,7 @@ const cases: Record<string, Function> = {
   "app-source-proxied": YamlCase,
   "app-source-no-such-role": YamlCase,
   "app-page-width": YamlCase,
+  "density-app": YamlCase,
   "button-groups": ButtonGroupsPage,
   "action-tree": ActionTreePage,
   "action-tree-refused": ActionTreePage,
@@ -1651,11 +1809,17 @@ const cases: Record<string, Function> = {
   "island-data": IslandDataPage,
   "fluent-crudl-options": FluentCrudlOptionsPage,
   ...moreCases,
+  ...matrixCases,
+  ...backofficeCases,
+  ...gapCases,
   ...routedTabsCases,
   ...deepNestingCases,
+  "lazy-tab": W1Hotel,
+  "bound-dialog": W1Hotel,
+  "record-edit-in-place": InPlaceProductsCrud,
 };
 
 export const fixtures: Fixtures = {
-  classes: [...new Set([...Object.values(cases), BackLinkParent, ...routedTabsClasses, ...deepNestingClasses])].filter((c) => c !== YamlCase),
+  classes: [...new Set([...Object.values(cases), BackLinkParent, ...routedTabsClasses, ...deepNestingClasses, W1Routes])].filter((c) => c !== YamlCase),
   cases,
 };

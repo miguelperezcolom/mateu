@@ -186,6 +186,7 @@ internal sealed partial class ReflectionMapper
             HeaderValues = MapHeaderValues(appType, app),
             LiveUpdates = app.LiveUpdates,
             Presence = app.Presence,
+            WebMcp = app.WebMcp,
             // a dataset the caller may hold: devices may take this app offline (AppDto.offline)
             Offline = OfflineCatalog.Existing(registry)?.AnyHeld(appType) == true,
             IdleSession = MapIdleSession(app, appRoute),
@@ -204,6 +205,11 @@ internal sealed partial class ReflectionMapper
         // the code shell's own page width wins over [App(PageWidth)] (Java's AppMapper.getPageWidth)
         if (PageWidthWireName(shell?.PageWidth) is { } shellPageWidth)
             meta = meta with { PageWidth = shellPageWidth };
+        // the code shell's own density / switch win over [App(Density, DensityToggle)]
+        if (shell?.Density is { } shellDensity)
+            meta = meta with { Density = DensityWireName(shellDensity) };
+        if (shell?.DensityToggle is { } shellDensityToggle)
+            meta = meta with { DensityToggle = shellDensityToggle };
         return new ClientSideComponentDto(meta with { RequiredCapabilities = RequiredCapabilities(app, meta) }, "ux_main_app",
             AppWidgets(appType, shell), meta.Style, meta.CssClasses, null);
     }

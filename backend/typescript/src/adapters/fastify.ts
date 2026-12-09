@@ -47,6 +47,7 @@ export function mateuFastify(mateu: MateuHttp, options: AdapterOptions<FastifyLi
     };
     const base = mateu.baseUrl;
     app.route({ method: ["POST", "OPTIONS"], url: `${base}/mateu/v3/*`, handler });
+    if (mateu.mcp) app.route({ method: ["POST", "OPTIONS"], url: `${base}/mateu/mcp`, handler });
     app.route({ method: ["GET", "HEAD"], url: "/*", handler });
     if (base) app.route({ method: ["GET", "HEAD"], url: base, handler });
   };

@@ -245,6 +245,10 @@ public sealed record GridColumn : ComponentBase, IGridContent
     public string? Aggregate { get; init; }
     public int? Line { get; init; }
     public IReadOnlyDictionary<string, string>? Tones { get; init; }
+    /// <summary>The icon each value is drawn as (Java's GridColumn.icons, 3.0.23).</summary>
+    public IReadOnlyDictionary<string, IconSpec>? Icons { get; init; }
+    /// <summary>Cell tone rules, in order (Java's GridColumn.toneWhen, 3.0.23).</summary>
+    public IReadOnlyList<ToneRule>? ToneWhen { get; init; }
     public IReadOnlyDictionary<string, string>? ValueLabels { get; init; }
 }
 

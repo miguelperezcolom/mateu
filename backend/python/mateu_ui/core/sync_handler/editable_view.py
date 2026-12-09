@@ -98,6 +98,10 @@ class EditableViewHandlerMixin(MixinBase):
 
             idempotency_keys.checkpoint()
 
+        if aid == "" and islands.is_host_save_request() and not view.read_only():
+            # an island taking part in its host's save: its editor, with no Save/Cancel/Edit of
+            # its own — the host's save posts and saves it (design A2, Java's HostSaveIslands)
+            return self._host_save_editor_page(view, base_route, rq)
         if aid == "":
             if sub == "edit" or sub.endswith("/edit"):
                 editable()
@@ -171,6 +175,11 @@ class EditableViewHandlerMixin(MixinBase):
         ]
         return self._page(view, model, base_route, rq, toolbar, actions, read_only=False, editing=True)
 
+    def _host_save_editor_page(self, view: EditableView, base_route: str, rq: RunActionRq) -> UIIncrement:
+        model = view.editor()
+        actions = list(self.mapper.field_actions(type(model)))
+        return self._page(view, model, base_route, rq, [], actions, read_only=False, editing=True)
+
     def _page(
         self, view, model, base_route: str, rq: RunActionRq, toolbar, actions,
         read_only: bool, editing: bool = False,
@@ -220,6 +229,9 @@ class EditableViewHandlerMixin(MixinBase):
         for marker in (islands.EMBEDDED_MARKER, islands.INLINE_MARKER):
             if marker in islands.island_flags() or str(incoming.get(marker)).lower() == "true":
                 state[marker] = True
+        host_save = incoming.get(islands.HOST_SAVE_MARKER)
+        if isinstance(host_save, str) and host_save:
+            state[islands.HOST_SAVE_MARKER] = host_save
         return state
 
     # ── MasterDetailView ───────────────────────────────────────────────────────

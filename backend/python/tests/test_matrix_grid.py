@@ -135,3 +135,134 @@ def test_a_cell_action_receives_the_cell_it_came_from():
         )
     )
     assert [m.text for m in inc.messages] == ["available@2026-10-11=-1"]
+
+
+# ── wave 2: the server helpers and the new wire members (Java's MatrixWave2SyncTest) ───────────
+
+import dataclasses  # noqa: E402
+from datetime import date  # noqa: E402
+
+from mateu_ui.core.mapper.components import _matrix_grid_metadata  # noqa: E402
+
+
+def wire(grid) -> dict:
+    return _matrix_grid_metadata(grid).model_dump(by_alias=True, mode="json")
+
+
+def test_month_day_strip_has_a_row_per_month_and_31_day_columns():
+    seen = []
+
+    def cell_of(day):
+        seen.append(day)
+        return fluent.MatrixCell.of(day.day)
+
+    grid = fluent.MatrixGrid.month_day_strip("inv", "2026-01", date(2026, 3, 15), cell_of)
+    assert grid.id == "inv"
+    assert grid.selection is fluent.MatrixSelectionMode.rowRange
+    assert [c.id for c in grid.columns] == [f"d{d}" for d in range(1, 32)]
+    assert [c.label for c in grid.columns] == [str(d) for d in range(1, 32)]
+    rows = grid.sections[0].rows
+    assert grid.sections[0].id == "months"
+    assert [(r.id, r.label) for r in rows] == [
+        ("2026-01", "January 2026"), ("2026-02", "February 2026"), ("2026-03", "March 2026"),
+    ]
+    # February 2026 has 28 days: 29..31 are disabled cells, never asked for
+    feb = rows[1].cells
+    assert [c.disabled for c in feb[27:]] == [False, True, True, True]
+    assert len(seen) == 31 + 28 + 31
+    assert seen[0] == date(2026, 1, 1) and seen[-1] == date(2026, 3, 31)
+    w = wire(grid)
+    assert w["selection"] == "rowRange"
+    assert w["sections"][0]["rows"][1]["cells"][30]["disabled"] is True
+
+
+def test_month_day_strip_crosses_the_year_and_fills_none_cells():
+    grid = fluent.MatrixGrid.month_day_strip("y", (2026, 12), (2027, 1), lambda d: None)
+    assert [r.id for r in grid.sections[0].rows] == ["2026-12", "2027-01"]
+    assert grid.sections[0].rows[0].cells[0] == fluent.MatrixCell("")
+
+
+def test_the_wave_2_defaults_travel_as_absent():
+    w = wire(fluent.MatrixGrid(
+        id="g", columns=(fluent.MatrixColumn("a", "A"),),
+        selection=fluent.MatrixSelectionMode.none, edit_mode=fluent.MatrixEditMode.immediate,
+        selection_action_id=" ", add_column_label="",
+        tone_rules=(fluent.MatrixToneRule(" ", "danger"), fluent.MatrixToneRule("value < 0", "danger")),
+        legend=(fluent.MatrixLegendItem("Plain", "info", None),),
+        sections=(fluent.MatrixSection(header=" ", rows=(fluent.MatrixRow(
+            id="r", cells=(fluent.MatrixCell("1", mark=" ", icon="", tooltip=None),),
+            editor=fluent.MatrixEditor(None, min=1.0),
+            attributes={"code": "X", "none": None},
+            children=(fluent.MatrixRow(id="c", cells=()),),
+        ),)),),
+    ))
+    assert w["selection"] is None and w["editMode"] is None
+    assert w["selectionActionId"] is None and w["addColumnLabel"] is None
+    assert w["toneRules"] == [{"when": "value < 0", "tone": "danger"}]
+    assert w["legend"] == [{"label": "Plain", "tone": "info", "kind": "fill"}]
+    section = w["sections"][0]
+    assert section["header"] is None
+    row = section["rows"][0]
+    assert row["cells"][0]["mark"] is None and row["cells"][0]["icon"] is None
+    assert row["editor"] == {"type": "text", "min": 1.0, "max": None, "step": None}
+    assert row["attributes"] == {"code": "X"}
+    # a child row is padded to the grid's columns too
+    assert row["children"][0]["cells"] == [
+        {"value": "", "tone": None, "link": False, "mark": None, "icon": None, "tooltip": None,
+         "disabled": False, "past": False}
+    ]
+
+
+def test_editor_factories_match_java():
+    assert fluent.MatrixEditor.integer() == fluent.MatrixEditor("integer")
+    assert fluent.MatrixEditor.integer(0, 30) == fluent.MatrixEditor("integer", 0.0, 30.0, 1.0)
+    assert fluent.MatrixEditor.number().type == "number"
+    assert fluent.MatrixEditor.text().type == "text"
+
+
+class _Rq:
+    def __init__(self, parameters=None, component_state=None):
+        self.parameters = parameters or {}
+        self.component_state = component_state or {}
+
+
+def test_selection_reads_the_parameter_then_the_initiator_then_the_state():
+    from_param = _Rq({"_selection": [{"rowId": "2026-05", "columnIds": ["d30", "d31"]},
+                                     {"rowId": "2026-06", "columnIds": ["d1"]}]})
+    assert fluent.MatrixSelection.from_request(from_param, "inv") == [
+        fluent.MatrixSelection.Cell("2026-05", "d30"),
+        fluent.MatrixSelection.Cell("2026-05", "d31"),
+        fluent.MatrixSelection.Cell("2026-06", "d1"),
+    ]
+    assert fluent.MatrixSelection.dates(from_param, "inv") == [
+        date(2026, 5, 30), date(2026, 5, 31), date(2026, 6, 1),
+    ]
+    initiator = _Rq({"initiatorState": {"inv_selection": [{"rowId": "r", "columnIds": ["c"]}]}})
+    assert fluent.MatrixSelection.from_request(initiator, "inv") == [fluent.MatrixSelection.Cell("r", "c")]
+    state = _Rq(component_state={"inv_selection": [{"rowId": "2026-02", "columnIds": ["d28", "d29", "x"]}]})
+    # a day February does not have and a non-day column are left out of the dates
+    assert fluent.MatrixSelection.dates(state, "inv") == [date(2026, 2, 28)]
+    assert fluent.MatrixSelection.from_request(None, "inv") == []
+    assert fluent.MatrixSelection.cells_of("junk") == []
+
+
+def test_edits_read_the_state_then_the_initiator():
+    rq = _Rq(component_state={"g_edits": {"a": {"x": 5, "y": None}, "b": "junk"}})
+    assert fluent.MatrixEdits.from_request(rq, "g") == [
+        fluent.MatrixEdits.Edit("a", "x", "5"), fluent.MatrixEdits.Edit("a", "y", ""),
+    ]
+    initiator = _Rq({"initiatorState": {"g_edits": {"r": {"c": "1"}}}})
+    assert fluent.MatrixEdits.from_request(initiator, "g") == [fluent.MatrixEdits.Edit("r", "c", "1")]
+    assert fluent.MatrixEdits.from_request(None, "g") == []
+    assert fluent.MatrixEdits.state_key("g") == "g_edits"
+    assert fluent.MatrixSelection.state_key("g") == "g_selection"
+
+
+def test_strip_with_replace_keeps_the_strip_shape():
+    grid = dataclasses.replace(
+        fluent.MatrixGrid.month_day_strip("inv", "2026-05", "2026-05", lambda d: None),
+        selection_actions=[fluent.MatrixSelectionAction("stopSell", "Stop sell", "lock")],
+    )
+    w = wire(grid)
+    assert w["selectionActions"] == [{"actionId": "stopSell", "label": "Stop sell", "icon": "lock"}]
+    assert w["selection"] == "rowRange"

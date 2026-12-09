@@ -210,6 +210,14 @@ public sealed record AppShell(string? Title = null, IReadOnlyList<MenuItemDto>? 
     /// <c>[App(PageWidth)]</c>; null (or Auto) = the attribute decides.</summary>
     public Mateu.Uidl.PageWidthStyle? PageWidth { get; init; }
 
+    /// <summary>How dense every screen is drawn — the twin of <c>[App(Density)]</c>; null = the
+    /// attribute decides. (Java's AppShell.density, since 3.0.23.)</summary>
+    public Mateu.Uidl.Density? Density { get; init; }
+
+    /// <summary>The user's "Compact view" switch — the twin of <c>[App(DensityToggle)]</c>; null =
+    /// the attribute decides. (Java's AppShell.densityToggle, since 3.0.23.)</summary>
+    public bool? DensityToggle { get; init; }
+
     // ── everything else Java's fluent AppShell carries (the code twin of a YAML type: AppShell).
     //    A null member is not authored: the [App] class (or the renderer) decides. ───────────────
 

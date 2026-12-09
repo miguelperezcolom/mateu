@@ -253,8 +253,10 @@ export default defineConfig({
 									items: [
 										{ slug: 'ux-patterns/filters-and-listing' },
 										{ slug: 'ux-patterns/bulk-actions' },
+										{ slug: 'ux-patterns/dense-header-and-bulk-bar', label: 'Dense Header & Bulk Bar' },
 										{ slug: 'ux-patterns/saved-views' },
 										{ slug: 'ux-patterns/aggregates', label: 'Totals & Row Grouping' },
+										{ slug: 'ux-patterns/listing-cells', label: 'Cell Icons, Tones & Parent Rows' },
 										{ slug: 'ux-patterns/column-chooser' },
 										{ slug: 'ux-patterns/inline-crud-editing', label: 'Inline Editing in Listings' },
 										{ slug: 'ux-patterns/editable-table', label: 'Editable Table' },

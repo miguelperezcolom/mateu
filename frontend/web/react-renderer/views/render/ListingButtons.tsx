@@ -4,6 +4,7 @@ import { actionScopeOf } from '@rn/core/actionMenus'
 import { withSelectionGate } from '@infra/ui/selectionGate.ts'
 import { useController } from '@mr/render/ViewHost'
 import { ActionBar, useActionRunner } from './actions/ActionMenus'
+import { BulkBar } from './actions/BulkBar'
 import { type Dict, type Row } from '@mr/listing/rows'
 import { ImportDialog } from './listing/ImportDialog'
 import type { Model } from './CrudRenderer'
@@ -38,4 +39,17 @@ export function ListingButtons({ m, state, selected }: { m: Model; state: Dict; 
       )}
     </Stack>
   )
+}
+
+/**
+ * A listing's bulk bar (`CrudlDto.bulkBar`, §4): its toolbar actions that need a selection, drawn
+ * above the rows while rows are selected, with the count and Clear selection.
+ */
+export function ListingBulkBar({ m, state, selected, onClear }: { m: Model; state: Dict; selected: Row[]; onClear: () => void }) {
+  const controller = useController()
+  const ctx = { state }
+  const onRun = useActionRunner(ctx, (actionId, parameters) => {
+    void controller.runAction(actionId, { ...(parameters ?? {}), crud_selected_items: selected })
+  })
+  return <BulkBar count={selected.length} buttons={m.bulk} ctx={ctx} scope={actionScopeOf(ctx, m.id, selected)} onRun={onRun} onClear={onClear} />
 }

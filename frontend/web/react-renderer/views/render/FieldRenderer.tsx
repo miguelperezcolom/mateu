@@ -10,6 +10,8 @@ import { ListBox, Lookup, MultiSelect, TokenList, TreeSelect, type TreeOption } 
 import { FileUpload, ImageValue, PhotoCapture, Signature, UploadableImage } from './fields/media'
 import { MarkupEditor, RichValue } from './fields/markup'
 import { GridField, gridColumnsOf } from './fields/grid'
+import { GridWithBulkBar } from './fields/gridBulkBar'
+import { gridSelects } from '@rn/core/bulkBar'
 import { RowEditorGrid } from './fields/rowEditor'
 import { ChoiceCards } from './fields/choiceCards'
 import { FieldButton, PopoverChoice } from './fields/stereotypes'
@@ -180,7 +182,7 @@ function FieldBody({ metadata, state }: { metadata: Dict; state: Dict }) {
   }
   // @FieldAction: the field's own buttons, after whatever draws it (a property row has none); a
   // multilingual field tells them the language on screen
-  const actions = m.propertyRow ? null : (
+  const actions = m.propertyRow || m['propertyCell'] === true ? null : (
     <FieldActions metadata={m} fieldId={fieldId} label={label} value={raw} disabled={disabled} controller={controller}
       language={c.stereotype === 'multilingual' ? () => multilingualLanguage.current : undefined} />
   )
@@ -220,6 +222,22 @@ const propertyRow: Rule = ({ m, dataType, raw, label }) => {
   )
 }
 
+// a dense header's property cell (@Section(dense)): the label ABOVE the value, read-only, no chrome
+const propertyCell: Rule = ({ m, dataType, raw, label, controlId }) => {
+  if (m['propertyCell'] !== true) return NOT_MINE
+  const status = dataType === 'status' ? statusOf(m, raw) : null
+  const isBool = isBoolType(dataType) || raw === true || raw === false
+  const text = isBool ? (raw === true || raw === 'true' ? tx('yes') : tx('no')) : readOnlyFieldText(m, raw) || '—'
+  return (
+    <div className="mateu-property-cell" role="group" aria-labelledby={`${controlId}-l`}>
+      <span id={`${controlId}-l`} className="mateu-property-cell__label">{label}</span>
+      {status
+        ? <span><Label variant={toneVariant(status.tone)}>{status.label}</Label></span>
+        : <Text weight="semibold" className="mateu-property-cell__value">{text}</Text>}
+    </div>
+  )
+}
+
 // a grid: an array of rows (@Stereotype(grid), or an array with columns)
 const grid: Rule = ({ m, stereotype, dataType, raw, editable, fieldId, label, controller, state, commit, shell }) => {
   if (!(stereotype === 'grid' || (dataType === 'array' && Array.isArray(m['columns']) && (m['columns'] as unknown[]).length > 0))) return NOT_MINE
@@ -235,6 +253,14 @@ const grid: Rule = ({ m, stereotype, dataType, raw, editable, fieldId, label, co
     return shell(() => (
       <RowEditorGrid fieldId={fieldId} label={label} columns={gridColumnsOf(m['columns'], rows)} rows={rows} state={state}
         formPosition={typeof m['formPosition'] === 'string' ? m['formPosition'] : undefined} />
+    ))
+  }
+  // bulk actions (§4): rows are selected with checkboxes (read-only too), the bar acts on them
+  if (gridSelects(m)) {
+    return shell(() => (
+      <GridWithBulkBar fieldId={fieldId} label={label} meta={m} rows={rows} state={state} editable={editable} onChange={(next) => commit(next)}
+        onRowSelected={rowAction ? (row) => void controller.runAction(rowAction, { _clickedRow: row }) : undefined}
+        onCellAction={(actionId, row) => void controller.runAction(actionId, row)} />
     ))
   }
   return shell(() => (
@@ -521,7 +547,7 @@ const money: Rule = (c) => {
 }
 
 const RULES: Rule[] = [
-  multilingual, propertyRow, grid, status, badge, bool, bulletedList, plainText, searchable, range, media, markup, ownWidgets,
+  multilingual, propertyCell, propertyRow, grid, status, badge, bool, bulletedList, plainText, searchable, range, media, markup, ownWidgets,
   // a design system's own controls (fields/native.tsx: none in the shared views; a renderer's override adds them)
   fieldButton, choice, lookup, treeSelect, readOnlyValue, multiValued, ...NATIVE_RULES, singleChoice, textarea, money,
 ]

@@ -33,6 +33,16 @@ concurrency:
 permissions:
   contents: read
 
+# Maven Central answers 429 to bursts of downloads from shared runner addresses: retry them (run_tests.yml
+# explains; MAVEN_ARGS is read by `mvn` since 3.9).
+env:
+  MAVEN_ARGS: >-
+    -Daether.connector.http.retryHandler.count=8
+    -Daether.connector.http.retryHandler.interval=5000
+    -Daether.connector.http.retryHandler.intervalMax=60000
+    -Daether.connector.http.retryHandler.serviceUnavailable=429,503
+    -Dmaven.wagon.http.retryHandler.count=8
+
 jobs:
   native-starters:
     runs-on: ubuntu-latest
@@ -46,7 +56,10 @@ jobs:
         with:
           java-version: '25'
           distribution: 'graalvm-community'
-          cache: 'maven'
+
+      # restore-only: the shared ~/.m2/repository written on master by warm-caches.yml
+      - name: Restore the shared Maven repository
+        uses: ./.github/actions/restore-maven-repo
 
       - name: Install the backend reactor (0.0.1-MATEU)
         run: mvn -B -q install -Dmaven.test.skip -Dgpg.skip=true -Dmateu.api.enforce=false --file backend/pom.xml

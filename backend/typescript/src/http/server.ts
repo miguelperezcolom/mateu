@@ -5,6 +5,7 @@
 //   POST <base>/mateu/v3/sync/<route>   the sync API (JSON RunActionRq → UIIncrement)
 //   POST <base>/mateu/v3/sse/<route>    the same answer as text/event-stream `data:` events: one,
 //                                       or — a LongTask, `_progress-resume`, `_live-updates` — many
+//   POST <base>/mateu/mcp               the MCP endpoint (JSON-RPC 2.0), OFF unless `mcp` / MATEU_MCP_ENABLED
 //   GET  <mount>, deep links, /assets/… the renderer's page and files (`ui` / MATEU_UI)
 //
 // Mateu never authenticates: the adapter hands over the identity the HOST authenticated
@@ -19,7 +20,11 @@ import { MateuRegistry, typeName } from "../core/registry.js";
 import { withRequest, type CallerIdentity, type RequestContext, type RunActionRq } from "../core/request.js";
 import type { SyncHandler } from "../core/sync.js";
 import { classMarker } from "../uidl/meta.js";
-import { MateuForbiddenException } from "../uidl/messages.js";
+import { MateuForbiddenException, UserFacingException } from "../uidl/messages.js";
+import { authoringDevMode } from "../core/authoring/service.js";
+import { handleJsonRpc, type McpOptions, type PushTools, type SyncFn } from "../core/mcp.js";
+import { AGENT_KEY_HEADER, AgentChannel, agentPushCommand, AgentSessions, type AgentSessionsOptions, callPushTool, Caller, CHANNEL_ACTION, HEARTBEAT_MILLIS, MAX_STREAM_MILLIS } from "../core/agentPush.js";
+import { increment } from "../core/sync.js";
 import * as page from "./ui-page.js";
 import { trimSlashes } from "../core/paths.js";
 import { colorSchemeWireValue } from "../core/colorSchemes.js";
@@ -31,7 +36,6 @@ import { decodeComponent, IncomingFile, StoredFile, type FileStorage, type Uploa
 import type { ActionAuditListener } from "../uidl/audit.js";
 import { DeliveryQueue, type Delivery } from "../core/progress.js";
 import { LiveHeaderValues } from "../uidl/live.js";
-import { increment } from "../core/sync.js";
 import { MANIFEST_HEADERS, MANIFEST_PATH, mobileManifestJson, type MobileAppOptions } from "../core/mobileManifest.js";
 import { FORWARDED_PREFIX_HEADER, publicBaseOf, trustsForwardedPrefix } from "../core/publicBase.js";
 import { configureSignIn, warnSignInOnStartup, withSignInMeta, type SignInProvider } from "../core/signInProviders.js";
@@ -153,6 +157,21 @@ export interface MateuHttpOptions extends HandlerOptions {
   /** Show raw exceptions in the error toast (env MATEU_ERRORS_DETAILED=true / MATEU_DEV=true). */
   dev?: boolean;
   /**
+   * Serve the native MCP endpoint `POST <base>/mateu/mcp` (default: MATEU_MCP_ENABLED, else OFF —
+   * Java's `mateu.mcp.enabled`). It lets any caller operate the app's screens AS that caller (the
+   * same identity, access rules and error boundary as the sync endpoint) and author YAML against
+   * the app's catalogues; `mateu_save_spec` is offered in development mode only (MATEU_DEV=true).
+   */
+  mcp?: boolean;
+  /**
+   * Live UI push (phase C): an MCP caller sends UI to a UI that is OPEN in a tab or app window
+   * (default: MATEU_MCP_PUSH_ENABLED, else OFF; effective only with `mcp` on). Bounded by
+   * MATEU_MCP_PUSH_RATE_PER_MINUTE (30), MATEU_MCP_PUSH_MAX_SESSIONS (1000),
+   * MATEU_MCP_PUSH_MAX_SESSIONS_PER_OWNER (20), MATEU_MCP_PUSH_MAX_ANONYMOUS_SESSIONS_PER_ADDRESS
+   * (200) and MATEU_MCP_PUSH_ANSWER_TIMEOUT_MS (10000), or these options.
+   */
+  mcpPush?: boolean | AgentSessionsOptions;
+  /**
    * How long a LongTask keeps running with nobody watching its stream, so a reload can resume it
    * (seconds; env MATEU_PROGRESS_REATTACH_GRACE_SECONDS, default 60; 0 = cancel on close).
    */
@@ -173,6 +192,14 @@ export interface MateuHttpOptions extends HandlerOptions {
   /** Honour X-Forwarded-Prefix (env MATEU_FORWARDED_PREFIX_TRUSTED=true); off by default. */
   forwardedPrefixTrusted?: boolean;
 }
+
+function intFromEnv(name: string): number | undefined {
+  const raw = (process.env[name] ?? "").trim();
+  if (!/^-?[0-9]+$/.test(raw)) return undefined;
+  return Number.parseInt(raw, 10);
+}
+
+const truthyEnv = (name: string) => ["1", "true", "yes"].includes((process.env[name] ?? "").trim().toLowerCase());
 
 function header(headers: MateuHttpRequest["headers"], name: string): string | undefined {
   const wanted = name.toLowerCase();
@@ -225,6 +252,8 @@ export class MateuHttp {
   readonly corsOrigins: string[];
   readonly renderer?: page.RendererFiles;
   readonly logger: Logger;
+  /** Whether the MCP endpoint is served. */
+  readonly mcp: boolean;
   private readonly options: MateuHttpOptions;
 
   constructor(classes: Function[] | MateuRegistry, options: MateuHttpOptions = {}) {
@@ -241,6 +270,26 @@ export class MateuHttp {
       .filter(Boolean);
     this.corsOrigins = options.corsOrigins ?? fromEnv;
     this.renderer = page.configuredRenderer(options.ui);
+    this.mcp = options.mcp ?? truthyEnv("MATEU_MCP_ENABLED");
+    // the sidecar's authoring tools call __validate__ over the sync endpoint of an MCP-enabled app
+    this.handler.authoringOpen = this.mcp;
+    this.specsDirectory = options.specsDirectory ?? process.env["MATEU_SPECS_DIR"] ?? null;
+    const pushOn = options.mcpPush !== undefined ? options.mcpPush !== false : truthyEnv("MATEU_MCP_PUSH_ENABLED");
+    if (pushOn && !this.mcp) this.logger.warn("Live UI push needs the MCP endpoint (mcp: true / MATEU_MCP_ENABLED); it stays off");
+    if (pushOn && this.mcp) {
+      const given = typeof options.mcpPush === "object" ? options.mcpPush : {};
+      this.handler.enableAgentPush(
+        new AgentSessions({
+          ratePerMinute: intFromEnv("MATEU_MCP_PUSH_RATE_PER_MINUTE"),
+          maxSessions: intFromEnv("MATEU_MCP_PUSH_MAX_SESSIONS"),
+          maxSessionsPerOwner: intFromEnv("MATEU_MCP_PUSH_MAX_SESSIONS_PER_OWNER"),
+          maxAnonymousSessionsPerAddress: intFromEnv("MATEU_MCP_PUSH_MAX_ANONYMOUS_SESSIONS_PER_ADDRESS"),
+          answerTimeoutMs: intFromEnv("MATEU_MCP_PUSH_ANSWER_TIMEOUT_MS"),
+          logger: this.logger,
+          ...given,
+        }),
+      );
+    }
     if (options.progressReattachGraceSeconds !== undefined) progress.configureProgress({ graceSeconds: options.progressReattachGraceSeconds });
     configureSignIn({ providers: options.signIn, loginOnStart: options.loginOnStart, logoutUrl: options.logoutUrl });
     warnSignInOnStartup();
@@ -250,6 +299,12 @@ export class MateuHttp {
   publicBase(rq: MateuHttpRequest): string {
     return publicBaseOf(this.options.publicBasePath, header(rq.headers, FORWARDED_PREFIX_HEADER), trustsForwardedPrefix(this.options.forwardedPrefixTrusted));
   }
+
+  /** How often an idle agent channel sends an empty increment, and when it ends (tests shorten them). */
+  agentHeartbeatMillis = HEARTBEAT_MILLIS;
+  agentMaxStreamMillis = MAX_STREAM_MILLIS;
+
+  private readonly specsDirectory: string | null;
 
   /** The page title: the root app's declared title, else the option, else "Mateu". */
   title(): string {
@@ -299,6 +354,11 @@ export class MateuHttp {
   private async route(method: string, path: string, url: URL, rq: MateuHttpRequest): Promise<MateuHttpResponse> {
     const base = this.baseUrl;
     const api = base + "/mateu/v3/";
+    if (this.mcp && (path === base + "/mateu/mcp" || path === "/mateu/mcp")) {
+      if (method === "OPTIONS") return this.preflight(rq);
+      if (method !== "POST") return { status: 405, headers: { Allow: "POST" }, body: "" };
+      return this.mcpCall(rq);
+    }
     if (path.startsWith(api) || path.startsWith("/mateu/v3/")) {
       const rest = path.startsWith(api) ? path.slice(api.length) : path.slice("/mateu/v3/".length);
       const [kind, ...tail] = rest.split("/");
@@ -464,6 +524,10 @@ export class MateuHttp {
     this.noteRenderer(header(rq.headers, RENDERER_HEADER));
     const correlationId = header(rq.headers, CORRELATION_HEADER)?.replace(/[^A-Za-z0-9._-]/g, "").slice(0, 64) || newCorrelationId();
     const headers: Record<string, string> = { [CORRELATION_HEADER]: correlationId };
+    if (kind === "sse") {
+      const channel = this.agentChannelRequest(rq, url, correlationId);
+      if (channel) return channel;
+    }
     let parsed: RunActionRq | undefined;
     let payload: Json;
     let status = 200;
@@ -479,7 +543,7 @@ export class MateuHttp {
       url.searchParams.forEach((v, k) => (query[k] = v));
       const flatHeaders = flatHeadersOf(rq.headers);
       const request = parsed;
-      ctx = { identity: rq.principal ?? null, locale: acceptLanguage(header(rq.headers, "accept-language")) ?? null, headers: flatHeaders, query, pendingStreams: streams, baseUrl: this.baseUrl };
+      ctx = { identity: rq.principal ?? null, locale: acceptLanguage(header(rq.headers, "accept-language")) ?? null, headers: flatHeaders, query, pendingStreams: streams, baseUrl: this.baseUrl, clientAddress: rq.remoteAddress ?? null, correlationId };
       if (kind === "sse" && request.actionId === progress.RESUME_ACTION) {
         return { status: 200, headers: { ...headers, ...SSE_HEADERS, "Content-Type": "text/event-stream; charset=utf-8" }, body: this.resumeStream(request, ctx) };
       }
@@ -519,6 +583,139 @@ export class MateuHttp {
       return { status, headers: sseHeaders, body: `data: ${json}\n\n` };
     }
     return { status, headers: { ...headers, "Content-Type": "application/json" }, body: json };
+  }
+
+  /**
+   * One JSON-RPC message of the MCP endpoint: the tools run the SyncHandler as the caller (so the
+   * route and action access rules apply as on sync) behind the same error boundary — a tool call
+   * that fails shows the generic text + reference, never the raw exception.
+   */
+  private async mcpCall(rq: MateuHttpRequest): Promise<MateuHttpResponse> {
+    if (!isJsonContentType(header(rq.headers, "content-type"))) {
+      return { status: 415, headers: { "Content-Type": "text/plain; charset=utf-8" }, body: JSON_BODIES_ONLY_MESSAGE };
+    }
+    const json = (value: unknown, status = 200): MateuHttpResponse => ({ status, headers: { "Content-Type": "application/json" }, body: JSON.stringify(value) });
+    let message: unknown;
+    try {
+      const b = rq.body;
+      message = typeof b === "string" ? JSON.parse(b) : b instanceof Uint8Array ? JSON.parse(Buffer.from(b).toString("utf8")) : b;
+    } catch {
+      return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
+    }
+    const correlationId = header(rq.headers, CORRELATION_HEADER)?.replace(/[^A-Za-z0-9._-]/g, "").slice(0, 64) || newCorrelationId();
+    const flatHeaders: Record<string, string> = {};
+    for (const [k, v] of Object.entries(rq.headers)) if (v !== undefined) flatHeaders[k.toLowerCase()] = Array.isArray(v) ? v.join(", ") : v;
+    const context = { identity: rq.principal ?? null, locale: acceptLanguage(header(rq.headers, "accept-language")) ?? null, headers: flatHeaders, query: {}, clientAddress: rq.remoteAddress ?? null };
+    const detailed = this.options.dev ?? devMode();
+    const syncFn: SyncFn = async (route, actionId, componentState, parameters) => {
+      const request: RunActionRq = { route: route ?? "", actionId: actionId ?? "", componentState: componentState ?? {}, parameters: parameters ?? {} };
+      try {
+        return (await this.handler.handle(request)) as Json;
+      } catch (error) {
+        // a refused request is the tool error "Forbidden" (never the guard's own wording, which
+        // names roles and annotations); a FAILING action stays a screen message
+        if (error instanceof MateuForbiddenException) throw new UserFacingException("Forbidden");
+        return errorIncrement(error, correlationId, detailed, request.actionId ?? null, this.logger);
+      }
+    };
+    const options: McpOptions = { devMode: authoringDevMode(), specsDirectory: this.specsDirectory, detailed, logger: this.logger, push: this.pushTools?.(rq) };
+    const response = await withRequest(context, () => handleJsonRpc(message, syncFn, options));
+    if (response === null) return { status: 202, headers: {}, body: "" };
+    return json(response);
+  }
+
+  /** The live UI push tools for one MCP caller, when push is on: who is calling is its agent key, else its principal. */
+  private pushTools(rq: MateuHttpRequest): PushTools | undefined {
+    const sessions = this.handler.agentPush;
+    if (!sessions) return undefined;
+    const caller = Caller.of(rq.principal?.name ?? null, header(rq.headers, AGENT_KEY_HEADER) ?? null);
+    return { call: (name, args, validate) => callPushTool(sessions, caller, name, args, validate, rq.remoteAddress ?? null) };
+  }
+
+  /**
+   * An `_agent-channel` request on the SSE endpoint: the session's status first, then one increment
+   * per message (an AgentPush command), an empty heartbeat every 20 s; it ends after 5 minutes,
+   * when a newer channel of the session replaced it or when the UI goes away. Whatever ends it, the
+   * session counts as disconnected from then on. Undefined for any other request.
+   */
+  private agentChannelRequest(rq: MateuHttpRequest, url: URL, correlationId: string): MateuHttpResponse | Promise<MateuHttpResponse> | undefined {
+    let parsed: RunActionRq;
+    try {
+      parsed = this.body(rq) as RunActionRq;
+    } catch {
+      return undefined;
+    }
+    if (parsed?.actionId !== CHANNEL_ACTION) return undefined;
+    const queue: (Json | "close")[] = [];
+    let wake: (() => void) | undefined;
+    const push = (item: Json | "close") => {
+      queue.push(item);
+      wake?.();
+    };
+    const channel = new AgentChannel(
+      (data) => push(data),
+      () => push("close"),
+    );
+    const headers: Record<string, string> = { [CORRELATION_HEADER]: correlationId, ...SSE_HEADERS, "Content-Type": "text/event-stream; charset=utf-8" };
+    const query: Record<string, string> = {};
+    url.searchParams.forEach((v, k) => (query[k] = v));
+    const context = { identity: rq.principal ?? null, headers: {}, query, clientAddress: rq.remoteAddress ?? null, agentChannel: channel };
+    const event = (value: unknown) => `data: ${JSON.stringify(value)}\n\n`;
+    return (async () => {
+      let first: Json;
+      try {
+        first = await withRequest(context, () => this.handler.handle(parsed));
+      } catch (error) {
+        // a refused channel streams its error, like any other SSE answer
+        const payload = error instanceof MateuForbiddenException ? FORBIDDEN_BODY : errorIncrement(error, correlationId, this.options.dev ?? devMode(), parsed.actionId ?? null, this.logger);
+        return { status: 200, headers, body: event(payload) };
+      }
+      const sessions = this.handler.agentPush;
+      const heartbeat = this.agentHeartbeatMillis;
+      const deadline = Date.now() + this.agentMaxStreamMillis;
+      let started = false;
+      let ended = false;
+      const end = () => {
+        if (ended) return;
+        ended = true;
+        sessions?.channelClosed(channel);
+        wake?.();
+      };
+      const done = (): IteratorResult<string> => ({ done: true, value: undefined });
+      // a hand-written iterator, not a generator: `return()` (the client went away) must end the
+      // stream AT ONCE, while a generator's return waits for the pending heartbeat wait to settle
+      const iterator: AsyncIterator<string> = {
+        async next() {
+          if (ended) return done();
+          if (!started) {
+            started = true;
+            return { done: false, value: event(first) };
+          }
+          const remaining = deadline - Date.now();
+          if (remaining <= 0) return (end(), done());
+          if (!queue.length) {
+            await new Promise<void>((resolve) => {
+              const timer = setTimeout(resolve, Math.min(heartbeat, remaining));
+              wake = () => {
+                clearTimeout(timer);
+                resolve();
+              };
+            });
+            wake = undefined;
+          }
+          if (ended) return done();
+          const item = queue.shift();
+          if (item === "close") return (end(), done());
+          return { done: false, value: event(item === undefined ? increment({}) : increment({ commands: [agentPushCommand(item)] })) };
+        },
+        async return() {
+          end();
+          return done();
+        },
+      };
+      const stream: AsyncIterable<string> = { [Symbol.asyncIterator]: () => iterator };
+      return { status: 200, headers, body: stream };
+    })();
   }
 
   /**

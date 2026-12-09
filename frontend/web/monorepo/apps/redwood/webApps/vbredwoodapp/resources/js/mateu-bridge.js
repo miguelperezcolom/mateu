@@ -107,6 +107,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       quickFiltersSearch: 'Search',
       rowsPerPage: 'Rows per page',
       quickFilters: 'Quick filters',
+      // @App(densityToggle): the switch to the compact density, in the header (Redwood is light only)
+      // and the accessible name of a listing's always-visible summary band (@Summary)
+      compactView: 'Compact view',
+      listingSummary: 'Summary',
       pagingOf: 'of',
       pagingPage: 'Page',
       pagingFirst: 'First page',
@@ -194,12 +198,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       chatExpand: 'Widen the assistant',
       chatRestore: 'Restore the width',
       selectRowsFirst: 'You first need to select some rows',
+      bulkSelected: '{count} selected',
+      bulkClear: 'Clear selection',
+      bulkBarLabel: 'Actions on the selected rows',
       kanbanMove: 'Move {card}',
       orgReports: 'Reports',
       kanbanMoveTo: 'Move to {column}',
       kanbanMoveUp: 'Move up',
       kanbanMoveDown: 'Move down',
       kanbanMoveFailed: 'The card could not be moved; it is back where it was',
+      matrixSelection: 'Selection',
+      matrixSelected: '{count} selected',
+      matrixClearSelection: 'Clear selection',
+      matrixFilterRows: 'Filter rows',
+      matrixLegend: 'Legend',
+      matrixAddColumn: 'Add column',
+      matrixChanged: 'changed',
       searchResults: 'Search results',
       // ── live UI push (agentPush.mjs) ──
       agentConnect: 'Connect AI',
@@ -474,6 +488,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       quickFiltersSearch: 'Buscar',
       rowsPerPage: 'Filas por página',
       quickFilters: 'Filtros rápidos',
+      compactView: 'Vista compacta',
+      listingSummary: 'Resumen',
       pagingOf: 'de',
       pagingPage: 'Página',
       pagingFirst: 'Primera página',
@@ -554,12 +570,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       chatExpand: 'Ampliar el asistente',
       chatRestore: 'Ancho normal',
       selectRowsFirst: 'Primero tienes que seleccionar alguna fila',
+      bulkSelected: '{count} seleccionadas',
+      bulkClear: 'Quitar la selección',
+      bulkBarLabel: 'Acciones sobre las filas seleccionadas',
       kanbanMove: 'Mover {card}',
       orgReports: 'Equipo',
       kanbanMoveTo: 'Mover a {column}',
       kanbanMoveUp: 'Subir',
       kanbanMoveDown: 'Bajar',
       kanbanMoveFailed: 'No se pudo mover la tarjeta; ha vuelto a su sitio',
+      matrixSelection: 'Selección',
+      matrixSelected: '{count} seleccionadas',
+      matrixClearSelection: 'Borrar selección',
+      matrixFilterRows: 'Filtrar filas',
+      matrixLegend: 'Leyenda',
+      matrixAddColumn: 'Añadir columna',
+      matrixChanged: 'modificada',
       searchResults: 'Resultados',
       // ── live UI push (agentPush.mjs) ──
       agentConnect: 'Conectar IA',
@@ -828,6 +854,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       quickFiltersSearch: 'Rechercher',
       rowsPerPage: 'Lignes par page',
       quickFilters: 'Filtres rapides',
+      compactView: 'Vue compacte',
+      listingSummary: 'Récapitulatif',
       pagingOf: 'sur',
       pagingPage: 'Page',
       pagingFirst: 'Première page',
@@ -908,12 +936,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       chatExpand: "Élargir l'assistant",
       chatRestore: 'Largeur normale',
       selectRowsFirst: "Sélectionnez d'abord des lignes",
+      bulkSelected: '{count} sélectionnées',
+      bulkClear: 'Effacer la sélection',
+      bulkBarLabel: 'Actions sur les lignes sélectionnées',
       kanbanMove: 'Déplacer {card}',
       orgReports: 'Équipe',
       kanbanMoveTo: 'Déplacer vers {column}',
       kanbanMoveUp: 'Monter',
       kanbanMoveDown: 'Descendre',
       kanbanMoveFailed: "La carte n'a pas pu être déplacée ; elle est revenue à sa place",
+      matrixSelection: 'Sélection',
+      matrixSelected: '{count} sélectionnées',
+      matrixClearSelection: 'Effacer la sélection',
+      matrixFilterRows: 'Filtrer les lignes',
+      matrixLegend: 'Légende',
+      matrixAddColumn: 'Ajouter une colonne',
+      matrixChanged: 'modifiée',
       searchResults: 'Résultats de recherche',
       agentConnect: "Connecter l'IA",
       agentDialogTitle: "Connecter un agent d'IA",
@@ -1190,6 +1228,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       quickFiltersSearch: 'Suchen',
       rowsPerPage: 'Zeilen pro Seite',
       quickFilters: 'Schnellfilter',
+      compactView: 'Kompakte Ansicht',
+      listingSummary: 'Zusammenfassung',
       pagingOf: 'von',
       pagingPage: 'Seite',
       pagingFirst: 'Erste Seite',
@@ -1270,12 +1310,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       chatExpand: 'Assistenten verbreitern',
       chatRestore: 'Normale Breite',
       selectRowsFirst: 'Wählen Sie zuerst Zeilen aus',
+      bulkSelected: '{count} ausgewählt',
+      bulkClear: 'Auswahl aufheben',
+      bulkBarLabel: 'Aktionen für die ausgewählten Zeilen',
       kanbanMove: '{card} verschieben',
       orgReports: 'Team',
       kanbanMoveTo: 'Nach {column} verschieben',
       kanbanMoveUp: 'Nach oben',
       kanbanMoveDown: 'Nach unten',
       kanbanMoveFailed: 'Die Karte konnte nicht verschoben werden; sie ist wieder an ihrem Platz',
+      matrixSelection: 'Auswahl',
+      matrixSelected: '{count} ausgewählt',
+      matrixClearSelection: 'Auswahl aufheben',
+      matrixFilterRows: 'Zeilen filtern',
+      matrixLegend: 'Legende',
+      matrixAddColumn: 'Spalte hinzufügen',
+      matrixChanged: 'geändert',
       searchResults: 'Suchergebnisse',
       agentConnect: 'KI verbinden',
       agentDialogTitle: 'KI-Agenten verbinden',
@@ -1552,6 +1602,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       quickFiltersSearch: 'Pesquisar',
       rowsPerPage: 'Linhas por página',
       quickFilters: 'Filtros rápidos',
+      compactView: 'Vista compacta',
+      listingSummary: 'Resumo',
       pagingOf: 'de',
       pagingPage: 'Página',
       pagingFirst: 'Primeira página',
@@ -1632,12 +1684,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       chatExpand: 'Ampliar o assistente',
       chatRestore: 'Largura normal',
       selectRowsFirst: 'Primeiro selecione alguma linha',
+      bulkSelected: '{count} selecionadas',
+      bulkClear: 'Limpar a seleção',
+      bulkBarLabel: 'Ações sobre as linhas selecionadas',
       kanbanMove: 'Mover {card}',
       orgReports: 'Equipe',
       kanbanMoveTo: 'Mover para {column}',
       kanbanMoveUp: 'Subir',
       kanbanMoveDown: 'Descer',
       kanbanMoveFailed: 'Não foi possível mover o cartão; ele voltou ao lugar',
+      matrixSelection: 'Seleção',
+      matrixSelected: '{count} selecionadas',
+      matrixClearSelection: 'Limpar seleção',
+      matrixFilterRows: 'Filtrar linhas',
+      matrixLegend: 'Legenda',
+      matrixAddColumn: 'Adicionar coluna',
+      matrixChanged: 'alterada',
       searchResults: 'Resultados da pesquisa',
       agentConnect: 'Conectar IA',
       agentDialogTitle: 'Conectar um agente de IA',
@@ -1914,6 +1976,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       quickFiltersSearch: 'Cerca',
       rowsPerPage: 'Righe per pagina',
       quickFilters: 'Filtri rapidi',
+      compactView: 'Vista compatta',
+      listingSummary: 'Riepilogo',
       pagingOf: 'di',
       pagingPage: 'Pagina',
       pagingFirst: 'Prima pagina',
@@ -1994,12 +2058,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       chatExpand: "Allarga l'assistente",
       chatRestore: 'Larghezza normale',
       selectRowsFirst: 'Prima seleziona qualche riga',
+      bulkSelected: '{count} selezionate',
+      bulkClear: 'Cancella la selezione',
+      bulkBarLabel: 'Azioni sulle righe selezionate',
       kanbanMove: 'Sposta {card}',
       orgReports: 'Team',
       kanbanMoveTo: 'Sposta in {column}',
       kanbanMoveUp: 'Sposta su',
       kanbanMoveDown: 'Sposta giù',
       kanbanMoveFailed: 'Impossibile spostare la scheda; è tornata al suo posto',
+      matrixSelection: 'Selezione',
+      matrixSelected: '{count} selezionate',
+      matrixClearSelection: 'Cancella selezione',
+      matrixFilterRows: 'Filtra righe',
+      matrixLegend: 'Legenda',
+      matrixAddColumn: 'Aggiungi colonna',
+      matrixChanged: 'modificata',
       searchResults: 'Risultati della ricerca',
       agentConnect: 'Collega IA',
       agentDialogTitle: 'Collega un agente IA',
@@ -4390,6 +4464,229 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // The pure model of a MatrixGrid's selection and batch editing (wave 2: month × day strip, matrix
+  // editor, spreadsheet grid) — the port of libs/mateu `infra/ui/matrixModel.ts` (the REFERENCE), held
+  // to the same corpora (conformance/client/matrix-selection.json, matrix-editing.json) by
+  // test-conformance.mjs. Names carry a `matrix` prefix: every module of the bridge falls into ONE scope.
+  //
+  // Selection is a set of cells plus an anchor:
+  // - `none` selects nothing;
+  // - `cell` — a click selects one cell, Ctrl/⌘+click (and Shift+click) toggles one more;
+  // - `range` — Shift+click (or a drag) selects the RECTANGLE between the anchor and the cell;
+  // - `rowRange` — Shift+click (or a drag) selects in READING ORDER from the anchor to the cell,
+  //   wrapping across rows (a date range on a month × day strip).
+  // A disabled cell (31 February) is never selected and a click on it changes nothing.
+
+  const MATRIX_SEP = '\u0000'
+  /** The key of a cell in a selection's set. */
+  const matrixCellKey = (rowId, columnId) => `${rowId}${MATRIX_SEP}${columnId}`
+  const matrixRefOf = (key) => { const i = key.indexOf(MATRIX_SEP); return { rowId: key.slice(0, i), columnId: key.slice(i + 1) } }
+
+  const matrixEmptySelection = () => ({ cells: new Set() })
+
+  const matrixSelectionModeOf = (mode) =>
+    (mode === 'cell' || mode === 'range' || mode === 'rowRange' ? mode : 'none')
+
+  const matrixSelectable = (shape, cell) =>
+    shape.rows.includes(cell.rowId) && shape.columns.includes(cell.columnId)
+    && !(shape.disabled && shape.disabled.has(matrixCellKey(cell.rowId, cell.columnId)))
+
+  const matrixKeep = (shape, keys) => {
+    const out = new Set()
+    for (const k of keys) if (matrixSelectable(shape, matrixRefOf(k))) out.add(k)
+    return out
+  }
+
+  /** A plain click: the cell alone (its anchor). */
+  function matrixSelectClick(shape, mode, state, cell) {
+    if (matrixSelectionModeOf(mode) === 'none') return matrixEmptySelection()
+    if (!matrixSelectable(shape, cell)) return state
+    return { cells: new Set([matrixCellKey(cell.rowId, cell.columnId)]), anchor: cell }
+  }
+
+  /** Ctrl/⌘+click: toggles the cell, which becomes the anchor. */
+  function matrixSelectToggle(shape, mode, state, cell) {
+    if (matrixSelectionModeOf(mode) === 'none') return matrixEmptySelection()
+    if (!matrixSelectable(shape, cell)) return state
+    const key = matrixCellKey(cell.rowId, cell.columnId)
+    const cells = new Set(state.cells)
+    if (cells.has(key)) cells.delete(key); else cells.add(key)
+    return { cells, anchor: cell }
+  }
+
+  /** The cells between two, as a rectangle (`range`) or in reading order (`rowRange`). */
+  function matrixCellsBetween(shape, mode, a, b) {
+    const r1 = shape.rows.indexOf(a.rowId), r2 = shape.rows.indexOf(b.rowId)
+    const c1 = shape.columns.indexOf(a.columnId), c2 = shape.columns.indexOf(b.columnId)
+    if (r1 < 0 || r2 < 0 || c1 < 0 || c2 < 0) return []
+    const out = []
+    if (mode === 'range') {
+      for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
+        for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) out.push(matrixCellKey(shape.rows[r], shape.columns[c]))
+      }
+      return out
+    }
+    const width = shape.columns.length
+    const p1 = r1 * width + c1, p2 = r2 * width + c2
+    for (let p = Math.min(p1, p2); p <= Math.max(p1, p2); p++) out.push(matrixCellKey(shape.rows[Math.floor(p / width)], shape.columns[p % width]))
+    return out
+  }
+
+  /** Shift+click: from the anchor to the cell (a range mode), else a toggle. The anchor stays. */
+  function matrixSelectExtend(shape, mode, state, cell) {
+    const m = matrixSelectionModeOf(mode)
+    if (m === 'none') return matrixEmptySelection()
+    if (m === 'cell') return matrixSelectToggle(shape, m, state, cell)
+    if (!state.anchor) return matrixSelectClick(shape, m, state, cell)
+    if (!shape.rows.includes(cell.rowId) || !shape.columns.includes(cell.columnId)) return state
+    return { cells: matrixKeep(shape, matrixCellsBetween(shape, m, state.anchor, cell)), anchor: state.anchor }
+  }
+
+  /** A drag from one cell to another: a click on the first, extended to the second. */
+  function matrixSelectDrag(shape, mode, state, from, to) {
+    const m = matrixSelectionModeOf(mode)
+    if (m === 'cell') return matrixSelectClick(shape, m, state, from)
+    return matrixSelectExtend(shape, m, matrixSelectClick(shape, m, state, from), to)
+  }
+
+  /** The selection as it travels: rows in display order, columns in column order, empty rows left out. */
+  function matrixSelectionEntries(shape, state) {
+    const out = []
+    for (const rowId of shape.rows) {
+      const columnIds = shape.columns.filter((c) => state.cells.has(matrixCellKey(rowId, c))
+        && !(shape.disabled && shape.disabled.has(matrixCellKey(rowId, c))))
+      if (columnIds.length) out.push({ rowId, columnIds })
+    }
+    return out
+  }
+
+  /** A selection read back from `<gridId>_selection` (a reload keeps it). */
+  function matrixSelectionFromEntries(entries) {
+    const cells = new Set()
+    if (Array.isArray(entries)) {
+      for (const e of entries) {
+        const rowId = e && e.rowId
+        const cols = e && e.columnIds
+        if (typeof rowId === 'string' && Array.isArray(cols)) for (const c of cols) if (typeof c === 'string') cells.add(matrixCellKey(rowId, c))
+      }
+    }
+    return { cells }
+  }
+
+  const matrixSelectedCount = (entries) => (entries || []).reduce((n, e) => n + e.columnIds.length, 0)
+
+  // ── editing ────────────────────────────────────────────────────────────────────────────────────
+
+  const MATRIX_INTEGER = /^-?\d+$/
+  const MATRIX_NUMBER = /^-?(\d+(\.\d*)?|\.\d+)$/
+
+  /**
+   * Whether a typed value is accepted by the cell's editor, and the value it stores (trimmed).
+   * Blank clears the cell. `integer` takes whole numbers, `number` decimals with a dot; `min`/`max`
+   * bound both. Anything else (`text`, no editor) takes the text as typed.
+   */
+  function matrixAcceptValue(editor, raw) {
+    const value = String(raw == null ? '' : raw).trim()
+    if (value === '') return { ok: true, value }
+    const type = (editor && editor.type) || 'text'
+    if (type !== 'integer' && type !== 'number') return { ok: true, value }
+    if (!(type === 'integer' ? MATRIX_INTEGER : MATRIX_NUMBER).test(value)) return { ok: false, value }
+    const n = Number(value)
+    if (editor.min != null && n < editor.min) return { ok: false, value }
+    if (editor.max != null && n > editor.max) return { ok: false, value }
+    return { ok: true, value }
+  }
+
+  /** The editor of a cell: its column's, else its row's. */
+  const matrixEditorOf = (row, column) => (column && column.editor) || (row && row.editor) || null
+
+  /** A cell can be edited when its row is editable and neither it nor its column is disabled or past. */
+  function matrixIsEditableCell(rows, columns, rowIndex, columnIndex) {
+    const row = rows[rowIndex], column = columns[columnIndex]
+    if (!row || !column || !row.editable || column.past) return false
+    const cell = (row.cells || [])[columnIndex]
+    return !(cell && cell.disabled) && !(cell && cell.past)
+  }
+
+  /** Records one edit; an edit back to the server's value removes it (nothing left to save). */
+  function matrixWithEdit(edits, rowId, columnId, value, original) {
+    const next = { ...(edits || {}), [rowId]: { ...((edits || {})[rowId] || {}) } }
+    if (value === (original == null ? '' : original)) delete next[rowId][columnId]; else next[rowId][columnId] = value
+    if (!Object.keys(next[rowId]).length) delete next[rowId]
+    return next
+  }
+
+  /** Tab-separated text (a spreadsheet's clipboard) as rows of cells; a trailing line break is not a row. */
+  function matrixParseTsv(text) {
+    const lines = String(text == null ? '' : text).split(/\r?\n/)
+    if (lines.length && lines[lines.length - 1] === '') lines.pop()
+    return lines.map((l) => l.split('\t'))
+  }
+
+  /**
+   * Pastes clipboard text with its top-left at `anchor`, over the rows ON SCREEN (in order). A target
+   * outside the grid, not editable, or whose value the editor refuses is skipped — its position
+   * still counts, so the rest lands where the clipboard put it.
+   */
+  function matrixPasteEdits(rows, columns, anchor, text, edits, originalOf = () => '') {
+    const r0 = rows.findIndex((r) => r.id === anchor.rowId)
+    const c0 = columns.findIndex((c) => c.id === anchor.columnId)
+    if (r0 < 0 || c0 < 0) return edits
+    let next = edits
+    matrixParseTsv(text).forEach((line, i) => line.forEach((raw, j) => {
+      const r = r0 + i, c = c0 + j
+      if (r >= rows.length || c >= columns.length || !matrixIsEditableCell(rows, columns, r, c)) return
+      const accepted = matrixAcceptValue(matrixEditorOf(rows[r], columns[c]), raw)
+      if (!accepted.ok) return
+      next = matrixWithEdit(next, rows[r].id, columns[c].id, accepted.value, originalOf(r, c))
+    }))
+    return next
+  }
+
+  // ── tone rules ─────────────────────────────────────────────────────────────────────────────────
+
+  /** A cell's value as a tone rule sees it: a number when it reads as one, else the text. */
+  function matrixRuleValueOf(value) {
+    const v = String(value == null ? '' : value).trim()
+    return MATRIX_NUMBER.test(v) ? Number(v) : v
+  }
+
+  /**
+   * The tone the FIRST matching rule gives (`value`, `row`, `column` in scope), else the fallback —
+   * evaluated live, so an edit that turns a number negative turns it red before anything is saved.
+   * A rule that fails to evaluate does not match (Redwood's evaluator never throws).
+   */
+  function matrixToneByRules(rules, value, rowId, columnId, fallback = '') {
+    for (const rule of rules || []) {
+      if (!rule || !rule.when) continue
+      if (evaluateExpression(rule.when, { value: matrixRuleValueOf(value), row: rowId, column: columnId })) return rule.tone == null ? fallback : rule.tone
+    }
+    return fallback
+  }
+
+  // ── row filter ─────────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * The rows a filter text keeps: those whose label or any attribute contains it (case-insensitive),
+   * with their ancestors (to show where they are) and all their descendants. Blank text keeps all.
+   */
+  function matrixRowsMatchingFilter(rows, text) {
+    const needle = String(text == null ? '' : text).trim().toLowerCase()
+    const out = new Set()
+    const addAll = (row) => { out.add(row.id); (row.children || []).forEach(addAll) }
+    const visit = (row) => {
+      const own = !needle || [row.label, ...Object.values(row.attributes || {})].some((v) => String(v == null ? '' : v).toLowerCase().includes(needle))
+      if (own) { addAll(row); return true }
+      let any = false
+      for (const child of row.children || []) if (visit(child)) any = true
+      if (any) out.add(row.id)
+      return any
+    }
+    ;(rows || []).forEach(visit)
+    return out
+  }
+
+
   // GENERATED: vaadin:<name> → the Redwood gallery icon font (oj-ux-ico-<value>), only names the font has
   // (gallery 2604.0.2). Exact names, a few common suffixes stripped (-o, -small…) and hand synonyms.
   // Regenerate with the script described in DESIGN-NOTES («Icons»); a name not here falls back to GENERIC_ICON.
@@ -5457,7 +5754,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       }
     }
     const fields = fieldListOf(surface, ctx.state, ctx.data)
-    const actions = actionsOf(surface).filter((a) => !contentActionIds.has(a.actionId))
+    // an overlay that embeds a form (its surface) keeps its OWN footer too — a BOUND overlay's
+    // Cancel / Apply (A2) live there, not in the form
+    const footer = surface !== ctx.tree && ctx.tree && ctx.tree.metadata && ctx.tree.metadata.footer
+    const footerActions = footer ? actionsOf(footer).filter((a) => !actionsOf(surface).some((b) => b.actionId === a.actionId)) : []
+    const actions = actionsOf(surface).concat(footerActions).filter((a) => !contentActionIds.has(a.actionId))
     // the Spectra drawer template the panel is painted with (spectraDrawerOf): its error banner
     // replaces the danger Notice the crud puts on top of the form, which then leaves the content
     const sp = isDialog ? null : spectraDrawerOf(ctx, { fields, actions })
@@ -6190,51 +6491,133 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): single-component atom projections: matrix, map, action panel, grid tracks, avatar, metric, chart; the wizard step view.
 
   // ── MatrixGrid → oj-data-grid ────────────────────────────────────────────────────────────────
-  // The matrix (rows × dates, collapsible sections, linking cells and editable rows) is painted by
-  // JET's oj-data-grid over a RowDataGridProvider of a FlattenedTreeDataProviderView: the
-  // sections are tree nodes (JET paints the disclosure), the columns c0..cN. Here the PURE
-  // specification is built (tested in Node); the provider is created by the bridge's factory.
+  // The matrix (rows × dates, collapsible sections and sub-rows, linking/editable cells, cell
+  // selection, batch edits) is painted by JET's oj-data-grid over a RowDataGridProvider of a
+  // FlattenedTreeDataProviderView: the sections and the rows with `children` are tree nodes (JET
+  // paints the disclosure), the columns c0..cN, the attributeColumns extra row-header levels (a0..aN,
+  // frozen). Here the PURE specification is built (tested in Node); the provider is created by the
+  // bridge's factory, and the DOM behaviour (selection, editing, paste, filter) is poc/matrix.mjs.
   let matrixProviderFactory = null
   function setMatrixProviderFactory(factory) { matrixProviderFactory = factory }
 
   const MATRIX_TONES = { info: 1, success: 1, warning: 1, danger: 1, neutral: 1 }
   const toneClass = (tone) => (tone && MATRIX_TONES[tone] ? 'mateu-matrix-' + tone : '')
+  const markClass = (tone) => (tone && MATRIX_TONES[tone] ? 'mateu-matrix-mark mateu-matrix-mark-' + tone : '')
 
-  /** Key of a section's collapsed state (the same store as the collapsible panels). */
+  /** Key of a section's (or a parent row's) collapsed state (the same store as the collapsible panels). */
   const matrixSectionKey = (gridId, sectionId) => 'matrix:' + gridId + ':' + sectionId
 
-  function matrixSpecOf(m, id) {
-    const gridId = String(id || 'matrix').replace(/[^A-Za-z0-9_-]/g, '_')
+  /** A cell's glyph token (`star`, `lock`, `vaadin:x`) → the Redwood icon class, else '' (shown as text). */
+  function matrixIconOf(token) {
+    if (!token) return { iconClass: '', iconText: '' }
+    const t = String(token)
+    const cls = ojIconOf(t.indexOf(':') >= 0 || t.indexOf('oj-ux-') === 0 ? t : 'vaadin:' + t)
+    return cls ? { iconClass: cls, iconText: '' } : { iconClass: '', iconText: t }
+  }
+
+  /** A numeric editor (integer/number) is a spinbutton; anything else a textbox. */
+  const numericEditor = (editor) => !!editor && (editor.type === 'integer' || editor.type === 'number')
+
+  /**
+   * The class list and the accessible name of a cell from its current value — recomputed live when a
+   * batch edit or a typed value changes it (tone rules see the value), so it lives here, pure.
+   * Fill = the tone (a rule's, else the cell's, else the column's); mark = an inset ring drawn over it.
+   */
+  function matrixCellLookOf(cell, toneRules) {
+    const ruled = toneRules && toneRules.length && !cell.disabled
+      ? matrixToneByRules(toneRules, cell.v, cell.rowId, cell.columnId, cell.tone || '') : (cell.tone || '')
+    const cls = ['mateu-matrix-cell', toneClass(ruled) || toneClass(cell.columnTone), markClass(cell.mark),
+      cell.emphasis ? 'mateu-matrix-emphasis' : '', cell.child ? 'mateu-matrix-child' : '',
+      cell.link ? 'mateu-matrix-link' : '', cell.editable ? 'mateu-matrix-editable' : '',
+      cell.disabled ? 'mateu-matrix-disabled' : '', cell.past ? 'mateu-matrix-past' : '',
+      cell.changed ? 'mateu-matrix-changed' : ''].filter(Boolean).join(' ')
+    const label = `${cell.rowLabel}, ${cell.columnLabel}: ${cell.v}`
+      + (cell.tooltip ? ', ' + cell.tooltip : '') + (cell.changed ? ', ' + chromeText('matrixChanged') : '')
+    return { cls, label, tone: ruled }
+  }
+
+  function matrixSpecOf(m, id, state = {}) {
+    const stateId = String(id || 'matrix')
+    const gridId = stateId.replace(/[^A-Za-z0-9_-]/g, '_')
     const columns = m.columns || []
+    const attributeColumns = m.attributeColumns || []
     const columnKeys = columns.map((c, i) => 'c' + i)
-    const cellsOf = (row, sectionId) => {
-      const out = { id: sectionId + '/' + row.id, label: row.label || '', _rowId: row.id, _editable: !!row.editable,
-        _emphasis: !!row.emphasis }
+    const attributeKeys = attributeColumns.map((c, i) => 'a' + i)
+    const batch = m.editMode === 'batch'
+    const canEdit = batch || !!m.editActionId
+    const selection = matrixSelectionModeOf(m.selection)
+    const editsKey = stateId + '_edits'
+    const selectionKey = stateId + '_selection'
+    const edits = batch && state && state[editsKey] && typeof state[editsKey] === 'object' ? state[editsKey] : {}
+    const toneRules = (m.toneRules || []).filter((r) => r && r.when)
+    // every data row, in tree order (the model's rows: id, editable, editor, cells), and where it sits
+    const rows = []
+    const keyOfRow = {}
+    const expanded = []
+    const cellsOf = (row, key, depth) => {
+      const out = { id: key, label: row.label || '', _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
+      attributeColumns.forEach((col, i) => { out['a' + i] = (row.attributes || {})[col.id] == null ? '' : String(row.attributes[col.id]) })
+      rows.push({ id: row.id, key, label: row.label || '', depth, editable: !!row.editable, editor: row.editor || null, cells: row.cells || [] })
+      keyOfRow[row.id] = key
       columns.forEach((col, i) => {
-        const cell = (row.cells || [])[i] || { value: '' }
-        const cls = ['mateu-matrix-cell', toneClass(cell.tone) || toneClass(col.tone),
-          row.emphasis ? 'mateu-matrix-emphasis' : '', cell.link && m.cellActionId ? 'mateu-matrix-link' : '',
-          row.editable && m.editActionId ? 'mateu-matrix-editable' : ''].filter(Boolean).join(' ')
-        out['c' + i] = { v: cell.value == null ? '' : String(cell.value), cls, link: !!(cell.link && m.cellActionId),
-          editable: !!(row.editable && m.editActionId), rowId: row.id, columnId: col.id }
+        const wire = (row.cells || [])[i] || {}
+        const original = wire.value == null ? '' : String(wire.value)
+        const editedRow = edits[row.id]
+        const changed = !!(editedRow && Object.prototype.hasOwnProperty.call(editedRow, col.id))
+        const editable = canEdit && !!row.editable && !col.past && !wire.disabled && !wire.past
+        const editor = matrixEditorOf(row, col)
+        const icon = matrixIconOf(wire.icon)
+        const cell = {
+          v: wire.disabled ? '' : (changed ? String(editedRow[col.id]) : original), original,
+          rowId: row.id, columnId: col.id, rowLabel: row.label || '', columnLabel: col.label || col.id,
+          tone: wire.tone || '', columnTone: col.tone || '', mark: wire.mark || '', tooltip: wire.tooltip || '',
+          disabled: !!wire.disabled, past: !!(wire.past || col.past), emphasis: !!row.emphasis, child: depth > 0,
+          link: !!(wire.link && m.cellActionId) && !wire.disabled, editable, changed,
+          numeric: numericEditor(editor), editorType: (editor && editor.type) || 'text',
+          min: editor && editor.min != null ? editor.min : null, max: editor && editor.max != null ? editor.max : null,
+          step: editor && editor.step != null ? editor.step : (editor && editor.type === 'integer' ? 1 : null),
+          iconClass: icon.iconClass, iconText: icon.iconText,
+        }
+        cell.num = cell.v === '' || isNaN(Number(cell.v)) ? null : Number(cell.v)
+        Object.assign(cell, matrixCellLookOf(cell, toneRules))
+        out['c' + i] = cell
       })
+      const children = row.children || []
+      if (children.length) {
+        out.children = children.map((c) => cellsOf(c, key + '/' + c.id, depth + 1))
+        if (panelExpanded(matrixSectionKey(gridId, 'row:' + row.id), !row.collapsed)) expanded.push(key)
+      }
       return out
     }
+    const blankCells = (base) => {
+      attributeKeys.forEach((k) => { base[k] = '' })
+      columnKeys.forEach((k) => { base[k] = { v: '', cls: 'mateu-matrix-cell mateu-matrix-section-cell', label: '', link: false, editable: false, disabled: true, section: true } })
+      return base
+    }
     const data = []
-    const expanded = []
+    // the filter's view of the tree: grid keys, labels and attributes (matrixRowsMatchingFilter)
+    const filterRows = []
+    const filterOf = (row, key) => ({ id: key, label: row.label || '', attributes: row.attributes || {},
+      children: (row.children || []).map((c) => filterOf(c, key + '/' + c.id)) })
     for (const section of m.sections || []) {
-      const rows = (section.rows || []).map((r) => cellsOf(r, section.id))
+      const sectionRows = (section.rows || []).map((r) => cellsOf(r, section.id + '/' + r.id, 0))
+      const sectionFilters = (section.rows || []).map((r) => filterOf(r, section.id + '/' + r.id))
       if (section.title) {
         const key = '§' + section.id
-        const blank = {}
-        columnKeys.forEach((k) => { blank[k] = { v: '', cls: 'mateu-matrix-cell mateu-matrix-section-cell', link: false } })
-        data.push({ id: key, label: section.title, _section: section.id, ...blank, children: rows })
+        // the section's free header text goes on its header line, after its title
+        const label = section.header ? section.title + ' — ' + section.header : section.title
+        data.push(blankCells({ id: key, label, _section: section.id, children: sectionRows }))
+        filterRows.push({ id: key, label: '', attributes: {}, children: sectionFilters, section: true })
         if (panelExpanded(matrixSectionKey(gridId, section.id), !section.collapsed)) expanded.push(key)
       } else {
-        data.push(...rows)
+        data.push(...sectionRows)
+        filterRows.push(...sectionFilters)
       }
     }
     // headers: if there are groups (the month), two levels — the group spans its consecutive columns
@@ -6249,8 +6632,46 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         else columnHeaders.push({ data: c.label || c.id, depth: 2 })
       }
     }
-    return { gridId, data, expanded, columnKeys, columnHeaders: hasGroups ? columnHeaders.map(({ group, ...h }) => h) : columnHeaders,
-      rowHeaderLabel: m.rowHeaderLabel || '' }
+    const rowHeaderLabels = [m.rowHeaderLabel || '', ...attributeColumns.map((c) => c.label || c.id || '')]
+    return { gridId, stateId, data, expanded, columnKeys, columnHeaders: hasGroups ? columnHeaders.map(({ group, ...h }) => h) : columnHeaders,
+      rowHeaderLabel: m.rowHeaderLabel || '',
+      rowHeaderKeys: ['label', ...attributeKeys],
+      rowHeaderLabels: rowHeaderLabels.some(Boolean) ? rowHeaderLabels : null,
+      columns: columns.map((c) => ({ id: c.id, label: c.label || c.id, past: !!c.past, editor: c.editor || null })),
+      rows, keyOfRow, filterRows,
+      selection, batch, editsKey, selectionKey, edits, toneRules,
+      initialSelection: matrixSelectionFromEntries(state && state[selectionKey]),
+      editActionId: m.editActionId || '', cellActionId: m.cellActionId || '',
+      selectionActionId: m.selectionActionId || '' }
+  }
+
+  /** The data tree the row filter keeps (sections only while one of their rows is kept). */
+  function matrixFilteredData(spec, text) {
+    if (!String(text == null ? '' : text).trim()) return spec.data
+    const keep = matrixRowsMatchingFilter(spec.filterRows.filter((r) => !r.section).concat(
+      ...spec.filterRows.filter((r) => r.section).map((s) => s.children)), text)
+    const visit = (node) => {
+      if (node._section != null) {
+        const children = (node.children || []).map(visit).filter(Boolean)
+        return children.length ? { ...node, children } : null
+      }
+      if (!keep.has(node.id)) return null
+      return node.children ? { ...node, children: node.children.map(visit).filter(Boolean) } : node
+    }
+    return spec.data.map(visit).filter(Boolean)
+  }
+
+  /** The rows on screen in display order (sections included, `section: true`), given what is expanded. */
+  function matrixDisplayRows(data, isExpanded) {
+    const out = []
+    const walk = (nodes) => {
+      for (const n of nodes || []) {
+        out.push({ key: n.id, rowId: n._rowId, section: n._section != null, node: n })
+        if (n.children && isExpanded(n.id)) walk(n.children)
+      }
+    }
+    walk(data)
+    return out
   }
 
   /** The height the wire asks for the map (its `style`), or 25rem like the web's <mateu-map>. */
@@ -6279,33 +6700,133 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
   }
 
-  function matrixAtomOf(m, id, interp = (x) => x) {
-    const spec = matrixSpecOf({ ...m, rowHeaderLabel: interp(m.rowHeaderLabel || '') }, id)
-    const rows = spec.data.reduce((n, r) => n + 1 + (r.children && spec.expanded.includes(r.id) ? r.children.length : 0), 0)
+  /** oj-data-grid's selection (ranges of index + key) drawing a set of cells: per row on screen,
+   *  each contiguous run of selected columns is one range (rowRange, a toggled cell… are not
+   *  rectangles JET could hold as one). */
+  function matrixRangesOf(displayRows, columnIds, cells) {
+    const out = []
+    displayRows.forEach((r, rowIndex) => {
+      if (r.section) return
+      let start = -1
+      for (let c = 0; c <= columnIds.length; c++) {
+        const on = c < columnIds.length && cells.has(matrixCellKey(r.rowId, columnIds[c]))
+        if (on && start < 0) start = c
+        if (!on && start >= 0) {
+          out.push({ startIndex: { row: rowIndex, column: start }, endIndex: { row: rowIndex, column: c - 1 },
+            startKey: { row: r.key, column: 'c' + start }, endKey: { row: r.key, column: 'c' + (c - 1) } })
+          start = -1
+        }
+      }
+    })
+    return out
+  }
+
+  /** The selection model's shape for what is on screen: data rows in order, columns, disabled cells. */
+  function matrixShapeOf(spec, displayRows) {
+    const disabled = new Set()
+    const rows = []
+    for (const r of displayRows) {
+      if (r.section) continue
+      rows.push(r.rowId)
+      spec.columnKeys.forEach((k, i) => { if (r.node[k] && r.node[k].disabled) disabled.add(matrixCellKey(r.rowId, spec.columns[i].id)) })
+    }
+    return { rows, columns: spec.columns.map((c) => c.id), disabled }
+  }
+
+  const matrixCellDataOf = (ctx) => (ctx && ctx.data && ctx.data.data) || (ctx && ctx.item && ctx.item.data && ctx.item.data.data)
+
+  /** What a matrix asks its flattened view for when JET asks for an unmeasured size: everything. */
+  const matrixFetchAll = 100000
+
+  /**
+   * Did oj-data-grid measure itself before asking? A grid laid out while detached (re-rendered as the
+   * page projects twice on load) measures a viewport of 0 rows of 0 px and asks for NaN rows/columns —
+   * then for more, forever, and the page hangs. Such a fetch is not answered: the grid is refreshed
+   * once it is on the page with a size (matrixRefreshWhenLaidOut), and measures again.
+   */
+  function matrixFetchMeasured(params) {
+    if (!params) return true
+    const ok = (n) => n == null || (Number.isFinite(n) && n >= 0)
+    return ok(params.rowCount) && ok(params.columnCount)
+  }
+
+  /**
+   * Is this provider still feeding a grid on the page? A grid re-rendered while it was being laid out
+   * (the page projected twice on load) is DETACHED with its first fetch in flight: it measured its
+   * viewport as 0 rows of 0 px — NaN — and asks for more rows forever, starving the page. Its provider
+   * then answers nothing more (a promise that never settles), which ends that loop.
+   */
+  function matrixProviderInUse(provider, doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || !doc.querySelectorAll) return true
+    for (const g of doc.querySelectorAll('oj-data-grid')) if (g.data === provider) return true
+    return false
+  }
+
+  function matrixAtomOf(m, id, interp = (x) => x, state = {}) {
+    const spec = matrixSpecOf({ ...m, rowHeaderLabel: interp(m.rowHeaderLabel || '') }, id, state)
+    const expanded = new Set(spec.expanded)
+    const displayRows = matrixDisplayRows(spec.data, (k) => expanded.has(k))
+    const shape = matrixShapeOf(spec, displayRows)
+    const entries = matrixSelectionEntries(shape, spec.initialSelection)
+    const count = matrixSelectedCount(entries)
+    const selectable = spec.selection !== 'none'
     return {
       isMatrix: true,
       gridId: 'mateuMatrix-' + spec.gridId,
       matrixId: spec.gridId,
+      // the key of the grid's state entries (`<id>_selection`, `<id>_edits`): the component's id as sent
+      stateId: spec.stateId,
       cellActionId: m.cellActionId || '',
       editActionId: m.editActionId || '',
+      editMode: spec.batch ? 'batch' : 'immediate',
+      selectionMode: spec.selection,
+      selectionActionId: m.selectionActionId || '',
+      // JET's own cell selection (click, Shift/Ctrl+click, drag, Shift+arrows) — translated to the model
+      cellSelectionMode: selectable ? 'multiple' : 'none',
+      initialSelection: selectable ? matrixRangesOf(displayRows, shape.columns, spec.initialSelection.cells) : [],
+      // the "Selection" bar: shown while something is selected (its count and visibility follow in the DOM)
+      hasSelectionBar: selectable,
+      selectionBarHidden: count === 0,
+      selectionBarLabel: chromeText('matrixSelection'),
+      selectionCountText: chromeText('matrixSelected', { count }),
+      selectionActions: (m.selectionActions || []).filter((a) => a && a.actionId).map((a, i) => ({
+        key: String(i), actionId: a.actionId, label: interp(a.label || a.actionId),
+        iconClass: a.icon ? (matrixIconOf(a.icon).iconClass || '') : '', hasIcon: !!(a.icon && matrixIconOf(a.icon).iconClass),
+      })),
+      clearSelectionLabel: chromeText('matrixClearSelection'),
+      // above the grid: the row filter and the add-column button
+      hasTopBar: !!m.rowFilter || !!m.addColumnActionId,
+      hasFilter: !!m.rowFilter,
+      filterLabel: chromeText('matrixFilterRows'),
+      hasAddColumn: !!m.addColumnActionId,
+      addColumnActionId: m.addColumnActionId || '',
+      addColumnLabel: interp(m.addColumnLabel || '') || chromeText('matrixAddColumn'),
+      // under the grid: the legend (a swatch for a fill, a ring for a mark)
+      hasLegend: !!(m.legend && m.legend.length),
+      legendLabel: chromeText('matrixLegend'),
+      legendItems: (m.legend || []).map((l, i) => ({
+        key: String(i), label: interp(l.label || ''),
+        swatchClass: 'mateu-matrix-swatch ' + (l.kind === 'mark' ? 'mateu-matrix-ring ' + markClass(l.tone) : toneClass(l.tone)),
+      })),
       // height to fit (header(s) + visible rows), with a ceiling: the grid scrolls inside
       // (an OBJECT: JET's :style does not accept the CSS string)
-      gridStyle: { width: '100%', height: Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + rows * 2.375) + 'rem' },
+      gridStyle: { width: '100%', height: Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
       provider: matrixProviderFactory ? matrixProviderFactory(spec) : null,
       // the tone goes on the grid CELL (not on the text): JET asks for the class per context
       cellClassName: (ctx) => {
         // in the class callback the value comes in ctx.data.data (in the template, in cell.item)
-        const d = (ctx && ctx.data && ctx.data.data) || (ctx && ctx.item && ctx.item.data && ctx.item.data.data)
+        const d = matrixCellDataOf(ctx)
         return 'oj-helper-justify-content-right ' + ((d && d.cls) || '')
       },
       // which cells are edited is decided by JET (cell.editable): the rest stay natively read-only
       cellEditable: (ctx) => {
-        const d = (ctx && ctx.data && ctx.data.data) || (ctx && ctx.item && ctx.item.data && ctx.item.data.data)
+        const d = matrixCellDataOf(ctx)
         return d && d.editable ? 'enable' : 'disable'
       },
       columnHeaderClassName: (ctx) => {
+        if (ctx && ctx.level === 0 && (m.columns || []).some((c) => c.group)) return ''
         const col = (m.columns || [])[ctx && ctx.index]
-        return (ctx && ctx.level === 0 && (m.columns || []).some((c) => c.group)) ? '' : toneClass(col && col.tone)
+        return [toneClass(col && col.tone), col && col.past ? 'mateu-matrix-past' : ''].filter(Boolean).join(' ')
       },
       spec,
     }
@@ -9532,6 +10053,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // labelsAside (a declared single column of short labels, LabelsAsideInference): the labels go
         // to the START of each field, in a 10rem column — Redwood's own label-edge="start"
         for (const l of layouts) { l.labelEdge = m.labelsAside ? 'start' : 'inside'; l.labelWidth = m.labelsAside ? '10rem' : '33%' }
+        // a dense header (@Section(dense = true)): property CELLS, the label above each value
+        for (const l of layouts) if (l.fields.length && l.fields.every((f) => f.propertyCell)) { l.labelEdge = 'top'; l.denseCells = true }
         // @Compact on an ISLAND (the page's own density class is the host container's: an embedded
         // compact form never got it): its form layouts carry the density class themselves
         if (islandCompact) for (const l of layouts) l.densityClass = 'mateu-density-compact'
@@ -9572,7 +10095,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             }
             return out
           }
-          const shown = labelCellRows(statusBadgeRows(rows, leafCols), leafCols).map((row, i) => (rowEditable
+          // a BULK BAR (FormFieldDto.bulkActions): the rows are checked (multiple selection, read-only
+          // too) and the bar over the table acts on them — each row keyed by its position
+          const bulkActions = Array.isArray(m.bulkActions) ? m.bulkActions.filter(Boolean) : []
+          const shown = labelCellRows(statusBadgeRows(rows, leafCols), leafCols).map((row, i) => (bulkActions.length && !rowEditable
+            ? { ...row, _rowNumber: row._rowNumber == null ? i : row._rowNumber }
+            : rowEditable
             ? {
               ...dashEmpty(row),
               _rowNumber: row._rowNumber == null ? i : row._rowNumber,
@@ -9593,6 +10121,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             rowEditable,
             addActionId: rowEditable ? fieldId + '_add' : '',
             addLabel: chromeText('add'),
+            ...(bulkActions.length ? {
+              selectionMode: { row: 'multiple' },
+              bulkBar: bulkBarOf(bulkActions, { scope: { ...actionScope, selection: [] }, rows, fieldId, label: interp }),
+            } : {}),
             // @OnRowSelected: a click on a row (or its shortcut + the row's number) runs the action with
             // the row in _clickedRow (tables.mjs installRowSelection reads these off the grid's root)
             ...(m.onItemSelectionActionId ? {
@@ -9708,6 +10240,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             badge: tab.metadata.badge != null && String(tab.metadata.badge) !== '' ? interp(String(tab.metadata.badge)) : '',
             // @Tab(key): selecting it pushes its URL (see contentTabSelected)
             routeKey: tab.metadata.routeKey || '',
+            // @Tab(load = ON_OPEN) (A5): built the first time it is shown — this strip projects only
+            // the SHOWN tab's panel anyway, and its level islands load when they come into view
+            lazy: !!tab.metadata.lazy,
             // @Tab(shortcut): selects it by keyboard (keys.mjs)
             shortcut: String(tab.metadata.shortcut || '').toLowerCase(),
           })),
@@ -10384,7 +10919,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         return
       }
       if (t === 'MatrixGrid') {
-        atom(matrixAtomOf(m, node.id, interp), container)
+        atom(matrixAtomOf(m, node.id, interp, state), container)
         return
       }
       if (t === 'Map') {
@@ -10877,9 +11412,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // HOISTING of the nested island: a block whose content is the island (card "Documento")
     // becomes an isNestedBlock block — the markup paints it at BLOCK level because
     // at greater depth VB's CSP evaluator stops resolving the template's bindings
+    // …remembering WHERE the island sat among the block's other atoms (nestedAt): a block that holds
+    // more than the island — a record's tab strips with the island in the shown sub-tab — keeps them
+    // around it (they were dropped: the Conditions strip vanished and the island took the whole block)
     const hoisted = blocks.map((block) => (
       block.items.some((a) => a.isNested)
-        ? { ...block, isNestedBlock: true, items: block.items.filter((a) => !a.isNested) }
+        ? { ...block, isNestedBlock: true, nestedAt: block.items.findIndex((a) => a.isNested), items: block.items.filter((a) => !a.isNested) }
         : block
     ))
     const hasDisplay = hoisted.some((b) => b.items.some((a) => !a.isButtons) || b.isNestedBlock)
@@ -10924,6 +11462,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       for (const atom of flatAtoms(block.items)) {
         if (atom && (atom.isButtons || atom.isHero || atom.isPopover)) for (const b of atom.buttons || []) drawn[b.actionId] = true
         if (atom && atom.isRow) for (const b of atom.items || []) if (b.isButton) drawn[b.actionId] = true
+        // a grid's bulk bar draws its actions (and its menus' items)
+        if (atom && atom.bulkBar) for (const id of atom.bulkBar.actionIds || []) drawn[id] = true
       }
     }
     const inTabs = tabOnlyActionIdsOf(tree)
@@ -11038,7 +11578,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const at = pair.indexOf('=')
       params[decodeURIComponent(at < 0 ? pair : pair.slice(0, at))] = at < 0 ? '' : decodeURIComponent(pair.slice(at + 1))
     }
-    if (params._hideTitle !== '1') return null
+    // …and so does a LAZY TAB's level (`/_level/…?_level=1`, A5): a nested form loaded when its tab is
+    // shown, painted in its place, its fields its own (a surface: their edits go to ITS state, which
+    // the host's Save posts as `_islands.<key>` — shellFlows hostSaveIslandsOf)
+    const level = params._level === '1'
+    if (params._hideTitle !== '1' && !level) return null
     return {
       id: node.id,
       route: md.homeRoute,
@@ -11047,6 +11591,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // the route's mark also travels in the state (_scope: what the parent pins), as in Vaadin
       componentState: { ...params, ...(node.initialData || {}) },
       lazy: params._lazy === '1',
+      ...(level ? { level: true, surface: true } : {}),
     }
   }
 
@@ -11096,99 +11641,107 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // a docked panel, an overview's info column) is not flattened into the host block — the host block
     // becomes a ROW OF BLOCKS (isBlockRow, top level only: the template paints it in the host content)
     const columnsOf = new Map()
+    // one hole → what fills it (the hole itself while its surface is not loaded)
+    const fill = (a) => {
+      if (!a || !a.isSubresource) return [a]
+      const ctx = contexts && contexts[a.islandId]
+      if (!ctx || !ctx.tree) return [a]
+      // a MicroFrontend that embeds a whole APP (transport embeddedAppOf): the app itself, framed —
+      // its shell (menu, pickers, header actions, shortcuts) is its own, as on its own page
+      if (ctx.embeddedApp) {
+        const href = safeHref(ctx.embeddedApp.src)
+        return href ? [{ isAppFrame: true, src: href, title: ctx.embeddedApp.title || href, frameStyle: { height: ctx.embeddedApp.height || '36rem' }, fromSurface: true }] : []
+      }
+      const crud = findByType(ctx.tree, 'Crud')
+      // an EMBEDDED MicroFrontend (MicroFrontend.chrome) keeps only what its chrome says of its page
+      const chrome = (a.subresource && a.subresource.chrome) || null
+      if (!crud) {
+        let inner = islandContentOf(ctx, { ...(chrome ? { chrome } : {}), surface: true, keyScope: a.islandId, activeTabs })
+        // a surface holds surfaces of its own (an example island with component fields, a
+        // MicroFrontend inside an island…): their holes are filled the same way, and the ones still
+        // unloaded name the surface they belong to (parentId: loadSubresources registers them under it)
+        if (inner && depth < 4) {
+          inner = withSubresources(inner.map((b) => ({
+            ...b,
+            items: (b.items || []).map((x) => (x && x.isSubresource && x.subresource && !x.subresource.parentId
+              ? { ...x, subresource: { ...x.subresource, parentId: a.islandId } } : x)),
+          })), contexts, { depth: depth + 1, activeTabs })
+        }
+        // marked as the surface's: the generic form cannot draw them (hostContentShown reads the
+        // FILLED blocks — once the hole is gone, nothing else said the content had another surface in it)
+        const mark = (list) => {
+          const items = (list || []).map((item) => (item && typeof item === 'object' ? { ...item, fromSurface: true } : item))
+          // a MicroFrontend's / an inline island's surface: its actions go back to IT (dispatchHostBlockAction → surface)
+          return a.subresource && a.subresource.surface ? tagSurfaceActions(items, a.islandId) : items
+        }
+        const items = mark(inner ? inner.flatMap((b) => b.items) : [])
+        if (depth === 0 && inner && inner.some((b) => /oj-md-\d/.test(b.colClass || b.blockClass || ''))) {
+          // the surface's column blocks, each with its own atoms (and card look)
+          const sub = inner.map((b) => ({ blockClass: b.colClass || b.blockClass || 'oj-flex-item oj-sm-12',
+            innerClass: b.isCard ? 'oj-panel oj-sm-margin-3x-bottom' : '',
+            items: mark(b.spSection ? [{ isSpSectionHeader: true, sectionTitle: b.sectionTitle, sectionActions: b.sectionActions }].concat(b.sectionItems || []) : b.items) }))
+          const marker = { isColumnsMarker: true, items }
+          columnsOf.set(marker, sub)
+          return [marker]
+        }
+        return items
+      }
+      const md = crud.metadata || {}
+      const wire = leafColumnsOf(md.columns)
+        // the per-row actions have no place in the query-only table
+        .filter((c) => c.dataType !== 'actionGroup' && !(c.id === '_select' && c.stereotype === 'button'))
+      const page = (((ctx.data || {}).crud || {}).page) || {}
+      const rows = labelCellRows(statusBadgeRows(page.content || [], wire), wire)
+      const grid = {
+        isGrid: true,
+        isSubresourceGrid: true,
+        fieldId: a.islandId,
+        // NONE / COMPACT: the embedded listing's title is its page's, and that page shows none
+        label: chrome === 'NONE' || chrome === 'COMPACT' ? '' : (md.title || ''),
+        columns: wire.map((c) => {
+          const def = c.dataType === 'status'
+            ? { headerText: c.label || c.id, field: c.id, template: 'cellStatusBadge' }
+            : { headerText: c.label || c.id, field: labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id }
+          const align = alignOf(c)
+          if (align && !def.template) { def.className = 'oj-helper-text-align-' + align; def.headerClassName = 'oj-helper-text-align-' + align }
+          return def
+        }),
+        rows,
+        adp: dataProviderFactory ? dataProviderFactory(rows) : null,
+        isEmpty: rows.length === 0,
+        total: page.totalElements == null ? rows.length : page.totalElements,
+        rowEditable: false,
+        addActionId: '',
+        addLabel: '',
+        // rowsSelectionEnabled → the selection column; dragType (@DragRows) → its rows drag to a DropZone
+        selectionMode: md.rowsSelectionEnabled || md.multipleRowSelectionEnabled ? { row: 'multiple' } : { row: 'none' },
+        dragTypes: md.dragType ? [dragMimeOf(md.dragType)] : [],
+      }
+      // its gridLayout (cards / list / masterDetail / tree): the table was the only one drawn
+      Object.assign(grid, subresourceLayoutOf(crud, ctx, page, grid, a.islandId))
+      // the listing is ONE PART of its surface (DropZones beside it, texts, a header…): the rest is
+      // drawn too, the table where the listing sits — only the table was kept, the zones were lost
+      const composed = islandContentOf(ctx, { ...(chrome ? { chrome } : {}), crudAtom: grid })
+      // …and what its page DECLARES above the listing (HeaderSupplier: the drop zones of @DragRows)
+      const pageNode = findByType(ctx.tree, 'Page')
+      const declared = pageNode && pageNode.metadata && Array.isArray(pageNode.metadata.header) ? pageNode.metadata.header : []
+      const head = declared.length
+        ? islandContentOf({ ...ctx, tree: { type: 'ClientSide', id: '_listingHeader', metadata: { type: 'VerticalLayout' }, children: declared } }) || []
+        : []
+      const items = [...head.flatMap((b) => b.items), ...(composed ? composed.flatMap((b) => b.items) : [])]
+      if (items.length <= 1) return [grid]
+      const marked = items.map((item) => (item && typeof item === 'object' ? { ...item, fromSurface: true } : item))
+      return a.subresource && a.subresource.surface ? tagSurfaceActions(marked, a.islandId) : marked
+    }
     const filled = blocks.map((block) => ({
       ...block,
-      items: (block.items || []).flatMap((a) => {
-        if (!a || !a.isSubresource) return [a]
-        const ctx = contexts && contexts[a.islandId]
-        if (!ctx || !ctx.tree) return [a]
-        // a MicroFrontend that embeds a whole APP (transport embeddedAppOf): the app itself, framed —
-        // its shell (menu, pickers, header actions, shortcuts) is its own, as on its own page
-        if (ctx.embeddedApp) {
-          const href = safeHref(ctx.embeddedApp.src)
-          return href ? [{ isAppFrame: true, src: href, title: ctx.embeddedApp.title || href, frameStyle: { height: ctx.embeddedApp.height || '36rem' }, fromSurface: true }] : []
-        }
-        const crud = findByType(ctx.tree, 'Crud')
-        // an EMBEDDED MicroFrontend (MicroFrontend.chrome) keeps only what its chrome says of its page
-        const chrome = (a.subresource && a.subresource.chrome) || null
-        if (!crud) {
-          let inner = islandContentOf(ctx, { ...(chrome ? { chrome } : {}), surface: true, keyScope: a.islandId, activeTabs })
-          // a surface holds surfaces of its own (an example island with component fields, a
-          // MicroFrontend inside an island…): their holes are filled the same way, and the ones still
-          // unloaded name the surface they belong to (parentId: loadSubresources registers them under it)
-          if (inner && depth < 4) {
-            inner = withSubresources(inner.map((b) => ({
-              ...b,
-              items: (b.items || []).map((x) => (x && x.isSubresource && x.subresource && !x.subresource.parentId
-                ? { ...x, subresource: { ...x.subresource, parentId: a.islandId } } : x)),
-            })), contexts, { depth: depth + 1, activeTabs })
-          }
-          // marked as the surface's: the generic form cannot draw them (hostContentShown reads the
-          // FILLED blocks — once the hole is gone, nothing else said the content had another surface in it)
-          const mark = (list) => {
-            const items = (list || []).map((item) => (item && typeof item === 'object' ? { ...item, fromSurface: true } : item))
-            // a MicroFrontend's / an inline island's surface: its actions go back to IT (dispatchHostBlockAction → surface)
-            return a.subresource && a.subresource.surface ? tagSurfaceActions(items, a.islandId) : items
-          }
-          const items = mark(inner ? inner.flatMap((b) => b.items) : [])
-          if (depth === 0 && inner && inner.some((b) => /oj-md-\d/.test(b.colClass || b.blockClass || ''))) {
-            // the surface's column blocks, each with its own atoms (and card look)
-            const sub = inner.map((b) => ({ blockClass: b.colClass || b.blockClass || 'oj-flex-item oj-sm-12',
-              innerClass: b.isCard ? 'oj-panel oj-sm-margin-3x-bottom' : '',
-              items: mark(b.spSection ? [{ isSpSectionHeader: true, sectionTitle: b.sectionTitle, sectionActions: b.sectionActions }].concat(b.sectionItems || []) : b.items) }))
-            const marker = { isColumnsMarker: true, items }
-            columnsOf.set(marker, sub)
-            return [marker]
-          }
-          return items
-        }
-        const md = crud.metadata || {}
-        const wire = leafColumnsOf(md.columns)
-          // the per-row actions have no place in the query-only table
-          .filter((c) => c.dataType !== 'actionGroup' && !(c.id === '_select' && c.stereotype === 'button'))
-        const page = (((ctx.data || {}).crud || {}).page) || {}
-        const rows = labelCellRows(statusBadgeRows(page.content || [], wire), wire)
-        const grid = {
-          isGrid: true,
-          isSubresourceGrid: true,
-          fieldId: a.islandId,
-          // NONE / COMPACT: the embedded listing's title is its page's, and that page shows none
-          label: chrome === 'NONE' || chrome === 'COMPACT' ? '' : (md.title || ''),
-          columns: wire.map((c) => {
-            const def = c.dataType === 'status'
-              ? { headerText: c.label || c.id, field: c.id, template: 'cellStatusBadge' }
-              : { headerText: c.label || c.id, field: labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id }
-            const align = alignOf(c)
-            if (align && !def.template) { def.className = 'oj-helper-text-align-' + align; def.headerClassName = 'oj-helper-text-align-' + align }
-            return def
-          }),
-          rows,
-          adp: dataProviderFactory ? dataProviderFactory(rows) : null,
-          isEmpty: rows.length === 0,
-          total: page.totalElements == null ? rows.length : page.totalElements,
-          rowEditable: false,
-          addActionId: '',
-          addLabel: '',
-          // rowsSelectionEnabled → the selection column; dragType (@DragRows) → its rows drag to a DropZone
-          selectionMode: md.rowsSelectionEnabled || md.multipleRowSelectionEnabled ? { row: 'multiple' } : { row: 'none' },
-          dragTypes: md.dragType ? [dragMimeOf(md.dragType)] : [],
-        }
-        // its gridLayout (cards / list / masterDetail / tree): the table was the only one drawn
-        Object.assign(grid, subresourceLayoutOf(crud, ctx, page, grid, a.islandId))
-        // the listing is ONE PART of its surface (DropZones beside it, texts, a header…): the rest is
-        // drawn too, the table where the listing sits — only the table was kept, the zones were lost
-        const composed = islandContentOf(ctx, { ...(chrome ? { chrome } : {}), crudAtom: grid })
-        // …and what its page DECLARES above the listing (HeaderSupplier: the drop zones of @DragRows)
-        const pageNode = findByType(ctx.tree, 'Page')
-        const declared = pageNode && pageNode.metadata && Array.isArray(pageNode.metadata.header) ? pageNode.metadata.header : []
-        const head = declared.length
-          ? islandContentOf({ ...ctx, tree: { type: 'ClientSide', id: '_listingHeader', metadata: { type: 'VerticalLayout' }, children: declared } }) || []
-          : []
-        const items = [...head.flatMap((b) => b.items), ...(composed ? composed.flatMap((b) => b.items) : [])]
-        if (items.length <= 1) return [grid]
-        const marked = items.map((item) => (item && typeof item === 'object' ? { ...item, fromSurface: true } : item))
-        return a.subresource && a.subresource.surface ? tagSurfaceActions(marked, a.islandId) : marked
-      }),
+      items: (block.items || []).flatMap(fill),
+      // a titled @Section (spSection) is painted from its sectionItems — a copy of its items made
+      // when the content was projected, so with the holes still in: filled the same way, or the
+      // section of a loaded MicroFrontend / @Subresource stayed empty (a columned surface flat here)
+      ...(Array.isArray(block.sectionItems)
+        ? { sectionItems: block.sectionItems.flatMap(fill).flatMap((x) => (columnsOf.has(x) ? x.items : [x])) }
+        : {}),
     }))
     if (!columnsOf.size) return filled
     return filled.map((block) => {
@@ -11275,6 +11828,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    *  too) so the dispatcher routes their actions to the nested context. Reason:
    *  reading $application.variables INSIDE a nested template does not re-bind the inner
    *  contexts in VB's CSP evaluator — the data must flow through $current. */
+  // what of a block holding the island is more than the island's own card frame (its title): a tab
+  // strip, a field, a button row, another block of content
+  const keptAroundTheIsland = (a) => !!a && !(a.isText || a.isHeading)
+
   function mergeNestedContent(islandBlocks, nestedBlocks) {
     if (!islandBlocks) return islandBlocks
     const nestedAtoms = (nestedBlocks || []).reduce((out, block) => out.concat(block.items), [])
@@ -11286,11 +11843,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         if (a.facts) marked.facts = a.facts.map((f) => (f.hasAction ? { ...f, fromNested: true } : f))
         return marked
       })
-    return islandBlocks.map((block) => (
-      block.isNestedBlock
-        ? { ...block, isNestedBlock: false, isCard: true, isPlain: false, items: nestedAtoms }
-        : block
-    ))
+    return islandBlocks.map((block) => {
+      if (!block.isNestedBlock) return block
+      const { nestedAt, ...rest } = block
+      // a block holding only the island (its card): the island's atoms, as a card
+      if (!(block.items || []).some(keptAroundTheIsland)) return { ...rest, isNestedBlock: false, isCard: true, isPlain: false, items: nestedAtoms }
+      // a block holding more (tab strips, fields…): the island's atoms where it sat, the rest kept
+      const at = nestedAt >= 0 ? nestedAt : block.items.length
+      return { ...rest, isNestedBlock: false, isCard: true, isPlain: false, items: [...block.items.slice(0, at), ...nestedAtoms, ...block.items.slice(at)] }
+    })
   }
 
   /** Display content of the HOST (standalone detail pages: /encasa/:id, /checkout/:id,
@@ -12124,6 +12685,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): listings: the table, paging, sort, selection, filters and the smart search bar.
 
   /** RENDER helper: first node of the SURFACE with the given metadata.type. It never crosses into
@@ -12599,7 +13162,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (collection && tree) openTreeRowsOnNewSearch(String((ctx.state || {}).search || ''), null)
     const content = withCurrentRow(tree ? treeRowsOf(page.content || [], tableColumns, TREE_KEY + (crudNode.id || 'crud') + ':') : keyedRows(page.content || []),
       currentRowTestOf(ctx, crudNode, md))
-    const cellRows = rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || [])
+    // CELLS BY VALUE AND BY RULE (GridColumn.icons / toneWhen): <id>__toneCell, or a status badge in
+    // the rule's tone — evaluated against the row AS IT ARRIVED (content), see cellRuleRows
+    const cellRows = cellRuleRows(rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []),
+      content, tableColumns)
+    // SPAN GROUPING (groupDisplay "span"): no heading rows; the parent's columns (groupColumns) are
+    // drawn once, on the group's first row — the others read a blank <id>__spanCell (spanCellRows)
+    const span = !tree && isSpanGrouping(md) ? groupSpanMarksOf(content, md.groupBy, md.groupColumns) : null
+    const spanColumns = new Set(span ? (md.groupColumns || []).map(String) : [])
+    const spanFields = {}
     const footers = aggregateFootersOf(md, loaded) || {}
     // the columns sized by the DEFAULT rule (they declare no width/flexGrow): id → their compact
     // width (fit) — finishColumnSizing lets them grow when no other column does
@@ -12634,6 +13205,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (c.dataType === 'status') {
         def.template = 'cellStatusBadge'
       }
+      // ICON BY VALUE / CELL TONE BY RULE (GridColumn.icons / toneWhen): the cell reads
+      // <id>__toneCell (cellRuleRows) — a status column keeps its badge (in the rule's tone) unless it
+      // draws icons
+      if (toneCellColumn(c) && (!def.template || (def.template === 'cellStatusBadge' && hasCellIcons(c)))) {
+        def.field = c.id + TONE_CELL_SUFFIX
+        def.template = 'cellToned'
+      }
       // PRIMARY COLUMN (@PrimaryColumn: stereotype 'primary'): image before the title
       // (leadingPath, e.g. the guest's flag) and a caption line below (captionPath) —
       // row fields that are not columns. Precomputed per row in primaryCellRows (CSP).
@@ -12658,7 +13236,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // a tree has no order of its own to change; a collection is in the dataset's order
       if (tree || collection) def.sortable = 'disabled'
       const align = alignOf(c)
-      if (align && !def.template) {
+      if (align && (!def.template || def.template === 'cellToned')) {
         def.className = 'oj-helper-text-align-' + align
         def.headerClassName = 'oj-helper-text-align-' + align
         def.footerClassName = 'oj-helper-text-align-' + align
@@ -12689,6 +13267,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // WHOLE-ROW CLICK: a cell with its own click (editor, buttons, link, menu, component,
       // column with its own action) carries the class mateuRowClicked respects — see isDisplayColumn
       if (isDisplayColumn(c)) def.className = (def.className ? def.className + ' ' : '') + NO_OPEN_CELL_CLASS
+      // a parent column of a span grouping reads its blankable copy (an editor is never blanked)
+      if (spanColumns.has(String(c.id)) && !c.editable && !treeColumn) {
+        spanFields[c.id] = def.field
+        def.field = c.id + SPAN_CELL_SUFFIX
+      }
       // a column the wire freezes keeps its edge (GridColumn.frozen / frozenToEnd)
       if (c.frozen) def.frozenEdge = 'start'
       else if (c.frozenToEnd) def.frozenEdge = 'end'
@@ -12715,6 +13298,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const pageSize = effectivePageSize({ asked: pickedListingPageSize(), declared: md.pageSize, served: page.pageSize })
     // QUICK FILTERS (mainFilter): inline fields above the table, out of the smart search's panel
     const filterSplit = quickFiltersSplitOf(filtersOf(ctx))
+    // rowToneWhen (the first rule that holds) wins over @RowStatus — evaluated on the rows as they
+    // arrived; span grouping draws no heading rows (groupedRows sees no groupBy) and marks each
+    // group's first row (_groupStart: its stronger top rule, tables.mjs)
+    const listingRows = groupedRows(spanCellRows(ruleToneRows(rowLinesRows(cellRows, lines.extra), content, md), span, spanFields),
+      span ? { ...md, groupBy: null } : md, loaded)
+    // a BULK BAR (CrudlDto.bulkBar, design/backoffice-components.md §4): the toolbar actions that need
+    // checked rows leave the header for a toolbar over the table, shown while rows are checked
+    const bulkActions = md.bulkBar ? (md.toolbar || []).filter(isSelectionAction) : []
+    const selecting = !!(md.rowsSelectionEnabled || bulkActions.length)
+    const state0 = (ctx && ctx.state) || {}
     return {
       // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
       // table footer with the range and the controls; precomputed (VB CSP)
@@ -12760,7 +13353,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // PRECOMPUTED (VB CSP).
       // And a @Compact listing (CrudlDto.compact) asks for the same work density: 'grid'
       // rows instead of the airy 'list' ones.
-      display: md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
+      // And the APP-WIDE compact density (@App(density) / the user's "Compact view", density.mjs) too;
+      // baseDisplay = the listing's own, what the switch goes back to (the table's data-base-display).
+      display: appDensity() === 'compact' || md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
+      baseDisplay: md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
       // WORK table: a row click does NOT navigate (cells are edited in place)
       editable: (md.columns || []).some((col) => (col.metadata || col).editable),
       // the accessible NAME of an in-cell editor = its column header (the cellEdit* templates read it)
@@ -12775,8 +13371,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // row SELECTION (Listing.rowsSelectionEnabled): checkboxes in the table, and the toolbar
       // actions receive the checked rows in crud_selected_items — the same contract as Vaadin
       // (HttpRequest.getSelectedRows reads it from the componentState). The mode is PRECOMPUTED (VB CSP).
-      rowsSelectionEnabled: !!md.rowsSelectionEnabled,
-      selectionMode: { row: md.rowsSelectionEnabled ? 'multiple' : 'none' },
+      rowsSelectionEnabled: selecting,
+      selectionMode: { row: selecting ? 'multiple' : 'none' },
+      bulkBar: bulkActions.length ? bulkBarOf(bulkActions, {
+        scope: { state: state0, data: (ctx && ctx.data) || {}, ...heldAppScope(), selection: [] },
+        rows: listingRows.filter((r) => r && r._rowNumber != null).map(rowAsArrived), forTable: 'mateuTable', lang: opts.lang,
+        label: (t) => interpolate(String(t || ''), state0, { data: (ctx && ctx.data) || {} }),
+      }) : null,
       // the actions that make no sense without a selection (Action.rowsSelectedRequired: Delete…)
       // (the declared actions of the ServerSide host, not the buttons)
       // + the toolbar buttons that carry the guard THEMSELVES (Button.rowsSelectedRequired, every
@@ -12786,10 +13387,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         .concat((md.toolbar || []).filter((b) => b && b.rowsSelectedRequired).map((b) => b.actionId)),
       // @RowStatus: each row carries its tone (_tone) — tables.mjs paints it on the oj-table's tr;
       // @GroupBy: interleaved group rows (value (n) + subtotals), presentation only
-      rows: groupedRows(toneRows(rowLinesRows(cellRows, lines.extra), md.rowStatusField), md, loaded),
+      rows: listingRows,
       // @Aggregate: the totals of the filtered set, per column (oj-table footer)
       totals: aggregateFootersOf(md, loaded),
       hasTotals: !!aggregateFootersOf(md, loaded),
+      // the SUMMARY BAND (ListingData.summary): part of the search answer, so it follows the filters
+      // and is gone when a search returns none; above the table, or below with summaryPosition bottom
+      ...summaryProjectionOf(loaded, md, opts.lang),
       rowStatusField: md.rowStatusField || '',
       // @DragRows: rows are dragged (JET oj-table dnd) with this MIME type — dnd.mjs
       dragType: md.dragType || '',
@@ -12805,7 +13409,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // Spectra's collection header lays out a FLAT list with its own overflow: a group brings its
       // visible leaves (actionTree.mjs flatActionLeavesOf); a hidden one (visibleWhen) is not drawn; an
       // enabledWhen is re-read with every selection change (selectionRuleOf → listSecondaryForSelection)
-      toolbar: listingToolbarOf(md, ctx),
+      toolbar: listingToolbarOf(bulkActions.length ? { ...md, toolbar: (md.toolbar || []).filter((b) => !bulkActions.includes(b)) } : md, ctx),
       // QUICK selector of the listing: option filters (e.g. an enum in Filters, like
       // the View of the bookings listing) → oj-sp-filter-chip chips next to the smart search;
       // the filters travel as select FormFields in the metadata (sometimes in the mediator,
@@ -14581,6 +15185,102 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return String(value).trim() === ''
   }
 
+  // ── cells by value and by rule, span grouping, summary band (back-office wave 1 §2/§3) ─────────
+  // The rules themselves live in cellRules.mjs (pinned by conformance/client/tone-rules.json and
+  // group-span.json); here they are laid on the listing's rows, precomputed (VB CSP).
+
+  /** The cell a column with icons / tone rules reads: {text, title, cls, hasIcon, iconCls, label}. */
+  const TONE_CELL_SUFFIX = '__toneCell'
+  /** The cell a parent column of a span grouping reads: its painted value, or blank on a group's inner rows. */
+  const SPAN_CELL_SUFFIX = '__spanCell'
+
+  const hasCellIcons = (c) => !!(c && c.icons && typeof c.icons === 'object' && Object.keys(c.icons).length)
+  const hasToneRules = (c) => !!(c && Array.isArray(c.toneWhen) && c.toneWhen.length)
+
+  /** Whether a column paints its cells through <id>__toneCell / a toned badge (not an editor, a row-action or a primary cell). */
+  function toneCellColumn(c) {
+    return !!c && (hasCellIcons(c) || hasToneRules(c)) && !c.editable && c.dataType !== 'actionGroup' && c.stereotype !== 'primary'
+  }
+
+  /**
+   * Lays the cell rules on the rows: a status column without icons keeps its badge, in the rule's tone
+   * when one holds; any other ruled column gets <id>__toneCell — the icon by value (its tone's colour,
+   * the label as accessible name and tooltip) or the text it would paint, in the tone's colour (the
+   * value stays readable: never colour alone). `raw` = the rows as they arrived, index-aligned.
+   */
+  function cellRuleRows(rows, raw, columns) {
+    const cols = (columns || []).map((col) => col.metadata || col).filter(toneCellColumn)
+    if (!cols.length) return rows
+    const text = (v) => (v == null ? '' : (typeof v === 'object' ? String(v.message || v.text || v.label || '') : String(v)))
+    return rows.map((row, i) => {
+      const arrived = (raw && raw[i]) || row
+      const out = { ...row }
+      for (const c of cols) {
+        const tone = cellToneOf(c, arrived)
+        const icon = cellIconOf(c, arrived)
+        const painted = out[c.id]
+        if (c.dataType === 'status' && !hasCellIcons(c)) {
+          if (tone && painted && typeof painted === 'object') out[c.id] = { ...painted, badgeClass: STATUS_BADGE[statusTypeOfTone(tone)] || STATUS_BADGE.NONE }
+          continue
+        }
+        const clip = columnWidthOf(c).maxWidth ? ' mateu-cell-clip' : ''
+        if (icon) {
+          out[c.id + TONE_CELL_SUFFIX] = {
+            text: '', title: icon.label, label: icon.label, hasIcon: true, cls: '',
+            iconCls: 'mateu-cell-icon ' + (iconClassOf(icon.icon) || '') + (icon.tone ? ' ' + cellIconToneClassOf(icon.tone) : ''),
+          }
+        } else if (c.dataType === 'status') {
+          // a status column that draws icons for SOME values: the others keep their badge
+          const badge = painted && typeof painted === 'object' ? painted : null
+          out[c.id + TONE_CELL_SUFFIX] = {
+            text: badge ? String(badge.message == null ? '' : badge.message) : text(painted), title: '', label: '', hasIcon: false, iconCls: '',
+            cls: badge ? (tone ? STATUS_BADGE[statusTypeOfTone(tone)] || STATUS_BADGE.NONE : badge.badgeClass || '') : '',
+          }
+        } else {
+          const shown = text(valueLabelOf(c, arrived[c.id]))
+          out[c.id + TONE_CELL_SUFFIX] = { text: shown, title: clip ? shown : '', label: '', hasIcon: false, iconCls: '', cls: (cellToneClassOf(tone) + clip).trim() }
+        }
+      }
+      return out
+    })
+  }
+
+  /** Each row's tone (_tone): the first rowToneWhen rule that holds, else @RowStatus; `raw` index-aligned. */
+  function ruleToneRows(rows, raw, md) {
+    if (!md || (!md.rowStatusField && !(Array.isArray(md.rowToneWhen) && md.rowToneWhen.length))) return rows
+    return rows.map((r, i) => {
+      const tone = rowToneByRulesOf(md, (raw && raw[i]) || r)
+      return tone ? { ...r, _tone: tone } : r
+    })
+  }
+
+  /** SPAN GROUPING: <id>__spanCell = the field's painted value on a group's first row, blank on the
+   *  others; `_groupStart` marks a group's first row but the page's first (its stronger top rule). */
+  function spanCellRows(rows, marks, fields) {
+    if (!marks) return rows
+    const ids = Object.keys(fields || {})
+    return rows.map((row, i) => {
+      const m = marks[i] || { start: true, blank: [] }
+      const out = { ...row }
+      for (const id of ids) out[id + SPAN_CELL_SUFFIX] = m.blank.indexOf(id) >= 0 ? '' : row[fields[id]]
+      if (m.start && i > 0) out._groupStart = true
+      return out
+    })
+  }
+
+  /** The summary band's projection: {summary, hasSummary, summaryTop, summaryBottom, summaryLabel}. */
+  function summaryProjectionOf(loaded, md, lang) {
+    const band = summaryBandOf(loaded && loaded.summary)
+    const bottom = !!md && md.summaryPosition === 'bottom'
+    return {
+      summary: band || { lines: [] },
+      hasSummary: !!band,
+      summaryTop: !!band && !bottom,
+      summaryBottom: !!band && bottom,
+      summaryLabel: chromeText('listingSummary', null, chromeLanguage(lang)),
+    }
+  }
+
 
 
 
@@ -14914,6 +15614,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           // declare runs the catalogue's lowered flow client-side, owner first (shellFlows.mjs)
           actionCatalogue: md.actionCatalogue || [],
           themeToggle: md.themeToggle,
+          // @App(density, densityToggle): the app-wide density and the user's "Compact view" switch (density.mjs)
+          density: md.density || null,
+          densityToggle: md.densityToggle === true,
           // @App(accessKeys): holding Alt shows the access keys (keys.mjs)
           accessKeys: !!md.accessKeys,
           // E2 patterns (appExtras.mjs): app shortcuts / quick launch, live header values, idle warning
@@ -14927,6 +15630,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           mobileQr: !!md.mobileQr,
           // AppDto.agentPush: the tab opens its live UI push channel and shows "Connect AI" (agentPush.mjs)
           agentPush: !!md.agentPush,
+          // @App(webMcp): the page offers the browser's own agent tools to read and operate it (webMcp.mjs)
+          webMcp: !!md.webMcp,
           // The App's NotificationsSupplier → the header bell (notify.mjs)
           notificationsEnabled: !!md.notificationsEnabled,
           // @App(osNotifications): a new inbox entry / a background task ending also through the OS (osNotify.mjs)
@@ -15192,6 +15897,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     return null
   }
+
 
 
 
@@ -15642,13 +16348,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const raw = s[fieldId] != null ? s[fieldId] : fromData
     // @PlainText: dense read-only TEXT, whatever its type — an amount formatted («€ 1,180.00», it was a
     // read-only currency box), an option by its label; one line cut with an ellipsis unless @Multiline
-    if (md.stereotype === 'plainText') {
+    // a PROPERTY CELL (@Section(dense = true), FormFieldDto.propertyCell): read-only text the same way —
+    // the label above the value, Spectra's read-only form layout (the layout's label-edge is 'top')
+    if (md.stereotype === 'plainText' || md.propertyCell) {
       const plainBuilt = fieldWidgetOf({ ...md, stereotype: '', dataType: 'string', options: [], readOnly: true }, data, { lookups: false, value: raw, textWhenEmpty: true })
       const text = typeof plainBuilt.label === 'string' && plainBuilt.label.includes('${')
         ? { ...plainBuilt, label: interpolate(plainBuilt.label, s, { data: d }) } : plainBuilt
       const colspan = Math.max(1, Math.min(Math.floor(Number(md.colspan) || 1), columns))
       return { ...text, isText: true, readonly: true, value: readOnlyDisplayOf(md, raw, data).text,
-        fieldClass: md.multiline ? 'mateu-plain-multiline' : 'mateu-plain-ellipsis',
+        fieldClass: md.propertyCell ? 'mateu-property-cell' : md.multiline ? 'mateu-plain-multiline' : 'mateu-plain-ellipsis',
+        ...(md.propertyCell ? { propertyCell: true } : {}),
         colspan, colspanAttr: colspan > 1 ? colspan + 'of' + columns : null, placeholder: '', messagesCustom: [] }
     }
     const built = fieldWidgetOf(md, data, { lookups: !md.readOnly, value: raw, textWhenEmpty: true })
@@ -16335,8 +17044,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // a BUTTON may ask its own question (`confirm`, hierarchical actions: a menu item that confirms
       // without an Action entry of its own), interpolated with the state and the selected rows
       const st = state || (ctx && ctx.state) || {}
+      // a bulk bar's action counts the rows checked on ITS grid (`Cancel ${selectionCount} lines?`)
+      const bulkField = ctx && ctx.tree ? bulkFieldOfAction(ctx.tree, actionId) : ''
       const question = ctx && ctx.tree ? confirmOfActionIn(ctx.tree, actionId,
-        { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(st) }) : null
+        { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(bulkField ? withGridFieldSelections(st) : st, bulkField) }) : null
       return question ? { ...defaults, message: question } : null
     }
     const texts = action.confirmationTexts || {}
@@ -18982,6 +19693,148 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       badge: badge ? { text: badge.label, status: badge.status, style: 'subtle', position: 'trailing' } : null,
       keyItems: items,
     }
+  }
+
+
+
+
+  // Part of the Redwood core (reduceContexts.mjs re-exports every piece): listing cells by VALUE and
+  // by RULE (back-office wave 1 §2) and the listing's summary band (§3). The same contract as
+  // libs/mateu (the reference), pinned by conformance/client/tone-rules.json and group-span.json
+  // (run by test-conformance.mjs):
+  //  - CELL TONE: the first `column.toneWhen` rule whose expression holds for the row (evaluated by
+  //    rules.mjs evaluateExpression with the row in scope as `row`; what fails to evaluate does not
+  //    hold), else `column.tones[key]`, else none.
+  //  - ROW TONE: the first `listing.rowToneWhen` rule that holds, else the @RowStatus field's value.
+  //  - CELL ICON: `column.icons[key]` → {icon, tone, label}; label = entry's, valueLabels', the key.
+  //  - SPAN GROUPING (groupDisplay "span"): no heading rows; on a row that does not start a group
+  //    the `groupColumns` cells are blank, and a group's first row carries a stronger top rule.
+  // Everything is PRECOMPUTED here (the VB template evaluator cannot branch: CSP).
+
+  const CELL_RULE_TONES = { success: 1, warning: 1, danger: 1, info: 1, neutral: 1 }
+
+  /** A tone as the wire may spell it → success|warning|danger|info|neutral, else null. */
+  function normalizeTone(tone) {
+    if (tone == null) return null
+    const t = String(tone).trim().toLowerCase()
+    const n = t === 'error' ? 'danger' : t
+    return CELL_RULE_TONES[n] ? n : null
+  }
+
+  /** The KEY of a cell value: null/missing → null; booleans "true"/"false"; numbers their decimal text. */
+  function cellKeyOf(value) {
+    if (value == null) return null
+    if (typeof value === 'boolean') return value ? 'true' : 'false'
+    if (typeof value === 'number') return Number.isFinite(value) ? String(value) : null
+    if (typeof value === 'string') return value
+    return null
+  }
+
+  /** The first rule of `rules` ({expression, tone}) that holds for the row → its tone (normalised), else undefined. */
+  function ruleToneOf(rules, row) {
+    for (const r of Array.isArray(rules) ? rules : []) {
+      if (!r || !r.expression) continue
+      let holds = false
+      try { holds = !!evaluateExpression(String(r.expression), { row: row || {} }) } catch (e) { holds = false }
+      if (holds) return normalizeTone(r.tone)
+    }
+    return undefined
+  }
+
+  /** The tone of a cell (column metadata, the row as it arrived), or null. */
+  function cellToneOf(column, row) {
+    const c = column || {}
+    const ruled = ruleToneOf(c.toneWhen, row)
+    if (ruled !== undefined) return ruled
+    const key = cellKeyOf(row ? row[c.id] : undefined)
+    if (key == null || !c.tones) return null
+    return normalizeTone(c.tones[key])
+  }
+
+  /** The tone of a whole row (the listing's metadata, the row), or null. */
+  function rowToneByRulesOf(listing, row) {
+    const md = listing || {}
+    const ruled = ruleToneOf(md.rowToneWhen, row)
+    if (ruled !== undefined) return ruled
+    if (!md.rowStatusField || !row) return null
+    let v = row[md.rowStatusField]
+    if (v && typeof v === 'object') v = v.type
+    return normalizeTone(v)
+  }
+
+  /** The icon a cell draws by its value: {icon, tone, label} or null (the cell as before). */
+  function cellIconOf(column, row) {
+    const c = column || {}
+    if (!c.icons || typeof c.icons !== 'object') return null
+    const key = cellKeyOf(row ? row[c.id] : undefined)
+    if (key == null) return null
+    const entry = c.icons[key]
+    if (!entry || !entry.icon) return null
+    const labels = c.valueLabels || {}
+    const label = entry.label != null && String(entry.label) !== '' ? String(entry.label)
+      : labels[key] != null && String(labels[key]) !== '' ? String(labels[key]) : key
+    return { icon: entry.icon, tone: normalizeTone(entry.tone), label }
+  }
+
+  /** The group key of a row (span grouping): the groupBy value as text, '' for null/missing. */
+  const spanKeyOf = (row, groupBy) => {
+    const v = row ? row[groupBy] : undefined
+    return v == null ? '' : String(v)
+  }
+
+  /** Per row: {start, blank} — `blank` lists the groupColumns drawn blank (in groupColumns order). */
+  function groupSpanMarksOf(rows, groupBy, groupColumns) {
+    const cols = Array.isArray(groupColumns) ? groupColumns : []
+    let last
+    return (rows || []).map((row, i) => {
+      const key = spanKeyOf(row, groupBy)
+      const start = i === 0 || key !== last
+      last = key
+      return { start, blank: start ? [] : cols.slice() }
+    })
+  }
+
+  /** Whether a listing groups by span (no heading rows). */
+  const isSpanGrouping = (md) => !!md && md.groupDisplay === 'span' && !!md.groupBy
+
+  /** The class a TONED cell's text gets (app.css: the tone's colour, the text stays as it is). */
+  const cellToneClassOf = (tone) => (tone ? 'mateu-cell-tone mateu-cell-tone-' + tone : '')
+  /** The class an ICON gets in its tone (app.css). */
+  const cellIconToneClassOf = (tone) => (tone ? 'mateu-cell-icon-tone-' + tone : '')
+
+  // ── summary band (ListingData.summary) ──────────────────────────────────────────────────────────
+
+  /** A summary value as text: money by the UI's money rule, integer without decimals, number as usual; absent → '—'. */
+  function summaryValueText(value, dataType, locale) {
+    if (value === null || value === undefined || value === '') return '—'
+    if (dataType === 'money') return moneyText(value, locale) || '—'
+    const n = typeof value === 'number' ? value : parseFloat(String(value))
+    if (!Number.isFinite(n)) return String(value)
+    let fmt
+    try { fmt = new Intl.NumberFormat(locale || undefined, dataType === 'integer' ? { maximumFractionDigits: 0 } : { maximumFractionDigits: 2 }) } catch (e) {
+      fmt = new Intl.NumberFormat('en', dataType === 'integer' ? { maximumFractionDigits: 0 } : { maximumFractionDigits: 2 })
+    }
+    return fmt.format(dataType === 'integer' ? Math.round(n) : n)
+  }
+
+  /**
+   * The summary band a search answered (`data[<crud>].summary`), as the template paints it:
+   * {lines: [{key, label, hasLabel, values: [{key, label, text, cls}]}]} — or null when there is none
+   * (the band is not drawn). The values keep their wire order; a toned value gets the cell tone class.
+   */
+  function summaryBandOf(summary, locale) {
+    const lines = summary && Array.isArray(summary.lines) ? summary.lines : []
+    const out = lines.map((line, i) => {
+      const label = line && line.label != null ? String(line.label) : ''
+      const values = (line && Array.isArray(line.values) ? line.values : []).map((v, j) => ({
+        key: 'v' + j,
+        label: String((v && v.label) || ''),
+        text: summaryValueText(v ? v.value : undefined, v && v.dataType, locale),
+        cls: 'mateu-summary-value' + (normalizeTone(v && v.tone) ? ' ' + cellToneClassOf(normalizeTone(v.tone)) : ''),
+      }))
+      return { key: 'l' + i, label, hasLabel: label.trim() !== '', values }
+    }).filter((l) => l.values.length || l.hasLabel)
+    return out.length ? { lines: out } : null
   }
 
 
@@ -24438,6 +25291,27 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { summary: toast.text || '', type: toast.variant, displayMode: 'persist' }
   }
 
+  /**
+   * The notices of the shell's message band (an error or warning an action left: bannerNotificationOf)
+   * that a screen change takes away: those named in `stale` — the answer that navigated says which
+   * were there BEFORE it, so its own stay on the screen it leads to —, or all of them when nothing is
+   * named (a menu click, the browser's back…). A notice is about the screen it came from.
+   */
+  function staleNoticesOf(notices, stale) {
+    const shown = Array.isArray(notices) ? notices.map(String) : []
+    if (!Array.isArray(stale)) return shown
+    const named = new Set(stale.map(String))
+    return shown.filter((key) => named.has(key))
+  }
+
+  /** The notices a screen change takes away (staleNoticesOf), dropped from the app's `mateuNoticeKeys`:
+   *  their keys, for the chain to remove them from the band. */
+  function takeStaleNotices(vars, stale) {
+    const gone = staleNoticesOf(vars && vars.mateuNoticeKeys, stale)
+    if (vars && gone.length) vars.mateuNoticeKeys = (vars.mateuNoticeKeys || []).filter((key) => !gone.includes(String(key)))
+    return gone
+  }
+
   /** The shortest time a toast with an action stays, in ms (WCAG 2.2.1 — libs/mateu ACTIONABLE_TOAST_MIN_MS). */
   const ACTION_TOAST_MIN_MS = 10000
   /** The least time a resumed toast gets before it closes (libs/mateu dismissTimer RESUME_MIN_MS). */
@@ -26166,6 +27040,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   /** Menus are drawn three levels deep at most: the trigger's menu, a submenu, a sub-submenu. */
   // Plain code-point order (not the locale's): every port picks the same key.
   const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
@@ -26407,6 +27282,120 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function ruleHoldsFor(item, rows) {
     if (!item || !item.rule) return true
     return actionState(item.rule, { ...(item.ruleScope || {}), selection: Array.isArray(rows) ? rows : [] }).enabled
+  }
+
+  // ── The BULK BAR (design/backoffice-components.md §4) ─────────────────────────────────────────
+  // A grid field's `bulkActions` / a listing's selection actions (CrudlDto.bulkBar), drawn in a
+  // toolbar over the table while rows are checked. The bar is projected ONCE, with what does not
+  // depend on the selection; what does (enabledWhen, rowsSelectedRequired) rides each control as
+  // `bulkRule` and tables.mjs re-reads it with the checked rows (no re-projection: a new oj-table
+  // would lose its checks).
+
+  /** What a bulk action's control carries for the bar to re-read with the selection (JSON), or '':
+   *  only a rule that depends on what is checked. */
+  function bulkRuleOf(node) {
+    const n = node || {}
+    const rule = {}
+    if (n.enabledWhen && String(n.enabledWhen).trim()) rule.enabledWhen = String(n.enabledWhen)
+    if (n.rowsSelectedRequired) rule.rowsSelectedRequired = true
+    if (!Object.keys(rule).length) return ''
+    if (n.disabledReason) rule.disabledReason = String(n.disabledReason)
+    if (n.disabled) rule.disabled = true
+    return JSON.stringify(rule)
+  }
+
+  /** Whether a toolbar action belongs in a listing's bulk bar: it needs checked rows (a group: when
+   *  every action in it does). */
+  function isSelectionAction(node) {
+    if (!node) return false
+    const kids = childrenOfAction(node)
+    if (!node.actionId && !node.route && kids.length) return kids.every(isSelectionAction)
+    return !!node.rowsSelectedRequired || /\bselection(Count)?\b/.test(String(node.enabledWhen || ''))
+  }
+
+  const withoutSelectionRules = (node) => {
+    const kids = childrenOfAction(node)
+    return { ...node, enabledWhen: undefined, rowsSelectedRequired: false, __bulkRule: bulkRuleOf(node),
+      ...(kids.length ? { children: kids.map(withoutSelectionRules) } : {}) }
+  }
+  const withBulkRules = (items, entries) => {
+    (items || []).forEach((item, i) => {
+      const e = (entries || [])[i]
+      if (!e || e.kind !== 'item') return
+      item.bulkRule = (e.node && e.node.__bulkRule) || ''
+      if (item.hasSubmenu) withBulkRules(item.submenu, e.children)
+    })
+    return items
+  }
+
+  /** How many of a bulk bar's actions stay inline before «More ▾» takes the rest (B4). */
+  const BULK_BAR_CAPACITY = 4
+
+  /**
+   * A bulk bar's projection: its actions (an oj-button each, a group an oj-menu-button with its menu,
+   * beyond BULK_BAR_CAPACITY a «More actions» menu), each carrying its selection rule (`bulkRule`);
+   * the count text («{count} selected»), the clear label, the bar's accessible name and the rows the
+   * checks are resolved against (JSON). `scope` = what the rules see besides the selection.
+   */
+  function bulkBarOf(buttons, { scope = {}, rows = [], fieldId = '', forTable = '', lang, label = (t) => t } = {}) {
+    const shown = (buttons || []).filter((b) => hasVisibleAction(b, scope)).map(withoutSelectionRules)
+    const { inline, overflow } = overflowSplit(shown, BULK_BAR_CAPACITY, scope)
+    const targetOf = (e) => {
+      const c = e.node || {}
+      return c.actionId ? { kind: 'action', actionId: c.actionId, parameters: c.parameters || {} } : null
+    }
+    const menuOf = (children) => {
+      const entries = menuEntries(children, scope).map(function labelled(e) {
+        return e.kind === 'item' ? { ...e, label: label(e.label || '') || e.actionId || '', children: e.children && e.children.map(labelled) } : e
+      })
+      return withBulkRules(actionMenuItemsOf(entries, targetOf), entries)
+    }
+    const controlOf = (b) => {
+      const st = actionState(b, scope)
+      const kids = childrenOfAction(b)
+      if (!b.actionId && kids.length) {
+        return { isMenu: true, label: label(b.label || '') || chromeText('moreActions', null, lang), disabled: !st.enabled,
+          reason: st.reason || '', bulkRule: '', ...buttonLookOf(b), menuItems: menuOf(kids) }
+      }
+      return { isMenu: false, actionId: b.actionId, label: label(b.label || '') || b.actionId, disabled: !st.enabled,
+        reason: st.reason || '', bulkRule: b.__bulkRule || '', parameters: b.parameters || {}, ...buttonLookOf(b) }
+    }
+    const controls = inline.map(controlOf)
+    if (overflow.length) {
+      controls.push({ isMenu: true, label: chromeText('moreActions', null, lang), disabled: false, reason: '', bulkRule: '',
+        ...buttonLookOf({}), chroming: 'borderless', menuItems: menuOf(overflow) })
+    }
+    const leafIds = []
+    const collect = (b) => { const kids = childrenOfAction(b); if (b.actionId) leafIds.push(b.actionId); kids.forEach(collect) }
+    ;(buttons || []).forEach(collect)
+    return {
+      buttons: controls.map((c, i) => ({ ...c, key: String(i) })),
+      actionIds: leafIds,
+      countText: chromeText('bulkSelected', null, lang),
+      clearLabel: chromeText('bulkClear', null, lang),
+      barLabel: chromeText('bulkBarLabel', null, lang),
+      rows: JSON.stringify((rows || []).map((r, i) => (r && typeof r === 'object' && r._rowNumber == null ? { ...r, _rowNumber: i } : r))),
+      fieldId,
+      forTable,
+    }
+  }
+
+  /** The grid field whose bulk bar holds `actionId` (FormFieldDto.bulkActions, at any depth of `root`),
+   *  or '': what that action's selection rules and confirm text read is THAT grid's selection. */
+  function bulkFieldOfAction(root, actionId) {
+    if (!root || !actionId) return ''
+    const seen = new Set()
+    let found = ''
+    const holds = (nodes) => (nodes || []).some((n) => n && (n.actionId === actionId || holds(n.children)))
+    const walk = (node, depth) => {
+      if (found || !node || typeof node !== 'object' || depth > 60 || seen.has(node)) return
+      seen.add(node)
+      if (Array.isArray(node)) { for (const x of node) walk(x, depth + 1); return }
+      if (Array.isArray(node.bulkActions) && holds(node.bulkActions)) { found = String(node.fieldId || node.id || ''); return }
+      for (const k of Object.keys(node)) { const v = node[k]; if (v && typeof v === 'object') walk(v, depth + 1) }
+    }
+    walk(root, 0)
+    return found
   }
 
 
@@ -26816,8 +27805,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * is clean (a MarkAsClean aimed at it with this action: its context's `cleaned` count grew) or the
    * page was replaced by another (`replaced`).
    */
-  function pageDirtyAfterAction({ wasDirty, draft, hostBefore, hostAfter, replaced = false }) {
+  function pageDirtyAfterAction({ wasDirty, draft, hostBefore, hostAfter, replaced = false, bound = null }) {
     if (replaced) return false
+    // a bound overlay's Apply wrote into the page's state: unsaved until the page's own Save (A2)
+    if (bound && bound.marksDirty) return true
     const markedClean = !!hostAfter && (hostAfter.cleaned || 0) > ((hostBefore && hostBefore.cleaned) || 0)
     if (markedClean) return false
     const pending = !!draft && typeof draft === 'object' && Object.keys(draft).length > 0
@@ -26963,7 +27954,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (typing) return auto ? { registry, changed, actionId: changed ? auto.actionId : '', debounceMillis: auto.debounceMillis } : { registry: reg, changed: false, actionId: '', debounceMillis: 0 }
     // the OnValueChange trigger fires on every committed change, like the host's (hostInputChanged)
     const vc = valueChangeActionOf(ctx, id, nextState)
-    return { registry, changed, actionId: vc || (changed && auto ? auto.actionId : ''), debounceMillis: 0 }
+    // a level / an island taking part in the host's save: its edit is an unsaved change of the PAGE
+    // when the page asks before it is left (A2/A5) — or when the surface itself does
+    const marksDirty = changed && (tracksUnsavedChanges(ctx) || (!!hostSaveKeyOf(ctx) && tracksUnsavedChanges(reg.contexts[HOST_ID])))
+    return { registry, changed, actionId: vc || (changed && auto ? auto.actionId : ''), debounceMillis: 0, marksDirty }
   }
 
   function fieldEditLeavesUnsavedChanges(reg, { overlay = false, islandId = '' } = {}) {
@@ -26972,7 +27966,141 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const ctx = islandId ? contexts[islandId]
       : overlay ? (stack.length ? contexts[stack[stack.length - 1]] : undefined)
         : contexts[HOST_ID]
-    return tracksUnsavedChanges(ctx)
+    // an island taking part in the host's save (A2/A5) edits the PAGE: it asks when the page does
+    return tracksUnsavedChanges(ctx) || (!!islandId && !!hostSaveKeyOf(ctx) && tracksUnsavedChanges(contexts[HOST_ID]))
+  }
+
+  // ── One edit state across levels (design/backoffice-components.md A2/A5) ──────────────────────
+  //
+  // An island that takes part in its HOST's save — a lazy tab's level (`/_level/…?_level=1`) or an
+  // orchestrator island marked `@Inline(participatesInHostSave = true)` — carries `_hostSave=<key>`
+  // in its route and initialData: <key> is where its values live in the host's state. The host's
+  // validated action (its Save) posts each LOADED one's own state as `componentState._islands.<key>`
+  // and the server merges the levels before saving. A dialog/drawer BOUND to the host's state
+  // (`boundStatePath`) edits a copy: its footer's Apply writes it back as `<path>-<key>` keys, its
+  // Cancel drops it — both here, never sent to the server.
+
+  /** The host's state key an island takes part in the host's save under, or '' when it does not:
+   *  its state's `_hostSave`, its seed's, else the `_hostSave=` of the route it was loaded from. */
+  function hostSaveKeyOf(ctx, seed) {
+    if (!ctx) return ''
+    const own = (ctx.state && ctx.state._hostSave) || (seed && seed._hostSave)
+    if (own != null && String(own) !== '' && own !== true) return String(own)
+    const outbound = ctx.outbound || {}
+    for (const route of [outbound.route, outbound.consumedRoute]) {
+      const query = String(route || '').split('?')[1]
+      if (!query) continue
+      for (const pair of query.split('&')) {
+        const at = pair.indexOf('=')
+        if (at > 0 && decodeURIComponent(pair.slice(0, at)) === '_hostSave') {
+          const key = decodeURIComponent(pair.slice(at + 1))
+          if (key) return key
+        }
+      }
+    }
+    return ''
+  }
+
+  /**
+   * `_islands` of the host's save: {key: islandState} for every loaded island of the page taking part
+   * in it (hostSaveKeyOf). The island's state is what it would send for an action of its own: its
+   * context's state with — for the page's merged island (`island.id`) — its draft over it and its seed
+   * filling what the state lacks. Overlays and islands never loaded (a lazy tab not opened) are left
+   * out: the host still carries their values. Null when there is none.
+   */
+  function hostSaveIslandsOf(reg, island = {}) {
+    const contexts = (reg && reg.contexts) || {}
+    const overlays = new Set((reg && reg.stack) || [])
+    let seed = island && island.seed
+    if (typeof seed === 'string') { try { seed = JSON.parse(seed || '{}') } catch (e) { seed = {} } }
+    const out = {}
+    for (const id of Object.keys(contexts)) {
+      const ctx = contexts[id]
+      if (id === HOST_ID || overlays.has(id) || !ctx || !ctx.tree) continue
+      const merged = island && island.id === id
+      const key = hostSaveKeyOf(ctx, merged ? seed : null)
+      if (!key) continue
+      const state = { ...(ctx.state || {}), ...(merged ? (island.draft || {}) : {}) }
+      if (merged && seed && typeof seed === 'object') {
+        for (const k of Object.keys(seed)) if (state[k] == null) state[k] = seed[k]
+      }
+      out[key] = state
+    }
+    return Object.keys(out).length ? out : null
+  }
+
+  /** The reserved ids of a bound overlay's footer (BoundOverlays.APPLY / CANCEL). */
+  const BOUND_APPLY = 'bound-apply'
+  const BOUND_CANCEL = 'bound-cancel'
+
+  /** The host-state prefix the TOP overlay is bound to, with its id, or null. */
+  function boundOverlayOf(reg) {
+    const stack = (reg && reg.stack) || []
+    const id = stack.length ? stack[stack.length - 1] : null
+    const ctx = id && reg.contexts ? reg.contexts[id] : null
+    const md = ctx && ctx.tree && ctx.tree.metadata
+    const path = md && typeof md.boundStatePath === 'string' ? md.boundStatePath.trim() : ''
+    return path ? { id, ctx, path } : null
+  }
+
+  /** The overlay's form state written under `path`: `${path}-${key}` for every key not starting with
+   *  `_` (values as they are, lists and objects included). */
+  function boundWritesOf(path, state) {
+    const out = {}
+    for (const key of Object.keys(state || {})) {
+      if (!key || key[0] === '_') continue
+      out[path + '-' + key] = state[key]
+    }
+    return out
+  }
+
+  /** `state` with the nested object at `path` (dash segments), when it has one, updated with `values`
+   *  — kept consistent with the flattened keys (the server merges them, dash keys win). Null when the
+   *  state holds no nested object there. */
+  function nestedBoundUpdateOf(state, path, values) {
+    const segments = String(path).split('-').filter(Boolean)
+    if (!segments.length || !state || typeof state[segments[0]] !== 'object' || state[segments[0]] == null) return null
+    const set = (node, i) => {
+      if (!node || typeof node !== 'object' || Array.isArray(node)) return null
+      if (i === segments.length) return { ...node, ...values }
+      const inner = set(node[segments[i]], i + 1)
+      return inner ? { ...node, [segments[i]]: inner } : null
+    }
+    const top = set(state[segments[0]], 1)
+    return top ? { [segments[0]]: top } : null
+  }
+
+  /**
+   * What a bound overlay's footer button does, as an answer the action chain applies like a server's
+   * (runMateuAction's `preset`), or null when `actionId` is not one of them on a bound top overlay.
+   * Cancel: the overlay closes, nothing changes. Apply: the overlay's form state (its context's state
+   * with what was typed in it — `drawerDraft`) goes into the state of whoever opened it under the
+   * overlay's `boundStatePath`, the page's typed values (`draft`) kept with it, and the overlay
+   * closes; `marksDirty` says the page now has unsaved changes (when it — or the opener — asks before
+   * it is left, the usual rule). Never sent to the server.
+   */
+  function boundOverlayAnswerOf(reg, actionId, { draft = {}, drawerDraft = {} } = {}) {
+    if (actionId !== BOUND_APPLY && actionId !== BOUND_CANCEL) return null
+    const bound = boundOverlayOf(reg)
+    if (!bound) return null
+    const commands = [{ type: 'CloseModal', targetComponentId: bound.id }]
+    if (actionId === BOUND_CANCEL) return { commands, fragments: [], messages: [], bound: true }
+    const contexts = reg.contexts || {}
+    const ownerId = bound.ctx.opener && contexts[bound.ctx.opener] && !(reg.stack || []).includes(bound.ctx.opener)
+      ? bound.ctx.opener : HOST_ID
+    const owner = contexts[ownerId] || {}
+    const values = { ...(bound.ctx.state || {}), ...(drawerDraft || {}) }
+    const writes = boundWritesOf(bound.path, values)
+    const plain = {}
+    for (const key of Object.keys(values)) if (key && key[0] !== '_') plain[key] = values[key]
+    const ownerBase = { ...(owner.state || {}), ...(ownerId === HOST_ID ? (draft || {}) : {}) }
+    const nested = nestedBoundUpdateOf(ownerBase, bound.path, plain)
+    const fragments = [{ targetComponentId: ownerId === HOST_ID ? '' : ownerId,
+      state: { ...(ownerId === HOST_ID ? (draft || {}) : {}), ...(nested || {}), ...writes } }]
+    // the page's typed values stay with it (the host's re-projection takes the draft's place)
+    if (ownerId !== HOST_ID && draft && Object.keys(draft).length) fragments.push({ targetComponentId: '', state: { ...draft } })
+    const marksDirty = tracksUnsavedChanges(owner) || tracksUnsavedChanges(contexts[HOST_ID])
+    return { commands, fragments, messages: [], bound: true, marksDirty }
   }
 
 
@@ -27981,6 +29109,133 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+  // APP-WIDE DENSITY (back-office wave 1 §1; corpus conformance/client/density.json — libs/mateu
+  // density.ts is the reference): `AppDto.density` ("compact" or absent) and `AppDto.densityToggle`
+  // (the user's "Compact view" switch). The density applied = the user's stored choice
+  // (localStorage['mateu-density'], SHARED with every web renderer of the origin) when the app offers
+  // the switch, else the app's; without the switch a stored value is ignored.
+  //
+  // `compact` puts data-mateu-density="compact" on the document root; app.css maps it to the SAME
+  // Redwood tokens a @Compact page uses (.mateu-density-compact: sm buttons, 1x form rows, 1x list
+  // cells) — JET's own density variables, never a Spectra page template's internals — and listings
+  // take JET's display="grid" table density (listing.mjs listingBaseOf reads appDensity()). Font
+  // sizes are untouched.
+  //
+  // Redwood is LIGHT ONLY (theme.mjs), so there is no theme toggle to sit next to: the switch is a
+  // header action (#mateuDensityToggle in shell-page.html, an icon oj-button with aria-pressed), shown
+  // only with densityToggle; its click is heard here by delegation (no VB chain).
+
+  const DENSITY_STORAGE_KEY = 'mateu-density'
+  const DENSITY_ATTRIBUTE = 'data-mateu-density'
+
+  /** 'compact' / 'default', else undefined (an unknown value is no choice). */
+  function densityOf(value) {
+    return value === 'compact' || value === 'default' ? value : undefined
+  }
+
+  /** The density to apply (density.json). */
+  function effectiveDensity(appDensity, densityToggle, stored) {
+    if (densityToggle === true) {
+      const choice = densityOf(stored)
+      if (choice) return choice
+    }
+    return appDensity === 'compact' ? 'compact' : 'default'
+  }
+
+  /** What flipping the switch stores: the opposite of what is applied. */
+  function afterDensityToggle(appDensity, stored) {
+    return effectiveDensity(appDensity, true, stored) === 'compact' ? 'default' : 'compact'
+  }
+
+  let densityShell = null
+  let appliedDensity = 'default'
+
+  /** The density applied now ('compact' | 'default') — the listing projection reads it. */
+  function appDensity() { return appliedDensity }
+
+  const densityStorage = () => {
+    try { return typeof localStorage !== 'undefined' ? localStorage : null } catch (e) { return null }
+  }
+  const storedDensity = () => {
+    const s = densityStorage()
+    try { return s ? s.getItem(DENSITY_STORAGE_KEY) : null } catch (e) { return null }
+  }
+
+  /** Puts (compact) or removes (default) the root attribute, and re-densifies the listing on screen. */
+  function applyDensity(density, doc = typeof document !== 'undefined' ? document : null) {
+    appliedDensity = density === 'compact' ? 'compact' : 'default'
+    if (!doc || !doc.documentElement) return appliedDensity
+    const root = doc.documentElement
+    if (appliedDensity === 'compact') root.setAttribute(DENSITY_ATTRIBUTE, 'compact')
+    else root.removeAttribute(DENSITY_ATTRIBUTE)
+    paintDensityToggle(doc)
+    return appliedDensity
+  }
+
+  /** The header switch's state: shown only with densityToggle, aria-pressed = compact applied. */
+  function paintDensityToggle(doc, frames = 30) {
+    const button = doc.getElementById && doc.getElementById('mateuDensityToggle')
+    if (!button) {
+      // the shell header may not be stamped yet when the shell arrives: try again on the next frames
+      if (frames > 0 && typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(() => paintDensityToggle(doc, frames - 1))
+      return
+    }
+    const offered = !!(densityShell && densityShell.densityToggle === true)
+    button.hidden = !offered
+    button.setAttribute('aria-pressed', appliedDensity === 'compact' ? 'true' : 'false')
+    button.classList.toggle('mateu-density-on', appliedDensity === 'compact')
+    const label = chromeText('compactView')
+    if (button.getAttribute('title') !== label) button.setAttribute('title', label)
+  }
+
+  /** The shell arrived (loadMateuShell → syncAppExtras): applies its density and shows the switch. */
+  function syncDensity(shell, doc = typeof document !== 'undefined' ? document : null) {
+    densityShell = shell || null
+    installDensityToggle(doc)
+    return applyDensity(effectiveDensity(shell && shell.density, shell && shell.densityToggle, storedDensity()), doc)
+  }
+
+  /** The user flipped the switch: stores the choice (shared by every web renderer) and applies it. */
+  function toggleDensity(doc = typeof document !== 'undefined' ? document : null) {
+    if (!densityShell || densityShell.densityToggle !== true) return appliedDensity
+    // the opposite of what is APPLIED (equal to afterDensityToggle while storage works; in private mode
+    // nothing is stored, and the switch must still go both ways)
+    const next = appliedDensity === 'compact' ? 'default' : 'compact'
+    const s = densityStorage()
+    try { if (s) s.setItem(DENSITY_STORAGE_KEY, next) } catch (e) { /* private mode: applied for this page only */ }
+    applyDensity(next, doc)
+    // the table on screen takes the new density now (the next projection reads appDensity())
+    if (doc && doc.querySelectorAll) {
+      doc.querySelectorAll('#mateuTable').forEach((t) => {
+        // the listing's own density (a @Compact or inline-editable listing is 'grid' anyway)
+        const base = t.getAttribute('data-base-display') || 'list'
+        try { t.display = next === 'compact' ? 'grid' : base } catch (e) { /* not upgraded yet */ }
+      })
+    }
+    return next
+  }
+
+  function installDensityToggle(doc) {
+    if (!doc || doc.__mateuDensity || !doc.addEventListener) return
+    doc.__mateuDensity = true
+    doc.addEventListener('ojAction', (e) => {
+      const t = e.target
+      if (t && t.closest && t.closest('#mateuDensityToggle')) toggleDensity(doc)
+    }, true)
+    // another tab of the origin flipped it: follow (only while this app offers the switch)
+    const win = doc.defaultView
+    if (win && win.addEventListener) {
+      win.addEventListener('storage', (e) => {
+        if (e.key === DENSITY_STORAGE_KEY && densityShell && densityShell.densityToggle === true) {
+          applyDensity(effectiveDensity(densityShell.density, true, e.newValue), doc)
+        }
+      })
+    }
+  }
+
+
+
+
 
 
 
@@ -28460,6 +29715,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     syncLive(shell, sinks.base || '')
     syncPresence(shell, sinks.base || '')
     syncSavedViews(shell, sinks)
+    // @App(density, densityToggle): the app-wide density and its header switch (density.mjs)
+    syncDensity(shell)
     const doc = docOf()
     if (doc) {
       const values = doc.getElementById('mateuHeaderValues')
@@ -29712,17 +30969,34 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // MatrixGrid on oj-data-grid: the behaviour JET leaves to the application, installed once
   // per document (like the tape chart's range or the action panels):
-  //   - collapsing/expanding a section: the grid requests it (ojExpandRequest/ojCollapseRequest) and here the
-  //     KeySet of the FlattenedTreeDataProviderView is changed; the state is saved in the
-  //     panels store so it survives a re-projection;
-  //   - editing: which cells are edited is said by cell.editable (matrixAtomOf); when it ends
-  //     (ojBeforeEditEnd) the new value, if it changed, goes out through editActionId;
-  //   - a linking cell: click → cellActionId. Both with { _rowId, _columnId, _value }.
+  //   - collapsing/expanding a section or a parent row (sub-rows): the grid requests it
+  //     (ojExpandRequest/ojCollapseRequest) and here the KeySet of the FlattenedTreeDataProviderView is
+  //     changed; the state is saved in the panels store so it survives a re-projection;
+  //   - SELECTION: JET's own cell selection (selection-mode.cell="multiple": click, Shift/Ctrl+click,
+  //     drag, Shift+arrows) is translated to the model (matrixModel.mjs) per mode — `range` keeps the
+  //     rectangle, `rowRange` turns it into reading order, `cell` keeps the cells clicked — and drawn
+  //     back when the model says otherwise (a disabled cell, a reading-order run). The result travels
+  //     as `<id>_selection` in the owning context's state (a SEED: never dirty), feeds the "Selection"
+  //     bar (count, the selection actions with `_selection`, Clear) and runs `selectionActionId`;
+  //   - EDITING: which cells are edited is said by cell.editable (matrixAtomOf); when an edit ends
+  //     (ojBeforeEditEnd) the value is checked by the cell's editor (a refused one keeps the editor
+  //     open, aria-invalid) and, if it changed, goes out through editActionId (immediate) or into
+  //     `<id>_edits` (batch: dirty when the owner tracks it, the cell shown changed); Ctrl/⌘+V pastes
+  //     TSV in batch mode; tone rules follow the value while it is typed;
+  //   - the row filter re-feeds the grid with the rows it keeps; add column, selection actions and a
+  //     linking cell run their action. All actions with the owning surface (surfaces.mjs).
+
+
+
 
 
   let matrixSink = null
   /** Who runs the action (the shell reuses the Elements' sink). */
   function setMatrixActionSink(fn) { matrixSink = typeof fn === 'function' ? fn : null }
+
+  let matrixStateSink = null
+  /** Who writes `<id>_selection` / `<id>_edits` into the owning context's state: (surfaceId, key, value, dirty). */
+  function setMatrixStateSink(fn) { matrixStateSink = typeof fn === 'function' ? fn : null }
 
   /** The parameters of a cell's action. */
   const matrixCellParams = (rowId, columnId, value) => ({ _rowId: rowId, _columnId: columnId, _value: value })
@@ -29730,9 +31004,246 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** Should the edit be launched? Only if it changed (an Enter without touching anything is not an edit). */
   const matrixEditChanged = (before, after) => String(before ?? '') !== String(after ?? '')
 
+  /**
+   * Where a matrix's state entry lands and what it marks — pure, for the content page's
+   * matrixStateChanged chain: the surface's context (an inline island) when it has one, else the top
+   * overlay (a grid in a drawer), else the host. A batch edit (`dirty`) marks the overlay's own scope,
+   * or the page when the owner tracks unsaved changes (the one rule, shellFlows.mjs); a selection
+   * (`dirty` false) is a seed and marks nothing. → { reg, pageDirty }
+   */
+  function matrixStateWriteOf(reg, { surfaceId = '', key, value, dirty = false } = {}) {
+    const contexts = (reg && reg.contexts) || {}
+    const stack = (reg && reg.stack) || []
+    if (!key) return { reg, pageDirty: false }
+    let owner = HOST_ID
+    let scope = 'host'
+    if (surfaceId && contexts[surfaceId]) { owner = surfaceId; scope = 'island' } else if (stack.length && contexts[stack[stack.length - 1]]) {
+      owner = stack[stack.length - 1]
+      scope = 'overlay'
+    }
+    let next = withContextState(reg, owner, { [key]: value })
+    let pageDirty = false
+    if (dirty) {
+      if (scope === 'overlay') next = withOverlayDirty(next, true)
+      else pageDirty = fieldEditLeavesUnsavedChanges(next, scope === 'island' ? { islandId: owner } : {})
+    }
+    return { reg: next, pageDirty }
+  }
+
+  /**
+   * JET's selection (ranges by index and key) → the model's cells for the mode: `range` = the
+   * rectangles, `rowRange` = each range in reading order from its start to its end, `cell` = the cells
+   * clicked (a range's two ends). Section rows and disabled cells never count. → { cells, anchor }
+   */
+  function matrixSelectionFromRanges(spec, displayRows, ranges, mode) {
+    const shape = matrixShapeOf(spec, displayRows)
+    const cells = new Set()
+    let anchor
+    const rowAt = (index, key) => {
+      const byKey = key != null ? displayRows.find((r) => r.key === key) : null
+      const r = byKey || displayRows[index]
+      return r && !r.section ? r.rowId : null
+    }
+    const columnAt = (index, key) => {
+      const i = key != null && /^c\d+$/.test(String(key)) ? Number(String(key).slice(1)) : index
+      return shape.columns[i]
+    }
+    for (const range of ranges || []) {
+      if (!range) continue
+      const si = range.startIndex || {}, ei = range.endIndex || range.startIndex || {}
+      const sk = range.startKey || {}, ek = range.endKey || range.startKey || {}
+      const start = { rowId: rowAt(si.row, sk.row), columnId: columnAt(si.column, sk.column) }
+      const end = { rowId: rowAt(ei.row, ek.row), columnId: columnAt(ei.column, ek.column) }
+      if (mode === 'range') {
+        // the rectangle by DISPLAY index (section rows inside it are skipped)
+        const r1 = displayRows.findIndex((r) => r.key === (sk.row != null ? sk.row : (displayRows[si.row] || {}).key))
+        const r2 = displayRows.findIndex((r) => r.key === (ek.row != null ? ek.row : (displayRows[ei.row] || {}).key))
+        const c1 = shape.columns.indexOf(start.columnId), c2 = shape.columns.indexOf(end.columnId)
+        if (r1 < 0 || r2 < 0 || c1 < 0 || c2 < 0) continue
+        for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
+          if (displayRows[r].section) continue
+          for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) cells.add(matrixCellKey(displayRows[r].rowId, shape.columns[c]))
+        }
+      } else if (mode === 'rowRange') {
+        if (!start.rowId || !end.rowId || !start.columnId || !end.columnId) continue
+        for (const k of matrixCellsBetween(shape, 'rowRange', start, end)) cells.add(k)
+      } else if (mode === 'cell') {
+        if (start.rowId && start.columnId) cells.add(matrixCellKey(start.rowId, start.columnId))
+        if (end.rowId && end.columnId) cells.add(matrixCellKey(end.rowId, end.columnId))
+      }
+      if (start.rowId && start.columnId) anchor = start
+    }
+    for (const k of [...cells]) {
+      const ref = matrixRefOf(k)
+      if (!shape.rows.includes(ref.rowId) || shape.disabled.has(k)) cells.delete(k)
+    }
+    return { cells, anchor }
+  }
+
   const gridOf = (el) => (el && el.closest ? el.closest('oj-data-grid.mateu-matrix') : null)
+  const matrixBoxOf = (el) => (el && el.closest ? el.closest('.mateu-matrix-box') : null)
+  const matrixGridInBox = (el) => {
+    const box = matrixBoxOf(el)
+    return box ? box.querySelector('oj-data-grid.mateu-matrix') : null
+  }
   const rowKeyOf = (detail) => detail && detail.item && detail.item.metadata && detail.item.metadata.rowItem
     && detail.item.metadata.rowItem.metadata && detail.item.metadata.rowItem.metadata.key
+
+  /** The grid's live state: hung off its provider (a re-projection brings a new provider = a fresh one). */
+  function matrixRuntimeOf(grid) {
+    const st = grid && grid.data && grid.data.__mateu
+    if (!st || !st.spec) return null
+    if (!st.rt) {
+      const spec = st.spec
+      const nodes = new Map()
+      const walk = (list) => (list || []).forEach((n) => { nodes.set(n.id, n); walk(n.children) })
+      walk(spec.data)
+      st.rt = { spec, nodes, expanded: new Set(spec.expanded), data: spec.data, edits: spec.edits || {},
+        selection: spec.initialSelection || matrixEmptySelection(), drawn: null }
+    }
+    return st.rt
+  }
+
+  const matrixDisplayRowsOf = (rt) => matrixDisplayRows(rt.data, (k) => rt.expanded.has(k))
+
+  /** The cell object of (rowId, columnId) — the SAME object the grid's template renders. */
+  function matrixLiveCellOf(rt, rowId, columnId) {
+    const node = rt.nodes.get(rt.spec.keyOfRow[rowId])
+    const i = rt.spec.columns.findIndex((c) => c.id === columnId)
+    return node && i >= 0 ? node['c' + i] : null
+  }
+
+  const matrixSurfaceOfGrid = (grid) => surfaceOfNode(grid)
+
+  // ── selection ──────────────────────────────────────────────────────────────────────────────────
+
+  const sameMatrixRanges = (a, b) => JSON.stringify((a || []).map((r) => [r.startKey, r.endKey]))
+    === JSON.stringify((b || []).map((r) => [r.startKey, r.endKey]))
+
+  function matrixEntriesOf(rt) {
+    return matrixSelectionEntries(matrixShapeOf(rt.spec, matrixDisplayRowsOf(rt)), rt.selection)
+  }
+
+  /** The "Selection" bar follows the selection: shown while something is selected, with its count. */
+  function paintMatrixSelectionBar(grid, count) {
+    const box = matrixBoxOf(grid)
+    const bar = box && box.querySelector('[data-mx-selbar]')
+    if (!bar) return
+    if (count > 0) bar.removeAttribute('hidden'); else bar.setAttribute('hidden', '')
+    const text = bar.querySelector('[data-mx-selcount]')
+    if (text) text.textContent = chromeText('matrixSelected', { count })
+  }
+
+  /** Draws the model's selection on the grid (when JET's differs) and tells whoever listens. */
+  function paintMatrixSelection(grid, rt, { announce = true } = {}) {
+    const displayRows = matrixDisplayRowsOf(rt)
+    const desired = matrixRangesOf(displayRows, rt.spec.columns.map((c) => c.id), rt.selection.cells)
+    if (!sameMatrixRanges(desired, grid.selection)) {
+      rt.drawn = desired
+      grid.selection = desired
+    }
+    const entries = matrixSelectionEntries(matrixShapeOf(rt.spec, displayRows), rt.selection)
+    paintMatrixSelectionBar(grid, matrixSelectedCount(entries))
+    if (!announce) return
+    if (matrixStateSink) matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.selectionKey, entries, false)
+    if (rt.spec.selectionActionId && matrixSink) {
+      matrixSink(rt.spec.selectionActionId, { _selection: entries }, surfaceAtomOf(grid))
+    }
+  }
+
+  function clearMatrixSelection(grid, rt) {
+    if (!rt.selection.cells.size) return
+    rt.selection = matrixEmptySelection()
+    paintMatrixSelection(grid, rt)
+  }
+
+  // ── editing ────────────────────────────────────────────────────────────────────────────────────
+
+  const MATRIX_OWN_CLASSES = /^mateu-matrix-/
+  /** Swaps our classes on a rendered cell, keeping JET's own. */
+  function swapMatrixClasses(el, cls) {
+    if (!el || !el.classList) return
+    for (const c of [...el.classList]) if (MATRIX_OWN_CLASSES.test(c)) el.classList.remove(c)
+    for (const c of String(cls || '').split(/\s+/)) if (c) el.classList.add(c)
+  }
+
+  /** The rendered value span of a cell (JET renders only what is in view: null otherwise). */
+  function matrixCellSpanOf(grid, rowId, columnId) {
+    for (const span of grid.querySelectorAll('.mateu-matrix-value')) {
+      if (span.getAttribute('data-mx-row') === rowId && span.getAttribute('data-mx-col') === columnId) return span
+    }
+    return null
+  }
+
+  const matrixGridCellOf = (span) => (span && span.closest ? (span.closest('[role="gridcell"]') || span.closest('.oj-datagrid-cell')) : null)
+
+  /** Repaints one cell after its value changed (the object the template reads is updated too, so a
+   *  later render by JET — scrolling back to it — shows the same). */
+  function repaintMatrixCell(grid, cell) {
+    const span = matrixCellSpanOf(grid, cell.rowId, cell.columnId)
+    if (!span) return
+    span.setAttribute('aria-label', cell.label)
+    const text = span.querySelector('.mateu-matrix-text')
+    if (text) text.textContent = cell.v
+    swapMatrixClasses(matrixGridCellOf(span), cell.cls)
+  }
+
+  function refreshMatrixCell(rt, cell) {
+    const row = rt.edits[cell.rowId]
+    cell.changed = !!(row && Object.prototype.hasOwnProperty.call(row, cell.columnId))
+    cell.v = cell.changed ? String(row[cell.columnId]) : cell.original
+    cell.num = cell.v === '' || isNaN(Number(cell.v)) ? null : Number(cell.v)
+    Object.assign(cell, matrixCellLookOf(cell, rt.spec.toneRules))
+  }
+
+  /** New batch edits: the cells that changed are repainted and `<id>_edits` goes to the owner (dirty). */
+  function matrixEditsChanged(grid, rt, next) {
+    const before = rt.edits
+    rt.edits = next
+    const touched = new Set()
+    for (const src of [before, next]) {
+      for (const rowId of Object.keys(src || {})) for (const columnId of Object.keys(src[rowId] || {})) touched.add(matrixCellKey(rowId, columnId))
+    }
+    for (const k of touched) {
+      const ref = matrixRefOf(k)
+      const cell = matrixLiveCellOf(rt, ref.rowId, ref.columnId)
+      if (!cell) continue
+      const was = cell.v
+      refreshMatrixCell(rt, cell)
+      if (was !== cell.v || cell.changed !== !!(before[ref.rowId] && ref.columnId in before[ref.rowId])) repaintMatrixCell(grid, cell)
+    }
+    if (matrixStateSink) matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.editsKey, next, true)
+  }
+
+  /** What the editor holds, as text: a numeric editor JET already refused → null (refused). */
+  function matrixTypedValueOf(input) {
+    const numeric = input.getAttribute('data-mx-numeric') === 'true'
+    if (numeric && typeof input.valid === 'string' && input.valid.indexOf('invalid') === 0) return null
+    if (numeric && typeof input.value === 'number') return String(input.value)
+    if (input.rawValue != null) return String(input.rawValue)
+    return input.value == null ? '' : String(input.value)
+  }
+
+  /** The rows on screen as the paste sees them (EditableRow: id, editable, editor, wire cells). */
+  function matrixEditableRowsOf(rt) {
+    const byId = new Map(rt.spec.rows.map((r) => [r.id, r]))
+    return matrixDisplayRowsOf(rt).filter((r) => !r.section).map((r) => byId.get(r.rowId)).filter(Boolean)
+      .map((r) => ({ ...r, cells: r.cells.map((c, i) => ({ ...(c || {}), past: !!((c && c.past) || (rt.spec.columns[i] && rt.spec.columns[i].past)) })) }))
+  }
+
+  /** The paste's top-left: the selection's first cell, else the focused one. */
+  function matrixPasteAnchorOf(grid, rt) {
+    const entries = matrixEntriesOf(rt)
+    if (entries.length) return { rowId: entries[0].rowId, columnId: entries[0].columnIds[0] }
+    const current = grid.currentCell
+    const keys = current && current.keys
+    if (!keys) return null
+    const node = rt.nodes.get(keys.row)
+    const i = /^c\d+$/.test(String(keys.column)) ? Number(String(keys.column).slice(1)) : -1
+    return node && node._rowId != null && rt.spec.columns[i] ? { rowId: node._rowId, columnId: rt.spec.columns[i].id } : null
+  }
+
+  // ── installation ───────────────────────────────────────────────────────────────────────────────
 
   function installMatrixGrids(doc = typeof document !== 'undefined' ? document : null) {
     if (!doc || doc.__mateuMatrixGrids) return
@@ -29745,28 +31256,210 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       state.expanded = expand ? state.expanded.add([key]) : state.expanded.delete([key])
       state.flat.setExpanded(state.expanded)
       if (String(key).startsWith('§')) setPanelExpanded(matrixSectionKey(grid.dataset.matrixId, String(key).slice(1)), expand)
+      const rt = matrixRuntimeOf(grid)
+      if (!rt) return
+      if (expand) rt.expanded.add(key); else rt.expanded.delete(key)
+      const node = rt.nodes.get(key)
+      if (node && node._rowId != null) setPanelExpanded(matrixSectionKey(grid.dataset.matrixId, 'row:' + node._rowId), expand)
+      // the rows below moved: the selection is drawn again at its new places
+      if (rt.selection.cells.size) paintMatrixSelection(grid, rt, { announce: false })
     }
     doc.addEventListener('ojExpandRequest', toggle(true), true)
     doc.addEventListener('ojCollapseRequest', toggle(false), true)
+
+    // JET's cell selection → the model
+    doc.addEventListener('selectionChanged', (e) => {
+      const grid = e.target && e.target.matches && e.target.matches('oj-data-grid.mateu-matrix') ? e.target : null
+      const rt = matrixRuntimeOf(grid)
+      if (!rt || rt.spec.selection === 'none') return
+      const ranges = (e.detail && e.detail.value) || grid.selection || []
+      // our own drawing coming back
+      if (rt.drawn && sameMatrixRanges(ranges, rt.drawn)) return
+      const next = matrixSelectionFromRanges(rt.spec, matrixDisplayRowsOf(rt), ranges, rt.spec.selection)
+      rt.selection = { cells: next.cells, anchor: next.anchor }
+      paintMatrixSelection(grid, rt)
+    }, true)
+
     doc.addEventListener('ojBeforeEditEnd', (e) => {
       const grid = gridOf(e.target)
-      if (!grid || (e.detail && e.detail.cancelEdit)) return
-      const input = grid.querySelector('oj-input-text[data-mx-row]')
-      if (!input || !matrixSink || !grid.dataset.editAction) return
-      const before = input.getAttribute('data-mx-value')
-      const after = input.value
-      if (!matrixEditChanged(before, after)) return
-      matrixSink(grid.dataset.editAction, matrixCellParams(input.getAttribute('data-mx-row'), input.getAttribute('data-mx-col'), after), surfaceAtomOf(grid))
+      if (!grid) return
+      const input = grid.querySelector('[data-mx-edit]')
+      if (!input) return
+      if (e.detail && e.detail.cancelEdit) return
+      const rowId = input.getAttribute('data-mx-row')
+      const columnId = input.getAttribute('data-mx-col')
+      const rt = matrixRuntimeOf(grid)
+      const cell = rt ? matrixLiveCellOf(rt, rowId, columnId) : null
+      const before = cell ? cell.v : input.getAttribute('data-mx-value')
+      const typed = matrixTypedValueOf(input)
+      const rowSpec = rt ? rt.spec.rows.find((r) => r.id === rowId) : null
+      const colSpec = rt ? rt.spec.columns.find((c) => c.id === columnId) : null
+      const accepted = typed == null ? { ok: false, value: '' } : matrixAcceptValue(matrixEditorOf(rowSpec, colSpec), typed)
+      if (!accepted.ok) {
+        // a refused value keeps the editor open
+        e.preventDefault()
+        input.setAttribute('aria-invalid', 'true')
+        return
+      }
+      input.removeAttribute('aria-invalid')
+      if (!matrixEditChanged(before, accepted.value)) return
+      if (rt && rt.spec.batch && cell) {
+        matrixEditsChanged(grid, rt, matrixWithEdit(rt.edits, rowId, columnId, accepted.value, cell.original))
+        return
+      }
+      if (!matrixSink || !grid.dataset.editAction) return
+      matrixSink(grid.dataset.editAction, matrixCellParams(rowId, columnId, accepted.value), surfaceAtomOf(grid))
     }, true)
+
+    // the tone rules follow the value while it is typed; the row filter follows its box
+    doc.addEventListener('rawValueChanged', (e) => {
+      const target = e.target
+      if (!target || !target.getAttribute) return
+      if (target.hasAttribute('data-mx-filter')) {
+        const grid = matrixGridInBox(target)
+        const rt = matrixRuntimeOf(grid)
+        if (!rt) return
+        const text = e.detail && e.detail.value != null ? e.detail.value : target.rawValue
+        rt.data = matrixFilteredData(rt.spec, text)
+        if (matrixProviderFactory) {
+          const provider = matrixProviderFactory({ ...rt.spec, data: rt.data, expanded: [...rt.expanded] })
+          if (provider && provider.__mateu) { provider.__mateu.rt = rt; provider.__mateu.spec = rt.spec }
+          grid.data = provider
+        }
+        paintMatrixSelection(grid, rt, { announce: false })
+        return
+      }
+      if (!target.hasAttribute('data-mx-edit')) return
+      const grid = gridOf(target)
+      const rt = matrixRuntimeOf(grid)
+      const cell = rt && matrixLiveCellOf(rt, target.getAttribute('data-mx-row'), target.getAttribute('data-mx-col'))
+      if (!cell || !rt.spec.toneRules.length) return
+      const raw = e.detail && e.detail.value != null ? e.detail.value : target.rawValue
+      const look = matrixCellLookOf({ ...cell, v: String(raw == null ? '' : raw) }, rt.spec.toneRules)
+      swapMatrixClasses(matrixGridCellOf(target), look.cls)
+    }, true)
+
+    // Ctrl/⌘+V in batch mode: TSV from the selection's top-left (or the focused cell)
+    doc.addEventListener('paste', (e) => {
+      const grid = gridOf(e.target)
+      const rt = matrixRuntimeOf(grid)
+      if (!rt || !rt.spec.batch) return
+      if (e.target.closest && e.target.closest('[data-mx-edit]')) return
+      const text = e.clipboardData && e.clipboardData.getData ? e.clipboardData.getData('text/plain') : ''
+      const anchor = matrixPasteAnchorOf(grid, rt)
+      if (!text || !anchor) return
+      e.preventDefault()
+      const rows = matrixEditableRowsOf(rt)
+      const originalOf = (r, c) => {
+        const cell = matrixLiveCellOf(rt, rows[r].id, rt.spec.columns[c].id)
+        return cell ? cell.original : ''
+      }
+      const next = matrixPasteEdits(rows, rt.spec.columns, anchor, text, rt.edits, originalOf)
+      if (next !== rt.edits) matrixEditsChanged(grid, rt, next)
+    }, true)
+
+    // Escape clears the selection (never while a cell is being edited)
+    doc.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return
+      const grid = gridOf(e.target)
+      const rt = matrixRuntimeOf(grid)
+      if (!rt || (e.target.closest && e.target.closest('[data-mx-edit]')) || grid.querySelector('[data-mx-edit]')) return
+      clearMatrixSelection(grid, rt)
+    }, true)
+
+    // the buttons of the bars: a selection action (with `_selection`), Clear selection, add column
+    doc.addEventListener('ojAction', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-mx-sel-action], [data-mx-clear], [data-mx-add-column]') : null
+      if (!btn) return
+      const grid = matrixGridInBox(btn)
+      if (btn.hasAttribute('data-mx-add-column')) {
+        if (matrixSink) matrixSink(btn.getAttribute('data-mx-add-column'), {}, surfaceAtomOf(grid || btn))
+        return
+      }
+      const rt = matrixRuntimeOf(grid)
+      if (!rt) return
+      if (btn.hasAttribute('data-mx-clear')) { clearMatrixSelection(grid, rt); return }
+      if (matrixSink) matrixSink(btn.getAttribute('data-mx-sel-action'), { _selection: matrixEntriesOf(rt) }, surfaceAtomOf(grid))
+    }, true)
+
     doc.addEventListener('click', (e) => {
       const link = e.target && e.target.closest ? e.target.closest('[data-mx-link="true"]') : null
       const grid = gridOf(link)
       if (!link || !grid || !matrixSink || !grid.dataset.cellAction) return
-      matrixSink(grid.dataset.cellAction, matrixCellParams(link.getAttribute('data-mx-row'), link.getAttribute('data-mx-col'), link.textContent), surfaceAtomOf(grid))
+      const rt = matrixRuntimeOf(grid)
+      const cell = rt && matrixLiveCellOf(rt, link.getAttribute('data-mx-row'), link.getAttribute('data-mx-col'))
+      matrixSink(grid.dataset.cellAction, matrixCellParams(link.getAttribute('data-mx-row'), link.getAttribute('data-mx-col'),
+        cell ? cell.v : link.textContent), surfaceAtomOf(grid))
     }, true)
+
+    // what JET renders by itself (the row headers' disclosure icons) is named after each render of a
+    // grid: watched per grid, synced once per frame (a disabled cell's aria-disabled is the template's)
+    const win = doc.defaultView
+    if (win && typeof win.MutationObserver === 'function' && typeof win.requestAnimationFrame === 'function') {
+      const watched = new WeakSet()
+      const watch = (grid) => {
+        if (watched.has(grid)) return
+        watched.add(grid)
+        let pending = false
+        const sync = () => { pending = false; syncMatrixDisclosures(grid) }
+        const schedule = () => { if (!pending) { pending = true; win.requestAnimationFrame(sync) } }
+        new win.MutationObserver(schedule).observe(grid, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
+        schedule()
+      }
+      const scan = (node) => {
+        if (!node || node.nodeType !== 1) return
+        if (node.matches && node.matches('oj-data-grid.mateu-matrix')) watch(node)
+        else if (node.querySelectorAll && node.firstElementChild) for (const g of node.querySelectorAll('oj-data-grid.mateu-matrix')) watch(g)
+      }
+      new win.MutationObserver((records) => {
+        for (const r of records) for (const n of r.addedNodes) scan(n)
+      }).observe(doc.body || doc.documentElement, { childList: true, subtree: true })
+      scan(doc.body)
+    }
   }
 
-  void panelExpanded
+  /**
+   * JET's disclosure icon of a section or a parent row is a bare div ("Collapse" as its title): it is
+   * exposed as the toggle it is — a button named after its row, with aria-expanded — so a sub-row
+   * group can be found, folded and announced (JET's click on it still does the folding).
+   */
+  function syncMatrixDisclosures(grid) {
+    for (const icon of grid.querySelectorAll('.oj-datagrid-disclosure-icon')) {
+      const header = icon.parentElement
+      const content = header && header.querySelector('.oj-datagrid-header-cell-content')
+      const name = content ? String(content.textContent || '').trim() : ''
+      const expanded = !!icon.querySelector('.oj-datagrid-expanded-icon')
+      if (icon.getAttribute('role') !== 'button') icon.setAttribute('role', 'button')
+      if (name && icon.getAttribute('aria-label') !== name) icon.setAttribute('aria-label', name)
+      if (icon.getAttribute('aria-expanded') !== String(expanded)) icon.setAttribute('aria-expanded', String(expanded))
+    }
+  }
+
+  /**
+   * Refreshes the grid that holds `provider` once it is on the page with a size (JET measures again on
+   * refresh): the answer to a grid that measured itself while detached. Polls a few frames; a grid
+   * that never gets a size (a closed tab) is left alone, and refreshes are capped per provider.
+   */
+  function matrixRefreshWhenLaidOut(provider, win = typeof window !== 'undefined' ? window : null) {
+    const st = provider && provider.__mateu
+    if (!st || !win || st.refreshing || (st.refreshes || 0) >= 3) return
+    st.refreshing = true
+    let frames = 0
+    const tick = () => {
+      const doc = win.document
+      const grid = doc ? [...doc.querySelectorAll('oj-data-grid')].find((g) => g.data === provider) : null
+      if (grid && grid.isConnected && grid.offsetWidth > 0 && grid.offsetHeight > 0 && typeof grid.refresh === 'function') {
+        st.refreshing = false
+        st.refreshes = (st.refreshes || 0) + 1
+        grid.refresh()
+        return
+      }
+      if (++frames > 600) { st.refreshing = false; return }
+      win.requestAnimationFrame(tick)
+    }
+    win.requestAnimationFrame(tick)
+  }
+
 
 
 
@@ -30002,6 +31695,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
   // Listing ROW TONES (@RowStatus) and GROUP rows (@GroupBy) on JET's oj-table.
   // oj-table has no per-row class (only cell templates or a whole-row template that
   // would force repainting every column by hand), so a minimal pass over the DOM: each `tr`
@@ -30012,11 +31707,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // per row on screen: its place in a TREE listing (level, expandable, expanded) and whether it is the
   // row the page shows (the current one) — or null for a row of a plain listing that is neither
   let rowMarks = []
+  // per row on screen: whether it starts a group of a SPAN grouping (listing.mjs spanCellRows `_groupStart`)
+  let groupStarts = []
 
   /** The tones of the rows on screen, in order (from listingOf(...).rows: each one's _tone), and their
    *  tree / current marks (treeRowMarksOf). */
   function setListingTones(rows) {
     tones = (rows || []).map((r) => (r && r._tone) || '')
+    groupStarts = (rows || []).map((r) => !!(r && r._groupStart))
     rowMarks = treeRowMarksOf(rows)
     applyRowTonesSoon()
   }
@@ -30158,6 +31856,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   const toneClassOf = (tone) => (tone ? 'mateu-row-tone-' + tone : '')
+  /** A span grouping's group start: a stronger top rule (app.css), never above the page's first row. */
+  const GROUP_START_CLASS = 'mateu-row-group-start'
 
   function applyRowTones(doc) {
     const table = doc.getElementById('mateuTable')
@@ -30169,6 +31869,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const want = toneClassOf(tones[i])
       for (const c of [...tr.classList]) if (c.startsWith('mateu-row-tone-') && c !== want) tr.classList.remove(c)
       if (want && !tr.classList.contains(want)) { tr.classList.add(want); n++ }
+      tr.classList.toggle(GROUP_START_CLASS, !!groupStarts[i])
     })
     return n
   }
@@ -30189,7 +31890,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     installTreeKeys(doc)
     let pending = false
     new MutationObserver(() => {
-      if (pending || !(tones.some(Boolean) || rowMarks.some(Boolean))) return
+      if (pending || !(tones.some(Boolean) || rowMarks.some(Boolean) || groupStarts.some(Boolean))) return
       pending = true
       requestAnimationFrame(() => { pending = false; applyRowTones(doc) })
     }).observe(doc.body, { childList: true, subtree: true })
@@ -30249,10 +31950,25 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // nested level — nested-form-action-conditions-prices-applyRate — reads the selection of ITS grid
   // (conditions-prices-rates_selected_items) at any depth (design/backoffice-components.md A6).
   const gridSelections = {}
+  // the oj-table a grid's MULTIPLE selection was read from (a bulk bar's grid): a re-projection
+  // replaces the table — a new one with nothing checked — and the old selection goes with it
+  const gridSelectionTables = {}
   function rememberGridSelection(fieldId, row) {
     if (fieldId) gridSelections[String(fieldId)] = row == null ? [] : [row]
+    if (fieldId) delete gridSelectionTables[String(fieldId)]
   }
-  function clearGridSelections() { for (const k of Object.keys(gridSelections)) delete gridSelections[k] }
+  /** The rows checked on a grid field with a bulk bar (design/backoffice-components.md §4), read off
+   *  `table` — they travel as `<fieldId>_selected_items` while that table is on screen. */
+  function rememberGridRows(fieldId, rows, table) {
+    if (!fieldId) return
+    gridSelections[String(fieldId)] = Array.isArray(rows) ? rows : []
+    if (table) gridSelectionTables[String(fieldId)] = table
+    else delete gridSelectionTables[String(fieldId)]
+  }
+  function clearGridSelections() {
+    for (const k of Object.keys(gridSelections)) delete gridSelections[k]
+    for (const k of Object.keys(gridSelectionTables)) delete gridSelectionTables[k]
+  }
 
   /**
    * `componentState` with `<fieldId>_selected_items` for every grid field of it whose row is selected
@@ -30263,6 +31979,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     let out = componentState
     for (const [fieldId, selected] of Object.entries(gridSelections)) {
       const key = fieldId + '_selected_items'
+      const table = gridSelectionTables[fieldId]
+      if (table && table.isConnected === false) { delete gridSelections[fieldId]; delete gridSelectionTables[fieldId]; continue }
       const rows = componentState && componentState[fieldId]
       if (!Array.isArray(rows) || (componentState && componentState[key] !== undefined)) continue
       const plain = (r) => JSON.stringify(r && typeof r === 'object'
@@ -30320,6 +32038,94 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const index = rowShortcutIndexOf(sc, e)
         if (index != null && select(host, index)) { e.preventDefault(); e.stopPropagation(); return }
       }
+    }, true)
+  }
+
+  // ── BULK BAR (design/backoffice-components.md §4) ─────────────────────────────────────────────
+  // Spectra has no bulk bar: Redwood's "table with selection" puts the actions on the selected rows in
+  // a toolbar over the table. The bar (an oj-toolbar, the isGrid atom's / the listing's) is painted
+  // HIDDEN; the selection is DOM state of the oj-table, so this pass — not a round trip, not a
+  // re-projection (a new table would lose its checks) — shows it while rows are checked, writes
+  // «{n} selected» and re-reads each action's rule (enabledWhen / rowsSelectedRequired) with the
+  // checked rows. A grid field's rows then travel as `<fieldId>_selected_items` (rememberGridRows),
+  // a listing's as crud_selected_items (its own selection chain).
+
+  /** A bulk action's enablement for the checked `rows` (its bulkRuleOf JSON): {enabled, reason}. */
+  function bulkControlStateOf(ruleJson, rows) {
+    let rule = null
+    try { rule = ruleJson ? JSON.parse(ruleJson) : null } catch (e) { rule = null }
+    if (!rule) return { enabled: true, reason: '' }
+    const st = actionState(rule, { selection: Array.isArray(rows) ? rows : [] })
+    return { enabled: st.enabled, reason: st.enabled ? '' : (st.reason || '') }
+  }
+
+  /** «{count} selected» for `n` rows (the template travels with the bar, in the page's language). */
+  function bulkCountTextOf(template, n) {
+    return String(template || '{count}').replace(/\{count\}/g, String(n))
+  }
+
+  const bulkBarOfTable = (doc, table) => {
+    const host = table.closest && table.closest('[data-bulk-host]')
+    const own = host && host.querySelector('.mateu-bulk-bar')
+    if (own) return own
+    return table.id ? doc.querySelector('.mateu-bulk-bar[data-bulk-for="' + table.id + '"]') : null
+  }
+  const tableOfBulkBar = (doc, bar) => {
+    if (bar.dataset.bulkFor) return doc.getElementById(bar.dataset.bulkFor)
+    const host = bar.closest('[data-bulk-host]')
+    return host ? host.querySelector('oj-table') : null
+  }
+  const bulkRowsOf = (bar) => {
+    try { const rows = JSON.parse(bar.getAttribute('data-bulk-rows') || '[]'); return Array.isArray(rows) ? rows : [] } catch (e) { return [] }
+  }
+
+  /** A checked row as it travels: without the client's own keys. */
+  function sentRowOf(r) {
+    return r && typeof r === 'object' ? Object.fromEntries(Object.entries(r).filter(([k]) => k !== '_rowNumber' && !k.startsWith('__'))) : r
+  }
+
+  /** Paints `bar` for the rows checked now on its table. */
+  function refreshBulkBar(doc, bar, rowSet) {
+    const table = tableOfBulkBar(doc, bar)
+    const keySet = rowSet || (table && table.selected && table.selected.row)
+    const picked = selectedRowsOf(bulkRowsOf(bar), selectionOfKeySet(keySet))
+    // the rows as the server sent them (the client's own keys — _rowNumber, __… — left out)
+    if (bar.dataset.bulkField) rememberGridRows(bar.dataset.bulkField, picked.map(sentRowOf), table)
+    bar.hidden = picked.length === 0
+    bar.classList.toggle('mateu-bulk-bar-shown', picked.length > 0)
+    const count = bar.querySelector('.mateu-bulk-count')
+    if (count) count.textContent = bulkCountTextOf(bar.getAttribute('data-count-text'), picked.length)
+    for (const el of bar.querySelectorAll('[data-bulk-rule]')) {
+      const st = bulkControlStateOf(el.getAttribute('data-bulk-rule'), picked)
+      el.disabled = !st.enabled
+      if (st.reason) { el.setAttribute('aria-description', st.reason); el.setAttribute('title', st.reason) } else { el.removeAttribute('aria-description'); el.removeAttribute('title') }
+    }
+    for (const menu of bar.querySelectorAll('oj-menu')) if (typeof menu.refresh === 'function') { try { menu.refresh() } catch (e) { /* not upgraded yet */ } }
+    const toolbar = bar.querySelector('oj-toolbar')
+    if (picked.length && toolbar && typeof toolbar.refresh === 'function') { try { toolbar.refresh() } catch (e) { /* not upgraded yet */ } }
+    return picked
+  }
+
+  function installBulkBars(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuBulkBars) return
+    doc.__mateuBulkBars = true
+    // oj-table's selectedChanged does not bubble: heard in CAPTURE on the document
+    doc.addEventListener('selectedChanged', (e) => {
+      const table = e.target
+      if (!table || String(table.tagName).toLowerCase() !== 'oj-table') return
+      const bar = bulkBarOfTable(doc, table)
+      if (!bar) return
+      const value = e.detail && e.detail.value
+      refreshBulkBar(doc, bar, value && value.row)
+    }, true)
+    // «Clear selection»: unchecks the table, whose selectedChanged hides the bar
+    doc.addEventListener('ojAction', (e) => {
+      const button = e.target && e.target.closest ? e.target.closest('.mateu-bulk-clear') : null
+      if (!button) return
+      const bar = button.closest('.mateu-bulk-bar')
+      const table = bar && tableOfBulkBar(doc, bar)
+      if (table) clearTableSelection(table)
+      if (bar) refreshBulkBar(doc, bar, { values: () => [] })
     }, true)
   }
 
@@ -30575,8 +32381,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       container.style.setProperty('--mateu-anchor-nav-start', start + 'px')
     }
     const spy = () => {
-      if (!items().length) return
+      // what is pinned at the top also places Spectra's sticky section headers (app.css): measured on
+      // every page, with an index or without one
       placeNav()
+      if (!items().length) return
       if (locked >= 0) { mark(locked); return }
       const tops = tocSectionsOf(doc).map((el) => el.getBoundingClientRect().top)
       if (tops.length) mark(tocActiveIndex(tops, tocReadingLine(doc)))
@@ -32142,7 +33950,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
   // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts
-  // source sha256 462b7050e229bedf00bd58f3fa928cad097620db24d248a290398a3a11ee9cea
+  // source sha256 43c73e610854ab9b3a228429528f9ff1a2167d0d4d7f22ebc7a28ef844d9601d
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -33174,6 +34982,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
                           logo: shell.logo,
                           favicon: shell.favicon,
                           themeToggle: flag('themeToggle'),
+                          // `density: COMPACT` (any case) → "compact", as YamlAppLoader.densityOf + AppMapper; else absent
+                          density: typeof shell.density === 'string' && shell.density.trim().toLowerCase() === 'compact' ? 'compact' : undefined,
+                          // only when on: the goldens captured before the switch existed carry no key for it
+                          densityToggle: flag('densityToggle') || undefined,
                           // 'light' | 'dark'; 'system' (or nothing) = the device decides
                           defaultColorScheme: shell.defaultColorScheme === 'light' || shell.defaultColorScheme === 'dark' ? shell.defaultColorScheme : undefined,
                           // the header switches a shell authors (AppMapper: chromeless implies the command center)
@@ -33760,7 +35572,23 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               } else if (key === 'preSearch' && Array.isArray(value)) {
                   // the smart filter search's pre-search content: components, expanded in place (CrudlMapper)
                   if (value.length > 0) metadata[key] = (value                ).map(expandComponent)
+              } else if (key === 'rowToneWhen') {
+                  const rules = toneRulesOf(value)
+                  if (rules) metadata[key] = rules
+              } else if (key === 'groupDisplay' || key === 'groupColumns' || key === 'summaryPosition') {
+                  continue // CrudlMapper's wire names, below
               } else metadata[key] = value // filters/rowsSource/title/rowRoute pass through
+          }
+          // parent-span grouping and the summary band position, as CrudlMapper sends them: "span" with the
+          // parent's columns (declared, else the group column alone); "bottom"; absent otherwise
+          if (typeof fields.groupDisplay === 'string' && fields.groupDisplay.trim().toUpperCase() === 'SPAN') {
+              metadata.groupDisplay = 'span'
+              const declared = Array.isArray(fields.groupColumns) ? (fields.groupColumns             ).map(String) : []
+              metadata.groupColumns = declared.length > 0 ? declared
+                  : typeof fields.groupBy === 'string' ? [fields.groupBy] : []
+          }
+          if (typeof fields.summaryPosition === 'string' && fields.summaryPosition.trim().toUpperCase() === 'BOTTOM') {
+              metadata.summaryPosition = 'bottom'
           }
 
           return {
@@ -33779,7 +35607,51 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
           if (node.id !== undefined && wire.metadata) wire.metadata.id = node.id
+          if (wire.metadata) {
+              // icons by value and tone rules, as GridColumnMapper sends them: blank tone/label dropped,
+              // an empty map / no valid rule → absent
+              if ('icons' in wire.metadata) {
+                  const icons = iconsOf(wire.metadata.icons)
+                  if (icons) wire.metadata.icons = icons
+                  else delete wire.metadata.icons
+              }
+              if ('toneWhen' in wire.metadata) {
+                  const rules = toneRulesOf(wire.metadata.toneWhen)
+                  if (rules) wire.metadata.toneWhen = rules
+                  else delete wire.metadata.toneWhen
+              }
+          }
           return wire
+      }
+
+      const trimmedOrNull = (v         )                =>
+          typeof v === 'string' && v.trim() !== '' ? v.trim() : null
+
+      /** Tone rules on the wire (GridColumnMapper.mapToneRules): blank expressions/tones dropped, none → undefined. */
+      function toneRulesOf(value         )                                                     {
+          if (!Array.isArray(value)) return undefined
+          const rules = value.flatMap((rule) => {
+              const expression = trimmedOrNull((rule                                  )?.expression)
+              const tone = trimmedOrNull((rule                                  )?.tone)
+              return expression && tone ? [{ expression, tone }] : []
+          })
+          return rules.length > 0 ? rules : undefined
+      }
+
+      /** `icons:` (value → {icon, tone, label}) on the wire: tone/label absent when blank, empty → undefined. */
+      function iconsOf(value         )                                                     {
+          if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+          const out                                         = {}
+          for (const [key, spec] of Object.entries(value                           )) {
+              const s = (spec ?? {})
+              const entry                         = { icon: String(s.icon ?? '') }
+              const tone = trimmedOrNull(s.tone)
+              const label = trimmedOrNull(s.label)
+              if (tone) entry.tone = tone
+              if (label) entry.label = label
+              out[key] = entry
+          }
+          return Object.keys(out).length > 0 ? out : undefined
       }
 
       /** camelCase of a label — the server's Humanizer.toCamelCase, for an action id nobody declared. */
@@ -39846,14 +41718,28 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * @param {object} vars  the application variables the chains read (mateuRegistry, mateuHostTitle,
    *                       mateuActiveTabs, mateuHostContent, mateuIsland, mateuIslandId, mateuNestedId)
    */
-  function reprojectedContentOf(vars) {
+  /**
+   * The page's embedded island (the one the island dance loaded: `mateuIslandId`) projected for the
+   * host content to merge in its slot — with what was typed in it (`islandDraft`) over its state, so a
+   * re-projection (another tab chosen, a panel folded) keeps showing it. Null without one. Without
+   * this a re-projection dropped the island: back on its tab the slot was empty.
+   */
+  function pageIslandBlocksOf(vars, islandDraft) {
+    const contexts = (vars && vars.mateuRegistry && vars.mateuRegistry.contexts) || {}
+    const ctx = vars && vars.mateuIslandId ? contexts[vars.mateuIslandId] : null
+    if (!ctx || !ctx.tree) return null
+    const draft = islandDraft && typeof islandDraft === 'object' ? islandDraft : {}
+    return islandContentOf(Object.keys(draft).length ? { ...ctx, state: { ...(ctx.state || {}), ...draft } } : ctx)
+  }
+
+  function reprojectedContentOf(vars, islandDraft) {
     const reg = vars && vars.mateuRegistry
     const contexts = (reg && reg.contexts) || {}
     const host = contexts[HOST_ID]
     let hostContent = null
     const shown = Array.isArray(vars.mateuHostContent) ? vars.mateuHostContent : []
     if (host && shown.length && !wizardOf(host)) {
-      const projected = hostContentOf(host, null, {
+      const projected = hostContentOf(host, pageIslandBlocksOf(vars, islandDraft), {
         title: vars.mateuHostTitle || '',
         activeTabs: vars.mateuActiveTabs,
         // the header band already paints the host's EntityHeader: without this it came back in the content
@@ -41273,6 +43159,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // WHAT AN ACTION SENDS, decided before anything leaves (runMateuAction used to decide it inline):
   // the state it carries (the drawer's with its draft, or the host's with the form draft and the
   // listing's selection), whether it may leave at all (rows required, required fields empty, a row
@@ -41283,7 +43170,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * @param {object} reg     the registry before the action
    * @param {string} id      the action id
    * @param {object} inputs  { draft, drawerDraft, rowDraft, parameters, listing, listingRows,
-   *                           listingSelection, formSections }
+   *                           listingSelection, formSections, island: { id, draft, seed } (the page's
+   *                           merged island, for the host-save islands) }
    * @returns {object} either a stop — { stop: 'selectionRequired' } | { stop: 'fieldErrors', missing }
    *   | { stop: 'rowErrors', rowErrors, rowEditor } — or what to send: { componentState, parameters,
    *   transportCtx, transportExtra, listReq, overlay, host }
@@ -41324,6 +43212,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         host && host.tree && host.tree.validations, validation.fields,
         host && host.tree && host.tree.rules)
       if (refusal.missing.length) return fieldErrorsStop(refusal, false)
+      // ONE Save across levels (A2/A5): the loaded islands taking part in it post their own state
+      const islands = hostSaveIslandsOf(reg, inputs.island)
+      if (islands) componentState = { ...componentState, _islands: islands }
     }
     // ...and the same for a form that is a component of its own INSIDE the overlay (the crud's
     // create/edit drawer, an EmbeddedView): its create/save is declared validated by ITS ServerSide.
@@ -42901,6 +44792,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     stopped: false,
     noticeTimer: null,
     noticeShown: false,
+    local: new Map(), // requestId → resolve: a query of this page's own (WebMCP), answered here, not posted
+    stopListeners: new Set(), // who hears Stop besides the channel (WebMCP's tools)
   }
 
   /** The shell's sink for queries (it fires application:mateuAgentQuery at the content page). */
@@ -42921,7 +44814,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function resetAgentOperation() {
     for (const t of agentOps.pending.values()) clearTimeout(t)
     if (agentOps.noticeTimer) clearTimeout(agentOps.noticeTimer)
-    Object.assign(agentOps, { host: null, pending: new Map(), messages: [], busy: 0, lastQueryAt: null, stopped: false, noticeTimer: null, noticeShown: false })
+    for (const resolve of agentOps.local.values()) resolve({ error: { code: 'failed' } })
+    Object.assign(agentOps, { host: null, pending: new Map(), messages: [], busy: 0, lastQueryAt: null, stopped: false, noticeTimer: null, noticeShown: false, local: new Map(), stopListeners: new Set() })
   }
 
   /** Paints the band (#mateuAgentOperating in shell-page.html): shown while an agent operates. */
@@ -42951,6 +44845,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     agentOps.lastQueryAt = null
     paintAgentNotice()
     for (const [requestId, t] of agentOps.pending) { clearTimeout(t); agentOps.pending.delete(requestId) }
+    for (const resolve of agentOps.local.values()) resolve({ error: { code: 'stopped' } })
+    agentOps.local.clear()
+    for (const listener of agentOps.stopListeners) { try { listener() } catch (e) { agentWarn(e) } }
     try { if (agentUi.target) await unpairAgents() } finally {
       if (agentChannel) agentChannel.stop()
       announce(chromeText('agentStopped'))
@@ -42967,8 +44864,50 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     while (agentUi.channel !== 'open' && Date.now() < until) await new Promise((r) => setTimeout(r, 100))
   }
 
+  /** Hears Stop (besides the channel): WebMCP's tools go too. Returns the unsubscribe. */
+  function onAgentOperationStop(listener) {
+    agentOps.stopListeners.add(listener)
+    return () => { agentOps.stopListeners.delete(listener) }
+  }
+
+  let agentLocalSeq = 0
+
+  /**
+   * A query of this page's own (WebMCP, webMcp.mjs): it runs on the content page exactly like one an
+   * MCP agent sends through the channel (application:mateuAgentQuery → agentQueryRun → runAgentQuery),
+   * but its answer comes back HERE instead of being posted to `_agent-screen`. `silent` = no "agent
+   * operating" band (the page reading its own screen to refresh its tools). Resolves with the answer
+   * ({screen, front} | {error}); never rejects.
+   */
+  function localAgentQuery(event, detail = {}, { silent = false } = {}) {
+    if (agentOps.stopped) return Promise.resolve({ error: { code: 'stopped' } })
+    const requestId = 'webmcp-' + (++agentLocalSeq)
+    const query = screenQueryOf({ kind: 'query', event, detail: { ...detail, requestId } })
+    if (!query) return Promise.resolve({ error: { code: 'failed' } })
+    if (!silent) agentNoteQuery()
+    if (!agentOps.host || typeof agentOps.host.fire !== 'function') return Promise.resolve({ error: { code: 'unsupported' } })
+    return new Promise((resolve) => {
+      agentOps.local.set(requestId, (answer) => { agentOps.local.delete(requestId); resolve(answer) })
+      agentOps.pending.set(requestId, setTimeout(() => {
+        agentOps.pending.delete(requestId)
+        answerAgentQuery(requestId, { error: { code: 'failed' } }).catch(agentWarn)
+      }, AGENT_QUERY_CLAIM_MS))
+      Promise.resolve().then(() => agentOps.host.fire(query)).catch((e) => {
+        agentWarn(e)
+        const t = agentOps.pending.get(requestId)
+        if (t) { clearTimeout(t); agentOps.pending.delete(requestId) }
+        return answerAgentQuery(requestId, { error: { code: 'failed' } })
+      }).catch(agentWarn)
+    })
+  }
+
   /** Answers a query (`_agent-screen`). A screen over the server's limit is answered `tooLarge`. */
   async function answerAgentQuery(requestId, answer) {
+    const local = agentOps.local.get(requestId)
+    if (local) {
+      local(answer && (answer.screen || answer.error) ? answer : { error: { code: 'failed' } })
+      return true
+    }
     if (!agentUi.target) return false
     let payload = answer && answer.screen ? { requestId, screen: answer.screen } : { requestId, error: (answer && answer.error) || { code: 'failed' } }
     if (payload.screen) {
@@ -43039,8 +44978,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     agentOps.pending.delete(query.requestId)
     const answer = (a) => answerAgentQuery(query.requestId, a).then(() => a)
     try {
-      const before = buildScreenSummary(ops.describe())
-      if (query.event === 'describe-screen') return await answer({ screen: before })
+      const input = ops.describe()
+      const before = buildScreenSummary(input)
+      if (query.event === 'describe-screen') {
+        // a query of the page's own (WebMCP) also gets the component in front: its actions' metadata
+        const front = agentOps.local.has(query.requestId) ? agentFrontComponentOf(input) : undefined
+        return await answer(front ? { screen: before, front } : { screen: before })
+      }
       if (query.event === 'set-fields') {
         const plan = planScreenEdits(before, query.values)
         if (!plan.ok) return await answer({ error: plan.error })
@@ -43066,6 +45010,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       agentWarn(e)
       return answer({ error: screenRefusalOf('failed') })
     }
+  }
+
+  /** The wire component in front of a describe input: the overlay's, else the page's. */
+  function agentFrontComponentOf(input) {
+    const overlay = input?.overlay
+    if (overlay?.component && Object.keys(overlay.component).length) return overlay.component
+    return input?.view?.content || null
   }
 
   const agentQuote = (id) => String(id).replace(/["\\]/g, '\\$&')
@@ -43204,6 +45155,483 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       return callChain('dispatchHostBlockAction', { actionId: plan.actionId, parameters: plan.parameters })
     }
     return { describe, edit, press, confirmationOpen }
+  }
+
+
+
+
+
+  // WebMCP (`@App(webMcp = true)`, design/agent-ui-protocols/webmcp.md): the tools this page offers
+  // the browser's own AI agent through `document.modelContext.registerTool` — four FIXED ones (read
+  // the screen, set fields, run an action, navigate to a menu route) and the SCREEN'S OWN, one per
+  // action the screen in front offers (at most WEBMCP_MAX_SCREEN_TOOLS) with its editable fields as
+  // input, registered again whenever the screen changes.
+  //
+  // What the tools ARE is a port of libs/mateu `infra/ui/webMcp.ts` (the reference), held to the same
+  // corpus (conformance/client/webmcp-tools.json) — change them together. Every call runs as a
+  // live-push query of the page's own (agentPush.mjs localAgentQuery → the content page's
+  // agentQueryRun chain → runAgentQuery): only the fields and actions the user could, as the user does
+  // (origin `agent`), with the "An AI agent is operating this screen" band and its Stop, which takes
+  // the tools away until the page is loaded again. Nothing is registered without
+  // `document.modelContext.registerTool` (no polyfill is shipped).
+  //
+  // Every top-level name is prefixed: the bridge concatenates every poc module into ONE scope.
+
+  /** Chrome's advice: names ≤ 30, descriptions ≤ 500, parameter descriptions ≤ 150, output ≈ 1.5K. */
+  const WEBMCP_MAX_NAME = 30
+  const WEBMCP_MAX_DESCRIPTION = 500
+  const WEBMCP_MAX_PARAM_DESCRIPTION = 150
+  const WEBMCP_MAX_RESULT = 1500
+  const WEBMCP_MAX_SCREEN_TOOLS = 20
+  const WEBMCP_DESCRIBE_TOOL = 'mateu_describe_screen'
+  const WEBMCP_SET_FIELDS_TOOL = 'mateu_set_fields'
+  const WEBMCP_RUN_ACTION_TOOL = 'mateu_run_action'
+  const WEBMCP_NAVIGATE_TOOL = 'mateu_navigate'
+  /** How long the screen must be quiet before its tools are registered again. */
+  const WEBMCP_REFRESH_DEBOUNCE_MS = 300
+
+  const wmClip = (s, max) => (s.length <= max ? s : s.substring(0, max - 1) + '…')
+
+  /** Never control characters in what reaches the agent's prompt from a label. */
+  // eslint-disable-next-line no-control-regex
+  const wmPlain = (s) => (typeof s === 'string' || typeof s === 'number' ? String(s) : '').replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').trim()
+
+  /** `s` without leading and trailing `_` (a loop: no regex that backtracks). */
+  function wmTrimUnderscores(s) {
+    let from = 0
+    let to = s.length
+    while (from < to && s[from] === '_') from++
+    while (to > from && s[to - 1] === '_') to--
+    return s.substring(from, to)
+  }
+
+  const WM_EMPTY_INPUT = { type: 'object', properties: {} }
+
+  // ── the fixed tools ──────────────────────────────────────────────────────────────────────────
+
+  /** The navigable leaves of the app's menu, in order ({route, label}, the label with its trail). */
+  function webMcpMenuRoutesOf(menu, trail = '') {
+    const out = []
+    for (const option of menu || []) {
+      if (!option || option.separator) continue
+      const label = wmPlain(option.label)
+      const here = trail ? trail + ' › ' + label : label
+      if (Array.isArray(option.submenus) && option.submenus.length) out.push(...webMcpMenuRoutesOf(option.submenus, here))
+      else if (typeof option.route === 'string') out.push({ route: option.route, label: here })
+    }
+    return out
+  }
+
+  function webMcpFixedTools(appTitle, routes) {
+    const app = appTitle ? ' of "' + wmClip(wmPlain(appTitle), 60) + '"' : ''
+    const tools = [
+      {
+        name: WEBMCP_DESCRIBE_TOOL,
+        title: 'Read the screen',
+        description: 'Reads what the user sees on the screen' + app + ': its fields and their values, the actions it offers, '
+          + 'the listings with their rows, messages and validation errors. Hidden fields are left out and passwords shown as dots.',
+        inputSchema: WM_EMPTY_INPUT,
+        annotations: { readOnlyHint: true, untrustedContentHint: true },
+        call: { kind: 'describe' },
+      },
+      {
+        name: WEBMCP_SET_FIELDS_TOOL,
+        title: 'Fill in fields',
+        description: 'Types values into editable fields of the screen in front (or of the dialog in front of it), '
+          + 'as the user would: validation and rules run. Field ids come from mateu_describe_screen. Answers the screen afterwards.',
+        inputSchema: {
+          type: 'object',
+          properties: { values: { type: 'object', description: 'field id → value' } },
+          required: ['values'],
+        },
+        annotations: { untrustedContentHint: true },
+        call: { kind: 'setFields' },
+      },
+      {
+        name: WEBMCP_RUN_ACTION_TOOL,
+        title: 'Press an action',
+        description: 'Presses an action the screen offers, as a click by the user (a confirmation is shown to the user). '
+          + 'With `row`, runs a row action of a listing (row = index on the current page; "open-row" opens it). Answers the screen afterwards.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            actionId: { type: 'string', description: 'an action id from mateu_describe_screen' },
+            parameters: { type: 'object' },
+            row: { type: 'integer', minimum: 0 },
+            listingId: { type: 'string' },
+          },
+          required: ['actionId'],
+        },
+        annotations: { consequentialHint: true, untrustedContentHint: true },
+        call: { kind: 'runAction' },
+      },
+    ]
+    if (routes.length) {
+      tools.push({
+        name: WEBMCP_NAVIGATE_TOOL,
+        title: 'Go to a menu screen',
+        description: wmClip('Opens a screen of the app menu, as a click on its menu entry. Entries: '
+          + routes.map((r) => r.label + ' (' + r.route + ')').join('; '), WEBMCP_MAX_DESCRIPTION),
+        inputSchema: {
+          type: 'object',
+          properties: { route: { type: 'string', enum: routes.map((r) => r.route) } },
+          required: ['route'],
+        },
+        annotations: { untrustedContentHint: true },
+        call: { kind: 'navigate' },
+      })
+    }
+    return tools
+  }
+
+  // ── the screen's own tools ───────────────────────────────────────────────────────────────────
+
+  /** A tool name for an action id: letters, digits, `_` and `-`, at most WEBMCP_MAX_NAME. */
+  function webMcpToolNameOf(actionId) {
+    const safe = wmTrimUnderscores(String(actionId).replace(/[^A-Za-z0-9_-]+/g, '_')) || 'action'
+    return wmClip('action_' + safe, WEBMCP_MAX_NAME).replace('…', '')
+  }
+
+  /** The JSON Schema of a summarised field (agentScreen.mjs). */
+  function webMcpFieldSchema(field) {
+    const type = String(field.type ?? '').toLowerCase()
+    const out = {}
+    if (['integer', 'int', 'long'].includes(type)) out.type = 'integer'
+    else if (['number', 'double', 'float', 'decimal', 'money'].includes(type)) out.type = 'number'
+    else if (['bool', 'boolean'].includes(type)) out.type = 'boolean'
+    else if (type === 'array') out.type = 'array'
+    else {
+      out.type = 'string'
+      if (type === 'date') out.format = 'date'
+      else if (type === 'datetime') out.format = 'date-time'
+      else if (type === 'time') out.format = 'time'
+    }
+    const options = Array.isArray(field.options) ? field.options : []
+    if (options.length) {
+      const values = options.map((o) => String(o.value))
+      if (out.type === 'array') out.items = { type: 'string', enum: values }
+      else { out.type = 'string'; out.enum = values }
+    }
+    const description = [wmPlain(field.label), wmPlain(field.help)].filter(Boolean).join(' — ')
+    if (description) out.description = wmClip(description, WEBMCP_MAX_PARAM_DESCRIPTION)
+    return out
+  }
+
+  const wmFlatActions = (list) => (list || []).flatMap((a) => [a, ...wmFlatActions(a?.children)])
+
+  /** The editable fields of the part in front: the input schema of its tools and their ids. */
+  function wmInputOf(part) {
+    const properties = {}
+    const required = []
+    for (const f of part?.fields || []) {
+      if (f.readOnly || !f.id) continue
+      const id = String(f.id)
+      properties[id] = webMcpFieldSchema(f)
+      if (f.required && (f.value === undefined || f.value === null || f.value === '')) required.push(id)
+    }
+    const schema = { type: 'object', properties }
+    if (required.length) schema.required = required
+    return { schema, ids: Object.keys(properties) }
+  }
+
+  function wmTitleOf(summary) {
+    const part = screenFocusOf(summary)
+    return wmPlain(part.title ?? part.header?.title ?? summary.windowTitle ?? '')
+  }
+
+  /** Whether an action of the summary gets a tool: enabled, not a group, not a bare navigation. */
+  function wmIsToolAction(a) {
+    const id = String(a?.id ?? '')
+    return !!id && a.enabled !== false && !a.children?.length && !(a.navigatesTo && id === a.navigatesTo)
+  }
+
+  /** The tool name of `id`, made distinct from `taken` with a `_2`, `_3`… suffix. */
+  function wmDistinctName(id, taken) {
+    const base = webMcpToolNameOf(id)
+    let name = base
+    let n = 2
+    while (taken.has(name)) {
+      const suffix = '_' + n++
+      name = base.substring(0, WEBMCP_MAX_NAME - suffix.length) + suffix
+    }
+    return name
+  }
+
+  function wmActionDescription(label, where, a, meta) {
+    const on = where ? ' on the screen "' + where + '"' : ''
+    const rows = a.needsSelectedRows ? ' (needs rows selected in the listing first)' : ''
+    const confirm = meta.confirmationRequired ? '; the user is asked to confirm' : ''
+    return wmClip('Presses "' + label + '"' + on + ', as a click by the user' + rows + confirm
+      + '. Values given for fields are typed in first. Answers the screen afterwards.', WEBMCP_MAX_DESCRIPTION)
+  }
+
+  /** One tool per action the screen in front offers, at most WEBMCP_MAX_SCREEN_TOOLS. */
+  function webMcpScreenTools(summary, actionMeta = {}) {
+    const sum = summary || {}
+    const part = screenFocusOf(sum)
+    const { schema, ids } = wmInputOf(part)
+    const where = wmTitleOf(sum)
+    const actions = [
+      ...wmFlatActions(part.actions),
+      ...(part.listings || []).flatMap((l) => wmFlatActions(l.actions)),
+    ].filter(wmIsToolAction)
+    const names = new Set()
+    return actions.slice(0, WEBMCP_MAX_SCREEN_TOOLS).map((a) => {
+      const id = String(a.id)
+      const name = wmDistinctName(id, names)
+      names.add(name)
+      const meta = actionMeta[id] || {}
+      const read = isIdempotentAction(id, meta.idempotent) && !meta.confirmationRequired
+      const label = wmPlain(a.label) || id
+      return {
+        name,
+        title: wmClip(label, 60),
+        description: wmActionDescription(label, where, a, meta),
+        inputSchema: schema,
+        annotations: read ? { readOnlyHint: true, untrustedContentHint: true } : { consequentialHint: true, untrustedContentHint: true },
+        call: { kind: 'action', actionId: id, fieldIds: ids },
+      }
+    })
+  }
+
+  /** The action metadata of the components given (`[{component}]`, `component.actions`), by id. */
+  function webMcpActionMetaOf(components) {
+    const out = {}
+    for (const c of components || []) {
+      for (const a of c?.component?.actions || []) {
+        if (!a?.id || out[a.id]) continue
+        out[a.id] = { confirmationRequired: !!a.confirmationRequired, idempotent: a.idempotent === true }
+      }
+    }
+    return out
+  }
+
+  /** A stable key of a tool set: registering again only when it changed. */
+  const webMcpToolSetKey = (tools) => JSON.stringify(tools.map((t) => [t.name, t.description, t.inputSchema, t.annotations]))
+
+  // ── input and output ─────────────────────────────────────────────────────────────────────────
+
+  function wmHasType(type, value) {
+    switch (type) {
+      case 'integer': return Number.isInteger(value)
+      case 'number': return typeof value === 'number' && Number.isFinite(value)
+      case 'boolean': return typeof value === 'boolean'
+      case 'array': return Array.isArray(value)
+      case 'object': return typeof value === 'object' && !Array.isArray(value)
+      default: return typeof value === 'string'
+    }
+  }
+
+  const wmWithArticle = (type) => (/^[aeiou]/.test(type) ? 'an ' : 'a ') + type
+
+  function wmValueProblem(key, p, value) {
+    if (value === null) return undefined
+    if (!wmHasType(p.type, value)) return '"' + key + '" must be ' + wmWithArticle(p.type ?? 'string') + '.'
+    if (Array.isArray(p.enum) && !p.enum.includes(value)) return '"' + key + '" must be one of: ' + p.enum.join(', ') + '.'
+    return undefined
+  }
+
+  /** Checks `input` against the tool's schema (the browser validates nothing): undefined, or why not. */
+  function webMcpInputProblem(schema, input) {
+    const given = input ?? {}
+    if (typeof given !== 'object' || Array.isArray(given)) return 'The input must be an object.'
+    const missing = (schema.required || []).find((key) => given[key] === undefined)
+    if (missing) return '"' + missing + '" is required.'
+    const properties = schema.properties || {}
+    for (const [key, value] of Object.entries(given)) {
+      const p = properties[key]
+      if (!p) return '"' + key + '" is not an input of this tool.'
+      const problem = wmValueProblem(key, p, value)
+      if (problem) return problem
+    }
+    return undefined
+  }
+
+  /** The same texts the server gives a live-push refusal (AgentPush.refusal). */
+  function webMcpRefusalText(code, id) {
+    const what = wmPlain(id ?? '').substring(0, 80)
+    switch (code) {
+      case 'unknownField': return 'Field "' + what + '" is not on the screen or cannot be edited.'
+      case 'unknownAction': return 'Action "' + what + '" is not offered by the screen.'
+      case 'disabledAction': return 'Action "' + what + '" is disabled.'
+      case 'unknownRow': return 'Row ' + what + ' is not on the current page of the listing.'
+      case 'unsupported': return 'This client does not support reading or operating its screen.'
+      case 'stopped': return 'The user stopped AI agents on this screen.'
+      default: return 'The UI could not complete the request.'
+    }
+  }
+
+  /** What a tool answers: the screen afterwards as JSON, or a short version past WEBMCP_MAX_RESULT. */
+  function webMcpResultText(screen, full = false) {
+    const json = JSON.stringify(screen)
+    if (full || json.length <= WEBMCP_MAX_RESULT) return json
+    const part = screenFocusOf(screen)
+    const short = { route: screen.route }
+    if (screen.windowTitle) short.windowTitle = screen.windowTitle
+    short.focus = screen.focus
+    const title = part.title ?? part.header?.title
+    if (title) short.title = title
+    if (screen.messages) short.messages = screen.messages
+    if (part.errors) short.errors = part.errors
+    short.note = 'The screen is larger than this answer: call ' + WEBMCP_DESCRIBE_TOOL + ' to read all of it.'
+    const out = JSON.stringify(short)
+    return out.length <= WEBMCP_MAX_RESULT * 2 ? out : JSON.stringify({ route: screen.route, note: short.note })
+  }
+
+  // ── the host: registration and calls ─────────────────────────────────────────────────────────
+
+  const webMcp = {
+    shell: null, // the App on show (reducer shell) while WebMCP is on
+    sinks: {}, // {navigate(route) → Promise}: the shell's in-app navigation (onMateuNavigate)
+    fixed: null, // AbortController of the fixed tools
+    screen: null, // AbortController of the screen's own
+    screenKey: '',
+    menuKey: '',
+    stopped: false,
+    timer: null,
+    offStop: null,
+    query: localAgentQuery, // replaced by the tests
+  }
+
+  const wmModelContext = () => {
+    const doc = typeof document !== 'undefined' ? document : null
+    const mc = doc?.modelContext
+    return mc && typeof mc.registerTool === 'function' ? mc : null
+  }
+
+  const wmOk = (text) => ({ content: [{ type: 'text', text }] })
+  const wmRefused = (text) => ({ content: [{ type: 'text', text }], isError: true })
+  const wmObject = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
+  const wmAnswer = (a, full = false) => (a?.screen ? wmOk(webMcpResultText(a.screen, full)) : wmRefused(webMcpRefusalText(a?.error?.code, a?.error?.id)))
+
+  function wmRunActionDetail(args) {
+    const detail = { actionId: String(args.actionId) }
+    if (args.parameters && typeof args.parameters === 'object') detail.parameters = args.parameters
+    if (Number.isInteger(args.row)) detail.row = args.row
+    if (typeof args.listingId === 'string') detail.listing = args.listingId
+    return detail
+  }
+
+  /** What each kind of tool does: a query of the page's own (or two), or a menu navigation. */
+  const WM_RUNNERS = {
+    describe: async () => wmAnswer(await webMcp.query('describe-screen', {}), true),
+    setFields: async (_def, args) => wmAnswer(await webMcp.query('set-fields', { values: wmObject(args.values) })),
+    runAction: async (_def, args) => wmAnswer(await webMcp.query('run-action', wmRunActionDetail(args))),
+    navigate: async (_def, args) => {
+      if (typeof webMcp.sinks.navigate !== 'function') return wmRefused(webMcpRefusalText('unsupported'))
+      // as a click on its menu entry: onMateuNavigate asks about unsaved changes first
+      await webMcp.sinks.navigate(String(args.route))
+      await settleAgentScreen(null)
+      return wmAnswer(await webMcp.query('describe-screen', {}))
+    },
+    action: async (def, args) => {
+      const values = Object.fromEntries(Object.entries(args).filter(([k]) => def.call.fieldIds.includes(k)))
+      if (Object.keys(values).length) {
+        const typed = await webMcp.query('set-fields', { values })
+        if (!typed?.screen) return wmAnswer(typed)
+      }
+      return wmAnswer(await webMcp.query('run-action', { actionId: def.call.actionId }))
+    },
+  }
+
+  /** Runs one tool call. Never throws: a failure is an error result. */
+  async function callWebMcpTool(def, input) {
+    if (webMcp.stopped || !webMcp.shell) return wmRefused(webMcpRefusalText('stopped'))
+    const problem = webMcpInputProblem(def.inputSchema, input)
+    if (problem) return wmRefused(problem)
+    try {
+      const run = WM_RUNNERS[def.call.kind]
+      return run ? await run(def, wmObject(input)) : wmRefused(webMcpRefusalText('unsupported'))
+    } catch (e) {
+      if (typeof console !== 'undefined' && console.warn) console.warn('[mateu] WebMCP tool', def.name, e)
+      return wmRefused(webMcpRefusalText('failed'))
+    }
+  }
+
+  /** Registers `tools` (all at once; one that fails is logged and the rest stay). */
+  async function wmRegister(mc, tools, signal) {
+    if (signal.aborted) return
+    await Promise.all(tools.map(async (def) => {
+      try {
+        await mc.registerTool({
+          name: def.name,
+          title: def.title,
+          description: def.description,
+          inputSchema: def.inputSchema,
+          annotations: def.annotations,
+          execute: (input) => callWebMcpTool(def, input),
+        }, { signal })
+      } catch (e) {
+        if (typeof console !== 'undefined' && console.warn) console.warn('[mateu] WebMCP could not register', def.name, e)
+      }
+    }))
+  }
+
+  function wmUninstall() {
+    if (webMcp.fixed) webMcp.fixed.abort()
+    if (webMcp.screen) webMcp.screen.abort()
+    webMcp.fixed = webMcp.screen = null
+    webMcp.screenKey = ''
+    webMcp.menuKey = ''
+    if (webMcp.timer) clearTimeout(webMcp.timer)
+    webMcp.timer = null
+  }
+
+  /**
+   * Starts (or stops) WebMCP for the shell on show (loadMateuShell): `shell.webMcp` on and the browser
+   * able → the fixed tools now, the screen's own once it settles (webMcpScreenChanged).
+   */
+  function syncWebMcp(shell, sinks = {}) {
+    const mc = wmModelContext()
+    if (!shell?.webMcp || !mc || webMcp.stopped) {
+      wmUninstall()
+      webMcp.shell = null
+      return false
+    }
+    webMcp.shell = shell
+    webMcp.sinks = sinks || {}
+    if (!webMcp.offStop) webMcp.offStop = onAgentOperationStop(() => { webMcp.stopped = true; wmUninstall() })
+    const routes = webMcpMenuRoutesOf(shell.menu)
+    const menuKey = JSON.stringify(routes)
+    if (!webMcp.fixed || menuKey !== webMcp.menuKey) {
+      if (webMcp.fixed) webMcp.fixed.abort()
+      webMcp.fixed = new AbortController()
+      webMcp.menuKey = menuKey
+      wmRegister(mc, webMcpFixedTools(shell.title, routes), webMcp.fixed.signal).catch(() => undefined)
+    }
+    webMcpScreenChanged()
+    return true
+  }
+
+  /** Registers the screen's own tools again when they changed (a silent read of the screen). */
+  async function refreshWebMcpTools() {
+    const mc = wmModelContext()
+    if (!mc || !webMcp.shell || webMcp.stopped) return
+    const read = await webMcp.query('describe-screen', {}, { silent: true })
+    if (!read?.screen) return
+    const tools = webMcpScreenTools(read.screen, webMcpActionMetaOf(read.front ? [{ component: read.front }] : []))
+    const key = webMcpToolSetKey(tools)
+    if (key === webMcp.screenKey && webMcp.screen && !webMcp.screen.signal.aborted) return
+    if (webMcp.screen) webMcp.screen.abort()
+    webMcp.screenKey = key
+    webMcp.screen = new AbortController()
+    const done = wmRegister(mc, tools, webMcp.screen.signal)
+    if (typeof mc.waitForToolsUntil === 'function') mc.waitForToolsUntil(done)
+    await done
+  }
+
+  /** The screen may have changed (a reduction, an answer): its tools are read again once it is quiet. */
+  function webMcpScreenChanged() {
+    if (!webMcp.shell || webMcp.stopped) return
+    if (webMcp.timer) clearTimeout(webMcp.timer)
+    webMcp.timer = setTimeout(() => { webMcp.timer = null; refreshWebMcpTools().catch(() => undefined) }, WEBMCP_REFRESH_DEBOUNCE_MS)
+  }
+
+  /** For the tests: back to a page that never saw WebMCP; `query` stands in for localAgentQuery. */
+  function resetWebMcp({ query } = {}) {
+    wmUninstall()
+    if (webMcp.offStop) webMcp.offStop()
+    Object.assign(webMcp, { shell: null, sinks: {}, stopped: false, offStop: null, query: query || localAgentQuery })
   }
 
 
@@ -44744,7 +47172,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'installKeys', 'installHover', 'installBpmn', 'installCookieConsent', 'installContextMenus',
     'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installActionOriginTracker', 'installInputPurpose', 'installActionReasons',
     'trackPressedControls', 'installRecordMerges', 'installFactActions', 'installToc', 'installScoreboards', 'installPaymentPickers', 'installRowClickSelectionGuard',
-    'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection',
+    'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection', 'installBulkBars',
     'installFieldActions', 'installLevelSwitchers',
   ])
 
@@ -44775,6 +47203,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     setTileReorderSink: 'wired separately (its payload is a scope, not an action)',
     // the kanban sink likewise: its payload is a board and a move, handed to its own chain
     setKanbanMoveSink: 'wired separately (its payload is a board key and a move, not an action)',
+    setMatrixStateSink: 'wired separately (its payload is a state entry for the grid\'s owner, not an action)',
     // live reload (dev mode) answers an app-level change by reloading the WINDOW: in a host page that
     // is the host's app, not ours — the embedded component is not live-reloaded (yet)
     installDevLiveReload: 'an app-level reload would reload the host page',
@@ -44817,6 +47246,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     for (const sink of CONTENT_ACTION_SINKS) if (typeof b[sink] === 'function') b[sink](runPageAction)
     if (typeof b.setTileReorderSink === 'function') {
       b.setTileReorderSink((scope) => runtime.fireEvent('application:mateuTilesReordered', { scope: scope || '' }))
+    }
+    if (typeof b.setMatrixStateSink === 'function') {
+      b.setMatrixStateSink((surfaceId, key, value, dirty) => runtime.fireEvent('application:mateuMatrixState', { surfaceId: surfaceId || '', key, value, dirty: !!dirty }))
     }
     if (typeof b.setKanbanMoveSink === 'function') {
       b.setKanbanMoveSink(({ key, move, surfaceId }) => runtime.fireEvent('application:mateuKanbanMove', { key, move, surfaceId: surfaceId || '' }))
@@ -45196,6 +47628,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     notePresencePage(presencePageOf(reg.contexts[HOST_ID]), presenceCurrentRoute());
     // the drop zones' «move the selected rows here» follows a repaint (dnd.mjs)
     refreshDropSelectionSoon();
+    // WebMCP (@App(webMcp)): the screen's own tools are read again once it is quiet (webMcp.mjs)
+    webMcpScreenChanged();
   });
   // MatrixGrid: oj-data-grid sobre un RowDataGridProvider de una vista aplanada del árbol (las
   // secciones plegables las pinta JET); __mateu guarda lo que installMatrixGrids necesita
@@ -45204,12 +47638,36 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const expanded = new KeySet.KeySetImpl(spec.expanded);
     const flat = new FlattenedTreeDataProviderView(tree, { expanded });
     const provider = new RowDataGridProvider.RowDataGridProvider(flat, {
-      columns: { rowHeader: ['label'], databody: spec.columnKeys },
+      // the row header: the label, then the attributeColumns (frozen levels a0..aN)
+      columns: { rowHeader: spec.rowHeaderKeys || ['label'], databody: spec.columnKeys },
       columnHeaders: { column: spec.columnHeaders },
-      headerLabels: spec.rowHeaderLabel ? { row: [spec.rowHeaderLabel] } : undefined,
+      headerLabels: spec.rowHeaderLabels ? { row: spec.rowHeaderLabels } : (spec.rowHeaderLabel ? { row: [spec.rowHeaderLabel] } : undefined),
       expandedObservable: flat.getExpandedObservable(),
     });
-    provider.__mateu = { flat, expanded };
+    // guards against oj-data-grid's own measurements: a grid laid out while detached (re-rendered
+    // as the page projects twice) asks for NaN rows and then for more forever — it hung the page.
+    // Such a fetch is not answered and the grid is refreshed once it is on the page with a size
+    // (matrixFetchMeasured / matrixRefreshWhenLaidOut); a provider no grid holds answers nothing
+    // (matrixProviderInUse); and a flattened view fetched twice at once expands its tree twice
+    // (every row repeated), so its fetches go one at a time.
+    let flatQueue = Promise.resolve();
+    const flatFetch = flat.fetchByOffset.bind(flat);
+    flat.fetchByOffset = (params) => {
+      const p = params && !(params.size > 0) ? { ...params, size: matrixFetchAll } : params;
+      const run = flatQueue.then(() => flatFetch(p));
+      flatQueue = run.catch(() => {});
+      return run;
+    };
+    const gridFetch = provider.fetchByOffset.bind(provider);
+    provider.fetchByOffset = (params) => {
+      if (!matrixProviderInUse(provider)) return new Promise(() => {});
+      if (!matrixFetchMeasured(params)) {
+        matrixRefreshWhenLaidOut(provider);
+        return new Promise(() => {});
+      }
+      return gridFetch(params);
+    };
+    provider.__mateu = { flat, expanded, spec };
     return provider;
   });
   // la lista de la campana: un ArrayDataProvider para el oj-list-view del popup
@@ -45340,6 +47798,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // @OnRowSelected on a grid field: row click / shortcut + number (tables.mjs)
     installRowSelection,
     setRowSelectSink,
+    // a grid's / a listing's bulk bar (design/backoffice-components.md §4): shown while rows are checked
+    installBulkBars,
     clearGridSelections,
     rowShortcutIndexOf,
     installStickyHeader,
@@ -45395,6 +47855,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     installRichText,
     setTileReorderSink,
     bannerNotificationOf,
+    staleNoticesOf,
+    takeStaleNotices,
     notificationsOf,
     setUndoSink,
     setToastNavigateSink,
@@ -45422,6 +47884,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     installToc,
     resetToc,
     setMatrixActionSink,
+    // MatrixGrid state (<id>_selection seed, <id>_edits dirty) → the owning context (matrixStateChanged chain)
+    setMatrixStateSink,
+    matrixStateWriteOf,
     setMapActionSink,
     actionPanelAtomOf,
     shortcutMatches,
@@ -45598,6 +48063,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     confirmLeaveAction,
     tracksUnsavedChanges,
     fieldEditLeavesUnsavedChanges,
+    boundOverlayAnswerOf,
+    hostSaveIslandsOf,
+    hostSaveKeyOf,
     surfaceFieldEditOf,
     selectDroppedItsValue,
     // unsaved changes SCOPED per overlay (the page's mateuDirty + each open overlay's own), and
@@ -45861,6 +48329,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     stopAgentOperation,
     agentOperationState,
     paintAgentNotice,
+    // WebMCP (webMcp.mjs): the page's tools for the browser's own agent, refreshed as the screen changes
+    syncWebMcp,
+    webMcpScreenChanged,
     // un <a href="/ruta"> del contenido navega dentro de la shell (links.mjs)
     inAppRouteOfLink,
     transcriptOf,
@@ -45872,6 +48343,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     uiValueOf,
     openTreeRowsOnNewSearch,
     reprojectedContentOf,
+    pageIslandBlocksOf,
     revealedTabsVarsOf,
     menuChoiceOf,
     dispatchOf,

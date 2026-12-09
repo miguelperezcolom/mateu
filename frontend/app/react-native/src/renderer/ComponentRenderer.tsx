@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Image } from './BackendImage';
 import { BOX_LOOKS, BOX_SIZES, cssToRn } from '../core/cssStyle';
 import { materialIconOf } from '../ui/wireIcons';
@@ -21,6 +21,7 @@ import { RichText } from './FieldWidgets';
 import { textEmphasis } from './displayFigures';
 import { ChartRenderer } from './ChartRenderer';
 import { FormFieldRenderer } from './FormFieldRenderer';
+import { propertyCellColumns } from '../core/bulkBar';
 import { FormRenderer } from './FormRenderer';
 import { LayoutRenderer } from './LayoutRenderer';
 import { PageRenderer } from './PageRenderer';
@@ -94,8 +95,9 @@ export function ComponentRenderer({ component, state, data }: Props) {
 function ServerSideIsland({ component }: { component: Record<string, unknown> }) {
   // the island runs in the session of the view it sits in (a remote micro frontend's own island
   // talks to the remote, not to the app's backend)
-  const { session } = useViewController();
-  return <MateuViewHost session={session} serverSideNode={component} embedded />;
+  const host = useViewController();
+  // the view it sits in: a validated action there posts this island when it takes part (_hostSave)
+  return <MateuViewHost session={host.session} serverSideNode={component} embedded hostView={host} />;
 }
 
 /**
@@ -171,7 +173,12 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
       );
 
     case 'FormLayout':
-    case 'VerticalLayout':
+    case 'VerticalLayout': {
+      // a dense header (§4): every field a property cell → one grid of them, 2 a row on a phone
+      const cells = metaType === 'FormLayout' ? propertyCellsOf(component) : null;
+      if (cells) {
+        return <PropertyCells cells={cells} declared={Number((metadata as Record<string, unknown>)['maxColumns'] ?? 4) || 4} render={(c) => renderComponent(c, state, () => {})} />;
+      }
       return (
         <LayoutRenderer
           component={component}
@@ -181,6 +188,7 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
           direction="column"
         />
       );
+    }
 
     case 'FormRow':
     case 'HorizontalLayout':
@@ -431,7 +439,7 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
     case 'RecordMerge':
       return <RecordMergeRenderer metadata={metadata} />;
     case 'MatrixGrid':
-      return <MatrixGridRenderer metadata={metadata} />;
+      return <MatrixGridRenderer id={String(component['id'] ?? '')} metadata={metadata} state={state as Record<string, unknown> | null | undefined} />;
     case 'Map':
       return <MapRenderer metadata={metadata} />;
     case 'DropZone':
@@ -622,3 +630,39 @@ const styles = themed(() => StyleSheet.create({
   imagePhoto: { width: '100%', aspectRatio: 4 / 3, borderRadius: theme.radiusSm, backgroundColor: theme.background },
   wireButton: { alignSelf: 'flex-start' },
 }));
+
+
+type Dict = Record<string, unknown>;
+
+/** The fields of a FormLayout (its FormRows flattened) when every one is a property cell, else null. */
+function propertyCellsOf(layout: unknown): Dict[] | null {
+  const kids = (c: unknown): Dict[] => (((c as Dict)?.['children'] as Dict[] | undefined) ?? []).filter(Boolean);
+  const cells: Dict[] = [];
+  for (const child of kids(layout)) {
+    const meta = (child['metadata'] ?? {}) as Dict;
+    if (meta['type'] === 'FormRow') cells.push(...kids(child));
+    else cells.push(child);
+  }
+  const all = cells.length > 0 && cells.every((c) => {
+    const m = (c['metadata'] ?? {}) as Dict;
+    return m['type'] === 'FormField' && m['propertyCell'] === true;
+  });
+  return all ? cells : null;
+}
+
+/** Property cells in rows: four on a tablet, two on a phone (< 600dp), one when very narrow. */
+function PropertyCells({ cells, declared, render }: { cells: Dict[]; declared: number; render: (c: unknown) => React.ReactNode }) {
+  const { width } = useWindowDimensions();
+  const columns = propertyCellColumns(width, declared);
+  return (
+    <View style={propertyCellStyles.grid}>
+      {cells.map((c, i) => (
+        <View key={i} style={{ width: `${100 / columns}%`, paddingRight: 12 }}>{render(c)}</View>
+      ))}
+    </View>
+  );
+}
+
+const propertyCellStyles = StyleSheet.create({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
+});

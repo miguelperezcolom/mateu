@@ -1,6 +1,6 @@
 import { calendarAtomOf, calendarPageToolbarOf } from '../calendar.mjs'
 import { evaluateExpression } from '../rules.mjs'
-import { actionMenuItemsOf, actionState, hasVisibleAction, menuEntries, selectionOf } from '../actionTree.mjs'
+import { actionMenuItemsOf, actionState, bulkBarOf, hasVisibleAction, menuEntries, selectionOf } from '../actionTree.mjs'
 import { recordMergeAtomOf } from '../recordMerge.mjs'
 import { readTileOrder, orderedTileIndices, tileKeyOf, tileScopeOf } from '../prefs.mjs'
 import { elementModuleUrl, elementAttributeValue } from '../elements.mjs'
@@ -1374,6 +1374,8 @@ export function islandContentOf(ctx, opts = {}) {
       // labelsAside (a declared single column of short labels, LabelsAsideInference): the labels go
       // to the START of each field, in a 10rem column — Redwood's own label-edge="start"
       for (const l of layouts) { l.labelEdge = m.labelsAside ? 'start' : 'inside'; l.labelWidth = m.labelsAside ? '10rem' : '33%' }
+      // a dense header (@Section(dense = true)): property CELLS, the label above each value
+      for (const l of layouts) if (l.fields.length && l.fields.every((f) => f.propertyCell)) { l.labelEdge = 'top'; l.denseCells = true }
       // @Compact on an ISLAND (the page's own density class is the host container's: an embedded
       // compact form never got it): its form layouts carry the density class themselves
       if (islandCompact) for (const l of layouts) l.densityClass = 'mateu-density-compact'
@@ -1414,7 +1416,12 @@ export function islandContentOf(ctx, opts = {}) {
           }
           return out
         }
-        const shown = labelCellRows(statusBadgeRows(rows, leafCols), leafCols).map((row, i) => (rowEditable
+        // a BULK BAR (FormFieldDto.bulkActions): the rows are checked (multiple selection, read-only
+        // too) and the bar over the table acts on them — each row keyed by its position
+        const bulkActions = Array.isArray(m.bulkActions) ? m.bulkActions.filter(Boolean) : []
+        const shown = labelCellRows(statusBadgeRows(rows, leafCols), leafCols).map((row, i) => (bulkActions.length && !rowEditable
+          ? { ...row, _rowNumber: row._rowNumber == null ? i : row._rowNumber }
+          : rowEditable
           ? {
             ...dashEmpty(row),
             _rowNumber: row._rowNumber == null ? i : row._rowNumber,
@@ -1435,6 +1442,10 @@ export function islandContentOf(ctx, opts = {}) {
           rowEditable,
           addActionId: rowEditable ? fieldId + '_add' : '',
           addLabel: chromeText('add'),
+          ...(bulkActions.length ? {
+            selectionMode: { row: 'multiple' },
+            bulkBar: bulkBarOf(bulkActions, { scope: { ...actionScope, selection: [] }, rows, fieldId, label: interp }),
+          } : {}),
           // @OnRowSelected: a click on a row (or its shortcut + the row's number) runs the action with
           // the row in _clickedRow (tables.mjs installRowSelection reads these off the grid's root)
           ...(m.onItemSelectionActionId ? {
@@ -1550,6 +1561,9 @@ export function islandContentOf(ctx, opts = {}) {
           badge: tab.metadata.badge != null && String(tab.metadata.badge) !== '' ? interp(String(tab.metadata.badge)) : '',
           // @Tab(key): selecting it pushes its URL (see contentTabSelected)
           routeKey: tab.metadata.routeKey || '',
+          // @Tab(load = ON_OPEN) (A5): built the first time it is shown — this strip projects only
+          // the SHOWN tab's panel anyway, and its level islands load when they come into view
+          lazy: !!tab.metadata.lazy,
           // @Tab(shortcut): selects it by keyboard (keys.mjs)
           shortcut: String(tab.metadata.shortcut || '').toLowerCase(),
         })),
@@ -2226,7 +2240,7 @@ export function islandContentOf(ctx, opts = {}) {
       return
     }
     if (t === 'MatrixGrid') {
-      atom(matrixAtomOf(m, node.id, interp), container)
+      atom(matrixAtomOf(m, node.id, interp, state), container)
       return
     }
     if (t === 'Map') {
@@ -2719,9 +2733,12 @@ export function islandContentOf(ctx, opts = {}) {
   // HOISTING of the nested island: a block whose content is the island (card "Documento")
   // becomes an isNestedBlock block — the markup paints it at BLOCK level because
   // at greater depth VB's CSP evaluator stops resolving the template's bindings
+  // …remembering WHERE the island sat among the block's other atoms (nestedAt): a block that holds
+  // more than the island — a record's tab strips with the island in the shown sub-tab — keeps them
+  // around it (they were dropped: the Conditions strip vanished and the island took the whole block)
   const hoisted = blocks.map((block) => (
     block.items.some((a) => a.isNested)
-      ? { ...block, isNestedBlock: true, items: block.items.filter((a) => !a.isNested) }
+      ? { ...block, isNestedBlock: true, nestedAt: block.items.findIndex((a) => a.isNested), items: block.items.filter((a) => !a.isNested) }
       : block
   ))
   const hasDisplay = hoisted.some((b) => b.items.some((a) => !a.isButtons) || b.isNestedBlock)
@@ -2766,6 +2783,8 @@ export function withFormActions(blocks, actions, { tree } = {}) {
     for (const atom of flatAtoms(block.items)) {
       if (atom && (atom.isButtons || atom.isHero || atom.isPopover)) for (const b of atom.buttons || []) drawn[b.actionId] = true
       if (atom && atom.isRow) for (const b of atom.items || []) if (b.isButton) drawn[b.actionId] = true
+      // a grid's bulk bar draws its actions (and its menus' items)
+      if (atom && atom.bulkBar) for (const id of atom.bulkBar.actionIds || []) drawn[id] = true
     }
   }
   const inTabs = tabOnlyActionIdsOf(tree)
@@ -2880,7 +2899,11 @@ export function subresourceIslandOf(node) {
     const at = pair.indexOf('=')
     params[decodeURIComponent(at < 0 ? pair : pair.slice(0, at))] = at < 0 ? '' : decodeURIComponent(pair.slice(at + 1))
   }
-  if (params._hideTitle !== '1') return null
+  // …and so does a LAZY TAB's level (`/_level/…?_level=1`, A5): a nested form loaded when its tab is
+  // shown, painted in its place, its fields its own (a surface: their edits go to ITS state, which
+  // the host's Save posts as `_islands.<key>` — shellFlows hostSaveIslandsOf)
+  const level = params._level === '1'
+  if (params._hideTitle !== '1' && !level) return null
   return {
     id: node.id,
     route: md.homeRoute,
@@ -2889,6 +2912,7 @@ export function subresourceIslandOf(node) {
     // the route's mark also travels in the state (_scope: what the parent pins), as in Vaadin
     componentState: { ...params, ...(node.initialData || {}) },
     lazy: params._lazy === '1',
+    ...(level ? { level: true, surface: true } : {}),
   }
 }
 
@@ -2938,99 +2962,107 @@ export function withSubresources(blocks, contexts, opts = {}) {
   // a docked panel, an overview's info column) is not flattened into the host block — the host block
   // becomes a ROW OF BLOCKS (isBlockRow, top level only: the template paints it in the host content)
   const columnsOf = new Map()
+  // one hole → what fills it (the hole itself while its surface is not loaded)
+  const fill = (a) => {
+    if (!a || !a.isSubresource) return [a]
+    const ctx = contexts && contexts[a.islandId]
+    if (!ctx || !ctx.tree) return [a]
+    // a MicroFrontend that embeds a whole APP (transport embeddedAppOf): the app itself, framed —
+    // its shell (menu, pickers, header actions, shortcuts) is its own, as on its own page
+    if (ctx.embeddedApp) {
+      const href = safeHref(ctx.embeddedApp.src)
+      return href ? [{ isAppFrame: true, src: href, title: ctx.embeddedApp.title || href, frameStyle: { height: ctx.embeddedApp.height || '36rem' }, fromSurface: true }] : []
+    }
+    const crud = findByType(ctx.tree, 'Crud')
+    // an EMBEDDED MicroFrontend (MicroFrontend.chrome) keeps only what its chrome says of its page
+    const chrome = (a.subresource && a.subresource.chrome) || null
+    if (!crud) {
+      let inner = islandContentOf(ctx, { ...(chrome ? { chrome } : {}), surface: true, keyScope: a.islandId, activeTabs })
+      // a surface holds surfaces of its own (an example island with component fields, a
+      // MicroFrontend inside an island…): their holes are filled the same way, and the ones still
+      // unloaded name the surface they belong to (parentId: loadSubresources registers them under it)
+      if (inner && depth < 4) {
+        inner = withSubresources(inner.map((b) => ({
+          ...b,
+          items: (b.items || []).map((x) => (x && x.isSubresource && x.subresource && !x.subresource.parentId
+            ? { ...x, subresource: { ...x.subresource, parentId: a.islandId } } : x)),
+        })), contexts, { depth: depth + 1, activeTabs })
+      }
+      // marked as the surface's: the generic form cannot draw them (hostContentShown reads the
+      // FILLED blocks — once the hole is gone, nothing else said the content had another surface in it)
+      const mark = (list) => {
+        const items = (list || []).map((item) => (item && typeof item === 'object' ? { ...item, fromSurface: true } : item))
+        // a MicroFrontend's / an inline island's surface: its actions go back to IT (dispatchHostBlockAction → surface)
+        return a.subresource && a.subresource.surface ? tagSurfaceActions(items, a.islandId) : items
+      }
+      const items = mark(inner ? inner.flatMap((b) => b.items) : [])
+      if (depth === 0 && inner && inner.some((b) => /oj-md-\d/.test(b.colClass || b.blockClass || ''))) {
+        // the surface's column blocks, each with its own atoms (and card look)
+        const sub = inner.map((b) => ({ blockClass: b.colClass || b.blockClass || 'oj-flex-item oj-sm-12',
+          innerClass: b.isCard ? 'oj-panel oj-sm-margin-3x-bottom' : '',
+          items: mark(b.spSection ? [{ isSpSectionHeader: true, sectionTitle: b.sectionTitle, sectionActions: b.sectionActions }].concat(b.sectionItems || []) : b.items) }))
+        const marker = { isColumnsMarker: true, items }
+        columnsOf.set(marker, sub)
+        return [marker]
+      }
+      return items
+    }
+    const md = crud.metadata || {}
+    const wire = leafColumnsOf(md.columns)
+      // the per-row actions have no place in the query-only table
+      .filter((c) => c.dataType !== 'actionGroup' && !(c.id === '_select' && c.stereotype === 'button'))
+    const page = (((ctx.data || {}).crud || {}).page) || {}
+    const rows = labelCellRows(statusBadgeRows(page.content || [], wire), wire)
+    const grid = {
+      isGrid: true,
+      isSubresourceGrid: true,
+      fieldId: a.islandId,
+      // NONE / COMPACT: the embedded listing's title is its page's, and that page shows none
+      label: chrome === 'NONE' || chrome === 'COMPACT' ? '' : (md.title || ''),
+      columns: wire.map((c) => {
+        const def = c.dataType === 'status'
+          ? { headerText: c.label || c.id, field: c.id, template: 'cellStatusBadge' }
+          : { headerText: c.label || c.id, field: labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id }
+        const align = alignOf(c)
+        if (align && !def.template) { def.className = 'oj-helper-text-align-' + align; def.headerClassName = 'oj-helper-text-align-' + align }
+        return def
+      }),
+      rows,
+      adp: dataProviderFactory ? dataProviderFactory(rows) : null,
+      isEmpty: rows.length === 0,
+      total: page.totalElements == null ? rows.length : page.totalElements,
+      rowEditable: false,
+      addActionId: '',
+      addLabel: '',
+      // rowsSelectionEnabled → the selection column; dragType (@DragRows) → its rows drag to a DropZone
+      selectionMode: md.rowsSelectionEnabled || md.multipleRowSelectionEnabled ? { row: 'multiple' } : { row: 'none' },
+      dragTypes: md.dragType ? [dragMimeOf(md.dragType)] : [],
+    }
+    // its gridLayout (cards / list / masterDetail / tree): the table was the only one drawn
+    Object.assign(grid, subresourceLayoutOf(crud, ctx, page, grid, a.islandId))
+    // the listing is ONE PART of its surface (DropZones beside it, texts, a header…): the rest is
+    // drawn too, the table where the listing sits — only the table was kept, the zones were lost
+    const composed = islandContentOf(ctx, { ...(chrome ? { chrome } : {}), crudAtom: grid })
+    // …and what its page DECLARES above the listing (HeaderSupplier: the drop zones of @DragRows)
+    const pageNode = findByType(ctx.tree, 'Page')
+    const declared = pageNode && pageNode.metadata && Array.isArray(pageNode.metadata.header) ? pageNode.metadata.header : []
+    const head = declared.length
+      ? islandContentOf({ ...ctx, tree: { type: 'ClientSide', id: '_listingHeader', metadata: { type: 'VerticalLayout' }, children: declared } }) || []
+      : []
+    const items = [...head.flatMap((b) => b.items), ...(composed ? composed.flatMap((b) => b.items) : [])]
+    if (items.length <= 1) return [grid]
+    const marked = items.map((item) => (item && typeof item === 'object' ? { ...item, fromSurface: true } : item))
+    return a.subresource && a.subresource.surface ? tagSurfaceActions(marked, a.islandId) : marked
+  }
   const filled = blocks.map((block) => ({
     ...block,
-    items: (block.items || []).flatMap((a) => {
-      if (!a || !a.isSubresource) return [a]
-      const ctx = contexts && contexts[a.islandId]
-      if (!ctx || !ctx.tree) return [a]
-      // a MicroFrontend that embeds a whole APP (transport embeddedAppOf): the app itself, framed —
-      // its shell (menu, pickers, header actions, shortcuts) is its own, as on its own page
-      if (ctx.embeddedApp) {
-        const href = safeHref(ctx.embeddedApp.src)
-        return href ? [{ isAppFrame: true, src: href, title: ctx.embeddedApp.title || href, frameStyle: { height: ctx.embeddedApp.height || '36rem' }, fromSurface: true }] : []
-      }
-      const crud = findByType(ctx.tree, 'Crud')
-      // an EMBEDDED MicroFrontend (MicroFrontend.chrome) keeps only what its chrome says of its page
-      const chrome = (a.subresource && a.subresource.chrome) || null
-      if (!crud) {
-        let inner = islandContentOf(ctx, { ...(chrome ? { chrome } : {}), surface: true, keyScope: a.islandId, activeTabs })
-        // a surface holds surfaces of its own (an example island with component fields, a
-        // MicroFrontend inside an island…): their holes are filled the same way, and the ones still
-        // unloaded name the surface they belong to (parentId: loadSubresources registers them under it)
-        if (inner && depth < 4) {
-          inner = withSubresources(inner.map((b) => ({
-            ...b,
-            items: (b.items || []).map((x) => (x && x.isSubresource && x.subresource && !x.subresource.parentId
-              ? { ...x, subresource: { ...x.subresource, parentId: a.islandId } } : x)),
-          })), contexts, { depth: depth + 1, activeTabs })
-        }
-        // marked as the surface's: the generic form cannot draw them (hostContentShown reads the
-        // FILLED blocks — once the hole is gone, nothing else said the content had another surface in it)
-        const mark = (list) => {
-          const items = (list || []).map((item) => (item && typeof item === 'object' ? { ...item, fromSurface: true } : item))
-          // a MicroFrontend's / an inline island's surface: its actions go back to IT (dispatchHostBlockAction → surface)
-          return a.subresource && a.subresource.surface ? tagSurfaceActions(items, a.islandId) : items
-        }
-        const items = mark(inner ? inner.flatMap((b) => b.items) : [])
-        if (depth === 0 && inner && inner.some((b) => /oj-md-\d/.test(b.colClass || b.blockClass || ''))) {
-          // the surface's column blocks, each with its own atoms (and card look)
-          const sub = inner.map((b) => ({ blockClass: b.colClass || b.blockClass || 'oj-flex-item oj-sm-12',
-            innerClass: b.isCard ? 'oj-panel oj-sm-margin-3x-bottom' : '',
-            items: mark(b.spSection ? [{ isSpSectionHeader: true, sectionTitle: b.sectionTitle, sectionActions: b.sectionActions }].concat(b.sectionItems || []) : b.items) }))
-          const marker = { isColumnsMarker: true, items }
-          columnsOf.set(marker, sub)
-          return [marker]
-        }
-        return items
-      }
-      const md = crud.metadata || {}
-      const wire = leafColumnsOf(md.columns)
-        // the per-row actions have no place in the query-only table
-        .filter((c) => c.dataType !== 'actionGroup' && !(c.id === '_select' && c.stereotype === 'button'))
-      const page = (((ctx.data || {}).crud || {}).page) || {}
-      const rows = labelCellRows(statusBadgeRows(page.content || [], wire), wire)
-      const grid = {
-        isGrid: true,
-        isSubresourceGrid: true,
-        fieldId: a.islandId,
-        // NONE / COMPACT: the embedded listing's title is its page's, and that page shows none
-        label: chrome === 'NONE' || chrome === 'COMPACT' ? '' : (md.title || ''),
-        columns: wire.map((c) => {
-          const def = c.dataType === 'status'
-            ? { headerText: c.label || c.id, field: c.id, template: 'cellStatusBadge' }
-            : { headerText: c.label || c.id, field: labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id }
-          const align = alignOf(c)
-          if (align && !def.template) { def.className = 'oj-helper-text-align-' + align; def.headerClassName = 'oj-helper-text-align-' + align }
-          return def
-        }),
-        rows,
-        adp: dataProviderFactory ? dataProviderFactory(rows) : null,
-        isEmpty: rows.length === 0,
-        total: page.totalElements == null ? rows.length : page.totalElements,
-        rowEditable: false,
-        addActionId: '',
-        addLabel: '',
-        // rowsSelectionEnabled → the selection column; dragType (@DragRows) → its rows drag to a DropZone
-        selectionMode: md.rowsSelectionEnabled || md.multipleRowSelectionEnabled ? { row: 'multiple' } : { row: 'none' },
-        dragTypes: md.dragType ? [dragMimeOf(md.dragType)] : [],
-      }
-      // its gridLayout (cards / list / masterDetail / tree): the table was the only one drawn
-      Object.assign(grid, subresourceLayoutOf(crud, ctx, page, grid, a.islandId))
-      // the listing is ONE PART of its surface (DropZones beside it, texts, a header…): the rest is
-      // drawn too, the table where the listing sits — only the table was kept, the zones were lost
-      const composed = islandContentOf(ctx, { ...(chrome ? { chrome } : {}), crudAtom: grid })
-      // …and what its page DECLARES above the listing (HeaderSupplier: the drop zones of @DragRows)
-      const pageNode = findByType(ctx.tree, 'Page')
-      const declared = pageNode && pageNode.metadata && Array.isArray(pageNode.metadata.header) ? pageNode.metadata.header : []
-      const head = declared.length
-        ? islandContentOf({ ...ctx, tree: { type: 'ClientSide', id: '_listingHeader', metadata: { type: 'VerticalLayout' }, children: declared } }) || []
-        : []
-      const items = [...head.flatMap((b) => b.items), ...(composed ? composed.flatMap((b) => b.items) : [])]
-      if (items.length <= 1) return [grid]
-      const marked = items.map((item) => (item && typeof item === 'object' ? { ...item, fromSurface: true } : item))
-      return a.subresource && a.subresource.surface ? tagSurfaceActions(marked, a.islandId) : marked
-    }),
+    items: (block.items || []).flatMap(fill),
+    // a titled @Section (spSection) is painted from its sectionItems — a copy of its items made
+    // when the content was projected, so with the holes still in: filled the same way, or the
+    // section of a loaded MicroFrontend / @Subresource stayed empty (a columned surface flat here)
+    ...(Array.isArray(block.sectionItems)
+      ? { sectionItems: block.sectionItems.flatMap(fill).flatMap((x) => (columnsOf.has(x) ? x.items : [x])) }
+      : {}),
   }))
   if (!columnsOf.size) return filled
   return filled.map((block) => {
@@ -3117,6 +3149,10 @@ export function subresourceLayoutOf(crud, ctx, page, grid, surfaceKey) {
  *  too) so the dispatcher routes their actions to the nested context. Reason:
  *  reading $application.variables INSIDE a nested template does not re-bind the inner
  *  contexts in VB's CSP evaluator — the data must flow through $current. */
+// what of a block holding the island is more than the island's own card frame (its title): a tab
+// strip, a field, a button row, another block of content
+const keptAroundTheIsland = (a) => !!a && !(a.isText || a.isHeading)
+
 export function mergeNestedContent(islandBlocks, nestedBlocks) {
   if (!islandBlocks) return islandBlocks
   const nestedAtoms = (nestedBlocks || []).reduce((out, block) => out.concat(block.items), [])
@@ -3128,11 +3164,15 @@ export function mergeNestedContent(islandBlocks, nestedBlocks) {
       if (a.facts) marked.facts = a.facts.map((f) => (f.hasAction ? { ...f, fromNested: true } : f))
       return marked
     })
-  return islandBlocks.map((block) => (
-    block.isNestedBlock
-      ? { ...block, isNestedBlock: false, isCard: true, isPlain: false, items: nestedAtoms }
-      : block
-  ))
+  return islandBlocks.map((block) => {
+    if (!block.isNestedBlock) return block
+    const { nestedAt, ...rest } = block
+    // a block holding only the island (its card): the island's atoms, as a card
+    if (!(block.items || []).some(keptAroundTheIsland)) return { ...rest, isNestedBlock: false, isCard: true, isPlain: false, items: nestedAtoms }
+    // a block holding more (tab strips, fields…): the island's atoms where it sat, the rest kept
+    const at = nestedAt >= 0 ? nestedAt : block.items.length
+    return { ...rest, isNestedBlock: false, isCard: true, isPlain: false, items: [...block.items.slice(0, at), ...nestedAtoms, ...block.items.slice(at)] }
+  })
 }
 
 /** Display content of the HOST (standalone detail pages: /encasa/:id, /checkout/:id,

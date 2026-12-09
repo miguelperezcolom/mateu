@@ -3,51 +3,136 @@ import { sanitizeHtml, markdownToHtml } from '../richtext.mjs'
 import { formSectionsOf } from './tree.mjs'
 import { wizardOf } from './archetypes.mjs'
 import { dataProviderFactory, hostContentOf, panelExpanded } from './content.mjs'
+import { ojIconOf } from './shellNav.mjs'
+import { chromeText } from '../i18n.mjs'
+import {
+  matrixSelectionModeOf, matrixEditorOf, matrixToneByRules, matrixSelectionFromEntries, matrixRowsMatchingFilter,
+  matrixCellKey, matrixSelectionEntries, matrixSelectedCount,
+} from '../matrixModel.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): single-component atom projections: matrix, map, action panel, grid tracks, avatar, metric, chart; the wizard step view.
 
 // ── MatrixGrid → oj-data-grid ────────────────────────────────────────────────────────────────
-// The matrix (rows × dates, collapsible sections, linking cells and editable rows) is painted by
-// JET's oj-data-grid over a RowDataGridProvider of a FlattenedTreeDataProviderView: the
-// sections are tree nodes (JET paints the disclosure), the columns c0..cN. Here the PURE
-// specification is built (tested in Node); the provider is created by the bridge's factory.
+// The matrix (rows × dates, collapsible sections and sub-rows, linking/editable cells, cell
+// selection, batch edits) is painted by JET's oj-data-grid over a RowDataGridProvider of a
+// FlattenedTreeDataProviderView: the sections and the rows with `children` are tree nodes (JET
+// paints the disclosure), the columns c0..cN, the attributeColumns extra row-header levels (a0..aN,
+// frozen). Here the PURE specification is built (tested in Node); the provider is created by the
+// bridge's factory, and the DOM behaviour (selection, editing, paste, filter) is poc/matrix.mjs.
 export let matrixProviderFactory = null
 export function setMatrixProviderFactory(factory) { matrixProviderFactory = factory }
 
 export const MATRIX_TONES = { info: 1, success: 1, warning: 1, danger: 1, neutral: 1 }
 export const toneClass = (tone) => (tone && MATRIX_TONES[tone] ? 'mateu-matrix-' + tone : '')
+const markClass = (tone) => (tone && MATRIX_TONES[tone] ? 'mateu-matrix-mark mateu-matrix-mark-' + tone : '')
 
-/** Key of a section's collapsed state (the same store as the collapsible panels). */
+/** Key of a section's (or a parent row's) collapsed state (the same store as the collapsible panels). */
 export const matrixSectionKey = (gridId, sectionId) => 'matrix:' + gridId + ':' + sectionId
 
-export function matrixSpecOf(m, id) {
-  const gridId = String(id || 'matrix').replace(/[^A-Za-z0-9_-]/g, '_')
+/** A cell's glyph token (`star`, `lock`, `vaadin:x`) → the Redwood icon class, else '' (shown as text). */
+export function matrixIconOf(token) {
+  if (!token) return { iconClass: '', iconText: '' }
+  const t = String(token)
+  const cls = ojIconOf(t.indexOf(':') >= 0 || t.indexOf('oj-ux-') === 0 ? t : 'vaadin:' + t)
+  return cls ? { iconClass: cls, iconText: '' } : { iconClass: '', iconText: t }
+}
+
+/** A numeric editor (integer/number) is a spinbutton; anything else a textbox. */
+const numericEditor = (editor) => !!editor && (editor.type === 'integer' || editor.type === 'number')
+
+/**
+ * The class list and the accessible name of a cell from its current value — recomputed live when a
+ * batch edit or a typed value changes it (tone rules see the value), so it lives here, pure.
+ * Fill = the tone (a rule's, else the cell's, else the column's); mark = an inset ring drawn over it.
+ */
+export function matrixCellLookOf(cell, toneRules) {
+  const ruled = toneRules && toneRules.length && !cell.disabled
+    ? matrixToneByRules(toneRules, cell.v, cell.rowId, cell.columnId, cell.tone || '') : (cell.tone || '')
+  const cls = ['mateu-matrix-cell', toneClass(ruled) || toneClass(cell.columnTone), markClass(cell.mark),
+    cell.emphasis ? 'mateu-matrix-emphasis' : '', cell.child ? 'mateu-matrix-child' : '',
+    cell.link ? 'mateu-matrix-link' : '', cell.editable ? 'mateu-matrix-editable' : '',
+    cell.disabled ? 'mateu-matrix-disabled' : '', cell.past ? 'mateu-matrix-past' : '',
+    cell.changed ? 'mateu-matrix-changed' : ''].filter(Boolean).join(' ')
+  const label = `${cell.rowLabel}, ${cell.columnLabel}: ${cell.v}`
+    + (cell.tooltip ? ', ' + cell.tooltip : '') + (cell.changed ? ', ' + chromeText('matrixChanged') : '')
+  return { cls, label, tone: ruled }
+}
+
+export function matrixSpecOf(m, id, state = {}) {
+  const stateId = String(id || 'matrix')
+  const gridId = stateId.replace(/[^A-Za-z0-9_-]/g, '_')
   const columns = m.columns || []
+  const attributeColumns = m.attributeColumns || []
   const columnKeys = columns.map((c, i) => 'c' + i)
-  const cellsOf = (row, sectionId) => {
-    const out = { id: sectionId + '/' + row.id, label: row.label || '', _rowId: row.id, _editable: !!row.editable,
-      _emphasis: !!row.emphasis }
+  const attributeKeys = attributeColumns.map((c, i) => 'a' + i)
+  const batch = m.editMode === 'batch'
+  const canEdit = batch || !!m.editActionId
+  const selection = matrixSelectionModeOf(m.selection)
+  const editsKey = stateId + '_edits'
+  const selectionKey = stateId + '_selection'
+  const edits = batch && state && state[editsKey] && typeof state[editsKey] === 'object' ? state[editsKey] : {}
+  const toneRules = (m.toneRules || []).filter((r) => r && r.when)
+  // every data row, in tree order (the model's rows: id, editable, editor, cells), and where it sits
+  const rows = []
+  const keyOfRow = {}
+  const expanded = []
+  const cellsOf = (row, key, depth) => {
+    const out = { id: key, label: row.label || '', _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
+    attributeColumns.forEach((col, i) => { out['a' + i] = (row.attributes || {})[col.id] == null ? '' : String(row.attributes[col.id]) })
+    rows.push({ id: row.id, key, label: row.label || '', depth, editable: !!row.editable, editor: row.editor || null, cells: row.cells || [] })
+    keyOfRow[row.id] = key
     columns.forEach((col, i) => {
-      const cell = (row.cells || [])[i] || { value: '' }
-      const cls = ['mateu-matrix-cell', toneClass(cell.tone) || toneClass(col.tone),
-        row.emphasis ? 'mateu-matrix-emphasis' : '', cell.link && m.cellActionId ? 'mateu-matrix-link' : '',
-        row.editable && m.editActionId ? 'mateu-matrix-editable' : ''].filter(Boolean).join(' ')
-      out['c' + i] = { v: cell.value == null ? '' : String(cell.value), cls, link: !!(cell.link && m.cellActionId),
-        editable: !!(row.editable && m.editActionId), rowId: row.id, columnId: col.id }
+      const wire = (row.cells || [])[i] || {}
+      const original = wire.value == null ? '' : String(wire.value)
+      const editedRow = edits[row.id]
+      const changed = !!(editedRow && Object.prototype.hasOwnProperty.call(editedRow, col.id))
+      const editable = canEdit && !!row.editable && !col.past && !wire.disabled && !wire.past
+      const editor = matrixEditorOf(row, col)
+      const icon = matrixIconOf(wire.icon)
+      const cell = {
+        v: wire.disabled ? '' : (changed ? String(editedRow[col.id]) : original), original,
+        rowId: row.id, columnId: col.id, rowLabel: row.label || '', columnLabel: col.label || col.id,
+        tone: wire.tone || '', columnTone: col.tone || '', mark: wire.mark || '', tooltip: wire.tooltip || '',
+        disabled: !!wire.disabled, past: !!(wire.past || col.past), emphasis: !!row.emphasis, child: depth > 0,
+        link: !!(wire.link && m.cellActionId) && !wire.disabled, editable, changed,
+        numeric: numericEditor(editor), editorType: (editor && editor.type) || 'text',
+        min: editor && editor.min != null ? editor.min : null, max: editor && editor.max != null ? editor.max : null,
+        step: editor && editor.step != null ? editor.step : (editor && editor.type === 'integer' ? 1 : null),
+        iconClass: icon.iconClass, iconText: icon.iconText,
+      }
+      cell.num = cell.v === '' || isNaN(Number(cell.v)) ? null : Number(cell.v)
+      Object.assign(cell, matrixCellLookOf(cell, toneRules))
+      out['c' + i] = cell
     })
+    const children = row.children || []
+    if (children.length) {
+      out.children = children.map((c) => cellsOf(c, key + '/' + c.id, depth + 1))
+      if (panelExpanded(matrixSectionKey(gridId, 'row:' + row.id), !row.collapsed)) expanded.push(key)
+    }
     return out
   }
+  const blankCells = (base) => {
+    attributeKeys.forEach((k) => { base[k] = '' })
+    columnKeys.forEach((k) => { base[k] = { v: '', cls: 'mateu-matrix-cell mateu-matrix-section-cell', label: '', link: false, editable: false, disabled: true, section: true } })
+    return base
+  }
   const data = []
-  const expanded = []
+  // the filter's view of the tree: grid keys, labels and attributes (matrixRowsMatchingFilter)
+  const filterRows = []
+  const filterOf = (row, key) => ({ id: key, label: row.label || '', attributes: row.attributes || {},
+    children: (row.children || []).map((c) => filterOf(c, key + '/' + c.id)) })
   for (const section of m.sections || []) {
-    const rows = (section.rows || []).map((r) => cellsOf(r, section.id))
+    const sectionRows = (section.rows || []).map((r) => cellsOf(r, section.id + '/' + r.id, 0))
+    const sectionFilters = (section.rows || []).map((r) => filterOf(r, section.id + '/' + r.id))
     if (section.title) {
       const key = '§' + section.id
-      const blank = {}
-      columnKeys.forEach((k) => { blank[k] = { v: '', cls: 'mateu-matrix-cell mateu-matrix-section-cell', link: false } })
-      data.push({ id: key, label: section.title, _section: section.id, ...blank, children: rows })
+      // the section's free header text goes on its header line, after its title
+      const label = section.header ? section.title + ' — ' + section.header : section.title
+      data.push(blankCells({ id: key, label, _section: section.id, children: sectionRows }))
+      filterRows.push({ id: key, label: '', attributes: {}, children: sectionFilters, section: true })
       if (panelExpanded(matrixSectionKey(gridId, section.id), !section.collapsed)) expanded.push(key)
     } else {
-      data.push(...rows)
+      data.push(...sectionRows)
+      filterRows.push(...sectionFilters)
     }
   }
   // headers: if there are groups (the month), two levels — the group spans its consecutive columns
@@ -62,8 +147,46 @@ export function matrixSpecOf(m, id) {
       else columnHeaders.push({ data: c.label || c.id, depth: 2 })
     }
   }
-  return { gridId, data, expanded, columnKeys, columnHeaders: hasGroups ? columnHeaders.map(({ group, ...h }) => h) : columnHeaders,
-    rowHeaderLabel: m.rowHeaderLabel || '' }
+  const rowHeaderLabels = [m.rowHeaderLabel || '', ...attributeColumns.map((c) => c.label || c.id || '')]
+  return { gridId, stateId, data, expanded, columnKeys, columnHeaders: hasGroups ? columnHeaders.map(({ group, ...h }) => h) : columnHeaders,
+    rowHeaderLabel: m.rowHeaderLabel || '',
+    rowHeaderKeys: ['label', ...attributeKeys],
+    rowHeaderLabels: rowHeaderLabels.some(Boolean) ? rowHeaderLabels : null,
+    columns: columns.map((c) => ({ id: c.id, label: c.label || c.id, past: !!c.past, editor: c.editor || null })),
+    rows, keyOfRow, filterRows,
+    selection, batch, editsKey, selectionKey, edits, toneRules,
+    initialSelection: matrixSelectionFromEntries(state && state[selectionKey]),
+    editActionId: m.editActionId || '', cellActionId: m.cellActionId || '',
+    selectionActionId: m.selectionActionId || '' }
+}
+
+/** The data tree the row filter keeps (sections only while one of their rows is kept). */
+export function matrixFilteredData(spec, text) {
+  if (!String(text == null ? '' : text).trim()) return spec.data
+  const keep = matrixRowsMatchingFilter(spec.filterRows.filter((r) => !r.section).concat(
+    ...spec.filterRows.filter((r) => r.section).map((s) => s.children)), text)
+  const visit = (node) => {
+    if (node._section != null) {
+      const children = (node.children || []).map(visit).filter(Boolean)
+      return children.length ? { ...node, children } : null
+    }
+    if (!keep.has(node.id)) return null
+    return node.children ? { ...node, children: node.children.map(visit).filter(Boolean) } : node
+  }
+  return spec.data.map(visit).filter(Boolean)
+}
+
+/** The rows on screen in display order (sections included, `section: true`), given what is expanded. */
+export function matrixDisplayRows(data, isExpanded) {
+  const out = []
+  const walk = (nodes) => {
+    for (const n of nodes || []) {
+      out.push({ key: n.id, rowId: n._rowId, section: n._section != null, node: n })
+      if (n.children && isExpanded(n.id)) walk(n.children)
+    }
+  }
+  walk(data)
+  return out
 }
 
 /** The height the wire asks for the map (its `style`), or 25rem like the web's <mateu-map>. */
@@ -92,33 +215,133 @@ export function mapAtomOf(m, id, style) {
   }
 }
 
-export function matrixAtomOf(m, id, interp = (x) => x) {
-  const spec = matrixSpecOf({ ...m, rowHeaderLabel: interp(m.rowHeaderLabel || '') }, id)
-  const rows = spec.data.reduce((n, r) => n + 1 + (r.children && spec.expanded.includes(r.id) ? r.children.length : 0), 0)
+/** oj-data-grid's selection (ranges of index + key) drawing a set of cells: per row on screen,
+ *  each contiguous run of selected columns is one range (rowRange, a toggled cell… are not
+ *  rectangles JET could hold as one). */
+export function matrixRangesOf(displayRows, columnIds, cells) {
+  const out = []
+  displayRows.forEach((r, rowIndex) => {
+    if (r.section) return
+    let start = -1
+    for (let c = 0; c <= columnIds.length; c++) {
+      const on = c < columnIds.length && cells.has(matrixCellKey(r.rowId, columnIds[c]))
+      if (on && start < 0) start = c
+      if (!on && start >= 0) {
+        out.push({ startIndex: { row: rowIndex, column: start }, endIndex: { row: rowIndex, column: c - 1 },
+          startKey: { row: r.key, column: 'c' + start }, endKey: { row: r.key, column: 'c' + (c - 1) } })
+        start = -1
+      }
+    }
+  })
+  return out
+}
+
+/** The selection model's shape for what is on screen: data rows in order, columns, disabled cells. */
+export function matrixShapeOf(spec, displayRows) {
+  const disabled = new Set()
+  const rows = []
+  for (const r of displayRows) {
+    if (r.section) continue
+    rows.push(r.rowId)
+    spec.columnKeys.forEach((k, i) => { if (r.node[k] && r.node[k].disabled) disabled.add(matrixCellKey(r.rowId, spec.columns[i].id)) })
+  }
+  return { rows, columns: spec.columns.map((c) => c.id), disabled }
+}
+
+const matrixCellDataOf = (ctx) => (ctx && ctx.data && ctx.data.data) || (ctx && ctx.item && ctx.item.data && ctx.item.data.data)
+
+/** What a matrix asks its flattened view for when JET asks for an unmeasured size: everything. */
+export const matrixFetchAll = 100000
+
+/**
+ * Did oj-data-grid measure itself before asking? A grid laid out while detached (re-rendered as the
+ * page projects twice on load) measures a viewport of 0 rows of 0 px and asks for NaN rows/columns —
+ * then for more, forever, and the page hangs. Such a fetch is not answered: the grid is refreshed
+ * once it is on the page with a size (matrixRefreshWhenLaidOut), and measures again.
+ */
+export function matrixFetchMeasured(params) {
+  if (!params) return true
+  const ok = (n) => n == null || (Number.isFinite(n) && n >= 0)
+  return ok(params.rowCount) && ok(params.columnCount)
+}
+
+/**
+ * Is this provider still feeding a grid on the page? A grid re-rendered while it was being laid out
+ * (the page projected twice on load) is DETACHED with its first fetch in flight: it measured its
+ * viewport as 0 rows of 0 px — NaN — and asks for more rows forever, starving the page. Its provider
+ * then answers nothing more (a promise that never settles), which ends that loop.
+ */
+export function matrixProviderInUse(provider, doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc || !doc.querySelectorAll) return true
+  for (const g of doc.querySelectorAll('oj-data-grid')) if (g.data === provider) return true
+  return false
+}
+
+export function matrixAtomOf(m, id, interp = (x) => x, state = {}) {
+  const spec = matrixSpecOf({ ...m, rowHeaderLabel: interp(m.rowHeaderLabel || '') }, id, state)
+  const expanded = new Set(spec.expanded)
+  const displayRows = matrixDisplayRows(spec.data, (k) => expanded.has(k))
+  const shape = matrixShapeOf(spec, displayRows)
+  const entries = matrixSelectionEntries(shape, spec.initialSelection)
+  const count = matrixSelectedCount(entries)
+  const selectable = spec.selection !== 'none'
   return {
     isMatrix: true,
     gridId: 'mateuMatrix-' + spec.gridId,
     matrixId: spec.gridId,
+    // the key of the grid's state entries (`<id>_selection`, `<id>_edits`): the component's id as sent
+    stateId: spec.stateId,
     cellActionId: m.cellActionId || '',
     editActionId: m.editActionId || '',
+    editMode: spec.batch ? 'batch' : 'immediate',
+    selectionMode: spec.selection,
+    selectionActionId: m.selectionActionId || '',
+    // JET's own cell selection (click, Shift/Ctrl+click, drag, Shift+arrows) — translated to the model
+    cellSelectionMode: selectable ? 'multiple' : 'none',
+    initialSelection: selectable ? matrixRangesOf(displayRows, shape.columns, spec.initialSelection.cells) : [],
+    // the "Selection" bar: shown while something is selected (its count and visibility follow in the DOM)
+    hasSelectionBar: selectable,
+    selectionBarHidden: count === 0,
+    selectionBarLabel: chromeText('matrixSelection'),
+    selectionCountText: chromeText('matrixSelected', { count }),
+    selectionActions: (m.selectionActions || []).filter((a) => a && a.actionId).map((a, i) => ({
+      key: String(i), actionId: a.actionId, label: interp(a.label || a.actionId),
+      iconClass: a.icon ? (matrixIconOf(a.icon).iconClass || '') : '', hasIcon: !!(a.icon && matrixIconOf(a.icon).iconClass),
+    })),
+    clearSelectionLabel: chromeText('matrixClearSelection'),
+    // above the grid: the row filter and the add-column button
+    hasTopBar: !!m.rowFilter || !!m.addColumnActionId,
+    hasFilter: !!m.rowFilter,
+    filterLabel: chromeText('matrixFilterRows'),
+    hasAddColumn: !!m.addColumnActionId,
+    addColumnActionId: m.addColumnActionId || '',
+    addColumnLabel: interp(m.addColumnLabel || '') || chromeText('matrixAddColumn'),
+    // under the grid: the legend (a swatch for a fill, a ring for a mark)
+    hasLegend: !!(m.legend && m.legend.length),
+    legendLabel: chromeText('matrixLegend'),
+    legendItems: (m.legend || []).map((l, i) => ({
+      key: String(i), label: interp(l.label || ''),
+      swatchClass: 'mateu-matrix-swatch ' + (l.kind === 'mark' ? 'mateu-matrix-ring ' + markClass(l.tone) : toneClass(l.tone)),
+    })),
     // height to fit (header(s) + visible rows), with a ceiling: the grid scrolls inside
     // (an OBJECT: JET's :style does not accept the CSS string)
-    gridStyle: { width: '100%', height: Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + rows * 2.375) + 'rem' },
+    gridStyle: { width: '100%', height: Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
     provider: matrixProviderFactory ? matrixProviderFactory(spec) : null,
     // the tone goes on the grid CELL (not on the text): JET asks for the class per context
     cellClassName: (ctx) => {
       // in the class callback the value comes in ctx.data.data (in the template, in cell.item)
-      const d = (ctx && ctx.data && ctx.data.data) || (ctx && ctx.item && ctx.item.data && ctx.item.data.data)
+      const d = matrixCellDataOf(ctx)
       return 'oj-helper-justify-content-right ' + ((d && d.cls) || '')
     },
     // which cells are edited is decided by JET (cell.editable): the rest stay natively read-only
     cellEditable: (ctx) => {
-      const d = (ctx && ctx.data && ctx.data.data) || (ctx && ctx.item && ctx.item.data && ctx.item.data.data)
+      const d = matrixCellDataOf(ctx)
       return d && d.editable ? 'enable' : 'disable'
     },
     columnHeaderClassName: (ctx) => {
+      if (ctx && ctx.level === 0 && (m.columns || []).some((c) => c.group)) return ''
       const col = (m.columns || [])[ctx && ctx.index]
-      return (ctx && ctx.level === 0 && (m.columns || []).some((c) => c.group)) ? '' : toneClass(col && col.tone)
+      return [toneClass(col && col.tone), col && col.past ? 'mateu-matrix-past' : ''].filter(Boolean).join(' ')
     },
     spec,
   }

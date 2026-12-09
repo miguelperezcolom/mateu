@@ -1,0 +1,5 @@
+{
+  "route": "/conformance/crud-in-place/P-001",
+  "consumedRoute": "/conformance/crud-in-place",
+  "actionId": ""
+}

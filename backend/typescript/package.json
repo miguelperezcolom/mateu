@@ -10,11 +10,31 @@
     "directory": "backend/typescript"
   },
   "homepage": "https://mateu.io",
+  "bugs": {
+    "url": "https://github.com/miguelperezcolom/mateu/issues"
+  },
+  "keywords": [
+    "mateu",
+    "ui",
+    "backend-driven-ui",
+    "model-driven",
+    "forms",
+    "crud",
+    "typescript",
+    "node",
+    "express",
+    "fastify",
+    "hono"
+  ],
   "engines": {
     "node": ">=22"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "files": [
     "dist",
+    "authoring",
     "pwa",
     "README.md",
     "LICENSE.txt",

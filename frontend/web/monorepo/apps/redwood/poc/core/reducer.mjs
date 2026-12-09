@@ -330,6 +330,9 @@ export function reduceContexts(reg, increment, opts = {}) {
         // declare runs the catalogue's lowered flow client-side, owner first (shellFlows.mjs)
         actionCatalogue: md.actionCatalogue || [],
         themeToggle: md.themeToggle,
+        // @App(density, densityToggle): the app-wide density and the user's "Compact view" switch (density.mjs)
+        density: md.density || null,
+        densityToggle: md.densityToggle === true,
         // @App(accessKeys): holding Alt shows the access keys (keys.mjs)
         accessKeys: !!md.accessKeys,
         // E2 patterns (appExtras.mjs): app shortcuts / quick launch, live header values, idle warning
@@ -343,6 +346,8 @@ export function reduceContexts(reg, increment, opts = {}) {
         mobileQr: !!md.mobileQr,
         // AppDto.agentPush: the tab opens its live UI push channel and shows "Connect AI" (agentPush.mjs)
         agentPush: !!md.agentPush,
+        // @App(webMcp): the page offers the browser's own agent tools to read and operate it (webMcp.mjs)
+        webMcp: !!md.webMcp,
         // The App's NotificationsSupplier → the header bell (notify.mjs)
         notificationsEnabled: !!md.notificationsEnabled,
         // @App(osNotifications): a new inbox entry / a background task ending also through the OS (osNotify.mjs)

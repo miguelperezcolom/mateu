@@ -143,6 +143,13 @@ public final class AppShellExtrasMapper {
     return annotation != null && annotation.presence();
   }
 
+  /** {@code @App(webMcp = true)} / YAML {@code webMcp: true}: WebMCP tools in the browser. */
+  public static boolean webMcp(AppShell app) {
+    if (app.webMcp() != null) return app.webMcp();
+    var annotation = appAnnotation(app);
+    return annotation != null && annotation.webMcp();
+  }
+
   /** {@code @App(osNotifications = true)}: OS-level notifications while the app is not in front. */
   public static boolean osNotifications(AppShell app) {
     var annotation = appAnnotation(app);

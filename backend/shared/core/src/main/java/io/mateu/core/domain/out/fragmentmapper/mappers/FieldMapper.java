@@ -90,6 +90,14 @@ public class FieldMapper {
             .link(mapLink(formField.link()))
             .autocomplete(autocompleteOf(formField))
             .fieldActions(mapFieldActions(formField))
+            .propertyCell(formField.propertyCell())
+            .bulkActions(
+                formField.bulkActions() == null || formField.bulkActions().isEmpty()
+                    ? null
+                    : formField.bulkActions().stream()
+                        .map(FormMapper::mapToButtonDto)
+                        .filter(java.util.Objects::nonNull)
+                        .toList())
             .build(),
         formField.id(),
         List.of(),

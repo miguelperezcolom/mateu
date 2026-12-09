@@ -202,6 +202,12 @@ public record AppDto(
      */
     boolean offline,
     /**
+     * {@code @App(webMcp = true)}: in a browser that implements WebMCP the page offers the
+     * browser's agent tools to read and operate the screen on display, as the user. False
+     * otherwise. Experimental.
+     */
+    boolean webMcp,
+    /**
      * The caller's saved listing views are kept on the SERVER (the {@code _saved-views-*} app-level
      * actions): the app keeps them there ({@code mateu.saved-views.storage}, default {@code
      * server}) and the caller signed in. False = the renderer keeps them in the browser.
@@ -220,7 +226,19 @@ public record AppDto(
      * takes it before the renderer infers one — declared page &gt; app default &gt; inferred. Null
      * = no app default (the inference decides, as before).
      */
-    String pageWidth)
+    String pageWidth,
+    /**
+     * How dense every screen is ({@code @App(density)}, YAML {@code AppShell.density}): {@code
+     * "compact"}; null = the design system's ordinary density.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String density,
+    /**
+     * {@code @App(densityToggle)}: the header offers a "Compact view" switch whose choice (kept by
+     * the browser / device) wins over {@link #density}.
+     */
+    boolean densityToggle)
     implements ComponentMetadataDto {
 
   public AppDto {

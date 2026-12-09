@@ -95,6 +95,15 @@ public abstract class Crud<T> :
     /// search in place. (C# analogue of Java's Crud.editInDrawer.)</summary>
     public virtual bool EditInDrawer => GetType().IsDefined(typeof(SplitCrudAttribute), true);
 
+    /// <summary>When true the record's own route answers its EDITOR (Save, and Reload discarding the
+    /// unsaved changes) instead of a read-only view with Edit. Default: the class's
+    /// <see cref="RecordPageAttribute.EditInPlace"/>. (C# analogue of Java's Crud.editInPlace.)</summary>
+    public virtual bool EditInPlace =>
+        GetType().GetCustomAttributes(typeof(RecordPageAttribute), true) is [RecordPageAttribute { EditInPlace: true }, ..];
+
+    /// <summary>The label of an edit-in-place record page's Reload button (its <c>cancel-edit</c>).</summary>
+    public virtual string ReloadLabel => "Reload";
+
     /// <summary>Width of the create/edit drawer when <see cref="EditInDrawer"/> is on.</summary>
     public virtual string EditDrawerWidth => "36rem";
 

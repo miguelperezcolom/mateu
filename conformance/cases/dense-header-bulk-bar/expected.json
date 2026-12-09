@@ -1,0 +1,367 @@
+{
+  "commands" : [ {
+    "data" : "Order A-1001",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "actions" : [ {
+        "id" : "lines_create",
+        "validationRequired" : true
+      }, {
+        "id" : "lines_create-and-stay",
+        "validationRequired" : true
+      }, {
+        "id" : "lines_add"
+      }, {
+        "id" : "lines_select"
+      }, {
+        "id" : "lines_selected"
+      }, {
+        "id" : "lines_prev"
+      }, {
+        "id" : "lines_next"
+      }, {
+        "id" : "lines_save",
+        "validationRequired" : true
+      }, {
+        "id" : "lines_remove"
+      }, {
+        "id" : "lines_move-up"
+      }, {
+        "id" : "lines_move-down"
+      }, {
+        "id" : "lines_cancel"
+      }, {
+        "id" : "confirmLines"
+      }, {
+        "id" : "cancelLines"
+      }, {
+        "id" : "splitLine"
+      }, {
+        "id" : "duplicateLines"
+      } ],
+      "children" : [ {
+        "children" : [ {
+          "children" : [ {
+            "cssClasses" : "mateu-section",
+            "metadata" : {
+              "content" : {
+                "children" : [ {
+                  "metadata" : {
+                    "container" : "h3",
+                    "text" : "Order",
+                    "type" : "Text"
+                  },
+                  "style" : " flex: 1; margin: 0;",
+                  "type" : "ClientSide"
+                }, {
+                  "children" : [ {
+                    "children" : [ {
+                      "children" : [ {
+                        "metadata" : {
+                          "colspan" : 1,
+                          "dataType" : "string",
+                          "fieldId" : "number",
+                          "label" : "Number",
+                          "optionsColumns" : 1,
+                          "propertyCell" : true,
+                          "readOnly" : true,
+                          "sliderMax" : 100,
+                          "stereotype" : "regular",
+                          "type" : "FormField"
+                        },
+                        "type" : "ClientSide"
+                      }, {
+                        "metadata" : {
+                          "colspan" : 1,
+                          "dataType" : "string",
+                          "fieldId" : "customer",
+                          "label" : "Customer",
+                          "optionsColumns" : 1,
+                          "propertyCell" : true,
+                          "readOnly" : true,
+                          "sliderMax" : 100,
+                          "stereotype" : "regular",
+                          "type" : "FormField"
+                        },
+                        "type" : "ClientSide"
+                      }, {
+                        "metadata" : {
+                          "colspan" : 1,
+                          "dataType" : "string",
+                          "fieldId" : "status",
+                          "label" : "Status",
+                          "optionsColumns" : 1,
+                          "propertyCell" : true,
+                          "readOnly" : true,
+                          "sliderMax" : 100,
+                          "stereotype" : "regular",
+                          "type" : "FormField"
+                        },
+                        "type" : "ClientSide"
+                      }, {
+                        "metadata" : {
+                          "colspan" : 1,
+                          "dataType" : "string",
+                          "fieldId" : "currency",
+                          "label" : "Currency",
+                          "optionsColumns" : 1,
+                          "propertyCell" : true,
+                          "readOnly" : true,
+                          "sliderMax" : 100,
+                          "stereotype" : "regular",
+                          "type" : "FormField"
+                        },
+                        "type" : "ClientSide"
+                      } ],
+                      "metadata" : {
+                        "type" : "FormRow"
+                      },
+                      "type" : "ClientSide"
+                    }, {
+                      "children" : [ {
+                        "metadata" : {
+                          "colspan" : 1,
+                          "dataType" : "string",
+                          "fieldId" : "warehouse",
+                          "label" : "Warehouse",
+                          "optionsColumns" : 1,
+                          "propertyCell" : true,
+                          "readOnly" : true,
+                          "sliderMax" : 100,
+                          "stereotype" : "regular",
+                          "type" : "FormField"
+                        },
+                        "type" : "ClientSide"
+                      }, {
+                        "metadata" : {
+                          "colspan" : 1,
+                          "dataType" : "string",
+                          "fieldId" : "salesRep",
+                          "label" : "Sales rep",
+                          "optionsColumns" : 1,
+                          "propertyCell" : true,
+                          "readOnly" : true,
+                          "sliderMax" : 100,
+                          "stereotype" : "regular",
+                          "type" : "FormField"
+                        },
+                        "type" : "ClientSide"
+                      } ],
+                      "metadata" : {
+                        "type" : "FormRow"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "autoResponsive" : true,
+                      "expandColumns" : true,
+                      "maxColumns" : 4,
+                      "type" : "FormLayout"
+                    },
+                    "type" : "ClientSide"
+                  } ],
+                  "metadata" : {
+                    "type" : "VerticalLayout"
+                  },
+                  "style" : "width: 100%;",
+                  "type" : "ClientSide"
+                } ],
+                "metadata" : {
+                  "type" : "VerticalLayout"
+                },
+                "type" : "ClientSide"
+              },
+              "type" : "Card",
+              "variants" : [ "outlined" ]
+            },
+            "style" : "flex: 1; min-width: 0; width:100%;",
+            "type" : "ClientSide"
+          }, {
+            "cssClasses" : "mateu-section",
+            "metadata" : {
+              "content" : {
+                "children" : [ {
+                  "metadata" : {
+                    "container" : "h3",
+                    "text" : "Lines",
+                    "type" : "Text"
+                  },
+                  "style" : " flex: 1; margin: 0;",
+                  "type" : "ClientSide"
+                }, {
+                  "children" : [ {
+                    "children" : [ {
+                      "children" : [ {
+                        "metadata" : {
+                          "bulkActions" : [ {
+                            "actionId" : "confirmLines",
+                            "disabledReason" : "Select at least one row",
+                            "enabledWhen" : "selectionCount >= 1",
+                            "label" : "Confirm lines",
+                            "rowsSelectedRequired" : true,
+                            "type" : "Button"
+                          }, {
+                            "actionId" : "cancelLines",
+                            "buttonStyle" : "tertiary",
+                            "confirm" : "Cancel ${selectionCount} lines?",
+                            "disabledReason" : "Select at least one row",
+                            "enabledWhen" : "selectionCount >= 1",
+                            "label" : "Cancel lines",
+                            "rowsSelectedRequired" : true,
+                            "type" : "Button"
+                          }, {
+                            "children" : [ {
+                              "actionId" : "splitLine",
+                              "disabledReason" : "Select one row",
+                              "enabledWhen" : "selectionCount == 1",
+                              "label" : "Split line",
+                              "type" : "Button"
+                            }, {
+                              "actionId" : "duplicateLines",
+                              "label" : "Duplicate lines",
+                              "type" : "Button"
+                            } ],
+                            "label" : "More",
+                            "type" : "Button"
+                          } ],
+                          "colspan" : 2,
+                          "columns" : [ {
+                            "metadata" : {
+                              "autoWidth" : true,
+                              "dataType" : "string",
+                              "label" : "Sku",
+                              "stereotype" : "regular",
+                              "type" : "GridColumn"
+                            },
+                            "type" : "ClientSide"
+                          }, {
+                            "metadata" : {
+                              "autoWidth" : true,
+                              "dataType" : "string",
+                              "label" : "Product",
+                              "stereotype" : "regular",
+                              "type" : "GridColumn"
+                            },
+                            "type" : "ClientSide"
+                          }, {
+                            "metadata" : {
+                              "autoWidth" : true,
+                              "dataType" : "string",
+                              "label" : "Quantity",
+                              "stereotype" : "regular",
+                              "type" : "GridColumn"
+                            },
+                            "type" : "ClientSide"
+                          } ],
+                          "dataType" : "array",
+                          "fieldId" : "lines",
+                          "formColumns" : 1,
+                          "formPosition" : "right",
+                          "itemIdPath" : "_rowNumber",
+                          "minHeightWhenDetailVisible" : "16rem",
+                          "optionsColumns" : 1,
+                          "readOnly" : true,
+                          "stereotype" : "grid",
+                          "style" : "min-width: 10rem; width: 100%;",
+                          "type" : "FormField"
+                        },
+                        "style" : "min-width: 10rem; width: 100%;",
+                        "type" : "ClientSide"
+                      } ],
+                      "metadata" : {
+                        "type" : "FormRow"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "autoResponsive" : true,
+                      "expandColumns" : true,
+                      "maxColumns" : 2,
+                      "type" : "FormLayout"
+                    },
+                    "type" : "ClientSide"
+                  } ],
+                  "metadata" : {
+                    "type" : "VerticalLayout"
+                  },
+                  "style" : "width: 100%;",
+                  "type" : "ClientSide"
+                } ],
+                "metadata" : {
+                  "type" : "VerticalLayout"
+                },
+                "type" : "ClientSide"
+              },
+              "type" : "Card",
+              "variants" : [ "outlined" ]
+            },
+            "style" : "flex: 1; min-width: 0; width:100%;",
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "spacing" : true,
+            "type" : "VerticalLayout"
+          },
+          "style" : "width: 100%;",
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "pageTitle" : "Dense header order",
+          "pageType" : "form",
+          "title" : "Order A-1001",
+          "type" : "Page"
+        },
+        "type" : "ClientSide"
+      } ],
+      "initialData" : {
+        "currency" : "EUR",
+        "customer" : "Northwind",
+        "lines" : [ {
+          "product" : "Desk",
+          "quantity" : 2,
+          "sku" : "L1"
+        }, {
+          "product" : "Chair",
+          "quantity" : 4,
+          "sku" : "L2"
+        }, {
+          "product" : "Lamp",
+          "quantity" : 1,
+          "sku" : "L3"
+        } ],
+        "number" : "A-1001",
+        "salesRep" : "Ana",
+        "status" : "OPEN",
+        "warehouse" : "Madrid"
+      },
+      "pageType" : "form",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    },
+    "state" : {
+      "currency" : "EUR",
+      "customer" : "Northwind",
+      "lines" : [ {
+        "product" : "Desk",
+        "quantity" : 2,
+        "sku" : "L1"
+      }, {
+        "product" : "Chair",
+        "quantity" : 4,
+        "sku" : "L2"
+      }, {
+        "product" : "Lamp",
+        "quantity" : 1,
+        "sku" : "L3"
+      } ],
+      "number" : "A-1001",
+      "salesRep" : "Ana",
+      "status" : "OPEN",
+      "warehouse" : "Madrid"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

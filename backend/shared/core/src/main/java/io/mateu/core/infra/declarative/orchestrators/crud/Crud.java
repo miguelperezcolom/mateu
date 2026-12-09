@@ -174,6 +174,26 @@ public abstract class Crud<View, Editor, CreationForm, Filters, Row, IdType> ext
     return false;
   }
 
+  /**
+   * When true the record's page ({@code /orders/7}) is its EDIT form — Save and Reload in its
+   * toolbar, the unsaved-changes guard on, no {@code /edit} hop (design A1). Opt-in: by default
+   * {@code @RecordPage(editInPlace = true)} on the crud (or the listing it bridges), else false.
+   * Needs the crud to edit ({@link #canEdit()}); a drawer crud ({@link #editInDrawer()}) keeps its
+   * drawer.
+   */
+  @io.mateu.uidl.annotations.Experimental("edit-in-place record pages (since 3.0.23)")
+  public boolean editInPlace() {
+    var page =
+        io.mateu.core.infra.reflection.MetaAnnotations.find(
+            metadataSource(), io.mateu.uidl.annotations.RecordPage.class);
+    return page != null && page.editInPlace();
+  }
+
+  /** Whether the record page is drawn as its edit form ({@link #editInPlace()} and it may edit). */
+  public final boolean recordPageEdits() {
+    return editInPlace() && !editInDrawer() && canEdit() && !readOnly();
+  }
+
   /** Width of the create/edit drawer when {@link #editInDrawer()} is on. */
   public String editDrawerWidth() {
     return "36rem";
@@ -320,6 +340,12 @@ public abstract class Crud<View, Editor, CreationForm, Filters, Row, IdType> ext
 
   public String cancelLabel() {
     return "Cancel";
+  }
+
+  /** The label of an edit-in-place record page's Reload ({@link #editInPlace()}). */
+  @io.mateu.uidl.annotations.Experimental("edit-in-place record pages (since 3.0.23)")
+  public String reloadLabel() {
+    return "Reload";
   }
 
   public String deleteLabel() {

@@ -77,6 +77,39 @@ export function renderPropertyRowField(host: MateuField, _fieldId: string, value
         >${labelBody}${valueBody}</div>`
 }
 
+/**
+ * A property CELL (a field of a `@Section(dense = true)` section, design/backoffice-components.md
+ * §4): the label ABOVE the value — small and muted —, the value as plain text (money and booleans
+ * as the plain-text rendering shows them), no input chrome. Cells sit in a form layout of four
+ * columns, so a dense record header reads like a fact sheet.
+ */
+export function renderPropertyCellField(host: MateuField, _fieldId: string, value: FieldValue, _label: FieldLabel, labelText: string): TemplateResult {
+    if (!host.field) return html``
+    let v = evalIfNecessary(value, host.state, host.data)
+    // a read-only lookup's label travels in data as '<field>-label' (as for a property row)
+    const data = (host.data ?? {}) as Record<string, unknown>
+    const fromData = (key: string) => (data[key] !== undefined && data[key] !== null && typeof data[key] !== 'object') ? data[key] : undefined
+    if ((v === undefined || v === null || v === '') && fromData(host.field.fieldId) !== undefined) v = fromData(host.field.fieldId)
+    const lookupLabel = fromData(host.field.fieldId + '-label')
+    if (lookupLabel !== undefined && lookupLabel !== '') v = lookupLabel
+    v = shownReadOnlyValue(host.field, v)
+    const { isBool, checked, isMoney, display } = displayedValue(v, host.field?.dataType, host.field?.stereotype,
+        lookupLabel !== undefined && lookupLabel !== '' ? undefined : host.field?.options)
+    const labelId = host.field.fieldId + '-cell-label'
+    const showLabel = labelText && labelText != 'null'
+    const valueBody = isBool
+        ? html`<vaadin-icon icon="${checked ? 'vaadin:check' : 'vaadin:minus'}" role="img" aria-label="${chromeText(checked ? 'yes' : 'no')}" style="height: var(--lumo-icon-size-s, 1rem); width: var(--lumo-icon-size-s, 1rem);"></vaadin-icon>`
+        : html`<span class="mateu-property-cell-value" style="display: block; font-weight: 500; color: var(--lumo-body-text-color, inherit); overflow-wrap: anywhere;${isMoney ? ' font-variant-numeric: tabular-nums;' : ''}">${display}</span>`
+    return html`<div
+            id="${host.field.fieldId}"
+            class="mateu-property-cell"
+            role="group"
+            aria-labelledby="${showLabel ? labelId : nothing}"
+            data-colspan="${host.field?.colspan}"
+            style="display: flex; flex-direction: column; align-items: flex-start; gap: var(--lumo-space-xs, .25rem); min-width: 0; padding: var(--lumo-space-xs, .25rem) 0; ${host.field?.style ?? ''}"
+    >${showLabel ? html`<span id="${labelId}" class="mateu-property-cell-label" style="display: block; font-size: var(--lumo-font-size-xs, .75rem); font-weight: 600; letter-spacing: .02em; color: var(--lumo-secondary-text-color, #6b6b6b); line-height: var(--lumo-line-height-xs, 1.25);">${labelText}</span>` : nothing}${valueBody}</div>`
+}
+
 export function renderBulletedListField(host: MateuField, _fieldId: string, value: FieldValue, label: FieldLabel, _labelText: string): TemplateResult {
     if (!host.field) return html``
         const v = evalIfNecessary(value, host.state, host.data)

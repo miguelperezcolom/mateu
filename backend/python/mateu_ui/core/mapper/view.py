@@ -36,7 +36,7 @@ from mateu_ui.uidl import (
 from mateu_ui.uidl.patterns import hero_tone_wire
 
 from ..action_guard import resolve_action
-from ..islands import is_inline_request
+from ..islands import is_inline_request, is_level_request
 from ..layout_delta import active_for as active_layout_delta
 from ..layout_delta import apply as apply_layout_delta
 from ..validation import client_validations
@@ -121,6 +121,13 @@ class ViewMapperMixin(MixinBase):
             for n, f in methods_with(cls, "__mateu_button__")
             if offered(f) and not hasattr(f, "__mateu_toolbar__")
         ]
+        # a bulk-bar button (@button(for_grid)) is drawn above its grid, not in the button row —
+        # still advertised (Java's PageButtonsBuilder.getButtons skips it, FieldActionCollector
+        # advertises it, not validated)
+        bulk_bar_methods = [(n, f) for n, f in page_button_methods if getattr(f, "__mateu_for_grid__", None)]
+        page_button_methods = [(n, f) for n, f in page_button_methods if not getattr(f, "__mateu_for_grid__", None)]
+        # @button(order=N) fixes the sequence (stable), @button(group=...) collapses into a menu
+        page_button_methods.sort(key=lambda m: getattr(getattr(m[1], "__mateu_button_look__", None), "order", 0))
         buttons = [disabled_by_supplier(self.map_button(n, f), n) for n, f in page_button_methods]
         button_methods = toolbar_methods + page_button_methods
         fabs = self.fabs(cls)
@@ -132,7 +139,16 @@ class ViewMapperMixin(MixinBase):
                 b.action_id,
             )
             for (n, f), b in zip(button_methods, toolbar_buttons + buttons)
+        ] + [
+            with_action_options(
+                Action(id=camel_case(n), rest_action=self._rest_action(f), validation_required=False,
+                       shortcut=getattr(f, "__mateu_shortcut__", None)),
+                cls,
+                camel_case(n),
+            )
+            for n, f in bulk_bar_methods
         ]
+        buttons = grouped_toolbar(page_button_methods, buttons, "__mateu_button_look__")
         # a ToolbarSupplier / ButtonsSupplier wins over the @toolbar / @button methods; the ids its
         # buttons name are advertised when the view has a method for them (Java's
         # TreeActionHarvester over the page's toolbar and buttons)
@@ -304,11 +320,12 @@ class ViewMapperMixin(MixinBase):
             level=1 if inline else 0,
             # a routed tab's own page does not repeat the tab's label (Java's PageMapper +
             # RouteChains.dedupeTitle)
-            title=routed_tabs.dedupe_title(title),
+            # a lazy tab's level island is a part of its host's page: no title of its own
+            title=None if is_level_request() else routed_tabs.dedupe_title(title),
             # pageTitle is the humanized class name (the derived page identity); title is the
             # declared @title. They coincide when the class name humanizes to the @title (Java parity).
             # a PageTitleSupplier wins over @page_title (Java's PageMetadataExtractor.getPageTitle)
-            page_title=self.page_title_of(cls, instance),
+            page_title=None if is_level_request() else self.page_title_of(cls, instance),
             subtitle=self._opt_t(
                 instance.subtitle() if isinstance(instance, SubtitleSupplier)
                 else class_flag(cls, "__mateu_subtitle__", None)
@@ -491,7 +508,7 @@ def _builtin_archetype_actions(instance) -> frozenset[str]:
     return frozenset(ids)
 
 
-def grouped_toolbar(methods, buttons):
+def grouped_toolbar(methods, buttons, look_attr: str = "__mateu_toolbar_look__"):
     """The @toolbar buttons (already in order) grouped as Java's PageButtonsBuilder does: methods
     sharing a non-blank ``group`` collapse into ONE entry at the first one's place — a dropdown
     labelled with the group name, or, when a member is ``group_primary``, a SPLIT button (that
@@ -499,7 +516,7 @@ def grouped_toolbar(methods, buttons):
     submenu Print inside the Documents menu (the same rule applied per level)."""
     entries = []
     for (name, fn), button in zip(methods, buttons):
-        look = getattr(fn, "__mateu_toolbar_look__", None)
+        look = getattr(fn, look_attr, None)
         group = getattr(look, "group", None) or ""
         path = [part.strip() for part in group.split("/") if part.strip()]
         entries.append((name, look, button, path))

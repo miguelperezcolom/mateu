@@ -8,6 +8,7 @@ import { PlusIcon, TrashIcon } from '@kit/icons'
 import { flattenColumnGroups } from '@rn/renderer/columnGroups'
 import { tx } from '@mr/i18n/texts'
 import { readOnlyColumnMinWidth } from './gridColumnWidth'
+import { selectAllState, toggledAll, toggledRow } from '@rn/core/bulkBar'
 
 type Dict = Record<string, unknown>
 
@@ -76,13 +77,16 @@ const cellText = (v: unknown, c?: Column): string => plainText(v, c)
  * (`@InlineEditing`) edit in place, rows are added and removed; `@OnRowSelected` runs its action
  * with `_clickedRow` on a row click (read-only grids too).
  */
-export function GridField({ label, columns, rows, editable, inlineEditing, onChange, onRowSelected, onCellAction, rowSelectionShortcut }: {
+export function GridField({ label, columns, rows, editable, inlineEditing, onChange, onRowSelected, onCellAction, rowSelectionShortcut, selection, onSelectionChange }: {
   label: string; columns: Column[]; rows: Dict[]; editable: boolean; inlineEditing: boolean
   onChange: (rows: Dict[]) => void; onRowSelected?: (row: Dict) => void
   /** a button column pressed: its action, the row as the parameters (the web's button cell) */
   onCellAction?: (actionId: string, row: Dict) => void
   /** @OnRowSelected(shortcut = "ctrl+shift"): the combination plus a digit selects that row */
   rowSelectionShortcut?: string
+  /** rows selected with a checkbox column (a grid with a bulk bar — read-only too): the selected rows */
+  selection?: Dict[]
+  onSelectionChange?: (rows: Dict[]) => void
 }) {
   const [selected, setSelected] = useState(-1)
   const current = useRef({ rows, onRowSelected })
@@ -145,12 +149,27 @@ export function GridField({ label, columns, rows, editable, inlineEditing, onCha
     return canEdit(c) ? editor(c, row, i) : <GridCellValue value={row[c.id]} column={c} />
   }
 
+  const selects = !!onSelectionChange
+  const picked = selection ?? []
+  const all = selectAllState(picked, rows)
+  const selectCell = (row: Dict, i: number) => (
+    <td className="mateu-grid-select">
+      <Checkbox checked={picked.includes(row)} aria-label={tx('selectRowN', { n: i + 1 })}
+        onChange={() => onSelectionChange?.(toggledRow(picked, row))} />
+    </td>
+  )
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--base-size-8)' }}>
       <div className="mateu-grid-field">
         <table aria-label={label}>
           <thead>
             <tr>
+              {selects && (
+                <th scope="col" className="mateu-grid-select">
+                  <Checkbox checked={all === 'on'} indeterminate={all === 'mixed'} aria-label={tx('selectAllRows')}
+                    disabled={rows.length === 0} onChange={() => onSelectionChange?.(toggledAll(picked, rows))} />
+                </th>
+              )}
               {columns.map((c) => (
                 <th key={c.id} scope="col"
                   style={canEdit(c) ? undefined : { minInlineSize: readOnlyColumnMinWidth(c.label, rows.map((r) => r[c.id])) }}>
@@ -162,12 +181,12 @@ export function GridField({ label, columns, rows, editable, inlineEditing, onCha
           </thead>
           <tbody>
             {rows.length === 0 && (
-              <tr><td colSpan={columns.length + (anyEditable ? 1 : 0)}><Text style={{ color: 'var(--fgColor-muted)' }}>{tx('noRows')}</Text></td></tr>
+              <tr><td colSpan={columns.length + (anyEditable ? 1 : 0) + (selects ? 1 : 0)}><Text style={{ color: 'var(--fgColor-muted)' }}>{tx('noRows')}</Text></td></tr>
             )}
             {rows.map((row, i) => (
               <tr
                 key={i}
-                className={onRowSelected ? 'clickable' : undefined}
+                className={[onRowSelected ? 'clickable' : '', selects && picked.includes(row) ? 'selected' : ''].filter(Boolean).join(' ') || undefined}
                 aria-selected={onRowSelected ? i === selected : undefined}
                 tabIndex={onRowSelected ? 0 : undefined}
                 onClick={(e) => {
@@ -179,6 +198,7 @@ export function GridField({ label, columns, rows, editable, inlineEditing, onCha
                   if (onRowSelected && e.key === 'Enter' && e.target === e.currentTarget) { setSelected(i); onRowSelected(row) }
                 }}
               >
+                {selects && selectCell(row, i)}
                 {columns.map((c) => <td key={c.id}>{cell(c, row, i)}</td>)}
                 {anyEditable && (
                   <td className="actions">

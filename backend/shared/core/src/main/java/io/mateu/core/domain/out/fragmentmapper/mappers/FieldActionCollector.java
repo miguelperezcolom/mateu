@@ -210,7 +210,8 @@ final class FieldActionCollector {
             method ->
                 Action.builder()
                     .id(method.getName())
-                    .validationRequired(true)
+                    // a bulk-bar action works on the grid's selected rows: no submit of the form
+                    .validationRequired(!isBulkBarAction(method))
                     .sse(isFluxReturning(method))
                     .restAction(restActionOf(method))
                     .build())
@@ -325,5 +326,11 @@ final class FieldActionCollector {
     }
     return element instanceof Class<?> type
         && io.mateu.uidl.fluent.Component.class.isAssignableFrom(type);
+  }
+
+  /** A {@code @Button(forGrid)} method: an action of a grid's bulk bar. */
+  static boolean isBulkBarAction(java.lang.reflect.Method method) {
+    var ann = MetaAnnotations.find(method, Button.class);
+    return ann != null && !ann.forGrid().isBlank();
   }
 }

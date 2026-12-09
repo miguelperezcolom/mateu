@@ -214,6 +214,15 @@
     }, {
       "name" : "pageWidth",
       "type" : "FIXED | FULL_WIDTH | EDGE_TO_EDGE | AUTO"
+    }, {
+      "name" : "density",
+      "type" : "DEFAULT | COMPACT"
+    }, {
+      "name" : "densityToggle",
+      "type" : "boolean"
+    }, {
+      "name" : "webMcp",
+      "type" : "boolean"
     } ]
   }, {
     "type" : "AppState",
@@ -890,6 +899,9 @@
     }, {
       "name" : "initialData",
       "type" : "any"
+    }, {
+      "name" : "bind",
+      "type" : "string"
     } ]
   }, {
     "type" : "Directory",
@@ -959,6 +971,9 @@
     }, {
       "name" : "initialData",
       "type" : "any"
+    }, {
+      "name" : "bind",
+      "type" : "string"
     } ]
   }, {
     "type" : "DropZone",
@@ -1357,6 +1372,12 @@
       "name" : "fieldActions",
       "type" : "list of FormFieldAction"
     }, {
+      "name" : "propertyCell",
+      "type" : "boolean"
+    }, {
+      "name" : "bulkActions",
+      "type" : "list of UserTrigger"
+    }, {
       "name" : "fieldType",
       "type" : "string",
       "description" : "The id of a field type of the app's catalogue (specs/ui/types.yaml): its attributes are this field's defaults, and what the field declares itself wins."
@@ -1617,6 +1638,12 @@
     }, {
       "name" : "valueLabels",
       "type" : "object"
+    }, {
+      "name" : "icons",
+      "type" : "object"
+    }, {
+      "name" : "toneWhen",
+      "type" : "list of ToneRule"
     }, {
       "name" : "fieldType",
       "type" : "string",
@@ -1928,6 +1955,21 @@
     }, {
       "name" : "dragType",
       "type" : "string"
+    }, {
+      "name" : "bulkBar",
+      "type" : "boolean"
+    }, {
+      "name" : "rowToneWhen",
+      "type" : "list of ToneRule"
+    }, {
+      "name" : "groupDisplay",
+      "type" : "HEADER | SPAN"
+    }, {
+      "name" : "groupColumns",
+      "type" : "list of string"
+    }, {
+      "name" : "summaryPosition",
+      "type" : "TOP | BOTTOM"
     } ]
   }, {
     "type" : "Map",
@@ -2000,6 +2042,36 @@
       "type" : "string"
     }, {
       "name" : "editActionId",
+      "type" : "string"
+    }, {
+      "name" : "selection",
+      "type" : "none | cell | range | rowRange"
+    }, {
+      "name" : "selectionActions",
+      "type" : "list of MatrixSelectionAction"
+    }, {
+      "name" : "selectionActionId",
+      "type" : "string"
+    }, {
+      "name" : "editMode",
+      "type" : "immediate | batch"
+    }, {
+      "name" : "toneRules",
+      "type" : "list of MatrixToneRule"
+    }, {
+      "name" : "legend",
+      "type" : "list of MatrixLegendItem"
+    }, {
+      "name" : "rowFilter",
+      "type" : "boolean"
+    }, {
+      "name" : "attributeColumns",
+      "type" : "list of MatrixColumn"
+    }, {
+      "name" : "addColumnActionId",
+      "type" : "string"
+    }, {
+      "name" : "addColumnLabel",
       "type" : "string"
     } ]
   }, {
@@ -2611,7 +2683,7 @@
     } ]
   }, {
     "type" : "Tab",
-    "description" : "One tab of a TabLayout: a label (with an optional badge) and the content it shows. active makes it the tab selected on first render; shortcut (e.g. \"alt+1\") selects it from the keyboard.",
+    "description" : "One tab of a TabLayout: a label (with an optional badge) and the content it shows. active makes it the tab selected on first render; shortcut (e.g. \"alt+1\") selects it from the keyboard; lazy builds it when first opened.",
     "attributes" : [ {
       "name" : "label",
       "type" : "string"
@@ -2630,6 +2702,9 @@
     }, {
       "name" : "badge",
       "type" : "string"
+    }, {
+      "name" : "lazy",
+      "type" : "boolean"
     } ]
   }, {
     "type" : "TabLayout",

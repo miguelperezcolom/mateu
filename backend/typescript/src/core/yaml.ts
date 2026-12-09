@@ -342,6 +342,25 @@ export class YamlSpecs {
     }
   }
 
+  /** Whether a partial of that name exists (`specs/ui/partials/<name>.yaml`). */
+  hasPartial(name: string): boolean {
+    return this.partials.has(name);
+  }
+
+  /** Whether the business component catalogue (components.yaml) holds that name. */
+  hasComponent(name: string): boolean {
+    return this.components.has(name);
+  }
+
+  /**
+   * A layout authored as TEXT (the visual editor's preview, an agent's definition) prepared like a
+   * served page's: partials and component refs spliced in, field types applied, access keys
+   * applied for the caller.
+   */
+  prepareLayout(node: unknown, authorized: (g: AccessGate | undefined) => boolean): Json {
+    return this.guard(this.withFieldTypes(this.expand(node, [])), authorized, []) as Json;
+  }
+
   /** The definition a route renders, as the caller sees it. */
   specFor(route: string | null | undefined, authorized: (g: AccessGate | undefined) => boolean): YamlSpec | undefined {
     if (!this.directory) return undefined;
@@ -574,6 +593,12 @@ export function mapYamlNode(mapper: Mapper, node: unknown): ComponentDto {
   if (type === "Listing") return mapYamlListing(mapper, n);
   if (type === "Form" && n["template"]) return mapYamlNode(mapper, withTemplate(n));
   if (type === "FoldoutLayout") return mapYamlFoldout(mapper, n);
+  // read into the fluent components: resolved by the host like the ones built in code
+  if (type === "ContentSlot" || type === "MicroFrontend") {
+    const { type: _t, ...rest } = n;
+    void _t;
+    return mapper.mapComponent({ wireType: type, ...rest } as unknown as Parameters<Mapper["mapComponent"]>[0]);
+  }
   if (type === "Button") return mapYamlNode(mapper, { ...authoredButton(n), type: "__Button" });
   const envelope = { id: n["id"] as string, style: n["style"] as string, cssClasses: n["cssClasses"] as string, slot: n["slot"] as string, sizing: n["sizing"] as string };
   const props: Json = {};

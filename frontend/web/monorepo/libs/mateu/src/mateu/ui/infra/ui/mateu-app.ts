@@ -37,6 +37,7 @@ import {dirtyGuard} from "@infra/ui/dirtyGuard.ts";
 import { searchGlobally } from "@infra/ui/appSources.ts";
 import { safeLocalStorage } from '@infra/safeStorage.ts'
 import { afterToggle, appliedScheme, COLOR_SCHEME_META, schemeOf, THEME_STORAGE_KEY } from '@infra/ui/colorScheme.ts'
+import { applyDensity, DENSITY_STORAGE_KEY, effectiveDensity } from '@infra/ui/density.ts'
 import { runJs } from '@infra/ui/runJs.ts'
 import { runDeclaredFlow } from '@infra/ui/flowRunner.ts'
 import { dispatchAppHeaderAction, findComponent } from '@infra/ui/renderers/appHeaderActions.ts'
@@ -307,6 +308,30 @@ export class MateuApp extends ComponentElement {
         const theme = appliedScheme(this.colorSchemeInputs())
         if (document.documentElement.getAttribute('theme') !== theme) document.documentElement.setAttribute('theme', theme)
         this.isDark = theme === 'dark'
+    }
+
+    /** The app-wide density is compact (density.ts): what the "Compact view" switch shows as pressed. */
+    @state()
+    isCompact: boolean = false
+
+    /**
+     * App-wide density (@App(density), YAML AppShell.density): the user's stored choice when the app
+     * offers the switch, else the app's — as the root attribute every design system maps.
+     */
+    private applyAppDensity(app: App | undefined) {
+        if (!app || app.variant === 'MEDIATOR') return
+        const density = effectiveDensity(app.density, app.densityToggle, safeLocalStorage.get(DENSITY_STORAGE_KEY))
+        applyDensity(density)
+        this.isCompact = density === 'compact'
+    }
+
+    toggleDensity = () => {
+        // the opposite of what is APPLIED — afterDensityToggle over the stored choice while storage
+        // works; when it does not (private mode) the switch must still go both ways
+        const density = this.isCompact ? 'default' : 'compact'
+        safeLocalStorage.set(DENSITY_STORAGE_KEY, density)
+        applyDensity(density)
+        this.isCompact = density === 'compact'
     }
 
     toggleTheme = () => {
@@ -1040,6 +1065,7 @@ export class MateuApp extends ComponentElement {
             const app = (this.component as ClientSideComponent | undefined)?.metadata as App | undefined
             applyUiLanguage(app?.locale)
             this.applyAppColorScheme(app)
+            this.applyAppDensity(app)
         }
     }
 

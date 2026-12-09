@@ -36,6 +36,16 @@ on:
 permissions:
   contents: read
 
+# Maven Central answers 429 to bursts of downloads from shared runner addresses: retry them (run_tests.yml
+# explains; MAVEN_ARGS is read by `mvn` since 3.9).
+env:
+  MAVEN_ARGS: >-
+    -Daether.connector.http.retryHandler.count=8
+    -Daether.connector.http.retryHandler.interval=5000
+    -Daether.connector.http.retryHandler.intervalMax=60000
+    -Daether.connector.http.retryHandler.serviceUnavailable=429,503
+    -Dmaven.wagon.http.retryHandler.count=8
+
 concurrency:
   group: docs-${{ github.ref }}
   cancel-in-progress: true
@@ -141,7 +151,10 @@ jobs:
         with:
           java-version: 21
           distribution: zulu
-          cache: maven
+
+      # restore-only: the shared ~/.m2/repository written on master by warm-caches.yml
+      - name: Restore the shared Maven repository
+        uses: ./.github/actions/restore-maven-repo
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24

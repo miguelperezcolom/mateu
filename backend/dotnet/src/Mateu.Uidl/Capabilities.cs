@@ -104,6 +104,13 @@ public sealed record ListingData<TRow>(IReadOnlyList<TRow> Content, long? TotalE
     /// listing; null otherwise (mirrors ListingData.aggregates).</summary>
     public IReadOnlyDictionary<string, object?>? Aggregates { get; init; }
 
+    /// <summary>The summary band ([Summary] on the row class), when the listing computed it itself;
+    /// null lets the engine compute it from the rows returned (mirrors ListingData.summary, 3.0.23).</summary>
+    public ListingSummaryBand? Summary { get; init; }
+
+    /// <summary>This data with its own summary band (Java's ListingData.withSummary).</summary>
+    public ListingData<TRow> WithSummary(ListingSummaryBand summary) => this with { Summary = summary };
+
     public ListingData<TRow> WithGroups(IReadOnlyList<GroupSummary> groups) => this with { Groups = groups };
 
     /// <summary>This data with counted groups synthesized from its content by the [GroupBy] column

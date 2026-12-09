@@ -117,6 +117,9 @@ public record AppMetadataDto(
     /// EXPERIMENTAL. (Mirrors AppDto.presence.)</summary>
     public bool Presence { get; init; }
 
+    /// <summary>[App(WebMcp)]: in a browser that implements WebMCP the page offers the browser's agent
+    /// tools to read and operate the screen on display. (Mirrors AppDto.webMcp.)</summary>
+    public bool WebMcp { get; init; }
     /// <summary>The caller's saved listing views are kept on the SERVER (the <c>_saved-views-*</c>
     /// app-level actions): the app keeps them there and the caller signed in. False = the renderer
     /// keeps them in the browser. EXPERIMENTAL.</summary>
@@ -232,6 +235,13 @@ public record AppMetadataDto(
     /// AppDto.pageWidth, @App(pageWidth) / AppShell.pageWidth).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? PageWidth { get; init; }
+    /// <summary>"compact" when every screen of the app is drawn condensed; null = the ordinary
+    /// density (Java's AppDto.density, [App(Density)] / AppShell.density, 3.0.23).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Density { get; init; }
+    /// <summary>The user's "Compact view" switch (Java's AppDto.densityToggle, 3.0.23).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool DensityToggle { get; init; }
     /// <summary>The assistant chat's MCP endpoint (Java's AppDto.mcpUrl).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? McpUrl { get; init; }

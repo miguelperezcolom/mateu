@@ -7,7 +7,7 @@ from typing import Any
 
 import dataclasses
 
-from .. import page_templates, routed_tabs
+from .. import bound_overlays, page_templates, routed_tabs
 from ..input_purpose import input_purpose
 from ..naming import camelcasize
 
@@ -81,9 +81,13 @@ from mateu_ui.dtos import (
     MapMetadata,
     MatrixCellRecord,
     MatrixColumnRecord,
+    MatrixEditorRecord,
     MatrixGridMetadata,
+    MatrixLegendItemRecord,
     MatrixRowRecord,
     MatrixSectionRecord,
+    MatrixSelectionActionRecord,
+    MatrixToneRuleRecord,
     MeterMetadata,
     MetricCardMetadata,
     MicroFrontendMetadata,
@@ -795,47 +799,7 @@ class ComponentMapperMixin(MixinBase):
                 css_classes=c.css_classes,
             )
         if isinstance(c, fluent.MatrixGrid):
-            n_cols = len(c.columns)
-
-            def matrix_cell(row, i):
-                # one cell per column, always: a short row is padded with blanks, a long one cut
-                cell = row.cells[i] if i < len(row.cells) else None
-                if cell is None:
-                    return MatrixCellRecord(value="", tone=None, link=False)
-                return MatrixCellRecord(
-                    value="" if cell.value is None else cell.value, tone=cell.tone, link=cell.link
-                )
-
-            return self._fluent_client(
-                MatrixGridMetadata(
-                    row_header_label=c.row_header_label,
-                    columns=[
-                        MatrixColumnRecord(id=col.id, label=col.label, group=col.group, tone=col.tone)
-                        for col in c.columns
-                    ],
-                    sections=[
-                        MatrixSectionRecord(
-                            id=sec.id if sec.id and sec.id.strip() else f"section{i}",
-                            title=sec.title,
-                            collapsed=sec.collapsed,
-                            rows=[
-                                MatrixRowRecord(
-                                    id=r.id,
-                                    label=r.label,
-                                    cells=[matrix_cell(r, ci) for ci in range(n_cols)],
-                                    editable=r.editable,
-                                    emphasis=r.emphasis,
-                                )
-                                for r in sec.rows
-                            ],
-                        )
-                        for i, sec in enumerate(c.sections)
-                    ],
-                    cell_action_id=c.cell_action_id,
-                    edit_action_id=c.edit_action_id,
-                ),
-                c,
-            )
+            return self._fluent_client(_matrix_grid_metadata(c), c)
         if isinstance(c, fluent.DropZone):
             return self._fluent_client(
                 DropZoneMetadata(
@@ -996,6 +960,7 @@ class ComponentMapperMixin(MixinBase):
                         tones=col.tones,
                         priority=col.priority,
                         action_id=col.action_id,
+                        **_fluent_column_shape(col),
                     ),
                     id=col.id,
                 )
@@ -1040,6 +1005,7 @@ class ComponentMapperMixin(MixinBase):
                 row_status_field=c.row_status_field,
                 drag_type=c.drag_type,
                 rows_selection_enabled=c.rows_selection_enabled,
+                **_fluent_listing_shape(c),
             )
             out = self._fluent_client(meta, c)
             out.id = c.id or "crud"
@@ -1152,6 +1118,9 @@ class ComponentMapperMixin(MixinBase):
         # ComponentToFragmentDtoMapper EmbeddedView branch.
         if isinstance(c, fluent.EmbeddedView):
             return self.map_embedded_view(c.view)
+        if isinstance(c, fluent.ModelViewComponent):
+            # drawn inline, on no route of its own: its actions bubble to the host
+            return self.map_embedded_view(c.model, route="_empty")
         # Overlays — returned from actions; the sync handler emits them as Add fragments.
         if isinstance(c, fluent.Drawer):
             meta = DrawerMetadata(
@@ -1179,7 +1148,12 @@ class ComponentMapperMixin(MixinBase):
                 ),
                 no_padding=c.no_padding,
                 modeless=c.modeless,
+                bound_state_path=bound_overlays.bound_state_path(c.bind),
             )
+            if c.bind is not None and c.bind.strip():
+                meta = meta.model_copy(update={"footer": self.map_component(
+                    bound_overlays.footer(c.footer, self.T)
+                )})
             return self._fluent_client(meta, c)
         # Popover: both halves travel in the metadata; the id falls back to Java's "fieldId".
         if isinstance(c, fluent.Popover):
@@ -1210,7 +1184,12 @@ class ComponentMapperMixin(MixinBase):
                 resizable=c.resizable,
                 top=c.top,
                 left=c.left,
+                bound_state_path=bound_overlays.bound_state_path(c.bind),
             )
+            if c.bind is not None and c.bind.strip():
+                meta = meta.model_copy(update={"footer": self.map_component(
+                    bound_overlays.footer(c.footer, self.T)
+                )})
             return self._fluent_client(meta, c)
         # Generic building blocks ported from Java (M-A5) — same shapes as Java's ElementMapper,
         # TooltipMapper, ConfirmDialogMapper, DetailsMapper, SplitLayoutMapper, BreadcrumbsMapper,
@@ -1288,7 +1267,7 @@ class ComponentMapperMixin(MixinBase):
             return more
         raise TypeError(f"Unsupported fluent component: {type(c).__name__}")
 
-    def map_embedded_view(self, view):
+    def map_embedded_view(self, view, route: str | None = None):
         """A routed model view embedded via :class:`fluent.EmbeddedView`. If the wrapped value is
         already a fluent component, it maps inline; otherwise it is a routed view (e.g. a Wizard)
         turned into an INDEPENDENT ServerSideComponent carrying its OWN serverSideType + actions,
@@ -1304,7 +1283,8 @@ class ComponentMapperMixin(MixinBase):
         own = getattr(cls, "__mateu_ui__", None)
         host = HOST_ROUTE.get()
         # a view with no route of its own answers on the host's (Java's consumed route)
-        route = "/" + normalize(own) if own is not None or host is None else host
+        if route is None:
+            route = "/" + normalize(own) if own is not None or host is None else host
         # an object a ComponentAdapter renders is drawn BY ITS ADAPTER, as it is as a route or a
         # form field (it used to be reflected field by field — no adapter components or actions)
         adapter = self.adapter_of(view)
@@ -1702,6 +1682,161 @@ def _record_merge_metadata(c) -> RecordMergeMetadata:
 
 #: The fluent listing's grid presentation flags, carried to CrudMetadata as they are.
 _LISTING_FLAGS = ("row_stripes", "column_borders", "wrap_cell_content", "no_border", "no_row_border", "all_rows_visible", "column_reordering_allowed")
+
+
+# ── MatrixGrid (Java's MatrixGridMapper: the same defaults, padding and blanks) ──────────────────
+
+
+def _blank_to_null(value):
+    return None if value is None or not str(value).strip() else value
+
+
+def _enum_name(value):
+    return getattr(value, "value", value)
+
+
+def _matrix_editor(editor):
+    if editor is None:
+        return None
+    kind = editor.type if editor.type and str(editor.type).strip() else "text"
+    return MatrixEditorRecord(type=kind, min=editor.min, max=editor.max, step=editor.step)
+
+
+def _matrix_columns(columns):
+    return [
+        MatrixColumnRecord(
+            id=col.id, label=col.label, group=col.group, tone=col.tone, past=col.past,
+            editor=_matrix_editor(col.editor),
+        )
+        for col in (columns or ()) if col is not None
+    ]
+
+
+def _matrix_row(row, n_cols):
+    # one cell per column, always: a short row is padded with blanks, a long one cut
+    cells = []
+    for i in range(n_cols):
+        cell = row.cells[i] if i < len(row.cells) else None
+        if cell is None:
+            cells.append(MatrixCellRecord(value="", tone=None, link=False))
+        else:
+            cells.append(MatrixCellRecord(
+                value="" if cell.value is None else cell.value,
+                tone=cell.tone,
+                link=cell.link,
+                mark=_blank_to_null(cell.mark),
+                icon=_blank_to_null(cell.icon),
+                tooltip=_blank_to_null(cell.tooltip),
+                disabled=cell.disabled,
+                past=cell.past,
+            ))
+    return MatrixRowRecord(
+        id=row.id,
+        label=row.label,
+        cells=cells,
+        editable=row.editable,
+        emphasis=row.emphasis,
+        children=[_matrix_row(child, n_cols) for child in (row.children or ()) if child is not None],
+        collapsed=row.collapsed,
+        editor=_matrix_editor(row.editor),
+        attributes={
+            str(k): v for k, v in (row.attributes or {}).items() if k is not None and v is not None
+        },
+    )
+
+
+def _matrix_grid_metadata(c) -> MatrixGridMetadata:
+    columns = _matrix_columns(c.columns)
+    n_cols = len(columns)
+    selection = _enum_name(c.selection)
+    edit_mode = _enum_name(c.edit_mode)
+    return MatrixGridMetadata(
+        row_header_label=c.row_header_label,
+        columns=columns,
+        sections=[
+            MatrixSectionRecord(
+                id=sec.id if sec.id and sec.id.strip() else f"section{i}",
+                title=sec.title,
+                collapsed=sec.collapsed,
+                rows=[_matrix_row(r, n_cols) for r in sec.rows if r is not None],
+                header=_blank_to_null(sec.header),
+            )
+            for i, sec in enumerate(c.sections)
+        ],
+        cell_action_id=c.cell_action_id,
+        edit_action_id=c.edit_action_id,
+        # the defaults travel as absent: "absent == default" (none / immediate)
+        selection=None if selection in (None, "none") else selection,
+        selection_actions=[
+            MatrixSelectionActionRecord(action_id=a.action_id, label=a.label, icon=a.icon)
+            for a in c.selection_actions if a is not None
+        ],
+        selection_action_id=_blank_to_null(c.selection_action_id),
+        edit_mode=None if edit_mode in (None, "immediate") else edit_mode,
+        tone_rules=[
+            MatrixToneRuleRecord(when=r.when, tone=r.tone)
+            for r in c.tone_rules if r is not None and r.when and r.when.strip()
+        ],
+        legend=[
+            MatrixLegendItemRecord(
+                label=item.label, tone=item.tone,
+                kind="fill" if item.kind is None else _enum_name(item.kind),
+            )
+            for item in c.legend if item is not None
+        ],
+        row_filter=c.row_filter,
+        attribute_columns=_matrix_columns(c.attribute_columns),
+        add_column_action_id=_blank_to_null(c.add_column_action_id),
+        add_column_label=_blank_to_null(c.add_column_label),
+    )
+
+def _rule_pairs(rules) -> list:
+    return [(r[0], r[1]) if isinstance(r, (tuple, list))
+            else (r.get("expression") or r.get("expr"), r.get("tone")) if isinstance(r, dict)
+            else (getattr(r, "expression", None) or getattr(r, "expr", None), getattr(r, "tone", None))
+            for r in (rules or ())]
+
+
+def _fluent_column_shape(col) -> dict:
+    """A fluent listing column's icons by value and tone rules on the wire (Java's
+    GridColumnMapper, 3.0.23): absent when unset, blank tone/label/rules dropped."""
+    from mateu_ui.dtos.records import IconSpec
+
+    from .crud import _blank_to_none, tone_rules
+
+    out: dict = {}
+    icons = {}
+    for value, spec in (getattr(col, "icons", None) or {}).items():
+        if isinstance(spec, dict):
+            icon, tone, label = spec.get("icon"), spec.get("tone"), spec.get("label")
+        else:
+            icon, tone, label = getattr(spec, "icon", None), getattr(spec, "tone", None), getattr(spec, "label", None)
+        if _blank_to_none(icon) is None:
+            continue
+        icons[str(value)] = IconSpec(icon=str(icon), tone=_blank_to_none(tone), label=_blank_to_none(label))
+    if icons:
+        out["icons"] = icons
+    rules = tone_rules(_rule_pairs(getattr(col, "tone_when", ())))
+    if rules:
+        out["tone_when"] = rules
+    return out
+
+
+def _fluent_listing_shape(c) -> dict:
+    """A fluent Crudl's tone rules, span grouping and summary position on the wire (Java's
+    CrudlMapper, 3.0.23): absent when unset; a span carries its columns, else the group column."""
+    from .crud import tone_rules
+
+    out: dict = {}
+    rules = tone_rules(_rule_pairs(c.row_tone_when))
+    if rules:
+        out["row_tone_when"] = rules
+    if str(c.group_display or "").lower() == "span":
+        out["group_display"] = "span"
+        out["group_columns"] = list(c.group_columns) or ([c.group_by] if c.group_by else [])
+    if str(c.summary_position or "").lower() == "bottom":
+        out["summary_position"] = "bottom"
+    return out
 
 
 def action_extras(b) -> dict:

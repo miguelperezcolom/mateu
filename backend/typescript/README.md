@@ -90,7 +90,7 @@ authentication middleware established (`req.user`, `c.get("user")`…). Anonymou
 
 Options of `new MateuHttp(classes, options)`: `baseUrl` (the mount), `corsOrigins`, `buildId`
 (`MATEU_BUILD_ID`), `ui` (`MATEU_UI`), `title`, `dev` (`MATEU_ERRORS_DETAILED=true` shows raw errors),
-`translator`, `logger`, `signIn` / `loginOnStart` / `logoutUrl` (the ways to sign in the clients
+`mcp` (`MATEU_MCP_ENABLED`), `mcpPush` (`MATEU_MCP_PUSH_ENABLED`), `translator`, `logger`, `signIn` / `loginOnStart` / `logoutUrl` (the ways to sign in the clients
 offer; `MATEU_AUTH_PROVIDERS` wins), `publicBasePath` (`MATEU_PUBLIC_BASE_PATH`) and
 `forwardedPrefixTrusted` (`MATEU_FORWARDED_PREFIX_TRUSTED`) for a prefix-stripping proxy.
 
@@ -118,6 +118,56 @@ await products.field("name").set("Tamper");
 await products.button("Save").press();
 expect((await mateu.open("/greeting", MateuTest.user("admin"))).hasField("note")).toBe(true);
 ```
+
+
+## MCP: agents operate, author and push UI
+
+`mcp: true` (or `MATEU_MCP_ENABLED=true`) serves `POST <base>/mateu/mcp`, a JSON-RPC 2.0 MCP endpoint
+(protocol `2024-11-05`), **off by default**. Every tool runs the sync handler AS THE CALLER, so the
+identity, access rules and error boundary are the sync endpoint's:
+
+- **Operate**: `mateu_list_routes`, `mateu_describe_screen`, `mateu_run_action`, `mateu_search` —
+  a flat projection of each screen (fields, actions, listing rows, messages).
+- **Author**: resources `mateu://guide`, `mateu://catalog`, `mateu://schema/specs`,
+  `mateu://schema/uidl` (copies of `backend/shared/uidl`, shipped in the package's `authoring/`), and
+  the tools `mateu_list_components`, `mateu_get_component_schema`, `mateu_validate_uidl` (every
+  problem with its JSONPath and line/column, plus the semantic warnings against this app's
+  catalogues), `mateu_preview_uidl` and — in development mode only (`MATEU_DEV=true`) —
+  `mateu_save_spec`, which writes into the specs directory (symlink-safe; never a catalogue file,
+  a request override, a secret or anything that would run code in the browser).
+- **Live UI push**: with `mcpPush: true` (or `MATEU_MCP_PUSH_ENABLED=true`) an agent sends UI to a UI
+  that is OPEN — `mateu_pair_session` (the one-time code the user sees after "Connect AI"),
+  `mateu_list_sessions`, `mateu_push_ui`, `mateu_navigate`, `mateu_dispatch_event`, and
+  `mateu_get_session_screen` / `mateu_set_session_fields` / `mateu_run_session_action` to read and
+  operate what the user sees. The tab listens on `_agent-channel` (a real SSE stream on
+  `…/mateu/v3/sse`, 20 s heartbeat, reopened every 5 minutes). An agent reaches only a session bound
+  to it (its pairing, or the in-app chat's `X-Mateu-Agent-Key`). Limits:
+  `MATEU_MCP_PUSH_RATE_PER_MINUTE` (30), `MATEU_MCP_PUSH_MAX_SESSIONS` (1000),
+  `MATEU_MCP_PUSH_MAX_SESSIONS_PER_OWNER` (20), `MATEU_MCP_PUSH_ANSWER_TIMEOUT_MS` (10000).
+
+An agent-authored screen rendered through `__preview__` with `_untrusted: true` comes back with
+everything script-capable taken out (`conformance/untrusted`). The tool lists, texts and the push
+scenario match `conformance/mcp` exactly.
+
+## Micro frontends resolved in the server (EXPERIMENTAL)
+
+A `new MicroFrontend({ baseUrl, route, resolve: "SERVER", timeoutMs })` is asked by the HOST while it
+builds the view and embedded in the answer (`resolved`); everything after the first paint still goes
+to the remote. The host only calls remotes it was told about — `remotes: [{ id, baseUrl, timeoutMs?,
+identity? }]`, `MATEU_REMOTES` + `MATEU_REMOTES_<ID>_BASE_URL` / `_TIMEOUT_MS` / `_IDENTITY`, or a
+`RemoteCatalogSupplier` class — anything else is a configuration error, nothing is asked. The calls
+run in parallel within the view's budget (`defaultTimeoutMs` 500, `maxBudgetMs` 2000); a slow or
+failing remote degrades to the renderer asking. Each call carries the caller's identity as the
+remote's `RemoteIdentityStrategy` says (`forward-authorization` by default, `none`, or your own token
+exchange) and `X-Mateu-Correlation-Id`. A remote view may let hosts cache it:
+`@cacheableFragment(60, "user")` or a `fragmentCachePolicy(request)` method (`key` = one entry per
+audience). `chrome: "NONE" | "COMPACT" | "PAGE"` embeds it as a block: its server sends no window
+commands.
+
+**Content slots**: `@contentSlot({ key: "shop.home.banner", fallback: "Welcome" })` on a field (or
+`new ContentSlot({...})`, or `type: ContentSlot` in YAML) is resolved against the `content` remote at
+`/content-slots/{key}`; an empty, slow or failing slot paints its fallback. Keys are checked when the
+view is registered; `contentSlotsDescriptorEnabled` serves the `__content_slots__` descriptor.
 
 ## Serving the web page (`MATEU_UI`)
 
@@ -184,6 +234,15 @@ npm run wire        # regenerate src/dtos/wire.ts from backend/shared/uidl/wire-
 
 ## Not in v1 yet
 
-Most archetypes beyond what the corpus exercises (GeneralOverview, Foldout, CalendarPage, TodoList…), the static bundle
-exporter, MCP + authoring + live push, micro frontends, the offline sync protocol
+The static bundle exporter, the offline sync protocol
 (`conformance/offline/sync.json`). See [`reference/parity.md`](../../doc/src/content/docs/reference/parity.md).
+
+Since the parity round of 2026-12: the page and field supplier interfaces (`title()`, `subtitle()`,
+`pageTitle()`, `banners()`, `headerBadges()`, `toolbar()`, `buttons()`, `pageWidth()`, `commands()`;
+`labelOf`, `descriptionOf`, `styleOf`, `stereotypeOf`, `colspanOf`, `isDisabled`, `isRequired`,
+`isReadOnly`, `isHidden`) and `@pageTitle`; `@wizardLayout("accordion" | "accumulative")`; every
+member of a code `AppShell` (home target, presentation, header switches, idle warning, shortcuts,
+header values, context selectors, header actions, AI chat, widgets); `@logo` / `@favicon` /
+`@drawerClosed` / `@widget` and a `widgets()` supplier on an `@app` class; `@favicon` on a page; the
+audit trail (`history(...)` → History button + dialog); the filters-layout rule (inline / popover /
+drawer).

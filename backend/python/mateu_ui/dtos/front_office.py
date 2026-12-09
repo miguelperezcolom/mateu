@@ -168,6 +168,15 @@ class RecordMergeMetadata(Wire):
     differences_only: bool = False
 
 
+class MatrixEditorRecord(Wire):
+    """How a matrix-grid cell is edited (mirrors ``MatrixEditorDto``)."""
+
+    type: str = "text"
+    min: float | None = None
+    max: float | None = None
+    step: float | None = None
+
+
 class MatrixColumnRecord(Wire):
     """A matrix-grid column (mirrors ``MatrixColumnDto``)."""
 
@@ -175,6 +184,8 @@ class MatrixColumnRecord(Wire):
     label: str | None = None
     group: str | None = None
     tone: str | None = None
+    past: bool = False
+    editor: MatrixEditorRecord | None = None
 
 
 class MatrixCellRecord(Wire):
@@ -183,6 +194,11 @@ class MatrixCellRecord(Wire):
     value: str = ""
     tone: str | None = None
     link: bool = False
+    mark: str | None = None
+    icon: str | None = None
+    tooltip: str | None = None
+    disabled: bool = False
+    past: bool = False
 
 
 class MatrixRowRecord(Wire):
@@ -193,6 +209,10 @@ class MatrixRowRecord(Wire):
     cells: list[MatrixCellRecord] = Field(default_factory=list)
     editable: bool = False
     emphasis: bool = False
+    children: list["MatrixRowRecord"] = Field(default_factory=list)
+    collapsed: bool = False
+    editor: MatrixEditorRecord | None = None
+    attributes: dict[str, str] = Field(default_factory=dict)
 
 
 class MatrixSectionRecord(Wire):
@@ -202,6 +222,30 @@ class MatrixSectionRecord(Wire):
     title: str | None = None
     collapsed: bool = False
     rows: list[MatrixRowRecord] = Field(default_factory=list)
+    header: str | None = None
+
+
+class MatrixSelectionActionRecord(Wire):
+    """An action of a matrix grid's selection bar (mirrors ``MatrixSelectionActionDto``)."""
+
+    action_id: str | None = None
+    label: str | None = None
+    icon: str | None = None
+
+
+class MatrixToneRuleRecord(Wire):
+    """A client-evaluated tone rule of a matrix grid (mirrors ``MatrixToneRuleDto``)."""
+
+    when: str | None = None
+    tone: str | None = None
+
+
+class MatrixLegendItemRecord(Wire):
+    """A legend entry of a matrix grid (mirrors ``MatrixLegendItemDto``)."""
+
+    label: str | None = None
+    tone: str | None = None
+    kind: str | None = None
 
 
 class MatrixGridMetadata(Wire):
@@ -213,6 +257,16 @@ class MatrixGridMetadata(Wire):
     sections: list[MatrixSectionRecord] = Field(default_factory=list)
     cell_action_id: str | None = None
     edit_action_id: str | None = None
+    selection: str | None = None
+    selection_actions: list[MatrixSelectionActionRecord] = Field(default_factory=list)
+    selection_action_id: str | None = None
+    edit_mode: str | None = None
+    tone_rules: list[MatrixToneRuleRecord] = Field(default_factory=list)
+    legend: list[MatrixLegendItemRecord] = Field(default_factory=list)
+    row_filter: bool = False
+    attribute_columns: list[MatrixColumnRecord] = Field(default_factory=list)
+    add_column_action_id: str | None = None
+    add_column_label: str | None = None
 
 
 class MapMarkerRecord(Wire):

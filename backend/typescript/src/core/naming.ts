@@ -21,6 +21,12 @@ export function humanize(s: string): string {
   return text ? text[0]!.toUpperCase() + text.slice(1) : text;
 }
 
+/** A CLASS name as Java's humanizer shows it: also split where letters meet digits
+ *  (`W1Hotel` → "W 1 hotel"). */
+export function humanizeTypeName(s: string): string {
+  return humanize(s).replace(/(?<=\p{L})(?=\p{N})|(?<=\p{N})(?=\p{L})/gu, " ");
+}
+
 const WORD_BOUNDARY = /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^A-Z])(?=[A-Z])|(?<=[A-Za-z])(?=[^A-Za-z])/g;
 
 /** An identifier as Java's `Humanizer.toUpperCaseFirst` shows it (enum members): `CHECK_OUT` → "Check out". */
@@ -50,6 +56,12 @@ export function camelcasize(s: string | undefined): string | undefined {
     c = parts[0] + parts.slice(1).filter(Boolean).map((z) => z[0]!.toUpperCase() + z.slice(1)).join("");
   }
   return c;
+}
+
+/** An app density's wire name: `compact` (any case, Java's `COMPACT`) → "compact"; anything else
+ *  (the ordinary density, blank) = undefined — Java's YamlAppLoader.densityOf (3.0.23). */
+export function densityWireName(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim().toLowerCase() === "compact" ? "compact" : undefined;
 }
 
 /** A page width's wire name — given as the wire name (`fullWidth`) or Java's enum name

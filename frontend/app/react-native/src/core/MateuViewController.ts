@@ -31,6 +31,7 @@ import { actionIdInWords, actionShortcutsOf } from './keyShortcuts.ts';
 import { ANONYMOUS_OWNER, newIdempotencyKey, OUTBOX_TEXTS, outboxRecoveryTexts, shouldQueue, type QueuedRequest } from './offlineQueue.ts';
 import type { ToastAction } from './componentContext.ts';
 import { declaredPageSizeIn, effectivePageSize } from './listingControls.ts';
+import { HOST_SAVE_MARKER, isBoundOverlayAction, withBoundState, withHostSaveIslands, type HostSaveIsland } from './recordEditing.ts';
 
 /** The action whose answer an increment is (a streamed task's Retry runs it again). */
 export interface IncrementOrigin {
@@ -154,6 +155,46 @@ export class MateuViewController {
    * here they land on this opener (see applyBubblingEvent).
    */
   openerController: MateuViewController | null = null;
+
+  /**
+   * The view this one is an ISLAND of (set by the island's host) and the islands drawn inside this
+   * one: a host's validated action (Save) posts the state of those that take part in its save
+   * (`_islands`, core/recordEditing.ts), and their edits are the page's unsaved changes.
+   */
+  hostView: MateuViewController | null = null;
+  readonly islandViews = new Set<MateuViewController>();
+
+  /** Its `_hostSave` key: the path in its host's state it posts under ('' = not taking part). */
+  hostSaveKey(): string {
+    const key = this.actionState()[HOST_SAVE_MARKER];
+    return typeof key === 'string' ? key : '';
+  }
+
+  /** Whether it has drawn something (a lazy island never opened has not). */
+  islandLoaded(): boolean {
+    return !!this.view.component;
+  }
+
+  /** Its own current form state (markers included: the server ignores the `_` keys of a level). */
+  islandState(): Json {
+    return { ...this.actionState() };
+  }
+
+  /**
+   * A bound overlay's Apply (core/recordEditing.ts): the content's form written into this view's
+   * state under `path`, as unsaved changes — persisted only by this view's own Save.
+   */
+  applyBoundState(path: string, contentState: Json): void {
+    this.currentComponentState = withBoundState(this.currentComponentState, path, contentState);
+    this.userWroteSinceRender = true;
+    this.markUnsaved();
+    if (!this.applyRulesAndRepublish()) this.publish({ ...this.view, state: { ...this.currentComponentState } });
+  }
+
+  /** This view has unsaved changes whatever its own tracking says (an applied overlay, an island's edit). */
+  markUnsaved(): void {
+    this.setDirty(true, true);
+  }
 
   /** The @Fab buttons of the App shell this view was opened through (see renderComponentFragment). */
   appFabs: { fabs: Json[]; route: string; consumedRoute: string; serverSideType: string } | null = null;
@@ -483,6 +524,8 @@ export class MateuViewController {
                   origin?: ActionOrigin): Promise<boolean> {
     // where it came from: the caller's say, else a silent run is a trigger's and the rest a press
     const told = defaultOrigin(origin, silent);
+    // a bound overlay's Apply / Cancel is the client's (core/recordEditing.ts): never sent
+    if (isBoundOverlayAction(actionId)) return this.session.boundOverlayAction(actionId);
     // No double submit: a second press of an action still in flight is dropped (a slow Save sent
     // twice saved twice). Triggers (silent) and reads (a type-ahead search) are never held back.
     const exclusive = !silent && !isIdempotentAction(actionId, this.actionIdempotent[actionId]);
@@ -521,6 +564,8 @@ export class MateuViewController {
     const requiresValidation =
       this.actionValidationRequired[actionId] === true ||
       (!this.ownsAction(actionId) && BUBBLED_SUBMIT_ACTIONS.has(actionId));
+    // ONE Save across levels: a validated action carries the islands taking part in this view's save
+    const requestState = () => (requiresValidation ? withHostSaveIslands(this.actionState(), this.islandViews as Iterable<HostSaveIsland>) : this.actionState());
     if (requiresValidation) {
       const errors = onlyFields(this.collectFieldErrors(), this.actionFieldsToValidate[actionId]);
       const hadErrors = Object.keys(this.fieldErrors).length > 0;
@@ -629,7 +674,7 @@ export class MateuViewController {
             initiatorComponentId: this.currentComponentId,
             embeddedChrome: this.embeddedChrome,
             origin: actionOrigin,
-            componentState: this.actionState(),
+            componentState: requestState(),
             appState: this.session.appState,
             parameters: parameters ?? {},
           },
@@ -654,7 +699,7 @@ export class MateuViewController {
         initiatorComponentId: this.currentComponentId,
         embeddedChrome: this.embeddedChrome,
         origin: actionOrigin,
-        componentState: this.actionState(),
+        componentState: requestState(),
         appState: this.session.appState,
         parameters: parameters ?? {},
         timeoutMillis: this.actionTimeout[actionId],
@@ -962,6 +1007,8 @@ export class MateuViewController {
 
   markUserEdit(): void {
     if (this.trackDirty) this.setDirty(true);
+    // an island taking part in its host's save: what is typed in it is the PAGE's unsaved change
+    else if (this.hostView && this.hostSaveKey()) this.hostView.markUnsaved();
   }
 
   private setDirty(value: boolean, explicit = false): void {

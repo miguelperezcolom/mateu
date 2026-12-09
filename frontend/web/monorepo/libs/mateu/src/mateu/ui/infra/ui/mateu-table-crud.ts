@@ -1,12 +1,16 @@
 import { announceUrlChange, URL_CHANGED_EVENT } from '@infra/ui/urlChanges.ts'
 import { hasSelection, requiresSelection, sameSelection, selectionStillOnScreen, SELECTION_CHANGED_EVENT } from "@infra/ui/selectionGate";
-import { byLine } from './listingLines'
+import { splitForBulkBar, withSelectionCleared } from "@infra/ui/bulkBar.ts";
+import "@infra/ui/mateu-bulk-bar.ts";
+import { byLine, isMultiLine, linePairTitle, rowLines, splitLines } from './listingLines'
 import { stampButton } from "@infra/ui/renderers/nodeIdStamp.ts";
 import {customElement, property, state} from "lit/decorators.js";
 import { emptyStateTemplate } from "@infra/ui/renderers/emptyStateRenderer.ts";
 import "@infra/ui/mateu-skeleton.ts";
 import { icon } from "@infra/ui/renderers/neutralIcon.ts";
 import {css, html, LitElement, nothing, PropertyValues, TemplateResult} from "lit";
+import { summaryRows, summaryRowText } from '@infra/ui/summaryBand.ts'
+import { toneTextColor } from '@infra/ui/renderers/columnRenderers/tonedCell.ts'
 import './mateu-filter-bar'
 import './mateu-column-chooser'
 import type { ColumnChooserEntry } from './mateu-column-chooser'
@@ -138,6 +142,9 @@ export const importFileIdOf = (responseText: unknown): string | undefined => {
     return text
 }
 
+/** Below this width a multi-line listing (@Line) is drawn as its card list (effectiveGridLayout). */
+export const NARROW_LISTING_PX = 640
+
 @customElement('mateu-table-crud')
 export class MateuTableCrud extends LitElement {
 
@@ -169,6 +176,9 @@ export class MateuTableCrud extends LitElement {
     @state()
     private availableWidthPx = 1024
 
+    /** Narrower than {@link NARROW_LISTING_PX}: a MULTI-LINE listing (@Line) reads as cards there. */
+    @state()
+    private narrow = false
     // the toolbar's "More ▾" overflow (actionBar.ts, §B4): as many actions inline as fit
     private toolbarFit = new ActionBarFit()
     private toolbarShown = 0
@@ -285,14 +295,22 @@ export class MateuTableCrud extends LitElement {
      * to be cards, a list or a master/detail says so with {@code gridLayout()}.
      *
      * <p>Narrow windows keep the table and scroll it sideways rather than turning it into
-     * something else — a predictable listing that needs a swipe beats an unpredictable one.
+     * something else — a predictable listing that needs a swipe beats an unpredictable one. The one
+     * exception is DECLARED: rows on several lines (@Line) say how a row reads as a card, so an
+     * undeclared multi-line listing is drawn as that card list below {@link NARROW_LISTING_PX}.
      */
     private get effectiveGridLayout(): ResolvedGridLayout {
         const metadata = this.component?.metadata as Crud | undefined
         const raw = metadata?.gridLayout ?? 'auto'
         if (raw === 'auto') {
             // listingType is the model's other way of declaring cards (fluent Listing.listingType)
-            return metadata?.crudlType === 'card' ? 'cards' : 'table'
+            if (metadata?.crudlType === 'card') return 'cards'
+            // A listing whose rows DECLARE several lines (@Line) also declares how a row reads as a
+            // card — line 1 its main fields, lines 2+ its «Label: value» pairs — so on a narrow
+            // screen it is drawn as that card list instead of a table scrolled sideways (a listing that
+            // declares `table` keeps it).
+            if (this.narrow && isMultiLine((metadata?.columns ?? []).map(c => c.metadata as GridColumn))) return 'cards'
+            return 'table'
         }
         return raw as ResolvedGridLayout
     }
@@ -541,6 +559,10 @@ export class MateuTableCrud extends LitElement {
             const w = entries[0]?.contentRect.width
             if (w && Math.abs(w - this.availableWidthPx) > 10) {
                 this.availableWidthPx = w
+            }
+            if (w) {
+                const narrow = w < NARROW_LISTING_PX
+                if (narrow !== this.narrow) this.narrow = narrow
             }
         })
         this.resizeObserver.observe(this)
@@ -1469,6 +1491,25 @@ export class MateuTableCrud extends LitElement {
     toolbarScope = (): ActionScope =>
         actionScopeOf({ state: this.state, data: this.data, appState: this.appState, appData: this.appData }, this.id)
 
+    /** Empties this listing's row selection (the bulk bar's "Clear selection"). */
+    clearSelection = () => {
+        this.state = withSelectionCleared(this.state, [...new Set([`${this.id}_selected_items`, 'crud_selected_items'])])
+        this.dispatchEvent(new CustomEvent(SELECTION_CHANGED_EVENT, { bubbles: true, composed: true }))
+    }
+
+    /** Puts the focus on the rows (the bulk bar is gone once the selection is cleared). */
+    focusRows = () => {
+        const deep = (root: ParentNode): HTMLElement | null => {
+            for (const el of Array.from(root.querySelectorAll('*'))) {
+                if (el.localName === 'vaadin-grid' || el.localName === 'table') return el as HTMLElement
+                const inner = (el as HTMLElement).shadowRoot ? deep((el as HTMLElement).shadowRoot!) : null
+                if (inner) return inner
+            }
+            return null
+        }
+        void this.updateComplete.then(() => deep(this.renderRoot as ParentNode)?.focus())
+    }
+
     handleToolbarButtonClick = (button: Button, confirmed = false, event?: Event) => {
         // A toolbar button carrying a route NAVIGATES on the client (a "New" that goes to a create
         // page, say) instead of running a server action — the same door a rowRoute opens. The
@@ -1601,7 +1642,19 @@ export class MateuTableCrud extends LitElement {
             }
             return false
         })()
-        const toolbar = pageShowsToolbar ? [] : (metadata?.toolbar ?? [])
+        // a listing asking for a bulk bar (§4) draws the actions that need a selection in it, above
+        // the rows, instead of in the toolbar (its own, or the page header's — mateu-page drops them)
+        const { toolbar: ownToolbar, bulk: bulkActions } = splitForBulkBar(metadata?.toolbar, metadata?.bulkBar)
+        const toolbar = pageShowsToolbar ? [] : ownToolbar
+        const bulkBarHtml = bulkActions.length ? html`<div style="flex-shrink: 0; padding-inline: var(--mateu-edge-header-gutter, 0px); box-sizing: border-box;">
+            <mateu-bulk-bar
+                .buttons="${bulkActions}"
+                .scope="${scope}"
+                .evalLabel="${this.evalLabel}"
+                .press="${(button: Button, confirmed: boolean, _from: HTMLElement, event?: Event) => this.handleToolbarButtonClick(button, confirmed, event)}"
+                .clear="${this.clearSelection}"
+                .returnFocus="${this.focusRows}"
+            ></mateu-bulk-bar></div>` : nothing
         // Back reads as a chevron before the title (see toolbarButtonKinds); cancel stays a button.
         const navButtons = toolbar.filter(b => isNavButton(b.actionId) && !isBackButton(b.actionId))
         const backButtons = toolbar.filter(b => isBackButton(b.actionId))
@@ -1804,7 +1857,11 @@ export class MateuTableCrud extends LitElement {
             // (they used to be silently dropped when declared beyond the sixth column)
             // multi-line rows (@Line): a card has no lines — it shows the columns line by line, so
             // the "first six" are the line-1 ones and the secondary lines come after them
-            const cardCols = byLine(allCols)
+            const multiLine = isMultiLine(allCols)
+            const { first: firstLineCols, extra: extraLineCols } = splitLines(allCols)
+            // a multi-line row: the card's main fields are line 1's; lines 2+ are its «Label: value» pairs
+            const cardCols = multiLine ? [...firstLineCols, ...extraLineCols.flat().filter(c => isActionButtonCol(c))] : byLine(allCols)
+            const pairCols = multiLine ? extraLineCols.flat().filter(c => !isActionButtonCol(c)) : []
             const visibleCols = [
                 ...cardCols.slice(0, 6),
                 ...cardCols.slice(6).filter(c => isActionButtonCol(c) || c.dataType === 'status'),
@@ -1880,6 +1937,12 @@ export class MateuTableCrud extends LitElement {
                                     </div>
                                 `)}
                             </div>
+                            ${pairCols.length ? html`<div class="crud-card-lines" style="display: flex; flex-direction: column; gap: 2px; padding-bottom: var(--lumo-space-s); font-size: var(--lumo-font-size-s); color: var(--lumo-secondary-text-color);">
+                                ${rowLines(pairCols, item, c => c, c => this.evalLabel(c.label ?? c.id ?? '')).map(line => html`
+                                    <div style="display: flex; flex-wrap: wrap; column-gap: 1.25em;">
+                                        ${line.map(pair => html`<span title="${linePairTitle(pair)}" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">${pair.label}: ${pair.text}</span>`)}
+                                    </div>`)}
+                            </div>` : nothing}
                             ${renderCardActionButtons(item)}
                         </div>
                     `)}
@@ -2075,6 +2138,11 @@ export class MateuTableCrud extends LitElement {
             <slot></slot>
         `
 
+        // The always-visible summary band (@Summary): part of the search answer, so it follows the
+        // filters; above the grid, or below it with summaryPosition "bottom".
+        const summaryHtml = this.renderSummaryBand(listing)
+        const summaryAtBottom = metadata.summaryPosition === 'bottom'
+
         // No pager when there is nothing to page: a listing that shows ALL its rows (allRowsVisible)
         // and holds them all on this one page — a dataset navigated whole, like a collection-detail
         // page's collection.
@@ -2129,7 +2197,10 @@ export class MateuTableCrud extends LitElement {
                         <div style="flex: 1; min-width: 0;">${componentRenderer.get()?.renderFilterBar(this, this.component, this.baseUrl, this.state, this.data, this.appState, this.appData, true)}</div>
                         ${this.renderColumnChooser()}
                     </div>
+                    ${summaryAtBottom ? nothing : summaryHtml}
+                    ${bulkBarHtml}
                     <div data-crud-area style="flex: 1; overflow-y: auto; min-height: 0; display: flex; flex-direction: column;">${contentHtml}</div>
+                    ${summaryAtBottom ? summaryHtml : nothing}
                     <div style="flex-shrink: 0; ${EDGE_GUTTER}">${paginationHtml}</div>
                 </div>
             `
@@ -2188,7 +2259,10 @@ export class MateuTableCrud extends LitElement {
                     <div style="flex: 1; min-width: 0;">${componentRenderer.get()?.renderFilterBar(this, this.component, this.baseUrl, this.state, this.data, this.appState, this.appData)}</div>
                     ${this.renderColumnChooser()}
                 </div>
+                ${summaryAtBottom ? nothing : summaryHtml}
+                    ${bulkBarHtml}
                     <div data-crud-area style="flex: 1; overflow-y: auto; min-height: 0; display: flex; flex-direction: column;">${contentHtml}</div>
+                ${summaryAtBottom ? summaryHtml : nothing}
                 <div style="flex-shrink: 0; ${EDGE_GUTTER}">${paginationHtml}</div>
             </div>
         `
@@ -2196,6 +2270,33 @@ export class MateuTableCrud extends LitElement {
 
     protected createRenderRoot(): HTMLElement | DocumentFragment {
         return componentRenderer.mustUseShadowRoot() ? super.createRenderRoot() : this
+    }
+
+    /**
+     * The summary band of the last search answer (`ListingData.summary`, wave 1 §3): one line per key
+     * (`EUR  Amount 12.50 · Invoice 2`), muted and compact, always visible. A labelled group named
+     * "Summary"; NOT a live region (it changes with every search). No summary → nothing.
+     */
+    private renderSummaryBand(listing: ListingData | undefined) {
+        const lines = summaryRows(listing?.summary)
+        if (lines.length === 0) return nothing
+        return html`
+            <div class="mateu-summary-band" role="group" aria-label="${chromeText('listingSummary')}"
+                 style="flex-shrink: 0; display: flex; flex-direction: column; gap: var(--lumo-space-xs, .25rem); box-sizing: border-box;
+                        margin-block: var(--lumo-space-xs, .25rem); padding: var(--lumo-space-xs, .25rem) var(--lumo-space-m, 1rem);
+                        border-radius: var(--lumo-border-radius-m, .5rem); background: var(--lumo-contrast-5pct, rgba(0, 0, 0, .04));
+                        font-size: var(--lumo-font-size-s, .875rem); color: var(--lumo-secondary-text-color, #5f6b7a);">
+                ${lines.map(line => html`
+                    <div class="mateu-summary-line" title="${summaryRowText(line)}"
+                         style="display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1.25em; row-gap: 0;">
+                        ${line.label ? html`<span class="mateu-summary-line-label" style="font-weight: 600; color: var(--lumo-body-text-color, inherit);">${line.label}</span>` : nothing}
+                        ${line.values.map(v => html`
+                            <span class="mateu-summary-value" style="white-space: nowrap;">
+                                <span>${v.label}</span>
+                                <span style="font-variant-numeric: tabular-nums; font-weight: 500; color: ${v.tone ? toneTextColor(v.tone) : 'var(--lumo-body-text-color, inherit)'};">${v.text}</span>
+                            </span>`)}
+                    </div>`)}
+            </div>`
     }
 
     /**

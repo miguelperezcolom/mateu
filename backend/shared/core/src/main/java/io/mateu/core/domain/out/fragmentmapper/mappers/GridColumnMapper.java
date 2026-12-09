@@ -68,6 +68,11 @@ public class GridColumnMapper {
                 gridColumn.valueLabels() == null || gridColumn.valueLabels().isEmpty()
                     ? null
                     : gridColumn.valueLabels())
+            .icons(
+                gridColumn.icons() == null || gridColumn.icons().isEmpty()
+                    ? null
+                    : mapIcons(gridColumn.icons()))
+            .toneWhen(mapToneRules(gridColumn.toneWhen()))
             .build(),
         gridColumn.id(),
         List.of(),
@@ -110,5 +115,38 @@ public class GridColumnMapper {
       return null;
     }
     return new DataPageDto(grid.page().content(), grid.page().totalElements());
+  }
+
+  private static java.util.Map<String, io.mateu.dtos.IconSpecDto> mapIcons(
+      java.util.Map<String, io.mateu.uidl.data.IconSpec> icons) {
+    var mapped = new java.util.LinkedHashMap<String, io.mateu.dtos.IconSpecDto>();
+    icons.forEach(
+        (value, spec) ->
+            mapped.put(
+                value,
+                new io.mateu.dtos.IconSpecDto(
+                    spec.icon(), blankToNull(spec.tone()), blankToNull(spec.label()))));
+    return mapped;
+  }
+
+  /** Tone rules on the wire: null when there are none, blank tones/expressions dropped. */
+  public static List<io.mateu.dtos.ToneRuleDto> mapToneRules(
+      List<io.mateu.uidl.data.ToneRule> rules) {
+    if (rules == null || rules.isEmpty()) return null;
+    var mapped =
+        rules.stream()
+            .filter(
+                rule ->
+                    rule != null
+                        && blankToNull(rule.expression()) != null
+                        && blankToNull(rule.tone()) != null)
+            .map(
+                rule -> new io.mateu.dtos.ToneRuleDto(rule.expression().trim(), rule.tone().trim()))
+            .toList();
+    return mapped.isEmpty() ? null : mapped;
+  }
+
+  private static String blankToNull(String s) {
+    return s == null || s.isBlank() ? null : s.trim();
   }
 }

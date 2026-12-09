@@ -3,25 +3,30 @@ package io.mateu.core.domain.out.fragmentmapper.mappers;
 import io.mateu.dtos.ClientSideComponentDto;
 import io.mateu.dtos.MatrixCellDto;
 import io.mateu.dtos.MatrixColumnDto;
+import io.mateu.dtos.MatrixEditorDto;
 import io.mateu.dtos.MatrixGridDto;
+import io.mateu.dtos.MatrixLegendItemDto;
 import io.mateu.dtos.MatrixRowDto;
 import io.mateu.dtos.MatrixSectionDto;
+import io.mateu.dtos.MatrixSelectionActionDto;
+import io.mateu.dtos.MatrixToneRuleDto;
 import io.mateu.uidl.data.MatrixCell;
+import io.mateu.uidl.data.MatrixColumn;
+import io.mateu.uidl.data.MatrixEditMode;
+import io.mateu.uidl.data.MatrixEditor;
 import io.mateu.uidl.data.MatrixGrid;
 import io.mateu.uidl.data.MatrixRow;
 import io.mateu.uidl.data.MatrixSection;
+import io.mateu.uidl.data.MatrixSelectionMode;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Objects;
 
 public class MatrixGridMapper {
 
   public static ClientSideComponentDto mapMatrixGridToDto(MatrixGrid grid) {
-    var columns =
-        grid.columns() == null
-            ? List.<MatrixColumnDto>of()
-            : grid.columns().stream()
-                .map(c -> new MatrixColumnDto(c.id(), c.label(), c.group(), c.tone()))
-                .toList();
+    var columns = columns(grid.columns());
     var sections = new ArrayList<MatrixSectionDto>();
     if (grid.sections() != null) {
       for (int i = 0; i < grid.sections().size(); i++) {
@@ -35,6 +40,46 @@ public class MatrixGridMapper {
             .sections(sections)
             .cellActionId(grid.cellActionId())
             .editActionId(grid.editActionId())
+            // the defaults travel as absent: "absent == default" (none / immediate)
+            .selection(
+                grid.selection() == null || grid.selection() == MatrixSelectionMode.none
+                    ? null
+                    : grid.selection().name())
+            .selectionActions(
+                grid.selectionActions() == null
+                    ? List.of()
+                    : grid.selectionActions().stream()
+                        .filter(Objects::nonNull)
+                        .map(a -> new MatrixSelectionActionDto(a.actionId(), a.label(), a.icon()))
+                        .toList())
+            .selectionActionId(blankToNull(grid.selectionActionId()))
+            .editMode(
+                grid.editMode() == null || grid.editMode() == MatrixEditMode.immediate
+                    ? null
+                    : grid.editMode().name())
+            .toneRules(
+                grid.toneRules() == null
+                    ? List.of()
+                    : grid.toneRules().stream()
+                        .filter(r -> r != null && r.when() != null && !r.when().isBlank())
+                        .map(r -> new MatrixToneRuleDto(r.when(), r.tone()))
+                        .toList())
+            .legend(
+                grid.legend() == null
+                    ? List.of()
+                    : grid.legend().stream()
+                        .filter(Objects::nonNull)
+                        .map(
+                            l ->
+                                new MatrixLegendItemDto(
+                                    l.label(),
+                                    l.tone(),
+                                    l.kind() == null ? "fill" : l.kind().name()))
+                        .toList())
+            .rowFilter(grid.rowFilter())
+            .attributeColumns(columns(grid.attributeColumns()))
+            .addColumnActionId(blankToNull(grid.addColumnActionId()))
+            .addColumnLabel(blankToNull(grid.addColumnLabel()))
             .build(),
         grid.id(),
         List.of(),
@@ -43,13 +88,44 @@ public class MatrixGridMapper {
         null);
   }
 
+  private static String blankToNull(String value) {
+    return value == null || value.isBlank() ? null : value;
+  }
+
+  private static List<MatrixColumnDto> columns(List<MatrixColumn> columns) {
+    return columns == null
+        ? List.of()
+        : columns.stream()
+            .filter(Objects::nonNull)
+            .map(
+                c ->
+                    new MatrixColumnDto(
+                        c.id(), c.label(), c.group(), c.tone(), c.past(), editor(c.editor())))
+            .toList();
+  }
+
+  private static MatrixEditorDto editor(MatrixEditor editor) {
+    if (editor == null) {
+      return null;
+    }
+    return new MatrixEditorDto(
+        editor.type() == null || editor.type().isBlank() ? "text" : editor.type(),
+        editor.min(),
+        editor.max(),
+        editor.step());
+  }
+
   private static MatrixSectionDto section(MatrixSection section, int index, int columnCount) {
     var id = section.id() != null && !section.id().isBlank() ? section.id() : "section" + index;
     var rows =
         section.rows() == null
             ? List.<MatrixRowDto>of()
-            : section.rows().stream().map(r -> row(r, columnCount)).toList();
-    return new MatrixSectionDto(id, section.title(), section.collapsed(), rows);
+            : section.rows().stream()
+                .filter(Objects::nonNull)
+                .map(r -> row(r, columnCount))
+                .toList();
+    return new MatrixSectionDto(
+        id, section.title(), section.collapsed(), rows, blankToNull(section.header()));
   }
 
   /** One cell per column, always: a short row is padded with blanks, a long one cut. */
@@ -61,8 +137,41 @@ public class MatrixGridMapper {
           cell == null
               ? new MatrixCellDto("", null, false)
               : new MatrixCellDto(
-                  cell.value() == null ? "" : cell.value(), cell.tone(), cell.link()));
+                  cell.value() == null ? "" : cell.value(),
+                  cell.tone(),
+                  cell.link(),
+                  blankToNull(cell.mark()),
+                  blankToNull(cell.icon()),
+                  blankToNull(cell.tooltip()),
+                  cell.disabled(),
+                  cell.past()));
     }
-    return new MatrixRowDto(row.id(), row.label(), cells, row.editable(), row.emphasis());
+    var children =
+        row.children() == null
+            ? List.<MatrixRowDto>of()
+            : row.children().stream()
+                .filter(Objects::nonNull)
+                .map(c -> row(c, columnCount))
+                .toList();
+    var attributes = new LinkedHashMap<String, String>();
+    if (row.attributes() != null) {
+      row.attributes()
+          .forEach(
+              (k, v) -> {
+                if (k != null && v != null) {
+                  attributes.put(k, v);
+                }
+              });
+    }
+    return new MatrixRowDto(
+        row.id(),
+        row.label(),
+        cells,
+        row.editable(),
+        row.emphasis(),
+        children,
+        row.collapsed(),
+        editor(row.editor()),
+        attributes);
   }
 }

@@ -109,6 +109,8 @@ public final class AppMapper {
             .askIcon(appAnnotationValue(app, io.mateu.uidl.annotations.App::askIcon))
             .accentColor(getAccentColor(app))
             .pageWidth(getPageWidth(app))
+            .density(getDensity(app))
+            .densityToggle(getDensityToggle(app))
             .requiredCapabilities(getRequiredCapabilities(app, httpRequest))
             .locale(getLocale(httpRequest))
             .actions(mapShellActions(app))
@@ -122,6 +124,7 @@ public final class AppMapper {
                 AppShellExtrasMapper.osNotifications(app)
                     && io.mateu.core.application.push.Push.available())
             .presence(AppShellExtrasMapper.presence(app))
+            .webMcp(AppShellExtrasMapper.webMcp(app))
             .savedViewsOnServer(io.mateu.core.infra.savedviews.SavedViews.onServer(httpRequest))
             .defaultColorScheme(getDefaultColorScheme(app))
             .user(signedInUser(httpRequest))
@@ -519,6 +522,38 @@ public final class AppMapper {
       }
     }
     return io.mateu.core.infra.ColorSchemes.wireValue(scheme);
+  }
+
+  /**
+   * The app's density as a wire name: {@code "compact"}, or null for the ordinary density. The
+   * shell's own value ({@code AppShell.density}) wins over {@code @App(density)}.
+   */
+  static String getDensity(AppShell app) {
+    var density = app.density();
+    if (density == null && app.serverSideType() != null) {
+      try {
+        var annotation =
+            MetaAnnotations.find(
+                forName(app.serverSideType()), io.mateu.uidl.annotations.App.class);
+        density = annotation != null ? annotation.density() : null;
+      } catch (Throwable t) {
+        density = null;
+      }
+    }
+    return density == io.mateu.uidl.annotations.Density.COMPACT ? "compact" : null;
+  }
+
+  /** The user's density switch: the shell's own value, else {@code @App(densityToggle)}. */
+  static boolean getDensityToggle(AppShell app) {
+    if (app.densityToggle() != null) return app.densityToggle();
+    if (app.serverSideType() == null) return false;
+    try {
+      var annotation =
+          MetaAnnotations.find(forName(app.serverSideType()), io.mateu.uidl.annotations.App.class);
+      return annotation != null && annotation.densityToggle();
+    } catch (Throwable t) {
+      return false;
+    }
   }
 
   private static boolean getThemeToggle(AppShell app) {

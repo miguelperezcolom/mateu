@@ -96,15 +96,17 @@ interface Scope {
   vars: Record<string, unknown>;
 }
 
-function scopeOf(rq: RunActionRq): Scope {
+function scopeOf(rq: RunActionRq, listingId?: string): Scope {
   const state = (rq.componentState ?? {}) as Record<string, unknown>;
-  const selection = selectionOf(state);
+  const selection = selectionOf(state, listingId);
   return { vars: { state, appState: rq.appState ?? {}, selection, selectionCount: selection.length } };
 }
 
-/** The selected rows: `state.crud_selected_items` when it is a list, else the first (by sorted
- *  key) `*_selected_items` holding a list, else an empty list. */
-export function selectionOf(state: Record<string, unknown>): unknown[] {
+/** The selected rows: the button's own listing / grid (`<listingId>_selected_items`) when it is a
+ *  list, else `state.crud_selected_items` when it is a list, else the first (by sorted key)
+ *  `*_selected_items` holding a list, else an empty list. */
+export function selectionOf(state: Record<string, unknown>, listingId?: string): unknown[] {
+  if (listingId && Array.isArray(state[`${listingId}_selected_items`])) return state[`${listingId}_selected_items`] as unknown[];
   if (Array.isArray(state["crud_selected_items"])) return state["crud_selected_items"] as unknown[];
   for (const key of Object.keys(state)
     .filter((k) => k.endsWith("_selected_items"))
@@ -114,8 +116,10 @@ export function selectionOf(state: Record<string, unknown>): unknown[] {
   return [];
 }
 
-/** Refuses `actionId` when the button dispatching it declares an `enabledWhen` that is false for this request. */
-export function ensureEnabled(instance: object, markers: Record<string, unknown> | undefined, actionId: string, rq: RunActionRq): void {
+/** Refuses `actionId` when the button dispatching it declares an `enabledWhen` that is false for
+ *  this request. `listingId`: the listing / grid the button acts on (a bulk bar's grid), whose
+ *  selection `selection` / `selectionCount` read first. */
+export function ensureEnabled(instance: object, markers: Record<string, unknown> | undefined, actionId: string, rq: RunActionRq, listingId?: string): void {
   const found = findEnablement(instance, markers, actionId);
   if (!found?.enabledWhen) return;
   const expression = found.enabledWhen;
@@ -125,7 +129,7 @@ export function ensureEnabled(instance: object, markers: Record<string, unknown>
   } catch {
     return; // outside the subset: only the client decides
   }
-  const scope = scopeOf(rq);
+  const scope = scopeOf(rq, listingId);
   let enabled: boolean;
   try {
     enabled = !!evaluate(expression, scope.vars);

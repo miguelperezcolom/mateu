@@ -36,6 +36,8 @@
 # Multilingual fields (2026-12-03): listing cells (DataMapper), the translate action
 # (FieldActionCollector) and the required main language (ServerConstraintCheck) read the
 # field's languages/translator through infra.multilingual (settings + beans).
+# Bound overlays (wave 1 A2, 2026-12-08): the Apply / Cancel footer of a bound dialog is labelled
+# in the request's language through BuiltInTexts, like the CRUD's built-in buttons — reviewed.
 # Hierarchical actions (2026-12-06): ActionEnablement translates its default reasons and refusal
 # through BuiltInTexts (Mateu's own words), like ConstraintValidationMapper — reviewed.
 application -> infra: io/mateu/core/application/agentpush/AgentCaller.java
@@ -147,6 +149,7 @@ domain -> infra: io/mateu/core/domain/out/fragmentmapper/ComponentToFragmentDtoM
 domain -> infra: io/mateu/core/domain/out/fragmentmapper/UIFragmentAssembler.java
 domain -> infra: io/mateu/core/domain/out/fragmentmapper/mappers/ActionMapper.java
 domain -> infra: io/mateu/core/domain/out/fragmentmapper/mappers/AppMapper.java
+domain -> infra: io/mateu/core/domain/out/fragmentmapper/mappers/BoundOverlays.java
 domain -> infra: io/mateu/core/domain/out/fragmentmapper/mappers/ComponentTreeSupplierMapper.java
 domain -> infra: io/mateu/core/domain/out/fragmentmapper/mappers/ConstraintValidationMapper.java
 domain -> infra: io/mateu/core/domain/out/fragmentmapper/mappers/DataMapper.java

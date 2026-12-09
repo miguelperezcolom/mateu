@@ -1,0 +1,81 @@
+{
+  "description": "MatrixGrid editing (wave 2, §7/§9): which typed values a cell's editor accepts, how clipboard text (TSV) pastes into the rows on screen as batch edits (<gridId>_edits = rowId -> columnId -> value), which tone the client-evaluated tone rules give a value, and which rows a row filter keeps. Reference: libs/mateu matrixModel.ts; run by Redwood, React Native and IntelliJ.",
+  "accept": [
+    { "name": "no editor takes text as typed (trimmed)", "editor": null, "input": "  abc ", "ok": true, "value": "abc" },
+    { "name": "blank clears", "editor": { "type": "integer", "min": 0 }, "input": " ", "ok": true, "value": "" },
+    { "name": "integer takes a whole number", "editor": { "type": "integer" }, "input": "42", "ok": true, "value": "42" },
+    { "name": "integer takes a negative", "editor": { "type": "integer" }, "input": "-3", "ok": true, "value": "-3" },
+    { "name": "integer refuses a decimal", "editor": { "type": "integer" }, "input": "4.5", "ok": false, "value": "4.5" },
+    { "name": "integer refuses text", "editor": { "type": "integer" }, "input": "abc", "ok": false, "value": "abc" },
+    { "name": "number takes a decimal with a dot", "editor": { "type": "number" }, "input": "12.50", "ok": true, "value": "12.50" },
+    { "name": "number refuses a comma", "editor": { "type": "number" }, "input": "12,5", "ok": false, "value": "12,5" },
+    { "name": "min bounds", "editor": { "type": "integer", "min": 0 }, "input": "-1", "ok": false, "value": "-1" },
+    { "name": "max bounds", "editor": { "type": "number", "max": 100 }, "input": "100.5", "ok": false, "value": "100.5" },
+    { "name": "the bounds are inclusive", "editor": { "type": "integer", "min": 0, "max": 10 }, "input": "10", "ok": true, "value": "10" },
+    { "name": "text takes anything", "editor": { "type": "text", "min": 3 }, "input": "1", "ok": true, "value": "1" }
+  ],
+  "paste": {
+    "rows": [
+      { "id": "a", "editable": true, "editor": { "type": "integer", "min": 0 }, "cells": [{}, {}, {}, {}] },
+      { "id": "b", "editable": false, "cells": [{}, {}, {}, {}] },
+      { "id": "c", "editable": true, "cells": [{}, { "disabled": true }, {}, { "past": true }] },
+      { "id": "d", "editable": true, "editor": { "type": "number" }, "cells": [{}, {}, {}, {}] }
+    ],
+    "columns": [{ "id": "x1", "past": true }, { "id": "x2" }, { "id": "x3" }, { "id": "x4", "editor": { "type": "text" } }],
+    "cases": [
+      { "name": "one value at the anchor", "anchor": ["a", "x2"], "text": "7", "edits": {}, "expected": { "a": { "x2": "7" } } },
+      { "name": "a block lands from the anchor; a trailing newline is no row", "anchor": ["c", "x2"], "text": "1\t2\n3\t4\n",
+        "edits": {}, "expected": { "c": { "x3": "2" }, "d": { "x2": "3", "x3": "4" } } },
+      { "name": "values beyond the grid are dropped", "anchor": ["d", "x3"], "text": "1\t2\t3\n4\t5", "edits": {}, "expected": { "d": { "x3": "1", "x4": "2" } } },
+      { "name": "a row that is not editable keeps its place", "anchor": ["a", "x3"], "text": "1\n2\n3", "edits": {}, "expected": { "a": { "x3": "1" }, "c": { "x3": "3" } } },
+      { "name": "the column editor wins (x4 text over the row's integer); a CRLF line break works", "anchor": ["a", "x3"], "text": "5\tnine\r\n6\t7", "edits": {},
+        "expected": { "a": { "x3": "5", "x4": "nine" } } },
+      { "name": "a value the editor refuses is skipped", "anchor": ["a", "x2"], "text": "-4\t8", "edits": {}, "expected": { "a": { "x3": "8" } } },
+      { "name": "earlier edits are kept and overwritten where pasted", "anchor": ["d", "x2"], "text": "1.5", "edits": { "a": { "x2": "9" }, "d": { "x2": "0", "x3": "2" } },
+        "expected": { "a": { "x2": "9" }, "d": { "x2": "1.5", "x3": "2" } } },
+      { "name": "past column skipped", "anchor": ["a", "x1"], "text": "3\t4", "edits": {}, "expected": { "a": { "x2": "4" } } }
+    ]
+  },
+  "edit": [
+    { "name": "an edit is recorded", "edits": {}, "rowId": "a", "columnId": "x2", "value": "5", "original": "3", "expected": { "a": { "x2": "5" } } },
+    { "name": "an edit back to the original value is removed", "edits": { "a": { "x2": "5", "x3": "1" } }, "rowId": "a", "columnId": "x2", "value": "3", "original": "3", "expected": { "a": { "x3": "1" } } },
+    { "name": "the last edit of a row removes the row", "edits": { "a": { "x2": "5" } }, "rowId": "a", "columnId": "x2", "value": "", "original": "", "expected": {} }
+  ],
+  "tones": {
+    "rules": [
+      { "when": "value < 0", "tone": "danger" },
+      { "when": "value === 0", "tone": "warning" },
+      { "when": "column === 'sun' && value > 100", "tone": "success" }
+    ],
+    "cases": [
+      { "name": "a negative number is danger", "value": "-2", "row": "r", "column": "mon", "fallback": "", "expected": "danger" },
+      { "name": "zero is warning", "value": "0", "row": "r", "column": "mon", "fallback": "info", "expected": "warning" },
+      { "name": "a decimal reads as a number", "value": "-0.5", "row": "r", "column": "mon", "fallback": "", "expected": "danger" },
+      { "name": "no rule matches: the server's tone", "value": "12", "row": "r", "column": "mon", "fallback": "info", "expected": "info" },
+      { "name": "rules see the column", "value": "150", "row": "r", "column": "sun", "fallback": "", "expected": "success" },
+      { "name": "text never compares as a number", "value": "n/a", "row": "r", "column": "mon", "fallback": "", "expected": "" },
+      { "name": "blank is text, not zero", "value": "", "row": "r", "column": "mon", "fallback": "", "expected": "" }
+    ]
+  },
+  "filter": {
+    "rows": [
+      { "id": "dbl", "label": "Double room", "attributes": { "code": "DBL" }, "children": [
+        { "id": "dbl-allot", "label": "Allotment" },
+        { "id": "dbl-release", "label": "Release" }
+      ] },
+      { "id": "sgl", "label": "Single room", "attributes": { "code": "SGL", "board": "BB" }, "children": [
+        { "id": "sgl-allot", "label": "Allotment" },
+        { "id": "sgl-sold", "label": "Sold" }
+      ] },
+      { "id": "ste", "label": "Suite", "attributes": { "code": null } }
+    ],
+    "cases": [
+      { "name": "blank keeps everything", "text": "  ", "expected": ["dbl", "dbl-allot", "dbl-release", "sgl", "sgl-allot", "sgl-sold", "ste"] },
+      { "name": "a parent match keeps its children", "text": "double", "expected": ["dbl", "dbl-allot", "dbl-release"] },
+      { "name": "an attribute matches", "text": "bb", "expected": ["sgl", "sgl-allot", "sgl-sold"] },
+      { "name": "a child match keeps its ancestors only", "text": "sold", "expected": ["sgl", "sgl-sold"] },
+      { "name": "a match under several parents", "text": "allot", "expected": ["dbl", "dbl-allot", "sgl", "sgl-allot"] },
+      { "name": "nothing matches", "text": "penthouse", "expected": [] }
+    ]
+  }
+}

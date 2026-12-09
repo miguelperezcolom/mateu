@@ -66,6 +66,9 @@ public class PageListingBuilder {
                 isRowSelectionEnabled(instance) || isMultiValuedSelector(instance, httpRequest))
             // @PageSize / PageSizeSupplier: the listing's DEFAULT page size
             .pageSize(io.mateu.uidl.interfaces.PageSizeSupplier.of(instance))
+            .bulkBar(
+                instance instanceof io.mateu.uidl.interfaces.Listing<?> listing
+                    && listing.bulkBar())
             .groupBy(
                 io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec.of(
                         getRowClass(instance))
@@ -73,6 +76,16 @@ public class PageListingBuilder {
             .rowStatusField(
                 io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec
                     .rowStatusFieldOf(getRowClass(instance)))
+            .rowToneWhen(CellRules.toneRulesOf(getRowClass(instance)))
+            .groupDisplay(
+                io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec
+                    .groupDisplayOf(getRowClass(instance)))
+            .groupColumns(
+                io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec
+                    .groupColumnsOf(getRowClass(instance)))
+            .summaryPosition(
+                io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec
+                    .summaryPositionOf(getRowClass(instance)))
             .dragType(
                 io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec.dragTypeOf(
                     instance.getClass()))
