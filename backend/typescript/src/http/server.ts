@@ -27,6 +27,10 @@ import { increment } from "../core/sync.js";
 import * as page from "./ui-page.js";
 import { trimSlashes } from "../core/paths.js";
 import { colorSchemeWireValue } from "../core/colorSchemes.js";
+import { MANIFEST_HEADERS, MANIFEST_PATH, mobileManifestJson, type MobileAppOptions } from "../core/mobileManifest.js";
+import { FORWARDED_PREFIX_HEADER, publicBaseOf, trustsForwardedPrefix } from "../core/publicBase.js";
+import { configureSignIn, warnSignInOnStartup, withSignInMeta, type SignInProvider } from "../core/signInProviders.js";
+import { pwaAsset, withPwa } from "./pwa.js";
 
 export const CORRELATION_HEADER = "X-Mateu-Correlation-Id";
 export const BUILD_HEADER = "X-Mateu-Build";
@@ -98,6 +102,19 @@ export interface MateuHttpOptions extends HandlerOptions {
    * (200) and MATEU_MCP_PUSH_ANSWER_TIMEOUT_MS (10000), or these options.
    */
   mcpPush?: boolean | AgentSessionsOptions;
+  /**
+   * The ways to sign in the clients offer (the manifest's `auth`, the page's
+   * `<meta name="mateu-auth">`). MATEU_AUTH_PROVIDERS wins when set; Mateu never validates tokens.
+   */
+  signIn?: SignInProvider[];
+  /** Whether a client signs in before showing anything (MATEU_AUTH_LOGIN_ON_START wins; default true). */
+  loginOnStart?: boolean;
+  /** Where the clients go to sign out (MATEU_AUTH_LOGOUT_URL wins). */
+  logoutUrl?: string;
+  /** The prefix a reverse proxy strips in front of the app ("/crm"; env MATEU_PUBLIC_BASE_PATH). */
+  publicBasePath?: string;
+  /** Honour X-Forwarded-Prefix (env MATEU_FORWARDED_PREFIX_TRUSTED=true); off by default. */
+  forwardedPrefixTrusted?: boolean;
 }
 
 function intFromEnv(name: string): number | undefined {
@@ -197,6 +214,13 @@ export class MateuHttp {
         }),
       );
     }
+    configureSignIn({ providers: options.signIn, loginOnStart: options.loginOnStart, logoutUrl: options.logoutUrl });
+    warnSignInOnStartup();
+  }
+
+  /** The public base path a request's page is served under ("" at the root of a host). */
+  publicBase(rq: MateuHttpRequest): string {
+    return publicBaseOf(this.options.publicBasePath, header(rq.headers, FORWARDED_PREFIX_HEADER), trustsForwardedPrefix(this.options.forwardedPrefixTrusted));
   }
 
   /** How often an idle agent channel sends an empty increment, and when it ends (tests shorten them). */
@@ -265,6 +289,16 @@ export class MateuHttp {
         if (method === "OPTIONS") return this.preflight(rq);
         if (method !== "POST") return { status: 405, headers: { Allow: "POST" }, body: "" };
         return this.sync(kind, tail.join("/"), url, rq);
+      }
+      if ("/" + rest === MANIFEST_PATH.slice("/mateu/v3".length) && (method === "GET" || method === "HEAD")) {
+        // the UI manifest the hub apps read: public and cacheable
+        const body = method === "HEAD" ? "" : mobileManifestJson(this.registry.appType, PACKAGE_VERSION);
+        return { status: 200, headers: { ...MANIFEST_HEADERS }, body };
+      }
+      if (kind === "pwa" && tail.length === 1 && (method === "GET" || method === "HEAD")) {
+        // the scope and the worker's allowed scope are the PUBLIC ones
+        const served = pwaAsset(tail[0], this.publicBase(rq) + this.baseUrl, this.registry.appType);
+        if (served) return { status: 200, headers: served.headers, body: method === "HEAD" ? "" : served.body };
       }
       return { status: 404, headers: {}, body: "" };
     }
@@ -504,7 +538,12 @@ export class MateuHttp {
     if (path !== "/" && page.isAsset(path)) return this.asset(path, rq);
     if (!(isMount || (page.spaCandidate(path) && page.underMount(path, this.baseUrl)))) return undefined;
     if (!page.acceptsHtml(accept)) return undefined;
-    const html = page.renderIndex(this.renderer.indexTemplate(), this.baseUrl, this.title(), false, this.colorScheme());
+    const base = this.publicBase(rq);
+    let html = page.renderIndex(this.renderer.indexTemplate(), this.baseUrl, this.title(), false, this.colorScheme(), base);
+    // the ways to sign in the web clients offer, then — LAST — the Progressive Web App's head
+    const app = this.registry.appType;
+    html = withSignInMeta(html, app ? classMarker<MobileAppOptions>(app, "mobileApp") : undefined);
+    html = withPwa(html, base + this.baseUrl, app, this.buildId, PACKAGE_VERSION, base);
     return { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": page.REVALIDATE_CACHE_CONTROL }, body: html };
   }
 

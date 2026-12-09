@@ -242,6 +242,7 @@ export class AppMapper {
       agentPush: this.mapper.agentPushEnabled || undefined,
       accessKeys: options.accessKeys || undefined,
       themeToggle: options.themeToggle || undefined,
+      mobileQr: options.mobileQr || undefined,
       // the scheme the app opens in until the user flips the toggle (AppDto.defaultColorScheme)
       defaultColorScheme: colorSchemeWireValue(shell?.defaultColorScheme ?? options.defaultColorScheme),
       layout: options.layout ?? "SINGLE_SLOT",

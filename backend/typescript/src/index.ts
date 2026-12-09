@@ -28,3 +28,7 @@ export { RESOURCES as AUTHORING_RESOURCES, resourceText as authoringResourceText
 export { validateUidl, PREVIEW_ACTION, VALIDATE_ACTION } from "./core/authoring/service.js";
 export { neutralize, scriptCapable } from "./core/untrusted.js";
 export { AgentSessions, AgentChannel, Caller as AgentCaller, callPushTool, type AgentSessionsOptions } from "./core/agentPush.js";
+export { mobileManifest, mobileManifestJson, releaseVersion, MANIFEST_PATH, type MobileAppOptions } from "./core/mobileManifest.js";
+export { authBlock, signInMeta, type SignInProvider, type SignInSupplied } from "./core/signInProviders.js";
+export { normalizePublicBase, publicBaseOf } from "./core/publicBase.js";
+export { pwaEnabled, webManifest, webManifestJson } from "./http/pwa.js";
