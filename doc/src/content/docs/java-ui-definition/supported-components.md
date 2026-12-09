@@ -135,7 +135,7 @@ or a pattern page, its name links there.
 | [`Map`](/java-ui-definition/components/map/) | A street map: tiles centred on position ("lat, lon") at zoom, with optional markers. | `id`, `position`, `zoom`, `markers`, `markerActionId`, `tileUrl`, `attribution` |
 | [`Markdown`](/java-ui-definition/components/markdown/) | A block of text rendered from Markdown. | `markdown` |
 | [`MasterDetailLayout`](/java-ui-definition/components/master-detail-layout/) | A two-pane layout with a master list and a detail area that shows the selected item. | `id`, `master`, `detail`, `orientation`, `variant` |
-| [`MatrixGrid`](/ux-patterns/matrix-grid/) | A MATRIX of values by column — typically metrics or types (rows) by dates (columns), the shape of an availability or forecast grid. | `id`, `rowHeaderLabel`, `columns`, `sections`, `cellActionId`, `editActionId` |
+| [`MatrixGrid`](/ux-patterns/matrix-grid/) | A MATRIX of values by column — typically metrics or types (rows) by dates (columns), the shape of an availability or forecast grid. | `id`, `rowHeaderLabel`, `columns`, `sections`, `cellActionId`, `editActionId`, `selection`, `selectionActions`, `selectionActionId`, `editMode`, `toneRules`, `legend`, `rowFilter`, `attributeColumns`, `addColumnActionId`, `addColumnLabel` |
 | [`MenuBar`](/java-user-manual/build/navigation-and-menus/) | A horizontal bar of menu entries, some of which may open submenus. | `options` |
 | `MessageInput` | A chat-style message input. | `id`, `actionId` |
 | `MessageList` | A read-only chat-style list of MessageListItems (the Vaadin message list). | `id`, `items` |

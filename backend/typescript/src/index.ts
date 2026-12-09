@@ -2,6 +2,7 @@
 export * from "./uidl/meta.js";
 export * from "./uidl/decorators.js";
 export * from "./uidl/components.js";
+export * from "./uidl/matrix.js";
 export * from "./uidl/messages.js";
 export * from "./uidl/app.js";
 export * from "./uidl/crud.js";

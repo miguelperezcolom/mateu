@@ -1,15 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import { ActionList, ActionMenu, Avatar, Button, Checkbox, CounterLabel, FormControl, IconButton, Radio, Text, TextInput } from '@kit'
-import { KebabHorizontalIcon, ChevronDownIcon, ChevronRightIcon } from '@kit/icons'
+import { KebabHorizontalIcon } from '@kit/icons'
 import type { KanbanCard, KanbanColumn } from '@rn/api/metadata'
 import { interpolate, interpolateUrl } from '@rn/core/expressions'
 import { cardRouteOf, cardsFromRows, itemsOf, moveCard, moveParameters, movesOf, type BoardCard, type BoardColumn, type KanbanMove } from '@rn/core/kanban'
 import { fetchExternalJson } from '@rn/core/restFetch'
 import { isExternalRoute } from '@rn/core/rowOpen'
-import {
-  cellA11yLabel, cellParameters, cellTone, groupHeaders, initialCollapsed, isActionableLink, matrixLines, shouldCommit, toggleSection,
-  type MatrixGridMeta, type MatrixRowMeta,
-} from '@rn/renderer/matrixGrid'
 import { initialOrgPath, orgAncestors, orgChildren, orgDisplay, orgInitials, orgNodeLabel, reportsLabel, type OrgChartNode } from '@rn/renderer/orgChart'
 import {
   CUSTOM, initialPicks, mergeParameters, mergeSummary, pickLabel, summaryText, valueText, visibleFields, type MergePicks, type RecordMergeMeta,
@@ -17,7 +13,7 @@ import {
 import { useController } from '@mr/render/ViewHost'
 import { BOX_STYLE, styleOf } from '@mr/render/styleOf'
 import type { CatalogueProps } from '../types'
-import { arr, colorOf, str, toneBg, toneFg, type Dict } from './common'
+import { arr, colorOf, str, type Dict } from './common'
 import { tx } from '@mr/i18n/texts'
 
 // ── Kanban ────────────────────────────────────────────────────────────────────────────────────────
@@ -148,88 +144,9 @@ export function Kanban({ component, metadata: m }: CatalogueProps) {
   )
 }
 
-// ── MatrixGrid ────────────────────────────────────────────────────────────────────────────────────
+// ── MatrixGrid ── (its own file: the wave 2 drawing contract) ───────────────────────────────────
 
-/**
- * MatrixGrid (metrics × dates): grouped column headers, collapsible sections, tones per cell or
- * column; an editable row edits in place (editActionId), a link cell runs cellActionId — both with
- * {_rowId, _columnId, _value}.
- */
-export function MatrixGrid({ component, metadata }: CatalogueProps) {
-  const controller = useController()
-  const m = metadata as unknown as MatrixGridMeta & { rowHeaderLabel?: string }
-  const columns = m.columns ?? []
-  const [collapsed, setCollapsed] = useState(() => initialCollapsed(m))
-  const groups = groupHeaders(columns)
-  const lines = matrixLines(m, collapsed)
-  const hasGroups = groups.some((g) => g.label)
-  const commit = (row: MatrixRowMeta, ci: number, previous: string, next: string) => {
-    if (shouldCommit(m, previous, next)) void controller.runAction(String(m.editActionId), { ...cellParameters(row, columns[ci], next) })
-  }
-  return (
-    <div className="mv-matrix mv-box" style={styleOf(component, BOX_STYLE)}>
-      <table>
-        <thead>
-          {hasGroups && (
-            <tr>
-              <th className="mv-rowhead" />
-              {groups.map((g, i) => <th key={i} colSpan={g.span} style={{ textAlign: 'center' }}>{g.label}</th>)}
-            </tr>
-          )}
-          <tr>
-            <th className="mv-rowhead" scope="col">{m.rowHeaderLabel ?? ''}</th>
-            {columns.map((c, i) => {
-              const t = cellTone(undefined, c)
-              return <th key={c.id ?? i} scope="col" style={{ textAlign: 'right', background: t ? toneBg(t) : undefined, color: t ? toneFg(t) : undefined }}>{c.label}</th>
-            })}
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((line) => line.kind === 'section' ? (
-            <tr key={line.key} className="mv-section">
-              <td colSpan={columns.length + 1}>
-                <Button variant="invisible" size="small" leadingVisual={line.collapsed ? ChevronRightIcon : ChevronDownIcon} aria-expanded={!line.collapsed}
-                  onClick={() => setCollapsed((c) => toggleSection(c, line.key))}>{line.title}</Button>
-              </td>
-            </tr>
-          ) : (
-            <tr key={line.key}>
-              <th scope="row" className="mv-rowhead" style={{ fontWeight: line.row.emphasis ? 600 : 400, color: 'var(--fgColor-default)', background: 'var(--bgColor-default)' }}>{line.row.label}</th>
-              {columns.map((c, ci) => {
-                const cell = (line.row.cells ?? [])[ci]
-                const value = cell?.value ?? ''
-                const t = cellTone(cell, c)
-                const style = { background: t ? toneBg(t) : undefined, color: t ? toneFg(t) : undefined, fontWeight: line.row.emphasis ? 600 : undefined }
-                if (line.row.editable && m.editActionId) {
-                  return (
-                    <td key={ci} style={style}>
-                      <input key={value} defaultValue={value} aria-label={cellA11yLabel(line.row, c, value)}
-                        // a spreadsheet's edit: entering the cell selects its value, so typing replaces it
-                        // ("4" then "25" is 25, not 425) — and the click that focused it does not undo that
-                        onFocus={(e) => { e.currentTarget.select(); e.currentTarget.dataset.justFocused = '1' }}
-                        onMouseUp={(e) => { if (e.currentTarget.dataset.justFocused) { e.preventDefault(); delete e.currentTarget.dataset.justFocused } }}
-                        onBlur={(e) => commit(line.row, ci, value, e.currentTarget.value)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur() }} />
-                    </td>
-                  )
-                }
-                if (isActionableLink(m, cell)) {
-                  return (
-                    <td key={ci} style={style}>
-                      <button type="button" className="mv-link" style={{ font: 'inherit', fontWeight: 'inherit', color: 'var(--fgColor-accent)', background: 'none', border: 0, padding: 0 }} aria-label={cellA11yLabel(line.row, c, value)}
-                        onClick={() => void controller.runAction(String(m.cellActionId), { ...cellParameters(line.row, c, value) })}>{value}</button>
-                    </td>
-                  )
-                }
-                return <td key={ci} style={style}>{value}</td>
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
+export { MatrixGrid } from './matrixGrid'
 
 // ── OrgChart ──────────────────────────────────────────────────────────────────────────────────────
 

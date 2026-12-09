@@ -168,21 +168,7 @@ internal static class ComponentMapper
             ap.MaxPerCategory > 0 ? ap.MaxPerCategory : 10,
             ap.HideUnpopulatedToggle)),
 
-        MatrixGrid mg => Dto(mg, new MatrixGridMetadataDto(
-            mg.RowHeaderLabel,
-            mg.Columns.Select(c => new MatrixColumnDto(c.Id, c.Label, c.Group, c.Tone)).ToList(),
-            mg.Sections.Select((s, i) => new MatrixSectionDto(
-                string.IsNullOrWhiteSpace(s.Id) ? "section" + i : s.Id!,
-                s.Title,
-                s.Collapsed,
-                s.Rows.Select(r => new MatrixRowDto(r.Id, r.Label,
-                    // one cell per column, always: a short row is padded with blanks, a long one cut
-                    Enumerable.Range(0, mg.Columns.Count).Select(ci => ci < r.Cells.Count && r.Cells[ci] is { } cell
-                        ? new MatrixCellDto(cell.Value ?? "", cell.Tone, cell.Link)
-                        : new MatrixCellDto("", null, false)).ToList(),
-                    r.Editable, r.Emphasis)).ToList())).ToList(),
-            mg.CellActionId,
-            mg.EditActionId)),
+        MatrixGrid mg => Dto(mg, MapMatrixGrid(mg)),
 
         // the ClientSide id defaults to "map" (mirrors Java's MapComponentMapper)
         Mateu.Uidl.Map m => Dto(m with { Id = m.Id ?? "map" }, new MapMetadataDto(
@@ -682,6 +668,87 @@ internal static class ComponentMapper
         var h = 0x811C9DC5u;
         foreach (var b in System.Text.Encoding.UTF8.GetBytes(definition)) h = unchecked((h ^ b) * 0x01000193u);
         return "element-" + h.ToString("x8");
+    }
+
+    // ── MatrixGrid (mirrors Java's MatrixGridMapper: defaults travel absent, one cell per column,
+    // nested sub-rows padded too, attributes without nulls, an editor's type defaults to "text") ──
+
+    private static MatrixGridMetadataDto MapMatrixGrid(MatrixGrid mg)
+    {
+        var columns = MatrixColumns(mg.Columns);
+        return new MatrixGridMetadataDto(
+            mg.RowHeaderLabel,
+            columns,
+            (mg.Sections ?? []).Where(s => s is not null).Select((s, i) => new MatrixSectionDto(
+                string.IsNullOrWhiteSpace(s.Id) ? "section" + i : s.Id!,
+                s.Title,
+                s.Collapsed,
+                (s.Rows ?? []).Where(r => r is not null).Select(r => MatrixRowOf(r, columns.Count)).ToList())
+            {
+                Header = BlankToNull(s.Header),
+            }).ToList(),
+            mg.CellActionId,
+            mg.EditActionId)
+        {
+            Selection = mg.Selection switch
+            {
+                MatrixSelectionMode.Cell => "cell",
+                MatrixSelectionMode.Range => "range",
+                MatrixSelectionMode.RowRange => "rowRange",
+                _ => null,
+            },
+            SelectionActions = (mg.SelectionActions ?? []).Where(a => a is not null)
+                .Select(a => new MatrixSelectionActionDto(a.ActionId, a.Label, a.Icon)).ToList(),
+            SelectionActionId = BlankToNull(mg.SelectionActionId),
+            EditMode = mg.EditMode == MatrixEditMode.Batch ? "batch" : null,
+            ToneRules = (mg.ToneRules ?? []).Where(r => r is not null && !string.IsNullOrWhiteSpace(r.When))
+                .Select(r => new MatrixToneRuleDto(r.When, r.Tone)).ToList(),
+            Legend = (mg.Legend ?? []).Where(l => l is not null)
+                .Select(l => new MatrixLegendItemDto(l.Label, l.Tone, l.Kind == MatrixLegendKind.Mark ? "mark" : "fill"))
+                .ToList(),
+            RowFilter = mg.RowFilter,
+            AttributeColumns = MatrixColumns(mg.AttributeColumns),
+            AddColumnActionId = BlankToNull(mg.AddColumnActionId),
+            AddColumnLabel = BlankToNull(mg.AddColumnLabel),
+        };
+    }
+
+    private static string? BlankToNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+    private static List<MatrixColumnDto> MatrixColumns(IReadOnlyList<MatrixColumn>? columns) =>
+        (columns ?? []).Where(c => c is not null).Select(c => new MatrixColumnDto(c.Id, c.Label, c.Group, c.Tone)
+        {
+            Past = c.Past,
+            Editor = MatrixEditorOf(c.Editor),
+        }).ToList();
+
+    private static MatrixEditorDto? MatrixEditorOf(MatrixEditor? editor) => editor is null
+        ? null
+        : new MatrixEditorDto(string.IsNullOrWhiteSpace(editor.Type) ? "text" : editor.Type!, editor.Min, editor.Max, editor.Step);
+
+    /// <summary>One cell per column, always: a short row is padded with blanks, a long one cut.</summary>
+    private static MatrixRowDto MatrixRowOf(MatrixRow row, int columnCount)
+    {
+        var cells = Enumerable.Range(0, columnCount).Select(ci => row.Cells is not null && ci < row.Cells.Count && row.Cells[ci] is { } cell
+            ? new MatrixCellDto(cell.Value ?? "", cell.Tone, cell.Link)
+            {
+                Mark = BlankToNull(cell.Mark),
+                Icon = BlankToNull(cell.Icon),
+                Tooltip = BlankToNull(cell.Tooltip),
+                Disabled = cell.Disabled,
+                Past = cell.Past,
+            }
+            : new MatrixCellDto("", null, false)).ToList();
+        var attributes = new Dictionary<string, string>();
+        foreach (var (key, value) in row.Attributes ?? new Dictionary<string, string?>())
+            if (key is not null && value is not null) attributes[key] = value;
+        return new MatrixRowDto(row.Id, row.Label, cells, row.Editable, row.Emphasis)
+        {
+            Children = (row.Children ?? []).Where(c => c is not null).Select(c => MatrixRowOf(c, columnCount)).ToList(),
+            Collapsed = row.Collapsed,
+            Editor = MatrixEditorOf(row.Editor),
+            Attributes = attributes,
+        };
     }
 
     private static ClientSideComponentDto Dto(IComponent c, ComponentMetadataDto meta, IEnumerable<ComponentDto>? children = null) =>

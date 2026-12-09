@@ -90,7 +90,7 @@ class ComponentRenderer(val ctx: AppContext) {
             "Button" -> renderButton(ctx, metadata)
             "ActionPanel" -> renderActionPanel(ctx, metadata)
             "RecordMerge" -> renderRecordMerge(ctx, metadata)
-            "MatrixGrid" -> renderMatrixGrid(ctx, metadata)
+            "MatrixGrid" -> renderMatrixGrid(ctx, metadata, component.text("id"))
             "Map" -> renderMap(ctx, metadata)
             // A long paragraph WRAPS to its column (a one-line label cut "…link the museum's own image
             // URLs — never" mid-sentence at the card's edge); headings and short texts stay labels.

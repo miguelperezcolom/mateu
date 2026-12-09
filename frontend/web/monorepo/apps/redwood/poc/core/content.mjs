@@ -2226,7 +2226,7 @@ export function islandContentOf(ctx, opts = {}) {
       return
     }
     if (t === 'MatrixGrid') {
-      atom(matrixAtomOf(m, node.id, interp), container)
+      atom(matrixAtomOf(m, node.id, interp, state), container)
       return
     }
     if (t === 'Map') {

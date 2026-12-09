@@ -788,3 +788,80 @@ Found while rebuilding real back-office screens on 3.0.19 (neutral restatement; 
   - MatrixGrid: nested shaded sub-rows; a cell MARK (underline/marker colour) independent of the fill;
     greyed past days; free-text header per section; per-cell tooltips; multi-cell selection driving
     bulk actions.
+
+## Wave 2 — as built (2026-12-08)
+
+§6, §7 and §9 are one extension of `MatrixGrid` (no new component). Every member is `@Experimental`;
+records keep their previous constructors; absent == default on the wire.
+
+**Wire (`MatrixGridDto` and friends):**
+
+| Member | Type | Meaning |
+|---|---|---|
+| `MatrixCell.mark` | tone | a second, independent per-cell state drawn as a RING (inset outline) in that tone — the fill is `tone` |
+| `MatrixCell.icon` | glyph token | drawn beside the value (`star`, `lock`… — the renderer's icon set, else the text) |
+| `MatrixCell.tooltip` | text | shown on hover/focus and read with the cell's accessible name |
+| `MatrixCell.disabled` | bool | the cell does not exist (31 Feb): blank, never selected, never edited |
+| `MatrixCell.past` / `MatrixColumn.past` | bool | greyed (a day already gone): shown, never edited |
+| `MatrixColumn.editor` / `MatrixRow.editor` | `MatrixEditorDto{type: integer\|number\|text, min, max, step}` | how a cell is edited; the column's wins |
+| `MatrixRow.children` | rows | nested sub-rows, drawn indented and SHADED under their parent, folded by a toggle on the parent; `MatrixRow.collapsed` = starts folded |
+| `MatrixRow.attributes` | map | values shown in `attributeColumns`, matched by the row filter |
+| `MatrixSection.header` | text | free text on the section's header line, after its title |
+| `MatrixGrid.selection` | `cell\|range\|rowRange` (absent = none) | cell selection; `rowRange` = reading order across rows (a date range on a strip) |
+| `MatrixGrid.selectionActions` | `[{actionId, label, icon}]` | a bar shown while cells are selected ("N selected", the actions, Clear); an action runs with `parameters._selection` |
+| `MatrixGrid.selectionActionId` | action | runs on every selection change with `_selection` |
+| `MatrixGrid.editMode` | `batch` (absent = immediate) | edits stay in the host state `<id>_edits` (dirty, posted with the host's Save — D-7/9) |
+| `MatrixGrid.toneRules` | `[{when, tone}]` | client-evaluated per cell with `value` (a number when it reads as one), `row`, `column`; first match wins over the cell's tone; live while typing |
+| `MatrixGrid.legend` | `[{label, tone, kind: fill\|mark}]` | drawn under the grid: a swatch (fill) or a ring (mark) + label |
+| `MatrixGrid.rowFilter` | bool | a filter box above the grid (rows by label/attribute; ancestors and descendants kept) |
+| `MatrixGrid.attributeColumns` | columns | frozen columns after the row header, values from `row.attributes[column.id]` |
+| `MatrixGrid.addColumnActionId` / `addColumnLabel` | action / text | a "+" header cell after the last column; the action answers the grid |
+
+**Client state (host `mateu-component`/context):**
+- `<gridId>_selection` = `[{rowId, columnIds[]}]` (rows in display order, columns in column order) —
+  written as a SEED (never makes the page dirty), sent with every action of the host.
+- `<gridId>_edits` = `{rowId: {columnId: value}}` (batch mode) — an ordinary state change (dirty when
+  the page tracks it); an edit back to the server's value removes the entry. Paste (Ctrl/⌘+V, batch
+  mode only) writes TSV from the selection's top-left cell.
+- The shared rules (selection gestures, editor acceptance, paste, edit bookkeeping, tone rules, row
+  filter) are pinned by `conformance/client/matrix-selection.json` and `matrix-editing.json`;
+  reference `libs/mateu/.../infra/ui/matrixModel.ts`.
+
+**Server helpers:** Java `MatrixGrid.monthDayStrip(id, from, to, cellOf[, locale])` (rows `yyyy-MM`
+"May 2026", columns `d1…d31`, impossible days disabled, `selection = rowRange`), `MatrixSelection.from
+(rq, id)` / `.dates(rq, id)` (the `_selection` parameter, else the state), `MatrixEdits.from(rq, id)`;
+ports spelled per idiom (.NET `MatrixGrid.MonthDayStrip`, `MatrixSelection.From/Dates`,
+`MatrixEdits.From`; Python `MatrixGrid.month_day_strip`, `MatrixSelection.from_request/dates`,
+`MatrixEdits.from_request`; TypeScript as Java).
+
+**Corpus:** `matrix-selection`, `matrix-selection-action`, `matrix-editor`, `matrix-editor-save`,
+`matrix-spreadsheet` (fixtures `MatrixConformanceFixtures`).
+
+**Deviation from the proposal:** selection actions are `MatrixSelectionAction(actionId, label, icon)`
+records, not the wave 0 B `Button` tree (not merged when wave 2 started); they can become buttons when B
+lands without a wire break (the record stays, a `buttons` member can be added).
+
+**Drawing contract (every renderer — the UX suite drives it by role + name):**
+- The matrix is a `grid` (web `role="grid"`, Redwood `oj-data-grid`, IntelliJ `JTable`, RN list of
+  rows); a data cell is a `gridcell` named `"<row label>, <column label>: <value>"`, plus
+  `", <tooltip>"` when it has one and `", changed"` when it carries a batch edit; `aria-selected`
+  while selection is on; `aria-disabled` when disabled; a past/disabled cell is greyed.
+- Fill = `tone` background; mark = an inset ring (2 px) in the mark tone, drawn OVER the fill (both
+  visible at once); icon before the value; the edited value shows in italics/with a dot.
+- Selection: click = one cell; Shift+click / drag = range (per mode); Ctrl/⌘+click toggles; keyboard:
+  arrows move, Shift+arrows extend, Space selects the focused cell, Ctrl+Space toggles, Escape clears.
+  While something is selected a `toolbar` named "Selection" shows "N selected", one button per
+  selection action (its label) and "Clear selection". (RN: long-press starts selecting, then taps/
+  drags extend; IntelliJ: JTable's own cell selection.)
+- Editing: Enter / F2 / double-click (RN: tap) opens the editor (`spinbutton` for integer/number,
+  `textbox` otherwise, named like the cell); typing a character on a focused editable cell starts the
+  edit with it; Enter commits and moves down, Tab commits and moves right, Escape cancels; a refused
+  value keeps the editor open with `aria-invalid`. Immediate mode runs `editActionId` (as before);
+  batch mode writes `<id>_edits`. Ctrl/⌘+V pastes TSV in batch mode from the selection's top-left (or
+  the focused cell).
+- Sub-rows: the parent's row header holds a toggle `button` with `aria-expanded`, named the parent's
+  label; children are indented and shaded (a light contrast background).
+- Section header: title + the free `header` text on the same line.
+- Row filter: a `textbox` named "Filter rows" above the grid. Add column: a `button` named
+  `addColumnLabel` (default "Add column") in the header after the last column.
+- Legend: a list named "Legend" under the grid, each entry a swatch (fill) or ring (mark) + its label.

@@ -355,7 +355,7 @@ export const RENDERERS: Record<SwitchRenderedType, (c: RenderContext) => Templat
     [ComponentMetadataType.BulletedList]: ({ component }) => renderBulletedList(component),
     [ComponentMetadataType.ActionPanel]: ({ component }) => renderActionPanel(component),
     [ComponentMetadataType.RecordMerge]: ({ component }) => renderRecordMerge(component),
-    [ComponentMetadataType.MatrixGrid]: ({ component }) => renderMatrixGrid(component),
+    [ComponentMetadataType.MatrixGrid]: ({ component, state }) => renderMatrixGrid(component, state),
     [ComponentMetadataType.DropZone]: full(renderDropZone),
     [ComponentMetadataType.Separator]: ({ component }) => renderSeparator(component),
     [ComponentMetadataType.CustomComponent]: full(renderCustomComponent),

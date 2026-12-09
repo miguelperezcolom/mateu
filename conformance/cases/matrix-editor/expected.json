@@ -1,0 +1,142 @@
+{
+  "commands" : [ {
+    "data" : "Allotment",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "actions" : [ {
+        "id" : "save"
+      }, {
+        "id" : "closeSales"
+      } ],
+      "children" : [ {
+        "children" : [ {
+          "metadata" : {
+            "columns" : [ {
+              "group" : "May 2026",
+              "label" : "Mon 11",
+              "past" : true
+            }, {
+              "group" : "May 2026",
+              "label" : "Tue 12"
+            }, {
+              "group" : "May 2026",
+              "label" : "Wed 13"
+            }, {
+              "group" : "May 2026",
+              "label" : "Thu 14"
+            } ],
+            "editMode" : "batch",
+            "legend" : [ {
+              "kind" : "fill",
+              "label" : "Overbooked",
+              "tone" : "danger"
+            }, {
+              "kind" : "mark",
+              "label" : "Changed by the hotel",
+              "tone" : "info"
+            } ],
+            "rowHeaderLabel" : "Room type",
+            "sections" : [ {
+              "header" : "Contract 2026 · net rates",
+              "rows" : [ {
+                "cells" : [ {
+                  "value" : "10"
+                }, {
+                  "value" : "10"
+                }, {
+                  "value" : "8"
+                }, {
+                  "value" : "8"
+                } ],
+                "children" : [ {
+                  "cells" : [ {
+                    "value" : "10"
+                  }, {
+                    "value" : "10"
+                  }, {
+                    "mark" : "info",
+                    "tooltip" : "Changed by the hotel on 2 May",
+                    "value" : "8"
+                  }, {
+                    "value" : "8"
+                  } ],
+                  "editable" : true,
+                  "editor" : {
+                    "step" : 1.0,
+                    "type" : "integer"
+                  },
+                  "label" : "Allotment"
+                }, {
+                  "cells" : [ {
+                    "value" : "7"
+                  }, {
+                    "value" : "7"
+                  }, {
+                    "value" : "7"
+                  }, {
+                    "value" : "3"
+                  } ],
+                  "editable" : true,
+                  "editor" : {
+                    "max" : 30.0,
+                    "step" : 1.0,
+                    "type" : "integer"
+                  },
+                  "label" : "Release (days)"
+                }, {
+                  "cells" : [ {
+                    "value" : "2"
+                  }, {
+                    "value" : "0"
+                  }, {
+                    "tone" : "danger",
+                    "tooltip" : "One room overbooked",
+                    "value" : "-1"
+                  }, {
+                    "value" : "3"
+                  } ],
+                  "label" : "Free"
+                } ],
+                "emphasis" : true,
+                "label" : "Double room"
+              } ],
+              "title" : "Rooms"
+            } ],
+            "selection" : "range",
+            "selectionActions" : [ {
+              "actionId" : "closeSales",
+              "label" : "Close sales"
+            } ],
+            "toneRules" : [ {
+              "tone" : "danger",
+              "when" : "value < 0"
+            }, {
+              "tone" : "warning",
+              "when" : "value === 0"
+            } ],
+            "type" : "MatrixGrid"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "title" : "Allotment",
+          "toolbar" : [ {
+            "actionId" : "save",
+            "buttonStyle" : "primary",
+            "label" : "Save",
+            "type" : "Button"
+          } ],
+          "type" : "Form"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

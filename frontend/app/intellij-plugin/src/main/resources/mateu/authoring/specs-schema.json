@@ -6367,6 +6367,21 @@
         },
         "link" : {
           "type" : "boolean"
+        },
+        "mark" : {
+          "type" : "string"
+        },
+        "icon" : {
+          "type" : "string"
+        },
+        "tooltip" : {
+          "type" : "string"
+        },
+        "disabled" : {
+          "type" : "boolean"
+        },
+        "past" : {
+          "type" : "boolean"
         }
       }
     },
@@ -6384,6 +6399,33 @@
         },
         "tone" : {
           "type" : "string"
+        },
+        "past" : {
+          "type" : "boolean"
+        },
+        "editor" : {
+          "$ref" : "#/$defs/MatrixEditor"
+        }
+      }
+    },
+    "MatrixEditMode" : {
+      "type" : "string",
+      "enum" : [ "immediate", "batch" ]
+    },
+    "MatrixEditor" : {
+      "type" : "object",
+      "properties" : {
+        "type" : {
+          "type" : "string"
+        },
+        "min" : {
+          "type" : "number"
+        },
+        "max" : {
+          "type" : "number"
+        },
+        "step" : {
+          "type" : "number"
         }
       }
     },
@@ -6426,6 +6468,48 @@
         "cssClasses" : {
           "type" : "string"
         },
+        "selection" : {
+          "$ref" : "#/$defs/MatrixSelectionMode"
+        },
+        "selectionActions" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixSelectionAction"
+          }
+        },
+        "selectionActionId" : {
+          "type" : "string"
+        },
+        "editMode" : {
+          "$ref" : "#/$defs/MatrixEditMode"
+        },
+        "toneRules" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixToneRule"
+          }
+        },
+        "legend" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixLegendItem"
+          }
+        },
+        "rowFilter" : {
+          "type" : "boolean"
+        },
+        "attributeColumns" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixColumn"
+          }
+        },
+        "addColumnActionId" : {
+          "type" : "string"
+        },
+        "addColumnLabel" : {
+          "type" : "string"
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -6443,6 +6527,24 @@
           "description" : "Disabled unless the caller satisfies it (a FormField, which has no disabled state, becomes read-only)."
         }
       }
+    },
+    "MatrixLegendItem" : {
+      "type" : "object",
+      "properties" : {
+        "label" : {
+          "type" : "string"
+        },
+        "tone" : {
+          "type" : "string"
+        },
+        "kind" : {
+          "$ref" : "#/$defs/MatrixLegendKind"
+        }
+      }
+    },
+    "MatrixLegendKind" : {
+      "type" : "string",
+      "enum" : [ "fill", "mark" ]
     },
     "MatrixRow" : {
       "type" : "object",
@@ -6464,6 +6566,21 @@
         },
         "emphasis" : {
           "type" : "boolean"
+        },
+        "children" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixRow"
+          }
+        },
+        "collapsed" : {
+          "type" : "boolean"
+        },
+        "editor" : {
+          "$ref" : "#/$defs/MatrixEditor"
+        },
+        "attributes" : {
+          "type" : "object"
         }
       }
     },
@@ -6484,6 +6601,38 @@
           "items" : {
             "$ref" : "#/$defs/MatrixRow"
           }
+        },
+        "header" : {
+          "type" : "string"
+        }
+      }
+    },
+    "MatrixSelectionAction" : {
+      "type" : "object",
+      "properties" : {
+        "actionId" : {
+          "type" : "string"
+        },
+        "label" : {
+          "type" : "string"
+        },
+        "icon" : {
+          "type" : "string"
+        }
+      }
+    },
+    "MatrixSelectionMode" : {
+      "type" : "string",
+      "enum" : [ "none", "cell", "range", "rowRange" ]
+    },
+    "MatrixToneRule" : {
+      "type" : "object",
+      "properties" : {
+        "when" : {
+          "type" : "string"
+        },
+        "tone" : {
+          "type" : "string"
         }
       }
     },

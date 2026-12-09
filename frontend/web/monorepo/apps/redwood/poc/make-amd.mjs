@@ -34,6 +34,8 @@ export const MODULES = [
   'i18n.mjs', 'oracleCdn.mjs', 'surfaces.mjs', 'prefs.mjs', 'navTree.mjs', 'calendar.mjs', 'richtext.mjs', 'links.mjs',
   // listingControls.mjs (page size + quick filters, pure) before the core pieces that use it
   'listingControls.mjs',
+  // the MatrixGrid's pure selection/editing model (core/atoms.mjs builds its spec with it)
+  'matrixModel.mjs',
   ...CORE_PIECES,
   // navigation in depth: the sideways rule (1:1 with libs/mateu sideways.ts), the level switcher's
   // rule (1:1 with levelSwitcher.ts) and the collection memory
@@ -115,12 +117,36 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     const expanded = new KeySet.KeySetImpl(spec.expanded);
     const flat = new FlattenedTreeDataProviderView(tree, { expanded });
     const provider = new RowDataGridProvider.RowDataGridProvider(flat, {
-      columns: { rowHeader: ['label'], databody: spec.columnKeys },
+      // the row header: the label, then the attributeColumns (frozen levels a0..aN)
+      columns: { rowHeader: spec.rowHeaderKeys || ['label'], databody: spec.columnKeys },
       columnHeaders: { column: spec.columnHeaders },
-      headerLabels: spec.rowHeaderLabel ? { row: [spec.rowHeaderLabel] } : undefined,
+      headerLabels: spec.rowHeaderLabels ? { row: spec.rowHeaderLabels } : (spec.rowHeaderLabel ? { row: [spec.rowHeaderLabel] } : undefined),
       expandedObservable: flat.getExpandedObservable(),
     });
-    provider.__mateu = { flat, expanded };
+    // guards against oj-data-grid's own measurements: a grid laid out while detached (re-rendered
+    // as the page projects twice) asks for NaN rows and then for more forever — it hung the page.
+    // Such a fetch is not answered and the grid is refreshed once it is on the page with a size
+    // (matrixFetchMeasured / matrixRefreshWhenLaidOut); a provider no grid holds answers nothing
+    // (matrixProviderInUse); and a flattened view fetched twice at once expands its tree twice
+    // (every row repeated), so its fetches go one at a time.
+    let flatQueue = Promise.resolve();
+    const flatFetch = flat.fetchByOffset.bind(flat);
+    flat.fetchByOffset = (params) => {
+      const p = params && !(params.size > 0) ? { ...params, size: matrixFetchAll } : params;
+      const run = flatQueue.then(() => flatFetch(p));
+      flatQueue = run.catch(() => {});
+      return run;
+    };
+    const gridFetch = provider.fetchByOffset.bind(provider);
+    provider.fetchByOffset = (params) => {
+      if (!matrixProviderInUse(provider)) return new Promise(() => {});
+      if (!matrixFetchMeasured(params)) {
+        matrixRefreshWhenLaidOut(provider);
+        return new Promise(() => {});
+      }
+      return gridFetch(params);
+    };
+    provider.__mateu = { flat, expanded, spec };
     return provider;
   });
   // la lista de la campana: un ArrayDataProvider para el oj-list-view del popup
@@ -335,6 +361,9 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     installToc,
     resetToc,
     setMatrixActionSink,
+    // MatrixGrid state (<id>_selection seed, <id>_edits dirty) → the owning context (matrixStateChanged chain)
+    setMatrixStateSink,
+    matrixStateWriteOf,
     setMapActionSink,
     actionPanelAtomOf,
     shortcutMatches,

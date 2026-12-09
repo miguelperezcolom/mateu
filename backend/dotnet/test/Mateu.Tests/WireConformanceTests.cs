@@ -425,6 +425,12 @@ public class WireConformanceTests
         { "yaml-template", typeof(YamlCase) },
         { "yaml-eyes-only", typeof(YamlCase) },
         { "yaml-environment", typeof(YamlCase) },
+        // wave 2 (date matrices), MatrixConformanceFixtures in Java
+        { "matrix-selection", typeof(Wire.InventoryStripPage) },
+        { "matrix-selection-action", typeof(Wire.InventoryStripPage) },
+        { "matrix-editor", typeof(Wire.AllotmentPage) },
+        { "matrix-editor-save", typeof(Wire.AllotmentPage) },
+        { "matrix-spreadsheet", typeof(Wire.RatesSheetPage) },
     };
 
     /// <summary>Stands for "no fixture type": the case is a <c>specs/ui/</c> directory of its own.</summary>

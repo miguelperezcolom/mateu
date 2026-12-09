@@ -21,6 +21,10 @@ import { effectivePageSize, pageSizeOptionsOf, pageSizeUrlParamOf, quickFiltersS
 import { filterDescriptorOf, filterChipsOf } from './core/listing.mjs'
 import { tabPathIndex, tabPathRoute } from './core/reducer.mjs'
 import { trailCrumbs } from './breadcrumbs.mjs'
+import {
+  matrixCellKey, matrixEmptySelection, matrixSelectClick, matrixSelectToggle, matrixSelectExtend, matrixSelectDrag,
+  matrixSelectionEntries, matrixAcceptValue, matrixPasteEdits, matrixWithEdit, matrixToneByRules, matrixRowsMatchingFilter,
+} from './matrixModel.mjs'
 import { levelKeyOf, siblingsOf, switchableLevels, switcherEntries, switchTarget, withRecent } from './core/levelSwitcher.mjs'
 
 const corpusFile = (name) => fileURLToPath(new URL('../../../../../../conformance/client/' + name, import.meta.url))
@@ -319,6 +323,47 @@ for (const c of listingControls.quickFilters.cases) {
   }
 }
 
+// matrix selection + editing (wave 2 MatrixGrid): the same files libs/mateu's matrixModel runs
+const matrixSelection = JSON.parse(readFileSync(corpusFile('matrix-selection.json'), 'utf8'))
+const matrixEditing = JSON.parse(readFileSync(corpusFile('matrix-editing.json'), 'utf8'))
+let matrixCount = 0
+{
+  const ref = (pair) => ({ rowId: pair[0], columnId: pair[1] })
+  const shape = {
+    rows: matrixSelection.shape.rows,
+    columns: matrixSelection.shape.columns,
+    disabled: new Set(matrixSelection.shape.disabled.map(([r, c]) => matrixCellKey(r, c))),
+  }
+  const check = (name, fn) => {
+    matrixCount++
+    try { fn(); passed++ } catch (e) { failures.push(`matrix ${name}: ${e.message}`) }
+  }
+  for (const c of matrixSelection.cases) {
+    check(`selection: ${c.name}`, () => {
+      let state = matrixEmptySelection()
+      for (const g of c.gestures) {
+        if (g.type === 'click') state = matrixSelectClick(shape, c.mode, state, ref(g.cell))
+        else if (g.type === 'toggle') state = matrixSelectToggle(shape, c.mode, state, ref(g.cell))
+        else if (g.type === 'extend') state = matrixSelectExtend(shape, c.mode, state, ref(g.cell))
+        else if (g.type === 'drag') state = matrixSelectDrag(shape, c.mode, state, ref(g.from), ref(g.to))
+        else if (g.type === 'clear') state = matrixEmptySelection()
+      }
+      assert.deepEqual(matrixSelectionEntries(shape, state), c.expected)
+    })
+  }
+  for (const c of matrixEditing.accept) check(`accept: ${c.name}`, () => assert.deepEqual(matrixAcceptValue(c.editor, c.input), { ok: c.ok, value: c.value }))
+  for (const c of matrixEditing.paste.cases) {
+    check(`paste: ${c.name}`, () => assert.deepEqual(matrixPasteEdits(matrixEditing.paste.rows, matrixEditing.paste.columns, ref(c.anchor), c.text, c.edits), c.expected))
+  }
+  for (const c of matrixEditing.edit) check(`edit: ${c.name}`, () => assert.deepEqual(matrixWithEdit(c.edits, c.rowId, c.columnId, c.value, c.original), c.expected))
+  for (const c of matrixEditing.tones.cases) {
+    check(`tone: ${c.name}`, () => assert.equal(matrixToneByRules(matrixEditing.tones.rules, c.value, c.row, c.column, c.fallback), c.expected))
+  }
+  for (const c of matrixEditing.filter.cases) {
+    check(`filter: ${c.name}`, () => assert.deepEqual([...matrixRowsMatchingFilter(matrixEditing.filter.rows, c.text)].sort((a, b) => a.localeCompare(b)), [...c.expected].sort((a, b) => a.localeCompare(b))))
+  }
+}
+
 // ── tab strips whose tabs are URLs, at any depth (conformance/client/tab-paths.json) ────────────
 const tabPaths = JSON.parse(readFileSync(corpusFile('tab-paths.json'), 'utf8'))
 for (const c of tabPaths.selected) {
@@ -340,11 +385,11 @@ for (const c of tabPaths.paths) {
 
 const total = expressions.cases.length + routeParams.cases.length + routeParams.syncPaths.length
   + sourceTemplates.cases.length + rowRoutes.cases.length + sideways.sideways.length + sideways.landings.length + kanbanOrder.sort.length + kanbanOrder.move.length + foldoutAuto.cases.length + signInFlow.cases.length + serviceErrors.cases.length
-  + levelSwitcherCount + actionCases.length + lcCount
+  + levelSwitcherCount + actionCases.length + lcCount + matrixCount
   + tabPaths.selected.length + tabPaths.paths.length
 if (failures.length) {
   console.error(failures.map((f) => '  ✗ ' + f).join('\n'))
   console.error(`${failures.length} of ${total} client conformance cases FAILED`)
   process.exit(1)
 }
-console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls, action enablement, tab paths)`)
+console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls, action enablement, tab paths, matrix selection/editing)`)

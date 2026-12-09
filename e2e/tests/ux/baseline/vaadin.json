@@ -18,6 +18,8 @@
  "/banners|dark|1440|readable|color-contrast": "1× <span part=\"label\"> <slot></slot> </span>",
  "/compact|light|390|targets|target-under-24px": "input[text]",
  "/field-types|light|390|overflow|page-scrolls-sideways": "vaadin-date-time-picker[role=group] \"Date time field\"",
+ "/matrix-editor|dark|1440|readable|color-contrast": "1× <span part=\"label\"> <slot></slot> </span>",
+ "/matrix-sheet|dark|1440|readable|color-contrast": "1× <span part=\"label\"> <slot></slot> </span>",
  "/multi-column|dark|1440|readable|color-contrast": "1× <span part=\"label\"> <slot></slot> </span>",
  "/sections|dark|1440|readable|color-contrast": "1× <span part=\"label\"> <slot></slot> </span>",
  "/stereotypes|dark|1440|readable|color-contrast": "1× <span part=\"label\"> <slot></slot> </span>",

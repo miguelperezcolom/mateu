@@ -12317,9 +12317,35 @@
      "link",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "mark",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "icon",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "tooltip",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "disabled",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "past",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ],
    "members": {
+    "none": [],
     "of": [
      [
       "value",
@@ -12350,8 +12376,95 @@
      "tone",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "past",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "editor",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
+  },
+  "MatrixEditMode": {
+   "enum": [
+    "batch",
+    "immediate"
+   ]
+  },
+  "MatrixEditor": {
+   "class": [
+    [
+     "type",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "min",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "max",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "step",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ],
+   "members": {
+    "integer": [
+     [
+      "min",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ],
+     [
+      "max",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ]
+    ],
+    "number": [],
+    "text": []
+   }
+  },
+  "MatrixEdits": {
+   "class": [],
+   "members": {
+    "edits_of": [
+     [
+      "raw",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "from_request": [
+     [
+      "request",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "grid_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "state_key": [
+     [
+      "grid_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
   },
   "MatrixGrid": {
    "class": [
@@ -12394,7 +12507,156 @@
      "css_classes",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "selection",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "selection_actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "selection_action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "edit_mode",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "tone_rules",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "legend",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "row_filter",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "attribute_columns",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "add_column_action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "add_column_label",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
+   ],
+   "members": {
+    "day_column_id": [
+     [
+      "day_of_month",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "month_day_strip": [
+     [
+      "id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "from_",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "to",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "cell_of",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "locale",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ]
+    ],
+    "month_row_id": [
+     [
+      "year",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "month",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
+  "MatrixLegendItem": {
+   "class": [
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "tone",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "kind",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ],
+   "members": {
+    "fill": [
+     [
+      "label",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "tone",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "mark": [
+     [
+      "label",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "tone",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
+  "MatrixLegendKind": {
+   "enum": [
+    "fill",
+    "mark"
    ]
   },
   "MatrixRow": {
@@ -12423,6 +12685,26 @@
      "emphasis",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "children",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "collapsed",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "editor",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "attributes",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -12445,6 +12727,95 @@
     ],
     [
      "rows",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "header",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "MatrixSelection": {
+   "class": [],
+   "members": {
+    "cells_of": [
+     [
+      "raw",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "dates": [
+     [
+      "request",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "grid_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "from_request": [
+     [
+      "request",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "grid_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "state_key": [
+     [
+      "grid_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
+  "MatrixSelectionAction": {
+   "class": [
+    [
+     "action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "icon",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "MatrixSelectionMode": {
+   "enum": [
+    "cell",
+    "none",
+    "range",
+    "rowRange"
+   ]
+  },
+  "MatrixToneRule": {
+   "class": [
+    [
+     "when",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "tone",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

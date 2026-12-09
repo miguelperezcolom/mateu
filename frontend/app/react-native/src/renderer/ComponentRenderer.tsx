@@ -431,7 +431,7 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
     case 'RecordMerge':
       return <RecordMergeRenderer metadata={metadata} />;
     case 'MatrixGrid':
-      return <MatrixGridRenderer metadata={metadata} />;
+      return <MatrixGridRenderer id={String(component['id'] ?? '')} metadata={metadata} state={state as Record<string, unknown> | null | undefined} />;
     case 'Map':
       return <MapRenderer metadata={metadata} />;
     case 'DropZone':

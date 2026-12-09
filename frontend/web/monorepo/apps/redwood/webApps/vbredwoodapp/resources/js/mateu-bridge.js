@@ -200,6 +200,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       kanbanMoveUp: 'Move up',
       kanbanMoveDown: 'Move down',
       kanbanMoveFailed: 'The card could not be moved; it is back where it was',
+      matrixSelection: 'Selection',
+      matrixSelected: '{count} selected',
+      matrixClearSelection: 'Clear selection',
+      matrixFilterRows: 'Filter rows',
+      matrixLegend: 'Legend',
+      matrixAddColumn: 'Add column',
+      matrixChanged: 'changed',
       searchResults: 'Search results',
       // ── live UI push (agentPush.mjs) ──
       agentConnect: 'Connect AI',
@@ -560,6 +567,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       kanbanMoveUp: 'Subir',
       kanbanMoveDown: 'Bajar',
       kanbanMoveFailed: 'No se pudo mover la tarjeta; ha vuelto a su sitio',
+      matrixSelection: 'Selección',
+      matrixSelected: '{count} seleccionadas',
+      matrixClearSelection: 'Borrar selección',
+      matrixFilterRows: 'Filtrar filas',
+      matrixLegend: 'Leyenda',
+      matrixAddColumn: 'Añadir columna',
+      matrixChanged: 'modificada',
       searchResults: 'Resultados',
       // ── live UI push (agentPush.mjs) ──
       agentConnect: 'Conectar IA',
@@ -914,6 +928,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       kanbanMoveUp: 'Monter',
       kanbanMoveDown: 'Descendre',
       kanbanMoveFailed: "La carte n'a pas pu être déplacée ; elle est revenue à sa place",
+      matrixSelection: 'Sélection',
+      matrixSelected: '{count} sélectionnées',
+      matrixClearSelection: 'Effacer la sélection',
+      matrixFilterRows: 'Filtrer les lignes',
+      matrixLegend: 'Légende',
+      matrixAddColumn: 'Ajouter une colonne',
+      matrixChanged: 'modifiée',
       searchResults: 'Résultats de recherche',
       agentConnect: "Connecter l'IA",
       agentDialogTitle: "Connecter un agent d'IA",
@@ -1276,6 +1297,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       kanbanMoveUp: 'Nach oben',
       kanbanMoveDown: 'Nach unten',
       kanbanMoveFailed: 'Die Karte konnte nicht verschoben werden; sie ist wieder an ihrem Platz',
+      matrixSelection: 'Auswahl',
+      matrixSelected: '{count} ausgewählt',
+      matrixClearSelection: 'Auswahl aufheben',
+      matrixFilterRows: 'Zeilen filtern',
+      matrixLegend: 'Legende',
+      matrixAddColumn: 'Spalte hinzufügen',
+      matrixChanged: 'geändert',
       searchResults: 'Suchergebnisse',
       agentConnect: 'KI verbinden',
       agentDialogTitle: 'KI-Agenten verbinden',
@@ -1638,6 +1666,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       kanbanMoveUp: 'Subir',
       kanbanMoveDown: 'Descer',
       kanbanMoveFailed: 'Não foi possível mover o cartão; ele voltou ao lugar',
+      matrixSelection: 'Seleção',
+      matrixSelected: '{count} selecionadas',
+      matrixClearSelection: 'Limpar seleção',
+      matrixFilterRows: 'Filtrar linhas',
+      matrixLegend: 'Legenda',
+      matrixAddColumn: 'Adicionar coluna',
+      matrixChanged: 'alterada',
       searchResults: 'Resultados da pesquisa',
       agentConnect: 'Conectar IA',
       agentDialogTitle: 'Conectar um agente de IA',
@@ -2000,6 +2035,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       kanbanMoveUp: 'Sposta su',
       kanbanMoveDown: 'Sposta giù',
       kanbanMoveFailed: 'Impossibile spostare la scheda; è tornata al suo posto',
+      matrixSelection: 'Selezione',
+      matrixSelected: '{count} selezionate',
+      matrixClearSelection: 'Cancella selezione',
+      matrixFilterRows: 'Filtra righe',
+      matrixLegend: 'Legenda',
+      matrixAddColumn: 'Aggiungi colonna',
+      matrixChanged: 'modificata',
       searchResults: 'Risultati della ricerca',
       agentConnect: 'Collega IA',
       agentDialogTitle: 'Collega un agente IA',
@@ -4390,6 +4432,229 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // The pure model of a MatrixGrid's selection and batch editing (wave 2: month × day strip, matrix
+  // editor, spreadsheet grid) — the port of libs/mateu `infra/ui/matrixModel.ts` (the REFERENCE), held
+  // to the same corpora (conformance/client/matrix-selection.json, matrix-editing.json) by
+  // test-conformance.mjs. Names carry a `matrix` prefix: every module of the bridge falls into ONE scope.
+  //
+  // Selection is a set of cells plus an anchor:
+  // - `none` selects nothing;
+  // - `cell` — a click selects one cell, Ctrl/⌘+click (and Shift+click) toggles one more;
+  // - `range` — Shift+click (or a drag) selects the RECTANGLE between the anchor and the cell;
+  // - `rowRange` — Shift+click (or a drag) selects in READING ORDER from the anchor to the cell,
+  //   wrapping across rows (a date range on a month × day strip).
+  // A disabled cell (31 February) is never selected and a click on it changes nothing.
+
+  const MATRIX_SEP = '\u0000'
+  /** The key of a cell in a selection's set. */
+  const matrixCellKey = (rowId, columnId) => `${rowId}${MATRIX_SEP}${columnId}`
+  const matrixRefOf = (key) => { const i = key.indexOf(MATRIX_SEP); return { rowId: key.slice(0, i), columnId: key.slice(i + 1) } }
+
+  const matrixEmptySelection = () => ({ cells: new Set() })
+
+  const matrixSelectionModeOf = (mode) =>
+    (mode === 'cell' || mode === 'range' || mode === 'rowRange' ? mode : 'none')
+
+  const matrixSelectable = (shape, cell) =>
+    shape.rows.includes(cell.rowId) && shape.columns.includes(cell.columnId)
+    && !(shape.disabled && shape.disabled.has(matrixCellKey(cell.rowId, cell.columnId)))
+
+  const matrixKeep = (shape, keys) => {
+    const out = new Set()
+    for (const k of keys) if (matrixSelectable(shape, matrixRefOf(k))) out.add(k)
+    return out
+  }
+
+  /** A plain click: the cell alone (its anchor). */
+  function matrixSelectClick(shape, mode, state, cell) {
+    if (matrixSelectionModeOf(mode) === 'none') return matrixEmptySelection()
+    if (!matrixSelectable(shape, cell)) return state
+    return { cells: new Set([matrixCellKey(cell.rowId, cell.columnId)]), anchor: cell }
+  }
+
+  /** Ctrl/⌘+click: toggles the cell, which becomes the anchor. */
+  function matrixSelectToggle(shape, mode, state, cell) {
+    if (matrixSelectionModeOf(mode) === 'none') return matrixEmptySelection()
+    if (!matrixSelectable(shape, cell)) return state
+    const key = matrixCellKey(cell.rowId, cell.columnId)
+    const cells = new Set(state.cells)
+    if (cells.has(key)) cells.delete(key); else cells.add(key)
+    return { cells, anchor: cell }
+  }
+
+  /** The cells between two, as a rectangle (`range`) or in reading order (`rowRange`). */
+  function matrixCellsBetween(shape, mode, a, b) {
+    const r1 = shape.rows.indexOf(a.rowId), r2 = shape.rows.indexOf(b.rowId)
+    const c1 = shape.columns.indexOf(a.columnId), c2 = shape.columns.indexOf(b.columnId)
+    if (r1 < 0 || r2 < 0 || c1 < 0 || c2 < 0) return []
+    const out = []
+    if (mode === 'range') {
+      for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
+        for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) out.push(matrixCellKey(shape.rows[r], shape.columns[c]))
+      }
+      return out
+    }
+    const width = shape.columns.length
+    const p1 = r1 * width + c1, p2 = r2 * width + c2
+    for (let p = Math.min(p1, p2); p <= Math.max(p1, p2); p++) out.push(matrixCellKey(shape.rows[Math.floor(p / width)], shape.columns[p % width]))
+    return out
+  }
+
+  /** Shift+click: from the anchor to the cell (a range mode), else a toggle. The anchor stays. */
+  function matrixSelectExtend(shape, mode, state, cell) {
+    const m = matrixSelectionModeOf(mode)
+    if (m === 'none') return matrixEmptySelection()
+    if (m === 'cell') return matrixSelectToggle(shape, m, state, cell)
+    if (!state.anchor) return matrixSelectClick(shape, m, state, cell)
+    if (!shape.rows.includes(cell.rowId) || !shape.columns.includes(cell.columnId)) return state
+    return { cells: matrixKeep(shape, matrixCellsBetween(shape, m, state.anchor, cell)), anchor: state.anchor }
+  }
+
+  /** A drag from one cell to another: a click on the first, extended to the second. */
+  function matrixSelectDrag(shape, mode, state, from, to) {
+    const m = matrixSelectionModeOf(mode)
+    if (m === 'cell') return matrixSelectClick(shape, m, state, from)
+    return matrixSelectExtend(shape, m, matrixSelectClick(shape, m, state, from), to)
+  }
+
+  /** The selection as it travels: rows in display order, columns in column order, empty rows left out. */
+  function matrixSelectionEntries(shape, state) {
+    const out = []
+    for (const rowId of shape.rows) {
+      const columnIds = shape.columns.filter((c) => state.cells.has(matrixCellKey(rowId, c))
+        && !(shape.disabled && shape.disabled.has(matrixCellKey(rowId, c))))
+      if (columnIds.length) out.push({ rowId, columnIds })
+    }
+    return out
+  }
+
+  /** A selection read back from `<gridId>_selection` (a reload keeps it). */
+  function matrixSelectionFromEntries(entries) {
+    const cells = new Set()
+    if (Array.isArray(entries)) {
+      for (const e of entries) {
+        const rowId = e && e.rowId
+        const cols = e && e.columnIds
+        if (typeof rowId === 'string' && Array.isArray(cols)) for (const c of cols) if (typeof c === 'string') cells.add(matrixCellKey(rowId, c))
+      }
+    }
+    return { cells }
+  }
+
+  const matrixSelectedCount = (entries) => (entries || []).reduce((n, e) => n + e.columnIds.length, 0)
+
+  // ── editing ────────────────────────────────────────────────────────────────────────────────────
+
+  const MATRIX_INTEGER = /^-?\d+$/
+  const MATRIX_NUMBER = /^-?(\d+(\.\d*)?|\.\d+)$/
+
+  /**
+   * Whether a typed value is accepted by the cell's editor, and the value it stores (trimmed).
+   * Blank clears the cell. `integer` takes whole numbers, `number` decimals with a dot; `min`/`max`
+   * bound both. Anything else (`text`, no editor) takes the text as typed.
+   */
+  function matrixAcceptValue(editor, raw) {
+    const value = String(raw == null ? '' : raw).trim()
+    if (value === '') return { ok: true, value }
+    const type = (editor && editor.type) || 'text'
+    if (type !== 'integer' && type !== 'number') return { ok: true, value }
+    if (!(type === 'integer' ? MATRIX_INTEGER : MATRIX_NUMBER).test(value)) return { ok: false, value }
+    const n = Number(value)
+    if (editor.min != null && n < editor.min) return { ok: false, value }
+    if (editor.max != null && n > editor.max) return { ok: false, value }
+    return { ok: true, value }
+  }
+
+  /** The editor of a cell: its column's, else its row's. */
+  const matrixEditorOf = (row, column) => (column && column.editor) || (row && row.editor) || null
+
+  /** A cell can be edited when its row is editable and neither it nor its column is disabled or past. */
+  function matrixIsEditableCell(rows, columns, rowIndex, columnIndex) {
+    const row = rows[rowIndex], column = columns[columnIndex]
+    if (!row || !column || !row.editable || column.past) return false
+    const cell = (row.cells || [])[columnIndex]
+    return !(cell && cell.disabled) && !(cell && cell.past)
+  }
+
+  /** Records one edit; an edit back to the server's value removes it (nothing left to save). */
+  function matrixWithEdit(edits, rowId, columnId, value, original) {
+    const next = { ...(edits || {}), [rowId]: { ...((edits || {})[rowId] || {}) } }
+    if (value === (original == null ? '' : original)) delete next[rowId][columnId]; else next[rowId][columnId] = value
+    if (!Object.keys(next[rowId]).length) delete next[rowId]
+    return next
+  }
+
+  /** Tab-separated text (a spreadsheet's clipboard) as rows of cells; a trailing line break is not a row. */
+  function matrixParseTsv(text) {
+    const lines = String(text == null ? '' : text).split(/\r?\n/)
+    if (lines.length && lines[lines.length - 1] === '') lines.pop()
+    return lines.map((l) => l.split('\t'))
+  }
+
+  /**
+   * Pastes clipboard text with its top-left at `anchor`, over the rows ON SCREEN (in order). A target
+   * outside the grid, not editable, or whose value the editor refuses is skipped — its position
+   * still counts, so the rest lands where the clipboard put it.
+   */
+  function matrixPasteEdits(rows, columns, anchor, text, edits, originalOf = () => '') {
+    const r0 = rows.findIndex((r) => r.id === anchor.rowId)
+    const c0 = columns.findIndex((c) => c.id === anchor.columnId)
+    if (r0 < 0 || c0 < 0) return edits
+    let next = edits
+    matrixParseTsv(text).forEach((line, i) => line.forEach((raw, j) => {
+      const r = r0 + i, c = c0 + j
+      if (r >= rows.length || c >= columns.length || !matrixIsEditableCell(rows, columns, r, c)) return
+      const accepted = matrixAcceptValue(matrixEditorOf(rows[r], columns[c]), raw)
+      if (!accepted.ok) return
+      next = matrixWithEdit(next, rows[r].id, columns[c].id, accepted.value, originalOf(r, c))
+    }))
+    return next
+  }
+
+  // ── tone rules ─────────────────────────────────────────────────────────────────────────────────
+
+  /** A cell's value as a tone rule sees it: a number when it reads as one, else the text. */
+  function matrixRuleValueOf(value) {
+    const v = String(value == null ? '' : value).trim()
+    return MATRIX_NUMBER.test(v) ? Number(v) : v
+  }
+
+  /**
+   * The tone the FIRST matching rule gives (`value`, `row`, `column` in scope), else the fallback —
+   * evaluated live, so an edit that turns a number negative turns it red before anything is saved.
+   * A rule that fails to evaluate does not match (Redwood's evaluator never throws).
+   */
+  function matrixToneByRules(rules, value, rowId, columnId, fallback = '') {
+    for (const rule of rules || []) {
+      if (!rule || !rule.when) continue
+      if (evaluateExpression(rule.when, { value: matrixRuleValueOf(value), row: rowId, column: columnId })) return rule.tone == null ? fallback : rule.tone
+    }
+    return fallback
+  }
+
+  // ── row filter ─────────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * The rows a filter text keeps: those whose label or any attribute contains it (case-insensitive),
+   * with their ancestors (to show where they are) and all their descendants. Blank text keeps all.
+   */
+  function matrixRowsMatchingFilter(rows, text) {
+    const needle = String(text == null ? '' : text).trim().toLowerCase()
+    const out = new Set()
+    const addAll = (row) => { out.add(row.id); (row.children || []).forEach(addAll) }
+    const visit = (row) => {
+      const own = !needle || [row.label, ...Object.values(row.attributes || {})].some((v) => String(v == null ? '' : v).toLowerCase().includes(needle))
+      if (own) { addAll(row); return true }
+      let any = false
+      for (const child of row.children || []) if (visit(child)) any = true
+      if (any) out.add(row.id)
+      return any
+    }
+    ;(rows || []).forEach(visit)
+    return out
+  }
+
+
   // GENERATED: vaadin:<name> → the Redwood gallery icon font (oj-ux-ico-<value>), only names the font has
   // (gallery 2604.0.2). Exact names, a few common suffixes stripped (-o, -small…) and hand synonyms.
   // Regenerate with the script described in DESIGN-NOTES («Icons»); a name not here falls back to GENERIC_ICON.
@@ -6190,51 +6455,133 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): single-component atom projections: matrix, map, action panel, grid tracks, avatar, metric, chart; the wizard step view.
 
   // ── MatrixGrid → oj-data-grid ────────────────────────────────────────────────────────────────
-  // The matrix (rows × dates, collapsible sections, linking cells and editable rows) is painted by
-  // JET's oj-data-grid over a RowDataGridProvider of a FlattenedTreeDataProviderView: the
-  // sections are tree nodes (JET paints the disclosure), the columns c0..cN. Here the PURE
-  // specification is built (tested in Node); the provider is created by the bridge's factory.
+  // The matrix (rows × dates, collapsible sections and sub-rows, linking/editable cells, cell
+  // selection, batch edits) is painted by JET's oj-data-grid over a RowDataGridProvider of a
+  // FlattenedTreeDataProviderView: the sections and the rows with `children` are tree nodes (JET
+  // paints the disclosure), the columns c0..cN, the attributeColumns extra row-header levels (a0..aN,
+  // frozen). Here the PURE specification is built (tested in Node); the provider is created by the
+  // bridge's factory, and the DOM behaviour (selection, editing, paste, filter) is poc/matrix.mjs.
   let matrixProviderFactory = null
   function setMatrixProviderFactory(factory) { matrixProviderFactory = factory }
 
   const MATRIX_TONES = { info: 1, success: 1, warning: 1, danger: 1, neutral: 1 }
   const toneClass = (tone) => (tone && MATRIX_TONES[tone] ? 'mateu-matrix-' + tone : '')
+  const markClass = (tone) => (tone && MATRIX_TONES[tone] ? 'mateu-matrix-mark mateu-matrix-mark-' + tone : '')
 
-  /** Key of a section's collapsed state (the same store as the collapsible panels). */
+  /** Key of a section's (or a parent row's) collapsed state (the same store as the collapsible panels). */
   const matrixSectionKey = (gridId, sectionId) => 'matrix:' + gridId + ':' + sectionId
 
-  function matrixSpecOf(m, id) {
-    const gridId = String(id || 'matrix').replace(/[^A-Za-z0-9_-]/g, '_')
+  /** A cell's glyph token (`star`, `lock`, `vaadin:x`) → the Redwood icon class, else '' (shown as text). */
+  function matrixIconOf(token) {
+    if (!token) return { iconClass: '', iconText: '' }
+    const t = String(token)
+    const cls = ojIconOf(t.indexOf(':') >= 0 || t.indexOf('oj-ux-') === 0 ? t : 'vaadin:' + t)
+    return cls ? { iconClass: cls, iconText: '' } : { iconClass: '', iconText: t }
+  }
+
+  /** A numeric editor (integer/number) is a spinbutton; anything else a textbox. */
+  const numericEditor = (editor) => !!editor && (editor.type === 'integer' || editor.type === 'number')
+
+  /**
+   * The class list and the accessible name of a cell from its current value — recomputed live when a
+   * batch edit or a typed value changes it (tone rules see the value), so it lives here, pure.
+   * Fill = the tone (a rule's, else the cell's, else the column's); mark = an inset ring drawn over it.
+   */
+  function matrixCellLookOf(cell, toneRules) {
+    const ruled = toneRules && toneRules.length && !cell.disabled
+      ? matrixToneByRules(toneRules, cell.v, cell.rowId, cell.columnId, cell.tone || '') : (cell.tone || '')
+    const cls = ['mateu-matrix-cell', toneClass(ruled) || toneClass(cell.columnTone), markClass(cell.mark),
+      cell.emphasis ? 'mateu-matrix-emphasis' : '', cell.child ? 'mateu-matrix-child' : '',
+      cell.link ? 'mateu-matrix-link' : '', cell.editable ? 'mateu-matrix-editable' : '',
+      cell.disabled ? 'mateu-matrix-disabled' : '', cell.past ? 'mateu-matrix-past' : '',
+      cell.changed ? 'mateu-matrix-changed' : ''].filter(Boolean).join(' ')
+    const label = `${cell.rowLabel}, ${cell.columnLabel}: ${cell.v}`
+      + (cell.tooltip ? ', ' + cell.tooltip : '') + (cell.changed ? ', ' + chromeText('matrixChanged') : '')
+    return { cls, label, tone: ruled }
+  }
+
+  function matrixSpecOf(m, id, state = {}) {
+    const stateId = String(id || 'matrix')
+    const gridId = stateId.replace(/[^A-Za-z0-9_-]/g, '_')
     const columns = m.columns || []
+    const attributeColumns = m.attributeColumns || []
     const columnKeys = columns.map((c, i) => 'c' + i)
-    const cellsOf = (row, sectionId) => {
-      const out = { id: sectionId + '/' + row.id, label: row.label || '', _rowId: row.id, _editable: !!row.editable,
-        _emphasis: !!row.emphasis }
+    const attributeKeys = attributeColumns.map((c, i) => 'a' + i)
+    const batch = m.editMode === 'batch'
+    const canEdit = batch || !!m.editActionId
+    const selection = matrixSelectionModeOf(m.selection)
+    const editsKey = stateId + '_edits'
+    const selectionKey = stateId + '_selection'
+    const edits = batch && state && state[editsKey] && typeof state[editsKey] === 'object' ? state[editsKey] : {}
+    const toneRules = (m.toneRules || []).filter((r) => r && r.when)
+    // every data row, in tree order (the model's rows: id, editable, editor, cells), and where it sits
+    const rows = []
+    const keyOfRow = {}
+    const expanded = []
+    const cellsOf = (row, key, depth) => {
+      const out = { id: key, label: row.label || '', _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
+      attributeColumns.forEach((col, i) => { out['a' + i] = (row.attributes || {})[col.id] == null ? '' : String(row.attributes[col.id]) })
+      rows.push({ id: row.id, key, label: row.label || '', depth, editable: !!row.editable, editor: row.editor || null, cells: row.cells || [] })
+      keyOfRow[row.id] = key
       columns.forEach((col, i) => {
-        const cell = (row.cells || [])[i] || { value: '' }
-        const cls = ['mateu-matrix-cell', toneClass(cell.tone) || toneClass(col.tone),
-          row.emphasis ? 'mateu-matrix-emphasis' : '', cell.link && m.cellActionId ? 'mateu-matrix-link' : '',
-          row.editable && m.editActionId ? 'mateu-matrix-editable' : ''].filter(Boolean).join(' ')
-        out['c' + i] = { v: cell.value == null ? '' : String(cell.value), cls, link: !!(cell.link && m.cellActionId),
-          editable: !!(row.editable && m.editActionId), rowId: row.id, columnId: col.id }
+        const wire = (row.cells || [])[i] || {}
+        const original = wire.value == null ? '' : String(wire.value)
+        const editedRow = edits[row.id]
+        const changed = !!(editedRow && Object.prototype.hasOwnProperty.call(editedRow, col.id))
+        const editable = canEdit && !!row.editable && !col.past && !wire.disabled && !wire.past
+        const editor = matrixEditorOf(row, col)
+        const icon = matrixIconOf(wire.icon)
+        const cell = {
+          v: wire.disabled ? '' : (changed ? String(editedRow[col.id]) : original), original,
+          rowId: row.id, columnId: col.id, rowLabel: row.label || '', columnLabel: col.label || col.id,
+          tone: wire.tone || '', columnTone: col.tone || '', mark: wire.mark || '', tooltip: wire.tooltip || '',
+          disabled: !!wire.disabled, past: !!(wire.past || col.past), emphasis: !!row.emphasis, child: depth > 0,
+          link: !!(wire.link && m.cellActionId) && !wire.disabled, editable, changed,
+          numeric: numericEditor(editor), editorType: (editor && editor.type) || 'text',
+          min: editor && editor.min != null ? editor.min : null, max: editor && editor.max != null ? editor.max : null,
+          step: editor && editor.step != null ? editor.step : (editor && editor.type === 'integer' ? 1 : null),
+          iconClass: icon.iconClass, iconText: icon.iconText,
+        }
+        cell.num = cell.v === '' || isNaN(Number(cell.v)) ? null : Number(cell.v)
+        Object.assign(cell, matrixCellLookOf(cell, toneRules))
+        out['c' + i] = cell
       })
+      const children = row.children || []
+      if (children.length) {
+        out.children = children.map((c) => cellsOf(c, key + '/' + c.id, depth + 1))
+        if (panelExpanded(matrixSectionKey(gridId, 'row:' + row.id), !row.collapsed)) expanded.push(key)
+      }
       return out
     }
+    const blankCells = (base) => {
+      attributeKeys.forEach((k) => { base[k] = '' })
+      columnKeys.forEach((k) => { base[k] = { v: '', cls: 'mateu-matrix-cell mateu-matrix-section-cell', label: '', link: false, editable: false, disabled: true, section: true } })
+      return base
+    }
     const data = []
-    const expanded = []
+    // the filter's view of the tree: grid keys, labels and attributes (matrixRowsMatchingFilter)
+    const filterRows = []
+    const filterOf = (row, key) => ({ id: key, label: row.label || '', attributes: row.attributes || {},
+      children: (row.children || []).map((c) => filterOf(c, key + '/' + c.id)) })
     for (const section of m.sections || []) {
-      const rows = (section.rows || []).map((r) => cellsOf(r, section.id))
+      const sectionRows = (section.rows || []).map((r) => cellsOf(r, section.id + '/' + r.id, 0))
+      const sectionFilters = (section.rows || []).map((r) => filterOf(r, section.id + '/' + r.id))
       if (section.title) {
         const key = '§' + section.id
-        const blank = {}
-        columnKeys.forEach((k) => { blank[k] = { v: '', cls: 'mateu-matrix-cell mateu-matrix-section-cell', link: false } })
-        data.push({ id: key, label: section.title, _section: section.id, ...blank, children: rows })
+        // the section's free header text goes on its header line, after its title
+        const label = section.header ? section.title + ' — ' + section.header : section.title
+        data.push(blankCells({ id: key, label, _section: section.id, children: sectionRows }))
+        filterRows.push({ id: key, label: '', attributes: {}, children: sectionFilters, section: true })
         if (panelExpanded(matrixSectionKey(gridId, section.id), !section.collapsed)) expanded.push(key)
       } else {
-        data.push(...rows)
+        data.push(...sectionRows)
+        filterRows.push(...sectionFilters)
       }
     }
     // headers: if there are groups (the month), two levels — the group spans its consecutive columns
@@ -6249,8 +6596,46 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         else columnHeaders.push({ data: c.label || c.id, depth: 2 })
       }
     }
-    return { gridId, data, expanded, columnKeys, columnHeaders: hasGroups ? columnHeaders.map(({ group, ...h }) => h) : columnHeaders,
-      rowHeaderLabel: m.rowHeaderLabel || '' }
+    const rowHeaderLabels = [m.rowHeaderLabel || '', ...attributeColumns.map((c) => c.label || c.id || '')]
+    return { gridId, stateId, data, expanded, columnKeys, columnHeaders: hasGroups ? columnHeaders.map(({ group, ...h }) => h) : columnHeaders,
+      rowHeaderLabel: m.rowHeaderLabel || '',
+      rowHeaderKeys: ['label', ...attributeKeys],
+      rowHeaderLabels: rowHeaderLabels.some(Boolean) ? rowHeaderLabels : null,
+      columns: columns.map((c) => ({ id: c.id, label: c.label || c.id, past: !!c.past, editor: c.editor || null })),
+      rows, keyOfRow, filterRows,
+      selection, batch, editsKey, selectionKey, edits, toneRules,
+      initialSelection: matrixSelectionFromEntries(state && state[selectionKey]),
+      editActionId: m.editActionId || '', cellActionId: m.cellActionId || '',
+      selectionActionId: m.selectionActionId || '' }
+  }
+
+  /** The data tree the row filter keeps (sections only while one of their rows is kept). */
+  function matrixFilteredData(spec, text) {
+    if (!String(text == null ? '' : text).trim()) return spec.data
+    const keep = matrixRowsMatchingFilter(spec.filterRows.filter((r) => !r.section).concat(
+      ...spec.filterRows.filter((r) => r.section).map((s) => s.children)), text)
+    const visit = (node) => {
+      if (node._section != null) {
+        const children = (node.children || []).map(visit).filter(Boolean)
+        return children.length ? { ...node, children } : null
+      }
+      if (!keep.has(node.id)) return null
+      return node.children ? { ...node, children: node.children.map(visit).filter(Boolean) } : node
+    }
+    return spec.data.map(visit).filter(Boolean)
+  }
+
+  /** The rows on screen in display order (sections included, `section: true`), given what is expanded. */
+  function matrixDisplayRows(data, isExpanded) {
+    const out = []
+    const walk = (nodes) => {
+      for (const n of nodes || []) {
+        out.push({ key: n.id, rowId: n._rowId, section: n._section != null, node: n })
+        if (n.children && isExpanded(n.id)) walk(n.children)
+      }
+    }
+    walk(data)
+    return out
   }
 
   /** The height the wire asks for the map (its `style`), or 25rem like the web's <mateu-map>. */
@@ -6279,33 +6664,133 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
   }
 
-  function matrixAtomOf(m, id, interp = (x) => x) {
-    const spec = matrixSpecOf({ ...m, rowHeaderLabel: interp(m.rowHeaderLabel || '') }, id)
-    const rows = spec.data.reduce((n, r) => n + 1 + (r.children && spec.expanded.includes(r.id) ? r.children.length : 0), 0)
+  /** oj-data-grid's selection (ranges of index + key) drawing a set of cells: per row on screen,
+   *  each contiguous run of selected columns is one range (rowRange, a toggled cell… are not
+   *  rectangles JET could hold as one). */
+  function matrixRangesOf(displayRows, columnIds, cells) {
+    const out = []
+    displayRows.forEach((r, rowIndex) => {
+      if (r.section) return
+      let start = -1
+      for (let c = 0; c <= columnIds.length; c++) {
+        const on = c < columnIds.length && cells.has(matrixCellKey(r.rowId, columnIds[c]))
+        if (on && start < 0) start = c
+        if (!on && start >= 0) {
+          out.push({ startIndex: { row: rowIndex, column: start }, endIndex: { row: rowIndex, column: c - 1 },
+            startKey: { row: r.key, column: 'c' + start }, endKey: { row: r.key, column: 'c' + (c - 1) } })
+          start = -1
+        }
+      }
+    })
+    return out
+  }
+
+  /** The selection model's shape for what is on screen: data rows in order, columns, disabled cells. */
+  function matrixShapeOf(spec, displayRows) {
+    const disabled = new Set()
+    const rows = []
+    for (const r of displayRows) {
+      if (r.section) continue
+      rows.push(r.rowId)
+      spec.columnKeys.forEach((k, i) => { if (r.node[k] && r.node[k].disabled) disabled.add(matrixCellKey(r.rowId, spec.columns[i].id)) })
+    }
+    return { rows, columns: spec.columns.map((c) => c.id), disabled }
+  }
+
+  const matrixCellDataOf = (ctx) => (ctx && ctx.data && ctx.data.data) || (ctx && ctx.item && ctx.item.data && ctx.item.data.data)
+
+  /** What a matrix asks its flattened view for when JET asks for an unmeasured size: everything. */
+  const matrixFetchAll = 100000
+
+  /**
+   * Did oj-data-grid measure itself before asking? A grid laid out while detached (re-rendered as the
+   * page projects twice on load) measures a viewport of 0 rows of 0 px and asks for NaN rows/columns —
+   * then for more, forever, and the page hangs. Such a fetch is not answered: the grid is refreshed
+   * once it is on the page with a size (matrixRefreshWhenLaidOut), and measures again.
+   */
+  function matrixFetchMeasured(params) {
+    if (!params) return true
+    const ok = (n) => n == null || (Number.isFinite(n) && n >= 0)
+    return ok(params.rowCount) && ok(params.columnCount)
+  }
+
+  /**
+   * Is this provider still feeding a grid on the page? A grid re-rendered while it was being laid out
+   * (the page projected twice on load) is DETACHED with its first fetch in flight: it measured its
+   * viewport as 0 rows of 0 px — NaN — and asks for more rows forever, starving the page. Its provider
+   * then answers nothing more (a promise that never settles), which ends that loop.
+   */
+  function matrixProviderInUse(provider, doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || !doc.querySelectorAll) return true
+    for (const g of doc.querySelectorAll('oj-data-grid')) if (g.data === provider) return true
+    return false
+  }
+
+  function matrixAtomOf(m, id, interp = (x) => x, state = {}) {
+    const spec = matrixSpecOf({ ...m, rowHeaderLabel: interp(m.rowHeaderLabel || '') }, id, state)
+    const expanded = new Set(spec.expanded)
+    const displayRows = matrixDisplayRows(spec.data, (k) => expanded.has(k))
+    const shape = matrixShapeOf(spec, displayRows)
+    const entries = matrixSelectionEntries(shape, spec.initialSelection)
+    const count = matrixSelectedCount(entries)
+    const selectable = spec.selection !== 'none'
     return {
       isMatrix: true,
       gridId: 'mateuMatrix-' + spec.gridId,
       matrixId: spec.gridId,
+      // the key of the grid's state entries (`<id>_selection`, `<id>_edits`): the component's id as sent
+      stateId: spec.stateId,
       cellActionId: m.cellActionId || '',
       editActionId: m.editActionId || '',
+      editMode: spec.batch ? 'batch' : 'immediate',
+      selectionMode: spec.selection,
+      selectionActionId: m.selectionActionId || '',
+      // JET's own cell selection (click, Shift/Ctrl+click, drag, Shift+arrows) — translated to the model
+      cellSelectionMode: selectable ? 'multiple' : 'none',
+      initialSelection: selectable ? matrixRangesOf(displayRows, shape.columns, spec.initialSelection.cells) : [],
+      // the "Selection" bar: shown while something is selected (its count and visibility follow in the DOM)
+      hasSelectionBar: selectable,
+      selectionBarHidden: count === 0,
+      selectionBarLabel: chromeText('matrixSelection'),
+      selectionCountText: chromeText('matrixSelected', { count }),
+      selectionActions: (m.selectionActions || []).filter((a) => a && a.actionId).map((a, i) => ({
+        key: String(i), actionId: a.actionId, label: interp(a.label || a.actionId),
+        iconClass: a.icon ? (matrixIconOf(a.icon).iconClass || '') : '', hasIcon: !!(a.icon && matrixIconOf(a.icon).iconClass),
+      })),
+      clearSelectionLabel: chromeText('matrixClearSelection'),
+      // above the grid: the row filter and the add-column button
+      hasTopBar: !!m.rowFilter || !!m.addColumnActionId,
+      hasFilter: !!m.rowFilter,
+      filterLabel: chromeText('matrixFilterRows'),
+      hasAddColumn: !!m.addColumnActionId,
+      addColumnActionId: m.addColumnActionId || '',
+      addColumnLabel: interp(m.addColumnLabel || '') || chromeText('matrixAddColumn'),
+      // under the grid: the legend (a swatch for a fill, a ring for a mark)
+      hasLegend: !!(m.legend && m.legend.length),
+      legendLabel: chromeText('matrixLegend'),
+      legendItems: (m.legend || []).map((l, i) => ({
+        key: String(i), label: interp(l.label || ''),
+        swatchClass: 'mateu-matrix-swatch ' + (l.kind === 'mark' ? 'mateu-matrix-ring ' + markClass(l.tone) : toneClass(l.tone)),
+      })),
       // height to fit (header(s) + visible rows), with a ceiling: the grid scrolls inside
       // (an OBJECT: JET's :style does not accept the CSS string)
-      gridStyle: { width: '100%', height: Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + rows * 2.375) + 'rem' },
+      gridStyle: { width: '100%', height: Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
       provider: matrixProviderFactory ? matrixProviderFactory(spec) : null,
       // the tone goes on the grid CELL (not on the text): JET asks for the class per context
       cellClassName: (ctx) => {
         // in the class callback the value comes in ctx.data.data (in the template, in cell.item)
-        const d = (ctx && ctx.data && ctx.data.data) || (ctx && ctx.item && ctx.item.data && ctx.item.data.data)
+        const d = matrixCellDataOf(ctx)
         return 'oj-helper-justify-content-right ' + ((d && d.cls) || '')
       },
       // which cells are edited is decided by JET (cell.editable): the rest stay natively read-only
       cellEditable: (ctx) => {
-        const d = (ctx && ctx.data && ctx.data.data) || (ctx && ctx.item && ctx.item.data && ctx.item.data.data)
+        const d = matrixCellDataOf(ctx)
         return d && d.editable ? 'enable' : 'disable'
       },
       columnHeaderClassName: (ctx) => {
+        if (ctx && ctx.level === 0 && (m.columns || []).some((c) => c.group)) return ''
         const col = (m.columns || [])[ctx && ctx.index]
-        return (ctx && ctx.level === 0 && (m.columns || []).some((c) => c.group)) ? '' : toneClass(col && col.tone)
+        return [toneClass(col && col.tone), col && col.past ? 'mateu-matrix-past' : ''].filter(Boolean).join(' ')
       },
       spec,
     }
@@ -10384,7 +10869,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         return
       }
       if (t === 'MatrixGrid') {
-        atom(matrixAtomOf(m, node.id, interp), container)
+        atom(matrixAtomOf(m, node.id, interp, state), container)
         return
       }
       if (t === 'Map') {
@@ -29741,17 +30226,34 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // MatrixGrid on oj-data-grid: the behaviour JET leaves to the application, installed once
   // per document (like the tape chart's range or the action panels):
-  //   - collapsing/expanding a section: the grid requests it (ojExpandRequest/ojCollapseRequest) and here the
-  //     KeySet of the FlattenedTreeDataProviderView is changed; the state is saved in the
-  //     panels store so it survives a re-projection;
-  //   - editing: which cells are edited is said by cell.editable (matrixAtomOf); when it ends
-  //     (ojBeforeEditEnd) the new value, if it changed, goes out through editActionId;
-  //   - a linking cell: click → cellActionId. Both with { _rowId, _columnId, _value }.
+  //   - collapsing/expanding a section or a parent row (sub-rows): the grid requests it
+  //     (ojExpandRequest/ojCollapseRequest) and here the KeySet of the FlattenedTreeDataProviderView is
+  //     changed; the state is saved in the panels store so it survives a re-projection;
+  //   - SELECTION: JET's own cell selection (selection-mode.cell="multiple": click, Shift/Ctrl+click,
+  //     drag, Shift+arrows) is translated to the model (matrixModel.mjs) per mode — `range` keeps the
+  //     rectangle, `rowRange` turns it into reading order, `cell` keeps the cells clicked — and drawn
+  //     back when the model says otherwise (a disabled cell, a reading-order run). The result travels
+  //     as `<id>_selection` in the owning context's state (a SEED: never dirty), feeds the "Selection"
+  //     bar (count, the selection actions with `_selection`, Clear) and runs `selectionActionId`;
+  //   - EDITING: which cells are edited is said by cell.editable (matrixAtomOf); when an edit ends
+  //     (ojBeforeEditEnd) the value is checked by the cell's editor (a refused one keeps the editor
+  //     open, aria-invalid) and, if it changed, goes out through editActionId (immediate) or into
+  //     `<id>_edits` (batch: dirty when the owner tracks it, the cell shown changed); Ctrl/⌘+V pastes
+  //     TSV in batch mode; tone rules follow the value while it is typed;
+  //   - the row filter re-feeds the grid with the rows it keeps; add column, selection actions and a
+  //     linking cell run their action. All actions with the owning surface (surfaces.mjs).
+
+
+
 
 
   let matrixSink = null
   /** Who runs the action (the shell reuses the Elements' sink). */
   function setMatrixActionSink(fn) { matrixSink = typeof fn === 'function' ? fn : null }
+
+  let matrixStateSink = null
+  /** Who writes `<id>_selection` / `<id>_edits` into the owning context's state: (surfaceId, key, value, dirty). */
+  function setMatrixStateSink(fn) { matrixStateSink = typeof fn === 'function' ? fn : null }
 
   /** The parameters of a cell's action. */
   const matrixCellParams = (rowId, columnId, value) => ({ _rowId: rowId, _columnId: columnId, _value: value })
@@ -29759,9 +30261,246 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** Should the edit be launched? Only if it changed (an Enter without touching anything is not an edit). */
   const matrixEditChanged = (before, after) => String(before ?? '') !== String(after ?? '')
 
+  /**
+   * Where a matrix's state entry lands and what it marks — pure, for the content page's
+   * matrixStateChanged chain: the surface's context (an inline island) when it has one, else the top
+   * overlay (a grid in a drawer), else the host. A batch edit (`dirty`) marks the overlay's own scope,
+   * or the page when the owner tracks unsaved changes (the one rule, shellFlows.mjs); a selection
+   * (`dirty` false) is a seed and marks nothing. → { reg, pageDirty }
+   */
+  function matrixStateWriteOf(reg, { surfaceId = '', key, value, dirty = false } = {}) {
+    const contexts = (reg && reg.contexts) || {}
+    const stack = (reg && reg.stack) || []
+    if (!key) return { reg, pageDirty: false }
+    let owner = HOST_ID
+    let scope = 'host'
+    if (surfaceId && contexts[surfaceId]) { owner = surfaceId; scope = 'island' } else if (stack.length && contexts[stack[stack.length - 1]]) {
+      owner = stack[stack.length - 1]
+      scope = 'overlay'
+    }
+    let next = withContextState(reg, owner, { [key]: value })
+    let pageDirty = false
+    if (dirty) {
+      if (scope === 'overlay') next = withOverlayDirty(next, true)
+      else pageDirty = fieldEditLeavesUnsavedChanges(next, scope === 'island' ? { islandId: owner } : {})
+    }
+    return { reg: next, pageDirty }
+  }
+
+  /**
+   * JET's selection (ranges by index and key) → the model's cells for the mode: `range` = the
+   * rectangles, `rowRange` = each range in reading order from its start to its end, `cell` = the cells
+   * clicked (a range's two ends). Section rows and disabled cells never count. → { cells, anchor }
+   */
+  function matrixSelectionFromRanges(spec, displayRows, ranges, mode) {
+    const shape = matrixShapeOf(spec, displayRows)
+    const cells = new Set()
+    let anchor
+    const rowAt = (index, key) => {
+      const byKey = key != null ? displayRows.find((r) => r.key === key) : null
+      const r = byKey || displayRows[index]
+      return r && !r.section ? r.rowId : null
+    }
+    const columnAt = (index, key) => {
+      const i = key != null && /^c\d+$/.test(String(key)) ? Number(String(key).slice(1)) : index
+      return shape.columns[i]
+    }
+    for (const range of ranges || []) {
+      if (!range) continue
+      const si = range.startIndex || {}, ei = range.endIndex || range.startIndex || {}
+      const sk = range.startKey || {}, ek = range.endKey || range.startKey || {}
+      const start = { rowId: rowAt(si.row, sk.row), columnId: columnAt(si.column, sk.column) }
+      const end = { rowId: rowAt(ei.row, ek.row), columnId: columnAt(ei.column, ek.column) }
+      if (mode === 'range') {
+        // the rectangle by DISPLAY index (section rows inside it are skipped)
+        const r1 = displayRows.findIndex((r) => r.key === (sk.row != null ? sk.row : (displayRows[si.row] || {}).key))
+        const r2 = displayRows.findIndex((r) => r.key === (ek.row != null ? ek.row : (displayRows[ei.row] || {}).key))
+        const c1 = shape.columns.indexOf(start.columnId), c2 = shape.columns.indexOf(end.columnId)
+        if (r1 < 0 || r2 < 0 || c1 < 0 || c2 < 0) continue
+        for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
+          if (displayRows[r].section) continue
+          for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) cells.add(matrixCellKey(displayRows[r].rowId, shape.columns[c]))
+        }
+      } else if (mode === 'rowRange') {
+        if (!start.rowId || !end.rowId || !start.columnId || !end.columnId) continue
+        for (const k of matrixCellsBetween(shape, 'rowRange', start, end)) cells.add(k)
+      } else if (mode === 'cell') {
+        if (start.rowId && start.columnId) cells.add(matrixCellKey(start.rowId, start.columnId))
+        if (end.rowId && end.columnId) cells.add(matrixCellKey(end.rowId, end.columnId))
+      }
+      if (start.rowId && start.columnId) anchor = start
+    }
+    for (const k of [...cells]) {
+      const ref = matrixRefOf(k)
+      if (!shape.rows.includes(ref.rowId) || shape.disabled.has(k)) cells.delete(k)
+    }
+    return { cells, anchor }
+  }
+
   const gridOf = (el) => (el && el.closest ? el.closest('oj-data-grid.mateu-matrix') : null)
+  const matrixBoxOf = (el) => (el && el.closest ? el.closest('.mateu-matrix-box') : null)
+  const matrixGridInBox = (el) => {
+    const box = matrixBoxOf(el)
+    return box ? box.querySelector('oj-data-grid.mateu-matrix') : null
+  }
   const rowKeyOf = (detail) => detail && detail.item && detail.item.metadata && detail.item.metadata.rowItem
     && detail.item.metadata.rowItem.metadata && detail.item.metadata.rowItem.metadata.key
+
+  /** The grid's live state: hung off its provider (a re-projection brings a new provider = a fresh one). */
+  function matrixRuntimeOf(grid) {
+    const st = grid && grid.data && grid.data.__mateu
+    if (!st || !st.spec) return null
+    if (!st.rt) {
+      const spec = st.spec
+      const nodes = new Map()
+      const walk = (list) => (list || []).forEach((n) => { nodes.set(n.id, n); walk(n.children) })
+      walk(spec.data)
+      st.rt = { spec, nodes, expanded: new Set(spec.expanded), data: spec.data, edits: spec.edits || {},
+        selection: spec.initialSelection || matrixEmptySelection(), drawn: null }
+    }
+    return st.rt
+  }
+
+  const matrixDisplayRowsOf = (rt) => matrixDisplayRows(rt.data, (k) => rt.expanded.has(k))
+
+  /** The cell object of (rowId, columnId) — the SAME object the grid's template renders. */
+  function matrixLiveCellOf(rt, rowId, columnId) {
+    const node = rt.nodes.get(rt.spec.keyOfRow[rowId])
+    const i = rt.spec.columns.findIndex((c) => c.id === columnId)
+    return node && i >= 0 ? node['c' + i] : null
+  }
+
+  const matrixSurfaceOfGrid = (grid) => surfaceOfNode(grid)
+
+  // ── selection ──────────────────────────────────────────────────────────────────────────────────
+
+  const sameMatrixRanges = (a, b) => JSON.stringify((a || []).map((r) => [r.startKey, r.endKey]))
+    === JSON.stringify((b || []).map((r) => [r.startKey, r.endKey]))
+
+  function matrixEntriesOf(rt) {
+    return matrixSelectionEntries(matrixShapeOf(rt.spec, matrixDisplayRowsOf(rt)), rt.selection)
+  }
+
+  /** The "Selection" bar follows the selection: shown while something is selected, with its count. */
+  function paintMatrixSelectionBar(grid, count) {
+    const box = matrixBoxOf(grid)
+    const bar = box && box.querySelector('[data-mx-selbar]')
+    if (!bar) return
+    if (count > 0) bar.removeAttribute('hidden'); else bar.setAttribute('hidden', '')
+    const text = bar.querySelector('[data-mx-selcount]')
+    if (text) text.textContent = chromeText('matrixSelected', { count })
+  }
+
+  /** Draws the model's selection on the grid (when JET's differs) and tells whoever listens. */
+  function paintMatrixSelection(grid, rt, { announce = true } = {}) {
+    const displayRows = matrixDisplayRowsOf(rt)
+    const desired = matrixRangesOf(displayRows, rt.spec.columns.map((c) => c.id), rt.selection.cells)
+    if (!sameMatrixRanges(desired, grid.selection)) {
+      rt.drawn = desired
+      grid.selection = desired
+    }
+    const entries = matrixSelectionEntries(matrixShapeOf(rt.spec, displayRows), rt.selection)
+    paintMatrixSelectionBar(grid, matrixSelectedCount(entries))
+    if (!announce) return
+    if (matrixStateSink) matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.selectionKey, entries, false)
+    if (rt.spec.selectionActionId && matrixSink) {
+      matrixSink(rt.spec.selectionActionId, { _selection: entries }, surfaceAtomOf(grid))
+    }
+  }
+
+  function clearMatrixSelection(grid, rt) {
+    if (!rt.selection.cells.size) return
+    rt.selection = matrixEmptySelection()
+    paintMatrixSelection(grid, rt)
+  }
+
+  // ── editing ────────────────────────────────────────────────────────────────────────────────────
+
+  const MATRIX_OWN_CLASSES = /^mateu-matrix-/
+  /** Swaps our classes on a rendered cell, keeping JET's own. */
+  function swapMatrixClasses(el, cls) {
+    if (!el || !el.classList) return
+    for (const c of [...el.classList]) if (MATRIX_OWN_CLASSES.test(c)) el.classList.remove(c)
+    for (const c of String(cls || '').split(/\s+/)) if (c) el.classList.add(c)
+  }
+
+  /** The rendered value span of a cell (JET renders only what is in view: null otherwise). */
+  function matrixCellSpanOf(grid, rowId, columnId) {
+    for (const span of grid.querySelectorAll('.mateu-matrix-value')) {
+      if (span.getAttribute('data-mx-row') === rowId && span.getAttribute('data-mx-col') === columnId) return span
+    }
+    return null
+  }
+
+  const matrixGridCellOf = (span) => (span && span.closest ? (span.closest('[role="gridcell"]') || span.closest('.oj-datagrid-cell')) : null)
+
+  /** Repaints one cell after its value changed (the object the template reads is updated too, so a
+   *  later render by JET — scrolling back to it — shows the same). */
+  function repaintMatrixCell(grid, cell) {
+    const span = matrixCellSpanOf(grid, cell.rowId, cell.columnId)
+    if (!span) return
+    span.setAttribute('aria-label', cell.label)
+    const text = span.querySelector('.mateu-matrix-text')
+    if (text) text.textContent = cell.v
+    swapMatrixClasses(matrixGridCellOf(span), cell.cls)
+  }
+
+  function refreshMatrixCell(rt, cell) {
+    const row = rt.edits[cell.rowId]
+    cell.changed = !!(row && Object.prototype.hasOwnProperty.call(row, cell.columnId))
+    cell.v = cell.changed ? String(row[cell.columnId]) : cell.original
+    cell.num = cell.v === '' || isNaN(Number(cell.v)) ? null : Number(cell.v)
+    Object.assign(cell, matrixCellLookOf(cell, rt.spec.toneRules))
+  }
+
+  /** New batch edits: the cells that changed are repainted and `<id>_edits` goes to the owner (dirty). */
+  function matrixEditsChanged(grid, rt, next) {
+    const before = rt.edits
+    rt.edits = next
+    const touched = new Set()
+    for (const src of [before, next]) {
+      for (const rowId of Object.keys(src || {})) for (const columnId of Object.keys(src[rowId] || {})) touched.add(matrixCellKey(rowId, columnId))
+    }
+    for (const k of touched) {
+      const ref = matrixRefOf(k)
+      const cell = matrixLiveCellOf(rt, ref.rowId, ref.columnId)
+      if (!cell) continue
+      const was = cell.v
+      refreshMatrixCell(rt, cell)
+      if (was !== cell.v || cell.changed !== !!(before[ref.rowId] && ref.columnId in before[ref.rowId])) repaintMatrixCell(grid, cell)
+    }
+    if (matrixStateSink) matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.editsKey, next, true)
+  }
+
+  /** What the editor holds, as text: a numeric editor JET already refused → null (refused). */
+  function matrixTypedValueOf(input) {
+    const numeric = input.getAttribute('data-mx-numeric') === 'true'
+    if (numeric && typeof input.valid === 'string' && input.valid.indexOf('invalid') === 0) return null
+    if (numeric && typeof input.value === 'number') return String(input.value)
+    if (input.rawValue != null) return String(input.rawValue)
+    return input.value == null ? '' : String(input.value)
+  }
+
+  /** The rows on screen as the paste sees them (EditableRow: id, editable, editor, wire cells). */
+  function matrixEditableRowsOf(rt) {
+    const byId = new Map(rt.spec.rows.map((r) => [r.id, r]))
+    return matrixDisplayRowsOf(rt).filter((r) => !r.section).map((r) => byId.get(r.rowId)).filter(Boolean)
+      .map((r) => ({ ...r, cells: r.cells.map((c, i) => ({ ...(c || {}), past: !!((c && c.past) || (rt.spec.columns[i] && rt.spec.columns[i].past)) })) }))
+  }
+
+  /** The paste's top-left: the selection's first cell, else the focused one. */
+  function matrixPasteAnchorOf(grid, rt) {
+    const entries = matrixEntriesOf(rt)
+    if (entries.length) return { rowId: entries[0].rowId, columnId: entries[0].columnIds[0] }
+    const current = grid.currentCell
+    const keys = current && current.keys
+    if (!keys) return null
+    const node = rt.nodes.get(keys.row)
+    const i = /^c\d+$/.test(String(keys.column)) ? Number(String(keys.column).slice(1)) : -1
+    return node && node._rowId != null && rt.spec.columns[i] ? { rowId: node._rowId, columnId: rt.spec.columns[i].id } : null
+  }
+
+  // ── installation ───────────────────────────────────────────────────────────────────────────────
 
   function installMatrixGrids(doc = typeof document !== 'undefined' ? document : null) {
     if (!doc || doc.__mateuMatrixGrids) return
@@ -29774,28 +30513,210 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       state.expanded = expand ? state.expanded.add([key]) : state.expanded.delete([key])
       state.flat.setExpanded(state.expanded)
       if (String(key).startsWith('§')) setPanelExpanded(matrixSectionKey(grid.dataset.matrixId, String(key).slice(1)), expand)
+      const rt = matrixRuntimeOf(grid)
+      if (!rt) return
+      if (expand) rt.expanded.add(key); else rt.expanded.delete(key)
+      const node = rt.nodes.get(key)
+      if (node && node._rowId != null) setPanelExpanded(matrixSectionKey(grid.dataset.matrixId, 'row:' + node._rowId), expand)
+      // the rows below moved: the selection is drawn again at its new places
+      if (rt.selection.cells.size) paintMatrixSelection(grid, rt, { announce: false })
     }
     doc.addEventListener('ojExpandRequest', toggle(true), true)
     doc.addEventListener('ojCollapseRequest', toggle(false), true)
+
+    // JET's cell selection → the model
+    doc.addEventListener('selectionChanged', (e) => {
+      const grid = e.target && e.target.matches && e.target.matches('oj-data-grid.mateu-matrix') ? e.target : null
+      const rt = matrixRuntimeOf(grid)
+      if (!rt || rt.spec.selection === 'none') return
+      const ranges = (e.detail && e.detail.value) || grid.selection || []
+      // our own drawing coming back
+      if (rt.drawn && sameMatrixRanges(ranges, rt.drawn)) return
+      const next = matrixSelectionFromRanges(rt.spec, matrixDisplayRowsOf(rt), ranges, rt.spec.selection)
+      rt.selection = { cells: next.cells, anchor: next.anchor }
+      paintMatrixSelection(grid, rt)
+    }, true)
+
     doc.addEventListener('ojBeforeEditEnd', (e) => {
       const grid = gridOf(e.target)
-      if (!grid || (e.detail && e.detail.cancelEdit)) return
-      const input = grid.querySelector('oj-input-text[data-mx-row]')
-      if (!input || !matrixSink || !grid.dataset.editAction) return
-      const before = input.getAttribute('data-mx-value')
-      const after = input.value
-      if (!matrixEditChanged(before, after)) return
-      matrixSink(grid.dataset.editAction, matrixCellParams(input.getAttribute('data-mx-row'), input.getAttribute('data-mx-col'), after), surfaceAtomOf(grid))
+      if (!grid) return
+      const input = grid.querySelector('[data-mx-edit]')
+      if (!input) return
+      if (e.detail && e.detail.cancelEdit) return
+      const rowId = input.getAttribute('data-mx-row')
+      const columnId = input.getAttribute('data-mx-col')
+      const rt = matrixRuntimeOf(grid)
+      const cell = rt ? matrixLiveCellOf(rt, rowId, columnId) : null
+      const before = cell ? cell.v : input.getAttribute('data-mx-value')
+      const typed = matrixTypedValueOf(input)
+      const rowSpec = rt ? rt.spec.rows.find((r) => r.id === rowId) : null
+      const colSpec = rt ? rt.spec.columns.find((c) => c.id === columnId) : null
+      const accepted = typed == null ? { ok: false, value: '' } : matrixAcceptValue(matrixEditorOf(rowSpec, colSpec), typed)
+      if (!accepted.ok) {
+        // a refused value keeps the editor open
+        e.preventDefault()
+        input.setAttribute('aria-invalid', 'true')
+        return
+      }
+      input.removeAttribute('aria-invalid')
+      if (!matrixEditChanged(before, accepted.value)) return
+      if (rt && rt.spec.batch && cell) {
+        matrixEditsChanged(grid, rt, matrixWithEdit(rt.edits, rowId, columnId, accepted.value, cell.original))
+        return
+      }
+      if (!matrixSink || !grid.dataset.editAction) return
+      matrixSink(grid.dataset.editAction, matrixCellParams(rowId, columnId, accepted.value), surfaceAtomOf(grid))
     }, true)
+
+    // the tone rules follow the value while it is typed; the row filter follows its box
+    doc.addEventListener('rawValueChanged', (e) => {
+      const target = e.target
+      if (!target || !target.getAttribute) return
+      if (target.hasAttribute('data-mx-filter')) {
+        const grid = matrixGridInBox(target)
+        const rt = matrixRuntimeOf(grid)
+        if (!rt) return
+        const text = e.detail && e.detail.value != null ? e.detail.value : target.rawValue
+        rt.data = matrixFilteredData(rt.spec, text)
+        if (matrixProviderFactory) {
+          const provider = matrixProviderFactory({ ...rt.spec, data: rt.data, expanded: [...rt.expanded] })
+          if (provider && provider.__mateu) { provider.__mateu.rt = rt; provider.__mateu.spec = rt.spec }
+          grid.data = provider
+        }
+        paintMatrixSelection(grid, rt, { announce: false })
+        return
+      }
+      if (!target.hasAttribute('data-mx-edit')) return
+      const grid = gridOf(target)
+      const rt = matrixRuntimeOf(grid)
+      const cell = rt && matrixLiveCellOf(rt, target.getAttribute('data-mx-row'), target.getAttribute('data-mx-col'))
+      if (!cell || !rt.spec.toneRules.length) return
+      const raw = e.detail && e.detail.value != null ? e.detail.value : target.rawValue
+      const look = matrixCellLookOf({ ...cell, v: String(raw == null ? '' : raw) }, rt.spec.toneRules)
+      swapMatrixClasses(matrixGridCellOf(target), look.cls)
+    }, true)
+
+    // Ctrl/⌘+V in batch mode: TSV from the selection's top-left (or the focused cell)
+    doc.addEventListener('paste', (e) => {
+      const grid = gridOf(e.target)
+      const rt = matrixRuntimeOf(grid)
+      if (!rt || !rt.spec.batch) return
+      if (e.target.closest && e.target.closest('[data-mx-edit]')) return
+      const text = e.clipboardData && e.clipboardData.getData ? e.clipboardData.getData('text/plain') : ''
+      const anchor = matrixPasteAnchorOf(grid, rt)
+      if (!text || !anchor) return
+      e.preventDefault()
+      const rows = matrixEditableRowsOf(rt)
+      const originalOf = (r, c) => {
+        const cell = matrixLiveCellOf(rt, rows[r].id, rt.spec.columns[c].id)
+        return cell ? cell.original : ''
+      }
+      const next = matrixPasteEdits(rows, rt.spec.columns, anchor, text, rt.edits, originalOf)
+      if (next !== rt.edits) matrixEditsChanged(grid, rt, next)
+    }, true)
+
+    // Escape clears the selection (never while a cell is being edited)
+    doc.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return
+      const grid = gridOf(e.target)
+      const rt = matrixRuntimeOf(grid)
+      if (!rt || (e.target.closest && e.target.closest('[data-mx-edit]')) || grid.querySelector('[data-mx-edit]')) return
+      clearMatrixSelection(grid, rt)
+    }, true)
+
+    // the buttons of the bars: a selection action (with `_selection`), Clear selection, add column
+    doc.addEventListener('ojAction', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-mx-sel-action], [data-mx-clear], [data-mx-add-column]') : null
+      if (!btn) return
+      const grid = matrixGridInBox(btn)
+      if (btn.hasAttribute('data-mx-add-column')) {
+        if (matrixSink) matrixSink(btn.getAttribute('data-mx-add-column'), {}, surfaceAtomOf(grid || btn))
+        return
+      }
+      const rt = matrixRuntimeOf(grid)
+      if (!rt) return
+      if (btn.hasAttribute('data-mx-clear')) { clearMatrixSelection(grid, rt); return }
+      if (matrixSink) matrixSink(btn.getAttribute('data-mx-sel-action'), { _selection: matrixEntriesOf(rt) }, surfaceAtomOf(grid))
+    }, true)
+
     doc.addEventListener('click', (e) => {
       const link = e.target && e.target.closest ? e.target.closest('[data-mx-link="true"]') : null
       const grid = gridOf(link)
       if (!link || !grid || !matrixSink || !grid.dataset.cellAction) return
-      matrixSink(grid.dataset.cellAction, matrixCellParams(link.getAttribute('data-mx-row'), link.getAttribute('data-mx-col'), link.textContent), surfaceAtomOf(grid))
+      const rt = matrixRuntimeOf(grid)
+      const cell = rt && matrixLiveCellOf(rt, link.getAttribute('data-mx-row'), link.getAttribute('data-mx-col'))
+      matrixSink(grid.dataset.cellAction, matrixCellParams(link.getAttribute('data-mx-row'), link.getAttribute('data-mx-col'),
+        cell ? cell.v : link.textContent), surfaceAtomOf(grid))
     }, true)
+
+    // what JET renders by itself (the row headers' disclosure icons) is named after each render of a
+    // grid: watched per grid, synced once per frame (a disabled cell's aria-disabled is the template's)
+    const win = doc.defaultView
+    if (win && typeof win.MutationObserver === 'function' && typeof win.requestAnimationFrame === 'function') {
+      const watched = new WeakSet()
+      const watch = (grid) => {
+        if (watched.has(grid)) return
+        watched.add(grid)
+        let pending = false
+        const sync = () => { pending = false; syncMatrixDisclosures(grid) }
+        const schedule = () => { if (!pending) { pending = true; win.requestAnimationFrame(sync) } }
+        new win.MutationObserver(schedule).observe(grid, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
+        schedule()
+      }
+      const scan = (node) => {
+        if (!node || node.nodeType !== 1) return
+        if (node.matches && node.matches('oj-data-grid.mateu-matrix')) watch(node)
+        else if (node.querySelectorAll && node.firstElementChild) for (const g of node.querySelectorAll('oj-data-grid.mateu-matrix')) watch(g)
+      }
+      new win.MutationObserver((records) => {
+        for (const r of records) for (const n of r.addedNodes) scan(n)
+      }).observe(doc.body || doc.documentElement, { childList: true, subtree: true })
+      scan(doc.body)
+    }
   }
 
-  void panelExpanded
+  /**
+   * JET's disclosure icon of a section or a parent row is a bare div ("Collapse" as its title): it is
+   * exposed as the toggle it is — a button named after its row, with aria-expanded — so a sub-row
+   * group can be found, folded and announced (JET's click on it still does the folding).
+   */
+  function syncMatrixDisclosures(grid) {
+    for (const icon of grid.querySelectorAll('.oj-datagrid-disclosure-icon')) {
+      const header = icon.parentElement
+      const content = header && header.querySelector('.oj-datagrid-header-cell-content')
+      const name = content ? String(content.textContent || '').trim() : ''
+      const expanded = !!icon.querySelector('.oj-datagrid-expanded-icon')
+      if (icon.getAttribute('role') !== 'button') icon.setAttribute('role', 'button')
+      if (name && icon.getAttribute('aria-label') !== name) icon.setAttribute('aria-label', name)
+      if (icon.getAttribute('aria-expanded') !== String(expanded)) icon.setAttribute('aria-expanded', String(expanded))
+    }
+  }
+
+  /**
+   * Refreshes the grid that holds `provider` once it is on the page with a size (JET measures again on
+   * refresh): the answer to a grid that measured itself while detached. Polls a few frames; a grid
+   * that never gets a size (a closed tab) is left alone, and refreshes are capped per provider.
+   */
+  function matrixRefreshWhenLaidOut(provider, win = typeof window !== 'undefined' ? window : null) {
+    const st = provider && provider.__mateu
+    if (!st || !win || st.refreshing || (st.refreshes || 0) >= 3) return
+    st.refreshing = true
+    let frames = 0
+    const tick = () => {
+      const doc = win.document
+      const grid = doc ? [...doc.querySelectorAll('oj-data-grid')].find((g) => g.data === provider) : null
+      if (grid && grid.isConnected && grid.offsetWidth > 0 && grid.offsetHeight > 0 && typeof grid.refresh === 'function') {
+        st.refreshing = false
+        st.refreshes = (st.refreshes || 0) + 1
+        grid.refresh()
+        return
+      }
+      if (++frames > 600) { st.refreshing = false; return }
+      win.requestAnimationFrame(tick)
+    }
+    win.requestAnimationFrame(tick)
+  }
+
 
 
 
@@ -44806,6 +45727,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     setTileReorderSink: 'wired separately (its payload is a scope, not an action)',
     // the kanban sink likewise: its payload is a board and a move, handed to its own chain
     setKanbanMoveSink: 'wired separately (its payload is a board key and a move, not an action)',
+    setMatrixStateSink: 'wired separately (its payload is a state entry for the grid\'s owner, not an action)',
     // live reload (dev mode) answers an app-level change by reloading the WINDOW: in a host page that
     // is the host's app, not ours — the embedded component is not live-reloaded (yet)
     installDevLiveReload: 'an app-level reload would reload the host page',
@@ -44848,6 +45770,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     for (const sink of CONTENT_ACTION_SINKS) if (typeof b[sink] === 'function') b[sink](runPageAction)
     if (typeof b.setTileReorderSink === 'function') {
       b.setTileReorderSink((scope) => runtime.fireEvent('application:mateuTilesReordered', { scope: scope || '' }))
+    }
+    if (typeof b.setMatrixStateSink === 'function') {
+      b.setMatrixStateSink((surfaceId, key, value, dirty) => runtime.fireEvent('application:mateuMatrixState', { surfaceId: surfaceId || '', key, value, dirty: !!dirty }))
     }
     if (typeof b.setKanbanMoveSink === 'function') {
       b.setKanbanMoveSink(({ key, move, surfaceId }) => runtime.fireEvent('application:mateuKanbanMove', { key, move, surfaceId: surfaceId || '' }))
@@ -45235,12 +46160,36 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const expanded = new KeySet.KeySetImpl(spec.expanded);
     const flat = new FlattenedTreeDataProviderView(tree, { expanded });
     const provider = new RowDataGridProvider.RowDataGridProvider(flat, {
-      columns: { rowHeader: ['label'], databody: spec.columnKeys },
+      // the row header: the label, then the attributeColumns (frozen levels a0..aN)
+      columns: { rowHeader: spec.rowHeaderKeys || ['label'], databody: spec.columnKeys },
       columnHeaders: { column: spec.columnHeaders },
-      headerLabels: spec.rowHeaderLabel ? { row: [spec.rowHeaderLabel] } : undefined,
+      headerLabels: spec.rowHeaderLabels ? { row: spec.rowHeaderLabels } : (spec.rowHeaderLabel ? { row: [spec.rowHeaderLabel] } : undefined),
       expandedObservable: flat.getExpandedObservable(),
     });
-    provider.__mateu = { flat, expanded };
+    // guards against oj-data-grid's own measurements: a grid laid out while detached (re-rendered
+    // as the page projects twice) asks for NaN rows and then for more forever — it hung the page.
+    // Such a fetch is not answered and the grid is refreshed once it is on the page with a size
+    // (matrixFetchMeasured / matrixRefreshWhenLaidOut); a provider no grid holds answers nothing
+    // (matrixProviderInUse); and a flattened view fetched twice at once expands its tree twice
+    // (every row repeated), so its fetches go one at a time.
+    let flatQueue = Promise.resolve();
+    const flatFetch = flat.fetchByOffset.bind(flat);
+    flat.fetchByOffset = (params) => {
+      const p = params && !(params.size > 0) ? { ...params, size: matrixFetchAll } : params;
+      const run = flatQueue.then(() => flatFetch(p));
+      flatQueue = run.catch(() => {});
+      return run;
+    };
+    const gridFetch = provider.fetchByOffset.bind(provider);
+    provider.fetchByOffset = (params) => {
+      if (!matrixProviderInUse(provider)) return new Promise(() => {});
+      if (!matrixFetchMeasured(params)) {
+        matrixRefreshWhenLaidOut(provider);
+        return new Promise(() => {});
+      }
+      return gridFetch(params);
+    };
+    provider.__mateu = { flat, expanded, spec };
     return provider;
   });
   // la lista de la campana: un ArrayDataProvider para el oj-list-view del popup
@@ -45455,6 +46404,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     installToc,
     resetToc,
     setMatrixActionSink,
+    // MatrixGrid state (<id>_selection seed, <id>_edits dirty) → the owning context (matrixStateChanged chain)
+    setMatrixStateSink,
+    matrixStateWriteOf,
     setMapActionSink,
     actionPanelAtomOf,
     shortcutMatches,

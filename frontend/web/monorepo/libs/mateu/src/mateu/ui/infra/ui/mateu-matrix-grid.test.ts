@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { columnGroupsOf, initiallyCollapsed, matrixLinesOf, toneOf } from './mateu-matrix-grid'
+import { cellName, columnGroupsOf, iconGlyph, initiallyCollapsed, initiallyCollapsedRows, matrixLinesOf, toneOf } from './mateu-matrix-grid'
 import { ComponentMetadataType } from '@mateu/shared/apiClients/dtos/ComponentMetadataType'
 
 const grid = {
@@ -35,5 +35,30 @@ describe('matrix grid', () => {
         expect(toneOf('danger', 'neutral')).toBe('danger')
         expect(toneOf(null, 'neutral')).toBe('neutral')
         expect(toneOf('purple', null)).toBe('')
+    })
+
+    it('nests sub-rows with their depth, folds them, and a filter keeps only the rows it names, unfolded', () => {
+        const nested = {
+            type: ComponentMetadataType.MatrixGrid,
+            sections: [{ id: 's', title: 'S', rows: [
+                { id: 'p', label: 'Parent', collapsed: true, children: [{ id: 'c', label: 'Child', children: [{ id: 'g', label: 'Grand' }] }] },
+                { id: 'q', label: 'Other' },
+            ] }],
+        }
+        const folded = initiallyCollapsedRows(nested)
+        expect([...folded]).toEqual(['p'])
+        const rows = (opts = {}) => matrixLinesOf(nested, new Set(), opts).flatMap((l) => (l.kind === 'row' ? [`${l.row.id}@${l.depth}${l.hasChildren ? (l.expanded ? '-' : '+') : ''}`] : []))
+        expect(rows({ collapsedRows: folded })).toEqual(['p@0+', 'q@0'])
+        expect(rows()).toEqual(['p@0-', 'c@1-', 'g@2', 'q@0'])
+        expect(rows({ collapsedRows: folded, keep: new Set(['p', 'c', 'g']) })).toEqual(['p@0-', 'c@1-', 'g@2'])
+        expect(matrixLinesOf(nested, new Set(), { keep: new Set() })).toEqual([])
+    })
+
+    it('names a cell as the drawing contract says, and draws icon tokens from the shared set', () => {
+        expect(cellName('Double', 'Tue 2', '5')).toBe('Double, Tue 2: 5')
+        expect(cellName('Double', 'Tue 2', '5', 'Promo', true)).toBe('Double, Tue 2: 5, Promo, changed')
+        expect(iconGlyph('star')).toBe('★')
+        expect(iconGlyph('custom')).toBe('custom')
+        expect(iconGlyph(null)).toBe('')
     })
 })

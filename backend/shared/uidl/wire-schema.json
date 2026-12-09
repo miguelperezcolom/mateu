@@ -3658,10 +3658,25 @@
     "MatrixCellDto" : {
       "type" : "object",
       "properties" : {
+        "disabled" : {
+          "type" : "boolean"
+        },
+        "icon" : {
+          "type" : "string"
+        },
         "link" : {
           "type" : "boolean"
         },
+        "mark" : {
+          "type" : "string"
+        },
+        "past" : {
+          "type" : "boolean"
+        },
         "tone" : {
+          "type" : "string"
+        },
+        "tooltip" : {
           "type" : "string"
         },
         "value" : {
@@ -3672,6 +3687,9 @@
     "MatrixColumnDto" : {
       "type" : "object",
       "properties" : {
+        "editor" : {
+          "$ref" : "#/$defs/MatrixEditorDto"
+        },
         "group" : {
           "type" : "string"
         },
@@ -3681,7 +3699,27 @@
         "label" : {
           "type" : "string"
         },
+        "past" : {
+          "type" : "boolean"
+        },
         "tone" : {
+          "type" : "string"
+        }
+      }
+    },
+    "MatrixEditorDto" : {
+      "type" : "object",
+      "properties" : {
+        "max" : {
+          "type" : "number"
+        },
+        "min" : {
+          "type" : "number"
+        },
+        "step" : {
+          "type" : "number"
+        },
+        "type" : {
           "type" : "string"
         }
       }
@@ -3691,6 +3729,18 @@
       "properties" : {
         "type" : {
           "const" : "MatrixGrid"
+        },
+        "addColumnActionId" : {
+          "type" : "string"
+        },
+        "addColumnLabel" : {
+          "type" : "string"
+        },
+        "attributeColumns" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixColumnDto"
+          }
         },
         "cellActionId" : {
           "type" : "string"
@@ -3704,6 +3754,18 @@
         "editActionId" : {
           "type" : "string"
         },
+        "editMode" : {
+          "type" : "string"
+        },
+        "legend" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixLegendItemDto"
+          }
+        },
+        "rowFilter" : {
+          "type" : "boolean"
+        },
         "rowHeaderLabel" : {
           "type" : "string"
         },
@@ -3712,21 +3774,71 @@
           "items" : {
             "$ref" : "#/$defs/MatrixSectionDto"
           }
+        },
+        "selection" : {
+          "type" : "string"
+        },
+        "selectionActionId" : {
+          "type" : "string"
+        },
+        "selectionActions" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixSelectionActionDto"
+          }
+        },
+        "toneRules" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixToneRuleDto"
+          }
         }
       },
       "required" : [ "type" ]
     },
+    "MatrixLegendItemDto" : {
+      "type" : "object",
+      "properties" : {
+        "kind" : {
+          "type" : "string"
+        },
+        "label" : {
+          "type" : "string"
+        },
+        "tone" : {
+          "type" : "string"
+        }
+      }
+    },
     "MatrixRowDto" : {
       "type" : "object",
       "properties" : {
+        "attributes" : {
+          "type" : "object",
+          "additionalProperties" : {
+            "type" : "string"
+          }
+        },
         "cells" : {
           "type" : "array",
           "items" : {
             "$ref" : "#/$defs/MatrixCellDto"
           }
         },
+        "children" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixRowDto"
+          }
+        },
+        "collapsed" : {
+          "type" : "boolean"
+        },
         "editable" : {
           "type" : "boolean"
+        },
+        "editor" : {
+          "$ref" : "#/$defs/MatrixEditorDto"
         },
         "emphasis" : {
           "type" : "boolean"
@@ -3745,6 +3857,9 @@
         "collapsed" : {
           "type" : "boolean"
         },
+        "header" : {
+          "type" : "string"
+        },
         "id" : {
           "type" : "string"
         },
@@ -3755,6 +3870,31 @@
           }
         },
         "title" : {
+          "type" : "string"
+        }
+      }
+    },
+    "MatrixSelectionActionDto" : {
+      "type" : "object",
+      "properties" : {
+        "actionId" : {
+          "type" : "string"
+        },
+        "icon" : {
+          "type" : "string"
+        },
+        "label" : {
+          "type" : "string"
+        }
+      }
+    },
+    "MatrixToneRuleDto" : {
+      "type" : "object",
+      "properties" : {
+        "tone" : {
+          "type" : "string"
+        },
+        "when" : {
           "type" : "string"
         }
       }

@@ -1311,7 +1311,7 @@ export class Mapper {
       case "Form": {
         for (const key of ["toolbar", "buttons"]) {
           const list = props[key] as ComponentDto[] | undefined;
-          if (list) props[key] = list.map((b) => this.buttonMetadata({ ...((b["metadata"] as Json) ?? {}) }, false));
+          if (list) props[key] = list.map((b) => this.buttonMetadata(withFormButtonStyle({ ...((b["metadata"] as Json) ?? {}) }), false));
         }
         return { metadata: meta("Form", props), children };
       }
@@ -1385,6 +1385,8 @@ export class Mapper {
           children,
         };
       }
+      case "MatrixGrid":
+        return { metadata: meta("MatrixGrid", matrixGridMetadata(props)), children };
       case "VirtualList": {
         const page = props["page"] as Json | undefined;
         if (page) props["page"] = { ...page, content: ((page["content"] as ComponentDto[]) ?? []).map((c) => ({ metadata: c["metadata"] })) };
@@ -1453,6 +1455,107 @@ function menuEntries(entries: unknown): Json[] | undefined {
     const submenus = menuEntries(e["submenu"]);
     return { label: e["label"], path: e["path"], route: submenus ? undefined : e["path"], submenus, visible: true };
   });
+}
+
+/** A fluent form's toolbar/buttons: save/create are primary, cancel…/back/backToList tertiary (Java FormMapper.resolveStyle). */
+function withFormButtonStyle(b: Json): Json {
+  if (b["buttonStyle"] !== undefined && b["buttonStyle"] !== null) return b;
+  const id = b["actionId"];
+  if (typeof id !== "string") return b;
+  if (id === "save" || id === "create") return { ...b, buttonStyle: "primary" };
+  if (id.startsWith("cancel") || id === "back" || id === "backToList") return { ...b, buttonStyle: "tertiary" };
+  return b;
+}
+
+// ── MatrixGrid: the Java MatrixGridMapper's rules (defaults travel as absent; one cell per column) ──
+
+const blankToNull = (v: unknown): string | undefined => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+const isObj = (v: unknown): v is Json => !!v && typeof v === "object" && !Array.isArray(v);
+
+function matrixEditor(e: unknown): Json | undefined {
+  if (!isObj(e)) return undefined;
+  return { type: blankToNull(e["type"]) ?? "text", min: e["min"] ?? undefined, max: e["max"] ?? undefined, step: e["step"] ?? undefined };
+}
+
+function matrixColumns(cols: unknown): Json[] {
+  return (Array.isArray(cols) ? cols : []).filter(isObj).map((c) => ({
+    id: c["id"],
+    label: c["label"],
+    group: c["group"],
+    tone: c["tone"],
+    past: c["past"] === true,
+    editor: matrixEditor(c["editor"]),
+  }));
+}
+
+function matrixRow(row: Json, columnCount: number): Json {
+  const given = Array.isArray(row["cells"]) ? (row["cells"] as unknown[]) : [];
+  const cells: Json[] = [];
+  for (let i = 0; i < columnCount; i++) {
+    const cell = i < given.length ? given[i] : null;
+    cells.push(
+      isObj(cell)
+        ? {
+            value: cell["value"] === null || cell["value"] === undefined ? "" : String(cell["value"]),
+            tone: cell["tone"],
+            link: cell["link"] === true,
+            mark: blankToNull(cell["mark"]),
+            icon: blankToNull(cell["icon"]),
+            tooltip: blankToNull(cell["tooltip"]),
+            disabled: cell["disabled"] === true,
+            past: cell["past"] === true,
+          }
+        : { value: "", link: false },
+    );
+  }
+  const attributes: Record<string, string> = {};
+  if (isObj(row["attributes"])) for (const [k, v] of Object.entries(row["attributes"])) if (v !== null && v !== undefined) attributes[k] = String(v);
+  return {
+    id: row["id"],
+    label: row["label"],
+    cells,
+    editable: row["editable"] === true,
+    emphasis: row["emphasis"] === true,
+    children: (Array.isArray(row["children"]) ? row["children"] : []).filter(isObj).map((c) => matrixRow(c, columnCount)),
+    collapsed: row["collapsed"] === true,
+    editor: matrixEditor(row["editor"]),
+    attributes,
+  };
+}
+
+function matrixGridMetadata(props: Json): Json {
+  const columns = matrixColumns(props["columns"]);
+  const sections = (Array.isArray(props["sections"]) ? props["sections"] : []).map((s, i) => {
+    const section = isObj(s) ? s : {};
+    return {
+      id: blankToNull(section["id"]) ?? "section" + i,
+      title: section["title"],
+      collapsed: section["collapsed"] === true,
+      rows: (Array.isArray(section["rows"]) ? section["rows"] : []).filter(isObj).map((r) => matrixRow(r, columns.length)),
+      header: blankToNull(section["header"]),
+    };
+  });
+  const list = (v: unknown) => (Array.isArray(v) ? v.filter(isObj) : []);
+  return {
+    rowHeaderLabel: props["rowHeaderLabel"],
+    columns,
+    sections,
+    cellActionId: props["cellActionId"],
+    editActionId: props["editActionId"],
+    // the defaults travel as absent: "absent == default" (none / immediate)
+    selection: props["selection"] && props["selection"] !== "none" ? props["selection"] : undefined,
+    selectionActions: list(props["selectionActions"]).map((a) => ({ actionId: a["actionId"], label: a["label"], icon: a["icon"] })),
+    selectionActionId: blankToNull(props["selectionActionId"]),
+    editMode: props["editMode"] && props["editMode"] !== "immediate" ? props["editMode"] : undefined,
+    toneRules: list(props["toneRules"])
+      .filter((r) => blankToNull(r["when"]) !== undefined)
+      .map((r) => ({ when: r["when"], tone: r["tone"] })),
+    legend: list(props["legend"]).map((l) => ({ label: l["label"], tone: l["tone"], kind: l["kind"] ?? "fill" })),
+    rowFilter: props["rowFilter"] === true,
+    attributeColumns: matrixColumns(props["attributeColumns"]),
+    addColumnActionId: blankToNull(props["addColumnActionId"]),
+    addColumnLabel: blankToNull(props["addColumnLabel"]),
+  };
 }
 
 const CHILD_KEYS: Record<string, string[]> = {

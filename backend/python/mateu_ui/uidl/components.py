@@ -1728,59 +1728,212 @@ class RecordMerge(Component):
         object.__setattr__(self, "fields", tuple(self.fields))
 
 
+class MatrixSelectionMode(Enum):
+    """How the cells of a :class:`MatrixGrid` are selected (@Experimental). ``none`` (the default)
+    = no selection; ``cell`` = one cell; ``range`` = a rectangle; ``rowRange`` = reading order across
+    rows (a date range on a month × day strip)."""
+
+    none = "none"
+    cell = "cell"
+    range = "range"
+    rowRange = "rowRange"
+
+
+class MatrixEditMode(Enum):
+    """How the edits of a :class:`MatrixGrid` travel (@Experimental). ``immediate`` (the default)
+    runs ``edit_action_id`` per cell; ``batch`` keeps them in the host state ``<id>_edits``, posted
+    with the host's Save."""
+
+    immediate = "immediate"
+    batch = "batch"
+
+
+class MatrixLegendKind(Enum):
+    """How a legend entry is drawn: a ``fill`` swatch or a ``mark`` ring (@Experimental)."""
+
+    fill = "fill"
+    mark = "mark"
+
+
+@dataclass(frozen=True)
+class MatrixEditor:
+    """How a cell of a :class:`MatrixGrid` is edited (@Experimental): ``type`` integer, number or
+    text (default text), with optional ``min``/``max``/``step``. A column's editor wins over its
+    row's."""
+
+    type: str | None = None
+    min: float | None = None
+    max: float | None = None
+    step: float | None = None
+
+    @staticmethod
+    def integer(min: int | None = None, max: int | None = None) -> "MatrixEditor":
+        if min is None and max is None:
+            return MatrixEditor("integer")
+        return MatrixEditor(
+            "integer",
+            None if min is None else float(min),
+            None if max is None else float(max),
+            1.0,
+        )
+
+    @staticmethod
+    def number() -> "MatrixEditor":
+        return MatrixEditor("number")
+
+    @staticmethod
+    def text() -> "MatrixEditor":
+        return MatrixEditor("text")
+
+
+@dataclass(frozen=True)
+class MatrixToneRule:
+    """A client-evaluated rule: when ``when`` holds for a cell (``value``, ``row``, ``column``) it
+    takes ``tone``; the first match wins over the cell's own tone (@Experimental)."""
+
+    when: str | None = None
+    tone: str | None = None
+
+
+@dataclass(frozen=True)
+class MatrixLegendItem:
+    """One entry of a :class:`MatrixGrid`'s legend: a swatch (fill) or a ring (mark) + its label
+    (@Experimental)."""
+
+    label: str | None = None
+    tone: str | None = None
+    kind: MatrixLegendKind | str | None = MatrixLegendKind.fill
+
+    @staticmethod
+    def fill(label: str, tone: str) -> "MatrixLegendItem":
+        return MatrixLegendItem(label, tone, MatrixLegendKind.fill)
+
+    @staticmethod
+    def mark(label: str, tone: str) -> "MatrixLegendItem":
+        return MatrixLegendItem(label, tone, MatrixLegendKind.mark)
+
+
+@dataclass(frozen=True)
+class MatrixSelectionAction:
+    """An action of the bar shown while cells of a :class:`MatrixGrid` are selected; it runs with
+    ``parameters["_selection"]`` (read it with :meth:`MatrixSelection.from_request`) (@Experimental)."""
+
+    action_id: str | None = None
+    label: str | None = None
+    icon: str | None = None
+
+
 @dataclass(frozen=True)
 class MatrixColumn:
     """A column of a :class:`MatrixGrid`. Consecutive columns sharing a ``group`` (e.g. the month)
     get a spanning header above theirs; ``tone`` (info, success, warning, danger, neutral) tints the
-    whole column — weekends, a special event."""
+    whole column — weekends, a special event. ``past`` greys it (never edited); ``editor`` says how
+    its cells are edited (wins over the row's)."""
 
     id: str | None = None
     label: str | None = None
     group: str | None = None
     tone: str | None = None
+    past: bool = False
+    editor: MatrixEditor | None = None
 
 
 @dataclass(frozen=True)
 class MatrixCell:
     """A cell of a :class:`MatrixGrid`: its displayed ``value``, an optional ``tone`` and whether it
-    is a ``link`` that runs the grid's ``cell_action_id``."""
+    is a ``link`` that runs the grid's ``cell_action_id``. ``mark`` is a second state drawn as a
+    ring, ``icon`` a glyph beside the value, ``tooltip`` shown on hover and read with the cell;
+    ``disabled`` = the cell does not exist (31 Feb), ``past`` = greyed, never edited."""
 
     value: str | None = None
     tone: str | None = None
     link: bool = False
+    mark: str | None = None
+    icon: str | None = None
+    tooltip: str | None = None
+    disabled: bool = False
+    past: bool = False
 
     @staticmethod
     def of(value) -> "MatrixCell":
         return MatrixCell("" if value is None else str(value))
 
+    @staticmethod
+    def none() -> "MatrixCell":
+        """A cell that does not exist in the grid's shape (a day a month does not have)."""
+        return MatrixCell("", disabled=True)
+
 
 @dataclass(frozen=True)
 class MatrixRow:
     """A row of a :class:`MatrixGrid`: one cell per column, in column order. ``editable`` lets its
-    cells be edited in place; ``emphasis`` marks a total or key row."""
+    cells be edited in place; ``emphasis`` marks a total or key row. ``children`` are nested
+    sub-rows (``collapsed`` = they start folded), ``editor`` how its cells are edited and
+    ``attributes`` the values of the grid's ``attribute_columns``."""
 
     id: str | None = None
     label: str | None = None
     cells: tuple[MatrixCell, ...] = ()
     editable: bool = False
     emphasis: bool = False
+    children: tuple["MatrixRow", ...] = ()
+    collapsed: bool = False
+    editor: MatrixEditor | None = None
+    attributes: dict[str, str] | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "cells", tuple(self.cells))
+        object.__setattr__(self, "children", tuple(self.children or ()))
 
 
 @dataclass(frozen=True)
 class MatrixSection:
     """A collapsible group of rows of a :class:`MatrixGrid`; ``collapsed`` is its initial state. A
-    blank ``id`` gets ``section<index>`` on the wire."""
+    blank ``id`` gets ``section<index>`` on the wire. ``header`` is free text on its header line."""
 
     id: str | None = None
     title: str | None = None
     collapsed: bool = False
     rows: tuple[MatrixRow, ...] = ()
+    header: str | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "rows", tuple(self.rows))
+
+
+_MONTH_NAMES = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)
+
+
+def _month_name(year: int, month: int, locale: str | None) -> str:
+    """The month's full name in ``locale`` (Babel when installed), English otherwise."""
+    name = _MONTH_NAMES[month - 1]
+    if locale and not str(locale).lower().startswith("en"):
+        try:  # optional: Babel knows every locale's month names
+            from babel.dates import format_date  # type: ignore
+
+            name = format_date(_date(year, month, 1), "LLLL", locale=str(locale).replace("-", "_"))
+        except Exception:  # noqa: BLE001 - no Babel / unknown locale: English
+            name = _MONTH_NAMES[month - 1]
+    return name[:1].upper() + name[1:]
+
+
+def _days_in_month(year: int, month: int) -> int:
+    import calendar
+
+    return calendar.monthrange(year, month)[1]
+
+
+def _year_month(value) -> tuple[int, int]:
+    if isinstance(value, _date):
+        return value.year, value.month
+    if isinstance(value, str):
+        y, m = value.split("-")[:2]
+        return int(y), int(m)
+    y, m = value
+    return int(y), int(m)
 
 
 @dataclass(frozen=True)
@@ -1788,7 +1941,12 @@ class MatrixGrid(Component):
     """A MATRIX of values by column — typically metrics or types (rows) by dates (columns), the
     shape of an availability or forecast grid. A ``link`` cell dispatches ``cell_action_id`` on
     click; a cell of an ``editable`` row commits through ``edit_action_id``. Both receive
-    ``{"_rowId", "_columnId", "_value"}`` as action parameters."""
+    ``{"_rowId", "_columnId", "_value"}`` as action parameters.
+
+    Wave 2 (@Experimental): ``selection`` + ``selection_actions``/``selection_action_id`` (they run
+    with ``_selection``), ``edit_mode`` batch (edits in the host state ``<id>_edits``),
+    ``tone_rules``, ``legend``, ``row_filter``, ``attribute_columns`` and an add-column header
+    cell (``add_column_action_id``/``add_column_label``)."""
 
     row_header_label: str | None = None
     columns: tuple[MatrixColumn, ...] = ()
@@ -1798,10 +1956,179 @@ class MatrixGrid(Component):
     id: str | None = None
     style: str | None = None
     css_classes: str | None = None
+    selection: MatrixSelectionMode | str | None = None
+    selection_actions: tuple[MatrixSelectionAction, ...] = ()
+    selection_action_id: str | None = None
+    edit_mode: MatrixEditMode | str | None = None
+    tone_rules: tuple[MatrixToneRule, ...] = ()
+    legend: tuple[MatrixLegendItem, ...] = ()
+    row_filter: bool = False
+    attribute_columns: tuple[MatrixColumn, ...] = ()
+    add_column_action_id: str | None = None
+    add_column_label: str | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "columns", tuple(self.columns))
         object.__setattr__(self, "sections", tuple(self.sections))
+        object.__setattr__(self, "selection_actions", tuple(self.selection_actions or ()))
+        object.__setattr__(self, "tone_rules", tuple(self.tone_rules or ()))
+        object.__setattr__(self, "legend", tuple(self.legend or ()))
+        object.__setattr__(self, "attribute_columns", tuple(self.attribute_columns or ()))
+
+    @staticmethod
+    def day_column_id(day_of_month: int) -> str:
+        """Column id of a day of the month in a :meth:`month_day_strip`: ``d1`` … ``d31``."""
+        return f"d{day_of_month}"
+
+    @staticmethod
+    def month_row_id(year: int, month: int) -> str:
+        """Row id of a month in a :meth:`month_day_strip`: ``2026-05``."""
+        return f"{year:04d}-{month:02d}"
+
+    @staticmethod
+    def month_day_strip(id, from_, to, cell_of, locale: str | None = None) -> "MatrixGrid":
+        """A month × day strip: one row per month from ``from_`` to ``to`` (both included; a
+        ``date``, a ``"yyyy-MM"`` string or a ``(year, month)`` pair), 31 day columns (``d1``…
+        ``d31``); the days a month does not have are disabled cells. Each real day's cell comes
+        from ``cell_of(date)``. Selection is ``rowRange`` (a date range across months) — set the
+        other attributes with ``dataclasses.replace``. Month names are English unless ``locale``
+        names another language and Babel is installed."""
+        columns = tuple(MatrixColumn(MatrixGrid.day_column_id(d), str(d)) for d in range(1, 32))
+        rows = []
+        y, m = _year_month(from_)
+        ty, tm = _year_month(to)
+        while (y, m) <= (ty, tm):
+            length = _days_in_month(y, m)
+            cells = []
+            for d in range(1, 32):
+                if d > length:
+                    cells.append(MatrixCell.none())
+                else:
+                    cell = cell_of(_date(y, m, d))
+                    cells.append(MatrixCell.of("") if cell is None else cell)
+            rows.append(MatrixRow(
+                MatrixGrid.month_row_id(y, m), f"{_month_name(y, m, locale)} {y}", tuple(cells)
+            ))
+            m += 1
+            if m > 12:
+                y, m = y + 1, 1
+        return MatrixGrid(
+            id=id,
+            columns=columns,
+            sections=(MatrixSection("months", None, False, tuple(rows)),),
+            selection=MatrixSelectionMode.rowRange,
+        )
+
+
+def _request_parts(request) -> tuple[dict, dict]:
+    """``(parameters, component_state)`` of an action request (``ActionRequest``/``RunActionRq``),
+    empty when there is none."""
+    if request is None:
+        return {}, {}
+    parameters = getattr(request, "parameters", None)
+    state = getattr(request, "component_state", None)
+    return (parameters if isinstance(parameters, dict) else {}), (state if isinstance(state, dict) else {})
+
+
+class MatrixSelection:
+    """Reads the selected cells of a :class:`MatrixGrid` from an action's request (@Experimental):
+    the ``_selection`` parameter a selection action carries, else the host state
+    ``<grid id>_selection`` (``[{rowId, columnIds: [...]}]``)."""
+
+    @dataclass(frozen=True)
+    class Cell:
+        """One selected cell."""
+
+        row_id: str
+        column_id: str
+
+    @staticmethod
+    def state_key(grid_id: str) -> str:
+        """The state key the selection of grid ``grid_id`` travels under."""
+        return f"{grid_id}_selection"
+
+    @staticmethod
+    def from_request(request, grid_id: str) -> list["MatrixSelection.Cell"]:
+        parameters, state = _request_parts(request)
+        raw = parameters.get("_selection")
+        if raw is None and isinstance(parameters.get("initiatorState"), dict):
+            raw = parameters["initiatorState"].get(MatrixSelection.state_key(grid_id))
+        if raw is None:
+            raw = state.get(MatrixSelection.state_key(grid_id))
+        return MatrixSelection.cells_of(raw)
+
+    @staticmethod
+    def cells_of(raw) -> list["MatrixSelection.Cell"]:
+        """Reads a selection value (``[{rowId, columnIds: [...]}]``) into cells."""
+        out: list[MatrixSelection.Cell] = []
+        if isinstance(raw, (list, tuple)):
+            for entry in raw:
+                if (
+                    isinstance(entry, dict)
+                    and entry.get("rowId") is not None
+                    and isinstance(entry.get("columnIds"), (list, tuple))
+                ):
+                    for column in entry["columnIds"]:
+                        if column is not None:
+                            out.append(MatrixSelection.Cell(str(entry["rowId"]), str(column)))
+        return out
+
+    @staticmethod
+    def dates(request, grid_id: str) -> list[_date]:
+        """The selected days of a :meth:`MatrixGrid.month_day_strip`: rows ``yyyy-MM`` by columns
+        ``dN``. Cells that are not a day of a month are left out."""
+        out: list[_date] = []
+        for cell in MatrixSelection.from_request(request, grid_id):
+            try:
+                y, m = _year_month(cell.row_id)
+                if not cell.column_id.startswith("d") or not 1 <= m <= 12:
+                    continue
+                day = int(cell.column_id[1:])
+                if 1 <= day <= _days_in_month(y, m):
+                    out.append(_date(y, m, day))
+            except (ValueError, TypeError):
+                continue  # not a strip cell
+        return out
+
+
+class MatrixEdits:
+    """Reads the batch edits of a :class:`MatrixGrid` from an action's request (@Experimental): the
+    host state ``<grid id>_edits`` (``{rowId: {columnId: value}}``)."""
+
+    @dataclass(frozen=True)
+    class Edit:
+        """One edited cell."""
+
+        row_id: str
+        column_id: str
+        value: str
+
+    @staticmethod
+    def state_key(grid_id: str) -> str:
+        """The state key the edits of grid ``grid_id`` travel under."""
+        return f"{grid_id}_edits"
+
+    @staticmethod
+    def from_request(request, grid_id: str) -> list["MatrixEdits.Edit"]:
+        parameters, state = _request_parts(request)
+        raw = state.get(MatrixEdits.state_key(grid_id))
+        if raw is None and isinstance(parameters.get("initiatorState"), dict):
+            raw = parameters["initiatorState"].get(MatrixEdits.state_key(grid_id))
+        return MatrixEdits.edits_of(raw)
+
+    @staticmethod
+    def edits_of(raw) -> list["MatrixEdits.Edit"]:
+        """Reads an edits value (``{rowId: {columnId: value}}``) into edits."""
+        out: list[MatrixEdits.Edit] = []
+        if isinstance(raw, dict):
+            for row_id, columns in raw.items():
+                if row_id is not None and isinstance(columns, dict):
+                    for column_id, value in columns.items():
+                        if column_id is not None:
+                            out.append(MatrixEdits.Edit(
+                                str(row_id), str(column_id), "" if value is None else str(value)
+                            ))
+        return out
 
 
 @dataclass(frozen=True)
@@ -2521,11 +2848,20 @@ __all__ = [
     "MergeRecord",
     "MergeField",
     "RecordMerge",
+    "MatrixSelectionMode",
+    "MatrixEditMode",
+    "MatrixLegendKind",
+    "MatrixEditor",
+    "MatrixToneRule",
+    "MatrixLegendItem",
+    "MatrixSelectionAction",
     "MatrixColumn",
     "MatrixCell",
     "MatrixRow",
     "MatrixSection",
     "MatrixGrid",
+    "MatrixSelection",
+    "MatrixEdits",
     "MapMarker",
     "Map",
     "DropZone",

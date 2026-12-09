@@ -709,6 +709,7 @@ export const NOT_IN_EMBEDDED = Object.freeze({
   setTileReorderSink: 'wired separately (its payload is a scope, not an action)',
   // the kanban sink likewise: its payload is a board and a move, handed to its own chain
   setKanbanMoveSink: 'wired separately (its payload is a board key and a move, not an action)',
+  setMatrixStateSink: 'wired separately (its payload is a state entry for the grid\'s owner, not an action)',
   // live reload (dev mode) answers an app-level change by reloading the WINDOW: in a host page that
   // is the host's app, not ours — the embedded component is not live-reloaded (yet)
   installDevLiveReload: 'an app-level reload would reload the host page',
@@ -751,6 +752,9 @@ export function installEmbeddedContentRuntime(b, runtime) {
   for (const sink of CONTENT_ACTION_SINKS) if (typeof b[sink] === 'function') b[sink](runPageAction)
   if (typeof b.setTileReorderSink === 'function') {
     b.setTileReorderSink((scope) => runtime.fireEvent('application:mateuTilesReordered', { scope: scope || '' }))
+  }
+  if (typeof b.setMatrixStateSink === 'function') {
+    b.setMatrixStateSink((surfaceId, key, value, dirty) => runtime.fireEvent('application:mateuMatrixState', { surfaceId: surfaceId || '', key, value, dirty: !!dirty }))
   }
   if (typeof b.setKanbanMoveSink === 'function') {
     b.setKanbanMoveSink(({ key, move, surfaceId }) => runtime.fireEvent('application:mateuKanbanMove', { key, move, surfaceId: surfaceId || '' }))

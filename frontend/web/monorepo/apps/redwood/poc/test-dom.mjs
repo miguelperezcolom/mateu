@@ -13,8 +13,9 @@ import { installFieldActions, applyFieldActions, setFieldActionContexts, setFiel
 import { installKeys, setShortcutContext, setKeysActionSink, setAccessKeysEnabled } from './keys.mjs'
 import { shortcutMatches, installActionPanels } from './actionPanels.mjs'
 import { installDragAndDrop, setDropSink, setDragSelectionReader, refreshDropSelection, dragSelectionIdsOf, installTileReorder, setTileReorderSink, paintedTileOrder, installKanbans, setKanbanMoveSink } from './dnd.mjs'
-import { installMatrixGrids, setMatrixActionSink } from './matrix.mjs'
-import { panelExpanded, matrixSectionKey } from './reduceContexts.mjs'
+import { installMatrixGrids, setMatrixActionSink, setMatrixStateSink, syncMatrixDisclosures, matrixRefreshWhenLaidOut } from './matrix.mjs'
+import { panelExpanded, matrixSectionKey, matrixSpecOf, matrixFetchMeasured, matrixProviderInUse } from './reduceContexts.mjs'
+import { setMatrixProviderFactory } from './core/atoms.mjs'
 import { installPlanningRange, setPlanningRangeSink, installPlanningTools, refreshPlanningTools } from './planning.mjs'
 import { installHover } from './hover.mjs'
 import { installMaps, setMapActionSink } from './map.mjs'
@@ -357,7 +358,7 @@ test('matrix: plegar/desplegar una sección cambia el KeySet y lo recuerda; edit
   let expandedNow = null
   grid.data = { __mateu: { expanded: keySet([]), flat: { setExpanded: (ks) => { expandedNow = ks.keys } } } }
   const cell = el('div', { class: 'oj-datagrid-cell' })
-  const input = el('oj-input-text', { 'data-mx-row': 'rooms', 'data-mx-col': '2026-10-02', 'data-mx-value': '12' })
+  const input = el('oj-input-text', { 'data-mx-edit': 'true', 'data-mx-row': 'rooms', 'data-mx-col': '2026-10-02', 'data-mx-value': '12' })
   const link = el('a', { 'data-mx-link': 'true', 'data-mx-row': 'sold', 'data-mx-col': '2026-10-03', text: '7' })
   grid.appendChild(cell); grid.appendChild(input); grid.appendChild(link)
   doc.body.appendChild(grid)
@@ -381,6 +382,221 @@ test('matrix: plegar/desplegar una sección cambia el KeySet y lo recuerda; edit
   assert.deepEqual(sink.calls[0], ['editCell', { _rowId: 'rooms', _columnId: '2026-10-02', _value: '14' }, {}])
   fire(link, 'click')
   assert.deepEqual(sink.calls[1], ['openCell', { _rowId: 'sold', _columnId: '2026-10-03', _value: '7' }, {}])
+})
+
+test('matrix wave 2: JET selection → the model (rowRange), the Selection bar, its actions and Clear; batch edits, a refused value and TSV paste', () => {
+  const { doc, el, fire } = makeDom()
+  const wire = {
+    type: 'MatrixGrid', selection: 'rowRange', editMode: 'batch', selectionActionId: 'selected',
+    selectionActions: [{ actionId: 'block', label: 'Block' }],
+    columns: [{ id: 'd1', label: '1' }, { id: 'd2', label: '2', editor: { type: 'integer', min: 0, max: 9 } }],
+    sections: [{ id: 's', title: null, rows: [
+      { id: 'a', label: 'A', editable: true, cells: [{ value: '1' }, { value: '2' }] },
+      { id: 'b', label: 'B', editable: true, cells: [{ value: '3' }, { value: '', disabled: true }] },
+    ] }],
+  }
+  const spec = matrixSpecOf(wire, 'g')
+  const box = el('div', { class: 'mateu-matrix-box' })
+  const selbar = el('div', { 'data-mx-selbar': 'true', hidden: '' })
+  const count = el('span', { 'data-mx-selcount': 'true' })
+  const blockBtn = el('oj-button', { 'data-mx-sel-action': 'block' })
+  const clearBtn = el('oj-button', { 'data-mx-clear': 'true' })
+  selbar.appendChild(count); selbar.appendChild(blockBtn); selbar.appendChild(clearBtn)
+  const grid = el('oj-data-grid', { class: 'mateu-matrix', 'data-matrix-id': 'g' })
+  grid.data = { __mateu: { spec, expanded: { add: () => {}, delete: () => {} }, flat: { setExpanded: () => {} } } }
+  box.appendChild(selbar); box.appendChild(grid)
+  doc.body.appendChild(box)
+  installMatrixGrids(doc)
+  const sink = sinkLog()
+  setMatrixActionSink(sink)
+  const writes = []
+  setMatrixStateSink((surfaceId, key, value, dirty) => writes.push([key, value, dirty]))
+  // a drag from a/d2 to b/d2 in rowRange = a/d2, b/d1 (b/d2 is disabled)
+  const range = { startIndex: { row: 0, column: 1 }, endIndex: { row: 1, column: 1 },
+    startKey: { row: 's/a', column: 'c1' }, endKey: { row: 's/b', column: 'c1' } }
+  fire(grid, 'selectionChanged', { detail: { value: [range] } })
+  const entries = [{ rowId: 'a', columnIds: ['d2'] }, { rowId: 'b', columnIds: ['d1'] }]
+  assert.deepEqual(writes[0], ['g_selection', entries, false], 'the selection is a seed: never dirty')
+  assert.deepEqual(sink.calls[0], ['selected', { _selection: entries }, {}])
+  assert.equal(selbar.hasAttribute('hidden'), false)
+  assert.equal(count.textContent, '2 selected')
+  assert.equal(grid.selection.length, 2, 'drawn back in reading order: one run per row')
+  fire(blockBtn, 'ojAction')
+  assert.deepEqual(sink.calls[1], ['block', { _selection: entries }, {}])
+  fire(clearBtn, 'ojAction')
+  assert.equal(selbar.hasAttribute('hidden'), true)
+  assert.deepEqual(writes[1], ['g_selection', [], false])
+  // batch edit: the bounds refuse 12 (the editor stays open), accept 7 → <id>_edits, dirty
+  const input = el('oj-input-number', { 'data-mx-edit': 'true', 'data-mx-numeric': 'true', 'data-mx-row': 'a', 'data-mx-col': 'd2' })
+  grid.appendChild(input)
+  input.value = 12
+  const refused = fire(grid, 'ojBeforeEditEnd', { detail: {} })
+  assert.equal(refused.defaultPrevented, true)
+  assert.equal(input.getAttribute('aria-invalid'), 'true')
+  input.value = 7
+  fire(grid, 'ojBeforeEditEnd', { detail: {} })
+  assert.deepEqual(writes[2], ['g_edits', { a: { d2: '7' } }, true])
+  assert.equal(spec.data[0].c1.v, '7')
+  assert.match(spec.data[0].c1.cls, /mateu-matrix-changed/)
+  input.remove()
+  // paste TSV at the focused cell: a/d1 ← 5, a/d2 ← x (refused, skipped), b/d1 ← 6; b/d2 is disabled
+  grid.currentCell = { keys: { row: 's/a', column: 'c0' } }
+  const pasted = fire(grid, 'paste', { clipboardData: { getData: () => '5\tx\n6\t1\n' } })
+  assert.equal(pasted.defaultPrevented, true)
+  assert.deepEqual(writes[3], ['g_edits', { a: { d1: '5', d2: '7' }, b: { d1: '6' } }, true])
+  // an edit back to the server's value leaves nothing to save
+  grid.appendChild(input)
+  input.value = 2
+  fire(grid, 'ojBeforeEditEnd', { detail: {} })
+  assert.deepEqual(writes[4], ['g_edits', { a: { d1: '5' }, b: { d1: '6' } }, true])
+  assert.doesNotMatch(spec.data[0].c1.cls, /mateu-matrix-changed/)
+})
+
+test('matrix wave 2: the row filter re-feeds the grid, tone rules follow typing, Escape clears, add column and a link run their action', () => {
+  const { doc, win, el, fire } = makeDom()
+  // JET re-renders the grid: its disclosure icons are named again on the next frame, also for a grid added later
+  const observers = []
+  win.MutationObserver = class { constructor(fn) { this.fn = fn; observers.push(this) } observe() {} }
+  win.requestAnimationFrame = (fn) => { fn(); return 1 }
+  const wire = {
+    type: 'MatrixGrid', selection: 'rowRange', editMode: 'batch', rowFilter: true, addColumnActionId: 'addCol',
+    toneRules: [{ when: 'value > 5', tone: 'danger' }],
+    columns: [{ id: 'd1', label: '1' }, { id: 'd2', label: '2' }],
+    sections: [{ id: 's', title: null, rows: [
+      { id: 'a', label: 'Alpha', editable: true, cells: [{ value: '1' }, { value: '2' }] },
+      { id: 'b', label: 'Beta', editable: true, cells: [{ value: '3' }, { value: '4' }] },
+    ] }],
+  }
+  const spec = matrixSpecOf(wire, 'g2')
+  const box = el('div', { class: 'mateu-matrix-box' })
+  const filter = el('oj-input-text', { 'data-mx-filter': 'true' })
+  const addBtn = el('oj-button', { 'data-mx-add-column': 'addCol' })
+  const grid = el('oj-data-grid', { class: 'mateu-matrix', 'data-matrix-id': 'g2', 'data-cell-action': 'openCell' })
+  grid.data = { __mateu: { spec, expanded: { add: () => {}, delete: () => {} }, flat: { setExpanded: () => {} } } }
+  box.appendChild(filter); box.appendChild(addBtn); box.appendChild(grid)
+  doc.body.appendChild(box)
+  installMatrixGrids(doc)
+  const later = el('div')
+  later.appendChild(el('oj-data-grid', { class: 'mateu-matrix' }))
+  observers[0].fn([{ addedNodes: [later, el('oj-data-grid', { class: 'mateu-matrix' }), { nodeType: 3 }] }])
+  assert.equal(observers.length, 4, 'the page, the grid on it and the two added later')
+  observers[1].fn([])
+  const sink = sinkLog()
+  setMatrixActionSink(sink)
+  const writes = []
+  setMatrixStateSink((surfaceId, key, value, dirty) => writes.push([key, value, dirty]))
+  const fed = []
+  const keySet = { add: () => keySet, delete: () => keySet }
+  setMatrixProviderFactory((s) => { fed.push(s); return { __mateu: { spec: s, expanded: keySet, flat: { setExpanded: () => {} } } } })
+  try {
+    // the filter keeps the rows whose label matches; the grid gets a provider over them
+    filter.rawValue = 'alp'
+    fire(filter, 'rawValueChanged', { detail: { value: 'alp' } })
+    assert.equal(fed.length, 1)
+    assert.notEqual(fed[0].data, spec.data)
+    // a value typed in an editor repaints the cell by the tone rules
+    const cell = el('div', { role: 'gridcell' })
+    const input = el('oj-input-number', { 'data-mx-edit': 'true', 'data-mx-row': 'a', 'data-mx-col': 'd1' })
+    cell.appendChild(input); grid.appendChild(cell)
+    fire(input, 'rawValueChanged', { detail: { value: '9' } })
+    input.rawValue = null
+    fire(input, 'rawValueChanged', { detail: {} })
+    // Escape while an editor is open does nothing; a paste inside the editor is the editor's
+    fire(input, 'keydown', { key: 'Escape' })
+    const inEditor = fire(input, 'paste', { clipboardData: { getData: () => '1' } })
+    assert.equal(inEditor.defaultPrevented, false)
+    cell.remove()
+    // with nothing to anchor it, a paste is left alone; Escape with no selection changes nothing
+    assert.equal(fire(grid, 'paste', { clipboardData: { getData: () => '1' } }).defaultPrevented, false)
+    fire(grid, 'keydown', { key: 'Escape' })
+    fire(grid, 'keydown', { key: 'Enter' })
+    // add column runs its action; a linking cell runs the cell action with its value
+    fire(addBtn, 'ojAction')
+    assert.deepEqual(sink.calls[0], ['addCol', {}, {}])
+    const link = el('a', { 'data-mx-link': 'true', 'data-mx-row': 'b', 'data-mx-col': 'd2', text: '4' })
+    grid.appendChild(link)
+    fire(link, 'click')
+    assert.deepEqual(sink.calls[1], ['openCell', { _rowId: 'b', _columnId: 'd2', _value: '4' }, {}])
+    fire(filter, 'rawValueChanged', { detail: { value: '' } })
+    // a paste over a painted cell repaints it (its label, its text, its tone) where JET shows it
+    const shown = el('div', { role: 'gridcell', class: 'oj-datagrid-cell mateu-matrix-old' })
+    const span = el('span', { class: 'mateu-matrix-value', 'data-mx-row': 'b', 'data-mx-col': 'd1' })
+    const text = el('span', { class: 'mateu-matrix-text', text: '3' })
+    span.appendChild(text); shown.appendChild(span); grid.appendChild(shown)
+    grid.currentCell = { keys: { row: 's/b', column: 'c0' } }
+    assert.equal(fire(grid, 'paste', { clipboardData: { getData: () => '8' } }).defaultPrevented, true)
+    assert.equal(text.textContent, '8')
+    assert.equal(shown.classList.contains('mateu-matrix-old'), false)
+    assert.deepEqual(writes.at(-1), ['g2_edits', { b: { d1: '8' } }, true])
+    // expanding and collapsing a section or a row is remembered
+    const item = (key) => ({ detail: { item: { metadata: { rowItem: { metadata: { key } } } } } })
+    fire(grid, 'ojCollapseRequest', item('§s'))
+    fire(grid, 'ojExpandRequest', item('§s'))
+    fire(grid, 'ojExpandRequest', item('s/a'))
+    fire(grid, 'ojCollapseRequest', item('s/a'))
+    fire(grid, 'ojExpandRequest', { detail: {} })
+    // events outside a matrix are ignored
+    const other = el('div')
+    doc.body.appendChild(other)
+    fire(other, 'rawValueChanged', { detail: { value: 'x' } })
+    fire(other, 'paste', { clipboardData: { getData: () => '1' } })
+    fire(other, 'keydown', { key: 'Escape' })
+    fire(other, 'ojAction')
+    fire(other, 'click')
+    assert.equal(sink.calls.length, 2)
+  } finally {
+    setMatrixProviderFactory(null)
+    setMatrixActionSink(null)
+    setMatrixStateSink(null)
+  }
+})
+
+test('matrix wave 2: JET\'s disclosure icon of a parent row is a button named after the row, with aria-expanded', () => {
+  const { el } = makeDom()
+  const grid = el('oj-data-grid', { class: 'mateu-matrix' })
+  const header = el('div', { class: 'oj-datagrid-header-cell' })
+  const icon = el('div', { class: 'oj-datagrid-icon-container oj-datagrid-disclosure-icon', title: 'Collapse' })
+  const state = el('div', { class: 'oj-component-icon oj-datagrid-expanded-icon' })
+  icon.appendChild(state)
+  header.appendChild(icon)
+  header.appendChild(el('div', { class: 'oj-datagrid-header-cell-content', text: 'Single room' }))
+  grid.appendChild(header)
+  syncMatrixDisclosures(grid)
+  assert.equal(icon.getAttribute('role'), 'button')
+  assert.equal(icon.getAttribute('aria-label'), 'Single room')
+  assert.equal(icon.getAttribute('aria-expanded'), 'true')
+  state.setAttribute('class', 'oj-component-icon oj-datagrid-collapsed-icon')
+  syncMatrixDisclosures(grid)
+  assert.equal(icon.getAttribute('aria-expanded'), 'false')
+})
+
+test('matrix: a grid that measured itself while detached (NaN rows) is not answered but refreshed once laid out — it hung the page', () => {
+  // oj-data-grid re-rendered as the page projects twice measures 0 rows of 0 px and asks for NaN
+  // rows, then for more forever: that fetch must not be answered
+  assert.equal(matrixFetchMeasured({ rowOffset: 0, rowCount: NaN, columnCount: NaN }), false)
+  assert.equal(matrixFetchMeasured({ rowOffset: 0, rowCount: 7, columnCount: 17 }), true)
+  assert.equal(matrixFetchMeasured({ rowOffset: 9, rowCount: 0, columnCount: 5 }), true)
+  const { doc, win, el } = makeDom()
+  const frames = []
+  win.requestAnimationFrame = (fn) => { frames.push(fn); return frames.length }
+  const provider = { __mateu: {} }
+  const grid = el('oj-data-grid', { class: 'mateu-matrix' })
+  grid.data = provider
+  let refreshed = 0
+  grid.refresh = () => { refreshed++ }
+  // detached: nobody holds the provider on the page → its fetches stop; nothing to refresh yet
+  assert.equal(matrixProviderInUse(provider, doc), false)
+  matrixRefreshWhenLaidOut(provider, win)
+  frames.shift()()
+  assert.equal(refreshed, 0)
+  // on the page with a size: refreshed once (JET measures again)
+  doc.body.appendChild(grid)
+  Object.defineProperty(grid, 'offsetWidth', { value: 800 })
+  Object.defineProperty(grid, 'offsetHeight', { value: 400 })
+  assert.equal(matrixProviderInUse(provider, doc), true)
+  frames.shift()()
+  assert.equal(refreshed, 1)
+  assert.equal(frames.length, 0)
 })
 
 // ── tape chart ───────────────────────────────────────────────────────────────────────────────

@@ -1899,3 +1899,206 @@ public class FieldSuppliersForm : ILabelSupplier, IDescriptionSupplier, IStyleSu
 
     public bool IsHidden(string memberName) => memberName == nameof(Secret);
 }
+
+// ── Wave 2 (date matrices): matrix-selection(-action), matrix-editor(-save), matrix-spreadsheet.
+// Mirror Java's MatrixConformanceFixtures. Dates are fixed: nothing here depends on today.
+
+public static class MatrixFixtureCells
+{
+    /// <summary>A cell of the strip: past before 4 May, closed 10–14 May, on request 20 May, an
+    /// event 1 June.</summary>
+    public static MatrixCell StripCell(DateOnly day)
+    {
+        if (day < new DateOnly(2026, 5, 4)) return new MatrixCell("") { Past = true };
+        var cell = new MatrixCell("");
+        var weekend = day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+        if (day >= new DateOnly(2026, 5, 10) && day <= new DateOnly(2026, 5, 14))
+            cell = cell with { Tone = "danger", Tooltip = "Closed" };
+        else if (weekend)
+            cell = cell with { Tone = "neutral" };
+        if (day == new DateOnly(2026, 5, 20)) cell = cell with { Mark = "warning", Tooltip = "On request" };
+        if (day == new DateOnly(2026, 6, 1)) cell = cell with { Icon = "star", Tooltip = "Trade fair" };
+        return cell;
+    }
+}
+
+[UI("conformance/matrix-selection"), Title("Inventory")]
+public class InventoryStripPage : IComponentTreeSupplier
+{
+    public IComponent Component() => new Form
+    {
+        Title = "Inventory",
+        Content =
+        [
+            MatrixGrid.MonthDayStrip("inventory", new DateOnly(2026, 5, 1), new DateOnly(2026, 6, 1),
+                MatrixFixtureCells.StripCell) with
+            {
+                RowHeaderLabel = "Month",
+                Legend =
+                [
+                    MatrixLegendItem.Fill("Closed", "danger"),
+                    MatrixLegendItem.Fill("Weekend", "neutral"),
+                    MatrixLegendItem.Mark("On request", "warning"),
+                ],
+                SelectionActions =
+                [
+                    new MatrixSelectionAction("stopSell", "Stop sell") { Icon = "lock" },
+                    new MatrixSelectionAction("openSell", "Open sell"),
+                ],
+            },
+        ],
+    };
+
+    public string? Style => null;
+
+    [Action]
+    public Message StopSell(RunActionRqDto rq)
+    {
+        var days = MatrixSelection.Dates(rq, "inventory");
+        if (days.Count == 0) return new Message("Nothing selected");
+        static string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        return new Message($"Stop sell: {days.Count} days, {Iso(days[0])} to {Iso(days[^1])}");
+    }
+
+    [Action]
+    public Message OpenSell(RunActionRqDto rq) =>
+        new($"Open sell: {MatrixSelection.From(rq, "inventory").Count}");
+}
+
+[UI("conformance/matrix-editor"), Title("Allotment")]
+public class AllotmentPage : IComponentTreeSupplier
+{
+    private static MatrixRow SubRow(string id, string label, bool editable, MatrixEditor? editor, params MatrixCell[] cells) =>
+        new(id, label) { Editable = editable, Editor = editor, Cells = cells };
+
+    public IComponent Component() => new Form
+    {
+        Title = "Allotment",
+        Toolbar = [new Button("Save", "save")],
+        Content =
+        [
+            new MatrixGrid
+            {
+                Id = "allotment",
+                RowHeaderLabel = "Room type",
+                EditMode = MatrixEditMode.Batch,
+                Selection = MatrixSelectionMode.Range,
+                SelectionActions = [new MatrixSelectionAction("closeSales", "Close sales")],
+                ToneRules = [new MatrixToneRule("value < 0", "danger"), new MatrixToneRule("value === 0", "warning")],
+                Legend =
+                [
+                    MatrixLegendItem.Fill("Overbooked", "danger"),
+                    MatrixLegendItem.Mark("Changed by the hotel", "info"),
+                ],
+                Columns =
+                [
+                    new MatrixColumn("2026-05-11", "Mon 11") { Group = "May 2026", Past = true },
+                    new MatrixColumn("2026-05-12", "Tue 12") { Group = "May 2026" },
+                    new MatrixColumn("2026-05-13", "Wed 13") { Group = "May 2026" },
+                    new MatrixColumn("2026-05-14", "Thu 14") { Group = "May 2026" },
+                ],
+                Sections =
+                [
+                    new MatrixSection
+                    {
+                        Id = "rooms",
+                        Title = "Rooms",
+                        Header = "Contract 2026 · net rates",
+                        Rows =
+                        [
+                            new MatrixRow("dbl", "Double room")
+                            {
+                                Emphasis = true,
+                                Cells = [MatrixCell.Of(10), MatrixCell.Of(10), MatrixCell.Of(8), MatrixCell.Of(8)],
+                                Children =
+                                [
+                                    SubRow("dbl-allot", "Allotment", true, MatrixEditor.Integer(0, null),
+                                        MatrixCell.Of(10), MatrixCell.Of(10),
+                                        new MatrixCell("8") { Mark = "info", Tooltip = "Changed by the hotel on 2 May" },
+                                        MatrixCell.Of(8)),
+                                    SubRow("dbl-release", "Release (days)", true, MatrixEditor.Integer(0, 30),
+                                        MatrixCell.Of(7), MatrixCell.Of(7), MatrixCell.Of(7), MatrixCell.Of(3)),
+                                    SubRow("dbl-free", "Free", false, null,
+                                        MatrixCell.Of(2), MatrixCell.Of(0),
+                                        new MatrixCell("-1") { Tone = "danger", Tooltip = "One room overbooked" },
+                                        MatrixCell.Of(3)),
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    };
+
+    public string? Style => null;
+
+    [Action]
+    public Message Save(RunActionRqDto rq)
+    {
+        var edits = MatrixEdits.From(rq, "allotment");
+        return new Message($"Saved {edits.Count}: "
+                           + string.Join(", ", edits.Select(e => $"{e.RowId}@{e.ColumnId}={e.Value}")));
+    }
+
+    [Action]
+    public Message CloseSales(RunActionRqDto rq) =>
+        new($"Closed {MatrixSelection.From(rq, "allotment").Count}");
+}
+
+[UI("conformance/matrix-spreadsheet"), Title("Rates")]
+public class RatesSheetPage : IComponentTreeSupplier
+{
+    private static MatrixRow RateRow(string id, string label, string code, string board, string bar) =>
+        new(id, label)
+        {
+            Editable = true,
+            Attributes = new Dictionary<string, string?> { ["code"] = code, ["board"] = board },
+            Cells = [MatrixCell.Of(bar), MatrixCell.Of("")],
+        };
+
+    public IComponent Component() => new Form
+    {
+        Title = "Rates",
+        Toolbar = [new Button("Save", "save")],
+        Content =
+        [
+            new MatrixGrid
+            {
+                Id = "rates",
+                RowHeaderLabel = "Room",
+                EditMode = MatrixEditMode.Batch,
+                Selection = MatrixSelectionMode.Range,
+                RowFilter = true,
+                AddColumnActionId = "addRatePlan",
+                AddColumnLabel = "Add rate plan",
+                AttributeColumns = [new MatrixColumn("code", "Code"), new MatrixColumn("board", "Board")],
+                Columns =
+                [
+                    new MatrixColumn("bar", "BAR") { Editor = new MatrixEditor("number") { Min = 0, Step = 0.5 } },
+                    new MatrixColumn("note", "Note") { Editor = MatrixEditor.Text() },
+                ],
+                Sections =
+                [
+                    new MatrixSection
+                    {
+                        Rows =
+                        [
+                            RateRow("dbl-bb", "Double", "DBL", "BB", "120.00"),
+                            RateRow("dbl-hb", "Double", "DBL", "HB", "150.00"),
+                            RateRow("sgl-bb", "Single", "SGL", "BB", "90.00"),
+                        ],
+                    },
+                ],
+            },
+        ],
+    };
+
+    public string? Style => null;
+
+    [Action]
+    public Message Save(RunActionRqDto rq) => new($"Saved {MatrixEdits.From(rq, "rates").Count}");
+
+    [Action]
+    public Message AddRatePlan(RunActionRqDto rq) => new("Add rate plan");
+}

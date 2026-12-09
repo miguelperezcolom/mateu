@@ -1204,30 +1204,64 @@ export interface MasterDetailLayoutDto {
 }
 
 export interface MatrixCellDto {
+  disabled?: boolean;
+  icon?: string;
   link?: boolean;
+  mark?: string;
+  past?: boolean;
   tone?: string;
+  tooltip?: string;
   value?: string;
 }
 
 export interface MatrixColumnDto {
+  editor?: MatrixEditorDto;
   group?: string;
   id?: string;
   label?: string;
+  past?: boolean;
   tone?: string;
+}
+
+export interface MatrixEditorDto {
+  max?: number;
+  min?: number;
+  step?: number;
+  type?: string;
 }
 
 export interface MatrixGridDto {
   type: "MatrixGrid";
+  addColumnActionId?: string;
+  addColumnLabel?: string;
+  attributeColumns?: Array<MatrixColumnDto>;
   cellActionId?: string;
   columns?: Array<MatrixColumnDto>;
   editActionId?: string;
+  editMode?: string;
+  legend?: Array<MatrixLegendItemDto>;
+  rowFilter?: boolean;
   rowHeaderLabel?: string;
   sections?: Array<MatrixSectionDto>;
+  selection?: string;
+  selectionActionId?: string;
+  selectionActions?: Array<MatrixSelectionActionDto>;
+  toneRules?: Array<MatrixToneRuleDto>;
+}
+
+export interface MatrixLegendItemDto {
+  kind?: string;
+  label?: string;
+  tone?: string;
 }
 
 export interface MatrixRowDto {
+  attributes?: Record<string, string>;
   cells?: Array<MatrixCellDto>;
+  children?: Array<MatrixRowDto>;
+  collapsed?: boolean;
   editable?: boolean;
+  editor?: MatrixEditorDto;
   emphasis?: boolean;
   id?: string;
   label?: string;
@@ -1235,9 +1269,21 @@ export interface MatrixRowDto {
 
 export interface MatrixSectionDto {
   collapsed?: boolean;
+  header?: string;
   id?: string;
   rows?: Array<MatrixRowDto>;
   title?: string;
+}
+
+export interface MatrixSelectionActionDto {
+  actionId?: string;
+  icon?: string;
+  label?: string;
+}
+
+export interface MatrixToneRuleDto {
+  tone?: string;
+  when?: string;
 }
 
 export interface MenuBarDto {

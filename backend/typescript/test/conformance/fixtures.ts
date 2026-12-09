@@ -147,6 +147,7 @@ import {
   ListingComponent,
 } from "../../src/index.js";
 import { moreCases } from "./fixtures-more.js";
+import { matrixCases } from "./matrixFixtures.js";
 import { routedTabsCases, routedTabsClasses } from "./routedTabsFixtures.js";
 import { deepNestingCases, deepNestingClasses } from "./deepNestingFixtures.js";
 import type { Fixtures } from "./runner.js";
@@ -1651,6 +1652,7 @@ const cases: Record<string, Function> = {
   "island-data": IslandDataPage,
   "fluent-crudl-options": FluentCrudlOptionsPage,
   ...moreCases,
+  ...matrixCases,
   ...routedTabsCases,
   ...deepNestingCases,
 };

@@ -1080,6 +1080,15 @@
         "surfaceId": "string"
       }
     },
+    "mateuMatrixState": {
+      "description": "a MatrixGrid's selection (<id>_selection, never dirty) or batch edits (<id>_edits, dirty when the owner tracks it) changed in the DOM (installMatrixGrids): the content page writes it into the context that owns the grid",
+      "payloadType": {
+        "surfaceId": "string",
+        "key": "string",
+        "value": "any",
+        "dirty": "boolean"
+      }
+    },
     "mateuTilesReordered": {
       "description": "el usuario reordeno los tiles de una rejilla reordenable (orden ya guardado): la pagina de contenido re-proyecta el host",
       "payloadType": {
