@@ -28,8 +28,12 @@ export const splitForBulkBar = <B extends ActionNode>(toolbar: B[] | undefined, 
 /** The bar shows while at least one row is selected (and it has something to offer). */
 export const bulkBarShown = (selectionCount: number, actions: number): boolean => selectionCount > 0 && actions > 0
 
-/** The state with the selection under `keys` emptied (a new object; the others keep their values). */
+/** The state with the selection under `keys` emptied (a new object, and the given one emptied in place; the others keep their values). */
 export const withSelectionCleared = <S extends Record<string, unknown>>(state: S | undefined, keys: string[]): S => {
+    // the state object a listing holds is SHARED with its table and its owner (the grid writes the
+    // selection into it in place): it is emptied there too, or the owner's next render hands the
+    // old selection back and "Clear selection" does nothing (Vaadin)
+    if (state) for (const key of keys) if (key in state) (state as Record<string, unknown>)[key] = []
     const next = { ...(state ?? {}) } as Record<string, unknown>
     for (const key of keys) next[key] = []
     return next as S

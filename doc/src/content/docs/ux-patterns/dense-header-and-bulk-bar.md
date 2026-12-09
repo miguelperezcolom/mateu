@@ -40,7 +40,7 @@ public class OrderRecord {
 
   @Section("Lines")
   @ReadOnly
-  public List<OrderLine> lines = …;
+  public List<OrderLine> lines = new ArrayList<>();   // the order's lines
 
   @Toolbar
   public Message print() { … }            // stays in the page toolbar

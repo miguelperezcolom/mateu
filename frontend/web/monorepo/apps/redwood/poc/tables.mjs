@@ -411,7 +411,7 @@ export function installBulkBars(doc = typeof document !== 'undefined' ? document
   // oj-table's selectedChanged does not bubble: heard in CAPTURE on the document
   doc.addEventListener('selectedChanged', (e) => {
     const table = e.target
-    if (!table || table.tagName !== 'OJ-TABLE') return
+    if (!table || String(table.tagName).toLowerCase() !== 'oj-table') return
     const bar = bulkBarOfTable(doc, table)
     if (!bar) return
     const value = e.detail && e.detail.value

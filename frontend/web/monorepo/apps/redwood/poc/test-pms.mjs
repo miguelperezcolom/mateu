@@ -3679,4 +3679,13 @@ test('bulk bar (§4): on screen — shown with the first checked row, the count 
   dnClear()
 })
 
+test('date range ends: an object, Vaadin\'s "from;to" text with an end missing, anything else', async () => {
+  const { dateRangeEndsOf } = await import('./core/rowEditor.mjs')
+  assert.deepEqual(dateRangeEndsOf({ from: '2026-01-01' }), { from: '2026-01-01', to: null })
+  assert.deepEqual(dateRangeEndsOf('2026-01-01;'), { from: '2026-01-01', to: null })
+  assert.deepEqual(dateRangeEndsOf(';2026-02-01'), { from: null, to: '2026-02-01' })
+  assert.deepEqual(dateRangeEndsOf('2026-01-01'), { from: null, to: null })
+  assert.deepEqual(dateRangeEndsOf(null), { from: null, to: null })
+})
+
 console.log(`  (deep nesting) ${pass} tests PMS OK`)

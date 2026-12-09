@@ -30,11 +30,12 @@ describe('the bulk bar (design/backoffice-components.md §4)', () => {
         expect(bulkBarShown(1, 1)).toBe(true)
     })
 
-    it('clears the selection in a new state, keeping the rest', () => {
+    it('clears the selection in a new state AND in the shared one, keeping the rest', () => {
         const state = { a: 1, lines_selected_items: [{ sku: 'L1' }], crud_selected_items: [{}] }
         const next = withSelectionCleared(state, ['lines_selected_items'])
         expect(next).not.toBe(state)
         expect(next).toEqual({ a: 1, lines_selected_items: [], crud_selected_items: [{}] })
+        expect(state.lines_selected_items, 'the shared object is emptied too').toEqual([])
         expect(withSelectionCleared(undefined, ['x'])).toEqual({ x: [] })
     })
 
