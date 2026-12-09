@@ -9,6 +9,7 @@ from mateu_ui.dtos import (
     RestDataSource,
     ServerSideComponent,
     Trigger,
+    UIFragment,
     UIIncrement,
 )
 from mateu_ui.uidl import (
@@ -249,6 +250,13 @@ class DispatchMixin(MixinBase):
                     return self._handle_view(t0, rq, None)
                 return self.render_app(t0, rq, request_base_url)
 
+        # 1b. An Auditable view's History (and its dialog's own search): answered before the view's
+        # own handlers, which would refuse it or answer the dialog's search with their rows (Java's
+        # AuditActionRunner, checked before a view's action handlers).
+        audited = self.audited_type(rq)
+        if audited is not None:
+            return self.audit_action(audited, rq)
+
         # 2. A Crud (by serverSideType or route prefix) — list / detail / new / edit + actions.
         c = self.resolve_crud(rq)
         if c is not None:
@@ -480,6 +488,11 @@ class DispatchMixin(MixinBase):
         ):
             return self.notifications_action(type_, rq)
 
+        # 2b'. Saved listing views kept on the server — the same app-level rail (mirrors Java's
+        # SavedViewsActionRunner).
+        if (rq.action_id or "").startswith("_saved-views-"):
+            return self.saved_views_action(rq)
+
         # 2c. The command palette's entity search — same app-level rail (mirrors Java's
         # GlobalSearchActionRunner).
         if rq.action_id == "_globalsearch":
@@ -501,6 +514,12 @@ class DispatchMixin(MixinBase):
         # Java's PresenceActionRunner).
         if rq.action_id == "_presence":
             return self.presence_action(type_, rq)
+        # 2d''. Offline operation + sync: the manifest, a screen's pack, a dataset's pull and a
+        # device's change (mirrors Java's OfflineActionRunner; design/offline/protocol.md).
+        from .. import offline
+
+        if offline.is_offline_action(rq.action_id):
+            return offline.answer(self, type_, rq)
 
         # 3. A wizard.
         if issubclass(type_, Wizard):
@@ -516,6 +535,37 @@ class DispatchMixin(MixinBase):
         # 4. A plain view.
         instance = type_()
         self.bind_state(instance, rq.component_state)
+        # a CollectionDetail's selection travels as state._selectedId (Java's key, the one the
+        # renderers mark the open row from); "selectedId", bound above, is still read
+        from mateu_ui.uidl import CollectionDetail as _CollectionDetail
+
+        if isinstance(instance, _CollectionDetail):
+            selected = (rq.component_state or {}).get(_CollectionDetail.SELECTED_ID_KEY)
+            if selected is not None:
+                instance.select(selected)
+        # the URL is the selection: a reload, a shared link or Back/forward load ?item= / ?record=
+        from . import selection_in_url
+        from mateu_ui.uidl import GeneralOverview as _GeneralOverview
+
+        if isinstance(instance, _GeneralOverview):
+            # a level of a trail: its records go to the breadcrumb's switcher (navigation in depth
+            # §7), which replaces its own (Java's GeneralOverview.isHidden("record"))
+            from .. import routed_tabs as _routed_tabs
+
+            if _routed_tabs.trail_of(self.routes, self.registry, selection_in_url.route_with_query.get() or rq.route):
+                options = [(o[0], o[1]) for o in instance.switcher_options()]
+                if options:
+                    setattr(instance, "_switcher_in_trail", True)  # read by GeneralOverview.component()
+                    _routed_tabs.trail_siblings.set((selection_in_url.RECORD, options))
+        if not rq.action_id:
+            if isinstance(instance, _CollectionDetail):
+                item = selection_in_url.from_url(rq, selection_in_url.ITEM)
+                if item is not None:
+                    instance.select(item)
+            if isinstance(instance, _GeneralOverview):
+                record = selection_in_url.from_url(rq, selection_in_url.RECORD)
+                if record is not None:
+                    instance.record = record
         if isinstance(instance, (TodoList, CalendarPage)):
             # The archetype's data (and its click's action_on) may depend on the inbound
             # request — the port's analogue of Java's HttpRequest injection.
@@ -543,6 +593,46 @@ class DispatchMixin(MixinBase):
             if result is None or result is instance:
                 return self.render(type_, instance, rq, layout_override)
             return self.map_result(result, rq)
+        # 4a''. A CollectionDetail's built-in actions (Java's @Action methods on the archetype):
+        # the listing's row-open "view" (the row's id in id, else _clickedRow.id, else _item) and
+        # the older selectCollectionItem (_item) select a row and re-render in place; the listing's
+        # own "search" answers the same rows as data; filterCollection re-renders with the search.
+        from mateu_ui.uidl import CollectionDetail
+
+        if isinstance(instance, CollectionDetail) and rq.action_id in CollectionDetail.ACTION_IDS:
+            params = rq.parameters or {}
+            if rq.action_id == "view":
+                row_id = params.get("id")
+                clicked = params.get("_clickedRow")
+                if row_id is None and isinstance(clicked, dict):
+                    row_id = clicked.get("id")
+                if row_id is None:
+                    row_id = params.get("_item")
+                if row_id is not None:
+                    instance.select(row_id)
+                return selection_in_url.with_selection_in_url(
+                    self.render(type_, instance, rq), rq, self.target(rq), selection_in_url.ITEM, row_id
+                )
+            elif rq.action_id == "selectCollectionItem":
+                instance.select(params.get("_item"))
+                return selection_in_url.with_selection_in_url(
+                    self.render(type_, instance, rq),
+                    rq,
+                    self.target(rq),
+                    selection_in_url.ITEM,
+                    params.get("_item"),
+                )
+            elif rq.action_id == "search":
+                return UIIncrement.of(
+                    fragments=[
+                        UIFragment(
+                            target_component_id=self.target(rq),
+                            data={CollectionDetail.COLLECTION_ID: instance.collection_page()},
+                            action="Replace",
+                        )
+                    ]
+                )
+            return self.render(type_, instance, rq)
         # 4b. Archetype in-place actions (CollectionDetail / GeneralOverview): selection, search
         # filtering and record switching mutate the bound state and re-render the tree — no
         # navigation, no method dispatch.
@@ -551,6 +641,14 @@ class DispatchMixin(MixinBase):
                 raw = rq.parameters.get("_item") if rq.parameters else None
                 instance.selected_id = None if raw is None else str(raw)  # type: ignore[attr-defined]
                 return self.render(type_, instance, rq)
+            if rq.action_id == "switchRecord" and isinstance(instance, _GeneralOverview):
+                return selection_in_url.with_selection_in_url(
+                    self.render(type_, instance, rq),
+                    rq,
+                    self.target(rq),
+                    selection_in_url.RECORD,
+                    instance.record,
+                )
             if rq.action_id in ("filterCollection", "switchRecord"):
                 return self.render(type_, instance, rq)
         # 4c. A CalendarPage's built-in actions: the toolbar chevrons/Today move the displayed
@@ -728,9 +826,16 @@ def _definition_window_title(layout, state: dict | None, route: str | None) -> s
     title = getattr(layout, "title", None)
     if isinstance(title, str) and title.strip():
         values = state or {}
+        from .. import routed_tabs
+
+        # `${route.x}`: the path parameters of every level of the route (the request's scope)
+        route_scope = routed_tabs.route_params()
 
         def value_of(expression: str):
             key = expression.strip()
+            if key.startswith("route."):
+                value = route_scope.get(key[len("route.") :])
+                return None if value is None or str(value).strip() == "" else str(value)
             key = key[len("state.") :] if key.startswith("state.") else key
             value = values.get(key)
             return None if value is None or str(value).strip() == "" else str(value)

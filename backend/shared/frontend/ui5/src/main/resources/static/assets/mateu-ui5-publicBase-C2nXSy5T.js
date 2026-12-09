@@ -1,0 +1,1 @@
+var e=(e,t)=>e===t||e.startsWith(t+`/`)||e.startsWith(t+`?`)||e.startsWith(t+`#`),t=(t,n=``)=>!n||typeof t!=`string`||!t.startsWith(`/`)||t.startsWith(`//`)||e(t,n)?t:n+t;export{t};

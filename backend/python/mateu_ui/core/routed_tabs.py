@@ -13,6 +13,8 @@ raising, so an app with no authored routes behaves as before.
 
 from __future__ import annotations
 
+import re
+
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
@@ -110,7 +112,9 @@ def visible_children_of(routes, concrete_path: str | None, authorized=None) -> l
     return [
         c
         for c in children_of(routes, concrete_path)
-        if shows(getattr(c.entry, "show", None))
+        # a `display: page` child is a level of its own, never one of the master's tabs
+        if not _declares_page(c.entry)
+        and shows(getattr(c.entry, "show", None))
         and (
             authorized is None
             or not c.entry.restricts_access()
@@ -205,6 +209,8 @@ def dedupe_title(title: str | None, routes=None, registry=None, route: str | Non
         if len(chain) < 2:
             return title
         leaf, leaf_path = chain[-1]
+        if _declares_page(leaf):
+            return title  # a page of its own: no tab draws its label
         if "/" + _normalize(route) != leaf_path:
             return title  # a record inside the tab: its own title
         parent, parent_path = chain[-2]
@@ -253,6 +259,224 @@ def chain_params(routes=None, route: str | None = None) -> dict[str, Any]:
         if match is not None:
             out.update(match.path_params)
     return out
+
+
+def _declares_page(entry) -> bool:
+    check = getattr(entry, "declares_page_display", None)
+    return bool(check()) if callable(check) else False
+
+
+def deepest_page_level(chain: list[tuple[Any, str]]) -> int:
+    """The index of the deepest level of ``chain`` (below its root) declared ``display: page``, or
+    0 when none is (Java's RouteChains.deepestPageLevel)."""
+    for i in range(len(chain) - 1, 0, -1):
+        if _declares_page(chain[i][0]):
+            return i
+    return 0
+
+
+#: The reserved data key the ``route`` scope travels under (Java's RouteParamsData.KEY).
+ROUTE_PARAMS_KEY = "_routeParams"
+
+
+def route_params(routes=None, route: str | None = None) -> dict[str, Any]:
+    """The ``route`` scope: the path parameters of EVERY level of ``route``'s chain (``${route.x}``),
+    outermost first, a deeper value winning. Empty when the route has no authored chain (Java's
+    RouteChains.routeParamsOf)."""
+    return chain_params(routes, route)
+
+
+#: The reserved data key the trail travels under (Java's RouteTrail.KEY).
+TRAIL_KEY = "_trail"
+
+#: The records a GeneralOverview gives the CURRENT level of its trail (Java's
+#: ``RouteTrail.SIBLINGS_ATTRIBUTE``): ``(parameter, [(value, label), …])``, per request.
+trail_siblings: ContextVar[tuple[str, list] | None] = ContextVar("mateu_trail_siblings", default=None)
+
+_ROUTE_PLACEHOLDER = None
+
+
+def trail_label(template: str | None, params: dict[str, Any]) -> str | None:
+    """``template`` with its ``${route.x}`` placeholders filled from ``params``; None when there is
+    no template, a placeholder reads another scope, or a route value is missing (Java's
+    RouteTrail.labelOf)."""
+    import re
+
+    global _ROUTE_PLACEHOLDER
+    if _ROUTE_PLACEHOLDER is None:
+        _ROUTE_PLACEHOLDER = re.compile(r"\$\{\s*route\.([A-Za-z_$][A-Za-z0-9_$]*)\s*}")
+    if not template or not template.strip():
+        return None
+    missing = False
+
+    def fill(m):
+        nonlocal missing
+        value = params.get(m.group(1))
+        if value is None:
+            missing = True
+            return ""
+        return str(value)
+
+    filled = _ROUTE_PLACEHOLDER.sub(fill, template)
+    if missing:
+        return None
+    label = filled.strip()
+    return None if not label or "${" in label else label
+
+
+def segment_label(route: str) -> str | None:
+    """A collection named by its last segment: ``sales-orders`` → Sales orders (Java's
+    RouteTrail.segmentLabel)."""
+    trimmed = _normalize(route)
+    last = trimmed[trimmed.rfind("/") + 1:] if "/" in trimmed else trimmed
+    if not last or last.startswith(":"):
+        return None
+    return humanize_constant(last.replace("-", " ").replace("_", " "))
+
+
+def _level_kind_of(registry, entry) -> str:
+    """The route's declared kind, else its view model's ``@level``, else inferred."""
+    if entry.kind and str(entry.kind).strip():
+        return entry.level_kind_or_inferred()
+    if entry.view_model and registry is not None:
+        try:
+            cls = registry.authored_type(entry.view_model)
+            value = getattr(cls, "__mateu_level__", None) if cls is not None else None
+            if value in ("collection", "record"):
+                return value
+        except Exception:  # noqa: BLE001 - not a class we can read: inferred
+            pass
+    return entry.level_kind_or_inferred()
+
+
+def _trail_title_of(registry, entry, definition_title) -> str | None:
+    """The route's title, else its layout's title, else its view model's static title."""
+    if entry.title and str(entry.title).strip():
+        return entry.title
+    if definition_title is not None:
+        layout_title = definition_title(entry.definition)
+        if layout_title is not None:
+            return layout_title
+    title = _static_title_of(registry, entry.view_model)
+    if title is None and entry.view_model and registry is not None:
+        # the port idiom: an app's title is its @app("…") (Java's @Title on the app class)
+        try:
+            cls = registry.authored_type(entry.view_model)
+            app_title = getattr(cls, "__mateu_app__", None) if cls is not None else None
+            title = app_title if isinstance(app_title, str) and app_title.strip() else None
+        except Exception:  # noqa: BLE001
+            title = None
+    return title
+
+
+def trail_of(routes, registry, route: str | None, definition_title=None) -> list[dict[str, Any]]:
+    """The trail of ``route``: one ``{route, label, kind}`` per level of its chain (Java's
+    RouteTrail.of) — a chain of two levels or more, answered exactly by its leaf, not under an
+    ``@app(back_link=PARENT)`` ancestor; the mount root is no level. Empty otherwise."""
+    if routes is None or route is None:
+        return []
+    chain = chain_links(routes, route)
+    if len(chain) < 2:
+        return []
+    requested = "/" + _normalize(re.split(r"[?#]", route)[0])
+    if requested != chain[-1][1]:
+        return []
+    from .page_breadcrumbs import inside_back_link_app
+
+    if registry is not None and inside_back_link_app(routes, registry, route):
+        return []
+    trail: list[dict[str, Any]] = []
+    params: dict[str, Any] = {}
+    for entry, path in chain:
+        try:
+            match = routes.match(path)
+        except Exception:  # noqa: BLE001
+            match = None
+        if match is not None:
+            params.update(match.path_params)
+        if not _normalize(entry.route):
+            continue  # the mount root is the app, not a level
+        kind = _level_kind_of(registry, entry)
+        label = trail_label(_trail_title_of(registry, entry, definition_title), params)
+        if label is None and kind == "collection":
+            label = segment_label(entry.route)
+        item: dict[str, Any] = {"route": path}
+        if label is not None:
+            item["label"] = label
+        item["kind"] = kind
+        trail.append(item)
+    if len(trail) < 2:
+        return []
+    siblings = trail_siblings.get()
+    if siblings is not None:
+        from urllib.parse import quote
+
+        parameter, options = siblings
+        path = trail[-1]["route"]
+        listed = [
+            {
+                "route": path + "?" + quote(parameter, safe="") + "=" + quote(str(value), safe=""),
+                "label": str(label) if label is not None else str(value),
+            }
+            for value, label in options
+            if value is not None
+        ]
+        if listed:
+            trail[-1]["siblings"] = listed
+    return trail
+
+
+def with_route_params(increment, routes, route: str | None, registry=None, definition_title=None):
+    """``increment`` with the route scope added under ``_routeParams`` — and the trail under
+    ``_trail`` — to the data of each fragment that draws a view (Java's RouteParamsData.apply)."""
+    fragments = getattr(increment, "fragments", None)
+    if not fragments:
+        return increment
+    params = route_params(routes, route) if routes is not None else {}
+    # the trail of the levels the user navigated travels next to it (Java's RouteTrail)
+    trail = trail_of(routes, registry, route, definition_title)
+    if not params and not trail:
+        return increment
+    changed = False
+    out = []
+    for fragment in fragments:
+        if fragment is None or fragment.component is None or (
+            fragment.data is not None and not isinstance(fragment.data, dict)
+        ):
+            out.append(fragment)
+            continue
+        data = dict(fragment.data or {})
+        if params:
+            data[ROUTE_PARAMS_KEY] = dict(params)
+        if trail:
+            data[TRAIL_KEY] = [dict(item) for item in trail]
+        out.append(fragment.model_copy(update={"data": data}))
+        changed = True
+    return increment.model_copy(update={"fragments": out}) if changed else increment
+
+
+def relative_row_route(template: str | None) -> str | None:
+    """A listing's ``rowRoute`` as the clients should read it (Java's RouteChains.relativeRowRoute):
+    a BARE template (``orders/${row.id}``) whose reading UNDER the request route is a declared route
+    goes out as ``./orders/${row.id}``; one starting with ``/`` or ``.``, a whole URL, one starting
+    with a placeholder and a bare one with no such level come back unchanged."""
+    import re
+
+    routes = _tables.get()[0]
+    if not template or not template.strip() or routes is None:
+        return template
+    t = template.strip()
+    if t.startswith(("/", ".", "${")) or re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", t):
+        return template
+    try:
+        current = _normalize(request_route())
+        if not current or current == "_empty":
+            return template
+        sample = re.sub(r"\$\{[^}]*}", "x", re.split(r"[?#]", t, maxsplit=1)[0])
+        candidate = current + "/" + sample.strip("/")
+        return "./" + t if routes.match(_normalize(candidate)) is not None else template
+    except Exception:  # noqa: BLE001 - no say
+        return template
 
 
 def route_scope() -> set[str]:
@@ -311,6 +535,10 @@ def pending_app_ancestor(routes, registry, route: str | None, consumed: str | No
         ),
         None,
     )
+    # a level declared `display: page` is its own page: no ancestor ABOVE it renders it in a slot
+    page_level = deepest_page_level(chain)
+    if pending is not None and page_level > 0 and chain.index(pending) < page_level:
+        pending = chain[page_level]
     if pending is None or pending == chain[-1] or not pending[0].view_model:
         return None
     cls = registry.authored_type(pending[0].view_model)
@@ -319,11 +547,60 @@ def pending_app_ancestor(routes, registry, route: str | None, consumed: str | No
     return cls, pending[1]
 
 
+#: The keys of the tabs holding the form being mapped, outermost first (Java's
+#: ``TabPaths.ENCLOSING_TAB_KEYS``): a strip inside the Conditions tab has ``("conditions",)``.
+_enclosing: ContextVar[tuple] = ContextVar("mateu_enclosing_tab_keys", default=())
+
+
+def _segments(path: str | None) -> list[str]:
+    clean = (path or "").split("?", 1)[0].split("#", 1)[0]
+    return [s for s in clean.split("/") if s]
+
+
+def selected_index(path: str | None, ancestors, keys) -> int:
+    """The index of the strip's tab the path names — the key ending the LAST occurrence of
+    ``ancestors + key`` among the path's segments — or -1 (Java's ``TabPaths.selectedIndex``,
+    pinned by ``conformance/client/tab-paths.json``)."""
+    segments = _segments(path)
+    outer = [k for k in (ancestors or []) if k]
+    for i in range(len(segments) - 1, -1, -1):
+        index = next((j for j, k in enumerate(keys) if k and k == segments[i]), -1)
+        if index >= 0 and i - len(outer) >= 0 and segments[i - len(outer):i] == outer:
+            return index
+    return -1
+
+
+def enclosing_tab_keys() -> tuple:
+    """The keys of the tabs holding the form being mapped, outermost first."""
+    return _enclosing.get()
+
+
+class within_tab:
+    """Context manager: map a tab's content with its key added to the enclosing tab keys (a tab
+    without a key adds none) — the strips inside it name it as their ancestor."""
+
+    def __init__(self, key: str | None):
+        self._key = key
+        self._token = None
+
+    def __enter__(self):
+        if self._key and self._key.strip():
+            self._token = _enclosing.set(_enclosing.get() + (self._key,))
+        return self
+
+    def __exit__(self, *exc):
+        if self._token is not None:
+            _enclosing.reset(self._token)
+        return False
+
+
 def routed_tab_key(keys: list[str | None]) -> str | None:
-    """The tab key the request route ends with, or None: ``/vcn/7/gateways`` opens Gateways."""
+    """The tab key the request route names, or None: ``/vcn/7/gateways`` opens Gateways; in a
+    strip held by the tab ``conditions``, ``/hotels/42/conditions/prices`` opens Prices (the keys
+    are a suffix of the record level, outermost first — Java's ``FormLayoutBuilder.routedTabKey``
+    + ``TabPaths``)."""
     route = request_route()
     if not route or not route.strip():
         return None
-    path = route.split("?", 1)[0].rstrip("/")
-    last = path[path.rfind("/") + 1:]
-    return next((k for k in keys if k and k.strip() and k == last), None)
+    index = selected_index(route, enclosing_tab_keys(), keys)
+    return None if index < 0 else keys[index]

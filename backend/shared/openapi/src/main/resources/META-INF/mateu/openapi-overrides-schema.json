@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/openapi/src/main/resources/META-INF/mateu/openapi-overrides-schema.json",
+  "title": "mateu-openapi overrides",
+  "description": "What mateu-openapi cannot read from the OpenAPI document, or should read otherwise. Every key is optional.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "api": { "type": "string", "description": "The mount's name: the `<api>.ui.yaml` file and the prefix of every source name. Default: the document's info.title." },
+    "title": { "type": "string", "description": "The app shell's title. Default: info.title." },
+    "subtitle": { "type": "string", "description": "The app shell's subtitle. Default: the first sentence of info.description." },
+    "basePath": { "type": "string", "description": "Where the mount is served. Default: /." },
+    "baseUrl": { "type": "string", "description": "The API's base url. Default: the first server (its variables at their defaults)." },
+    "proxy": { "type": "boolean", "description": "true (default): every call goes through the server. false: the browser calls the API itself — except a call carrying a secret or under step-up, which always goes through the server." },
+    "auth": { "$ref": "#/$defs/auth" },
+    "paging": { "$ref": "#/$defs/paging" },
+    "sort": { "$ref": "#/$defs/sort" },
+    "menu": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The menu's order, by route, API path or last segment; the first is the home page. Collections not named follow in the document's order."
+    },
+    "stepUp": {
+      "type": "object",
+      "description": "Step-up per operation, by source name (`<api>-<resource>-delete`) or operationId: true, or a policy ({maxAge, method…}) as in sources.yaml.",
+      "additionalProperties": { "oneOf": [{ "type": "boolean" }, { "type": "object" }] }
+    },
+    "resources": {
+      "type": "object",
+      "description": "Per collection, by route (`owners/:ownerId/pets`), API path (`/owners/{ownerId}/pets`) or last segment (`pets`).",
+      "additionalProperties": { "$ref": "#/$defs/resource" }
+    }
+  },
+  "$defs": {
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How to authenticate toward the API. Default: what the document's securitySchemes say. The credential is a server secret (${secret.NAME}: a SecretsProvider or the env var MATEU_SECRET_<NAME>), never sent to the browser.",
+      "properties": {
+        "type": { "enum": ["none", "apiKey", "bearer", "basic"] },
+        "header": { "type": "string", "description": "apiKey: the header. Default: the scheme's name, else X-Api-Key." },
+        "secret": { "type": "string", "description": "The secret's name. Default: <API>_TOKEN." },
+        "methods": { "type": "array", "items": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] }, "description": "Only on these methods (e.g. the writes); every call when absent." }
+      }
+    },
+    "paging": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How a listing pages. Default: read from the list operation's query parameters (page/size, offset/limit).",
+      "properties": {
+        "style": { "enum": ["auto", "none"], "description": "none: never send paging parameters." },
+        "page": { "type": "string", "description": "The page-number parameter." },
+        "size": { "type": "string", "description": "The page-size parameter." },
+        "offset": { "type": "string" },
+        "limit": { "type": "string" },
+        "oneBased": { "type": "boolean", "description": "The first page is 1." },
+        "pageSize": { "type": "integer", "minimum": 1 },
+        "itemsPath": { "type": "string", "description": "Where the rows are in the answer (empty: the answer is the list)." },
+        "totalPath": { "type": "string", "description": "Where the total count is (empty: none)." }
+      }
+    },
+    "sort": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "param": { "type": "string", "description": "The sort parameter. Default: sort/sortBy/orderBy… when the operation has one." },
+        "style": { "enum": ["comma", "colon", "minus", "field"], "description": "comma: name,desc (Spring); colon: name:asc; minus: -name; field: name only." }
+      }
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exclude": { "type": "boolean" },
+        "label": { "type": "string", "description": "The plural label (menu, listing title)." },
+        "singular": { "type": "string" },
+        "subtitle": { "type": "string", "description": "The listing's subtitle (empty = none). Default: the list operation's summary, else the first sentence of its description." },
+        "icon": { "type": "string", "description": "The menu entry's icon." },
+        "idField": { "type": "string", "description": "The row property that identifies a record." },
+        "titleField": { "type": "string", "description": "The property shown as the record's title." },
+        "columns": { "type": "array", "items": { "type": "string" }, "description": "The listing's columns, in order." },
+        "hidden": { "type": "array", "items": { "type": "string" }, "description": "Properties shown nowhere." },
+        "readOnly": { "type": "array", "items": { "type": "string" }, "description": "Properties shown on the record but not offered in the forms (sent back as they came)." },
+        "filters": { "type": "array", "items": { "type": "string" }, "description": "The query parameters offered as filters (all scalar ones when absent)." },
+        "paging": { "$ref": "#/$defs/paging" },
+        "sort": { "$ref": "#/$defs/sort" }
+      }
+    }
+  }
+}

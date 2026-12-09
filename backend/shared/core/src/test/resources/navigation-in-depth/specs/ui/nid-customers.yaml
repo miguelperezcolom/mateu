@@ -1,0 +1,7 @@
+type: Listing
+title: Customers
+rowRoute: nid/customers/${row.id}
+rowsSource:
+  url: https://example.test/api/customers
+columns:
+  - {type: GridColumn, id: name, label: Name}

@@ -45,19 +45,71 @@ export function cellActionOf(c: Dict | undefined | null): string {
   return typeof actionId === 'string' && actionId !== ROW_OPEN_ACTION_ID ? actionId : '';
 }
 
-/** `people/${row.id}` against the row; undefined when any placeholder stays unresolved (better to
- *  do nothing than to land on a route nobody declared). */
-export function rowRouteOf(template: string, row: Dict): string | undefined {
+/** The scopes a row route reads besides the row: the listing's `state` and `data`, and `route` (the
+ *  path parameters of every level of the route on screen — the view data's `_routeParams`). */
+export interface RowRouteScope { state?: Dict; data?: Dict; route?: Dict }
+
+const valueAt = (root: unknown, path: string[]): unknown => {
+  let v: unknown = root;
+  for (const k of path) v = v && typeof v === 'object' ? (v as Dict)[k] : undefined;
+  return v;
+};
+
+const placeholderValue = (expr: string, row: Dict, scope: RowRouteScope): unknown => {
+  const m = /^\s*(row|state|data|route)((?:\.[A-Za-z0-9_$]+)+)\s*$/.exec(expr);
+  if (!m) return undefined;
+  const path = m[2].slice(1).split('.');
+  const data = scope.data ?? {};
+  const roots: Dict = {
+    row,
+    state: scope.state ?? {},
+    data,
+    route: scope.route ?? (data['_routeParams'] as Dict | undefined) ?? {},
+  };
+  return valueAt(roots[m[1]], path);
+};
+
+const textOf = (v: unknown): string =>
+  v && typeof v === 'object' && 'value' in (v as Dict) ? String((v as Dict)['value']) : String(v);
+
+/**
+ * Where a click on a row goes (conformance/client/row-routes.json — the same rule as the web's
+ * rowRoute.ts, Redwood's content.mjs and IntelliJ's RowOpen): the template interpolated against
+ * the row and the listing's scopes, then resolved against the route on screen. `./x` / `../x` go
+ * UNDER the current route (a directory; its query dropped; never above the mount root), `/x` and a
+ * bare `x` are mount-relative, a whole URL is left as it is. Values are path segments
+ * (percent-encoded) unless the template is ONE placeholder. A missing/empty value, or a dot segment
+ * that comes from a value, gives no route: better to do nothing than to land somewhere wrong.
+ * Returns the mount-relative route without a leading `/`, or the URL.
+ */
+export function rowRouteOf(template: string, row: Dict, scope: RowRouteScope = {}, current = ''): string | undefined {
+  if (!template || !row) return undefined;
+  const whole = /^\s*\$\{[^}]*\}\s*$/.test(template);
   let unresolved = false;
-  const route = template.replace(/\$\{\s*row\.([\w.]+)\s*\}/g, (_m, path: string) => {
-    let v: unknown = row;
-    for (const k of path.split('.')) v = v && typeof v === 'object' ? (v as Dict)[k] : undefined;
+  const resolved = template.replace(/\$\{([^}]*)\}/g, (_m, expr: string) => {
+    const v = placeholderValue(expr, row, scope);
     if (v === undefined || v === null || v === '') { unresolved = true; return ''; }
-    return String(v);
+    return whole ? textOf(v).trim() : encodeURIComponent(textOf(v));
   });
-  if (unresolved || route.includes('${')) return undefined;
-  // a whole URL keeps its `//`; an app route is mount-relative
-  return isExternalRoute(route) ? route.trim() : route.replace(/^\/+/, '');
+  if (unresolved || resolved.includes('${')) return undefined;
+  if (isExternalRoute(resolved)) return resolved.trim();
+  // the relative prefix is the TEMPLATE's own (`./`, `../`): a value never moves the route up
+  const literal = template.trim();
+  const prefix = /^(?:\.\.?(?:\/|$))+/.exec(literal)?.[0] ?? '';
+  let rest = resolved.trim().slice(prefix.length);
+  const q = rest.search(/[?#]/);
+  const query = q >= 0 ? rest.slice(q) : '';
+  rest = q >= 0 ? rest.slice(0, q) : rest;
+  const restSegments = rest.split('/').filter((x) => x !== '');
+  if (restSegments.some((x) => x === '.' || x === '..')) return undefined;
+  let base: string[] = [];
+  if (prefix) {
+    base = current.split(/[?#]/)[0].split('/').filter((x) => x !== '');
+    for (const step of prefix.split('/')) {
+      if (step === '..') base.pop();
+    }
+  }
+  return [...base, ...restSegments].join('/') + query;
 }
 
 /** Whether a route leaves the app: it carries a scheme (`https://…`, `mailto:`, a refused
@@ -81,10 +133,12 @@ export type RowPress =
   | { kind: 'url'; url: string }
   | { kind: 'action'; actionId: string; parameters: Dict };
 
-export function rowPressOf(open: RowOpen | undefined, row: Dict | null | undefined): RowPress | undefined {
+export function rowPressOf(
+  open: RowOpen | undefined, row: Dict | null | undefined, scope: RowRouteScope = {}, current = '',
+): RowPress | undefined {
   if (!open || !row || row['__mateuGroup'] || row['viewable'] === false) return undefined;
   if (open.kind === 'route') {
-    const route = rowRouteOf(open.template, row);
+    const route = rowRouteOf(open.template, row, scope, current);
     if (!route) return undefined;
     // a whole URL (`${row.imageLarge}`) is opened by the OS (browser), never as a route of the UI;
     // a protocol-relative one is read as https

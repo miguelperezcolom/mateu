@@ -1,0 +1,16 @@
+type: Form
+title: New part
+toolbar:
+  - {type: Button, label: Create, actionId: create, buttonStyle: primary}
+content:
+  - type: FormLayout
+    content:
+      - {type: FormField, id: name, label: Name, required: true}
+      - {type: FormField, id: category, label: Category}
+actions:
+  - id: create
+    validationRequired: true
+    restAction:
+      source: {ref: part-create}
+      resultPath: ""
+      successRoute: parts/${state.id}

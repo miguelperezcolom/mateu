@@ -197,7 +197,12 @@ _LAST_PAGEABLE: list = []
 
 
 @app("Test App")
-@ai("/ai/chat", follow_label=" Copilot ", following_label="Following the copilot")
+@ai(
+    "/ai/chat",
+    follow_label=" Copilot ",
+    following_label="Following the copilot",
+    conversations=" /ai/api/conversations ",
+)
 @remote_menu("Payments", "https://payments.example.com", explode=True)
 class TestApp(AppActionsSupplier):
     @menu_item("Things")
@@ -1250,18 +1255,23 @@ def test_app_header_actions_on_the_wire():
     inc = handler().handle(RunActionRq(server_side_type=_name(TestApp)))
     j = json.loads(render(inc))
     app_meta = j["fragments"][0]["component"]["metadata"]
+    # the hierarchical-actions members of AppHeaderActionDto, all at their defaults here
+    unset = {"section": None, "separatorBefore": False, "disabled": False, "disabledReason": None,
+             "confirm": None, "enabledWhen": None, "visibleWhen": None}
     assert app_meta["contextActions"] == [
-        {"actionId": "sync", "label": "Sync now", "icon": "refresh", "children": None, "route": None},
+        {"actionId": "sync", "label": "Sync now", "icon": "refresh", "children": None, "route": None, **unset},
         {
             "actionId": None,
             "label": "Export",
             "icon": "download",
             "children": [
-                {"actionId": "exportPdf", "label": "As PDF", "icon": None, "children": None, "route": None},
-                {"actionId": "exportExcel", "label": "As Excel", "icon": None, "children": None, "route": None},
+                {"actionId": "exportPdf", "label": "As PDF", "icon": None, "children": None, "route": None, **unset},
+                {"actionId": "exportExcel", "label": "As Excel", "icon": None, "children": None, "route": None,
+                 **unset},
             ],
             # AppHeaderActionDto.route: set only by a data-authored shell's navigating buttons
             "route": None,
+            **unset,
         },
     ]
 
@@ -1477,6 +1487,13 @@ def test_app_metadata_carries_the_chats_follow_labels_trimmed():
     inc = handler().handle(RunActionRq(server_side_type=_name(TestApp)))
     assert '"followLabel": "Copilot"' in render(inc)
     assert '"followingLabel": "Following the copilot"' in render(inc)
+
+
+def test_app_metadata_carries_the_chats_conversations_url_trimmed():
+    # @ai(conversations): where the agent keeps the user's conversations (Java's
+    # @AI(conversations) → AppDto.conversationsUrl); absent = no History in the panel.
+    inc = handler().handle(RunActionRq(server_side_type=_name(TestApp)))
+    assert '"conversationsUrl": "/ai/api/conversations"' in render(inc)
 
 
 def test_preexisting_lookup_and_searchable_values_resolve_their_labels():

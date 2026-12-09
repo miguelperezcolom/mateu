@@ -8,6 +8,9 @@ build/
 __pycache__/
 .pytest_cache/
 .venv/
+# node
+node_modules/
+dist/
 # IDEs
 .idea/
 *.iml

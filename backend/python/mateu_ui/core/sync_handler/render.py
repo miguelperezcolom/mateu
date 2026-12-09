@@ -26,13 +26,33 @@ class RenderHandlerMixin(MixinBase):
         composed = layout_override is None and (
             isinstance(instance, ComponentTreeSupplier) or page_inference.composes(type_)
         )
-        return self.fragment_response(
+        view = self.mapper.map_view(type_, instance, route, layout_override)
+        data = self.lookup_labels(type_, instance, instance)
+        from mateu_ui.uidl import CollectionDetail
+
+        if isinstance(instance, CollectionDetail):
+            # a CollectionDetail's rows ride in the fragment's data, where its listing reads them
+            # (Java's CollectionDetail.data: data["collection"], next to the form's own data)
+            data = dict(data or {})
+            data[CollectionDetail.COLLECTION_ID] = instance.collection_page()
+        increment = self.fragment_response(
             self.record_title(type_, instance),
-            self.mapper.map_view(type_, instance, route, layout_override),
+            view,
             rq,
-            self.lookup_labels(type_, instance, instance),
+            data,
             with_title_command=not composed or "__mateu_title__" in vars(type_),
         )
+        from mateu_ui.uidl.suppliers import CommandSupplier
+
+        if isinstance(instance, CommandSupplier):
+            # the commands the page answers with every render, after its window title (Java's
+            # CommandMapper: CommandSupplier.commands)
+            target = self.target(rq)
+            supplied = [
+                c.model_copy(update={"target_component_id": target}) for c in (instance.commands() or [])
+            ]
+            increment = increment.model_copy(update={"commands": list(increment.commands or []) + supplied})
+        return increment
 
     # ── Visual-builder live preview ────────────────────────────────────────────
     def _preview_response(self, yaml_text: str, rq: RunActionRq) -> UIIncrement:

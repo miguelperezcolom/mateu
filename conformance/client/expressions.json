@@ -22,9 +22,14 @@
     "data": { "total": 12.5 },
     "appState": { "hotel": "H1" },
     "appData": { "user": { "name": "u1" } },
-    "component": { "id": "c1" }
+    "component": { "id": "c1" },
+    "route": { "customerId": "acme", "orderId": "1234" }
   },
   "cases": [
+    { "name": "the route scope: an ancestor's path parameter", "expr": "route.customerId", "expected": "acme" },
+    { "name": "the route scope: compared", "expr": "route.orderId === '1234'", "expected": true },
+    { "name": "the route scope: a missing parameter", "expr": "route.lineId ?? 'none'", "expected": "none" },
+    { "name": "the route scope next to the state", "expr": "route.customerId + '/' + state.name", "expected": "acme/Ana" },
     { "name": "integer literal", "expr": "42", "expected": 42 },
     { "name": "decimal literal", "expr": "3.5", "expected": 3.5 },
     { "name": "single-quoted string", "expr": "'str'", "expected": "str" },

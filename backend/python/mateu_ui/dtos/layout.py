@@ -44,6 +44,10 @@ class PageMetadata(Wire):
     fabs: list["Fab"] = Field(default_factory=list)
     #: The coarse page type (the family of Redwood page templates; mirrors PageDto.pageType).
     page_type: str | None = None
+    page_width: str | None = None
+    #: The browser tab's icon while this page is shown (``@favicon`` on the view class); None =
+    #: the app's (mirrors PageDto.favicon).
+    favicon: str | None = None
     #: Previous/next peer-object arrows in the page header; None when the page supplies none.
     peer_nav: "PeerNav | None" = None
     #: The page's "last updated" timestamp shown in the header; None when the page declares none.

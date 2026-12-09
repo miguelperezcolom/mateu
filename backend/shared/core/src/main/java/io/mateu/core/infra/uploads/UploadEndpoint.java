@@ -210,7 +210,7 @@ public final class UploadEndpoint {
   }
 
   /** The field's limit, else {@value #MAX_BYTES_PROPERTY}, else {@link #DEFAULT_MAX_BYTES}. */
-  static long effectiveMax(long declared) {
+  public static long effectiveMax(long declared) {
     if (declared > 0) {
       return declared;
     }

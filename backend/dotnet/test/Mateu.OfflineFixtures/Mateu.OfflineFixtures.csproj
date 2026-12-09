@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The offline sync fixtures (conformance/offline/sync.json describes them) in an assembly of
+       their own: an [OfflineDataset] source joins the manifest of EVERY app of the scanned
+       assemblies, so in the main test assembly it would make every app the suite renders offline. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Mateu.Uidl/Mateu.Uidl.csproj" />
+  </ItemGroup>
+</Project>

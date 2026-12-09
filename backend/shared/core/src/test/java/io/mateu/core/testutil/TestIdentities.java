@@ -18,7 +18,20 @@ public final class TestIdentities {
   /** Test-only: comma-separated roles of the caller the "framework" authenticated. */
   public static final String ROLES_HEADER = "X-Test-Authenticated-Roles";
 
+  /** Test-only: the name of the caller the "framework" authenticated (default "test-user"). */
+  public static final String NAME_HEADER = "X-Test-Authenticated-Name";
+
   private TestIdentities() {}
+
+  /** The headers of a request whose caller the framework authenticated as {@code name}. */
+  public static Map<String, String> headersFor(String name, String... roles) {
+    return Map.of(NAME_HEADER, name, ROLES_HEADER, String.join(",", roles));
+  }
+
+  /** A principal the framework authenticated as {@code name}, with these roles. */
+  public static Principal principalNamed(String name, String... roles) {
+    return new AuthenticatedPrincipal(CallerIdentity.withRoles(name, List.of(roles)));
+  }
 
   /** The headers of a request whose caller the framework authenticated with these roles. */
   public static Map<String, String> headersWithRoles(String... roles) {

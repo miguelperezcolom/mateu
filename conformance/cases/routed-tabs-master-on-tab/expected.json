@@ -34,6 +34,20 @@
         "variant" : "TABS"
       },
       "type" : "ClientSide"
+    },
+    "data" : {
+      "_routeParams" : {
+        "customerId" : "7"
+      },
+      "_trail" : [ {
+        "kind" : "record",
+        "label" : "Customer",
+        "route" : "/conformance/rt/customers/7"
+      }, {
+        "kind" : "collection",
+        "label" : "Notes",
+        "route" : "/conformance/rt/customers/7/notes"
+      } ]
     }
   } ],
   "wireVersion" : "3.0"

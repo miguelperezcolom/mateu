@@ -265,6 +265,11 @@ fun renderFoldout(r: ComponentRenderer, component: JsonNode, metadata: JsonNode,
         row.repaint()
     }
     rebuild()
+    // A folded panel's content is out of the tree: a rejected save whose field is in it unfolds it
+    // (RevealInvalid.locate) — the web's foldout takes part in revealInvalid through mateuReveal.
+    row.putClientProperty(RevealInvalid.HIDDEN_PARTS, panels.map { pv ->
+        pv.content to Runnable { if (!open[pv.index]) { open[pv.index] = true; rebuild() } }
+    })
     val scroll = ContentHeightScrollPane(row)
     scroll.border = JBUI.Borders.empty()
     scroll.isOpaque = false

@@ -1,0 +1,6 @@
+# The mount: the whole UI, served at the root. No Java class declares it — this file does.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: UI
+basePath: /
+routes:
+  - routes.yaml

@@ -1,0 +1,80 @@
+// Building wire objects. The wire's rule is "absent == default", but a few members default to a
+// NON-zero value in the reference DTOs (Java records, the ports' models) and every server sends
+// them: those defaults live here, applied by metadata type, so the wire this port sends is the
+// same as the other three.
+
+export const METADATA_DEFAULTS: Record<string, Record<string, unknown>> = {
+  App: { layout: "SINGLE_SLOT" },
+  Card: { variants: ["outlined"] },
+  CustomField: { colspan: 1 },
+  HorizontalLayout: { spacing: true },
+  FormLayout: { maxColumns: 2, autoResponsive: true, expandColumns: true },
+  FormField: { stereotype: "regular", colspan: 1, optionsColumns: 1, sliderMax: 100 },
+  Crud: {
+    searchable: true,
+    crudlType: "table",
+    gridLayout: "auto",
+    pageSize: 10,
+    searchOnEnter: true,
+    autoFocusOnSearchText: true,
+    filtersLayout: "auto",
+  },
+  ProgressBar: { max: 1 },
+  DashboardPanel: { colSpan: 1, rowSpan: 1 },
+  FoldoutLayout: { orientation: "vertical" },
+  ContentLayout: { asidePosition: "end" },
+  Skeleton: { variant: "text" },
+  Calendar: { view: "month" },
+  ActionPanel: { label: "I want to…", maxPerCategory: 10 },
+  RecordMerge: { mergeLabel: "Merge" },
+  Popover: { trigger: "click" },
+  Drawer: { position: "end" },
+  Dialog: { closeButtonOnHeader: true },
+  Badge: { pill: true },
+};
+
+export type Json = Record<string, unknown>;
+/** A wire component / metadata while it is being built (typed by wire.ts at the edges). */
+export type ComponentDto = Json;
+export type ComponentMetadataDto = Json;
+
+/** A metadata object of `type`, with that type's non-zero defaults under the given members. */
+export function meta(type: string, props: Json = {}): ComponentMetadataDto {
+  const defaults = METADATA_DEFAULTS[type] ?? {};
+  return { type, ...structuredClone(defaults), ...stripUndefined(props) };
+}
+
+export interface ClientOptions {
+  id?: string;
+  children?: ComponentDto[];
+  style?: string;
+  cssClasses?: string;
+  slot?: string;
+  sizing?: string;
+}
+
+/** A client-side component (the renderer draws it from its metadata). */
+export function client(metadata: ComponentMetadataDto, options: ClientOptions = {}): ComponentDto {
+  return stripUndefined({
+    type: "ClientSide",
+    metadata,
+    id: options.id,
+    children: options.children ?? [],
+    style: options.style,
+    cssClasses: options.cssClasses,
+    slot: options.slot,
+    sizing: options.sizing,
+  });
+}
+
+export function stripUndefined<T extends Json>(o: T): T {
+  for (const k of Object.keys(o)) if (o[k] === undefined) delete o[k];
+  return o;
+}
+
+let counter = 0;
+/** A generated component id (the corpus drops them: they differ by server and run). */
+export function newId(): string {
+  counter = (counter + 1) % 1_000_000_000;
+  return `fe${Date.now().toString(36)}${counter.toString(36)}`;
+}

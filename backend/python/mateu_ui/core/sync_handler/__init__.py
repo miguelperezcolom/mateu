@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from mateu_ui.core import observability
 from ..page_breadcrumbs import with_back_link_breadcrumbs
 
@@ -125,6 +127,7 @@ from ..route_registry import has_unsafe_segments
 from ..yaml_access import yaml_hidden
 from ._base import MixinBase
 from .dispatch import DispatchMixin
+from .audit import AuditHandlerMixin
 from .wizard import WizardHandlerMixin
 from .listing import ListingHandlerMixin
 from .crud import CrudHandlerMixin
@@ -253,6 +256,7 @@ def _scalar(annotation) -> bool:
 
 class SyncHandler(
     DispatchMixin,
+    AuditHandlerMixin,
     WizardHandlerMixin,
     ListingHandlerMixin,
     CrudHandlerMixin,
@@ -298,6 +302,9 @@ class SyncHandler(
         from mateu_ui.core.presence import DEFAULT_STORE
 
         self.presence_store = DEFAULT_STORE
+        #: Where saved listing views are kept on the server (EXPERIMENTAL): ``add_mateu(saved_view_store=…)``;
+        #: None = Mateu's process-wide in-memory default.
+        self.saved_view_store: Any = None
         #: The rows one page of a listing may ask for: ``add_mateu(listing_max_page_size=…)``;
         #: None = ``MATEU_LISTING_MAX_PAGE_SIZE``, else 500 (``search.listing_max_page_size``).
         self.listing_max_page_size: int | None = None
@@ -328,6 +335,12 @@ class SyncHandler(
         self.mapper = ReflectionMapper(translator, identity_provider, self.rest_sources, self.components)
         self.mapper.action_catalog = self.action_catalog
         self.mapper.adapters = getattr(registry, "adapters", {})
+        #: AppMetadata.offline: whether an app has an offline dataset the caller may hold
+        from .. import offline as _offline
+
+        self.mapper.offline_held = lambda app_cls: _offline.any_held_by(self, app_cls)
+        #: the build id an offline pack names (add_mateu sets the version-skew one)
+        self.build_id_provider: Callable[[], str | None] | None = None
         #: an EmbeddedView island's own data (its lookup labels), computed like a routed page's
         self.mapper.island_data = lambda view: self.lookup_labels(type(view), view, view)
         #: The listing exporters (the app's ListingExporter subclasses + the built-in CSV writer).
@@ -408,7 +421,12 @@ class SyncHandler(
         self.microfrontends = mfe.MicroFrontendServerResolver(
             registry=remote_registry
             or getattr(registry, "remote_registry", None)
-            or mfe.DefaultRemoteRegistry(getattr(registry, "remote_suppliers", []), remotes or ()),
+            or mfe.DefaultRemoteRegistry(
+                getattr(registry, "remote_suppliers", []),
+                # the settings' remotes (MATEU_REMOTES + MATEU_REMOTES_<ID>_*), then the explicit
+                # ones, which win on the same id
+                [*mfe.remotes_from_settings(), *(remotes or ())],
+            ),
             http=http_client,
             cache=fragment_cache_store or getattr(registry, "fragment_cache_store", None),
             identities=mfe.RemoteIdentityStrategies(
@@ -443,6 +461,35 @@ class SyncHandler(
         return self.agent_push
 
     def handle(self, rq: RunActionRq, request_base_url: str | None = None) -> UIIncrement:
+        from .. import step_up
+        from ..request_context import current_request
+
+        request = current_request()
+        from .. import action_enablement
+
+        action_enablement.begin(rq)
+        step_up.begin(
+            rq,
+            (lambda name: request.header(name)) if request is not None else (lambda name: None),
+            self.mapper.identity_provider() if self.mapper.identity_provider else None,
+            self.step_up_providers,
+        )
+        if rq.action_id == step_up.VERIFY_ACTION:
+            # step-up authentication's confirmation: answers for the action that asked for it
+            return step_up.verify(rq)
+        try:
+            return self._handle_guarded(rq, request_base_url)
+        except Exception as error:  # noqa: BLE001 - only a held @step_up action is answered here
+            required = step_up.find_required(error)
+            if required is None:
+                raise
+            # a @step_up action without its proof: it did not run, the renderer asks the user
+            return step_up.answer(required, rq)
+
+    #: The step-up providers (``add_mateu(step_up_providers=…, totp_secrets=…)``).
+    step_up_providers: list = []
+
+    def _handle_guarded(self, rq: RunActionRq, request_base_url: str | None = None) -> UIIncrement:
         from .. import microfrontends as mfe
         from ..request_context import current_request
 
@@ -473,6 +520,14 @@ class SyncHandler(
             increment = self._with_referenced_rest_sources(self._handle_core(rq, request_base_url))
             # a page under a back-link app (its routes.yaml chain) carries no trail of its own
             increment = with_back_link_breadcrumbs(increment, self.routes, self.registry, rq.route)
+            # the `route` scope: every level's path parameters, in the data of each drawn view
+            increment = routed_tabs.with_route_params(
+                increment,
+                self.routes,
+                rq.route,
+                self.registry,
+                getattr(getattr(self, "yaml_specs", None), "definition_title_of", None),
+            )
         finally:
             routed_tabs.end(routed)
             mfe.end_pending(token)
@@ -578,6 +633,14 @@ class SyncHandler(
         # increment is built (mirrors Java's HttpRequest.setAttribute("_routeAppState"/…)).
         # An embedded island's route carries its markers in a query string: strip them before
         # resolving, and remember them for the request (islands.island_flags).
+        # the route as the browser sent it, query included: the selection of CollectionDetail /
+        # GeneralOverview lives there (selection_in_url)
+        from . import selection_in_url
+
+        selection_in_url.route_with_query.set(rq.route)
+        from .. import routed_tabs as _trail_tabs
+
+        _trail_tabs.trail_siblings.set(None)
         path, markers = islands.split_route(rq.route)
         state = rq.component_state or {}
         if state.get(islands.INLINE_MARKER) in (True, "true"):

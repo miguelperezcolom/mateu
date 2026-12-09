@@ -60,6 +60,9 @@ export abstract class BasicComponentRenderer implements ComponentRenderer {
                 .pageSize="${container.data[component?.id!]?.page?.pageSize ?? 10}"
                 data-testid="pagination"
                 .pageNumber="${container.data[component?.id!]?.page?.pageNumber ?? 0}"
+                .pageSizeOptions="${container.pageSizeOptions()}"
+                .currentPageSize="${container.currentPageSize()}"
+                @page-size-changed="${container.pageSizeChanged}"
         ></mateu-pagination>
         `
     }

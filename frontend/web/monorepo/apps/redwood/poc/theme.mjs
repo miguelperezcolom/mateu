@@ -4,6 +4,11 @@
 // localStorage['mateu-theme'] (left untouched: the Vaadin renderer of the same app, on the same
 // origin, still reads it). A page that came up dark — that old choice, or an embedding host page
 // with JET's inverted scheme on <html> — is turned back to light at boot.
+//
+// The same goes for the app's DEFAULT colour scheme (@App(defaultColorScheme) / YAML AppShell
+// `defaultColorScheme:` → the App DTO's defaultColorScheme member, and the served page's
+// mateu-color-scheme meta tag): N/A here by design — the wire member is read by no Redwood code
+// and the meta by no Redwood script, so a `dark` default still paints light.
 
 // the classes the old dark mode put on <html>: JET's inverted colour scheme (classic + Core Pack)
 const DARK_CLASSES = ['oj-color-invert', 'oj-c-colorscheme-dark', 'mateu-theme-dark']

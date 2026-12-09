@@ -27,6 +27,11 @@ import { backendKeyOf } from '@infra/http/backendKey.ts'
 import { buildOf } from '@infra/http/buildWatch.ts'
 import { noteBackendBuild } from '@infra/routeStructureCache.ts'
 import { sendWithCachedLayoutRecovery } from '@infra/http/cachedLayoutRecovery.ts'
+import { viaOffline } from '@infra/offline/web/offlineHook.ts'
+import {
+    confirmStepUp, STEP_UP_HEADER, STEP_UP_VERIFY_ACTION, stepUpAsker, stepUpChallengeOf, stepUpVerdictOf,
+    withoutStepUpNotice,
+} from '@infra/http/stepUp.ts'
 
 let abortControllers: AbortController[] = []
 /** What each in-flight call repeats: the loop breaker aborts ITS repetitions, nobody else's. */
@@ -248,14 +253,15 @@ export class AxiosMateuApiClient implements MateuApiClient {
     }
 
     async post(uri: string, data: unknown, timeoutMillis?: number,
-               isStale?: () => boolean, loopSignature?: string): Promise<AxiosResponse<any>> {
+               isStale?: () => boolean, loopSignature?: string,
+               headers?: Record<string, string>): Promise<AxiosResponse<any>> {
         const abortController =  new AbortController();
         abortControllers = [...abortControllers, abortController]
         if (loopSignature) signatureOf.set(abortController, loopSignature)
         return this.axiosInstance.post(uri, data,{
             signal: abortController.signal,
             // only Mateu's own endpoints are told who calls (rendererIdentity.ts)
-            headers: rendererHeaders(),
+            headers: { ...rendererHeaders(), ...headers },
             // read by the 401 interceptor (no re-authentication for a view no longer on screen)
             ...(isStale ? {__mateuIsStale: isStale} : {}),
             ...(timeoutMillis && timeoutMillis > 0 ? {timeout: timeoutMillis} : {})
@@ -385,11 +391,12 @@ export class AxiosMateuApiClient implements MateuApiClient {
             // an embedded micro frontend says so: its server sends no window commands (only when set,
             // so a top-level request keeps the shape it always had)
             ...(options.embeddedChrome ? { embeddedChrome: options.embeddedChrome } : {}),
+            ...(options.origin ? { origin: options.origin } : {}),
         }
         const idempotent = isIdempotentAction(actionId, options.idempotent)
         // the retry of a request a cached screen made (cachedLayoutRecovery.ts) claims no structure
         const sendOnce = (fresh: boolean) => this.post(uri, fresh ? { ...payload, knownStructureHash: undefined } : payload,
-            options.timeoutMillis, options.isStale, loopSignature)
+            options.timeoutMillis, options.isStale, loopSignature, options.headers)
             .then((response) => {
                 observeWireVersion(response.data)
                 // redeployed while the page was open? (buildWatch.ts)
@@ -405,9 +412,35 @@ export class AxiosMateuApiClient implements MateuApiClient {
                 throw error
             })
         const send = () => sendWithCachedLayoutRecovery(sendOnce, options.cachedLayout, actionId)
-        return await this.wrap<UIIncrement>(
-            () => this.sendWithRetry(send, idempotent, options.quiet, options.isStale, isForeignBaseUrl(baseUrl)), initiator, background,
+        const network = () => this.sendWithRetry(send, idempotent, options.quiet, options.isStale, isForeignBaseUrl(baseUrl))
+        // an app that works offline answers what its copy covers when the server cannot be reached
+        // (offline/web/offlineHook.ts — the machinery itself loads lazily, only for such an app)
+        const call = isForeignBaseUrl(baseUrl) ? network : () => viaOffline(baseUrl, {
+            route: payload.route, consumedRoute, actionId, serverSideType: serverSideType ?? null,
+            initiatorComponentId, componentState: (componentState ?? {}) as Record<string, unknown>,
+            parameters: parameters ?? {},
+        }, network, (error) => {
+            const kind = classifyRequestFailure(error, {online: connectivity.isOnline()}).kind
+            return kind === 'offline' || kind === 'timeout'
+        })
+        const answer = await this.wrap<UIIncrement>(call, initiator, background,
             actionId, options.retry, options.quiet, options.isStale)
+        // a @StepUp action the server held: the user confirms who they are and the SAME request is
+        // repeated with the proof the server issued (stepUp.ts) — the action ran on no answer before
+        const challenge = stepUpChallengeOf(answer)
+        const ask = stepUpAsker()
+        if (!challenge || !ask || options.headers?.[STEP_UP_HEADER]) return answer
+        const proof = await confirmStepUp(challenge, ask, async (response) => {
+            const verified = await this.post(uri, {
+                ...payload, knownStructureHash: undefined, actionId: STEP_UP_VERIFY_ACTION,
+                parameters: { challenge: challenge.challenge, response },
+            }, options.timeoutMillis, options.isStale, undefined, options.headers)
+            return stepUpVerdictOf(verified.data as UIIncrement)
+        }, chromeText('stepUpFailed'))
+        if (!proof) return withoutStepUpNotice(answer)
+        return this.runAction(baseUrl, route, consumedRoute, actionId, initiatorComponentId, appState,
+            serverSideType, componentState, parameters, initiator, background,
+            { ...options, headers: { ...options.headers, [STEP_UP_HEADER]: proof } })
     }
 
 }

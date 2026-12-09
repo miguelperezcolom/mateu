@@ -1,0 +1,6 @@
+# Fixture for DefaultColorSchemeSyncTest / PageSizeSyncTest: a data-authored shell that opens dark
+# and a listing that declares its default page size.
+type: UI
+basePath: /
+routes:
+  - routes.yaml

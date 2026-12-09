@@ -541,15 +541,22 @@ public final class Screen {
               + "): the harness does not call it");
     }
     var target = frame.targetFor(actionId);
+    var componentState = new LinkedHashMap<>(frame.state);
+    var sent = new LinkedHashMap<>(parameters);
+    if (target.orchestratorBubble) {
+      // as the browser sends it: the crud's mediator claims the bubbled action, and the page's
+      // values travel as the state AND as the initiator's (resolveComponentState)
+      sent.putIfAbsent("initiatorState", new LinkedHashMap<>(frame.state));
+    }
     var rq =
         RunActionRqDto.builder()
             .route(target.route)
             .consumedRoute(target.consumedRoute)
             .serverSideType(target.serverSideType.isEmpty() ? null : target.serverSideType)
             .initiatorComponentId(frame.componentId.isEmpty() ? "ux" : frame.componentId)
-            .componentState(new LinkedHashMap<>(frame.state))
+            .componentState(componentState)
             .appState(new LinkedHashMap<>(appState))
-            .parameters(new LinkedHashMap<>(parameters))
+            .parameters(sent)
             .actionId(actionId)
             .build();
     send(frame, rq);
@@ -810,7 +817,15 @@ public final class Screen {
       // a crud's (or an island's) chrome-less shell: what it shows is its home
       var seed = new LinkedHashMap<String, Object>(map(component.get("initialData")));
       seed.putAll(state);
-      followHome(frame, firstMetadata, seed);
+      var next = followHome(frame, firstMetadata, seed);
+      var componentRoute = str(seed.get("_componentRoute"));
+      var sst = str(component.get("serverSideType"));
+      if (next != null && seed.containsKey("_componentRoute") && !sst.isEmpty()) {
+        // the mediator stays around what it shows and claims what its screens do not own (a
+        // record page's own toolbar buttons): opened by its URL or from a row, the same target
+        next.orchestratorServerSideType = sst;
+        next.orchestratorRoute = componentRoute.isEmpty() ? frame.consumedRoute : componentRoute;
+      }
       return;
     }
     frame.adopt(component);
@@ -838,7 +853,7 @@ public final class Screen {
     }
   }
 
-  private void followHome(Frame frame, Map<String, Object> appMetadata, Map<String, Object> seed) {
+  private Frame followHome(Frame frame, Map<String, Object> appMetadata, Map<String, Object> seed) {
     if (!"MEDIATOR".equals(str(appMetadata.get("variant"))) || app.isEmpty()) {
       app = appMetadata;
     }
@@ -849,7 +864,7 @@ public final class Screen {
       sst = str(appMetadata.get("serverSideType"));
     }
     if (route.isEmpty() && sst.isEmpty()) {
-      return;
+      return null;
     }
     if (++frame.hops > MAX_HOPS) {
       throw new AssertionError("The app shell keeps redirecting on " + where());
@@ -859,6 +874,7 @@ public final class Screen {
     next.seed.putAll(seed);
     replace(frame, next);
     load(next, route, consumed, sst);
+    return next;
   }
 
   /** One place a component is drawn: the page, or a dialog/drawer over it. */
@@ -869,6 +885,7 @@ public final class Screen {
     String componentId = "";
     String orchestratorServerSideType = "";
     String orchestratorRoute = "";
+    boolean orchestratorBubble;
     String overlayTitle = "";
     Frame opener;
     int hops;
@@ -963,6 +980,7 @@ public final class Screen {
         target.route = route;
         target.consumedRoute = consumedRoute;
         target.serverSideType = orchestratorServerSideType;
+        target.orchestratorBubble = true;
         return target;
       }
       return this;

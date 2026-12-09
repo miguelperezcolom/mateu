@@ -79,6 +79,7 @@ export class MateuCalendar extends LitElement {
         }
         .cell {
             background: var(--lumo-base-color, #fff);
+            min-width: 0;
             min-height: 4.4rem;
             padding: .25rem;
             display: flex;
@@ -92,8 +93,10 @@ export class MateuCalendar extends LitElement {
         }
         .cell.clickable { cursor: pointer; }
         .cell.clickable:hover { box-shadow: inset 0 0 0 2px var(--lumo-primary-color-50pct, rgba(26,115,232,.5)); }
-        .top { display: flex; justify-content: space-between; align-items: center; gap: .25rem; }
-        .label { font-size: var(--lumo-font-size-xs, .72rem); font-weight: 600; color: var(--lumo-secondary-text-color, #555); }
+        .top { display: flex; justify-content: space-between; align-items: center; gap: .25rem; min-width: 0; }
+        /* a day's label stays inside its cell: a long one ("Inspection day") wraps instead of
+           running into the next day at phone width */
+        .label { font-size: var(--lumo-font-size-xs, .72rem); font-weight: 600; color: var(--lumo-secondary-text-color, #555); min-width: 0; overflow-wrap: anywhere; }
         .num {
             font-size: var(--lumo-font-size-xs, .72rem);
             color: var(--lumo-secondary-text-color, #888);

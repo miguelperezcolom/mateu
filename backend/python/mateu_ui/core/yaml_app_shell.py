@@ -16,7 +16,7 @@ placed on a page) and :func:`app_component` maps it to the "App" wire metadata:
 - ``widgets:`` (header components, slot ``widgets``), the switches ``themeToggle`` /
   ``commandCenter`` / ``chromeless`` / ``accessKeys`` / ``mobileQr`` / ``liveUpdates``,
   ``shortcuts:``, ``headerValues:``, the idle-session keys and ``ai: {sse, mcp, upload, followLabel,
-  followingLabel}``;
+  followingLabel, conversations}``;
 - the header extras an ``@app`` class gets from its suppliers, as data: ``contextSelectors:``
   (static options or an ``optionsSource``), ``headerActions:`` (navigate with ``route`` or run an
   ``actionId``), ``notifications: {source, markRead}`` and ``globalSearch: {source}``;
@@ -43,7 +43,8 @@ from mateu_ui.dtos import (
 from mateu_ui.uidl import AppShortcutEntry, AppVariant, HeaderValue
 from mateu_ui.uidl import components as fluent
 
-from .mapper.app import remote_route_prefix
+from . import color_schemes
+from .mapper.app import page_width_wire_name, remote_route_prefix
 from .naming import camelcasize, humanize, humanize_constant
 
 _log = logging.getLogger("mateu.yaml")
@@ -100,7 +101,9 @@ def manifest_source(node: dict) -> type:
     ``MobileManifest.sourceOf(AppShell)``), in the shape :mod:`mateu_ui.core.mobile_manifest` and
     :mod:`mateu_ui.core.pwa` read off an ``@app`` class: the shell's ``title:``, else its
     ``pageTitle:`` (else "Mateu"), its ``logo:`` else ``favicon:``, its ``accentColor:`` — each
-    still below its ``MATEU_MOBILE_*`` setting, as Java's members are."""
+    still below its ``MATEU_MOBILE_*`` setting, as Java's members are. It also carries the shell's
+    ``defaultColorScheme:`` the way an ``@app`` class does, so the served page of a YAML-only mount
+    gets the ``mateu-color-scheme`` meta (Java's ``YamlMounts``)."""
 
     def blank(key: str) -> str | None:
         value = node.get(key)
@@ -111,7 +114,14 @@ def manifest_source(node: dict) -> type:
         "icon": blank("logo") or blank("favicon"),
         "theme_color": blank("accentColor"),
     }
-    return type("YamlAppShellSource", (), {"__mateu_mobile_app__": declared})
+    return type(
+        "YamlAppShellSource",
+        (),
+        {
+            "__mateu_mobile_app__": declared,
+            "__mateu_app_default_color_scheme__": color_schemes.wire_value(node.get("defaultColorScheme")),
+        },
+    )
 
 
 def mount_shell(handler, base_url: str | None = "") -> dict | None:
@@ -184,12 +194,15 @@ def app_component(
         style=shell.style,
         css_classes=shell.css_classes,
         accent_color=_text(n.get("accentColor")),
+        page_width=page_width_wire_name(n.get("pageWidth")),
         sse_url=sse_url,
         mcp_url=_text(ai.get("mcp")),
         upload_url=_text(ai.get("upload")),
         follow_label=_trimmed(ai.get("followLabel")),
         following_label=_trimmed(ai.get("followingLabel")),
+        conversations_url=_trimmed(ai.get("conversations")),
         theme_toggle=bool(n.get("themeToggle", False)),
+        default_color_scheme=color_schemes.wire_value(n.get("defaultColorScheme")),
         command_center_enabled=command_center,
         chromeless=chromeless,
         access_keys=bool(n.get("accessKeys", False)),
@@ -216,6 +229,7 @@ def app_component(
         live_updates=mapper._live_updates(_Shell, data_shell),
         presence=mapper._presence(_Shell, data_shell),
         user=mapper.signed_in_user(),
+        saved_views_on_server=mapper.saved_views_on_server(),
         idle_session=mapper._idle_session(_Shell, data_shell, mount),
         agent_push=mapper.agent_push_enabled,
         required_capabilities=mapper._required_capabilities(
@@ -329,7 +343,7 @@ def app_source_response(handler, rq):
     try:
         return UIIncrement(app_data={"_restfetch": handler._fetch_proxy(source, state)})
     except ProxyError as e:
-        return _restfetch_error(e.status, e.detail)
+        return _restfetch_error(e.status, e.detail, e.field_errors)
 
 
 class _ShellValues:
@@ -518,35 +532,60 @@ def _menu(mapper, raw: Any, mount: str, prefix: str) -> list[MenuItem]:
 
 
 def _selector(mapper, s: dict) -> AppContextSelector:
-    from .mapper.components import _wire_source
     from .yaml_preview import _source
 
-    name = str(s.get("fieldName") or "")
-    label = _text(s.get("label"))
     options = []
     for o in s.get("options") or []:
         if isinstance(o, dict):
             value = o.get("value")
-            options.append(
-                Option(value=str(value), label=mapper.T(str(o.get("label") if o.get("label") is not None else value)))
-            )
+            options.append((value, o.get("label")))
+    return selector_of(
+        mapper, str(s.get("fieldName") or ""), _text(s.get("label")), options, _source(s.get("optionsSource"))
+    )
+
+
+def selector_of(mapper, name: str, label: str | None, options, options_source) -> AppContextSelector:
+    """A header context picker — what a YAML shell's ``contextSelectors:`` entry and a code
+    ``AppShell``'s ``context_selectors`` both lower to. ``options`` = ``(value, label)`` pairs."""
+    from .mapper.components import _wire_source
+
     return AppContextSelector(
         field_name=name,
         label=mapper.T(label) if label else humanize(name),
-        options=options,
-        options_source=_wire_source(_source(s.get("optionsSource"))),
+        options=[
+            Option(value=str(value), label=mapper.T(str(text if text is not None else value)))
+            for value, text in options
+        ],
+        options_source=_wire_source(options_source),
     )
 
 
 def _header_action(mapper, a: dict, mount: str) -> AppHeaderAction:
     children = a.get("children")
-    route = _text(a.get("route"))
-    return AppHeaderAction(
-        action_id=_text(a.get("actionId")),
-        label=mapper.T(str(a.get("label") or "")),
-        icon=_text(a.get("icon")),
-        route=None if route is None else mount + _prepend("", _within_mount(mount, route)),
-        children=[_header_action(mapper, c, mount) for c in children if isinstance(c, dict)]
+    return header_action_of(
+        mapper, _text(a.get("actionId")), str(a.get("label") or ""), _text(a.get("icon")),
+        _text(a.get("route")),
+        [_header_action(mapper, c, mount) for c in children if isinstance(c, dict)]
         if isinstance(children, list)
         else None,
+        mount,
+        section=_text(a.get("section")),
+        separator_before=bool(a.get("separatorBefore", False)),
+        disabled=bool(a.get("disabled", False)),
+        disabled_reason=_text(a.get("disabledReason")),
+        confirm=_text(a.get("confirm")),
+        enabled_when=_text(a.get("enabledWhen")),
+        visible_when=_text(a.get("visibleWhen")),
+    )
+
+
+def header_action_of(mapper, action_id, label: str, icon, route, children, mount: str, **extras) -> AppHeaderAction:
+    """A header action, its route made absolute like the menu's — shared by YAML and code shells."""
+    return AppHeaderAction(
+        action_id=action_id,
+        label=mapper.T(label or ""),
+        icon=icon,
+        route=None if route is None else mount + _prepend("", _within_mount(mount, route)),
+        children=children,
+        **extras,
     )

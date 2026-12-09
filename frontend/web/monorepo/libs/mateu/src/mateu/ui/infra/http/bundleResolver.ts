@@ -266,8 +266,22 @@ export const applyRouteParams = (state: BundleState, syncPath: string, increment
         fragments: (increment.fragments ?? []).map(f => ({
             ...f,
             state: { ...withDefaults(defaults, f.state), ...pathParams, ...fixed },
-            data: { ...withDefaults(defaults, f.data), ...pathParams, ...fixed },
+            data: withRouteParamsData({ ...withDefaults(defaults, f.data), ...pathParams, ...fixed }, f, pathParams),
         })),
+    }
+}
+
+/**
+ * The `route` scope of a view (`data._routeParams`, see the server's RouteParamsData): the path
+ * params of the route a statically served load answers. A bundle was rendered with PLACEHOLDERS, so
+ * the real values replace them; a fragment that draws no view gets none, like on the server.
+ */
+const withRouteParamsData = (data: Record<string, unknown>, fragment: { component?: unknown }, params: Record<string, string>) => {
+    if (!fragment.component || !Object.keys(params).length) return data
+    const rendered = data['_routeParams']
+    return {
+        ...data,
+        _routeParams: { ...(rendered && typeof rendered === 'object' ? rendered as Record<string, unknown> : {}), ...params },
     }
 }
 
@@ -321,7 +335,7 @@ export const bundledTemplate = (state: BundleState, syncPath: string, content = 
                 ...f,
                 component: withInitialData(f.component, params),
                 state: { ...f.state, ...params },
-                data: { ...f.data, ...params },
+                data: withRouteParamsData({ ...f.data, ...params }, f, params),
             })),
         }
         // …and then the registry's own, so a pinned parameter still outranks the path.

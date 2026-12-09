@@ -386,3 +386,7 @@ public record OnValueChangeTriggerDto(string ActionId, string? PropertyName, str
 {
     public string Type { get; init; } = "OnValueChange";
 }
+
+/// <summary>What a <c>StepUpRequired</c> command carries: the action did not run and runs once the
+/// request is repeated with a proof (see Java's StepUpChallengeDto).</summary>
+public record StepUpChallengeDto(string Challenge, string Method, string Input, string? Prompt, string ActionId);

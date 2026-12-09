@@ -48,7 +48,28 @@ internal sealed class RestSourceRegistry : ISpecsCache
     public RestSourceRegistry(RestSourceCatalog catalog) => _load = () => catalog;
 
     /// <summary>The merged catalogue (authored over derived), loaded once.</summary>
-    public RestSourceCatalog Catalog => _catalog ??= _load();
+    public RestSourceCatalog Catalog => _catalog ??= StepUpProxied(_load());
+
+    /// <summary>A source declaring stepUp is always proxied: a call the browser made itself could
+    /// not be held for the proof (Java: RestSourceEntry's constructor).</summary>
+    private static RestSourceCatalog StepUpProxied(RestSourceCatalog catalog) =>
+        catalog.Sources.Any(e => e.StepUp is not null && !e.Source.Proxy)
+            ? new RestSourceCatalog(catalog.Sources
+                .Select(e => e.StepUp is not null && !e.Source.Proxy ? e with { Source = e.Source with { Proxy = true } } : e)
+                .ToList())
+            : catalog;
+
+    /// <summary><c>stepUp: {maxAge, method}</c> (<c>stepUp: true</c> = the defaults); null when absent.</summary>
+    private static StepUpPolicy? StepUpOf(object? node) => node switch
+    {
+        null => null,
+        IDictionary<object, object> map => new StepUpPolicy(
+            map.TryGetValue("maxAge", out var a) ? a?.ToString() : null,
+            map.TryGetValue("method", out var m) ? m?.ToString() : null),
+        string text when text.Equals("false", StringComparison.OrdinalIgnoreCase) => null,
+        bool flag when !flag => null,
+        _ => new StepUpPolicy(),
+    };
 
     /// <summary>The derived half: [RestSource] on the registered classes, then the suppliers.</summary>
     public static RestSourceCatalog DerivedFrom(IEnumerable<Type> registered, IEnumerable<Type> scanned)
@@ -195,6 +216,7 @@ internal sealed class RestSourceRegistry : ISpecsCache
                         ? sample
                         : SampleFromFile(dir, name.Trim(), sampleFile),
                     SampleFile = sampleFile,
+                    StepUp = StepUpOf(map.TryGetValue("stepUp", out var stepUp) ? stepUp : null),
                 });
             }
             return new RestSourceCatalog(entries);

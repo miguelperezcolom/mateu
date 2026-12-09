@@ -3,6 +3,7 @@ package io.mateu.core.domain.out.fragmentmapper.mappers;
 import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields;
 import static io.mateu.core.infra.reflection.read.AllMethodsProvider.getAllMethods;
 
+import io.mateu.core.domain.out.componentmapper.FieldActionsReader;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.Button;
 import io.mateu.uidl.annotations.InlineEditing;
@@ -134,6 +135,36 @@ final class FieldActionCollector {
                     .id(MetaAnnotations.find(field, OnRowSelected.class).value())
                     .build())
         .forEach(fieldActions::add);
+
+    // A field's own actions (@FieldAction): the buttons drawn with it.
+    getAllFields(serverSideObject.getClass()).stream()
+        .flatMap(
+            field ->
+                FieldActionsReader.of(field).stream().map(a -> FieldActionsReader.idOf(field, a)))
+        .map(id -> Action.builder().id(id).build())
+        .forEach(fieldActions::add);
+
+    // A multilingual field's machine translation (translate-<field>): only while a translator is
+    // registered, as the field's translateActionId attribute (MultilingualAttributes). A read:
+    // nothing on the server changes, so it can be repeated and claims no exclusive slot.
+    if (!io.mateu.core.infra.multilingual.TextTranslators.registered().isEmpty()) {
+      getAllFields(serverSideObject.getClass()).stream()
+          .filter(
+              field -> {
+                var multilingual =
+                    MetaAnnotations.find(field, io.mateu.uidl.annotations.Multilingual.class);
+                return multilingual != null && multilingual.translatable();
+              })
+          .map(
+              field ->
+                  Action.builder()
+                      .id(
+                          io.mateu.core.infra.multilingual.MultilingualAttributes.ACTION_PREFIX
+                              + field.getName())
+                      .idempotent(true)
+                      .build())
+          .forEach(fieldActions::add);
+    }
 
     // Register the per-column lookup search action for inline-editing grids, so a @Lookup cell's
     // combo box can search remotely (routed to SearchFieldActionRunner as search-<field>-<column>).

@@ -9,24 +9,31 @@
 import './test-locale.mjs' // first: off English the suite reruns in English (see the module)
 import assert from 'node:assert/strict'
 import { makeDom, dataTransfer, sleep, FakeEvent } from './test-harness-dom.mjs'
+import { installFieldActions, applyFieldActions, setFieldActionContexts, setFieldActionSink, fieldActionsOfField, fieldActionRequestOf, currentFieldActions, refreshFieldActionsSoon } from './fieldActions.mjs'
 import { installKeys, setShortcutContext, setKeysActionSink, setAccessKeysEnabled } from './keys.mjs'
 import { shortcutMatches, installActionPanels } from './actionPanels.mjs'
-import { installDragAndDrop, setDropSink, installTileReorder, setTileReorderSink, paintedTileOrder, installKanbans, setKanbanMoveSink } from './dnd.mjs'
+import { installDragAndDrop, setDropSink, setDragSelectionReader, refreshDropSelection, dragSelectionIdsOf, installTileReorder, setTileReorderSink, paintedTileOrder, installKanbans, setKanbanMoveSink } from './dnd.mjs'
 import { installMatrixGrids, setMatrixActionSink } from './matrix.mjs'
 import { panelExpanded, matrixSectionKey } from './reduceContexts.mjs'
-import { installPlanningRange, setPlanningRangeSink } from './planning.mjs'
+import { installPlanningRange, setPlanningRangeSink, installPlanningTools, refreshPlanningTools } from './planning.mjs'
 import { installHover } from './hover.mjs'
 import { installMaps, setMapActionSink } from './map.mjs'
 import {
   installAnnouncer, announce, focusContent, announceNavigation, resetNavigationState, mountSkipLink,
   trackPressedControls, markPressedControlBusy, clearPressedControlBusy, showFieldErrors, clearFieldErrorMarks,
   clearFieldError, guardGuidedProcess, setLastRetry, takeLastRetry, hasLastRetry, focusIsInChat,
-  applyInputPurpose,
+  applyInputPurpose, silenceNavCollapseIcons, applyActionReasons, installActionReasons, installInputPurpose,
 } from './a11y.mjs'
 import { setRulesContext, setRulesContexts, applyRulesNow, installRules, setRuleActionSink, rulesDebug } from './rules.mjs'
 import { installCalendars, setCalendarActionSink } from './calendar.mjs'
 import { installToc, tocActiveIndex, tocSectionsOf } from './toc.mjs'
 import { defineCaptureField, defineColorField, captureTexts } from './inputs.mjs'
+import {
+  defineMultilingualField, initialLanguage, mergeTranslations, multilingualConfigOf, preferredText, snapshotOf,
+  setMultilingualCall, setMultilingualContexts, translationTargets, withText,
+} from './multilingual.mjs'
+import { setUploadAssetBase } from './fileUploads.mjs'
+import { setPresenceFetch, syncPresence, notePresencePage, paintPresence, resetPresence } from './presence.mjs'
 import { CAPTURE_MODES } from './core/rowEditor.mjs'
 import { installRowTones, setListingTones, installStickyHeader, overflowTitleOf } from './tables.mjs'
 import { readTileOrder } from './prefs.mjs'
@@ -170,6 +177,97 @@ test('dnd: soltar filas en un DropZone que acepta su tipo lanza su acción con _
   assert.deepEqual(sink.calls[1][1], { _draggedIds: ['C1', 'C2'], _dragType: 'charge' }, 'parámetros ilegibles: se suelta igual')
   fire(zone, 'drop', { dataTransfer: dataTransfer({ 'application/x-mateu-charge': '[]' }) })
   assert.equal(sink.calls.length, 2, 'nada arrastrado: nada que lanzar')
+})
+
+test('dnd sin arrastrar: las filas MARCADAS del listado @DragRows se mueven con el botón del destino', () => {
+  const { doc, el, fire } = makeDom()
+  const button = el('button', { class: 'mateu-drop-selected' })
+  button.hidden = true
+  const zone = el('div', { class: 'mateu-drop-zone', 'data-drop-accept': 'application/x-mateu-charge',
+    'data-drop-action': 'moveCharges', 'data-drop-params': '{"window":2}' }, button)
+  doc.body.appendChild(zone)
+  installDragAndDrop(doc)
+  const sink = sinkLog()
+  setDropSink(sink)
+  const listing = { dragType: 'charge' }
+  const rows = [{ _rowNumber: 0, id: 'C1' }, { _rowNumber: 1, id: 'C2' }, { _rowNumber: 2, id: 'C3' }]
+  let selection = { all: false, keys: [], except: [] }
+  setDragSelectionReader(() => ({ listing, rows, selection }))
+  refreshDropSelection(doc)
+  assert.equal(button.hidden, true, 'nada marcado: no se ofrece')
+  selection = { all: false, keys: [0, 2], except: [] }
+  refreshDropSelection(doc)
+  assert.equal(button.hidden, false)
+  assert.equal(button.textContent, 'Move the selected rows here (2)')
+  fire(button, 'click')
+  assert.deepEqual(sink.calls, [['moveCharges', { window: 2, _draggedIds: ['C1', 'C3'], _dragType: 'charge' }, {}]])
+  assert.deepEqual(dragSelectionIdsOf({ dragType: 'guest' }, rows, selection, 'application/x-mateu-charge'), [], 'otro tipo: nada')
+  assert.deepEqual(dragSelectionIdsOf({ dragType: 'charge' }, rows, { all: true, except: [1], keys: [] }, 'application/x-mateu-charge'), ['C1', 'C3'])
+  setDragSelectionReader(null)
+})
+
+test('planning sin arrastrar: la fila de herramientas empuja el bloque y Aplicar lanza la acción del arrastre', () => {
+  const { doc, el, fire } = makeDom()
+  const model = { move: 'move', resize: 'resize', from: '2027-03-01', days: 7,
+    rows: [{ id: 'r1', label: '101' }, { id: 'r2', label: '102' }], rowTasks: [['b1'], []],
+    blocks: [{ id: 'b1', label: 'Smith', resourceId: 'r1', startIdx: 1, endIdx: 2 }] }
+  const gantt = el('oj-gantt', { class: 'mateu-planning' })
+  const tools = el('div', { class: 'mateu-planning-tools', 'data-planning-tools': JSON.stringify(model) })
+  doc.body.appendChild(gantt); doc.body.appendChild(tools)
+  installPlanningTools(doc)
+  refreshPlanningTools(doc)
+  const sink = sinkLog()
+  setPlanningRangeSink(sink)
+  assert.equal(tools.hidden, false)
+  assert.equal(tools.getAttribute('role'), 'toolbar')
+  assert.ok(tools.querySelector('.mateu-planning-pick'), 'the block is picked in a select')
+  assert.equal(tools.querySelector('.mateu-planning-apply'), null, 'nothing pending: no Apply')
+  fire(tools.querySelector('[data-planning-act="later"]'), 'click')
+  fire(tools.querySelector('[data-planning-act="down"]'), 'click')
+  assert.ok(/Smith: 102/.test(tools.querySelector('.mateu-planning-pending').textContent))
+  fire(tools.querySelector('[data-planning-act="apply"]'), 'click')
+  assert.deepEqual(sink.calls[0].slice(0, 2), ['move', { _blockId: 'b1', _resourceId: 'r2', _start: '2027-03-03', _end: '2027-03-04' }])
+  assert.equal(tools.querySelector('.mateu-planning-apply'), null, 'applied: nothing pending')
+  // the keyboard: Shift+Right lengthens it, Escape forgets it
+  const later = tools.querySelector('[data-planning-act="later"]')
+  fire(later, 'keydown', { key: 'ArrowRight', shiftKey: true })
+  assert.ok(tools.querySelector('.mateu-planning-apply'))
+  fire(tools.querySelector('[data-planning-act="later"]'), 'keydown', { key: 'Escape' })
+  assert.equal(tools.querySelector('.mateu-planning-apply'), null)
+  assert.equal(sink.calls.length, 1)
+  // Enter applies what is pending (not on a button: the button's own click does)
+  fire(tools.querySelector('[data-planning-act="earlier"]'), 'keydown', { key: 'ArrowLeft' })
+  fire(tools.querySelector('.mateu-planning-pending'), 'keydown', { key: 'Enter' })
+  assert.equal(sink.calls.length, 2, 'Enter applied the move')
+  setPlanningRangeSink(null)
+})
+
+test('planning sin arrastrar: un clic en una barra o el selector eligen el bloque; el selector guarda sus flechas', () => {
+  const { doc, el, fire } = makeDom()
+  const model = { move: 'move', resize: '', from: '2027-03-01', days: 7,
+    rows: [{ id: 'r1', label: '101' }, { id: 'r2', label: '102' }], rowTasks: [['b1'], ['b2']],
+    blocks: [{ id: 'b1', label: 'Smith', resourceId: 'r1', startIdx: 1, endIdx: 2 }, { id: 'b2', label: 'Jones', resourceId: 'r2', startIdx: 3, endIdx: 4 }] }
+  const bar = el('span', { class: 'bar' })
+  const gantt = el('oj-gantt', { class: 'mateu-planning' }, bar)
+  gantt.getContextByNode = () => ({ subId: 'oj-gantt-task', rowIndex: 1, index: 0 })
+  const tools = el('div', { class: 'mateu-planning-tools', 'data-planning-tools': JSON.stringify(model) })
+  doc.body.appendChild(gantt); doc.body.appendChild(tools)
+  installPlanningTools(doc)
+  installPlanningTools(doc) // once
+  refreshPlanningTools(doc)
+  fire(bar, 'click')
+  assert.equal(tools.__mateuBlock, 'b2', 'the clicked bar is picked')
+  gantt.getContextByNode = () => ({ subId: 'oj-gantt-row-label', rowIndex: 0, index: 0 })
+  fire(bar, 'click')
+  assert.equal(tools.__mateuBlock, 'b2', 'a click off a bar changes nothing')
+  const pick = tools.querySelector('.mateu-planning-pick')
+  pick.value = 'b1'
+  fire(pick, 'change')
+  assert.equal(tools.__mateuBlock, 'b1')
+  const down = fire(tools.querySelector('.mateu-planning-pick'), 'keydown', { key: 'ArrowDown' })
+  assert.equal(down.defaultPrevented, false, 'the select keeps its arrows')
+  assert.equal(tools.querySelector('.mateu-planning-apply'), null)
+  assert.equal(tools.querySelector('[data-planning-act="longer"]'), null, 'no resize action: no length tools')
 })
 
 test('kanban: a card dragged to another column (or picked in its ⋯ select) moves where the line showed', () => {
@@ -1072,6 +1170,141 @@ test('capture: un fichero que no es imagen se describe; la cámara sin getUserMe
   assert.equal(cam.querySelector('.mateu-capture-box').textContent, captureTexts('en').noCamera, 'permiso denegado: se dice')
 })
 
+// a picked file, as the browser hands it to the field's hidden <input type=file>
+const pickInto = (doc, files) => {
+  const realCreate = doc.createElement.bind(doc)
+  doc.createElement = (tag) => {
+    const e = realCreate(tag)
+    if (tag === 'input') e.click = () => { e.files = files; e.dispatchEvent(new FakeEvent('change')); doc.createElement = realCreate }
+    return e
+  }
+}
+const fakeFile = (name, type, size, text = 'x') => ({ name, type, size, text })
+
+test('capture (file): inline files keep their name; a multiple field lists and removes; a refused file says why', async () => {
+  const { doc, win, fire } = makeDom()
+  defineCaptureField(win)
+  win.FileReader = class { readAsDataURL(f) { this.result = 'data:' + f.type + ';base64,QUJD'; setTimeout(() => this.onload(), 0) } }
+  const field = doc.createElement('mateu-capture-field')
+  field.setAttribute('mode', 'file')
+  field.setAttribute('data-upload', JSON.stringify({ multiple: 'true', accept: '.pdf', maxBytes: '100' }))
+  const values = []
+  field.addEventListener('valueChanged', (e) => values.push(e.detail.value))
+  doc.body.appendChild(field)
+  const press = (label) => fire(field.querySelectorAll('oj-button').find((b) => b.textContent === label), 'ojAction')
+  pickInto(doc, [fakeFile('a.pdf', 'application/pdf', 3), fakeFile('b.txt', 'text/plain', 3), fakeFile('c.pdf', 'application/pdf', 500)])
+  press(captureTexts('en').upload)
+  await sleep(5)
+  assert.deepEqual(values[0], ['data:application/pdf;name=a.pdf;base64,QUJD'], 'only the accepted, small enough file goes, with its name')
+  assert.equal(field.querySelector('[role=alert]').textContent, chromeText('fileTooLarge', { max: '100 bytes' }))
+  assert.equal(field.querySelectorAll('.mateu-capture-file').length, 1)
+  field.value = ['data:application/pdf;name=a.pdf;base64,QUJD', 'data:application/pdf;name=z.pdf;base64,QUJD']
+  assert.equal(field.querySelectorAll('.mateu-capture-file').length, 2, 'a list value is a property')
+  fire(field.querySelectorAll('.mateu-capture-file')[0].querySelector('oj-button'), 'ojAction')
+  assert.deepEqual(values.at(-1), ['data:application/pdf;name=z.pdf;base64,QUJD'])
+  // a single field: Replace and Remove; read-only shows a dash
+  const one = doc.createElement('mateu-capture-field')
+  one.setAttribute('mode', 'file')
+  one.setAttribute('value', 'data:application/pdf;name=q.pdf;base64,QUJD')
+  doc.body.appendChild(one)
+  assert.deepEqual(one.querySelectorAll('oj-button').map((b) => b.textContent), [captureTexts('en').replace, captureTexts('en').remove])
+  fire(one.querySelectorAll('oj-button')[1], 'ojAction')
+  assert.equal(one.value, '')
+  one.setAttribute('readonly', '')
+  assert.match(one.textContent, /—/)
+  one.setAttribute('data-upload', '{not json')
+  assert.equal(one.uploadConfig().multiple, false, 'a broken data-upload is ignored')
+})
+
+test('capture (file): upload mode streams with progress, commits the server value; Cancel aborts silently; a refusal shows', async () => {
+  const { doc, win, fire } = makeDom()
+  defineCaptureField(win)
+  win.AbortController = AbortController
+  setUploadAssetBase('http://h')
+  const sent = []
+  let answer = { status: 200, text: JSON.stringify({ value: 'mateu-file:1?name=a.pdf' }) }
+  let hold = false
+  globalThis.XMLHttpRequest = class {
+    constructor() { this.upload = {}; this.headers = {} }
+    open(m, u) { this.method = m; this.url = u }
+    setRequestHeader(k, v) { this.headers[k] = v }
+    abort() { this.onabort() }
+    send(body) {
+      sent.push(this)
+      if (hold) return
+      setTimeout(() => {
+        this.upload.onprogress({ lengthComputable: true, loaded: 1, total: 2 })
+        this.status = answer.status; this.responseText = answer.text
+        if (answer.status === 0) this.onerror(); else this.onload()
+      }, 0)
+    }
+  }
+  const field = doc.createElement('mateu-capture-field')
+  field.setAttribute('mode', 'file')
+  field.setAttribute('data-upload', JSON.stringify({ uploadUrl: '/mateu/v3/upload', uploadTicket: 't1' }))
+  const values = []
+  field.addEventListener('valueChanged', (e) => values.push(e.detail.value))
+  doc.body.appendChild(field)
+  const upload = () => fire(field.querySelectorAll('oj-button').find((b) => b.textContent === captureTexts('en').upload || b.textContent === captureTexts('en').replace), 'ojAction')
+  pickInto(doc, [fakeFile('a.pdf', 'application/pdf', 3)])
+  upload()
+  assert.ok(field.querySelector('progress.mateu-capture-progress'), 'in flight: a progress bar')
+  await sleep(5)
+  assert.equal(sent[0].url, 'http://h/mateu/v3/upload')
+  assert.equal(sent[0].headers['X-Mateu-Upload-Ticket'], 't1')
+  assert.equal(sent[0].headers['X-Mateu-File-Name'], 'a.pdf')
+  assert.equal(values[0], 'mateu-file:1?name=a.pdf')
+  hold = true
+  pickInto(doc, [fakeFile('b.pdf', 'application/pdf', 3)])
+  upload()
+  fire(field.querySelector('.mateu-capture-uploading oj-button'), 'ojAction')
+  await sleep(5)
+  assert.equal(field.querySelector('[role=alert]'), null, 'a cancelled upload says nothing')
+  assert.equal(values.length, 1)
+  hold = false
+  answer = { status: 403, text: '' }
+  pickInto(doc, [fakeFile('c.pdf', 'application/pdf', 3)])
+  upload()
+  await sleep(5)
+  assert.equal(field.querySelector('[role=alert]').textContent, chromeText('uploadNotAllowed'))
+  answer = { status: 0, text: '' }
+  pickInto(doc, [fakeFile('d.pdf', 'application/pdf', 3)])
+  upload()
+  await sleep(5)
+  assert.equal(field.querySelector('[role=alert]').textContent, chromeText('uploadNotSent'))
+  hold = true
+  pickInto(doc, [fakeFile('e.pdf', 'application/pdf', 3)])
+  upload()
+  field.remove()
+  await sleep(1)
+  delete globalThis.XMLHttpRequest
+})
+
+test('presence: the chip paints who is here (editing first tone), +N beyond three, and clears when off', async () => {
+  const { doc } = makeDom()
+  const host = doc.createElement('span')
+  host.id = 'mateuPresence'
+  doc.body.appendChild(host)
+  assert.equal(paintPresence(makeDom().doc), false, 'no band yet: not painted')
+  const entries = [{ name: 'Ana López', editing: true }, { name: 'Bea' }, { name: 'Carlos Ruiz' }, { name: 'Dani' }]
+  setPresenceFetch(async () => ({ ok: true, json: async () => ({ commands: [{ type: 'PresenceChanged', data: { key: 'k', entries } }] }) }))
+  syncPresence({ presence: true, serverSideType: 'x.App' }, 'http://h')
+  notePresencePage({ view: 'x.Order', edits: false }, '/orders/7')
+  await sleep(5)
+  assert.equal(paintPresence(doc), true)
+  assert.equal(host.hidden, false)
+  assert.equal(host.getAttribute('role'), 'status')
+  assert.ok(host.getAttribute('aria-label').length > 0)
+  const avatars = host.querySelectorAll('.mateu-presence-avatar')
+  assert.deepEqual(avatars.map((a) => a.textContent), ['AL', 'B', 'CR', '+1'])
+  assert.ok(avatars[0].className.includes('mateu-presence-editing'))
+  syncPresence({ presence: false }, 'http://h')
+  paintPresence(doc)
+  assert.equal(host.hidden, true)
+  assert.equal(host.getAttribute('aria-label'), null)
+  resetPresence()
+})
+
 test('color field: el muestrario emite el hex; sólo lectura lo deshabilita', () => {
   const { doc, win, fire } = makeDom()
   defineColorField(win)
@@ -1767,6 +2000,254 @@ test('WCAG 1.3.5: a field\'s autocomplete token reaches its native input; the fi
   assert.equal(fieldWidgetOf({ fieldId: 'e', dataType: 'string', stereotype: 'email', autocomplete: 'email' }, {}, { value: '' }).autocomplete, 'email')
   assert.equal(fieldWidgetOf({ fieldId: 'e', dataType: 'string', autocomplete: 'email', readOnly: true }, {}, { value: '' }).autocomplete, null)
 })
+
+test('a disabled header action Spectra pushed into its «More Actions» overflow gives its reason to the menu entry', () => {
+  const { doc } = makeDom()
+  const host = doc.createElement('oj-sp-header-general-overview')
+  host.setAttribute('secondary-actions', '[[ x ]]')
+  const shown = doc.createElement('button')
+  shown.textContent = 'Edit'
+  host.appendChild(shown)
+  doc.body.appendChild(host)
+  // JET draws the overflow menu in a popup layer under <body>, outside the header
+  const layer = doc.createElement('div')
+  layer.setAttribute('role', 'menu')
+  const invoice = doc.createElement('div')
+  invoice.setAttribute('role', 'menuitem')
+  invoice.setAttribute('aria-disabled', 'true')
+  invoice.textContent = 'Invoice'
+  const archive = doc.createElement('div')
+  archive.setAttribute('role', 'menuitem')
+  archive.textContent = 'Archive'
+  layer.appendChild(invoice)
+  layer.appendChild(archive)
+  doc.body.appendChild(layer)
+  host.secondaryActions = [
+    { id: 'edit', label: 'Edit' },
+    { id: 'invoice', label: 'Invoice', display: 'disabled', reason: 'Only open orders can be invoiced' },
+    { id: 'archive', label: 'Archive' },
+  ]
+  assert.equal(applyActionReasons(doc.body), 1)
+  assert.equal(invoice.getAttribute('aria-description'), 'Only open orders can be invoiced')
+  assert.equal(invoice.getAttribute('title'), 'Only open orders can be invoiced')
+  assert.equal(archive.getAttribute('aria-description'), null)
+  assert.equal(shown.getAttribute('aria-description'), null)
+  // on again: the entry loses the reason
+  host.secondaryActions = [{ id: 'edit', label: 'Edit' }, { id: 'invoice', label: 'Invoice' }, { id: 'archive', label: 'Archive' }]
+  assert.equal(applyActionReasons(doc.body), 0)
+  assert.equal(invoice.getAttribute('aria-description'), null)
+  assert.equal(invoice.getAttribute('title'), null)
+  // drawn in the header after all: the button gets it, a same-named menu entry elsewhere does not
+  const inv = doc.createElement('button')
+  inv.textContent = 'Invoice'
+  host.appendChild(inv)
+  host.secondaryActions = [{ id: 'invoice', label: 'Invoice', display: 'disabled', reason: 'Closed' }]
+  assert.equal(applyActionReasons(doc.body), 1)
+  assert.equal(inv.getAttribute('aria-description'), 'Closed')
+  assert.equal(invoice.getAttribute('aria-description'), null)
+})
+
+test('a disabled header action gives its reason to the button Spectra draws (description + tooltip)', async () => {
+  const { doc } = makeDom()
+  const host = doc.createElement('oj-sp-smart-filter-search')
+  host.setAttribute('primary-action', '[[ x ]]')
+  const open = doc.createElement('button')
+  open.setAttribute('aria-label', 'Open')
+  open.setAttribute('disabled', '')
+  const other = doc.createElement('button')
+  other.textContent = 'Import'
+  host.appendChild(open)
+  host.appendChild(other)
+  doc.body.appendChild(host)
+  host.primaryAction = { label: 'Open', display: 'disabled', reason: 'Select one order' }
+  host.secondaryActions = [{ id: 'import', label: 'Import' }]
+  assert.equal(applyActionReasons(doc.body), 1)
+  assert.equal(open.getAttribute('aria-description'), 'Select one order')
+  assert.equal(open.getAttribute('title'), 'Select one order')
+  assert.equal(other.getAttribute('aria-description'), null)
+  host.primaryAction = { label: 'Open' }
+  assert.equal(applyActionReasons(doc.body), 0)
+  assert.equal(open.getAttribute('aria-description'), null, 'on again: the reason goes')
+  assert.equal(open.getAttribute('title'), null)
+  // installed: applied at once, and again on each redraw the observer reports (once per frame)
+  globalThis.MutationObserver = FakeObserver
+  host.primaryAction = { label: 'Open', display: 'disabled', reason: 'Select one order' }
+  installActionReasons(doc)
+  assert.equal(open.getAttribute('aria-description'), 'Select one order')
+  host.primaryAction = { label: 'Open' }
+  FakeObserver.last.fn([])
+  FakeObserver.last.fn([])
+  await sleep(5)
+  assert.equal(open.getAttribute('aria-description'), null)
+  installActionReasons(doc)
+  // the input-purpose installer works the same way
+  const field = doc.createElement('oj-input-text')
+  field.setAttribute('data-autocomplete', 'email')
+  const inner = doc.createElement('input')
+  field.appendChild(inner)
+  doc.body.appendChild(field)
+  installInputPurpose(doc)
+  assert.equal(inner.getAttribute('autocomplete'), 'email')
+  FakeObserver.last.fn([])
+  await sleep(5)
+  delete globalThis.MutationObserver
+})
+
+test('menu tree: the groups\' expand icons leave the accessibility tree (the treeitem says and does it)', () => {
+  const { doc } = makeDom()
+  const list = doc.createElement('oj-navigation-list')
+  list.setAttribute('role', 'tree')
+  const group = doc.createElement('div')
+  group.setAttribute('role', 'presentation')
+  const icon = doc.createElement('a')
+  icon.setAttribute('role', 'button')
+  icon.className = 'oj-component-icon oj-navigationlist-collapse-icon'
+  icon.setAttribute('aria-label', 'Desplegar Reports Monthly')
+  const item = doc.createElement('a')
+  item.setAttribute('role', 'treeitem')
+  item.setAttribute('aria-expanded', 'false')
+  group.appendChild(icon)
+  group.appendChild(item)
+  list.appendChild(group)
+  doc.body.appendChild(list)
+  assert.equal(silenceNavCollapseIcons(list), 1)
+  assert.equal(icon.getAttribute('role'), 'presentation')
+  assert.equal(icon.getAttribute('aria-hidden'), 'true')
+  assert.equal(icon.getAttribute('aria-label'), null, 'no Spanish leftover naming the whole group')
+  assert.equal(item.getAttribute('aria-expanded'), 'false', 'the treeitem keeps saying it')
+  assert.equal(silenceNavCollapseIcons(list), 0, 'idempotent')
+  assert.equal(silenceNavCollapseIcons(null), 0)
+})
+
+test('@FieldAction: buttons after the field host, a press sends _fieldId and the value on screen; gone with the field', async () => {
+  const { doc, el, fire } = makeDom()
+  const form = el('oj-form-layout')
+  const desc = el('oj-input-text', { 'data-field-id': 'description' })
+  desc.value = 'Typed text'
+  const note = el('oj-input-text', { 'data-field-id': 'note' })
+  form.appendChild(desc); form.appendChild(note)
+  doc.body.appendChild(form)
+  const field = (id, fieldActions) => ({ type: 'FormField', fieldId: id, dataType: 'string', fieldActions })
+  const reg = {
+    contexts: {
+      __root__: { tree: { type: 'Form', children: [field('description', [
+        { actionId: 'fieldaction-description-review', label: 'Review', icon: 'vaadin:eye' },
+        { actionId: 'fieldaction-description-cleanUp', label: 'Clean up' },
+        { actionId: '', label: 'no id' }]), field('note')] } },
+      island1: { tree: { type: 'Form', children: [field('isle', [{ actionId: 'fieldaction-isle-go', label: 'Go' }])] } },
+      drawer: { tree: { type: 'Form', children: [field('inDrawer', [{ actionId: 'x', label: 'X' }])] } },
+    },
+    stack: ['drawer'],
+  }
+  setFieldActionContexts(reg, '__root__')
+  assert.deepEqual([...currentFieldActions().keys()].sort(), ['description', 'isle'], 'host + surfaces, not overlays')
+  const sink = sinkLog()
+  setFieldActionSink(sink)
+  installFieldActions(doc)
+  const row = desc.nextElementSibling
+  assert.equal(row.getAttribute('data-field-actions-for'), 'description')
+  const buttons = row.children
+  assert.deepEqual(buttons.map((b) => b.getAttribute('data-action-id')), ['fieldaction-description-review', 'fieldaction-description-cleanUp'])
+  assert.equal(buttons[1].getAttribute('label'), 'Clean up')
+  assert.equal(note.nextElementSibling, null, 'a field without actions gets nothing')
+  fire(buttons[0], 'ojAction')
+  assert.deepEqual(sink.calls, [['fieldaction-description-review', { _fieldId: 'description', _value: 'Typed text' }, {}]])
+  applyFieldActions(doc)
+  assert.equal(form.children.length, 3, 'idempotent')
+  // an island's field: the action goes back to its surface; no sink → nothing is sent
+  const isle = el('oj-input-text', { 'data-field-id': 'isle' })
+  doc.body.appendChild(isle)
+  refreshFieldActionsSoon(doc)
+  refreshFieldActionsSoon(doc)
+  await sleep(5)
+  fire(isle.nextElementSibling.children[0], 'ojAction')
+  assert.deepEqual(sink.calls[1], ['fieldaction-isle-go', { _fieldId: 'isle', _value: null }, { surfaceId: 'island1' }])
+  setFieldActionSink(null)
+  fire(isle.nextElementSibling.children[0], 'ojAction')
+  assert.equal(sink.calls.length, 2)
+  // a row whose host moved away is dropped; a host without a parent is skipped
+  const orphan = el('div', { 'data-field-actions-for': 'description', class: 'mateu-field-actions' })
+  doc.body.appendChild(orphan)
+  setFieldActionContexts({ contexts: { __root__: { tree: { type: 'Form', children: [field('note')] } } } })
+  applyFieldActions(doc)
+  assert.equal(form.children.length, 2, 'the row goes when the field no longer declares actions')
+  assert.equal(orphan.parentNode, null)
+  setFieldActionContexts(null)
+  applyFieldActions(null)
+  installFieldActions(null)
+  refreshFieldActionsSoon(null)
+  assert.deepEqual(fieldActionRequestOf({ actionId: 'a' }, 'f', undefined), { actionId: 'a', parameters: { _fieldId: 'f', _value: null } })
+  assert.deepEqual(fieldActionsOfField(null), [])
+})
+
+
+test('multilingual: the rules are libs/mateu multilingual.ts\' (same cases)', () => {
+  const c = multilingualConfigOf([{ key: 'languages', value: 'es, en ,es,' }, { key: 'translateActionId', value: 'translate-description' }])
+  assert.deepEqual(c, { languages: ['es', 'en'], multiline: false, translatable: true, autoTranslate: false, translateActionId: 'translate-description' })
+  assert.equal(initialLanguage(['es', 'pt-BR'], 'pt'), 'pt-BR')
+  assert.equal(initialLanguage(['es', 'en'], 'fr'), 'es')
+  assert.equal(preferredText({ es: ' ', en: 'Table' }, 'es'), 'Table')
+  assert.deepEqual(withText({ es: 'Mesa', en: 'Table' }, 'en', ''), { es: 'Mesa' })
+  const four = multilingualConfigOf({ languages: 'es,en,de,fr' })
+  assert.deepEqual(translationTargets(four, 'es', { es: 'Mesa', en: 'Table', de: 'x' }, new Set(['de']), false), ['de', 'fr'])
+  assert.deepEqual(translationTargets(four, 'es', { es: 'a', en: 'b', de: 'c', fr: 'd' }, new Set(), true), ['en', 'de', 'fr'])
+  const merged = mergeTranslations({ es: 'Mesa', de: 'Tisch' }, new Set(), { en: 'Table', de: 'X', fr: 'Y' }, snapshotOf({ es: 'Mesa' }, ['en', 'de']))
+  assert.deepEqual(merged.texts, { es: 'Mesa', de: 'Tisch', en: 'Table' })
+  assert.deepEqual([...merged.machine], ['en'])
+})
+
+test('multilingual field: switch, type, commit on change, translate through the owner, read-only text', async () => {
+  const { doc, win, fire } = makeDom()
+  defineMultilingualField(win)
+  const calls = []
+  setMultilingualContexts({ contexts: { __root__: { tree: { type: 'X' } } } }, '__root__',
+    () => [{ fieldId: 'description', stereotype: 'multilingual' }])
+  setMultilingualCall(async (base, ctx, actionId, parameters) => {
+    calls.push({ actionId, parameters })
+    return { fragments: [{ data: { _translations: { en: 'Table', de: 'Tisch' } } }] }
+  })
+  const f = doc.createElement('mateu-multilingual-field')
+  f.setAttribute('data-field-id', 'description')
+  f.setAttribute('aria-label', 'Description')
+  f.setAttribute('data-texts', JSON.stringify({ es: 'Mesa' }))
+  f.setAttribute('data-attributes', JSON.stringify([{ key: 'languages', value: 'es,en,de' }, { key: 'translateActionId', value: 'translate-description' }]))
+  const values = []
+  f.addEventListener('valueChanged', (e) => values.push(e.detail.value))
+  doc.body.appendChild(f)
+  const tabs = () => [...f.querySelectorAll('[role=tab]')]
+  assert.deepEqual(tabs().map((t) => t.textContent), ['ES', 'EN', 'DE'])
+  assert.equal(f.getAttribute('data-language'), 'es')
+  const input = f.querySelector('.mateu-multilingual-input')
+  assert.equal(input.value, 'Mesa')
+  assert.equal(input.getAttribute('aria-label').startsWith('Description ('), true)
+  input.value = 'Mesa grande'
+  fire(input, 'input')
+  assert.deepEqual(values, [], 'nothing leaves while typing')
+  fire(input, 'change')
+  assert.deepEqual(values, [{ es: 'Mesa grande' }])
+  // the page binding back what was emitted does not redraw (the focus stays)
+  const before = f.querySelector('.mateu-multilingual-input')
+  f.setAttribute('data-texts', JSON.stringify({ es: 'Mesa grande' }))
+  assert.equal(f.querySelector('.mateu-multilingual-input'), before)
+  fire(tabs()[1], 'click')
+  assert.equal(f.getAttribute('data-language'), 'en')
+  fire(tabs()[0], 'click')
+  fire([...f.querySelectorAll('button')].find((b) => b.className === 'mateu-multilingual-translate'), 'click')
+  await sleep(5)
+  assert.deepEqual(calls, [{ actionId: 'translate-description', parameters: { _text: 'Mesa grande', _from: 'es', _targets: ['en', 'de'] } }])
+  assert.deepEqual(values.at(-1), { es: 'Mesa grande', en: 'Table', de: 'Tisch' })
+  assert.equal(tabs()[1].textContent, 'EN*')
+  // read-only: one text, the widget flag and the read-only display
+  f.setAttribute('readonly', '')
+  assert.equal(f.querySelector('.mateu-multilingual-input'), null)
+  assert.equal(f.querySelector('.mateu-multilingual-text').textContent, 'Mesa grande')
+  const widget = fieldWidgetOf({ fieldId: 'description', stereotype: 'multilingual', dataType: 'string', attributes: [] }, {}, { value: { es: 'Mesa' } })
+  assert.equal(widget.isMultilingual, true)
+  assert.equal(widget.isText, false)
+  assert.equal(widget.multilingualTexts, '{"es":"Mesa"}')
+})
+
+
 
 for (const { name, fn } of tests) {
   try {

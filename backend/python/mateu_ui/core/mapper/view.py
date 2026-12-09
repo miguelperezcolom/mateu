@@ -4,10 +4,24 @@ from __future__ import annotations
 
 from contextvars import ContextVar
 
-from mateu_ui.uidl.suppliers import OverlineSupplier, TitlePlaceholderSupplier
+from mateu_ui.uidl.suppliers import (
+    BannerSupplier,
+    ButtonsSupplier,
+    DisabledSupplier,
+    HeaderBadgesSupplier,
+    OverlineSupplier,
+    PageTitleSupplier,
+    PageWidthSupplier,
+    SubtitleSupplier,
+    TitlePlaceholderSupplier,
+    TitleSupplier,
+    ToolbarSupplier,
+    VisibilitySupplier,
+)
 
 from mateu_ui.dtos import (
     Action,
+    Button,
     ClientSideComponent,
     PageMetadata,
     ServerSideComponent,
@@ -75,26 +89,39 @@ class ViewMapperMixin(MixinBase):
             return self.map_listing(cls, route)
 
         # the declared @title, else the record's own name, else the class name (record_title)
+        # a TitleSupplier wins over @title (Java's PageMetadataExtractor.getTitle)
         title = self.T(record_title(cls, instance))
         def offered(f) -> bool:
             # an @eyes_only action the caller may not run is refused on invocation and not
             # advertised either
-            return for_current_audience(getattr(f, "__mateu_audience__", None)) and self.authorized(
-                getattr(f, "__mateu_eyes_only__", None)
+            return (
+                for_current_audience(getattr(f, "__mateu_audience__", None))
+                and self.authorized(getattr(f, "__mateu_eyes_only__", None))
+                # hidden by the view for this request (Java's PageButtonsBuilder.isVisible)
+                and not (
+                    isinstance(instance, VisibilitySupplier)
+                    and instance.is_hidden(getattr(f, "__name__", ""))
+                )
             )
+
+        def disabled_by_supplier(b: Button, n: str) -> Button:
+            # disabled by the view for this request (Java's PageButtonsBuilder.isDisabled)
+            if isinstance(instance, DisabledSupplier) and instance.is_disabled(n):
+                return b.model_copy(update={"disabled": True})
+            return b
 
         # @toolbar methods: the header toolbar (Java's @Toolbar); advertised before the buttons
         toolbar_methods = [(n, f) for n, f in methods_with(cls, "__mateu_toolbar__") if offered(f)]
         # @toolbar(order=N) fixes the sequence (stable: equal orders keep declaration order)
         toolbar_methods.sort(key=lambda m: getattr(getattr(m[1], "__mateu_toolbar_look__", None), "order", 0))
-        toolbar_buttons = [self.map_toolbar_button(n, f) for n, f in toolbar_methods]
+        toolbar_buttons = [disabled_by_supplier(self.map_toolbar_button(n, f), n) for n, f in toolbar_methods]
         toolbar = grouped_toolbar(toolbar_methods, toolbar_buttons)
         page_button_methods = [
             (n, f)
             for n, f in methods_with(cls, "__mateu_button__")
             if offered(f) and not hasattr(f, "__mateu_toolbar__")
         ]
-        buttons = [self.map_button(n, f) for n, f in page_button_methods]
+        buttons = [disabled_by_supplier(self.map_button(n, f), n) for n, f in page_button_methods]
         button_methods = toolbar_methods + page_button_methods
         fabs = self.fabs(cls)
         # A @rest_action button carries the client-side REST descriptor on its action.
@@ -106,6 +133,33 @@ class ViewMapperMixin(MixinBase):
             )
             for (n, f), b in zip(button_methods, toolbar_buttons + buttons)
         ]
+        # a ToolbarSupplier / ButtonsSupplier wins over the @toolbar / @button methods; the ids its
+        # buttons name are advertised when the view has a method for them (Java's
+        # TreeActionHarvester over the page's toolbar and buttons)
+        supplied_toolbar = (
+            [self._form_button(b) for b in (instance.toolbar() or [])]
+            if isinstance(instance, ToolbarSupplier) else None
+        )
+        supplied_buttons = (
+            [self._form_button(b) for b in (instance.buttons() or [])]
+            if isinstance(instance, ButtonsSupplier) else None
+        )
+        if supplied_toolbar is not None or supplied_buttons is not None:
+            if supplied_toolbar is not None:
+                toolbar_buttons = toolbar = supplied_toolbar
+            if supplied_buttons is not None:
+                buttons = supplied_buttons
+            actions = []
+            for b in toolbar_buttons + buttons:
+                aid = b.action_id
+                if (
+                    aid
+                    and all(a.id != aid for a in actions)
+                    and resolve_action(cls, aid, lambda: {aid}) is not None
+                ):
+                    actions.append(
+                        with_action_options(Action(id=aid, validation_required=False), cls, aid)
+                    )
         # A page FAB dispatches its actionId through the page's component like any button: the
         # client only SENDS an advertised action, so an unadvertised FAB was a dead click (Java's
         # FieldActionCollector advertises @Fab methods the same way, not validated).
@@ -203,7 +257,8 @@ class ViewMapperMixin(MixinBase):
                 )
                 if a not in known and not from_catalogue and (not is_tree_supplier or handled):
                     known.add(a)
-                    actions.append(Action(id=a))
+                    # a tree-referenced id is not validated (Java's ActionDto default)
+                    actions.append(Action(id=a, validation_required=False))
             if self.action_catalog is not None:
                 from ..action_registry import to_dto
 
@@ -252,16 +307,23 @@ class ViewMapperMixin(MixinBase):
             title=routed_tabs.dedupe_title(title),
             # pageTitle is the humanized class name (the derived page identity); title is the
             # declared @title. They coincide when the class name humanizes to the @title (Java parity).
-            page_title=humanize(cls.__name__),
-            subtitle=self._opt_t(class_flag(cls, "__mateu_subtitle__", None)),
+            # a PageTitleSupplier wins over @page_title (Java's PageMetadataExtractor.getPageTitle)
+            page_title=self.page_title_of(cls, instance),
+            subtitle=self._opt_t(
+                instance.subtitle() if isinstance(instance, SubtitleSupplier)
+                else class_flag(cls, "__mateu_subtitle__", None)
+            ),
+            # a ToolbarSupplier / ButtonsSupplier wins over the @toolbar / @button methods
             toolbar=toolbar,
             buttons=buttons,
             toc=getattr(cls, "__mateu_toc__", None),
+            favicon=(getattr(cls, "__mateu_favicon__", None) or "").strip() or None,
             banners=self.banners(cls, instance),
             badges=[] if inline else self.badges(cls, instance),
             kpis=[] if inline else self.kpis(cls, instance),
             fabs=fabs,
             page_type=page_type,
+            page_width=self.page_width_of(cls, instance),
             peer_nav=self.peer_nav(instance),
             switcher=self.record_switcher(instance),
             timestamp=self.timestamp_of(cls, instance),
@@ -341,24 +403,40 @@ class ViewMapperMixin(MixinBase):
                 value = getattr(instance, name, None)
                 if value is None or isinstance(value, (str, int, float, bool)):
                     initial_data[camel_case(name)] = value
-            refresh = getattr(cls, "__mateu_refresh_action__", None)
-            if refresh:
-                # any field change re-renders the view in place (debounced) — the AutoSave
-                # trigger the shared frontend already honors
-                triggers = list(triggers) + [
-                    {
-                        "type": "AutoSave",
-                        "actionId": refresh,
-                        "debounceMillis": getattr(cls, "__mateu_refresh_debounce__", 400),
-                    }
-                ]
-                # ...and the action it fires is the view's own: unadvertised, the client let it
-                # bubble (web: lost; native: sent to the APP type → "Action not found"), so typing
-                # in a CollectionDetail / GeneralOverview search field never filtered anything
-                if all(a.id != refresh for a in actions):
-                    actions = list(actions) + [Action(id=refresh, validation_required=False)]
         else:
             initial_data = self.form_initial_data(cls, instance)
+        from mateu_ui.uidl import CollectionDetail
+
+        if isinstance(instance, CollectionDetail) and "selectedId" in initial_data:
+            # the selection rides under Java's key: the renderers mark the open row from
+            # state._selectedId (the listing contract)
+            initial_data[CollectionDetail.SELECTED_ID_KEY] = initial_data.pop("selectedId")
+        if isinstance(instance, CollectionDetail):
+            # A CollectionDetail (a reflected form, as Java's): its listing's search and row-open
+            # view, and the older selection / filter actions, all answered in place by the sync
+            # handler (Java's @Action methods on the archetype; advertised in this fixed order).
+            known = {a.id for a in actions}
+            actions = list(actions) + [
+                Action(id=aid, validation_required=False)
+                for aid in CollectionDetail.ACTION_IDS
+                if aid not in known
+            ]
+        refresh = getattr(cls, "__mateu_refresh_action__", None)
+        if refresh:
+            # any field change re-renders the view in place (debounced) — the AutoSave
+            # trigger the shared frontend already honors
+            triggers = list(triggers) + [
+                {
+                    "type": "AutoSave",
+                    "actionId": refresh,
+                    "debounceMillis": getattr(cls, "__mateu_refresh_debounce__", 400),
+                }
+            ]
+            # ...and the action it fires is the view's own: unadvertised, the client let it
+            # bubble (web: lost; native: sent to the APP type → "Action not found"), so typing
+            # in a CollectionDetail / GeneralOverview search field never filtered anything
+            if all(a.id != refresh for a in actions):
+                actions = list(actions) + [Action(id=refresh, validation_required=False)]
         # a field the YAML layout guarding this request hides from the caller: not sent
         from ..yaml_access import without_yaml_hidden
 
@@ -382,7 +460,7 @@ class ViewMapperMixin(MixinBase):
             emits_name=emits,
             confirm_on_navigation_if_dirty=bool(class_flag(cls, "__mateu_confirm_dirty__", False)),
             rules=self.map_rules(cls, instance),
-            page_width=getattr(cls, "__mateu_page_width__", None),
+            page_width=self.page_width_of(cls, instance),
             page_type=page_type,
             static_view=bool(class_flag(cls, "__mateu_static_view__", False)),
             # declared constraints → client-side validations; a tree supplier composes its own
@@ -417,32 +495,56 @@ def grouped_toolbar(methods, buttons):
     """The @toolbar buttons (already in order) grouped as Java's PageButtonsBuilder does: methods
     sharing a non-blank ``group`` collapse into ONE entry at the first one's place — a dropdown
     labelled with the group name, or, when a member is ``group_primary``, a SPLIT button (that
-    member with the others as children)."""
+    member with the others as children). A ``/`` in the group nests: ``"Documents/Print"`` is the
+    submenu Print inside the Documents menu (the same rule applied per level)."""
+    entries = []
+    for (name, fn), button in zip(methods, buttons):
+        look = getattr(fn, "__mateu_toolbar_look__", None)
+        group = getattr(look, "group", None) or ""
+        path = [part.strip() for part in group.split("/") if part.strip()]
+        entries.append((name, look, button, path))
+    return _grouped(entries, 0)
+
+
+def _grouped(entries, depth: int):
+    """One level of grouped toolbar entries (Java's PageButtonsBuilder): at the top a member of the
+    group itself marked ``group_primary`` makes it a SPLIT button; a group whose members are all
+    one level deep keeps the shape it had before hierarchical actions (its members' separators
+    dropped), one with submenus keeps every item's separator, each submenu taking its first
+    member's."""
     from ..naming import humanize_constant
 
     order: list[str] = []
     groups: dict[str, list] = {}
-    for (name, fn), button in zip(methods, buttons):
-        look = getattr(fn, "__mateu_toolbar_look__", None)
-        group = getattr(look, "group", None)
-        key = group if group and group.strip() else "__solo__" + name
+    for entry in entries:
+        name, _look, _button, path = entry
+        key = path[depth] if len(path) > depth else "\u0000" + name
         if key not in groups:
             groups[key] = []
             order.append(key)
-        groups[key].append((look, button))
+        groups[key].append(entry)
     out = []
     for key in order:
         members = groups[key]
-        first_look, first = members[0]
-        group = getattr(first_look, "group", None)
-        if not (group and group.strip()):
-            out.append(first)
+        if key.startswith("\u0000"):
+            look, button = members[0][1], members[0][2]
+            out.append(button if depth == 0 else button.model_copy(
+                update={"separator_before": bool(getattr(look, "separator_before", False))}))
             continue
-        primary = next((b for look, b in members if getattr(look, "group_primary", False)), None)
-        rest = [b.model_copy(update={"separator_before": False}) for _, b in members if b is not primary]
+        _, first_look, first, _ = members[0]
         separator = bool(getattr(first_look, "separator_before", False))
-        if primary is not None:
-            out.append(primary.model_copy(update={"children": rest, "split": True, "separator_before": separator}))
+        primary = next(
+            (e for e in members if depth == 0 and len(e[3]) == 1 and getattr(e[1], "group_primary", False)), None
+        )
+        rest = [e for e in members if e is not primary]
+        if all(len(e[3]) == depth + 1 for e in rest):
+            children = [e[2].model_copy(update={"separator_before": False}) for e in rest] if depth == 0 \
+                else [e[2].model_copy(update={"separator_before": bool(getattr(e[1], "separator_before", False))})
+                      for e in rest]
         else:
-            out.append(type(first)(label=humanize_constant(group), action_id="", children=rest, separator_before=separator))
+            children = _grouped(rest, depth + 1)
+        if primary is not None:
+            out.append(primary[2].model_copy(update={"children": children, "split": True, "separator_before": separator}))
+        else:
+            out.append(type(first)(label=humanize_constant(key), action_id="", children=children, separator_before=separator))
     return out

@@ -280,6 +280,12 @@ test('listing: a totalled number column reads like its totals; a rows-required p
   const vars = listHeaderVarsOf({ toolbar: [{ actionId: 'ship', label: 'Mark as shipped', rowsSelectedRequired: true }], selectionRequired: [] })
   assert.equal(vars.mateuListPrimary.display, 'disabled')
   assert.equal(listPrimaryForSelection(vars.mateuListPrimary, { keys: [1] }).display, undefined)
+  // the reason a disabled header action gives (a11y.mjs installActionReasons puts it on the button)
+  assert.equal(vars.mateuListPrimary.reason, 'You first need to select some rows')
+  assert.equal(listPrimaryForSelection(vars.mateuListPrimary, { keys: [1] }).reason, undefined, 'on again: no reason')
+  const ruled = listPrimaryForSelection({ label: 'Open', rule: { enabledWhen: 'selectionCount == 1', disabledReason: 'Select one order' }, ruleScope: {} }, null)
+  assert.equal(ruled.display, 'disabled')
+  assert.equal(ruled.reason, 'Select one order')
 })
 
 test('an integer field is ungrouped (a year read «1,906»); a decimal keeps JET\'s default', () => {

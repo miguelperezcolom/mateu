@@ -1,0 +1,9 @@
+type: Listing
+title: Orders of ${route.customerId}
+rowRoute: ./${row.id}
+rowsSource:
+  url: /drill/customers/${route.customerId}/orders.json
+  itemsPath: content
+columns:
+  - {type: GridColumn, id: id, label: Order, identifier: true}
+  - {type: GridColumn, id: status, label: Status}

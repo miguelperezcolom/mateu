@@ -31,6 +31,10 @@ define([
       const chips = (detail.value && detail.value.value) || [];
       const filters = (($application.variables.mateuListing || {}).filters) || [];
       const state = bridge.filterStateOfSmartFilters(filters, chips);
+      // the quick filters (mainFilter) draw no chip: their values are kept — unless the bar was
+      // cleared all at once (listingControls.mjs)
+      state.values = bridge.filterValuesAfterSmartChange($application.variables.mateuListing,
+        $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText, state, chips.length);
       // a chip just taken from the suggestions has no value yet: if nothing changes, no
       // search is run (its editor's popup is still open)
       const before = JSON.stringify($application.variables.mateuFilterValues || {});
@@ -41,8 +45,9 @@ define([
       $application.variables.mateuFilterValues = state.values;
       // the URL states the applied filters (as in Vaadin): a removed chip leaves the query, an added
       // one enters it. pushState: each filter change is a history entry Back returns to.
+      const listing = $application.variables.mateuListing || {};
       const full = bridge.listingUrlOf($application.variables.mateuSelectedRoute || '',
-        state.values, state.searchText);
+        state.values, state.searchText, { size: bridge.listingSearchSizeOf(listing), defaultSize: listing.declaredPageSize });
       window.__mateuLoadedFull = full;
       if (window.__mateuUrlPathMode) {
         // only if the URL is this listing's (a context prefix, a master with tabs:

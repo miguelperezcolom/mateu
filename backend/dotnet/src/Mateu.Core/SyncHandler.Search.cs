@@ -94,11 +94,26 @@ internal sealed partial class SyncHandler
     /// paginates the returned rows when the listing didn't page them itself.</summary>
     private static UIIncrementDto ListingSearch(object view, Type filtersType, Type rowType, RunActionRqDto rq)
     {
+        rq = WithDeclaredPageSize(rq, view);
         rq = NarrowListingQuery(rq, rowType, filtersType);
         var request = new SearchRequest(
             SearchText(rq), AssembleFilters(filtersType, rq.ComponentState), null, PageableOf(rq)) with { FilterState = rq.ComponentState };
         var found = view.GetType().GetMethod("Search", [typeof(SearchRequest)])!.Invoke(view, [request]);
         return EmitListingData(found, rowType, rq, view);
+    }
+
+    /// <summary>A search that asks no page size (<c>size</c> absent, or 0 and below) gets the
+    /// listing's DECLARED default ([PageSize] / IPageSizeSupplier); the user's own size always wins
+    /// (Java's SearchRequestBuilder.withDeclaredSize / SearchActionHandler).</summary>
+    internal static RunActionRqDto WithDeclaredPageSize(RunActionRqDto rq, object listing)
+    {
+        var declared = ReflectionMapper.DeclaredPageSize(listing.GetType(), listing);
+        if (declared <= 0) return rq;
+        var state = rq.ComponentState;
+        if (state is not null && state.ContainsKey("size") && ToInt(GetState(state, "size"), 0) > 0) return rq;
+        var withSize = state is null ? new Dictionary<string, object?>() : new Dictionary<string, object?>(state);
+        withSize["size"] = declared;
+        return rq with { ComponentState = withSize };
     }
 
     /// <summary>The Pageable of a listing request, read from the component state (page/size/sort
@@ -326,6 +341,9 @@ internal sealed partial class SyncHandler
     /// DataMapper.mapPojo: StatusFieldMapper / MappedValueFieldMapper.)</summary>
     private static object? MappedCell(PropertyInfo p, object? value)
     {
+        // a multilingual cell has room for one text: the UI's language, else the first one written
+        if (p.Find<MultilingualAttribute>() != null && value is System.Collections.IDictionary texts)
+            return MultilingualSupport.Preferred(texts, MultilingualSupport.UiLanguage);
         if (p.Find<StatusAttribute>() is { } status)
         {
             if (value is null) return null;
@@ -351,6 +369,7 @@ internal sealed partial class SyncHandler
 
     private static UIIncrementDto CrudSearch(object instance, Type element, RunActionRqDto rq)
     {
+        rq = WithDeclaredPageSize(rq, instance);
         rq = NarrowListingQuery(rq, element, element);
         var props = RowProperties(element);
         var summarySpec = SummarySpecOf(props);

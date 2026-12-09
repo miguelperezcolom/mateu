@@ -1,0 +1,6 @@
+type: AppShell
+title: Parts
+homeRoute: parts
+menu:
+  - {type: RouteLink, label: Parts, route: parts}
+  - {type: RouteLink, label: Notes, route: notes}

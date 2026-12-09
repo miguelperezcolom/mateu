@@ -8,17 +8,20 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { staticSitePage } from './static-site-page.mjs'
+import { reactSitePage } from '../frontend/web/react-renderer/scripts/site-page.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const jar = (name) => join(root, 'backend/shared/frontend', name, 'src/main/resources/static')
 const read = (p) => readFileSync(p, 'utf8')
 const MARKERS = ['AQUIELTITULODELAPAGINA', 'AQUIFAVICON', 'AQUIKEYCLOAK', 'AQUIJS', 'HASTAAQUIJS', 'AQUIUI', 'HASTAAQUIUI']
 
-for (const name of ['vaadin-lit', 'redwood']) {
+const REACT = ['primer', 'ui5', 'slds']
+for (const name of ['vaadin-lit', 'vaadin-aura', 'redwood', ...REACT]) {
   test(`${name}: the jar ships index.html = staticSitePage(_index.html)`, () => {
     const template = read(join(jar(name), '_index.html'))
-    assert.equal(read(join(jar(name), 'index.html')), staticSitePage(template),
-      `regenerate it: npm run copy in the ${name === 'redwood' ? 'redwood' : 'vaadin'} renderer`)
+    const expected = REACT.includes(name) ? reactSitePage(template, name) : staticSitePage(template)
+    assert.equal(read(join(jar(name), 'index.html')), expected,
+      `regenerate it: npm run copy in the ${name === 'vaadin-lit' ? 'vaadin' : name} renderer`)
   })
 
   test(`${name}: index.html is deployable — no marker, one empty mateu-backend tag, no parked script`, () => {
@@ -37,6 +40,15 @@ test('vaadin: a <mateu-ui> with no baseUrl and no pathPrefix (the meta tag decid
   assert.equal(ui?.length, 1)
   assert.ok(!/baseurl|pathprefix/i.test(ui[0]), ui[0])
   assert.match(page, /<script type="module" crossorigin src="\/assets\/mateu-vaadin\.js"><\/script>/)
+})
+
+test('vaadin-aura: the same page as Vaadin\'s, booting the Aura entry', () => {
+  const page = read(join(jar('vaadin-aura'), 'index.html'))
+  const ui = page.match(/<mateu-ui(\s[^>]*)?><\/mateu-ui>/g)
+  assert.equal(ui?.length, 1)
+  assert.ok(!/baseurl|pathprefix/i.test(ui[0]), ui[0])
+  assert.match(page, /<script type="module" crossorigin src="\/assets\/mateu-vaadin-aura\.js"><\/script>/)
+  assert.ok(!page.includes('mateu-vaadin.js'))
 })
 
 test('redwood: no <mateu-ui> (hosted mode, hash routes) and the boot in its order', () => {
@@ -64,3 +76,13 @@ test('staticSitePage: the rules, on a minimal template', () => {
   assert.ok(!/<mateu-ui/.test(staticSitePage(t.replace(/<mateu-ui[^]*?<\/mateu-ui>/, ''))))
   assert.throws(() => staticSitePage('<html><head></head></html>'), /AQUIUI/)
 })
+
+for (const name of REACT) {
+  test(`${name}: the mount div stays, with no data-base-url (the meta tag decides), and no <mateu-ui>`, () => {
+    const page = read(join(jar(name), 'index.html'))
+    assert.match(page, new RegExp(`<div id="mateu-${name}"></div>`))
+    assert.ok(!page.includes('data-base-url'))
+    assert.ok(!/<mateu-ui\b/.test(page))
+    assert.match(page, new RegExp(`<script type="module" crossorigin src="/assets/mateu-${name}\\.js"></script>`))
+  })
+}

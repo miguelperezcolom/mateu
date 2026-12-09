@@ -9,6 +9,10 @@ import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.project.DumbAware
 import io.mateu.ijp.state.AppContext
 import io.mateu.ijp.state.ToolbarSpec
+import io.mateu.ijp.ui.ActionMenus
+import io.mateu.ijp.ui.ActionTree
+import com.intellij.openapi.actionSystem.DefaultActionGroup
+import com.intellij.openapi.actionSystem.Separator
 import javax.swing.Icon
 
 /**
@@ -18,9 +22,79 @@ import javax.swing.Icon
  * cached per spec so the toolbar doesn't rebuild when nothing changed.
  */
 fun viewActionGroup(ctx: AppContext): ActionGroup = object : ActionGroup(), DumbAware {
-    private val cache = HashMap<ToolbarSpec, AnAction>()
+    private val cache = HashMap<Pair<ToolbarSpec, com.fasterxml.jackson.databind.JsonNode?>, AnAction>()
     override fun getChildren(e: AnActionEvent?): Array<AnAction> =
-        ctx.viewActions.map { spec -> cache.getOrPut(spec) { MateuToolbarAction(ctx, spec) } }.toTypedArray()
+        ctx.viewActions.map { spec ->
+            cache.getOrPut(spec to spec.node) {
+                if (spec.group && spec.node != null) MateuToolbarMenu(ctx, spec) else MateuToolbarAction(ctx, spec)
+            }
+        }.toTypedArray()
+}
+
+/**
+ * A toolbar menu (§B: a ButtonGroup, or a split button's rest) as the host's popup group: its tree
+ * re-read from the live state each time it opens — submenus up to three levels, section headings as
+ * titled separators (the platform's idiom), plain separators, disabled items with their reason as
+ * the description the IDE shows and reads.
+ */
+private class MateuToolbarMenu(
+    private val ctx: AppContext,
+    private val spec: ToolbarSpec,
+) : ActionGroup(spec.label, true), DumbAware {
+    init {
+        templatePresentation.putClientProperty(ActionUtil.SHOW_TEXT_IN_TOOLBAR, true)
+    }
+    override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
+    override fun update(e: AnActionEvent) {
+        val node = spec.node ?: return
+        val scope = ctx.actionScope(spec.listingId)
+        val state = ActionTree.actionState(node, scope)
+        e.presentation.isVisible = ActionTree.hasVisibleContent(node, scope)
+        e.presentation.isEnabled = state.enabled
+        e.presentation.description = state.reason
+    }
+    override fun getChildren(e: AnActionEvent?): Array<AnAction> {
+        val node = spec.node ?: return EMPTY_ARRAY
+        val children = node.path("children").filter { it.isObject }
+        return actionsOf(ctx, ActionTree.menuEntries(children, ctx.actionScope(spec.listingId)))
+    }
+}
+
+/** [entries] as IDE actions: an item → an action (a group → a popup group), a heading → a titled separator. */
+private fun actionsOf(ctx: AppContext, entries: List<ActionTree.MenuEntry>): Array<AnAction> {
+    val out = ArrayList<AnAction>()
+    var pendingSeparator = false
+    for (entry in entries) {
+        when (entry) {
+            is ActionTree.MenuEntry.Separator -> pendingSeparator = true
+            is ActionTree.MenuEntry.Heading -> { out += Separator(entry.label); pendingSeparator = false }
+            is ActionTree.MenuEntry.Item -> {
+                if (pendingSeparator) { out += Separator.getInstance(); pendingSeparator = false }
+                out += if (entry.children != null) {
+                    val kids = actionsOf(ctx, entry.children)
+                    object : DefaultActionGroup(entry.label, kids.toList()), DumbAware {
+                        init { isPopup = true }
+                        override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
+                        override fun update(e: AnActionEvent) {
+                            e.presentation.isEnabled = entry.enabled
+                            e.presentation.description = entry.reason
+                        }
+                    }
+                } else {
+                    object : AnAction(entry.label), DumbAware {
+                        override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
+                        override fun update(e: AnActionEvent) {
+                            e.presentation.isEnabled = entry.enabled
+                            e.presentation.description = entry.reason
+                        }
+                        override fun actionPerformed(e: AnActionEvent) =
+                            ActionMenus.confirmThen(ctx.contentPane, entry.confirm) { ActionMenus.pressing(ctx)(entry.node) }
+                    }
+                }
+            }
+        }
+    }
+    return out.toTypedArray()
 }
 
 private class MateuToolbarAction(
@@ -34,10 +108,20 @@ private class MateuToolbarAction(
     }
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
     override fun update(e: AnActionEvent) {
-        e.presentation.isEnabled = !spec.disabled
+        val node = spec.node
+        if (node == null) { e.presentation.isEnabled = !spec.disabled; return }
+        // §B: visibleWhen / enabledWhen / rowsSelectedRequired over the live state and selection,
+        // the reason as the description the IDE shows (status bar / tooltip) and reads
+        val scope = ctx.actionScope(spec.listingId)
+        val state = ActionTree.actionState(node, scope)
+        e.presentation.isVisible = state.visible
+        e.presentation.isEnabled = state.enabled
+        e.presentation.description = state.reason
     }
-    override fun actionPerformed(e: AnActionEvent) =
-        ctx.pressButton(spec.actionId, spec.route, spec.parameters)
+    override fun actionPerformed(e: AnActionEvent) {
+        val question = spec.node?.let { ActionTree.actionState(it, ctx.actionScope(spec.listingId)).confirm }
+        ActionMenus.confirmThen(ctx.contentPane, question) { ctx.pressButton(spec.actionId, spec.route, spec.parameters) }
+    }
 }
 
 /** Platform icons for the well-known CRUD action ids; unknown actions render as text-only buttons. */

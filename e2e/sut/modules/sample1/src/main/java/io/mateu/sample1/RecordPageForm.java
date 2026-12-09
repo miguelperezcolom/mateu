@@ -1,0 +1,104 @@
+package io.mateu.sample1;
+
+import io.mateu.uidl.annotations.*;
+import java.util.List;
+
+/**
+ * A booking's record page shaped like a back-office view (the "record page spacing" report,
+ * 2026-12): four zones of property-list sections with long right-aligned values, a section holding
+ * one read-only grid of many columns with long headers, and tabs whose single grid is named like
+ * the tab. Zone columns must keep a gutter, headers must not break inside words and a grid named
+ * like its section or tab must not repeat the title. (A field with no {@code @Section} stays in
+ * the section of the field above it.)
+ */
+@UI("/record-page")
+@Title("Booking 1411569")
+@ReadOnly
+@Zones({
+  @Zone(name = "booking", width = "34%"),
+  @Zone(name = "sale", width = "22%"),
+  @Zone(name = "customer", width = "22%"),
+  @Zone(name = "suppliers", width = "22%")
+})
+public class RecordPageForm {
+
+  @Section(value = "Booking", zone = "booking", propertyList = true)
+  String locator = "1411569 / FBDGXS";
+
+  String agency = "TUI Holland (B2B ONLINE)";
+
+  String leadName = "Dierikx + 1";
+
+  String status = "1st warning: -, Last warning: -, Voucher: -";
+
+  String audit = "IKABRTOVA (06/12/2026 18:48:12), IKABRTOVA (06/12/2026 18:48:12)";
+
+  @Section(value = "Sale", zone = "sale", propertyList = true)
+  @Label("RRP")
+  String rrp = "--";
+
+  String commission = "0.00";
+
+  String net = "147.00";
+
+  String margin = "147.00";
+
+  @Section(value = "Customer", zone = "customer", propertyList = true)
+  String payment = "0.00";
+
+  String pending = "147.00";
+
+  String pendingRefund = "0.00";
+
+  @Section(value = "Suppliers", zone = "suppliers", propertyList = true)
+  String paid = "0.00";
+
+  String pendingReclaim = "0.00";
+
+  String currency = "EUR";
+
+  @Section("Services")
+  List<ServiceRow> services =
+      List.of(
+          new ServiceRow(
+              1,
+              "htl",
+              "HOTEL ARBES/Prague",
+              "BB · 1 x DBL",
+              "2026-12-14",
+              "2026-12-17",
+              "OK",
+              true,
+              "DIRECT",
+              "provizion travel",
+              true,
+              "EUR 147.00",
+              "EUR 0.00"));
+
+  @Tab("Booking")
+  String bookingLocator = "1411569";
+
+  @Tab("Booking")
+  String bookingStatus = "OK";
+
+  @Tab("Passengers")
+  List<PassengerRow> passengers =
+      List.of(new PassengerRow("Dierikx", "Jan", 41), new PassengerRow("Dierikx", "Anna", 39));
+
+  public record ServiceRow(
+      int position,
+      String type,
+      String description,
+      String detail,
+      String start,
+      String end,
+      String status,
+      boolean mgmt,
+      String delegation,
+      String provider,
+      @Label("Conf. Prov") boolean confirmedByProvider,
+      String sales,
+      String purchase) {}
+
+  public record PassengerRow(String surname, String name, int age) {}
+}

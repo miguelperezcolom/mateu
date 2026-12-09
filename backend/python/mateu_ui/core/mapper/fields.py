@@ -2,7 +2,21 @@
 
 from __future__ import annotations
 
-from mateu_ui.uidl.suppliers import ColspanSupplier, ReadOnlySupplier, RequiredSupplier
+from .. import action_enablement
+
+from mateu_ui.dtos import FieldActionRecord
+from .. import field_actions
+from .. import multilingual
+from mateu_ui.uidl.markers import Multilingual
+from mateu_ui.uidl.suppliers import (
+    ColspanSupplier,
+    DescriptionSupplier,
+    LabelSupplier,
+    ReadOnlySupplier,
+    RequiredSupplier,
+    StereotypeSupplier,
+    StyleSupplier,
+)
 from mateu_ui.uidl.markers import DivStyle as DivStyleMarker, Notice as NoticeMarker, OptionsLayout as OptionsLayoutMarker, Style as StyleMarker
 
 from datetime import (
@@ -124,6 +138,10 @@ def is_component_list(f) -> bool:
     return bool(args) and isinstance(args[0], type) and issubclass(args[0], fluent.Component)
 
 
+#: How deep nested forms are walked for their actions (Java's ActionMapper).
+_MAX_NESTED_FORM_DEPTH = 6
+
+
 class FieldMapperMixin(MixinBase):
     def field_actions(self, cls, only=None) -> list[Action]:
         """The actions a view's FIELDS declare, in Java's ``FieldActionCollector`` order: the
@@ -163,6 +181,17 @@ class FieldMapperMixin(MixinBase):
             on_row = f.marker(OnRowSelected)
             if on_row is not None:
                 add(Action(id=camel_case(on_row.value), validation_required=False))
+        # FieldAction(): a field's own buttons (Java's FieldActionCollector, after the row clicks)
+        for f in fields:
+            for a in field_actions.of(f):
+                add(Action(id=field_actions.id_of(f, a), validation_required=False))
+        # Multilingual(): the machine translation, while a translator is registered (a read)
+        if multilingual.current().translator is not None:
+            for f in fields:
+                marker = f.marker(Multilingual)
+                if marker is not None and marker.translatable:
+                    add(Action(id=multilingual.ACTION_PREFIX + camel_case(f.name),
+                               validation_required=False, idempotent=True))
         for f in fields:
             if is_list_field(f) and f.has(InlineEditing):
                 add(Action(id=f"search-{camel_case(f.name)}-*", validation_required=False))
@@ -177,12 +206,39 @@ class FieldMapperMixin(MixinBase):
                 add(Action(id=f"codesearch-{camel_case(f.name)}", validation_required=False))
         return out
 
+    def field_buttons(self, f):
+        """The buttons a field's ``FieldAction()`` markers draw with it (Java's
+        ``FieldActionsReader.buttonsOf``): inside a nested form their ids carry the
+        ``nested-form-action-<field>-`` prefix, so they run on the nested object. None when the
+        field declares none."""
+        declared = field_actions.of(f)
+        if not declared:
+            return None
+        prefix = nested_forms.field_prefix()
+        nesting = nested_forms.NESTED_ACTION_PREFIX + prefix if prefix else ""
+        return [
+            FieldActionRecord(
+                action_id=nesting + field_actions.id_of(f, a),
+                label=self.T(a.label) if a.label else field_actions.label_of(a),
+                icon=a.icon or None,
+            )
+            for a in declared
+        ]
+
     def nested_form_actions(self, cls, instance) -> list[Action]:
         """The actions of the view's nested data objects (Java's
-        ActionMapper.addNestedFormsActions): for every nested-form field — inline or not, one
-        level — the nested class's actions in Java's FieldActionCollector order (its ``@action``
-        methods, its fields' actions, its ``@button``/``@toolbar`` methods, its FABs), each id
-        prefixed ``nested-form-action-<field>-``."""
+        ActionMapper.addNestedFormsActions): for every nested-form field — inline or not, at
+        any depth — the nested class's actions in Java's FieldActionCollector order (its
+        ``@action`` methods, its fields' actions, its ``@button``/``@toolbar`` methods, its FABs),
+        then its own nested forms' ones, each id prefixed with the path of fields down to it
+        (``nested-form-action-conditions-prices-applyRate``)."""
+        return [
+            a.model_copy(update={"id": nested_forms.NESTED_ACTION_PREFIX + a.id})
+            for a in self._nested_form_actions(cls, instance, 0, (cls,))
+        ]
+
+    def _nested_form_actions(self, cls, instance, depth: int, visiting: tuple) -> list[Action]:
+        """The nested forms' actions of ``cls`` with ids ``<field>(-<field>)*-<action>``."""
         from ._common import with_action_options
 
         out: list[Action] = []
@@ -214,7 +270,17 @@ class FieldMapperMixin(MixinBase):
                 if not any(hasattr(fn, m) for m in ("__mateu_action__", "__mateu_button__", "__mateu_toolbar__")):
                     add(with_action_options(
                         Action(id=camel_case(n), validation_required=False), nested_cls, camel_case(n)))
-            prefix = nested_forms.NESTED_ACTION_PREFIX + camel_case(f.name) + "-"
+            # the nested form's own nested forms, at any depth: a sub-tab's action bar is
+            # advertised like a first-level one (a class nested in itself stops the walk)
+            if depth < _MAX_NESTED_FORM_DEPTH and nested_cls not in visiting:
+                for action in self._nested_form_actions(
+                    nested_cls,
+                    value if value is not None else nested_cls,
+                    depth + 1,
+                    visiting + (nested_cls,),
+                ):
+                    add(action)
+            prefix = camel_case(f.name) + "-"
             out.extend(a.model_copy(update={"id": prefix + a.id}) for a in own)
         return out
 
@@ -321,6 +387,8 @@ class FieldMapperMixin(MixinBase):
                 else (None if read_only else f"{field_id}_selected")
             ),
             row_selection_shortcut=on_row.shortcut if on_row and on_row.shortcut else None,
+            # FieldAction(): the grid field's own buttons (Java's GridColumnBuilder)
+            field_actions=self.field_buttons(f),
             form_position=detail.position,
             form_style=detail.style,
             form_theme=detail.theme,
@@ -394,7 +462,13 @@ class FieldMapperMixin(MixinBase):
                 action_label=self.T(notice.action_label) if notice.action_label else None,
                 action_id=notice.action_id or None,
             ))
-        label = self.T(f.marker(Label).value if f.has(Label) else humanize(f.name))
+        # a LabelSupplier's non-empty answer wins over Label() (Java's FieldMetadataExtractor.getLabel)
+        supplied_label = instance.label(f.name) if isinstance(instance, LabelSupplier) else None
+        label = (
+            supplied_label
+            if supplied_label
+            else self.T(f.marker(Label).value if f.has(Label) else humanize(f.name))
+        )
         required = f.has(Required) or (
             isinstance(instance, RequiredSupplier) and bool(instance.is_required(f.name))
         )
@@ -431,7 +505,20 @@ class FieldMapperMixin(MixinBase):
         )
         plain = f.has(PlainText) or bool(class_flag(instance.__class__, "__mateu_plain_text__", False))
         multiline = f.has(Multiline)
-        stereotype = self.stereotype_of(f, plain, multiline, instance.__class__)
+        # a StereotypeSupplier's answer wins over the field's own (Java's FieldTypeMapper.getStereotype)
+        supplied_stereotype = (
+            instance.stereotype(f.name) if isinstance(instance, StereotypeSupplier) else None
+        )
+        stereotype = (
+            _stereotype_name(supplied_stereotype)
+            if supplied_stereotype
+            else self.stereotype_of(f, plain, multiline, instance.__class__)
+        )
+        # a DescriptionSupplier's / StyleSupplier's non-empty answer wins over Help() / Style()
+        supplied_description = (
+            instance.description(f.name) if isinstance(instance, DescriptionSupplier) else None
+        )
+        supplied_style = instance.style(f.name) if isinstance(instance, StyleSupplier) else None
 
         meta = FormFieldMetadata(
             field_id=field_id,
@@ -453,7 +540,11 @@ class FieldMapperMixin(MixinBase):
             # (> 0) wins over both
             colspan=self._colspan_of(f, instance),
             # Help(): the field's help text (Java's @Help → FormFieldDto.description)
-            description=self.T(f.marker(Help).value) if f.has(Help) else None,
+            description=(
+                supplied_description
+                if supplied_description
+                else (self.T(f.marker(Help).value) if f.has(Help) else None)
+            ),
             slider_min=f.marker(SliderMin).value if f.has(SliderMin) else 0,
             slider_max=f.marker(SliderMax).value if f.has(SliderMax) else 100,
             link=self.link_of(f, instance),
@@ -472,21 +563,44 @@ class FieldMapperMixin(MixinBase):
             attributes=(
                 ([PairRecord(key="divStyle", value=f.marker(DivStyleMarker).value)] if f.has(DivStyleMarker) else [])
                 + (self._file_upload_attributes(f, field_id, read_only) if f.has(FileUpload) else [])
+                + (self._multilingual_attributes(f, field_id, read_only) if f.has(Multilingual) else [])
             ),
             # OptionsLayout(columns): how many columns the options spread over (Java's
             # @OptionsLayout → optionsColumns)
             options_columns=f.marker(OptionsLayoutMarker).columns if f.has(OptionsLayoutMarker) else 1,
             # Style(): the field's own CSS — on the field AND its component (Java's @Style)
-            style=f.marker(StyleMarker).value if f.has(StyleMarker) else None,
+            style=supplied_style or (f.marker(StyleMarker).value if f.has(StyleMarker) else None),
             # Autocomplete(): the input's purpose (WCAG 1.3.5); an editable email field infers it
             autocomplete=input_purpose(
                 f.marker(Autocomplete).value if f.has(Autocomplete) else None, stereotype, read_only
             ),
+            # FieldAction(): the field's own buttons (Java's FieldActionsReader.buttonsOf)
+            field_actions=self.field_buttons(f),
         )
         out = self.client(meta, field_id, [])
         if meta.style:
             out = out.model_copy(update={"style": meta.style})
         return out
+
+    def _multilingual_attributes(self, f, field_id: str, read_only: bool) -> list:
+        """A Multilingual() field's attributes (Java's FieldMetadataExtractor + MultilingualAttributes):
+        its languages — the declared ones, else the app's —, multiline / autoTranslate /
+        translatable as declared, and — for an editable field of the view itself with more than one
+        language while a TextTranslator is registered — translateActionId."""
+        marker = f.marker(Multilingual)
+        support = multilingual.current()
+        languages = support.languages_of(f)
+        out = [("languages", ",".join(languages))]
+        if marker.multiline:
+            out.append(("multiline", "true"))
+        if marker.auto_translate:
+            out.append(("autoTranslate", "true"))
+        if not marker.translatable:
+            out.append(("translatable", "false"))
+        if (support.translator is not None and not read_only and len(languages) > 1
+                and marker.translatable and "-" not in field_id):
+            out.append(("translateActionId", multilingual.ACTION_PREFIX + field_id))
+        return [PairRecord(key=k, value=v) for k, v in out]
 
     def _file_upload_attributes(self, f, field_id: str, read_only: bool) -> list:
         """A FileUpload() field's attributes: accept / maxBytes / multiple / storage as declared
@@ -543,7 +657,9 @@ class FieldMapperMixin(MixinBase):
                 children=[],
                 style="width: 100%;",
             )
-        level = nested_forms.nesting_level() + 1
+        # a sub-form's page is level 1 at any depth (Java's NestedFormFieldBuilder renders the
+        # nested object as a view of its own, which starts over)
+        level = 1
         action_prefix = nested_forms.NESTED_ACTION_PREFIX + prefix
         with nested_forms.nested(prefix, level, owner=cls):
             content = self.form_cards(cls, value) if value is not None else []
@@ -1038,6 +1154,8 @@ class FieldMapperMixin(MixinBase):
             return s.value
         if f.has(BulletedList):
             return "bulletedList"
+        if f.has(Multilingual):
+            return "multilingual"
         if f.has(Signature):
             return "signature"
         if f.has(PhotoCapture):
@@ -1110,6 +1228,7 @@ class FieldMapperMixin(MixinBase):
             action_id=camel_case(name),
             shortcut=getattr(fn, "__mateu_shortcut__", None),
             disabled=not self.authorized(getattr(fn, "__mateu_disabled_unless__", None)),
+            **action_enablement.wire_members(fn),
         )
 
     def map_toolbar_button(self, name: str, fn) -> Button:
@@ -1129,6 +1248,7 @@ class FieldMapperMixin(MixinBase):
             separator_before=bool(getattr(look, "separator_before", False)),
             shortcut=getattr(fn, "__mateu_shortcut__", None),
             disabled=not self.authorized(getattr(fn, "__mateu_disabled_unless__", None)),
+            **action_enablement.wire_members(fn),
         )
 
     @staticmethod
@@ -1143,6 +1263,11 @@ def _declared_method(source, method: str, default: str) -> str:
     if source and (method or "").upper() == default:
         return ""
     return method
+
+
+def _stereotype_name(value) -> str:
+    """A supplied stereotype as its wire name: an enum member's value, else the string itself."""
+    return str(getattr(value, "value", value))
 
 
 def section_of(cls, target) -> SectionMarker | None:

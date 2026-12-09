@@ -72,6 +72,12 @@ public class ActionMapper {
     List<Action> fieldActions =
         plumbing ? List.of() : FieldActionCollector.collect(serverSideObject);
 
+    // an audited view's History button (on its listing toolbar) dispatches "history": advertise it,
+    // or the client never sends it (a crud's CrudActionsBuilder already does)
+    if (serverSideObject instanceof io.mateu.uidl.interfaces.Auditable
+        && actions.stream().noneMatch(action -> "history".equals(action.id()))) {
+      actions.add(Action.builder().id("history").build());
+    }
     if (serverSideObject instanceof LookupOptionsSupplier) {
       actions.add(Action.builder().id("search-*").build());
     }
@@ -267,6 +273,19 @@ public class ActionMapper {
       Class<?> serverSideObjectType,
       Object serverSideObject,
       HttpRequest httpRequest) {
+    var visiting = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    visiting.add(serverSideObject);
+    return addNestedFormsActions(
+        prefix, serverSideObjectType, serverSideObject, httpRequest, 0, visiting);
+  }
+
+  private static List<? extends Action> addNestedFormsActions(
+      String prefix,
+      Class<?> serverSideObjectType,
+      Object serverSideObject,
+      HttpRequest httpRequest,
+      int depth,
+      java.util.Set<Object> visiting) {
     List<Action> actions = new ArrayList<>();
     getAllFields(serverSideObjectType).stream()
         .filter(
@@ -287,7 +306,15 @@ public class ActionMapper {
                     // renders as itself, not as a nested form: its record components (a Text's
                     // `variants` list…) are not editable lists of the page
                     && !io.mateu.core.infra.reflection.read.HolderFieldChecker.isNonDataHolder(
-                        field))
+                        field)
+                    // below the view, only what the runner may descend into (never an injected
+                    // collaborator nor a library type)
+                    && (depth == 0
+                        || (!java.lang.reflect.Modifier.isStatic(field.getModifiers())
+                            && !io.mateu.core.application.security.WireTypes.isInjected(field)
+                            && !field.getType().isInterface()
+                            && !io.mateu.core.application.security.WireTypes.isDeniedPackage(
+                                field.getType().getName()))))
         .forEach(
             field -> {
               List<Action> nestedFormActions = new ArrayList<>();
@@ -358,6 +385,18 @@ public class ActionMapper {
                         .map(actionId -> Action.builder().id(actionId).build())
                         .toList());
               }
+              // the nested form's own nested forms, at any depth: a sub-tab's action bar
+              // (nested-form-action-conditions-prices-applyRate) is advertised like a first-level
+              // one
+              if (depth < MAX_NESTED_FORM_DEPTH && nestedForm != null && visiting.add(nestedForm)) {
+                try {
+                  nestedFormActions.addAll(
+                      addNestedFormsActions(
+                          "", nestedForm.getClass(), nestedForm, httpRequest, depth + 1, visiting));
+                } finally {
+                  visiting.remove(nestedForm);
+                }
+              }
               actions.addAll(
                   nestedFormActions.stream()
                       .map(action -> action.withId(field.getName() + "-" + action.id()))
@@ -365,6 +404,9 @@ public class ActionMapper {
             });
     return actions.stream().map(action -> action.withId(prefix + action.id())).toList();
   }
+
+  /** How deep nested forms are walked for their actions (a cycle stops sooner). */
+  private static final int MAX_NESTED_FORM_DEPTH = 6;
 
   private static Action mapToAction(io.mateu.uidl.annotations.Action annotation) {
     return ActionDtoMapper.mapToAction(annotation);

@@ -141,7 +141,9 @@ def flatten_state(state: dict) -> dict:
     dropped, AND repeated under ``<field>-<key>`` — recursively (Java's FormViewSerializer)."""
     out: dict = {}
     for key, value in state.items():
-        if isinstance(value, dict) and all(isinstance(k, str) for k in value):
+        if type(value).__name__ == "Texts":
+            out[key] = dict(value)  # a multilingual text: whole, never flattened
+        elif isinstance(value, dict) and all(isinstance(k, str) for k in value):
             cleaned = {k: v for k, v in flatten_state(value).items() if v is not None}
             out[key] = cleaned
             for k, v in cleaned.items():
@@ -176,6 +178,53 @@ def state_expression(key: str) -> str:
     return "${state['" + key.replace("\\", "\\\\").replace("'", "\\'") + "']}"
 
 
+#: The path of the nested form whose action is running (``"conditions-prices-"``), ``""`` when
+#: none: what its own grid's selection is read under first (Java's HttpRequest.NESTED_FORM_PATH).
+_action_path: ContextVar[str] = ContextVar("mateu_nested_action_path", default="")
+
+
+def action_path() -> str:
+    """The path of the nested form whose action is running (``"conditions-prices-"``)."""
+    return _action_path.get()
+
+
+class running_at:
+    """Context manager: run a nested form's action with its path remembered."""
+
+    def __init__(self, path: str):
+        self._path = path
+        self._token = None
+
+    def __enter__(self):
+        self._token = _action_path.set(self._path)
+        return self
+
+    def __exit__(self, *exc):
+        _action_path.reset(self._token)
+        return False
+
+
+def action_segments(action_id: str) -> list[str] | None:
+    """``nested-form-action-<field>(-<field>)*-<method>`` → its segments (empty ones dropped, so
+    the old ``conditions--prices-x`` spelling reads the same); None when it names no field and
+    method."""
+    if not action_id.startswith(NESTED_ACTION_PREFIX):
+        return None
+    segments = [s for s in action_id[len(NESTED_ACTION_PREFIX):].split("-") if s]
+    return segments if len(segments) >= 2 else None
+
+
+def selected_rows_state(state: dict, field: str):
+    """The selection of the grid ``field`` the client sent: under the running nested form's path
+    first (``conditions-prices-rates_selected_items``), then under the bare name."""
+    path = action_path()
+    if path:
+        found = state.get(f"{path}{field}_selected_items")
+        if found is not None:
+            return found
+    return state.get(f"{field}_selected_items")
+
+
 def split_action(action_id: str) -> tuple[str, str] | None:
     """``nested-form-action-<field>-<method>`` → ``(field, method)``; None when malformed."""
     rest = action_id[len(NESTED_ACTION_PREFIX):]
@@ -187,6 +236,8 @@ def split_action(action_id: str) -> tuple[str, str] | None:
 
 __all__ = [
     "NESTED_ACTION_PREFIX",
+    "action_path",
+    "action_segments",
     "field_prefix",
     "flatten_state",
     "is_nested_form_field",
@@ -195,6 +246,8 @@ __all__ = [
     "nested_state_of",
     "nested_value",
     "nesting_level",
+    "running_at",
+    "selected_rows_state",
     "split_action",
     "state_expression",
 ]

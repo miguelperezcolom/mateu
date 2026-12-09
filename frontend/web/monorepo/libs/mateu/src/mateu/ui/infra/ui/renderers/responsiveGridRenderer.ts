@@ -145,6 +145,11 @@ export const renderResponsiveGrid = (
                            mismatch (and void the areas) — drop the areas so the slots stack in order. */
                         grid-template-areas: none !important;
                     }
+                    /* …and its slots forget their area: a \`grid-area: list\` naming an area the grid no
+                       longer has makes implicit lines, and the slots land on top of each other */
+                    .mateu-responsive-grid[data-grid-id="${gridId}"] > * {
+                        grid-area: auto !important;
+                    }
                 }
             </style>
             <div class="mateu-responsive-grid ${component.cssClasses ?? ''}"

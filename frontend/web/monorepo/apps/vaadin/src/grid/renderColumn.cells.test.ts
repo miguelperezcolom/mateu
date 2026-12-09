@@ -161,16 +161,45 @@ describe('cells by column kind', () => {
         expect(events[0].detail.actionId).toBe('action-on-row-open')
     })
 
-    it('an action group of several is a ··· menu whose items run their action with the row', () => {
+    it('an action group of several is a ⋮ menu whose items run their action with the row', () => {
         const row = { id: 3, actions: { actions: [{ methodNameInCrud: 'open', label: 'Open' }, { methodNameInCrud: 'drop', label: 'Drop', icon: 'vaadin:trash' }] } }
         const { el, events } = cell(row, { id: 'actions', dataType: 'menu' })
         const bar = el.querySelector('vaadin-menu-bar') as HTMLElement & { items: any[] }
         const [open, drop] = bar.items[0].children
-        expect(bar.items[0].text).toBe('···')
+        // the ⋮ trigger is named for assistive technology
+        expect(bar.items[0].component.textContent).toBe('Row actions')
         expect(open.text).toBe('Open')
-        expect(drop.component.localName).toBe('vaadin-context-menu-item')
+        expect(drop.component.localName).toBe('vaadin-menu-bar-item')
+        expect(drop.component.querySelector('vaadin-icon').getAttribute('icon')).toBe('vaadin:trash')
         bar.dispatchEvent(new CustomEvent('item-selected', { detail: { value: drop } }))
         expect(events[0].detail).toEqual({ actionId: 'action-on-row-drop', parameters: { _clickedRow: row } })
+    })
+
+    it('a row menu nests, keeps its sections, a disabled item says why and a confirm asks first', () => {
+        const row = { id: 4, actions: { actions: [
+            { methodNameInCrud: 'open', label: 'Open' },
+            { methodNameInCrud: 'refund', label: 'Refund', section: 'Money', disabled: true, disabledReason: 'Already paid out' },
+            { methodNameInCrud: 'drop', label: 'Drop', section: 'Money', confirm: 'Drop row ${row}?' },
+            { label: 'Send', separatorBefore: true, children: [{ methodNameInCrud: 'mail', label: 'By mail' }] },
+        ] } }
+        const { el, events } = cell(row, { id: 'actions', dataType: 'actionGroup' })
+        const bar = el.querySelector('vaadin-menu-bar') as HTMLElement & { items: any[] }
+        const items = bar.items[0].children
+        expect(items.map((i: any) => i.text ?? (i.component === 'hr' ? 'hr' : i.component.textContent))).toEqual(
+            ['Open', 'hr', 'Money', 'Refund', 'Drop', 'hr', 'Send'])
+        const refund = items[3]
+        expect(refund.disabled).toBe(true)
+        expect(refund.tooltip).toBe('Already paid out')
+        expect(refund.component.getAttribute('aria-description')).toBe('Already paid out')
+        expect(items[6].children.map((i: any) => i.text)).toEqual(['By mail'])
+        bar.dispatchEvent(new CustomEvent('item-selected', { detail: { value: refund } }))
+        expect(events).toEqual([])
+        bar.dispatchEvent(new CustomEvent('item-selected', { detail: { value: items[4] } }))
+        expect(events).toEqual([])
+        ;(document.querySelector('[role="alertdialog"] .mateu-confirm-accept') as HTMLElement).click()
+        expect(events[0].detail).toEqual({ actionId: 'action-on-row-drop', parameters: { _clickedRow: row }, _confirmed: true })
+        bar.dispatchEvent(new CustomEvent('item-selected', { detail: { value: items[6].children[0] } }))
+        expect(events[1].detail.actionId).toBe('action-on-row-mail')
     })
 
     it('an empty action group is an empty cell', () => {

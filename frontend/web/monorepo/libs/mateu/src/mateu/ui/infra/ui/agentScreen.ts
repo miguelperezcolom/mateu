@@ -1,3 +1,4 @@
+import { withOriginKind } from './actionOrigin.ts'
 import { buildScreenSummary, editableIds, focusOf, offeredAction, offers, OPEN_ROW_ACTION, type SummaryView, type ListingView } from './agentScreenSummary'
 import { rowOpenOf, rowOpenTargetOf } from './rowOpen'
 import { navigateToRoute } from './rowRoute'
@@ -274,11 +275,11 @@ export async function runAction(app: any, owner: HTMLElement, actionId: string,
             const target = rowOpenTargetOf(rowOpenOf({ rowRoute: meta.rowRoute, columns }), item, crud.state, crud.data)
             if (!target) return { error: { code: 'unknownRow', id: String(row) } }
             if (target.kind === 'route') navigateToRoute(crud, target.route)
-            else crud.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: target.actionId, parameters: target.parameters }, bubbles: true, composed: true }))
+            else withOriginKind('agent', () => crud.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: target.actionId, parameters: target.parameters }, bubbles: true, composed: true })))
         } else {
-            crud.dispatchEvent(new CustomEvent('action-requested', {
+            withOriginKind('agent', () => crud.dispatchEvent(new CustomEvent('action-requested', {
                 detail: { actionId, parameters: { ...extra, _clickedRow: item } }, bubbles: true, composed: true,
-            }))
+            })))
         }
         await settled()
         return describeScreen(app)
@@ -315,7 +316,7 @@ export async function runAction(app: any, owner: HTMLElement, actionId: string,
     const button = screen.found.buttons.find(b => b.el.getAttribute('data-action-id') === actionId
         && (screen.top ? inOverlay(b.overlay, screen.top, screen.found) : b.overlay === null))
     if (button && Object.keys(extra).length === 0) {
-        button.el.click()
+        withOriginKind('agent', () => button.el.click())
     } else {
         // the INNERMOST component that claims it (document order lists the outer ones first): a
         // crud's create/save is advertised by its mediator too, but only the form carries the
@@ -325,7 +326,7 @@ export async function runAction(app: any, owner: HTMLElement, actionId: string,
             ?? claiming[claiming.length - 1]
             ?? screen.focusComponents[0]
         if (!from) return { error: { code: 'unknownAction', id: actionId } }
-        dispatchFrom(from, 'action-requested', { actionId, parameters: extra })
+        withOriginKind('agent', () => dispatchFrom(from, 'action-requested', { actionId, parameters: extra }))
     }
     await settled()
     return describeScreen(app)

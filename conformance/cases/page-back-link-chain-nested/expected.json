@@ -168,6 +168,11 @@
       "route" : "/conformance/bl-chain/7",
       "type" : "ServerSide"
     },
+    "data" : {
+      "_routeParams" : {
+        "customerId" : "7"
+      }
+    },
     "state" : {
       "note" : "delivery",
       "shipping" : {

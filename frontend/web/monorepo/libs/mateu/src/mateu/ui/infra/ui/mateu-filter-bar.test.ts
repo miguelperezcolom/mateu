@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './mateu-filter-bar'
 import type { MateuFilterBar } from './mateu-filter-bar'
 import { saveView, setDefaultView, listSavedViews } from '../savedViewsStore.ts'
+import { clearColumnPrefs, readColumnPrefs, writeColumnPrefs } from '../columnPrefsStore.ts'
 
 /**
  * The smart search bar every listing renders (Vaadin and the other web shells share it). Its wire
@@ -29,7 +30,7 @@ describe('mateu-filter-bar (smart search)', () => {
         const bar = document.createElement('mateu-filter-bar') as MateuFilterBar
         bar.metadata = { type: 'Crud', filters: FILTERS, ...metadata } as never
         bar.state = state
-        for (const type of ['value-changed', 'search-requested', 'filter-reset-requested']) {
+        for (const type of ['value-changed', 'search-requested', 'filter-reset-requested', 'column-prefs-changed']) {
             bar.addEventListener(type, (e) => events.push({ type, detail: (e as CustomEvent).detail }))
         }
         document.body.appendChild(bar)
@@ -222,6 +223,42 @@ describe('mateu-filter-bar (smart search)', () => {
         expect(events.at(-1)!.type).toBe('search-requested')
     })
 
+    it('saved views keep the layout (sort, columns, page size) and can be renamed', async () => {
+        const scope = window.location.pathname
+        writeColumnPrefs(scope, { order: ['total'], hidden: ['notes'] })
+        const bar = await mount({ status: 'OPEN', sort: [{ fieldId: 'total', direction: 'descending' }], size: 50 }, { pageSize: 10 })
+        ;($(bar, '.views-button') as HTMLButtonElement).click()
+        await bar.updateComplete
+        const name = $(bar, 'input.view-name-input') as HTMLInputElement
+        name.value = 'Big'
+        name.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+        expect(listSavedViews(scope)[0].values).toEqual({
+            status: 'OPEN', _sort: ['total:descending'], _columnOrder: ['total'], _hiddenColumns: ['notes'], _pageSize: 50,
+        })
+        // another layout now; applying the view brings its own back
+        clearColumnPrefs(scope)
+        bar.state = { status: 'OPEN' }
+        await bar.updateComplete
+        ;($(bar, '.views-button') as HTMLButtonElement).click()
+        await bar.updateComplete
+        events = []
+        ;(bar.shadowRoot!.querySelector('.view-name') as HTMLElement).click()
+        const changes = events.filter(e => e.type === 'value-changed').map(e => e.detail)
+        expect(changes).toContainEqual({ fieldId: 'sort', value: [{ fieldId: 'total', direction: 'descending', field: 'total' }] })
+        expect(changes).toContainEqual({ fieldId: 'size', value: 50 })
+        expect(readColumnPrefs(scope)).toEqual({ order: ['total'], hidden: ['notes'] })
+        expect(events.some(e => e.type === 'column-prefs-changed')).toBe(true)
+        // rename: the pencil turns the name into an input; Enter keeps the values under the new name
+        ;($(bar, '.views-button') as HTMLButtonElement).click()
+        await bar.updateComplete
+        ;($(bar, '.view-rename') as HTMLButtonElement).click()
+        await bar.updateComplete
+        const rename = $(bar, 'input.view-rename-input') as HTMLInputElement
+        rename.value = 'Big orders'
+        rename.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+        expect(listSavedViews(scope).map(v => v.name)).toEqual(['Big orders'])
+    })
+
     it('saved views: no view is named on the button while the conditions are not one of them', async () => {
         saveView(window.location.pathname, { name: 'Closed', values: { status: 'CLOSED' } })
         const bar = await mount({ status: 'OPEN' })
@@ -293,6 +330,61 @@ describe('mateu-filter-bar (smart search)', () => {
         expect($(bar, '.smart-search')).not.toBeNull()
         expect($(bar, 'input.free-text')).toBeNull()
         bar.remove()
+    })
+    describe('quick filters (mainFilter, corpus listing-controls.json)', () => {
+        const QUICK = [
+            { fieldId: 'status', label: 'Status', dataType: 'string', mainFilter: true, options: [{ value: 'OPEN', label: 'Open' }, { value: 'CLOSED', label: 'Closed' }] },
+            { fieldId: 'city', label: 'City', dataType: 'string' },
+            { fieldId: 'code', label: 'Code', dataType: 'string', mainFilter: true },
+            { fieldId: 'arrival', label: 'Arrival', dataType: 'date', stereotype: 'dateRange', mainFilter: true },
+        ]
+        const quickIds = (bar: MateuFilterBar) => $$(bar, '.quick-field').map(f => f.dataset.quickFilter)
+
+        it('are drawn inline in declaration order, with one Search button', async () => {
+            const bar = await mount({}, { filters: QUICK })
+            expect(quickIds(bar)).toEqual(['status', 'code', 'arrival'])
+            expect($$(bar, '.quick-search')).toHaveLength(1)
+            // a range quick filter is two inputs, <id>_from and <id>_to
+            expect($$(bar, '[data-quick-filter="arrival"] input').map(i => i.dataset.filterKey)).toEqual(['arrival_from', 'arrival_to'])
+        })
+
+        it('are not offered in the panel and draw no chip', async () => {
+            const bar = await mount({ status: 'OPEN', city: 'Palma', code: 'X1' }, { filters: QUICK })
+            await openPanel(bar)
+            expect($$(bar, '.panel-row').map(r => r.textContent!.trim().split(/\s+/)[0])).toEqual(['City', 'Clear'])
+            expect(chips(bar)).toEqual(['City: Palma'])
+        })
+
+        it('Enter in a quick text field writes the value and searches', async () => {
+            const bar = await mount({}, { filters: QUICK })
+            const input = $(bar, 'input[data-filter-key="code"]') as HTMLInputElement
+            input.value = 'AB'
+            input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+            expect(events).toEqual([
+                { type: 'value-changed', detail: { fieldId: 'code', value: 'AB' } },
+                { type: 'search-requested', detail: {} },
+            ])
+        })
+
+        it('a pick is written, the Search button searches', async () => {
+            const bar = await mount({}, { filters: QUICK })
+            const select = $(bar, 'select[data-filter-key="status"]') as HTMLSelectElement
+            select.value = 'CLOSED'
+            select.dispatchEvent(new Event('change'))
+            ;($(bar, '.quick-search') as HTMLButtonElement).click()
+            expect(events).toEqual([
+                { type: 'value-changed', detail: { fieldId: 'status', value: 'CLOSED' } },
+                { type: 'search-requested', detail: {} },
+            ])
+        })
+
+        it('clear-all clears them too', async () => {
+            const bar = await mount({ city: 'Palma', status: 'OPEN' }, { filters: QUICK })
+            await openPanel(bar)
+            await pickRow(bar, 'Clear filters')
+            const reset = events.find(e => e.type === 'filter-reset-requested')!
+            expect(reset.detail.fieldIds).toEqual(expect.arrayContaining(['status', 'code', 'arrival_from', 'arrival_to', 'city']))
+        })
     })
 })
 

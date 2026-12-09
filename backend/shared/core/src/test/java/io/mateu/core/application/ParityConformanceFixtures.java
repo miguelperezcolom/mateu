@@ -20,6 +20,7 @@ import io.mateu.uidl.annotations.Notice;
 import io.mateu.uidl.annotations.OptionsLayout;
 import io.mateu.uidl.annotations.Priority;
 import io.mateu.uidl.annotations.Rule;
+import io.mateu.uidl.annotations.Section;
 import io.mateu.uidl.annotations.Status;
 import io.mateu.uidl.annotations.StatusMapping;
 import io.mateu.uidl.annotations.Style;
@@ -119,6 +120,30 @@ public final class ParityConformanceFixtures {
 
     @Tab(value = "Details", shortcut = "alt+2")
     public String city = "London";
+  }
+
+  // ── tabs-in-sections ──────────────────────────────────────────────────────────────────────
+
+  /**
+   * A @Tab inside a @Section: the tabs group the fields of THEIR section only — the other sections
+   * stay sections.
+   */
+  @UI("/conformance/tabs-in-sections")
+  @Title("Tabs in sections")
+  public static class TabsInSections {
+    @Section("Customer")
+    public String name = "Ada";
+
+    @Section("Customer")
+    public String email = "ada@example.com";
+
+    @Section("Address")
+    @Tab("Home")
+    public String street = "Baker Street";
+
+    @Section("Address")
+    @Tab("Work")
+    public String office = "Bletchley Park";
   }
 
   // ── listing-column-options ──────────────────────────────────────────────────────────────────
@@ -382,6 +407,45 @@ public final class ParityConformanceFixtures {
         timeoutSeconds = 10)
     public String maintenance() {
       return "Tonight at 22:00";
+    }
+  }
+
+  // ── audit-history / audit-history-dialog / audit-history-search ──────────────────────────────
+
+  /**
+   * A read-only listing with an audit trail: the History button on its toolbar, the dialog it opens
+   * (an island over the AUDITED view, its listing grouped by save moment) and that dialog's own
+   * search. The entries are fixed so the three servers answer the same rows.
+   */
+  public record PriceRow(String id, String product) {}
+
+  @UI("/conformance/audit-history")
+  @Title("Prices")
+  public static class AuditedPrices
+      implements Listing<PriceRow>, io.mateu.uidl.interfaces.Auditable {
+    @Override
+    public ListingData<PriceRow> search(SearchRequest request, HttpRequest httpRequest) {
+      return ListingData.from(List.of(new PriceRow("p1", "Coffee")));
+    }
+
+    @Override
+    public ListingData<io.mateu.uidl.data.AuditEntry> history(
+        String searchText,
+        io.mateu.uidl.data.AuditFilters filters,
+        io.mateu.uidl.data.Pageable pageable,
+        HttpRequest httpRequest) {
+      var saved = java.time.LocalDateTime.of(2026, 11, 2, 10, 30);
+      return ListingData.from(
+          List.of(
+              new io.mateu.uidl.data.AuditEntry(saved, "ada", "update", "price", "4.5", "5.0"),
+              new io.mateu.uidl.data.AuditEntry(saved, "ada", "update", "currency", "USD", "EUR"),
+              new io.mateu.uidl.data.AuditEntry(
+                  java.time.LocalDateTime.of(2026, 10, 1, 9, 0),
+                  "bob",
+                  "create",
+                  "price",
+                  null,
+                  "4.5")));
     }
   }
 }

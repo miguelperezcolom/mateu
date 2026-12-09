@@ -72,6 +72,19 @@
       "route" : "/conformance/bl-shell/7",
       "type" : "ServerSide"
     },
+    "data" : {
+      "_routeParams" : {
+        "customerId" : "7"
+      },
+      "_trail" : [ {
+        "kind" : "record",
+        "route" : "/conformance/bl-shell/7"
+      }, {
+        "kind" : "collection",
+        "label" : "Orders",
+        "route" : "/conformance/bl-shell/7/orders"
+      } ]
+    },
     "state" : {
       "note" : "orders"
     }

@@ -99,6 +99,20 @@
         "type" : "OnLoad"
       } ],
       "type" : "ServerSide"
+    },
+    "data" : {
+      "_routeParams" : {
+        "customerId" : "7"
+      },
+      "_trail" : [ {
+        "kind" : "record",
+        "label" : "Account",
+        "route" : "/conformance/rt/accounts/7"
+      }, {
+        "kind" : "collection",
+        "label" : "Orders",
+        "route" : "/conformance/rt/accounts/7/orders"
+      } ]
     }
   } ],
   "wireVersion" : "3.0"

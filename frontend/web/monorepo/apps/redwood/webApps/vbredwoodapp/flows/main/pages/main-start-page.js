@@ -14,6 +14,11 @@ define(['resources/js/mateu-bridge'], (bridge) => {
       return bridge.viewsButtonLabelOf(bridge.listingScope(), bridge.currentViewValues(filterValues, searchText), fallback);
     }
 
+    /** What a quick filter's inline input shows for the applied filter values (listingControls.mjs). */
+    quickFilterValue(filterValues, input) {
+      return bridge.quickFilterValueOf(filterValues, input);
+    }
+
     /**
      * The listing rows as the SERVER sorted them: the page's data provider without the local
      * sorting. oj-table, when a header is clicked, asks the provider for the current page with

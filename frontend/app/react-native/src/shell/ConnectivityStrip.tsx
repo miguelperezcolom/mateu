@@ -4,6 +4,7 @@ import { Text } from '../ui/Text';
 import { connectivity } from '../core/connectivity';
 import { announceLive } from '../a11y/a11y';
 import { themed } from '../theme';
+import { useOptionalAppContext } from '../context/AppContext';
 
 export const OFFLINE_TEXT = 'No connection — changes you make now will not be saved.';
 export const RESTORED_TEXT = 'Connection restored.';
@@ -16,6 +17,10 @@ export const RESTORED_TEXT = 'Connection restored.';
 export function ConnectivityStrip({ visible = true }: { visible?: boolean }) {
   const [online, setOnline] = useState(connectivity.isOnline);
   const [restored, setRestored] = useState(false);
+  // a UI that works offline says so in its own bar (shell/OfflineHost.tsx): "not saved" would be wrong
+  const offline = useOptionalAppContext()?.session.offline ?? null;
+  const [worksOffline, setWorksOffline] = useState(!!offline?.active);
+  useEffect(() => (offline ? offline.subscribe((s) => setWorksOffline(s.active)) : undefined), [offline]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -45,7 +50,7 @@ export function ConnectivityStrip({ visible = true }: { visible?: boolean }) {
     };
   }, []);
 
-  if (!visible || (online && !restored)) return null;
+  if (!visible || (online && !restored) || worksOffline) return null;
   return (
     <View style={[styles.strip, online ? styles.restored : styles.offline]} pointerEvents="none" accessibilityRole="alert" accessibilityLiveRegion="polite">
       <Text style={styles.text}>{online ? RESTORED_TEXT : OFFLINE_TEXT}</Text>

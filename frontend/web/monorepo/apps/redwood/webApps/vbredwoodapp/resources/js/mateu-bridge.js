@@ -98,9 +98,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       openWithView: 'Open with this view',
       dontOpenWithView: 'Don’t open with this view',
       deleteViewNamed: 'Delete view {name}',
+      renameViewNamed: 'Rename view “{name}”',
       viewSaved: 'View “{name}” saved',
+      savedViewStale: 'Some conditions of “{name}” no longer apply: {fields}',
       saveCurrentView: 'Save current view…',
       clearFilters: 'Clear filters',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Search',
+      rowsPerPage: 'Rows per page',
+      quickFilters: 'Quick filters',
       pagingOf: 'of',
       pagingPage: 'Page',
       pagingFirst: 'First page',
@@ -251,6 +257,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Slides',
       pages: 'Pages',
       breadcrumb: 'Breadcrumb',
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: 'Switch {label}',
+      findRecord: 'Find…',
+      recentRecords: 'Recent',
+      noRecordMatches: 'No matches',
       directory: 'Directory',
       heatmap: 'Heatmap',
       processDiagram: 'Process diagram: {names}',
@@ -270,6 +281,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       assistantFailed: 'The assistant could not answer: {message}',
       formatting: 'Formatting',
       preview: 'Preview',
+      multilingualLanguage: 'Language',
+      multilingualShowAll: 'Show all languages',
+      multilingualShowOne: 'Show one language',
+      multilingualTranslate: 'Translate',
+      multilingualTranslateFrom: 'Translate from {language}',
+      multilingualAuto: 'Translate automatically',
+      multilingualMachine: 'Machine-translated',
+      multilingualMissing: 'Not written in this language yet',
+      multilingualTranslating: 'Translating…',
+      multilingualTranslateFailed: 'Could not translate',
       rteBold: 'Bold', rteItalic: 'Italic', rteUnderline: 'Underline', rteBullets: 'Bulleted list', rteNumbers: 'Numbered list',
       rteLink: 'Link', rteClear: 'Clear formatting', rteLinkPrompt: 'Link URL',
       colourPicker: '{label} — picker',
@@ -293,9 +314,41 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       shortcutsPalette: 'Search or go to',
       quickLaunchCode: 'Code',
       headerValueChanged: '{label} changed to {value}',
+      uploadingFile: 'Uploading {name}…',
+      fileTooLarge: 'This file is too large (max {max}).',
+      fileNotAccepted: 'This type of file is not accepted.',
+      uploadFailed: 'The file could not be uploaded.',
+      uploadNotAllowed: 'This upload is not allowed.',
+      uploadsNotAvailable: 'Uploads are not available.',
+      uploadNotSent: 'The file could not be sent. Check the connection and try again.',
+      dropSelected: 'Move the selected rows here ({count})',
+      planningEarlier: 'One day earlier',
+      planningLater: 'One day later',
+      planningRowUp: 'Previous row',
+      planningRowDown: 'Next row',
+      planningShorter: 'One day shorter',
+      planningLonger: 'One day longer',
+      planningKeys: 'Arrow keys move it, Shift+Left/Right change its length, Enter applies, Escape cancels',
+      planningPending: '{block}: {resource}, {start} to {end}',
+      planningPick: 'Block to move or resize',
+      presenceAnd: ' and ',
+      presenceMore: '{names} and {n} more',
+      presenceEditing: '{names} is editing this record',
+      presenceEditingMany: '{names} are editing this record',
+      presenceViewing: '{names} is viewing it',
+      presenceViewingMany: '{names} are viewing it',
+      presenceStartedEditing: '{name} started editing this record',
+      presenceLabel: 'Also on this record',
       idleTitle: 'Are you still there?',
       idleMessage: 'For your security you will be signed out in {seconds} seconds.',
       idleStay: 'Stay signed in',
+      stepUpTitle: 'Confirm it\'s you',
+      stepUpCodePrompt: 'Enter the code from your authenticator app.',
+      stepUpPasswordPrompt: 'Enter your password.',
+      stepUpTextPrompt: 'Enter the confirmation.',
+      stepUpConfirm: 'Confirm',
+      stepUpCancel: 'Cancel',
+      stepUpFailed: 'Could not check the confirmation. Try again.',
       idleSignOut: 'Sign out',
       idleSigningOut: 'Signing out…',
       // ── the built-in sign-in (signIn.mjs) ──
@@ -412,9 +465,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       openWithView: 'Abrir con esta vista',
       dontOpenWithView: 'No abrir con esta vista',
       deleteViewNamed: 'Borrar la vista {name}',
+      renameViewNamed: 'Renombrar la vista «{name}»',
       viewSaved: 'Vista «{name}» guardada',
+      savedViewStale: 'Algunas condiciones de «{name}» ya no se aplican: {fields}',
       saveCurrentView: 'Guardar la vista actual…',
       clearFilters: 'Quitar filtros',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Buscar',
+      rowsPerPage: 'Filas por página',
+      quickFilters: 'Filtros rápidos',
       pagingOf: 'de',
       pagingPage: 'Página',
       pagingFirst: 'Primera página',
@@ -557,6 +616,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Diapositivas',
       pages: 'Páginas',
       breadcrumb: 'Ruta de navegación',
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: 'Cambiar {label}',
+      findRecord: 'Buscar…',
+      recentRecords: 'Recientes',
+      noRecordMatches: 'Sin coincidencias',
       directory: 'Directorio',
       heatmap: 'Mapa de calor',
       processDiagram: 'Diagrama del proceso: {names}',
@@ -576,6 +640,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       assistantFailed: 'El asistente no ha podido responder: {message}',
       formatting: 'Formato',
       preview: 'Vista previa',
+      multilingualLanguage: 'Idioma',
+      multilingualShowAll: 'Ver todos los idiomas',
+      multilingualShowOne: 'Ver un idioma',
+      multilingualTranslate: 'Traducir',
+      multilingualTranslateFrom: 'Traducir desde {language}',
+      multilingualAuto: 'Traducir automáticamente',
+      multilingualMachine: 'Traducción automática',
+      multilingualMissing: 'Aún no escrito en este idioma',
+      multilingualTranslating: 'Traduciendo…',
+      multilingualTranslateFailed: 'No se pudo traducir',
       rteBold: 'Negrita', rteItalic: 'Cursiva', rteUnderline: 'Subrayado', rteBullets: 'Lista con viñetas', rteNumbers: 'Lista numerada',
       rteLink: 'Enlace', rteClear: 'Quitar formato', rteLinkPrompt: 'URL del enlace',
       colourPicker: '{label} — selector',
@@ -598,9 +672,41 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       shortcutsPalette: 'Buscar o ir a',
       quickLaunchCode: 'Código',
       headerValueChanged: '{label} ha cambiado a {value}',
+      uploadingFile: 'Subiendo {name}…',
+      fileTooLarge: 'Este fichero es demasiado grande (máx. {max}).',
+      fileNotAccepted: 'Este tipo de fichero no se acepta.',
+      uploadFailed: 'No se ha podido subir el fichero.',
+      uploadNotAllowed: 'Esta subida no está permitida.',
+      uploadsNotAvailable: 'Las subidas no están disponibles.',
+      uploadNotSent: 'No se ha podido enviar el fichero. Comprueba la conexión y vuelve a intentarlo.',
+      dropSelected: 'Mover aquí las filas seleccionadas ({count})',
+      planningEarlier: 'Un día antes',
+      planningLater: 'Un día después',
+      planningRowUp: 'Fila anterior',
+      planningRowDown: 'Fila siguiente',
+      planningShorter: 'Un día menos',
+      planningLonger: 'Un día más',
+      planningKeys: 'Las flechas lo mueven, Mayús+Izquierda/Derecha cambian su duración, Intro aplica, Escape cancela',
+      planningPending: '{block}: {resource}, del {start} al {end}',
+      planningPick: 'Bloque que mover o cambiar de tamaño',
+      presenceAnd: ' y ',
+      presenceMore: '{names} y {n} más',
+      presenceEditing: '{names} está editando este registro',
+      presenceEditingMany: '{names} están editando este registro',
+      presenceViewing: '{names} lo está viendo',
+      presenceViewingMany: '{names} lo están viendo',
+      presenceStartedEditing: '{name} ha empezado a editar este registro',
+      presenceLabel: 'También en este registro',
       idleTitle: '¿Sigues ahí?',
       idleMessage: 'Por seguridad, se cerrará tu sesión en {seconds} segundos.',
       idleStay: 'Seguir conectado',
+      stepUpTitle: 'Confirma que eres tú',
+      stepUpCodePrompt: 'Escribe el código de tu aplicación de autenticación.',
+      stepUpPasswordPrompt: 'Escribe tu contraseña.',
+      stepUpTextPrompt: 'Escribe la confirmación.',
+      stepUpConfirm: 'Confirmar',
+      stepUpCancel: 'Cancelar',
+      stepUpFailed: 'No se ha podido comprobar la confirmación. Inténtalo de nuevo.',
       idleSignOut: 'Cerrar sesión',
       idleSigningOut: 'Cerrando sesión…',
       signInTitle: 'Iniciar sesión',
@@ -713,9 +819,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       openWithView: 'Ouvrir avec cette vue',
       dontOpenWithView: 'Ne plus ouvrir avec cette vue',
       deleteViewNamed: 'Supprimer la vue {name}',
+      renameViewNamed: 'Renommer la vue « {name} »',
       viewSaved: 'Vue « {name} » enregistrée',
+      savedViewStale: 'Certaines conditions de « {name} » ne s’appliquent plus : {fields}',
       saveCurrentView: 'Enregistrer la vue actuelle…',
       clearFilters: 'Effacer les filtres',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Rechercher',
+      rowsPerPage: 'Lignes par page',
+      quickFilters: 'Filtres rapides',
       pagingOf: 'sur',
       pagingPage: 'Page',
       pagingFirst: 'Première page',
@@ -855,6 +967,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Diapositives',
       pages: 'Pages',
       breadcrumb: "Fil d'Ariane",
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: 'Changer {label}',
+      findRecord: 'Rechercher…',
+      recentRecords: 'Récents',
+      noRecordMatches: 'Aucun résultat',
       directory: 'Annuaire',
       heatmap: 'Carte de chaleur',
       processDiagram: 'Diagramme de processus : {names}',
@@ -879,6 +996,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       assistantFailed: "L'assistant n'a pas pu répondre : {message}",
       formatting: 'Mise en forme',
       preview: 'Aperçu',
+      multilingualLanguage: 'Langue',
+      multilingualShowAll: 'Afficher toutes les langues',
+      multilingualShowOne: 'Afficher une langue',
+      multilingualTranslate: 'Traduire',
+      multilingualTranslateFrom: 'Traduire depuis {language}',
+      multilingualAuto: 'Traduire automatiquement',
+      multilingualMachine: 'Traduction automatique',
+      multilingualMissing: 'Pas encore rédigé dans cette langue',
+      multilingualTranslating: 'Traduction…',
+      multilingualTranslateFailed: 'Impossible de traduire',
       rteBold: 'Gras',
       rteItalic: 'Italique',
       rteUnderline: 'Souligné',
@@ -907,9 +1034,41 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       shortcutsPalette: 'Rechercher ou aller à',
       quickLaunchCode: 'Code',
       headerValueChanged: '{label} est passé à {value}',
+      uploadingFile: 'Envoi de {name}…',
+      fileTooLarge: 'Ce fichier est trop volumineux (max. {max}).',
+      fileNotAccepted: "Ce type de fichier n'est pas accepté.",
+      uploadFailed: "Le fichier n'a pas pu être envoyé.",
+      uploadNotAllowed: "Cet envoi n'est pas autorisé.",
+      uploadsNotAvailable: "L'envoi de fichiers n'est pas disponible.",
+      uploadNotSent: "Le fichier n'a pas pu être envoyé. Vérifiez la connexion et réessayez.",
+      dropSelected: 'Déplacer ici les lignes sélectionnées ({count})',
+      planningEarlier: 'Un jour plus tôt',
+      planningLater: 'Un jour plus tard',
+      planningRowUp: 'Ligne précédente',
+      planningRowDown: 'Ligne suivante',
+      planningShorter: 'Un jour de moins',
+      planningLonger: 'Un jour de plus',
+      planningKeys: 'Les flèches le déplacent, Maj+Gauche/Droite changent sa durée, Entrée applique, Échap annule',
+      planningPending: '{block} : {resource}, du {start} au {end}',
+      planningPick: 'Bloc à déplacer ou redimensionner',
+      presenceAnd: ' et ',
+      presenceMore: '{names} et {n} autres',
+      presenceEditing: '{names} modifie cet enregistrement',
+      presenceEditingMany: '{names} modifient cet enregistrement',
+      presenceViewing: '{names} le consulte',
+      presenceViewingMany: '{names} le consultent',
+      presenceStartedEditing: '{name} a commencé à modifier cet enregistrement',
+      presenceLabel: 'Également sur cet enregistrement',
       idleTitle: 'Êtes-vous toujours là ?',
       idleMessage: 'Pour votre sécurité, vous serez déconnecté dans {seconds} secondes.',
       idleStay: 'Rester connecté',
+      stepUpTitle: 'Confirmez votre identité',
+      stepUpCodePrompt: 'Saisissez le code de votre application d’authentification.',
+      stepUpPasswordPrompt: 'Saisissez votre mot de passe.',
+      stepUpTextPrompt: 'Saisissez la confirmation.',
+      stepUpConfirm: 'Confirmer',
+      stepUpCancel: 'Annuler',
+      stepUpFailed: 'Impossible de vérifier la confirmation. Réessayez.',
       idleSignOut: 'Se déconnecter',
       idleSigningOut: 'Déconnexion…',
       tasks: 'Tâches',
@@ -1022,9 +1181,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       openWithView: 'Mit dieser Ansicht öffnen',
       dontOpenWithView: 'Nicht mehr mit dieser Ansicht öffnen',
       deleteViewNamed: 'Ansicht {name} löschen',
+      renameViewNamed: 'Ansicht „{name}“ umbenennen',
       viewSaved: 'Ansicht „{name}“ gespeichert',
+      savedViewStale: 'Einige Bedingungen von „{name}“ gelten nicht mehr: {fields}',
       saveCurrentView: 'Aktuelle Ansicht speichern…',
       clearFilters: 'Filter entfernen',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Suchen',
+      rowsPerPage: 'Zeilen pro Seite',
+      quickFilters: 'Schnellfilter',
       pagingOf: 'von',
       pagingPage: 'Seite',
       pagingFirst: 'Erste Seite',
@@ -1164,6 +1329,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Folien',
       pages: 'Seiten',
       breadcrumb: 'Brotkrümelnavigation',
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: '{label} wechseln',
+      findRecord: 'Suchen…',
+      recentRecords: 'Zuletzt besucht',
+      noRecordMatches: 'Keine Treffer',
       directory: 'Verzeichnis',
       heatmap: 'Heatmap',
       processDiagram: 'Prozessdiagramm: {names}',
@@ -1188,6 +1358,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       assistantFailed: 'Der Assistent konnte nicht antworten: {message}',
       formatting: 'Formatierung',
       preview: 'Vorschau',
+      multilingualLanguage: 'Sprache',
+      multilingualShowAll: 'Alle Sprachen anzeigen',
+      multilingualShowOne: 'Eine Sprache anzeigen',
+      multilingualTranslate: 'Übersetzen',
+      multilingualTranslateFrom: 'Aus {language} übersetzen',
+      multilingualAuto: 'Automatisch übersetzen',
+      multilingualMachine: 'Maschinell übersetzt',
+      multilingualMissing: 'In dieser Sprache noch nicht verfasst',
+      multilingualTranslating: 'Wird übersetzt…',
+      multilingualTranslateFailed: 'Übersetzung fehlgeschlagen',
       rteBold: 'Fett',
       rteItalic: 'Kursiv',
       rteUnderline: 'Unterstrichen',
@@ -1216,9 +1396,41 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       shortcutsPalette: 'Suchen oder gehe zu',
       quickLaunchCode: 'Code',
       headerValueChanged: '{label} geändert auf {value}',
+      uploadingFile: '{name} wird hochgeladen…',
+      fileTooLarge: 'Diese Datei ist zu groß (max. {max}).',
+      fileNotAccepted: 'Dieser Dateityp wird nicht akzeptiert.',
+      uploadFailed: 'Die Datei konnte nicht hochgeladen werden.',
+      uploadNotAllowed: 'Dieser Upload ist nicht erlaubt.',
+      uploadsNotAvailable: 'Uploads sind nicht verfügbar.',
+      uploadNotSent: 'Die Datei konnte nicht gesendet werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.',
+      dropSelected: 'Ausgewählte Zeilen hierher verschieben ({count})',
+      planningEarlier: 'Einen Tag früher',
+      planningLater: 'Einen Tag später',
+      planningRowUp: 'Vorherige Zeile',
+      planningRowDown: 'Nächste Zeile',
+      planningShorter: 'Einen Tag kürzer',
+      planningLonger: 'Einen Tag länger',
+      planningKeys: 'Pfeiltasten verschieben, Umschalt+Links/Rechts ändern die Dauer, Eingabe übernimmt, Escape bricht ab',
+      planningPending: '{block}: {resource}, {start} bis {end}',
+      planningPick: 'Zu verschiebender oder anzupassender Block',
+      presenceAnd: ' und ',
+      presenceMore: '{names} und {n} weitere',
+      presenceEditing: '{names} bearbeitet diesen Datensatz',
+      presenceEditingMany: '{names} bearbeiten diesen Datensatz',
+      presenceViewing: '{names} sieht ihn sich an',
+      presenceViewingMany: '{names} sehen ihn sich an',
+      presenceStartedEditing: '{name} hat begonnen, diesen Datensatz zu bearbeiten',
+      presenceLabel: 'Ebenfalls in diesem Datensatz',
       idleTitle: 'Sind Sie noch da?',
       idleMessage: 'Zu Ihrer Sicherheit werden Sie in {seconds} Sekunden abgemeldet.',
       idleStay: 'Angemeldet bleiben',
+      stepUpTitle: 'Bestätigen Sie, dass Sie es sind',
+      stepUpCodePrompt: 'Geben Sie den Code aus Ihrer Authentifizierungs-App ein.',
+      stepUpPasswordPrompt: 'Geben Sie Ihr Passwort ein.',
+      stepUpTextPrompt: 'Geben Sie die Bestätigung ein.',
+      stepUpConfirm: 'Bestätigen',
+      stepUpCancel: 'Abbrechen',
+      stepUpFailed: 'Die Bestätigung konnte nicht geprüft werden. Versuchen Sie es erneut.',
       idleSignOut: 'Abmelden',
       idleSigningOut: 'Abmeldung…',
       tasks: 'Aufgaben',
@@ -1331,9 +1543,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       openWithView: 'Abrir com esta visualização',
       dontOpenWithView: 'Não abrir com esta visualização',
       deleteViewNamed: 'Excluir a visualização {name}',
+      renameViewNamed: 'Renomear a visualização “{name}”',
       viewSaved: 'Visualização “{name}” salva',
+      savedViewStale: 'Algumas condições de “{name}” já não se aplicam: {fields}',
       saveCurrentView: 'Salvar a visualização atual…',
       clearFilters: 'Limpar filtros',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Pesquisar',
+      rowsPerPage: 'Linhas por página',
+      quickFilters: 'Filtros rápidos',
       pagingOf: 'de',
       pagingPage: 'Página',
       pagingFirst: 'Primeira página',
@@ -1473,6 +1691,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Slides',
       pages: 'Páginas',
       breadcrumb: 'Trilha de navegação',
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: 'Trocar {label}',
+      findRecord: 'Procurar…',
+      recentRecords: 'Recentes',
+      noRecordMatches: 'Nenhum resultado',
       directory: 'Diretório',
       heatmap: 'Mapa de calor',
       processDiagram: 'Diagrama de processo: {names}',
@@ -1497,6 +1720,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       assistantFailed: 'O assistente não conseguiu responder: {message}',
       formatting: 'Formatação',
       preview: 'Pré-visualizar',
+      multilingualLanguage: 'Idioma',
+      multilingualShowAll: 'Mostrar todos os idiomas',
+      multilingualShowOne: 'Mostrar um idioma',
+      multilingualTranslate: 'Traduzir',
+      multilingualTranslateFrom: 'Traduzir de {language}',
+      multilingualAuto: 'Traduzir automaticamente',
+      multilingualMachine: 'Tradução automática',
+      multilingualMissing: 'Ainda não escrito neste idioma',
+      multilingualTranslating: 'A traduzir…',
+      multilingualTranslateFailed: 'Não foi possível traduzir',
       rteBold: 'Negrito',
       rteItalic: 'Itálico',
       rteUnderline: 'Sublinhado',
@@ -1525,9 +1758,41 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       shortcutsPalette: 'Pesquisar ou ir para',
       quickLaunchCode: 'Código',
       headerValueChanged: '{label} mudou para {value}',
+      uploadingFile: 'Enviando {name}…',
+      fileTooLarge: 'Este arquivo é grande demais (máx. {max}).',
+      fileNotAccepted: 'Este tipo de arquivo não é aceito.',
+      uploadFailed: 'Não foi possível enviar o arquivo.',
+      uploadNotAllowed: 'Este envio não é permitido.',
+      uploadsNotAvailable: 'O envio de arquivos não está disponível.',
+      uploadNotSent: 'Não foi possível enviar o arquivo. Verifique a conexão e tente novamente.',
+      dropSelected: 'Mover para cá as linhas selecionadas ({count})',
+      planningEarlier: 'Um dia antes',
+      planningLater: 'Um dia depois',
+      planningRowUp: 'Linha anterior',
+      planningRowDown: 'Próxima linha',
+      planningShorter: 'Um dia a menos',
+      planningLonger: 'Um dia a mais',
+      planningKeys: 'As setas o movem, Shift+Esquerda/Direita mudam sua duração, Enter aplica, Esc cancela',
+      planningPending: '{block}: {resource}, de {start} a {end}',
+      planningPick: 'Bloco a mover ou redimensionar',
+      presenceAnd: ' e ',
+      presenceMore: '{names} e mais {n}',
+      presenceEditing: '{names} está editando este registro',
+      presenceEditingMany: '{names} estão editando este registro',
+      presenceViewing: '{names} está vendo',
+      presenceViewingMany: '{names} estão vendo',
+      presenceStartedEditing: '{name} começou a editar este registro',
+      presenceLabel: 'Também neste registro',
       idleTitle: 'Você ainda está aí?',
       idleMessage: 'Por segurança, sua sessão será encerrada em {seconds} segundos.',
       idleStay: 'Continuar conectado',
+      stepUpTitle: 'Confirme que é você',
+      stepUpCodePrompt: 'Digite o código do seu aplicativo de autenticação.',
+      stepUpPasswordPrompt: 'Digite sua senha.',
+      stepUpTextPrompt: 'Digite a confirmação.',
+      stepUpConfirm: 'Confirmar',
+      stepUpCancel: 'Cancelar',
+      stepUpFailed: 'Não foi possível verificar a confirmação. Tente novamente.',
       idleSignOut: 'Sair',
       idleSigningOut: 'Saindo…',
       tasks: 'Tarefas',
@@ -1640,9 +1905,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       openWithView: 'Apri con questa vista',
       dontOpenWithView: 'Non aprire con questa vista',
       deleteViewNamed: 'Elimina la vista {name}',
+      renameViewNamed: 'Rinomina la vista «{name}»',
       viewSaved: 'Vista «{name}» salvata',
+      savedViewStale: 'Alcune condizioni di «{name}» non si applicano più: {fields}',
       saveCurrentView: 'Salva la vista attuale…',
       clearFilters: 'Rimuovi filtri',
+      // the listing's quick filters (mainFilter) and its pager's size picker
+      quickFiltersSearch: 'Cerca',
+      rowsPerPage: 'Righe per pagina',
+      quickFilters: 'Filtri rapidi',
       pagingOf: 'di',
       pagingPage: 'Pagina',
       pagingFirst: 'Prima pagina',
@@ -1782,6 +2053,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       slides: 'Diapositive',
       pages: 'Pagine',
       breadcrumb: 'Percorso di navigazione',
+      // ── the breadcrumb's level switcher (navigation in depth §7) ──
+      switchLevel: 'Cambia {label}',
+      findRecord: 'Cerca…',
+      recentRecords: 'Recenti',
+      noRecordMatches: 'Nessun risultato',
       directory: 'Rubrica',
       heatmap: 'Mappa di calore',
       processDiagram: 'Diagramma di processo: {names}',
@@ -1806,6 +2082,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       assistantFailed: "L'assistente non è riuscito a rispondere: {message}",
       formatting: 'Formattazione',
       preview: 'Anteprima',
+      multilingualLanguage: 'Lingua',
+      multilingualShowAll: 'Mostra tutte le lingue',
+      multilingualShowOne: 'Mostra una lingua',
+      multilingualTranslate: 'Traduci',
+      multilingualTranslateFrom: 'Traduci da {language}',
+      multilingualAuto: 'Traduci automaticamente',
+      multilingualMachine: 'Traduzione automatica',
+      multilingualMissing: 'Non ancora scritto in questa lingua',
+      multilingualTranslating: 'Traduzione in corso…',
+      multilingualTranslateFailed: 'Impossibile tradurre',
       rteBold: 'Grassetto',
       rteItalic: 'Corsivo',
       rteUnderline: 'Sottolineato',
@@ -1834,9 +2120,41 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       shortcutsPalette: 'Cerca o vai a',
       quickLaunchCode: 'Codice',
       headerValueChanged: '{label} è cambiato in {value}',
+      uploadingFile: 'Caricamento di {name}…',
+      fileTooLarge: 'Questo file è troppo grande (max {max}).',
+      fileNotAccepted: 'Questo tipo di file non è accettato.',
+      uploadFailed: 'Impossibile caricare il file.',
+      uploadNotAllowed: 'Questo caricamento non è consentito.',
+      uploadsNotAvailable: 'I caricamenti non sono disponibili.',
+      uploadNotSent: 'Impossibile inviare il file. Controlla la connessione e riprova.',
+      dropSelected: 'Sposta qui le righe selezionate ({count})',
+      planningEarlier: 'Un giorno prima',
+      planningLater: 'Un giorno dopo',
+      planningRowUp: 'Riga precedente',
+      planningRowDown: 'Riga successiva',
+      planningShorter: 'Un giorno in meno',
+      planningLonger: 'Un giorno in più',
+      planningKeys: 'Le frecce lo spostano, Maiusc+Sinistra/Destra cambiano la durata, Invio applica, Esc annulla',
+      planningPending: '{block}: {resource}, dal {start} al {end}',
+      planningPick: 'Blocco da spostare o ridimensionare',
+      presenceAnd: ' e ',
+      presenceMore: '{names} e altri {n}',
+      presenceEditing: '{names} sta modificando questo record',
+      presenceEditingMany: '{names} stanno modificando questo record',
+      presenceViewing: '{names} lo sta guardando',
+      presenceViewingMany: '{names} lo stanno guardando',
+      presenceStartedEditing: '{name} ha iniziato a modificare questo record',
+      presenceLabel: 'Anche su questo record',
       idleTitle: 'Ci sei ancora?',
       idleMessage: 'Per sicurezza la sessione verrà chiusa tra {seconds} secondi.',
       idleStay: 'Resta connesso',
+      stepUpTitle: 'Conferma che sei tu',
+      stepUpCodePrompt: 'Inserisci il codice dalla tua app di autenticazione.',
+      stepUpPasswordPrompt: 'Inserisci la tua password.',
+      stepUpTextPrompt: 'Inserisci la conferma.',
+      stepUpConfirm: 'Conferma',
+      stepUpCancel: 'Annulla',
+      stepUpFailed: 'Impossibile verificare la conferma. Riprova.',
       idleSignOut: 'Esci',
       idleSigningOut: 'Uscita in corso…',
       tasks: 'Attività',
@@ -2235,13 +2553,162 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   // ── saved views ──────────────────────────────────────────────────────────────────────────
+  // Kept on the SERVER when the app says so (AppDto.savedViewsOnServer, a signed-in caller): the shell
+  // points this module at the app's `_saved-views-*` actions (configureSavedViewsServer). Reads then
+  // answer from a MEMORY cache (never localStorage: the computer may be shared), loadSavedViews
+  // fetches a listing once, every change is sent and the server's answer replaces the cache. The
+  // server checks everything. Same rule as libs/mateu savedViewsStore.ts.
+
+  let viewsServer = null
+  const viewsCache = new Map()
+  const viewsLoading = new Map()
+
+  /** `server(action, parameters) → Promise<views>`, or null for the browser. */
+  function configureSavedViewsServer(server) {
+    if (server === viewsServer) return
+    viewsServer = server || null
+    viewsCache.clear()
+    viewsLoading.clear()
+  }
+
+  const savedViewsOnServer = () => viewsServer !== null
+
+  /** The views an answer carries (`data._savedViews`); throws with the server's message on a refusal. */
+  function savedViewsOf(increment) {
+    for (const fragment of (increment && increment.fragments) || []) {
+      const views = fragment && fragment.data && fragment.data._savedViews
+      if (Array.isArray(views)) return views
+    }
+    const refusal = ((increment && increment.messages) || []).find((m) => m.variant === 'error' || m.variant === 'warning')
+    throw new Error((refusal && (refusal.text || refusal.title)) || 'The saved views could not be updated')
+  }
+
+  /** A listing's views from the server (once at a time); the browser's at once. */
+  function loadSavedViews(scope, storage) {
+    if (!viewsServer) return Promise.resolve(listSavedViews(scope, storage))
+    if (viewsLoading.has(scope)) return viewsLoading.get(scope)
+    const call = viewsServer('list', { scope })
+      .then((views) => { viewsCache.set(scope, Array.isArray(views) ? views : []); return viewsCache.get(scope) })
+      .catch(() => { if (!viewsCache.has(scope)) viewsCache.set(scope, []); return viewsCache.get(scope) })
+      .finally(() => viewsLoading.delete(scope))
+    viewsLoading.set(scope, call)
+    return call
+  }
+
+  /** Sends a change; the answer (or, refused, the server's list again) replaces the cache. */
+  function sendViews(scope, action, parameters, optimistic) {
+    viewsCache.set(scope, optimistic)
+    return viewsServer(action, { scope, ...parameters })
+      .then((views) => { viewsCache.set(scope, Array.isArray(views) ? views : []) })
+      // refused or failed: the server's own list is the truth again, and the caller shows why
+      .catch((e) => { viewsCache.delete(scope); return loadSavedViews(scope).then(() => { throw e }) })
+  }
 
   function listSavedViews(scope, storage) {
+    if (viewsServer) {
+      if (!viewsCache.has(scope)) loadSavedViews(scope)
+      return viewsCache.get(scope) || []
+    }
     const v = readAll(VIEWS_KEY, storage)[scope]
     return Array.isArray(v) ? v : []
   }
 
+  /** A view's conditions as they apply NOW: keys the listing no longer has are dropped and named. */
+  function reconcileView(view, knownKeys, knownColumns) {
+    const known = new Set(knownKeys || [])
+    const columns = knownColumns ? new Set(knownColumns) : null
+    const values = {}
+    const dropped = []
+    Object.keys((view && view.values) || {}).forEach((k) => {
+      const value = view.values[k]
+      if (VIEW_LAYOUT_KEYS.includes(k)) {
+        if (!columns || k === '_pageSize') { values[k] = value; return }
+        // a sort or a column of a field the listing no longer has
+        const kept = viewList(value).filter((entry) => {
+          const id = k === '_sort' ? sortFieldOfEntry(entry) : entry
+          if (columns.has(id)) return true
+          dropped.push(id)
+          return false
+        })
+        if (kept.length) values[k] = kept
+      } else if (known.has(k)) values[k] = value
+      else dropped.push(k.replace(/_(from|to)$/, ''))
+    })
+    return { values, dropped: [...new Set(dropped)] }
+  }
+
+  // ── the listing's LAYOUT in a view (the web's savedViewsStore: same keys, same shapes) ──────────
+  const VIEW_LAYOUT_KEYS = ['_sort', '_columnOrder', '_hiddenColumns', '_pageSize']
+  const viewList = (v) => (Array.isArray(v) ? v.map(String).filter(Boolean) : typeof v === 'string' && v ? v.split(',') : [])
+  const sortFieldOfEntry = (entry) => { const at = entry.lastIndexOf(':'); return at > 0 ? entry.substring(0, at) : entry }
+
+  /** The layout as view values — only what differs from the listing's own default. */
+  function layoutValuesOf(layout, defaultPageSize) {
+    const l = layout || {}
+    const values = {}
+    const sort = (l.sort || []).filter((x) => x && (x.fieldId || x.field) && x.direction)
+    if (sort.length) values._sort = sort.map((x) => (x.fieldId || x.field) + ':' + x.direction)
+    if (l.columnOrder && l.columnOrder.length) values._columnOrder = [...l.columnOrder]
+    if (l.hiddenColumns && l.hiddenColumns.length) values._hiddenColumns = [...l.hiddenColumns]
+    const size = Number(l.pageSize)
+    if (size > 0 && size !== Number(defaultPageSize)) values._pageSize = size
+    return values
+  }
+
+  /** The layout a view carries: sort as [{field, direction}] (the URL's shape), columns, page size. */
+  function layoutOf(values) {
+    const v = values || {}
+    const size = Number(v._pageSize)
+    return {
+      sort: viewList(v._sort).map((entry) => {
+        const at = entry.lastIndexOf(':')
+        return at > 0 ? { field: entry.substring(0, at), direction: entry.substring(at + 1) } : { field: entry, direction: 'ascending' }
+      }),
+      columnOrder: viewList(v._columnOrder),
+      hiddenColumns: viewList(v._hiddenColumns),
+      pageSize: size > 0 ? size : undefined,
+    }
+  }
+
+  /** The view's conditions without its layout. */
+  function conditionsOf(values) {
+    const out = {}
+    Object.keys(values || {}).forEach((k) => { if (!VIEW_LAYOUT_KEYS.includes(k)) out[k] = values[k] })
+    return out
+  }
+
+  /** Renames a view (values and star stay). In the browser a taken name is ignored; on the server it
+   *  is refused, and the caller shows why. */
+  function renameView(scope, name, newName, storage) {
+    const next = String(newName || '').trim()
+    if (!next || next === name) return undefined
+    if (viewsServer) {
+      return sendViews(scope, 'rename', { name, newName: next },
+        listSavedViews(scope).map((x) => (x.name === name ? { ...x, name: next } : x)))
+    }
+    const all = readAll(VIEWS_KEY, storage)
+    const views = all[scope] || []
+    if (views.some((x) => x.name === next)) return undefined
+    all[scope] = views.map((x) => (x.name === name ? { ...x, name: next } : x))
+    writeAll(VIEWS_KEY, all, storage)
+    return undefined
+  }
+
+  /** The state keys of a listing's filters (ranges: both bounds) + searchText. */
+  function viewKeysOf(filters) {
+    return ['searchText'].concat((filters || []).flatMap((f) => {
+      const st = f && f.stereotype
+      return st === 'dateRange' || st === 'numberRange' ? [f.fieldId + '_from', f.fieldId + '_to'] : [f && f.fieldId]
+    })).filter(Boolean)
+  }
+
   function saveView(scope, view, storage) {
+    if (viewsServer) {
+      const views = listSavedViews(scope).filter((x) => x.name !== view.name)
+        .map((x) => (view.isDefault ? { ...x, isDefault: false } : x))
+      views.push({ name: view.name, values: view.values || {}, isDefault: !!view.isDefault })
+      return sendViews(scope, 'save', { name: view.name, values: view.values || {}, isDefault: !!view.isDefault }, views)
+    }
     const all = readAll(VIEWS_KEY, storage)
     const views = (all[scope] || []).filter((x) => x.name !== view.name)
       .map((x) => (view.isDefault ? { ...x, isDefault: false } : x))
@@ -2251,6 +2718,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   function deleteView(scope, name, storage) {
+    if (viewsServer) return sendViews(scope, 'delete', { name }, listSavedViews(scope).filter((x) => x.name !== name))
     const all = readAll(VIEWS_KEY, storage)
     const views = (all[scope] || []).filter((x) => x.name !== name)
     if (views.length) all[scope] = views
@@ -2273,9 +2741,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /** What is saved of the current search: the free text and the applied filters. */
-  function currentViewValues(filterValues, searchText) {
+  function currentViewValues(filterValues, searchText, layout, defaultPageSize) {
     const values = { ...(filterValues || {}) }
     if (searchText) values.searchText = searchText
+    // and the layout: sort, columns (order + hidden), page size
+    if (layout) Object.assign(values, layoutValuesOf(layout, defaultPageSize))
     return values
   }
 
@@ -2323,6 +2793,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** Marks (or, when it already is, unmarks) a view as the one the listing opens with. */
   function toggleDefaultView(scope, name, storage) {
+    if (viewsServer) {
+      const views = listSavedViews(scope).map((v) => ({ ...v, isDefault: v.name === name ? !v.isDefault : false }))
+      const preferred = views.find((v) => v.isDefault)
+      return sendViews(scope, 'default', { name: preferred ? preferred.name : null }, views)
+    }
     const all = readAll(VIEWS_KEY, storage)
     all[scope] = (all[scope] || []).map((v) => ({ ...v, isDefault: v.name === name ? !v.isDefault : false }))
     writeAll(VIEWS_KEY, all, storage)
@@ -2342,6 +2817,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }))
     const onActive = active ? [
       { value: 'default', label: chromeText(active.isDefault ? 'dontOpenWithView' : 'openWithView') },
+      { value: 'rename', label: chromeText('renameViewNamed', { name: active.name }) },
       { value: 'delete', label: chromeText('deleteViewNamed', { name: active.name }) },
     ] : []
     return views.concat([{ value: 'save', label: chromeText('saveCurrentView') }])
@@ -3075,6 +3551,36 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // ── mounting oj-sp-calendar (DOM; the pure parts above are tested in Node) ────────
   const SP_CAL_DATE_CELLS = 'td.fc-daygrid-day[data-date], td.fc-timegrid-col[data-date], th.fc-col-header-cell[data-date]'
 
+  /**
+   * A month cell's accessible name (WCAG 2.5.3, label in name). FullCalendar names the cell only by
+   * its date (aria-labelledby → the day link, "December 4, 2026") while the cell also SHOWS its events
+   * and our day label — so what a speech-input user reads on it was not in its name. A cell that shows
+   * more than its date is named by its CONTENT instead (no aria-labelledby): the day link's own name
+   * comes first, then the events and the label in their order — "December 4, 2026 Deep cleaning".
+   * True when the cell has such other text.
+   */
+  function spDayCellNamedByContent(otherTexts) {
+    return (otherTexts || []).some((t) => String(t || '').trim() !== '')
+  }
+
+  /** Applies spDayCellNamedByContent on a month cell (idempotent; the day link stays FullCalendar's). */
+  function nameSpDayCell(cell) {
+    if (cell.tagName !== 'TD') return
+    const ref = cell.getAttribute('aria-labelledby') || cell.getAttribute('data-mateu-labelledby')
+    const doc = cell.ownerDocument
+    const link = ref ? doc.getElementById(ref) : null
+    if (!link || !cell.contains(link)) return
+    const others = []
+    const walker = doc.createTreeWalker(cell, 4 /* NodeFilter.SHOW_TEXT */)
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (!link.contains(n)) others.push(n.nodeValue)
+    if (spDayCellNamedByContent(others)) {
+      if (cell.hasAttribute('aria-labelledby')) { cell.setAttribute('data-mateu-labelledby', ref); cell.removeAttribute('aria-labelledby') }
+    } else if (cell.hasAttribute('data-mateu-labelledby')) {
+      cell.setAttribute('aria-labelledby', ref)
+      cell.removeAttribute('data-mateu-labelledby')
+    }
+  }
+
   /** Paints the wire's per-date tone/label on FullCalendar's cells (idempotent: the observer that
    *  calls it also sees its own changes). */
   function decorateSpCalendar(el, spec) {
@@ -3095,6 +3601,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       }
       if (label.textContent !== info.label) label.textContent = info.label
     }
+    // after the labels: they are part of what the cell shows
+    for (const cell of el.querySelectorAll(SP_CAL_DATE_CELLS)) nameSpDayCell(cell)
   }
 
   /** The host's classes: `-fixed` when nothing can move the period (no page behind the Calendar),
@@ -3755,6 +4263,130 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     if (NOT_A_SCREEN.test(path) || LOOKS_LIKE_FILE.test(path)) return null
     return path + url.search
+  }
+
+
+  // Two listing controls every renderer draws the same way (conformance/client/listing-controls.json,
+  // run by test-conformance.mjs): the PAGE SIZE a search asks for and the QUICK FILTERS.
+  // Pure (no imports, no DOM): it falls into the bridge's shared scope (make-amd.mjs), before the
+  // core pieces that use it. The reference is libs/mateu listingControls.ts.
+  //
+  // Page size: the user's pick (the pager's size picker, a saved view, the URL's ?size=) > the
+  // listing's declared default (CrudlDto.pageSize ← @PageSize / PageSizeSupplier / fluent+YAML
+  // pageSize) > the size the last answer was served at > 10. The URL carries `size` only when it
+  // differs from the listing's default.
+  //
+  // Quick filters: a filter with `mainFilter` is drawn as an inline field above the table, with one
+  // Search button; it is kept out of the "Filter by" panel and draws no chip.
+
+  const LISTING_PAGE_SIZE_FALLBACK = 10
+  const LISTING_PAGE_SIZE_MAX = 500
+  const STANDARD_PAGE_SIZES = [10, 20, 50, 100]
+
+  const positiveIntOf = (v) => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : 0)
+  const urlSizeOf = (v) => (v != null && /^\d+$/.test(String(v)) ? positiveIntOf(parseInt(String(v), 10)) : 0)
+
+  /**
+   * The size a search asks for: `asked` (the user's pick) > `url` (the URL's raw `size` value) >
+   * `declared` (CrudlDto.pageSize) > `served` (page.pageSize of the last answer) > 10, clamped to `max`.
+   */
+  function effectivePageSize({ asked, url, declared, served, max } = {}) {
+    const cap = positiveIntOf(max) || LISTING_PAGE_SIZE_MAX
+    const size = positiveIntOf(asked) || urlSizeOf(url) || positiveIntOf(declared) || positiveIntOf(served)
+      || LISTING_PAGE_SIZE_FALLBACK
+    return Math.min(size, cap)
+  }
+
+  /** The listing's default size: the declared one, else 10. */
+  function defaultPageSizeOf(declared) {
+    return positiveIntOf(declared) || LISTING_PAGE_SIZE_FALLBACK
+  }
+
+  /** What the pager's size picker offers: the standard sizes + the declared default + the current
+   *  size, each once, ascending, none above `max`. */
+  function pageSizeOptionsOf({ declared, current, max } = {}) {
+    const cap = positiveIntOf(max) || LISTING_PAGE_SIZE_MAX
+    const all = STANDARD_PAGE_SIZES.concat([positiveIntOf(declared), positiveIntOf(current)])
+      .filter((n) => n > 0 && n <= cap)
+    return [...new Set(all)].sort((a, b) => a - b)
+  }
+
+  /** The URL's `size` value for a listing at `size`: null when it is the listing's default (a link to
+   *  a listing at its default size stays clean). */
+  function pageSizeUrlParamOf(size, declared) {
+    const n = positiveIntOf(size)
+    return !n || n === defaultPageSizeOf(declared) ? null : String(n)
+  }
+
+  /** The URL's raw `size` value read as a pick: a positive all-digits integer, else 0 (no pick). */
+  function pageSizeOfUrlValue(value) {
+    return Math.min(urlSizeOf(value), LISTING_PAGE_SIZE_MAX)
+  }
+
+  // The user's pick for the listing on screen: set by the pager's picker, a saved view or the URL a
+  // navigation lands on (onMateuNavigate), forgotten by a navigation that names no size.
+  let listingSizePick = 0
+  function pickListingPageSize(size) {
+    listingSizePick = Math.min(positiveIntOf(Number(size)), LISTING_PAGE_SIZE_MAX)
+    return listingSizePick
+  }
+  function pickedListingPageSize() { return listingSizePick }
+
+  // ── quick filters ────────────────────────────────────────────────────────────────────────────────
+
+  const quickFilterIdOf = (f) => (f && f.fieldId) || ''
+  const isRangeFilter = (f) => !!f && (f.isRange || f.stereotype === 'dateRange' || f.stereotype === 'numberRange')
+  const blankFilterValue = (v) => v == null || (Array.isArray(v) ? v.length === 0 : String(v).trim() === '')
+
+  /** A filter drawn inline above the table (FormFieldDto.mainFilter). Works on the wire's FormField
+   *  and on the projected filter descriptor alike. */
+  function isQuickFilter(f) {
+    return !!f && f.mainFilter === true
+  }
+
+  /** The state keys a filter reads: `<id>_from`/`<id>_to` for a range, else its id. */
+  function filterStateKeysOf(f) {
+    const id = quickFilterIdOf(f)
+    if (!id) return []
+    return isRangeFilter(f) ? [id + '_from', id + '_to'] : [id]
+  }
+
+  /** Whether a filter has a value in the state (a range: either end). */
+  function filterAppliedIn(f, state) {
+    const s = state || {}
+    return filterStateKeysOf(f).some((k) => !blankFilterValue(s[k]))
+  }
+
+  /**
+   * The listing's filters split as the bar draws them: `inline` (the quick filters, in declaration
+   * order), `panel` (the rest, the "Filter by" panel), `inlineKeys` (the state keys the inline fields
+   * write) and `chips` (the panel filters applied in `state` — a quick filter never draws one).
+   */
+  function quickFiltersSplitOf(filters, state) {
+    const all = (filters || []).filter((f) => quickFilterIdOf(f))
+    const inline = all.filter(isQuickFilter)
+    const panel = all.filter((f) => !isQuickFilter(f))
+    return {
+      inline,
+      panel,
+      inlineKeys: inline.flatMap(filterStateKeysOf),
+      chips: panel.filter((f) => filterAppliedIn(f, state)),
+    }
+  }
+
+  /** The filter values with every quick filter's keys cleared (the bar's clear-all). */
+  function withoutQuickFilterValues(values, quickFilters) {
+    const out = Object.assign({}, values || {})
+    for (const f of quickFilters || []) for (const k of filterStateKeysOf(f)) delete out[k]
+    return out
+  }
+
+  /** The quick filters' values out of a filter-value map (what the panel's own changes must keep). */
+  function quickFilterValuesOf(values, quickFilters) {
+    const v = values || {}
+    const out = {}
+    for (const f of quickFilters || []) for (const k of filterStateKeysOf(f)) if (!blankFilterValue(v[k])) out[k] = v[k]
+    return out
   }
 
 
@@ -5801,8 +6433,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** oj-flex class of each child of a grid (CSS auto-placement: in order, wrapping to a new row
    *  when the span does not fit). null if the grid has a single track (or it is unknown): it stacks. */
-  function gridColClasses(template, colSpans, count) {
+  function gridColClasses(template, colSpans, count, gap) {
     const weights = gridTrackWeights(template)
+    const gutter = gutterClassOf(gap)
     if (weights.length < 2) return null
     const total = weights.reduce((a, b) => a + b, 0)
     // a track's edges rounded to twelfths (not each share on its own): a full row always adds up to
@@ -5814,10 +6447,23 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const span = Math.max(1, Math.min(weights.length, (colSpans && colSpans[i]) || 1))
       if (cursor + span > weights.length) cursor = 0
       const twelfths = Math.max(1, Math.min(12, edge(cursor + span) - edge(cursor)))
-      classes.push('oj-flex-item oj-sm-12 oj-md-' + twelfths + (twelfths < 12 ? ' oj-sm-padding-2x-end' : ''))
+      classes.push('oj-flex-item oj-sm-12 oj-md-' + twelfths + (twelfths < 12 ? ' ' + gutter : ''))
       cursor = (cursor + span) % weights.length
     }
     return classes
+  }
+
+  /**
+   * The gutter after a grid column, as JET's padding class: the wire's ResponsiveGrid `gap` in steps of
+   * 4px (`2rem` → 8x, what a zoned row of property lists asks for: one column's value used to run into
+   * the next one's label), 2x when the grid names none.
+   */
+  function gutterClassOf(gap) {
+    const m = /^\s*(\d+(?:\.\d+)?)(px|rem|em)?\s*$/.exec(String(gap == null ? '' : gap))
+    if (!m) return 'oj-sm-padding-2x-end'
+    const px = Number(m[1]) * (m[2] === 'rem' || m[2] === 'em' ? 16 : 1)
+    const steps = Math.max(1, Math.min(12, Math.round(px / 4)))
+    return 'oj-sm-padding-' + steps + 'x-end'
   }
 
   /** The MIME type of a drag type: this way the target knows, while dragging (when it still
@@ -6650,6 +7296,108 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return (stripKey ? stripKey + '/' : '') + 'tab-' + index
   }
 
+  /**
+   * A rejected save whose first invalid field sits in a tab that is not on screen (at any depth), or
+   * in a collapsed panel (AccordionPanel, Details, a collapsible inline Drawer, a FoldoutPanel the
+   * content flattens): the active-tab map with every strip on the way to it selecting the tab that
+   * holds it, outermost first, and every collapsed panel on the way opened (panel state is client
+   * state, setPanelExpanded) — the content projection paints only the active tab and the open panels,
+   * so without this the field was not in the DOM and could not take the focus
+   * (design/backoffice-components.md A3; web revealInvalid.ts). `fieldIds` in form order: the FIRST
+   * one found inside the tree decides. Strip keys, tab ids and panel keys follow content.mjs
+   * (tabStripKeyOf / tabIdOf / the collapsible keys; a lone tab draws no strip; an island is a
+   * boundary). Returns `activeTabs` itself when nothing has to change (a NEW map — maybe equal —
+   * when only panels were opened, so the caller projects again).
+   */
+  function activeTabsRevealing(tree, fieldIds, activeTabs, keyScope = '') {
+    const wanted = (fieldIds || []).map(String)
+    if (!tree || !wanted.length) return activeTabs
+    const kids = (node) => {
+      const out = [...(node.children || [])]
+      const inner = node.metadata && node.metadata.content
+      if (Array.isArray(inner)) out.push(...inner)
+      else if (inner && typeof inner === 'object') out.push(inner)
+      return out
+    }
+    const scoped = (key) => (keyScope ? keyScope + '|' + key : key)
+    // fieldId → the steps to take on its way, outermost first ({ strip, tab } | { panel, open })
+    const paths = {}
+    const strips = {}
+    const walk = (node, isRoot, scope, path) => {
+      if (!node || typeof node !== 'object') return
+      if (!isRoot && node.type === 'ServerSide') return
+      const md = node.metadata || {}
+      const t = md.type
+      // the wire carries a field's id on its metadata (FormField.fieldId); older trees on the node
+      const fieldId = node.fieldId != null ? node.fieldId : (t === 'FormField' ? md.fieldId : null)
+      if (fieldId != null && !(String(fieldId) in paths)) paths[String(fieldId)] = path
+      if (t === 'TabLayout') {
+        const tabs = (node.children || []).filter((c) => c && c.metadata && c.metadata.type === 'Tab')
+        if (tabs.length === 1) {
+          for (const child of tabs[0].children || []) walk(child, false, scope, path)
+          return
+        }
+        if (tabs.length > 1) {
+          const ordinal = strips[scope] || 0
+          strips[scope] = ordinal + 1
+          const stripKey = tabStripKeyOf(scope, ordinal)
+          tabs.forEach((tab, i) => {
+            const tabId = tabIdOf(stripKey, i)
+            for (const child of tab.children || []) walk(child, false, tabId, path.concat([{ strip: stripKey, tab: tabId }]))
+          })
+          return
+        }
+      }
+      if (t === 'AccordionLayout') {
+        kids(node).forEach((panel, i) => {
+          const pm = (panel && panel.metadata) || {}
+          const step = { panel: scoped('acc:' + (node.id || 'accordion') + ':' + i), open: !!pm.active }
+          for (const child of kids(panel || {})) walk(child, false, scope, path.concat([step]))
+        })
+        return
+      }
+      if (t === 'Details') {
+        const summaryTexts = md.summary ? collectTexts(md.summary) : []
+        const step = { panel: scoped('det:' + (node.id && node.id !== 'fieldId' ? node.id : (summaryTexts[0] || 'details'))), open: !!md.opened }
+        if (md.content) walk(md.content, false, scope, path.concat([step]))
+        return
+      }
+      if (t === 'Drawer' && !isRoot && md.collapsible) {
+        const title = interpolate(md.headerTitle || md.title || '', {})
+        const step = { panel: scoped('drw:' + (md.id || (node.id && node.id !== 'fieldId' ? node.id : title || 'drawer'))), open: md.opened !== false }
+        for (const child of kids(node)) walk(child, false, scope, path.concat([step]))
+        return
+      }
+      // a foldout the content flattens into collapsible panels (inside a tab / not the page's own)
+      if (t === 'FoldoutLayout' && (scope || findPageLevelType(tree, 'FoldoutLayout') !== node)) {
+        const bySlot = {}
+        for (const child of node.children || []) bySlot[child.slot || ''] = child
+        if (bySlot.overview) walk(bySlot.overview, false, scope, path)
+        ;(md.panels || []).forEach((panel, i) => {
+          const step = { panel: scoped('fold:' + (node.id || 'foldout') + ':' + i), open: panel.autoOpen === true || panel.open !== false }
+          if (bySlot['panel-' + i]) walk(bySlot['panel-' + i], false, scope, path.concat([step]))
+        })
+        return
+      }
+      for (const child of kids(node)) walk(child, false, scope, path)
+    }
+    walk(tree, true, keyScope ? String(keyScope) : '', [])
+    const first = wanted.find((id) => id in paths)
+    if (first == null) return activeTabs
+    let next = activeTabs || {}
+    let opened = false
+    for (const step of paths[first]) {
+      if (step.strip != null) {
+        if (next[step.strip] !== step.tab) next = { ...next, [step.strip]: step.tab }
+      } else if (!panelExpanded(step.panel, step.open)) {
+        setPanelExpanded(step.panel, true)
+        opened = true
+      }
+    }
+    if (next === (activeTabs || {})) return opened ? { ...next } : activeTabs
+    return next
+  }
+
   /** The bar a tab belongs to (inverse of tabIdOf). */
   function tabStripOf(tabId) {
     const s = String(tabId || '')
@@ -7047,8 +7795,50 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // owner decision 2026-11-01): collection and dashboard pages are about their data and want the room.
   const PAGE_TYPE_WIDTHS = { collection: 'fullWidth', dashboard: 'fullWidth' }
 
+  // The app's default page width (@App(pageWidth) / AppShell.pageWidth → App.pageWidth, 3.0.22): set
+  // by the reducer from the bootstrap App, applied between a page's own declaration and the type
+  // default — declared page > app default > inferred, as on the web (libs/mateu resolvePageWidth).
+  const APP_PAGE_WIDTHS = new Set(['fixed', 'fullWidth', 'edgeToEdge'])
+  let appPageWidth = null
+
+  function setAppPageWidth(width) {
+    appPageWidth = APP_PAGE_WIDTHS.has(width) ? width : null
+  }
+
+  /** The app's default for this page, or null: edge-to-edge never bleeds a FORM (full width instead). */
+  function appPageWidthFor(ctx) {
+    if (!appPageWidth) return null
+    return appPageWidth === 'edgeToEdge' && String((ctx && ctx.pageType) || '').toLowerCase() === 'form' ? 'fullWidth' : appPageWidth
+  }
+
+  /** The width a page resolves to: declared > the app's default > its type's > fixed. */
+  function resolvedPageWidthOf(ctx) {
+    return (ctx && ctx.pageWidth) || appPageWidthFor(ctx)
+      || PAGE_TYPE_WIDTHS[String((ctx && ctx.pageType) || '').toLowerCase()] || 'fixed'
+  }
+
+  const WIDTH_ORDER = { fixed: 0, fullWidth: 1, edgeToEdge: 2 }
+
+  /**
+   * A record opened from a listing (3.0.22, libs/mateu recordPageFrame): its HEADER is as wide as
+   * the listing's — or as its body, when that is wider, so a body is never wider than its header —
+   * and its body keeps its own width. `ctx.listingFrame` is the listing's page type/width, kept by
+   * the reducer when a record (detail/form) replaces a listing or a crud's MEDIATOR on the host.
+   * Null for any other page.
+   */
+  function recordFrameOf(ctx) {
+    const listing = ctx && ctx.listingFrame
+    if (!listing) return null
+    const type = String(ctx.pageType || '').toLowerCase()
+    if (type !== 'detail' && type !== 'form') return null
+    const body = resolvedPageWidthOf(ctx)
+    const around = resolvedPageWidthOf(listing)
+    const header = WIDTH_ORDER[around] > WIDTH_ORDER[body] ? around : body
+    return { header, body }
+  }
+
   function pageStyleOf(ctx) {
-    const width = (ctx && ctx.pageWidth) || PAGE_TYPE_WIDTHS[String((ctx && ctx.pageType) || '').toLowerCase()] || 'fixed'
+    const width = resolvedPageWidthOf(ctx)
     if (width === 'edgeToEdge') return { maxWidth: 'none', margin: '0', padding: '0' }
     if (width === 'fullWidth') return { maxWidth: 'none', margin: '0', padding: '24px' }
     // the right gutter (aligned with the shell's floating chrome, see above) …
@@ -7063,6 +7853,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       padding: '24px',
     }
   }
+
 
 
 
@@ -7310,13 +8101,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       })),
       // a YAML header action may NAVIGATE (AppHeaderActionDto.route) instead of dispatching:
       // headerActionRouteOf tells the click chain where to go
-      headerActions: (shell.headerActions || []).map((a) => ({
-        actionId: a.actionId,
-        label: a.label,
-        route: a.route || '',
-        hasChildren: !!(a.children && a.children.length),
-        children: (a.children || []).map((c) => ({ actionId: c.actionId, label: c.label, route: c.route || '' })),
-      })),
+      headerActions: headerActionsOf(shell.headerActions, { appState: reg.appState || {}, appData: reg.appData || {} }),
       serverSideType: shell.serverSideType,
       // no declared home (server sentinel) → the menu's first screen IN DEPTH:
       // with sections (HAMBURGER_SECTIONS) the first level is groups and the section's home is its
@@ -7325,6 +8110,34 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         ? ((menuTree.find((node) => node.home) || {}).home || '')
         : shell.homeRoute,
     }
+  }
+
+  /**
+   * The app header's actions (AppHeaderActionDto) as the shell draws them: hidden ones (visibleWhen)
+   * dropped, each disabled with its reason (disabled / enabledWhen over appState and appData — no page
+   * state, no selection), its question (`confirm`); one with children is a JET menu button whose
+   * oj-menu nests submenus, sections and dividers (actionTree.mjs) — a pick resolves through
+   * actionMenuChoiceOf to the action (or route) and its question.
+   */
+  function headerActionsOf(actions, app = {}) {
+    const scope = { state: {}, data: {}, appState: app.appState || {}, appData: app.appData || {}, selection: [] }
+    return (actions || []).filter((a) => a && hasVisibleAction(a, scope)).map((a) => {
+      const st = actionState(a, scope)
+      const kids = (a.children || []).filter(Boolean)
+      return {
+        actionId: a.actionId,
+        label: a.label,
+        route: a.route || '',
+        hasChildren: kids.length > 0,
+        disabled: !st.enabled,
+        reason: st.reason || '',
+        confirm: st.confirm || '',
+        // the raw tree, for headerActionRouteOf
+        children: kids.map(function plain(c) { return { actionId: c.actionId, label: c.label, route: c.route || '', children: (c.children || []).filter(Boolean).map(plain) } }),
+        menuItems: kids.length ? actionMenuItemsOf(menuEntries(kids, scope), (e) => (e.node && (e.node.actionId || e.node.route)
+          ? { kind: 'header', actionId: e.node.actionId || '', route: e.node.route || '' } : null)) : [],
+      }
+    })
   }
 
   /**
@@ -7341,6 +8154,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     return ''
   }
+
 
 
 
@@ -7568,20 +8382,51 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /** Wire interpolation (labels with templates): ${state.clave} → value from the state. */
-  /** The route a row opens (`/customers/${row.id}`), or '' if the template does not fully resolve. */
-  function rowRouteOf(template, row) {
-    if (!template) return ''
-    let unresolved = false
-    // a template that is ONE placeholder takes the value whole (`${row.imageLarge}` → a URL): encoding
-    // it as a path segment turned https:// into https%3A%2F%2F. A value inside a path is a segment.
-    const whole = /^\s*\$\{\s*row\.[A-Za-z0-9_]+\s*\}\s*$/.test(String(template))
-    const route = String(template).replace(/\$\{\s*row\.([A-Za-z0-9_]+)\s*\}/g, (all, field) => {
-      const value = row ? row[field] : undefined
-      if (value == null || value === '') { unresolved = true; return '' }
-      const text = typeof value === 'object' ? String(value.value ?? value.message ?? '') : String(value)
-      return whole ? text.trim() : encodeURIComponent(text)
-    })
-    return unresolved || route.includes('${') ? '' : route
+  /**
+   * The route a row opens (`/customers/${row.id}`, `./${row.id}`), or '' when it has none — the rule
+   * pinned by conformance/client/row-routes.json (libs/mateu rowRouteTarget is the reference):
+   * placeholders read the `row` and the listing's scopes (`state`, `data`, `route` — the path params of
+   * every level, data._routeParams); a template that is ONE placeholder takes its value whole, in a
+   * composed one every value is an encoded path segment; no value, or a dot segment a value made, gives
+   * no route; a whole URL is left as it is; `./x` / `../x` resolve under `current` (the route on
+   * screen, read as a directory); `/x` and a bare `x` keep the mount-relative meaning they always had.
+   */
+  function rowRouteOf(template, row, scope = {}, current = '') {
+    if (!template || row == null) return ''
+    const source = String(template)
+    const whole = /^\s*\$\{[^}]*\}\s*$/.test(source)
+    const full = { ...(scope || {}), row }
+    if (full.state == null) full.state = {}
+    let missing = false
+    const valueOf = (expr) => {
+      const value = evaluateExpression(expr, full)
+      if (value == null || value === '') { missing = true; return '' }
+      return typeof value === 'object' ? String(value.value ?? value.message ?? '') : String(value)
+    }
+    const route = whole
+      ? valueOf(source.replace(/^\s*\$\{|\}\s*$/g, '')).trim()
+      : source.replace(/\$\{([^}]*)\}/g, (all, expr) => encodeURIComponent(valueOf(expr)))
+    if (missing || !route || route.includes('${')) return ''
+    if (isExternalRoute(route)) return route.trim()
+    const prefixMatch = whole ? null : /^\s*((?:\.\.?\/)+|\.\.?$)/.exec(source)
+    return resolveRowRoute(route, current, prefixMatch ? prefixMatch[0].length : 0)
+  }
+
+  /** `route` resolved against `current`: only the template's own leading `./` / `../` steps resolve. */
+  function resolveRowRoute(route, current, prefix) {
+    const trimmed = route.trim()
+    const cut = trimmed.search(/[?#]/)
+    const path = cut < 0 ? trimmed : trimmed.substring(0, cut)
+    const suffix = cut < 0 ? '' : trimmed.substring(cut)
+    const segments = (p) => p.split('/').filter((x) => x !== '')
+    const relative = prefix > 0
+    const stack = relative ? segments(String(current == null ? '' : current).split(/[?#]/)[0]) : []
+    if (relative) for (const step of path.substring(0, prefix).split('/')) if (step === '..') stack.pop()
+    for (const segment of segments(relative ? path.substring(prefix) : path)) {
+      if (segment === '.' || segment === '..') return ''
+      stack.push(segment)
+    }
+    return relative ? '/' + stack.join('/') + suffix : trimmed
   }
 
   /**
@@ -7957,6 +8802,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return appScope.appState || {}
   }
 
+  /** The app-wide scopes (appState, appData) every action rule sees (actionTree.mjs). */
+  function heldAppScope() {
+    return { appState: appScope.appState || {}, appData: appScope.appData || {} }
+  }
+
   function islandContentOf(ctx, opts = {}) {
     if (!ctx || !ctx.tree) return null
     // The active tab is PER STRIP: a map {strip key: tab id} (opts.activeTabs).
@@ -7971,6 +8821,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const scoped = (key) => (keyScope ? keyScope + '|' + key : key)
     let tabScope = keyScope
     const stripsPerScope = {}
+    // the route keys (@Tab(key)) of the tabs holding the strip being visited, outermost first: a nested
+    // strip pushes its key AFTER them (tabPathRoute) — /hotels/42/conditions/offers
+    let tabAncestors = []
     let tabBars = 0
     const state = ctx.state || {}
     // `${data.x}` (this component's data), `${appState.x}` / `${appData.x}` (the app's, kept by the
@@ -7981,34 +8834,66 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       label: b.label,
       badgeClass: BADGE_CLASSES[b.color] || 'oj-badge oj-badge-neutral oj-badge-subtle',
     })
-    // a group (a Button with `children`, no action of its own) stands for its buttons; a SPLIT
-    // button (`split`: its primary + the rest as children), where it is not drawn as one, for its
-    // primary followed by the rest
+    // what an action's enabledWhen/visibleWhen/disabledReason/confirm see (actionTree.mjs): this
+    // surface's state and data, the app's, and the rows selected in it (selectionOf)
+    const actionScope = { state, data: ctx.data || {}, appState: appScope.appState || {}, appData: appScope.appData || {},
+      selection: selectionOf(state) }
+    // `rowsSelectedRequired` only where this surface knows its selection (a `*_selected_items` in its
+    // state): a content button never sees the listing's own selection, which is checked when it is sent
+    const knowsSelection = Object.keys(state).some((k) => /_selected_items$/.test(k))
+    const enablementOf = (m) => actionState(knowsSelection ? m : { ...m, rowsSelectedRequired: false }, actionScope)
+    // a button's projection, by what it is: hidden → nothing; a SPLIT button (`split`: its primary +
+    // the rest as children) → JET's pair; a GROUP (a Button with `children`, no action of its own) →
+    // a JET menu button with its submenus, sections and dividers; anything else → an oj-button
     const groupMembersOf = (m) => {
+      if (!hasVisibleAction(m, actionScope)) return []
       const kids = Array.isArray(m.children) ? m.children.filter(Boolean) : []
-      if (m.split && kids.length) return [{ ...m, children: [], split: false }, ...kids]
-      return !m.actionId && kids.length ? kids : [m]
+      if (m.split && kids.length) return [splitButtonOf(m)]
+      if (!m.actionId && !m.route && kids.length) return [menuButtonOf(m)]
+      return [buttonOf(m)]
     }
+    // where only plain buttons fit (a hero's band): a group's or split's visible leaves, each a button
+    const flatMembersOf = (m) => {
+      if (!hasVisibleAction(m, actionScope)) return []
+      const kids = Array.isArray(m.children) ? m.children.filter(Boolean) : []
+      if (m.split && kids.length) return [buttonOf({ ...m, children: [], split: false }), ...kids.flatMap(flatMembersOf)]
+      if (!m.actionId && !m.route && kids.length) return kids.flatMap(flatMembersOf)
+      return [buttonOf(m)]
+    }
+    // what a menu item does when picked: navigate (a RouteLink, resolved against the state; an
+    // unresolved one goes nowhere) or run its action
+    const menuTargetOfButton = (e) => {
+      const c = e.node || {}
+      const route = c.route ? buttonRouteOf(c.route, state) : null
+      if (route) return { kind: 'navigate', route: route.startsWith('/') ? route : '/' + route }
+      if (c.route) return null
+      return c.actionId ? { kind: 'action', actionId: c.actionId, parameters: c.parameters || {} } : null
+    }
+    const actionMenuOf = (children) => actionMenuItemsOf(
+      menuEntries((children || []).filter(Boolean).map((c) => (knowsSelection ? c : { ...c, rowsSelectedRequired: false })), actionScope)
+        .map(function interpLabels(e) { return e.kind === 'item' ? { ...e, label: (e.label ? interp(e.label) : '') || e.actionId || '', children: e.children && e.children.map(interpLabels) } : e }),
+      menuTargetOfButton)
     // a SPLIT button in a row of buttons: JET's own pair — the primary oj-button and an icon-only
-    // oj-menu-button named «More actions» whose oj-menu holds the rest (its items run through the
-    // shared menuItemChosen chain, like a MenuBar's submenu)
+    // oj-menu-button named «More actions» whose oj-menu holds the rest, nested (its items run through
+    // the shared menuItemChosen chain, like a MenuBar's submenu)
     const splitButtonOf = (m) => ({
       ...buttonOf(m),
       isSplit: true,
       moreLabel: chromeText('moreActions'),
-      menuItems: m.children.filter(Boolean).map((c, i) => {
-        const route = c.route ? buttonRouteOf(c.route, state) : null
-        return {
-          value: String(i),
-          label: (c.label ? interp(c.label) : '') || c.actionId,
-          isItem: true,
-          isSeparator: false,
-          disabled: !!c.disabled || (!!c.route && route == null) || (!c.actionId && !route),
-          target: route ? { kind: 'navigate', route: route.startsWith('/') ? route : '/' + route }
-            : c.actionId ? { kind: 'action', actionId: c.actionId, parameters: c.parameters || {} } : null,
-        }
-      }),
+      menuItems: actionMenuOf(m.children),
     })
+    const menuButtonOf = (m) => {
+      const st = enablementOf(m)
+      return {
+        isMenu: true,
+        label: (m.label ? interp(m.label) : '') || chromeText('moreActions'),
+        disabled: !st.enabled,
+        reason: st.reason || '',
+        tooltip: st.reason || '',
+        ...buttonLookOf(m),
+        menuItems: actionMenuOf(m.children),
+      }
+    }
     const buttonOf = (m) => {
       // a Button whose actionable is a RouteLink NAVIGATES (the server's ButtonMapper puts the link's
       // route on it): the click goes to that route instead of running actionId on the server, which
@@ -8016,11 +8901,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // resolved against the state; one that is missing or blank leaves the button DISABLED
       // (`/p/${state.id}` with no id is not "/p/"), as on the web (libs/mateu buttonRenderer).
       const route = m.route ? buttonRouteOf(m.route, state) : null
+      // enabledWhen / disabled / rowsSelectedRequired, and why not (the tooltip and accessible description)
+      const st = enablementOf(m)
       return {
         actionId: m.actionId,
         // `Charge ${state.nights} nights`: a label follows the state like a title does
         label: (m.label ? interp(m.label) : '') || m.actionId,
-        disabled: !!m.disabled || (!!m.route && route == null),
+        disabled: !st.enabled || (!!m.route && route == null),
+        ...(st.reason ? { reason: st.reason, tooltip: st.reason } : {}),
         ...buttonLookOf(m),
         parameters: m.parameters || {},
         ...(route ? { route } : {}),
@@ -8117,8 +9005,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const collectButtons = (node, out) => {
       if (!node || typeof node !== 'object') return out
       if (node.metadata && node.metadata.type === 'Button') {
-        for (const member of groupMembersOf(node.metadata)) {
-          const button = buttonOf(member)
+        for (const button of groupMembersOf(node.metadata)) {
           if (editorNodeIds && node.id) button.nodeId = String(node.id)
           out.push(button)
         }
@@ -8426,8 +9313,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const buttonRowOf = (node) => {
       const kids = kidsOf(node).filter(Boolean)
       if (!kids.length || !kids.every((k) => k.metadata && k.metadata.type === 'Button')) return null
-      const buttons = kids.flatMap((k) => groupMembersOf(k.metadata).map((b) => {
-        const button = buttonOf(b)
+      const buttons = kids.flatMap((k) => groupMembersOf(k.metadata).map((button) => {
         if (editorNodeIds && k.id) button.nodeId = String(k.id)
         return button
       }))
@@ -8784,7 +9670,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // a single visible tab is not a choice: its content without a strip (it keeps its route
         // key, so nothing moves when a flag shows the others again)
         if (tabs.length === 1) {
-          for (const child of tabs[0].children || []) visit(child, container)
+          const outerAncestors = tabAncestors
+          if (tabs[0].metadata.routeKey) tabAncestors = tabAncestors.concat([tabs[0].metadata.routeKey])
+          try {
+            for (const child of tabs[0].children || []) visit(child, container)
+          } finally {
+            tabAncestors = outerAncestors
+          }
           return
         }
         // each strip with ITS key and ITS ids (the top-level one keeps 'tab-N'): with shared ids
@@ -8803,6 +9695,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           barId: keyScope ? 'mateuContentTabs-' + keyScope.replace(/[^a-zA-Z0-9_-]/g, '_') + '-' + tabBars++
             : tabBars++ ? 'mateuContentTabs-' + (tabBars - 1) : 'mateuContentTabs',
           stripKey,
+          // the keys of the tabs holding this strip (outermost first): its URL goes after them
+          ancestors: tabAncestors.slice(),
           selectedId: ids[current],
           // its variant (bordered / filled…): app.css .mateu-tabs-<variant>
           variantClass: m.variant ? 'mateu-tabs-' + String(m.variant).toLowerCase().replace(/[^a-z-]/g, '') : '',
@@ -8819,11 +9713,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           })),
         }, container)
         const outerScope = tabScope
+        const outerAncestors = tabAncestors
         tabScope = ids[current]
+        if (tabs[current].metadata.routeKey) tabAncestors = tabAncestors.concat([tabs[current].metadata.routeKey])
         try {
           for (const child of tabs[current].children || []) visit(child, container)
         } finally {
           tabScope = outerScope
+          tabAncestors = outerAncestors
         }
         return
       }
@@ -8932,7 +9829,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const autoTemplate = m.gridTemplateColumns
           || (m.gridTemplateAreas && String(m.gridTemplateAreas).trim() ? '' : AUTO_FIT_DEFAULT)
         const autoFit = autoFitColClass(autoTemplate)
-        const tracked = gridColClasses(m.gridTemplateColumns, spans, kids.length)
+        const tracked = gridColClasses(m.gridTemplateColumns, spans, kids.length, m.gap)
         // auto-fit tiles keep each child's own width: a panel's colSpan, the KPI band the whole row (a
         // Dashboard with columns() = 0 squeezed its KPI band and every panel into one narrow cell)
         const classes = tracked || (autoFit ? kids.map((_, i) => (spans[i] > 1 ? autoFitColClass(autoTemplate, spans[i]) : autoFit)) : null)
@@ -9119,6 +10016,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // the page of ANOTHER surface painted in its hole (an Explorer example island, a MicroFrontend):
         // nobody else draws its header, its banners or its buttons — the host's header is the host's
         const surfacePage = !!opts.surface && !embeddedPageSeen
+        // a Page INSIDE the page: a nested level of a record (an @Inline type's own page — Hotel ›
+        // Conditions › Prices) — its toolbar is that level's action bar, painted where the level is
+        // (nested-form-action-conditions-prices-applyRate), never the screen header's (A6)
+        const nestedLevel = embeddedPageSeen && !opts.surface
         embeddedPageSeen = true
         const withHeader = chrome !== 'NONE' && chrome !== 'COMPACT'
         if (surfacePage && withHeader) islandPageHeaderOf(node).forEach((a) => atom(a, container))
@@ -9128,7 +10029,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         }
         const toolbar = chrome === 'NONE' ? [] : (m.toolbar || []).filter((b) => b && b.actionId)
         // a surface's toolbar is ITS own (fromPageToolbar is the host's, projected to the header band)
-        if (toolbar.length) atom({ isButtons: true, ...(surfacePage ? {} : { fromPageToolbar: true }), buttons: toolbar.map(buttonOf) }, container)
+        if (toolbar.length) atom({ isButtons: true, ...(surfacePage || nestedLevel ? {} : { fromPageToolbar: true }), buttons: toolbar.map(buttonOf) }, container)
         if (surfacePage) {
           // its banners, under its header: a closeable one gets its ✕ and a timed one goes by itself
           // (notify.mjs installBannerDismissal); one the user (or its timeout) dismissed stays dismissed
@@ -9154,8 +10055,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // a page with no field has no generic form to draw them). The embedded mediator's island
         // paints its own action row, so it asks for neither.
         const pageButtons = (surfacePage || opts.pageButtons)
-          ? (m.buttons || []).flatMap((b) => (b ? groupMembersOf(b) : [])).filter((b) => b && b.actionId) : []
-        if (pageButtons.length) atom({ isButtons: true, fromPageButtons: true, buttons: pageButtons.map(buttonOf) }, container)
+          ? (m.buttons || []).flatMap((b) => (b ? groupMembersOf(b) : [])).filter((b) => b && (b.actionId || b.isMenu)) : []
+        if (pageButtons.length) atom({ isButtons: true, fromPageButtons: true, buttons: pageButtons }, container)
         return
       }
       if (t === 'CustomComponent' && customComponentRegistered(m.name)) {
@@ -9780,7 +10681,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const last = target && target.items.length ? target.items[target.items.length - 1] : null
         // a ButtonGroup in content travels as a Button with `children` (the toolbar group's shape)
         // and no action of its own: its buttons join the row, as a toolbar group's join the header
-        const buttons = m.split && (m.children || []).some(Boolean) ? [splitButtonOf(m)] : groupMembersOf(m).map(buttonOf)
+        const buttons = groupMembersOf(m)
         if (editorNodeIds && node.id) buttons.forEach((b) => { b.nodeId = String(node.id) })
         if (last && last.isButtons && !last.fullWidth && !last.fromRow) last.buttons.push(...buttons)
         else atom({ isButtons: true, buttons }, container)
@@ -9841,7 +10742,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const hero = heroAtomOf(m, interp)
         const kids = kidsOf(node)
         const isButtonKid = (k) => k && k.metadata && k.metadata.type === 'Button'
-        hero.buttons = kids.filter(isButtonKid).flatMap((k) => groupMembersOf(k.metadata).map(buttonOf))
+        // (the band draws plain buttons: a group lays its visible leaves out in it)
+        hero.buttons = kids.filter(isButtonKid).flatMap((k) => flatMembersOf(k.metadata))
         atom(hero, container)
         for (const child of kids) if (!isButtonKid(child)) visit(child, container)
         return
@@ -10535,6 +11437,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the page header: entity header, KPIs, subtitle, toolbar, back/primary buttons, triggers.
 
   /** The host's EntityHeader (e.g. the guest of the Reservation 360) projected onto the screen
@@ -10888,14 +11791,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return pick
   }
 
-  /** A toolbar entry as the header's actions: a dropdown group stands for its buttons, a split
-   *  button for its primary followed by the rest, any other button for itself. */
-  function toolbarMembersOf(b) {
+  /** A toolbar entry as the header's actions: a dropdown group stands for its (visible) buttons —
+   *  nested groups too —, a split button for its primary followed by the rest, any other button for
+   *  itself. Spectra's headers lay out a flat list with their own overflow: never re-drawn by us. */
+  function toolbarMembersOf(b, scope = {}) {
     if (!b) return []
-    const kids = Array.isArray(b.children || b.buttons) ? (b.children || b.buttons).filter(Boolean) : []
-    if (b.split && kids.length) return [{ ...b, children: [], split: false }, ...kids]
-    if (!b.actionId && kids.length) return kids
-    return [b]
+    // a fluent ButtonGroup may still travel its members as `buttons`
+    const node = !Array.isArray(b.children) && Array.isArray(b.buttons) ? { ...b, children: b.buttons } : b
+    return flatActionLeavesOf([node], scope)
   }
 
   /** The host Page's TOOLBAR (for the band header's actions):
@@ -10905,25 +11808,32 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // a fluent/YAML `Form` carries its toolbar exactly like a reflected Page does
     const page = findByType(ctx.tree, 'Page') || findByType(ctx.tree, 'Form')
     if (!page) return []
+    const state = ctx.state || {}
+    // what enabledWhen / visibleWhen see (actionTree.mjs): the page's state and data, the app's, and
+    // its selected rows (selectionOf)
+    const scope = { state, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(state) }
     return (page.metadata.toolbar || [])
       // a ButtonGroup (a toolbar's dropdown: on the wire a Button with `children`, no action of its
       // own) brings its buttons — the header's actions list them; a SPLIT button (`split`: the
       // primary with the rest as children) brings its primary first, then the rest: the Spectra
       // header has its own primary slot and overflow, so it lays them out as its actions
-      .flatMap(toolbarMembersOf)
+      .flatMap((b) => toolbarMembersOf(b, scope))
       .filter((b) => b && b.actionId)
       .map((b) => {
         // a Button whose actionable is a RouteLink (a YAML record's "Edit" → people/${state.id}/edit,
         // "Back to People" → people) NAVIGATES: its actionId is only the label's echo, with nothing
         // behind it on the server (strict mode answered 403). An unresolved route disables it.
-        const state = ctx.state || {}
         const route = b.route ? buttonRouteOf(b.route, state) : null
+        // enabledWhen / disabled (a page has no listing selection of its own: rowsSelectedRequired is
+        // the listing header's, checked when the action is sent)
+        const st = actionState({ ...b, rowsSelectedRequired: false }, scope)
         return {
           actionId: b.actionId,
           // a label may name the record ("Back to ${state.name}")
           label: interpolate(b.label || b.actionId, state, { data: (ctx && ctx.data) || {} }),
           chroming: b.buttonStyle === 'primary' ? 'callToAction' : 'outlined',
-          disabled: !!b.disabled || (!!b.route && route == null),
+          disabled: !st.enabled || (!!b.route && route == null),
+          ...(st.reason ? { reason: st.reason } : {}),
           ...(route ? { route } : {}),
         }
       })
@@ -11069,7 +11979,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** The title the host's Crud declares, if any. */
   function crudTitleOf(host) {
     const crud = host && host.tree ? pageListingNodeOf(host.tree) : null
-    return crud && crud.metadata ? crud.metadata.title : ''
+    const title = crud && crud.metadata ? crud.metadata.title : ''
+    // a listing's title is a template too (`Orders of ${route.customerId}`)
+    return title ? interpolate(String(title), host.state || {}, { data: host.data || {} }) : ''
   }
 
   /** The form's action row minus the buttons its sections already draw (sectionButtonsOf). */
@@ -11154,6 +12066,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const hostExtras = pageHeaderExtrasOf(host)
     const placeholder = !declaredTitle && hostExtras.titlePlaceholder
     const declaredCrumbs = hostExtras.breadcrumbs.map((c) => (c.route ? { text: c.text, route: c.route } : { text: c.text }))
+    // the title the user sees here names this level in a deeper page's trail later (breadcrumbs.mjs)
+    const ownTitle = declaredTitle || crudTitleOf(host)
+    if (ownTitle && !placeholder) noteSeenTitle(route, ownTitle)
+    const noCrumbs = pageMetadata.noBreadcrumbs || (reg.shell && reg.shell.noBreadcrumbs)
+    // the server's trail of the levels navigated (`_trail`, RouteTrail): drawn as the breadcrumb
+    const fromServer = !noCrumbs && !declaredCrumbs.length && host.data && Array.isArray(host.data._trail)
+      ? serverTrail(menu, host.data._trail, { title: ownTitle })
+      : []
     return {
       // a listing's Page carries no title: it travels in the Crud metadata, and if it is not
       // there either, in the menu label
@@ -11171,10 +12091,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         || (hasHeadingText(host.tree) ? '' : typeTitleOf(host.tree && host.tree.serverSideType)) || ''),
       // the automatic trail (breadcrumbs.mjs): the header takes its «go to parent» from it. Turned off with
       // @NoBreadcrumbs on the page or on the shell
-      trail: pageMetadata.noBreadcrumbs || (reg.shell && reg.shell.noBreadcrumbs)
+      trail: noCrumbs
         ? []
         // a page that declares its trail (BreadcrumbsSupplier) is where IT says it is
-        : (declaredCrumbs.length ? declaredCrumbs : autoTrail(menu, route, { title: declaredTitle || crudTitleOf(host) })),
+        : (declaredCrumbs.length ? declaredCrumbs
+          : fromServer.length ? fromServer
+            : autoTrail(menu, route, { title: declaredTitle || crudTitleOf(host) })),
+      // the server's trail, drawn as the breadcrumb row above the header (pageHeaderOf)
+      drawnTrail: fromServer,
+      // …and its levels as they came (`siblings` kept): the level switcher's ▾ and recents read them
+      trailLevels: host.data && Array.isArray(host.data._trail) ? host.data._trail.filter((l) => l && typeof l === 'object') : [],
       text: formMetadata ? '' : String(state.message == null ? '' : state.message),
       formMetadata,
       fields,
@@ -11184,6 +12110,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       actions: host.tree ? withoutSectionButtons(actionsOf(host.tree), sections) : [],
     }
   }
+
+
 
 
 
@@ -11264,6 +12192,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const all = cruds(tree)
     if (!all.length) return null
     const type = declaredTemplateTypeOf(tree)
+    // the CollectionDetail archetype's collection: the one listing of the page, though it sits in the
+    // form's card (its list slot) — the same listing a page owns, drawn in the template's collection area
+    if (!type) {
+      const collection = collectionListingNodeOf(tree)
+      if (collection) return collection
+    }
     // without a template, the page's listing is one the PAGE owns: one inside a card or a tab is that
     // part's content (an Explorer example's listing took the whole entry page over)
     if (!type) return all.find((n) => findPageLevel(tree, (x) => x === n)) || null
@@ -11273,6 +12207,30 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       return (list && cruds(list)[0]) || null
     }
     return all[0]
+  }
+
+  /** The CollectionDetail archetype's grid (its list + detail slots) and the id of its collection
+   *  listing, whose rows travel in the page's data under that id (CollectionDetail.java). */
+  const COLLECTION_DETAIL_GRID_ID = 'collection-detail'
+  const COLLECTION_LISTING_ID = 'collection'
+
+  /** The CollectionDetail archetype's collection — the Listing `collection` in its `collection-detail`
+   *  grid — or null: the navigation through its dataset, flat (gridLayout list) or a tree. */
+  function collectionListingNodeOf(tree) {
+    const grid = findFirst(tree, (n) => n && n.id === COLLECTION_DETAIL_GRID_ID)
+    if (!grid) return null
+    return findFirst(grid, (n) => n && n.id === COLLECTION_LISTING_ID && n.metadata && n.metadata.type === 'Crud') || null
+  }
+
+  /** Where a listing's search answer is: `data.crud` (a listing's search), or — the CollectionDetail
+   *  archetype's collection — `data.collection`, which the page itself carries (no search to run). */
+  function listingDataOf(ctx, crudNode) {
+    const data = (ctx && ctx.data) || {}
+    const node = crudNode === undefined ? (ctx && ctx.tree ? pageListingNodeOf(ctx.tree) : null) : crudNode
+    if (node && node.id === COLLECTION_LISTING_ID && !(data.crud && data.crud.page) && data[COLLECTION_LISTING_ID]) {
+      return data[COLLECTION_LISTING_ID]
+    }
+    return data.crud
   }
 
   /** The listings painted IN the content of a templated page (they read their rows from a source). */
@@ -11313,6 +12271,29 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * action card that navigates, a table row's first column a link). Its first page only: no search
    * bar, filters or pager — those belong to a page's own listing.
    */
+  /** The mount-relative route the browser is on (what a `./` row route resolves under). */
+  function routeOnScreen() {
+    return typeof location !== 'undefined' ? currentRoutePathOf(location) : ''
+  }
+
+  /** A listing's scopes for its rowRoute, without the listings' own pages (rows travel in the row). */
+  function rowRouteScopeOf(ctx) {
+    const data = {}
+    for (const [k, v] of Object.entries((ctx && ctx.data) || {})) {
+      if (!(v && typeof v === 'object' && 'page' in v)) data[k] = v
+    }
+    return { state: (ctx && ctx.state) || {}, data }
+  }
+
+  /**
+   * Where a click on `row` of a projected listing goes ('' = nowhere): its rowRoute against the row,
+   * the listing's scopes and the route on screen. What the row-click chain calls.
+   */
+  function rowRouteTargetOf(listing, row) {
+    if (!listing || !listing.rowRoute) return ''
+    return rowRouteOf(listing.rowRoute, row, listing.rowRouteScope || {}, routeOnScreen())
+  }
+
   function nestedListingAtomOf(node, ctx) {
     const md = (node && node.metadata) || {}
     const key = nestedListingKeyOf(node)
@@ -11327,7 +12308,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const titleCol = columns.find((c) => c.identifier && c !== imageCol) || columns.find((c) => c !== imageCol)
     const cellOf = (row, c) => text(labelColumn(c) ? row[c.id + LABEL_CELL_SUFFIX] : row[c.id])
     const asCards = md.gridLayout === 'cards' || !!md.showCards
-    const routeOf = (row) => rowRouteOf(md.rowRoute, row)
+    // a relative rowRoute (`./${row.id}`) opens one level below the route on screen
+    const routeOf = (row) => rowRouteOf(md.rowRoute, row, { state, data: (ctx && ctx.data) || {} }, routeOnScreen())
     const cards = asCards ? rows.map((row, i) => ({
       key: String(row._rowNumber != null ? row._rowNumber : i),
       image: imageCol ? text(row[imageCol.id]) : '',
@@ -11356,13 +12338,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // a listing with row selection (a bulk toolbar action: "Delete selected") marks its rows like the
     // page's own listing does — on a table; a card grid has no selection in Redwood
     const selectable = !asCards && !!(md.rowsSelectionEnabled || md.multipleRowSelectionEnabled)
-    const toolbar = (md.toolbar || []).map((b) => (b && b.metadata) || b)
+    const nestedScope = { state, data: {}, ...heldAppScope(), selection: selectionOf(state, key) }
+    const toolbar = flatActionLeavesOf((md.toolbar || []).map((b) => (b && b.metadata) || b), nestedScope)
       .filter((b) => b && b.actionId)
       .map((b) => ({
         actionId: String(b.actionId),
         label: interpolate(String(b.label || b.actionId), state),
         chroming: b.buttonStyle === 'primary' ? 'callToAction' : 'outlined',
-        disabled: !!b.disabled,
+        disabled: !actionState({ ...b, rowsSelectedRequired: false }, nestedScope).enabled,
         // names its listing, so two nested listings with the same toolbar id each send their own
         // selection (withNestedSelection); stripped before the request leaves
         parameters: { [NESTED_LISTING_PARAM]: key },
@@ -11427,7 +12410,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       showCards: listing.cardLayout && !preSearch,
       ...(preSearch ? {
         tableClass: listing.tableClass + ' oj-helper-hidden',
-        paging: { ...listing.paging, visible: false },
+        paging: { ...listing.paging, visible: false, shown: false },
       } : {}),
     }
   }
@@ -11451,6 +12434,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * className), and a click inside one never opens the row.
    */
   const NO_OPEN_CELL_CLASS = 'mateu-cell-noopen'
+  /** On a listing's table that draws no column header (a collection whose columns name nothing). */
+  const NO_HEADER_CLASS = 'mateu-table-no-header'
   /** On a listing's table when a row click opens something: only then the rows show the hand cursor. */
   const ROWS_OPEN_CLASS = 'mateu-rows-open'
   const DISPLAY_DATA_TYPES = ['action', 'actionGroup', 'menu', 'component', 'link', 'button']
@@ -11538,7 +12523,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** Whether the listing has had a search answered: the server's page arrives in ctx.data.crud. */
   function listingSearchedOf(ctx) {
-    const crud = ctx && ctx.data ? ctx.data.crud : null
+    const crud = listingDataOf(ctx)
     return !!(crud && crud.page)
   }
 
@@ -11592,7 +12577,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // column groups flattened to their leaf columns (leafColumnsOf): from here on a listing only
     // ever sees plain columns
     const md = { ...crudNode.metadata, columns: leafColumnsOf(crudNode.metadata.columns) }
-    const page = (((ctx.data || {}).crud || {}).page) || {}
+    const loaded = listingDataOf(ctx, crudNode)
+    // the CollectionDetail archetype's collection: navigation through a dataset, not a work table — no
+    // column header when no column names itself, no views/columns tools, its counter above the rows
+    const collection = !declaredTemplateTypeOf(ctx.tree) && collectionListingNodeOf(ctx.tree) === crudNode
+    const headerless = collection && (md.columns || []).every((col) => !String((col.metadata || col).label || '').trim())
+    const page = ((loaded || {}).page) || {}
     // MULTI-LINE ROWS (@Line → GridColumn.line): the line-1 columns are the table's
     // (header, sort, widths); the rest are painted BELOW each row, full width, as secondary
     // «Label: value» pairs — see rowLinesOf / the cellLines template
@@ -11604,16 +12594,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // level indented under its parent, its first column carrying the disclosure. Every row starts
     // open, like Vaadin's tree; what is closed is client state (no round trip)
     const tree = md.gridLayout === 'tree'
-    const content = tree ? treeRowsOf(page.content || [], tableColumns, TREE_KEY + (crudNode.id || 'crud') + ':') : (page.content || [])
-    const cellRows = labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || [])
-    const footers = aggregateFootersOf(md, (ctx.data || {}).crud) || {}
+    // the collection's own search field (the archetype's `search`, a debounced filterCollection) is a new
+    // search too: the tree opens again, or a branch closed before could hide the match
+    if (collection && tree) openTreeRowsOnNewSearch(String((ctx.state || {}).search || ''), null)
+    const content = withCurrentRow(tree ? treeRowsOf(page.content || [], tableColumns, TREE_KEY + (crudNode.id || 'crud') + ':') : keyedRows(page.content || []),
+      currentRowTestOf(ctx, crudNode, md))
+    const cellRows = rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || [])
+    const footers = aggregateFootersOf(md, loaded) || {}
     // the columns sized by the DEFAULT rule (they declare no width/flexGrow): id → their compact
     // width (fit) — finishColumnSizing lets them grow when no other column does
     const fitColumns = {}
     const defaultSized = []
     const columns = tableColumns.map((col, colIndex) => {
       const c = col.metadata || col
-      const def = { headerText: c.label || c.id, field: c.id }
+      const def = { headerText: headerless ? '' : (c.label || c.id), field: c.id }
       // editable cell → editor template per type (always visible, commit per cell:
       // the contract is update-row + parameters._editedRow; fixtures/real/update-row.json)
       if (c.editable && c.editorType) {
@@ -11625,6 +12619,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // action-on-row-<method> with the row's id (Listing.handleActionOnRow)
       if (c.dataType === 'actionGroup') {
         def.template = 'cellRowActions'
+        // the cell reads its projection (rowActionCellRows: enablement, reasons, a ⋮ menu)
+        def.field = c.id + ROW_ACTIONS_CELL_SUFFIX
         def.headerText = ''
         def.sortable = 'disabled'
       }
@@ -11632,7 +12628,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // sorts by (the cell may read another field, e.g. the abbreviated UUID)
       def.id = c.id
       // totals footer (@Aggregate): the footerTotal template reads totals[columnKey]
-      if (aggregateFootersOf(md, (ctx.data || {}).crud)) def.footerTemplate = 'footerTotal'
+      if (aggregateFootersOf(md, loaded)) def.footerTemplate = 'footerTotal'
       // STATUS as a badge (@Status): the cell value is {type, message} — the badge's JET
       // class is precomputed on the rows (statusBadgeRows, CSP without ternaries)
       if (c.dataType === 'status') {
@@ -11659,7 +12655,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         def.field = c.id + TREE_CELL_SUFFIX
         def.template = 'cellTreeToggle'
       }
-      if (tree) def.sortable = 'disabled'
+      // a tree has no order of its own to change; a collection is in the dataset's order
+      if (tree || collection) def.sortable = 'disabled'
       const align = alignOf(c)
       if (align && !def.template) {
         def.className = 'oj-helper-text-align-' + align
@@ -11712,18 +12709,37 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const masterDetail = md.gridLayout === 'masterDetail' && !md.rowRoute && !navigable
     const rowsOpen = !!md.rowRoute || navigable || !!md.detailPath || masterDetail
     const tableClass = (lines.extra.length ? 'oj-sm-12 mateu-multiline-table mateu-lines-' + Math.min(lines.extra.length, 4)
-      : 'oj-sm-12') + (rowsOpen ? ' ' + ROWS_OPEN_CLASS : '')
+      : 'oj-sm-12') + (rowsOpen ? ' ' + ROWS_OPEN_CLASS : '') + (headerless ? ' ' + NO_HEADER_CLASS : '')
+    // PAGE SIZE (listingControls.mjs): the user's pick > the declared default (CrudlDto.pageSize) >
+    // the size the answer was served at > 10
+    const pageSize = effectivePageSize({ asked: pickedListingPageSize(), declared: md.pageSize, served: page.pageSize })
+    // QUICK FILTERS (mainFilter): inline fields above the table, out of the smart search's panel
+    const filterSplit = quickFiltersSplitOf(filtersOf(ctx))
     return {
       // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
       // table footer with the range and the controls; precomputed (VB CSP)
-      paging: listingPagingOf(page, md.pageSize || 20, opts.lang),
-      title: md.title || '',
-      subtitle: md.subtitle || '',
+      paging: withPageSizePicker(listingPagingOf(page, pageSize, opts.lang), pageSize, md.pageSize, opts.lang),
+      title: interpolate(String(md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
+      subtitle: interpolate(String(md.subtitle || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
+      // the collection's counter («5 hotels»), painted above its rows (the listing page shows its
+      // title in the page header instead); the listing tools (views, columns) only on a work listing
+      counter: collection ? interpolate(String(md.subtitle || md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }) : '',
+      noTools: collection,
       // @RowRoute / Listing.rowRoute: a row OPENS a route (a record's master) — see rowRouteOf
       rowRoute: md.rowRoute || '',
+      // what the template reads besides the row: the listing's state and data (whose _routeParams
+      // is the `route` scope) — the chain resolves it against the route on screen (rowRouteTargetOf)
+      rowRouteScope: md.rowRoute ? rowRouteScopeOf(ctx) : null,
+      // what a remembered collection keeps of its rows (collectionMemory.mjs): the listing's id and its
+      // identifier column (the label of each row in the automatic previous / next)
+      listingId: crudNode.id || '',
+      identifierField: ((md.columns || []).map((col) => col.metadata || col).find((col) => col && col.identifier) || {}).id || '',
       searchable: !!md.searchable,
-      pageSize: md.pageSize || 20,
-      emptyStateMessage: listingEmptyMessageOf((ctx.data || {}).crud, md),
+      pageSize,
+      // the listing's own default (the URL names a size only when it differs from it)
+      declaredPageSize: md.pageSize > 0 ? md.pageSize : 0,
+      servedPageSize: page.pageSize > 0 ? page.pageSize : 0,
+      emptyStateMessage: listingEmptyMessageOf(loaded, md),
       columns: finishColumnSizing(columns, fitColumns),
       fitColumns,
       defaultSizedColumns: defaultSized,
@@ -11770,10 +12786,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         .concat((md.toolbar || []).filter((b) => b && b.rowsSelectedRequired).map((b) => b.actionId)),
       // @RowStatus: each row carries its tone (_tone) — tables.mjs paints it on the oj-table's tr;
       // @GroupBy: interleaved group rows (value (n) + subtotals), presentation only
-      rows: groupedRows(toneRows(rowLinesRows(cellRows, lines.extra), md.rowStatusField), md, (ctx.data || {}).crud),
+      rows: groupedRows(toneRows(rowLinesRows(cellRows, lines.extra), md.rowStatusField), md, loaded),
       // @Aggregate: the totals of the filtered set, per column (oj-table footer)
-      totals: aggregateFootersOf(md, (ctx.data || {}).crud),
-      hasTotals: !!aggregateFootersOf(md, (ctx.data || {}).crud),
+      totals: aggregateFootersOf(md, loaded),
+      hasTotals: !!aggregateFootersOf(md, loaded),
       rowStatusField: md.rowStatusField || '',
       // @DragRows: rows are dragged (JET oj-table dnd) with this MIME type — dnd.mjs
       dragType: md.dragType || '',
@@ -11786,22 +12802,150 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // a toolbar Button whose actionable is a RouteLink ("New character" → people/new) NAVIGATES, like
       // a content button (content.mjs buttonOf) and the web: its actionId is only the label's echo and
       // the server has nothing behind it (strict mode answers 403). An unresolved route disables it.
-      toolbar: (md.toolbar || []).map((b) => {
-        const route = b.route ? buttonRouteOf(b.route, ctx.state || {}) : null
-        return {
-          actionId: b.actionId,
-          label: b.label,
-          chroming: b.buttonStyle === 'primary' ? 'callToAction' : 'outlined',
-          disabled: !!b.disabled || (!!b.route && route == null),
-          ...(route ? { route } : {}),
-        }
-      }),
+      // Spectra's collection header lays out a FLAT list with its own overflow: a group brings its
+      // visible leaves (actionTree.mjs flatActionLeavesOf); a hidden one (visibleWhen) is not drawn; an
+      // enabledWhen is re-read with every selection change (selectionRuleOf → listSecondaryForSelection)
+      toolbar: listingToolbarOf(md, ctx),
       // QUICK selector of the listing: option filters (e.g. an enum in Filters, like
       // the View of the bookings listing) → oj-sp-filter-chip chips next to the smart search;
       // the filters travel as select FormFields in the metadata (sometimes in the mediator,
       // not in the Crud node — the whole tree is searched)
-      filters: filtersOf(ctx),
+      filters: filterSplit.panel,
+      // the QUICK filters (FormFieldDto.mainFilter): their descriptors and the inputs drawn inline
+      // above the table (a range = two inputs), with one Search button — listingControls.mjs
+      quickFilterDescriptors: filterSplit.inline,
+      quickFilters: quickFilterInputsOf(filterSplit.inline, opts.lang),
+      hasQuickFilters: filterSplit.inline.length > 0,
+      quickFiltersLabel: chromeText('quickFilters', null, chromeLanguage(opts.lang)),
     }
+  }
+
+  /**
+   * The main listing's toolbar as its collection header shows it: the visible leaves (a group stands
+   * for its buttons, a split for its primary then the rest), a RouteLink button NAVIGATING (like a
+   * content button and the web: its actionId is only the label's echo, the server has nothing behind
+   * it — strict mode answers 403; an unresolved route disables it), disabled when the server or its
+   * enabledWhen says so — an enabledWhen carries its rule, re-read when the selection changes.
+   */
+  function listingToolbarOf(md, ctx) {
+    const state = (ctx && ctx.state) || {}
+    const scope = { state, data: (ctx && ctx.data) || {}, ...heldAppScope(), selection: selectionOf(state, md && md.id) }
+    return flatActionLeavesOf((md && md.toolbar) || [], scope).map((b) => {
+      const route = b.route ? buttonRouteOf(b.route, state) : null
+      // the selection is the header's (listSecondaryForSelection): not decided here
+      const st = actionState({ ...b, rowsSelectedRequired: false, enabledWhen: undefined }, scope)
+      return {
+        actionId: b.actionId,
+        label: b.label,
+        chroming: b.buttonStyle === 'primary' ? 'callToAction' : 'outlined',
+        disabled: !st.enabled || (!!b.route && route == null),
+        ...(b.rowsSelectedRequired ? { rowsSelectedRequired: true } : {}),
+        ...(selectionRuleOf(b, scope) || {}),
+        ...(route ? { route } : {}),
+      }
+    })
+  }
+
+  /** The pager with its page-size picker (listingControls.mjs pageSizeOptionsOf): the options as
+   *  oj-select-one wants them and whether the footer shows at all — also with a single page, as long
+   *  as another size could show more (or fewer) rows, or the user picked one. */
+  function withPageSizePicker(paging, size, declared, lang) {
+    const options = pageSizeOptionsOf({ declared, current: size })
+    const smallest = options.length ? options[0] : size
+    const sizePicker = options.length > 1 && (paging.visible || size !== defaultPageSizeOf(declared)
+      || (paging.total != null && paging.total > smallest))
+    return {
+      ...paging,
+      sizeValue: size,
+      sizeOptions: options.map((n) => ({ value: n, label: String(n) })),
+      sizePicker,
+      sizeLabel: chromeText('rowsPerPage', null, chromeLanguage(lang)),
+      shown: paging.visible || sizePicker,
+    }
+  }
+
+  /** The size a search asks for, for the listing projected before (the pick may have changed since). */
+  function listingSearchSizeOf(listing) {
+    const l = listing || {}
+    return effectivePageSize({ asked: pickedListingPageSize(), declared: l.declaredPageSize, served: l.servedPageSize })
+  }
+
+  /**
+   * The inline inputs of the quick filters: one per filter, two for a range (`<id>_from`/`<id>_to`).
+   * Each names the state key it writes (`key`) and the widget it is (precomputed flags: VB CSP).
+   */
+  function quickFilterInputsOf(descriptors, lang) {
+    const l = chromeLanguage(lang)
+    const input = (f, key, label, kind) => ({
+      fieldId: f.fieldId,
+      key,
+      // `caption`, not `label`: the page's field-widget checks read `label-hint="[[ $current.data.label ]]"` as a form field
+      caption: label,
+      quickText: kind === 'text',
+      quickNumber: kind === 'number',
+      quickDate: kind === 'date',
+      quickDateTime: kind === 'datetime-local',
+      quickSelect: kind === 'select',
+      quickMulti: kind === 'multi',
+      options: kind === 'select' && f.isBool
+        ? [{ value: 'true', label: chromeText('yes', null, l) }, { value: 'false', label: chromeText('no', null, l) }]
+        : (f.options || []).map((o) => ({ value: String(o.value), label: o.label })),
+    })
+    return (descriptors || []).flatMap((f) => {
+      if (f.isRange) {
+        const kind = f.inputType === 'text' ? 'text' : f.inputType
+        return [input(f, f.fromKey, f.label + ' · ' + chromeText('rangeFrom', null, l), kind),
+          input(f, f.toKey, f.label + ' · ' + chromeText('rangeTo', null, l), kind)]
+      }
+      if (f.isMulti) return [input(f, f.fieldId, f.label, 'multi')]
+      if (f.isOptions || f.isBool) return [input(f, f.fieldId, f.label, 'select')]
+      return [input(f, f.fieldId, f.label, f.inputType === 'number' ? 'number' : 'text')]
+    })
+  }
+
+  /** What a quick input shows for the applied values: a multi-select's list, a number as a number
+   *  (the URL brings strings), the rest as it is; null when unset. */
+  function quickFilterValueOf(values, input) {
+    const v = (values || {})[input && input.key]
+    if (isBlank(v)) return input && input.quickMulti ? [] : null
+    if (input.quickMulti) return multiValuesOf(v)
+    if (input.quickNumber) {
+      const n = Number(v)
+      return Number.isFinite(n) ? n : null
+    }
+    if (input.quickSelect) return String(v)
+    return v
+  }
+
+  /** The filter values after a quick input changed: a blank value leaves the map. */
+  function withQuickFilterEdit(values, key, value) {
+    const out = Object.assign({}, values || {})
+    if (!key) return out
+    if (isBlank(value)) delete out[key]
+    else out[key] = Array.isArray(value) ? value.map(String) : value
+    return out
+  }
+
+  /** Every filter of a listing, quick ones included (saved views, the quick views of Ask Oracle). */
+  function allListingFiltersOf(listing) {
+    const l = listing || {}
+    return (l.filters || []).concat(l.quickFilterDescriptors || [])
+  }
+
+  /**
+   * The filter values after the smart search's chips changed (filterStateOfSmartFilters → `state`):
+   * the panel's values come from the chips, the quick filters' are KEPT (they draw no chip) — unless
+   * the bar was cleared all at once (two or more conditions before, none after: its clear-all), which
+   * clears the quick filters too.
+   */
+  function filterValuesAfterSmartChange(listing, previousValues, previousText, state, chipCount) {
+    const l = listing || {}
+    const quick = l.quickFilterDescriptors || []
+    const before = smartFilterValueOf(l.filters || [], previousValues || {}, previousText || '').length
+      + Object.keys(quickFilterValuesOf(previousValues, quick)).length
+    const clearedAll = before >= 2 && !chipCount
+    const values = Object.assign({}, (state && state.values) || {})
+    return clearedAll ? withoutQuickFilterValues(values, quick) : Object.assign(values, quickFilterValuesOf(previousValues, quick))
   }
 
   // the footer texts, from the interface catalogue (i18n.mjs)
@@ -11873,7 +13017,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const state = Object.assign({}, hostState || {}, {
       searchText: opts.searchText == null ? '' : opts.searchText,
       page: opts.page > 0 ? opts.page : 0,
-      size: opts.size > 0 ? opts.size : 20,
+      size: opts.size > 0 ? opts.size : effectivePageSize({}),
     })
     const applied = opts.filters || {}
     for (const key of Object.keys(applied)) state[key] = applied[key]
@@ -11968,7 +13112,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const out = {}
     for (const key of Object.keys(row)) {
       const value = row[key]
-      if (key.endsWith(UUID_CELL_SUFFIX) || key.endsWith(CLIP_CELL_SUFFIX) || key.endsWith(LABEL_CELL_SUFFIX)) {
+      if (key.endsWith(UUID_CELL_SUFFIX) || key.endsWith(CLIP_CELL_SUFFIX) || key.endsWith(LABEL_CELL_SUFFIX) || key.endsWith(ROW_ACTIONS_CELL_SUFFIX)) {
         continue
       }
       if (value && typeof value === 'object' && !Array.isArray(value) && 'badgeClass' in value) {
@@ -12036,6 +13180,66 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
   const UUID_CELL_SUFFIX = '__uuidCell'
+
+  /** The projected row-actions cell of an actionGroup column (rowActionCellRows), beside the raw value. */
+  const ROW_ACTIONS_CELL_SUFFIX = '__actionsCell'
+
+  /** A ColumnAction (row data: methodNameInCrud, label, disabled, disabledReason, confirm, section,
+   *  separatorBefore, children) as an action-tree node: its method is its actionId. */
+  const rowActionNodeOf = (a) => ({
+    label: (a && (a.label || a.methodNameInCrud)) || '',
+    actionId: a && a.methodNameInCrud ? String(a.methodNameInCrud) : undefined,
+    disabled: !!(a && a.disabled),
+    disabledReason: a && a.disabledReason,
+    confirm: a && a.confirm,
+    section: a && a.section,
+    separatorBefore: !!(a && a.separatorBefore),
+    children: a && Array.isArray(a.children) ? a.children.filter(Boolean).map(rowActionNodeOf) : undefined,
+  })
+
+  /**
+   * A row's actions (ColumnActionGroup) as its cell draws them: plain buttons while they are a flat
+   * list (what Redwood always drew), each disabled with its reason (tooltip and accessible
+   * description) and its question (`confirm`); once they use the action tree — a submenu, a section,
+   * a separator — one JET menu button (⋮) with the menu model (actionTree.mjs). Enablement stays the
+   * server's, per row (`disabled`); the texts may name the row (`${state.code}`).
+   */
+  function rowActionsCellOf(group, row) {
+    const actions = ((group && group.actions) || []).filter(Boolean)
+    const nodes = actions.map(rowActionNodeOf)
+    const scope = { state: row || {} }
+    const asMenu = actions.some((a) => (Array.isArray(a.children) && a.children.length) || (a.section && String(a.section).trim()) || a.separatorBefore)
+    return {
+      asMenu,
+      asButtons: !asMenu,
+      moreLabel: chromeText('moreActions'),
+      actions: asMenu ? [] : nodes.map((n) => {
+        const st = actionState(n, scope)
+        return { methodNameInCrud: n.actionId || '', label: n.label, disabled: !st.enabled, reason: st.reason || '', confirm: st.confirm || '' }
+      }),
+      menuItems: asMenu ? actionMenuItemsOf(menuEntries(nodes, scope), (e) => (e.node && e.node.actionId ? { kind: 'rowAction', methodName: e.node.actionId } : null)) : [],
+    }
+  }
+
+  /** Rows whose actionGroup cells carry their projection (rowActionsCellOf) under ROW_ACTIONS_CELL_SUFFIX. */
+  function rowActionCellRows(rows, columns) {
+    const ids = (columns || []).map((col) => col.metadata || col).filter((c) => c && c.dataType === 'actionGroup').map((c) => c.id)
+    if (!ids.length) return rows
+    return (rows || []).map((row) => {
+      if (!row || typeof row !== 'object') return row
+      const out = { ...row }
+      for (const id of ids) out[id + ROW_ACTIONS_CELL_SUFFIX] = rowActionsCellOf(row[id], row)
+      return out
+    })
+  }
+
+  /** What a pick in a row's ⋮ menu runs: the row action's method and its question, or null. */
+  function rowActionChoiceOf(rows, rowKey, columnId, value) {
+    const row = (rows || []).find((r) => r && String(r._rowNumber) === String(rowKey))
+    const cell = row && columnId ? row[columnId + ROW_ACTIONS_CELL_SUFFIX] : null
+    const pick = cell ? actionMenuChoiceOf(cell.menuItems, value) : null
+    return pick && pick.kind === 'rowAction' ? { methodName: pick.methodName, confirm: pick.confirm || '', rowId: row.id == null ? '' : String(row.id) } : null
+  }
 
   /** "…-<last block>" of a canonical UUID; any other value, as is. */
   function abbreviateUuid(value) {
@@ -12133,6 +13337,49 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return out
   }
 
+  /** Rows the table can key: a row the server sent without its `_rowNumber` (the CollectionDetail
+   *  archetype's rows, which travel in the page's data) is keyed by its position. */
+  function keyedRows(rows) {
+    return (rows || []).map((r, i) => (r && typeof r === 'object' && r._rowNumber == null ? { ...r, _rowNumber: i } : r))
+  }
+
+  /** A route without its leading/trailing slashes, for comparing. */
+  const bareRoute = (route) => String(route == null ? '' : route).replace(/^\/+|\/+$/g, '')
+
+  /**
+   * Which row of a listing is the one ON SCREEN (the record its page shows): the CollectionDetail
+   * archetype's selected row (state `_selectedId`), or — a listing whose rows open a route
+   * (`rowRoute`) — the row whose route is the page's current one (a YAML collection detail: the route
+   * IS the selection). null when the listing has no such notion.
+   */
+  function currentRowTestOf(ctx, crudNode, md) {
+    const state = (ctx && ctx.state) || {}
+    if (crudNode && crudNode.id === COLLECTION_LISTING_ID && state._selectedId != null && state._selectedId !== '') {
+      const selected = String(state._selectedId)
+      return (row) => row && row.id != null && String(row.id) === selected
+    }
+    const route = bareRoute(ctx && ctx.outbound && ctx.outbound.route)
+    if (md && md.rowRoute && route) {
+      return (row) => {
+        const own = rowRouteOf(md.rowRoute, row, { state, data: (ctx && ctx.data) || {} })
+        return !!own && bareRoute(own) === route
+      }
+    }
+    return null
+  }
+
+  /** The rows with the current one marked (`__current`): painted selected (aria-selected, tables.mjs). */
+  function withCurrentRow(rows, isCurrent) {
+    if (!isCurrent) return rows
+    return (rows || []).map((r) => (isCurrent(r) ? { ...r, __current: true } : r))
+  }
+
+  /** Whether a row OPENS when clicked (or Enter): not a group node of a tree (`viewable: false`), which
+   *  only expands and collapses — the same row contract the server's listing writes. */
+  function rowOpens(row) {
+    return !!row && row.viewable !== false
+  }
+
   /** The cell (of the technical ROW_LINES_COLUMN column) that paints each row's extra lines. */
   const ROW_LINES_FIELD = '__rowLines'
 
@@ -12201,41 +13448,68 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { first, extra: [...byLine.keys()].sort((a, b) => a - b).map((k) => byLine.get(k)) }
   }
 
-  /** The text of a value in an extra line: a status by its message, money as «amount currency». */
+  /** The text of a value in an extra line (conformance/client/listing-lines.json, the reference is
+   *  libs/mateu listingLines.ts lineValueText): a status by its message, money as «amount currency»
+   *  (no amount → blank), an option-ish object by its label/text/name, a list joined by ", ",
+   *  true/false as ✓/✗. */
   function lineValueText(v) {
     if (v == null) return ''
-    if (Array.isArray(v)) return v.map(lineValueText).filter(Boolean).join(', ')
     if (typeof v === 'object') {
+      if (Array.isArray(v)) return v.map(lineValueText).filter(Boolean).join(', ')
       if (v.message !== undefined) return String(v.message == null ? '' : v.message)
-      if (v.amount !== undefined) return [v.amount, v.currency].filter((x) => x != null).join(' ')
-      return String(v.label || v.text || v.name || '')
+      if (v.amount !== undefined) return v.amount === null ? '' : [v.amount, v.currency].filter((x) => x != null).join(' ')
+      if (v.label !== undefined) return String(v.label == null ? '' : v.label)
+      if (v.text !== undefined) return String(v.text == null ? '' : v.text)
+      if (v.name !== undefined) return String(v.name == null ? '' : v.name)
+      return ''
     }
     if (typeof v === 'boolean') return v ? '✓' : '✗'
     return String(v)
   }
 
-  /** On each row, <ROW_LINES_FIELD> = {lines: [{key, pairs: [{key, label, text, cls}]}]}: what the
-   *  cellLines template paints (VB CSP: precomputed). A status carries its badge (cls). */
+  /** The text of a cell on an extra line: the column's label for an enum value (valueLabels), else
+   *  lineValueText, trimmed. '' = blank: the pair is not drawn. */
+  function lineCellText(c, v) {
+    const labels = c && c.valueLabels
+    if (labels && v != null && typeof v !== 'object') {
+      const label = labels[String(v)]
+      if (label != null && String(label).trim() !== '') return String(label)
+    }
+    return lineValueText(v).trim()
+  }
+
+  /** The tooltip of a pair: «Label: full text» — the value is cut with an ellipsis on screen. */
+  const linePairTitle = (pair) => (pair.label ? pair.label + ': ' + pair.text : pair.text)
+
+  /**
+   * The extra lines of ONE row (conformance/client/listing-lines.json): per line > 1 (ascending) its
+   * «Label: value» pairs in wire order, WITHOUT the pairs whose value is blank; a line left with no
+   * pair is dropped. `extra` = rowLinesSplit(...).extra. Each pair: {id, key, label, text, title, cls}
+   * (cls = a status's badge class).
+   */
+  function rowLinesOf(row, extra) {
+    return (extra || [])
+      .map((line) => line.map((col) => col.metadata || col).flatMap((c) => {
+        const id = String(c.id == null ? '' : c.id)
+        const v = row ? row[id] : undefined
+        const text = lineCellText(c, v)
+        if (text === '') return []
+        const label = String(c.label || c.id || '')
+        const cls = (v && typeof v === 'object' && v.badgeClass) || ''
+        return [{ id, key: id, label, text, title: linePairTitle({ label, text }), cls, valueCls: 'mateu-row-line-value' + (cls ? ' ' + cls : '') }]
+      }))
+      .filter((pairs) => pairs.length > 0)
+  }
+
+  /** On each row, <ROW_LINES_FIELD> = {lines: [{key, pairs: [{key, label, text, title, cls, valueCls}]}], count}:
+   *  what the cellLines template paints (VB CSP: precomputed). `count` = how many lines the ROW draws
+   *  (0 when all its extra pairs are blank) — the CSS reserves that much room under the row and no more. */
   function rowLinesRows(rows, extra) {
     if (!extra || !extra.length) return rows
-    const lines = extra.map((line) => line.map((col) => col.metadata || col))
-    return rows.map((row) => ({
-      ...row,
-      [ROW_LINES_FIELD]: {
-        lines: lines.map((cols, i) => ({
-          key: 'l' + (i + 2),
-          pairs: cols.map((c) => {
-            const v = row[c.id]
-            return {
-              key: c.id,
-              label: c.label || c.id,
-              text: lineValueText(v),
-              cls: (v && typeof v === 'object' && v.badgeClass) || '',
-            }
-          }),
-        })),
-      },
-    }))
+    return rows.map((row) => {
+      const lines = rowLinesOf(row, extra).map((pairs, i) => ({ key: 'l' + (i + 2), pairs }))
+      return { ...row, [ROW_LINES_FIELD]: { lines, count: lines.length } }
+    })
   }
 
   /**
@@ -12297,8 +13571,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             .filter((p) => p.text !== ''),
         })).filter((l) => l.pairs.length),
         pairs: pairs.map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row[c.id]) })),
-        actions: actionCols.flatMap((c) => ((row[c.id] && row[c.id].actions) || [])
-          .map((a) => ({ key: c.id + ':' + a.methodNameInCrud, methodNameInCrud: a.methodNameInCrud, label: a.label || a.methodNameInCrud }))),
+        // a card draws plain buttons: a submenu's actions are laid out flat
+        actions: actionCols.flatMap((c) => flatActionLeavesOf(((row[c.id] && row[c.id].actions) || []).filter(Boolean).map(rowActionNodeOf))
+          .filter((a) => a.actionId)
+          .map((a) => ({ key: c.id + ':' + a.actionId, methodNameInCrud: a.actionId, label: a.label }))),
       }
       card.hasImage = !!card.image
       card.hasBadges = card.badges.length > 0
@@ -12452,9 +13728,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const SLACK = 1.04
   const COMPACT_MIN = 56
   const COMPACT_MAX = 400
-  // a growing column never starts narrower than this, nor (from its content) wider than GROW_MIN_MAX
+  // a growing column never starts narrower than this
   const GROW_MIN = 120
-  const GROW_MIN_MAX = 240
   // an in-cell editor needs room for its input
   const EDITOR_MIN = 128
 
@@ -12506,7 +13781,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       return { kind: 'fit', px, def: { width: px + 'px' } }
     }
     const weight = grow != null ? grow : (typeof c.weight === 'number' && c.weight > 0 ? c.weight : 1)
-    let min = Math.max(GROW_MIN, Math.ceil(header * SLACK + 4), Math.ceil(Math.min(cells * SLACK + 4, GROW_MIN_MAX)))
+    // a text column starts from its HEADER, never from its values (the web renderer's rule,
+    // libs columnSizing.ts): a long value used to push its minimum to 240px, and nine columns ran off
+    // the card — now it is cut with an ellipsis (clipCellRows) and its tooltip has it all
+    let min = Math.max(GROW_MIN, Math.ceil(header * SLACK + 4))
     if (c.editable) min = Math.max(min, 2 * EDITOR_MIN)
     return { kind: 'grow', px: min, def: { minWidth: min + 'px', weight } }
   }
@@ -12727,6 +14005,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       isText: kind === 'text',
       fromKey: f.fieldId + '_from',
       toKey: f.fieldId + '_to',
+      // FormFieldDto.mainFilter: a QUICK filter, drawn inline above the table (listingControls.mjs)
+      mainFilter: f.mainFilter === true,
     }
   }
 
@@ -12889,11 +14169,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ? paging.sort.filter((x) => x && x.field && x.direction).map((x) => x.field + ':' + x.direction).join(',')
       : ''
     if (sort) parts.push('sort=' + encodeURIComponent(sort).replace(/%2C/gi, ',').replace(/%3A/gi, ':'))
+    // the page size only when it differs from the listing's default (listingControls.mjs)
+    const size = paging && paging.size ? pageSizeUrlParamOf(paging.size, paging.defaultSize) : null
+    if (size) parts.push('size=' + size)
     return parts.length ? bare + '?' + parts.join('&') : bare
   }
 
   /** The page and sort a listing's query carries (`page=2&sort=name:descending`) →
-   *  { page, sort: [{field, direction}] }; the first page and no sort if absent. */
+   *  { page, sort: [{field, direction}] }; the first page and no sort if absent. A `size` the user
+   *  picked (`size=50`) is there as `size` (listingControls.mjs). */
   function listingUrlPagingOf(query) {
     const out = { page: 0, sort: [] }
     for (const part of String(query || '').replace(/^\?/, '').split('&')) {
@@ -12905,6 +14189,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (key === 'page') {
         const n = parseInt(value, 10)
         if (n > 0) out.page = n
+      } else if (key === 'size') {
+        // the user's pick the link carries (all digits, positive, clamped) — 0 = none
+        const size = pageSizeOfUrlValue(value)
+        if (size) out.size = size
       } else if (key === 'sort') {
         out.sort = value.split(',').map((x) => {
           const [field, written] = x.split(':')
@@ -12916,6 +14204,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       }
     }
     return out
+  }
+
+  /** A navigation's page, sort and size: the size the URL names becomes the user's pick for the
+   *  listing it lands on (none named = the listing's own default again). */
+  function navigationPagingOf(query) {
+    const paging = listingUrlPagingOf(query)
+    pickListingPageSize(paging.size)
+    return paging
   }
 
   const declaresIds = (filters) => (filters || []).some((f) => f && f.fieldId === IDS_PARAM)
@@ -13291,6 +14587,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the reducer: increments → contexts/stack/shell, mediators, overlays.
 
   /** OnLoad triggers of the context (e.g. the listing fires 'search' on load). */
@@ -13311,16 +14608,61 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return ids.concat(nestedListingTriggersOf(ctx), kanbanTriggersOf(ctx))
   }
 
+  // ── TAB PATHS (@Tab(key)): pinned by conformance/client/tab-paths.json, the same rule as libs/mateu
+  // tabRoutes.ts. The keys are a SUFFIX of the record level, outermost first — /hotels/42/conditions/prices
+  // opens `conditions` in the outer strip and `prices` in the strip that tab holds. A strip knows its own
+  // keys and its `ancestors`: the keys of the tabs holding it, outermost first (one without a key skipped).
+
+  const tabSegmentsOf = (pathname) => String(pathname || '').split('?')[0].split('#')[0].split('/').filter((s) => s.length > 0)
+  const keyedTabs = (keys) => (keys || []).filter((k) => !!k)
+
+  /** `ancestors` sits in `segments` ending right before `at` (exclusive). */
+  function tabPrecededBy(segments, at, ancestors) {
+    if (at - ancestors.length < 0) return false
+    for (let i = 0; i < ancestors.length; i++) {
+      if (segments[at - ancestors.length + i] !== ancestors[i]) return false
+    }
+    return true
+  }
+
+  /** Where the strip's tab suffix starts in `segments` (the whole length when the path has none). */
+  function tabSuffixStart(segments, ancestors, keys) {
+    for (let i = segments.length - 1; i >= 0; i--) {
+      if (keys.includes(segments[i]) && tabPrecededBy(segments, i, ancestors)) return i - ancestors.length
+    }
+    if (ancestors.length) {
+      for (let end = segments.length; end >= ancestors.length; end--) {
+        if (tabPrecededBy(segments, end, ancestors)) return end - ancestors.length
+      }
+    }
+    return segments.length
+  }
+
+  /** The index of the strip's tab the path names — the key ending the LAST `ancestors + key` — or -1. */
+  function tabPathIndex(pathname, ancestors, keys) {
+    const segments = tabSegmentsOf(pathname)
+    const outer = keyedTabs(ancestors)
+    for (let i = segments.length - 1; i >= 0; i--) {
+      const index = (keys || []).findIndex((key) => !!key && key === segments[i])
+      if (index >= 0 && tabPrecededBy(segments, i, outer)) return index
+    }
+    return -1
+  }
+
   /**
-   * The URL of a tab with a route key (@Tab(key)): the page route with the key of the
-   * tab of its bar that it already names (if any) replaced — /vcns/7/subnets → /vcns/7/gateways.
+   * The path that opens `key` of a strip held by the tabs `ancestors`: what comes before the strip's
+   * tab suffix, then the ancestors, then the key (a deeper key goes with the one it replaces).
    */
+  function tabPathRoute(pathname, ancestors, keys, key) {
+    const segments = tabSegmentsOf(pathname)
+    const outer = keyedTabs(ancestors)
+    const start = tabSuffixStart(segments, outer, keyedTabs(keys))
+    return '/' + [...segments.slice(0, start), ...outer, key].join('/')
+  }
+
+  /** A strip held by no keyed tab: /vcns/7/subnets → /vcns/7/gateways. */
   function tabRoutePath(pathname, keys, key) {
-    const trimmed = String(pathname || '').replace(/\/+$/, '')
-    const segments = trimmed.split('/')
-    const last = segments[segments.length - 1]
-    const base = keys.includes(last) ? segments.slice(0, -1).join('/') : trimmed
-    return base + '/' + key
+    return tabPathRoute(pathname, [], keys, key)
   }
 
   // ── NESTED APPS: the master of a record with tabs that are pages (P1) ─────────────────────────
@@ -13556,6 +14898,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // The BOOTSTRAP App (root ClientSide type App) configures the chrome. A mediator
       // App does NOT go through here: it arrives wrapped in a ServerSide (child0) and is content.
       if (fr.component?.type === 'ClientSide' && md.type === 'App') {
+        // @App(pageWidth): the width of every page that declares none (overviews.mjs pageStyleOf)
+        setAppPageWidth(md.pageWidth)
         shell = {
           title: md.title,
           menu: md.menu || [],
@@ -13576,6 +14920,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           shortcuts: md.shortcuts || [],
           headerValues: md.headerValues || [],
           liveUpdates: !!md.liveUpdates,
+          // @App(presence): record pages tell who else has the record open (presence.mjs)
+          presence: !!md.presence,
           idleSession: md.idleSession || null,
           // @App(mobileQr): the header's "Open on mobile" action (qr.mjs)
           mobileQr: !!md.mobileQr,
@@ -13708,6 +15054,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // SmartSearchPage…: no Page node to carry a title) is named by it on every repaint, not only
       // on the increment that brought it
       if (id === HOST_ID) {
+        // a record (detail/form) replacing a listing — or a crud's MEDIATOR — on the host keeps the
+        // listing's width: its header takes it (overviews.mjs recordFrameOf); the record's own editor
+        // or view replacing it keeps it too. Anything else drops it.
+        const recordType = ss && (ss.pageType === 'detail' || ss.pageType === 'form')
+        const listingFrame = !ss ? prev.listingFrame
+          : !recordType ? undefined
+            : (mediatorOf(prev) || prev.pageType === 'collection') ? { pageType: prev.pageType, pageWidth: prev.pageWidth }
+              : prev.listingFrame
+        if (listingFrame) contexts[id].listingFrame = listingFrame
+        else delete contexts[id].listingFrame
         const own = ss ? hostWindowTitleOf(increment) : null
         if (own != null) contexts[id].windowTitle = own
         else if (ss) delete contexts[id].windowTitle
@@ -13836,6 +15192,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     return null
   }
+
+
 
 
 
@@ -14140,7 +15498,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     isText: false, isTextArea: false, isNumber: false, isDate: false, isDateTime: false, isBoolean: false,
     isSelect: false, isLookup: false, lookupActionId: '', options: [],
     isRadio: false, isMultiSelect: false, isCheckboxSet: false, isMoney: false, isCapture: false, isPassword: false,
-    isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '',
+    isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '', isMultilingual: false, multilingualTexts: '', multilingualAttributes: '',
     isEmail: false, isUrl: false, currency: '', converter: null, captureMode: '', accept: '', min: 0, max: 0, step: 1,
   }
 
@@ -14218,6 +15576,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    */
   function readOnlyDisplayOf(md, value, data) {
     const f = md || {}
+    // a multilingual value reads as one text: the UI's language, else the first written
+    if (f.stereotype === 'multilingual') return { text: preferredText(multilingualTextsOf(value), chromeLanguage()), badgeClass: '' }
     const options = (f.options && f.options.length) || (data && data[f.fieldId] && data[f.fieldId].content) ? optionsOf(f, data) : []
     const optionLabel = (v) => {
       const option = v == null || v === '' || typeof v === 'object' ? null : options.find((o) => o && o.value == v) // eslint-disable-line eqeqeq
@@ -14593,9 +15953,23 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // `image` is an image BY ITS URL (typed in, previewed); `uploadableImage` is the one you upload
   const CAPTURE_MODES = { fileUpload: 'file', uploadableImage: 'image', image: 'url', signature: 'signature', camera: 'camera' }
 
+  const UPLOAD_ATTRIBUTE_KEYS = ['maxBytes', 'multiple', 'uploadUrl', 'uploadTicket', 'uploadDirect']
+
+  /** The upload attributes of a file field, as the JSON mateu-capture-field reads ('' when none). */
+  function uploadAttributesJsonOf(attributes) {
+    const out = {}
+    for (const a of Array.isArray(attributes) ? attributes : []) {
+      if (a && UPLOAD_ATTRIBUTE_KEYS.includes(a.key) && a.value != null) out[a.key] = String(a.value)
+    }
+    return Object.keys(out).length ? JSON.stringify(out) : ''
+  }
+
   /** The widget of an «extra» stereotype, or null if the field is one of the usual ones. */
   function extraWidgetOf(f, options, value) {
     const st = f.stereotype
+    // a text per language (@Multilingual): mateu-multilingual-field, editable or read-only
+    const multilingual = multilingualWidgetOf(f, value)
+    if (multilingual) return multilingual
     // an editable password is typed into a masked input (oj-input-password): as plain text it
     // showed the secret in clear. A read-only one stays a text value — the fixed mask above.
     if (st === 'password' && !f.readOnly) return { isPassword: true }
@@ -14630,7 +16004,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // the accept list travels in the field's generic attributes ({key, value} pairs)
     if (CAPTURE_MODES[st]) {
       const declared = ((f.attributes || []).find && (f.attributes || []).find((a) => a && a.key === 'accept')) || {}
-      return { isCapture: true, captureMode: CAPTURE_MODES[st], accept: f.accept || declared.value || '' }
+      // a FILE field carries what uploads need (fileUploads.mjs): the declared maxBytes/multiple and,
+      // when the app registers a storage, the server's uploadUrl/uploadTicket/uploadDirect
+      const upload = CAPTURE_MODES[st] === 'file' ? uploadAttributesJsonOf(f.attributes) : ''
+      return { isCapture: true, captureMode: CAPTURE_MODES[st], accept: f.accept || declared.value || '', upload }
     }
     // slider → oj-slider; stars → oj-rating-gauge; color → mateu-color-field (a hex string: JET's
     // oj-color-spectrum works on oj.Color objects); richText → mateu-rich-text-field (HTML, Delta read)
@@ -14763,6 +16140,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { ...widget, help, hasHelp: !!help, autocomplete }
   }
 
+  /**
+   * A field drawn as a textarea: the declared `textarea` stereotype, or a field that says it is
+   * `multiline` (@Multiline, `multiline: true` in YAML/fluent) and names no other widget — an
+   * oj-input-text turns the line breaks the user types into spaces. Same rule as libs/mateu
+   * `rendersAsTextarea` and React Native's `fieldStereotype`.
+   */
+  function rendersAsTextarea(f) {
+    if (!f) return false
+    if (f.stereotype === 'textarea') return true
+    return f.multiline === true && (!f.stereotype || f.stereotype === 'regular')
+  }
+
   function widgetOf(f, data, { lookups, value, textWhenEmpty }) {
     if (f && DISPLAY_ONLY_STEREOTYPES[f.stereotype] && !f.readOnly) f = { ...f, readOnly: true }
     if (isSearchableField(f)) return searchableWidgetOf(f, data, value)
@@ -14781,7 +16170,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         options: (extra.isRadio || extra.isMultiSelect || extra.isCheckboxSet) ? optionsOf(f, data) : [],
         ...flags,
         isRadio: false, isMultiSelect: false, isCheckboxSet: false, isMoney: false, isCapture: false, isPassword: false,
-        isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '', min: 0, max: 0, step: 1,
+        isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '', isMultilingual: false, multilingualTexts: '', multilingualAttributes: '', min: 0, max: 0, step: 1,
         isEmail: false, isUrl: false, currency: '',
         converter: null, captureMode: '', accept: '',
         ...extra,
@@ -14805,7 +16194,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const isDate = !isSelect && f.dataType === 'date'
     const isDateTime = !isSelect && f.dataType === 'dateTime'
     const isNumber = !isSelect && !!NUMERIC_TYPES[f.dataType]
-    const isTextArea = !isSelect && (f.stereotype === 'textarea' || !!RICH_TEXT_STEREOTYPES[f.stereotype])
+    const isTextArea = !isSelect && !isBoolean && !isDate && !isDateTime && !isNumber
+      && (rendersAsTextarea(f) || !!RICH_TEXT_STEREOTYPES[f.stereotype])
     return {
       fieldId: f.fieldId,
       label: fieldLabelOf(f),
@@ -14938,11 +16328,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * if it asks for none. Each text falls back to the generic one on its own — as in Vaadin
    * (confirmationTexts.ts): an action that only declares the message brings the rest empty.
    */
-  function confirmationOf(ctx, actionId, lang) {
+  function confirmationOf(ctx, actionId, lang, state) {
     const action = declaredActionOf(ctx, actionId)
-    if (!action || !action.confirmationRequired) return null
-    const texts = action.confirmationTexts || {}
     const defaults = confirmationDefaultsOf(lang)
+    if (!action || !action.confirmationRequired) {
+      // a BUTTON may ask its own question (`confirm`, hierarchical actions: a menu item that confirms
+      // without an Action entry of its own), interpolated with the state and the selected rows
+      const st = state || (ctx && ctx.state) || {}
+      const question = ctx && ctx.tree ? confirmOfActionIn(ctx.tree, actionId,
+        { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(st) }) : null
+      return question ? { ...defaults, message: question } : null
+    }
+    const texts = action.confirmationTexts || {}
     const pick = (value, fallback) => (value != null && String(value).trim() ? String(value) : fallback)
     return {
       title: pick(texts.title, defaults.title),
@@ -15254,6 +16651,31 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** Today's line on a gantt (Redwood's danger ink, as the web's marker). */
   const TODAY_INK = '#c74634' // design-token-ok: oj-gantt referenceObjects svgStyle is a DVT style object painted onto SVG, not a CSS cascade — a var() is not resolved there
 
+  /**
+   * What the tape chart's WITHOUT-DRAGGING tool row needs (planning.mjs installPlanningTools; WCAG 2.1.1
+   * Keyboard, 2.5.7 Dragging Movements — the web's mateu-planning-board tool row): the window (first
+   * day + length), the movable rows (no group headers), each block as day indexes (inclusive end, as
+   * the wire sends it) and the gantt's row → tasks layout (a click's getContextByNode resolves to it).
+   * '' when the board neither moves nor resizes.
+   */
+  function planningToolsModelOf(m, rows, from, to) {
+    if (!m.moveActionId && !m.resizeActionId) return ''
+    const idx = (iso) => Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / DAY_MS)
+    const labels = new Map(rows.filter((r) => !r.isGroup).map((r) => [r.id, r.label]))
+    const blocks = (m.blocks || []).map((b) => {
+      const span = b && b.id != null && daySpanOf(b.start, b.end)
+      return span && labels.has(b.resourceId)
+        ? { id: String(b.id), label: b.label || String(b.id), resourceId: b.resourceId, startIdx: idx(span.start), endIdx: idx(span.end) }
+        : null
+    }).filter(Boolean)
+    return JSON.stringify({
+      move: m.moveActionId || '', resize: m.resizeActionId || '', from, days: idx(to) + 1,
+      rows: rows.filter((r) => !r.isGroup).map((r) => ({ id: r.id, label: r.label })),
+      rowTasks: rows.map((r) => (r.tasks || []).map((t) => String(t.id))),
+      blocks,
+    })
+  }
+
   function planningAtomOf(m, id) {
     const columns = m.attributeColumns || []
     const blocks = (m.blocks || []).map((b) => {
@@ -15334,6 +16756,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       rowLabels: rows.map((r) => r.label).join('\u001f'),
       dndMove: m.moveActionId ? 'enabled' : 'disabled',
       taskResizable: m.resizeActionId ? 'enabled' : 'disabled',
+      toolsModel: planningToolsModelOf(m, rows, from, to),
     }
   }
 
@@ -15535,7 +16958,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const groups = (listing && listing.groups) || []
     if (!groupBy || !groups.length) return rows
     const cols = aggregatableColumns(md)
-    const labelCol = cols.some((c) => c.id === groupBy) ? groupBy : (cols[0] && cols[0].id)
+    // the heading goes in the FIRST drawn column (a multi-line listing draws its line-1 columns),
+    // so it reads from the start of the row — a group column at the end of a wide table left the
+    // heading row looking empty, its text scrolled out of view (libs/mateu listingGroups.ts). In
+    // another column than the group's, the heading names it: «Currency: EUR (3)».
+    const drawn = cols.filter((c) => !(Number(c.line) > 1))
+    const labelCol = (drawn[0] || cols[0] || {}).id
+    const groupCol = cols.find((c) => c.id === groupBy)
+    const named = labelCol !== groupBy && groupCol && groupCol.label ? String(groupCol.label).trim() : ''
     const out = []
     let last
     // one key function for the group a row is in AND the rows a group counts: a row with no value is
@@ -15547,11 +16977,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const g = groups.find((x) => String(x.value) === key)
           || { value: key, count: rows.filter((r) => keyOf(r) === key).length, aggregates: {} }
         const groupRow = { _rowNumber: '__mateuGroup:' + i + ':' + key, _group: true, _tone: 'group' }
+        // a date / date-time group reads like its cells (the UI's locale), not as the raw ISO value
+        const typed = groupCol || cols.find((c) => c.id === labelCol) || {}
+        const value = typeof g.value === 'string' && /^(date|dateTime|time)$/.test(typed.dataType || '')
+          ? temporalText(g.value, typed.dataType) : g.value
         for (const c of cols) {
-          // a date / date-time group reads like its cells (the UI's locale), not as the raw ISO value
-          const value = typeof g.value === 'string' && /^(date|dateTime|time)$/.test(c.dataType || '')
-            ? temporalText(g.value, c.dataType) : g.value
-          groupRow[c.id] = c.id === labelCol ? value + ' (' + g.count + ')'
+          groupRow[c.id] = c.id === labelCol ? (named ? named + ': ' : '') + value + ' (' + g.count + ')'
             : c.aggregate ? formatAggregate((g.aggregates || {})[c.id], c) : ''
           // a column that paints its LABEL cell (a date, an amount, an enum — listing.mjs
           // labelCellRows) reads <id>__labelCell: without it the group row was blank there (the
@@ -16415,10 +17846,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     for (const o of options || []) push(o, '')
     return out
   }
-  /** What choosing `value` in a menu atom does (null: nothing). */
+  /** What choosing `value` in a menu atom does (null: nothing). An action menu nests its submenus
+   *  (actionTree.mjs actionMenuItemsOf: `submenu`, values are paths): the pick is looked up in them too. */
   function menuChoiceOf(items, value) {
-    const item = (items || []).find((i) => i.value === String(value))
-    return item && !item.disabled ? item.target : null
+    const v = String(value)
+    for (const item of items || []) {
+      if (item.value === v) return !item.disabled ? (item.target || null) : null
+      if (Array.isArray(item.submenu) && item.submenu.length) {
+        const inner = menuChoiceOf(item.submenu, value)
+        if (inner) return inner
+      }
+    }
+    return null
   }
   /** How a page chain carries out a target: the action chain to call (the host's or the island's
    *  dispatcher), the route to navigate to, or the url to open. Pure — the chain only executes it. */
@@ -17373,6 +18812,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function collectionDetailPageOf(ctx, { title = '' } = {}) {
     const tree = ctx && ctx.tree
     if (!tree) return null
+    const listed = listedCollectionDetailOf(ctx, title)
+    if (listed) return listed
     const queue = findByType(tree, 'TaskQueue')
     if (!queue || !queue.metadata || queue.metadata.actionId !== COLLECTION_ITEM_ACTION) return null
     if (!findFirst(tree, (n) => isNode(n, COLLECTION_DETAIL_ID))) return null
@@ -17395,6 +18836,44 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       selectedItems: selected ? [{ id: String(selected.id) }] : [],
       detail: selected ? detailBlocks : [],
       noSelection: selected ? [] : detailBlocks,
+    }
+  }
+
+  /** Whether a row with that id is in a listing's rows (a tree's at any depth). */
+  function holdsRow(rows, id) {
+    return (rows || []).some((r) => r && (String(r.id) === id || holdsRow(r.children, id)))
+  }
+
+  /**
+   * The CollectionDetail archetype as it composes its page now: its collection is a LISTING (wire
+   * Crud `collection`, gridLayout list or tree — the same listing contract either way), so the
+   * collection area is the page's listing, painted by the one listing body (listingOf, the
+   * `@listing-body cd` copy) above which the form's own search field stays; opening a row is the
+   * listing's `view` round trip, the server answering with the detail. Selected = the state's
+   * `_selectedId` while that row is still among the rows (a search may have dropped it: then the
+   * server answered the empty detail). `ownSearch`: the form searches (debounced `filterCollection`),
+   * so the listing body's search box stands aside.
+   */
+  function listedCollectionDetailOf(ctx, title) {
+    if (!collectionListingNodeOf(ctx.tree)) return null
+    const blocks = hostContentOf(ctx, null, { title }) || []
+    const detail = blocks.filter((b) => b.fromTemplate)
+    if (!detail.length) return null
+    const rest = blocks.filter((b) => !b.fromTemplate)
+      .filter((b) => !((b.items || []).length === 1 && b.items[0].isText && b.items[0].text === title))
+    const state = ctx.state || {}
+    const id = state._selectedId == null ? '' : String(state._selectedId)
+    const loaded = listingDataOf(ctx)
+    const selected = !!id && holdsRow(loaded && loaded.page && loaded.page.content, id)
+    const full = (b) => ({ ...b, blockClass: FULL })
+    const detailBlocks = detail.map(full)
+    return {
+      title,
+      collection: rest.map(full),
+      selectedItems: selected ? [{ id }] : [],
+      detail: selected ? detailBlocks : [],
+      noSelection: selected ? [] : detailBlocks,
+      ownSearch: true,
     }
   }
 
@@ -17503,6 +18982,619 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       badge: badge ? { text: badge.label, status: badge.status, style: 'subtle', position: 'trailing' } : null,
       keyItems: items,
     }
+  }
+
+
+  // Sideways navigation from a remembered collection: the automatic previous / next record.
+  //
+  // A 1:1 port of libs/mateu `infra/ui/sideways.ts` (the reference), held to the same corpus,
+  // conformance/client/sideways.json (run by test-conformance.mjs). Pure: no DOM, no storage.
+  //
+  // When a row is opened from a collection, the client remembers that collection's page as it was on
+  // screen — the ordered ids of its rows (and each row's route, when the listing opens rows by a
+  // `rowRoute`), the page number, the page size and the total when the listing knows it. A record page
+  // that declares no peer navigation of its own (`PeerNavigationSupplier`, `peerNav:`) then gets
+  // previous / next from it: the rows on either side of the one on screen, or — at the edge of the
+  // page — a step to the adjacent page, which the renderer asks the collection's own search for and
+  // then lands on its first (next) or last (previous) row (landingOf).
+  //
+  // How the record on screen is found among the remembered rows:
+  // - by its route, when the rows carry routes (a `rowRoute` listing): the row whose route is the
+  //   route on screen (query and trailing `/` ignored, a leading `/` implied);
+  // - else by its id: the LAST path segment of the route on screen that equals one of the ids (a CRUD
+  //   record `/orders/1002`, `/orders/1002/edit`). A peer's route is then the route on screen with that
+  //   segment replaced by the peer's id, percent-encoded.
+  // Not found → no sideways navigation at all (the page on screen is not one of those rows).
+  //
+  // The private helpers carry a `sideways` prefix: every bridge module falls into ONE scope.
+
+  const sidewaysSegmentsOf = (route) => String(route).split(/[?#]/)[0].split('/').filter((s) => s !== '')
+
+  /** A route spelled one way: `/a/b`, no query, no trailing `/`. */
+  function normalizeRoute(route) {
+    return '/' + sidewaysSegmentsOf(String(route == null ? '' : route)).join('/')
+  }
+
+  const sidewaysDecoded = (segment) => {
+    try {
+      return decodeURIComponent(segment)
+    } catch (e) {
+      return segment
+    }
+  }
+
+  function sidewaysMatchOf(page, current) {
+    const here = normalizeRoute(current)
+    const routes = page.routes || []
+    for (let i = 0; i < page.ids.length; i++) {
+      const route = routes[i]
+      if (route && normalizeRoute(route) === here) return { index: i, segment: -1 }
+    }
+    const segments = sidewaysSegmentsOf(current)
+    for (let s = segments.length - 1; s >= 0; s--) {
+      const index = page.ids.indexOf(sidewaysDecoded(segments[s]))
+      if (index >= 0) return { index, segment: s }
+    }
+    return undefined
+  }
+
+  /** The route of the row at `index`: its own, else the route on screen with the id segment replaced. */
+  function sidewaysRouteAt(page, index, current, segment) {
+    const own = page.routes ? page.routes[index] : undefined
+    if (own) return normalizeRoute(own)
+    if (segment < 0) return null
+    const segments = sidewaysSegmentsOf(current)
+    segments[segment] = encodeURIComponent(page.ids[index])
+    return '/' + segments.join('/')
+  }
+
+  const sidewaysLabelAt = (page, index) => {
+    const label = page.labels ? page.labels[index] : undefined
+    return label === undefined || label === null || label === '' ? null : String(label)
+  }
+
+  /** Whether pages follow this one. */
+  function hasNextPage(page) {
+    if (page.size <= 0) return false
+    if (page.total !== undefined && page.total !== null) return (page.page + 1) * page.size < page.total
+    return page.ids.length >= page.size
+  }
+
+  /** Previous / next of the record on screen (`current`, mount-relative), from the remembered page. */
+  function sidewaysOf(page, current) {
+    const none = { prev: null, next: null }
+    if (!page || !Array.isArray(page.ids) || page.ids.length === 0) return none
+    const match = sidewaysMatchOf(page, current)
+    if (!match) return none
+    const step = (index) => {
+      const route = sidewaysRouteAt(page, index, current, match.segment)
+      return route ? { route, label: sidewaysLabelAt(page, index) } : null
+    }
+    const prev = match.index > 0
+      ? step(match.index - 1)
+      : page.page > 0 ? { page: page.page - 1, pick: 'last' } : null
+    const next = match.index < page.ids.length - 1
+      ? step(match.index + 1)
+      : hasNextPage(page) ? { page: page.page + 1, pick: 'first' } : null
+    return { prev, next }
+  }
+
+  /**
+   * After a page step: the page now remembered and the route of the record to land on (its first row
+   * going forward, its last going back) — or null when the page came back empty, or the record on
+   * screen is no longer among the remembered rows.
+   */
+  function landingOf(page, current, step, fetched) {
+    const match = sidewaysMatchOf(page, current)
+    if (!match || !fetched || !Array.isArray(fetched.ids) || fetched.ids.length === 0) return null
+    const next = {
+      ids: fetched.ids.map(String),
+      routes: fetched.routes == null ? null : fetched.routes,
+      labels: fetched.labels == null ? null : fetched.labels,
+      page: step.page,
+      size: page.size,
+      total: fetched.total != null ? fetched.total : page.total != null ? page.total : null,
+    }
+    const index = step.pick === 'first' ? 0 : next.ids.length - 1
+    const route = sidewaysRouteAt(next, index, current, match.segment)
+    return route ? { route, page: next } : null
+  }
+
+  /** Redwood only (not in the reference): whether the record on screen is one of the remembered rows —
+   *  what links a record opened by the crud's `view` action (its route known only once it shows). */
+  function isAmongRemembered(page, current) {
+    return !!page && Array.isArray(page.ids) && page.ids.length > 0 && !!sidewaysMatchOf(page, current)
+  }
+
+
+  // The switcher on a record level of the trail (design/navigation-in-depth.md §7) — GitHub's
+  // `owner / repo ▾`: a record crumb opens a list of the other records of that level, and picking one
+  // replaces that level's segment, keeping the deeper path when it still exists
+  // (`/customers/acme/orders` → `/customers/globex/orders`).
+  //
+  // A 1:1 port of libs/mateu `infra/ui/levelSwitcher.ts` (the reference), held to the same corpus,
+  // conformance/client/level-switcher.json (run by test-conformance.mjs). Pure: no DOM, no storage.
+  //
+  // The rules:
+  // - Which levels switch (switchableLevels): a `record` level right below a `collection` level (its
+  //   siblings are that collection's rows), or any level the server gave `siblings` of its own.
+  // - Where a pick goes (switchTarget): the picked record's route, plus every deeper level that is a
+  //   `collection`, up to the first deeper `record` level (dropped: it belonged to the old record).
+  //   The picked route's query is kept; the old URL's is not.
+  // - The siblings (siblingsOf): the rows of the page remembered for the collection the record was
+  //   opened from, each at its own route, else at the level's route with its LAST segment replaced by
+  //   the row's id, percent-encoded.
+  // - What the list shows (switcherEntries): the server's siblings, then the remembered ones, then the
+  //   recent records of that level, each route once (first wins), filtered by the text typed
+  //   (case-insensitive, label or id), the one on screen marked `current`.
+  // - Recent records (withRecent): per level — keyed by the route of the collection above it
+  //   (levelKeyOf) — newest first, each route once, at most LEVEL_MAX_RECENTS.
+  //
+  // The private helpers carry a `level` prefix: every bridge module falls into ONE scope.
+
+
+  const LEVEL_MAX_RECENTS = 8
+
+  const levelSegmentsOf = (route) => String(route == null ? '' : route).split(/[?#]/)[0].split('/').filter((s) => s !== '')
+
+  const levelQueryOf = (route) => {
+    const text = String(route == null ? '' : route)
+    const at = text.indexOf('?')
+    if (at < 0) return ''
+    return text.slice(at + 1).split('#')[0]
+  }
+
+  const levelDecoded = (segment) => {
+    try { return decodeURIComponent(segment) } catch (e) { return segment }
+  }
+
+  /** A route spelled one way, keeping its query: `/a/b?x=1`. */
+  const levelWithQuery = (route) => {
+    const query = levelQueryOf(route)
+    return normalizeRoute(route) + (query ? '?' + query : '')
+  }
+
+  const levelIdOfRoute = (route) => {
+    const segments = levelSegmentsOf(route)
+    return levelDecoded(segments[segments.length - 1] || '')
+  }
+
+  const levelLabelOrNull = (label) => (label === undefined || label === null || label === '' ? null : label)
+
+  /** The trail levels that offer a switcher (indexes into the trail). */
+  function switchableLevels(trail) {
+    const out = []
+    const levels = Array.isArray(trail) ? trail : []
+    for (let i = 0; i < levels.length; i++) {
+      const level = levels[i] || {}
+      if (Array.isArray(level.siblings) && level.siblings.length > 0) out.push(i)
+      else if (level.kind === 'record' && i > 0 && (levels[i - 1] || {}).kind === 'collection') out.push(i)
+    }
+    return out
+  }
+
+  /**
+   * Where picking `chosen` at level `index` goes: the chosen route, plus the deeper levels that are
+   * collections, up to the first deeper record level.
+   */
+  function switchTarget(trail, index, chosen) {
+    const base = levelSegmentsOf(chosen)
+    const kept = []
+    for (let j = index + 1; j < trail.length; j++) {
+      if (trail[j].kind !== 'collection') break
+      const parent = levelSegmentsOf(trail[j - 1].route)
+      const own = levelSegmentsOf(trail[j].route)
+      const extendsParent = own.length > parent.length && parent.every((s, k) => own[k] === s)
+      if (!extendsParent) break
+      kept.push(...own.slice(parent.length))
+    }
+    const query = levelQueryOf(chosen)
+    return '/' + [...base, ...kept].join('/') + (query ? '?' + query : '')
+  }
+
+  /** The rows of a remembered page as records of the level whose record is at `levelRoute`. */
+  function siblingsOf(page, levelRoute) {
+    if (!page || !Array.isArray(page.ids)) return []
+    const segments = levelSegmentsOf(levelRoute)
+    return page.ids.map((rawId, i) => {
+      const id = String(rawId)
+      const own = page.routes ? page.routes[i] : null
+      let route
+      if (own) {
+        route = levelWithQuery(own)
+      } else {
+        const swapped = [...segments]
+        if (swapped.length === 0) swapped.push('')
+        swapped[swapped.length - 1] = encodeURIComponent(id)
+        route = '/' + swapped.join('/')
+      }
+      const label = page.labels ? page.labels[i] : undefined
+      return { route, label: label === undefined || label === null || label === '' ? null : String(label), id }
+    })
+  }
+
+  /** The switcher's list: server siblings, remembered siblings, recents — once each, filtered. */
+  function switcherEntries(p) {
+    const here = levelWithQuery(p.current)
+    const seen = new Set()
+    const out = []
+    const q = String(p.query == null ? '' : p.query).trim().toLowerCase()
+    const add = (route, label, id, recent) => {
+      const key = levelWithQuery(route)
+      if (seen.has(key)) return
+      seen.add(key)
+      const text = label === undefined || label === null || label === '' ? id : String(label)
+      if (q && !text.toLowerCase().includes(q) && !id.toLowerCase().includes(q)) return
+      out.push({ route: key, text, current: key === here, recent })
+    }
+    for (const d of p.declared || []) add(d.route, d.label, levelIdOfRoute(d.route), false)
+    for (const s of p.siblings || []) add(s.route, s.label, s.id, false)
+    for (const r of p.recents || []) add(r.route, r.label, levelIdOfRoute(r.route), true)
+    return out
+  }
+
+  /** The recent records of a level with `visited` first (each route once, at most `max`). */
+  function withRecent(recents, visited, max = LEVEL_MAX_RECENTS) {
+    const key = levelWithQuery(visited.route)
+    const label = visited.label === undefined || visited.label === '' ? null : visited.label
+    const rest = (recents || []).filter((r) => levelWithQuery(r.route) !== key)
+      .map((r) => ({ route: levelWithQuery(r.route), label: r.label === undefined || r.label === '' ? null : r.label }))
+    return [{ route: key, label }, ...rest].slice(0, Math.max(0, max == null ? LEVEL_MAX_RECENTS : max))
+  }
+
+  /** The key a level's recents are kept under: the route of the level above it (its collection). */
+  function levelKeyOf(trail, index) {
+    if (index <= 0) return normalizeRoute((trail[index] && trail[index].route) || '') + '#'
+    return normalizeRoute(trail[index - 1].route)
+  }
+
+  /** Whether the switcher has anything to offer besides the record on screen. */
+  function switcherHasChoices(entries, searchable) {
+    return !!searchable || (entries || []).some((e) => !e.current)
+  }
+
+  // ── beyond the reference: what the renderer adds around the rule ────────────────────────────────
+
+  /**
+   * The list once the collection's own search ANSWERED the text typed: the answer's rows are not
+   * filtered again (they ARE the answer to that text); the server's and the recent ones still are.
+   * Same order and first-wins as switcherEntries.
+   */
+  function switcherEntriesAnswered(p) {
+    const all = switcherEntries({ ...p, query: '' })
+    const matching = new Set(switcherEntries(p).map((e) => e.route))
+    const answered = new Set((p.siblings || []).map((s) => levelWithQuery(s.route)))
+    return all.filter((e) => matching.has(e.route) || (!e.recent && answered.has(e.route)))
+  }
+
+  /** Whether the last level of a trail is a record (what the recents of a level remember). */
+  function trailEndsOnRecord(trail) {
+    const last = Array.isArray(trail) && trail.length ? trail[trail.length - 1] : null
+    return !!last && (last.kind === 'record' || (Array.isArray(last.siblings) && last.siblings.length > 0))
+  }
+
+  /**
+   * Which trail level a drawn crumb is, when the drawn trail is `crumbCount` crumbs long: the first
+   * trail level may have been replaced by the menu path to it (breadcrumbs.mjs serverTrail), so the
+   * crumbs before the trail's own are the menu's; the LAST of them stands for level 0. -1 = none.
+   */
+  function levelOfCrumb(crumbIndex, crumbCount, trailLength) {
+    if (!(trailLength > 0) || crumbCount < trailLength) return -1
+    const offset = crumbCount - trailLength
+    const level = crumbIndex - offset
+    return level >= 0 && level < trailLength ? level : -1
+  }
+
+
+  // Navigation in depth (design/navigation-in-depth.md §5–6): what a COLLECTION the user opened a row
+  // from is remembered as — the same behaviour as libs/mateu, the reference.
+  //
+  //  - Back finds the collection as the user left it: when a row is opened (rowRoute or the crud's
+  //    `view`), the collection's URL WITH its own query (filters, search, page, sort — listingUrlOf)
+  //    keys an entry holding the window's scroll and the id of the row opened. Shown again with its
+  //    rows loaded, the collection gets that scroll back ONCE and the row focused and highlighted
+  //    (collectionReturn.mjs does the DOM part); the return is consumed.
+  //  - The automatic previous / next: the entry also keeps the loaded page (ids in order, each row's
+  //    route when rows open by rowRoute, a label per row, page / size / total — a RememberedPage of
+  //    core/sideways.mjs) and what re-runs that listing's search for another page. A record page
+  //    LINKED to the entry (opened from it, or reached by these arrows) and declaring no peerNav of
+  //    its own gets previous / next from it (sidewaysOf). A record reached any other way — a cold deep
+  //    link — is linked to nothing and shows nothing automatic (decision 4).
+  //
+  // Kept in sessionStorage (this tab, like the web renderer), bounded; pure but for that storage,
+  // which a test injects (setCollectionStorage). Every name is prefixed: the bridge is ONE scope.
+
+
+  const COLLECTION_MEMORY_KEY = 'mateu-collection-memory'
+  /** How many collections (and how many record links) are kept: the oldest go first. */
+  const COLLECTION_MEMORY_MAX = 20
+  const COLLECTION_LINKS_MAX = 200
+  /** A search snapshot bigger than this (its view's tree, mostly) is not kept: the arrows then stop at
+   *  the edge of the remembered page instead of filling the tab's storage. */
+  const COLLECTION_SEARCH_MAX_CHARS = 300000
+
+  /** The markers an automatic arrow carries as its route: resolved when pressed (collectionReturn). */
+  const COLLECTION_GENERATED_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+  const SIDEWAYS_PREV = 'mateu-sideways:prev'
+  const SIDEWAYS_NEXT = 'mateu-sideways:next'
+  const isSidewaysMarker = (route) => route === SIDEWAYS_PREV || route === SIDEWAYS_NEXT
+
+  let collectionStoreOverride
+  let collectionMemoryFallback = null
+
+  /** Test seam: the storage to use (null = none, kept in memory); undefined = sessionStorage again. */
+  function setCollectionStorage(store) {
+    collectionStoreOverride = store
+    collectionMemoryFallback = null
+  }
+
+  function collectionStore() {
+    if (collectionStoreOverride !== undefined) return collectionStoreOverride
+    try { return globalThis.sessionStorage || null } catch (e) { return null }
+  }
+
+  const emptyCollectionMemory = () => ({ collections: {}, links: {}, awaiting: null })
+
+  function readCollectionMemory() {
+    const store = collectionStore()
+    if (store) {
+      try {
+        const raw = store.getItem(COLLECTION_MEMORY_KEY)
+        if (raw) {
+          const parsed = JSON.parse(raw)
+          if (parsed && typeof parsed === 'object') {
+            return { collections: parsed.collections || {}, links: parsed.links || {}, awaiting: parsed.awaiting || null }
+          }
+        }
+      } catch (e) { /* unreadable: start again */ }
+    }
+    return collectionMemoryFallback ? JSON.parse(JSON.stringify(collectionMemoryFallback)) : emptyCollectionMemory()
+  }
+
+  /** Keeps the newest `max` keys of a map whose values carry `at`. */
+  function collectionNewest(map, max, at) {
+    const keys = Object.keys(map)
+    if (keys.length <= max) return map
+    const kept = keys.sort((a, b) => at(map[b]) - at(map[a])).slice(0, max)
+    return Object.fromEntries(kept.map((k) => [k, map[k]]))
+  }
+
+  function writeCollectionMemory(memory) {
+    memory.collections = collectionNewest(memory.collections, COLLECTION_MEMORY_MAX, (e) => (e && e.at) || 0)
+    memory.links = collectionNewest(memory.links, COLLECTION_LINKS_MAX, (l) => (l && l.at) || 0)
+    for (const [route, link] of Object.entries(memory.links)) if (!memory.collections[link.key]) delete memory.links[route]
+    const store = collectionStore()
+    if (store) {
+      try {
+        store.setItem(COLLECTION_MEMORY_KEY, JSON.stringify(memory))
+        collectionMemoryFallback = null
+        return
+      } catch (e) {
+        // over the quota: the search snapshots go (the arrows stop at the page edge), the rest stays
+        try {
+          const lean = { ...memory, collections: Object.fromEntries(Object.entries(memory.collections)
+            .map(([k, v]) => [k, { ...v, search: null }])) }
+          store.setItem(COLLECTION_MEMORY_KEY, JSON.stringify(lean))
+          collectionMemoryFallback = null
+          return
+        } catch (again) { /* no storage at all: memory only */ }
+      }
+    }
+    collectionMemoryFallback = JSON.parse(JSON.stringify(memory))
+  }
+
+  /** Test seam: forgets everything. */
+  function forgetCollections() {
+    collectionMemoryFallback = null
+    const store = collectionStore()
+    if (store) { try { store.removeItem(COLLECTION_MEMORY_KEY) } catch (e) { /* none */ } }
+  }
+
+  /** The key of a collection: its route spelled one way (`/a/b`) plus its own query, as written. */
+  function collectionKeyOf(url) {
+    const text = String(url == null ? '' : url)
+    const at = text.indexOf('?')
+    const query = at >= 0 ? text.slice(at + 1).split('#')[0] : ''
+    return normalizeRoute(at >= 0 ? text.slice(0, at) : text) + (query ? '?' + query : '')
+  }
+
+  const collectionText = (value) => {
+    if (value == null) return ''
+    if (typeof value === 'object') return String(value.raw ?? value.message ?? value.value ?? '')
+    return String(value)
+  }
+
+  /** A row's id among the remembered ones: its `id`, else its key on the table. */
+  function collectionRowIdOf(row) {
+    if (!row || typeof row !== 'object') return ''
+    const id = collectionText(row.id)
+    return id !== '' ? id : collectionText(row._rowNumber)
+  }
+
+  /**
+   * The page a projected listing (listingOf) has on screen, as core/sideways remembers it: the rows
+   * that open (not a group row, not a tree's group node), their ids, routes (`routeOf(row)`, when the
+   * listing opens rows by rowRoute) and labels (the identifier column), page, size and total.
+   */
+  function rememberedPageOf(listing, routeOf) {
+    if (!listing) return null
+    const rows = (listing.rows || []).filter((r) => r && !r._group && r.viewable !== false)
+    const paging = listing.paging || {}
+    const byRoute = !!listing.rowRoute && typeof routeOf === 'function'
+    const label = (row) => {
+      const field = listing.identifierField
+      const text = field ? collectionText(row[field]) : ''
+      return text === '' ? null : text
+    }
+    return {
+      ids: rows.map(collectionRowIdOf),
+      routes: byRoute ? rows.map((r) => routeOf(r) || null) : null,
+      labels: rows.map(label),
+      page: paging.pageNumber > 0 ? paging.pageNumber : 0,
+      size: paging.pageSize > 0 ? paging.pageSize : (listing.pageSize > 0 ? listing.pageSize : 20),
+      total: paging.total == null ? null : paging.total,
+    }
+  }
+
+  /** The rows a page search answered (listingOf of the reduced answer), as landingOf takes them. */
+  function fetchedPageOf(listing, routeOf) {
+    const page = rememberedPageOf(listing, routeOf)
+    return page ? { ids: page.ids, routes: page.routes, labels: page.labels, total: page.total } : { ids: [] }
+  }
+
+  /** A search snapshot worth keeping (null when too big to keep). */
+  function keptSearchOf(search) {
+    if (!search) return null
+    try {
+      return JSON.stringify(search).length <= COLLECTION_SEARCH_MAX_CHARS ? search : null
+    } catch (e) {
+      return null
+    }
+  }
+
+  /**
+   * A row was opened from a collection: remembers it. `url` = the collection's route with its query,
+   * `recordRoute` = where the row goes when known (rowRoute); a row opened by the crud's `view` gets
+   * its record linked when it shows (recordShown).
+   */
+  function rememberCollectionRow({ url, listingId = '', scrollY = 0, rowId = '', page = null, search = null, recordRoute = '' } = {}, now = Date.now()) {
+    const key = collectionKeyOf(url)
+    const memory = readCollectionMemory()
+    memory.collections[key] = {
+      listingId: String(listingId || ''), scrollY: Number(scrollY) || 0, rowId: String(rowId == null ? '' : rowId),
+      page, search: keptSearchOf(search),
+      // the return is armed once the collection has been LEFT (a record shown): until then a repaint
+      // of the collection itself must not restore anything
+      pending: true, armed: false, at: now,
+    }
+    memory.awaiting = recordRoute ? null : key
+    if (recordRoute) memory.links[normalizeRoute(recordRoute)] = { key, at: now }
+    writeCollectionMemory(memory)
+    return key
+  }
+
+  /** Links a record route to a remembered collection (an arrow is taking the user there). */
+  function linkRecordToCollection(route, key, rowId, now = Date.now()) {
+    const memory = readCollectionMemory()
+    const entry = memory.collections[key]
+    if (!entry) return false
+    memory.links[normalizeRoute(route)] = { key, at: now }
+    if (rowId != null && rowId !== '') entry.rowId = String(rowId)
+    entry.at = now
+    writeCollectionMemory(memory)
+    return true
+  }
+
+  /** After a page step: the collection now remembers the page landed on. */
+  function rememberLandedPage(key, page, now = Date.now()) {
+    const memory = readCollectionMemory()
+    const entry = memory.collections[key]
+    if (!entry || !page) return false
+    entry.page = page
+    entry.at = now
+    writeCollectionMemory(memory)
+    return true
+  }
+
+  /**
+   * A page that is NOT a collection is on screen (`route`, mount-relative): a record linked to a
+   * collection arms that collection's return; a record opened by the crud's `view` (its route known
+   * only now) is linked when it is one of the rows remembered. Whatever shows, the wait for the
+   * `view`'s record ends here. The collection entry, or null.
+   */
+  function recordShown(route, now = Date.now()) {
+    const memory = readCollectionMemory()
+    const here = normalizeRoute(route)
+    let link = collectionLinkOf(memory, here)
+    if (!link && memory.awaiting) {
+      const waiting = memory.collections[memory.awaiting]
+      if (waiting && isAmongRemembered(waiting.page, here)) {
+        link = { key: memory.awaiting, at: now }
+        memory.links[here] = link
+      }
+    }
+    const hadAwaiting = memory.awaiting != null
+    memory.awaiting = null
+    const entry = link ? memory.collections[link.key] : null
+    if (entry) entry.armed = true
+    if (entry || hadAwaiting) writeCollectionMemory(memory)
+    return entry ? { key: link.key, entry } : null
+  }
+
+  /** The link of a record route: its own, else — rows opened by the crud's `view`, found by an id
+   *  segment — the nearest linked route above it (the record's edit page `/orders/2/edit` is still
+   *  record `/orders/2`). Rows that open their own route are matched by that route only: a page below
+   *  one (`/orders/2/lines/1`) is another collection's record. */
+  function collectionLinkOf(memory, route) {
+    const segments = normalizeRoute(route).split('/').filter((s) => s !== '')
+    for (let n = segments.length; n > 0; n--) {
+      const link = memory.links['/' + segments.slice(0, n).join('/')]
+      if (!link) continue
+      const entry = memory.collections[link.key]
+      if (n === segments.length || (entry && entry.page && !entry.page.routes)) return link
+    }
+    return null
+  }
+
+  /** The collection a record route is linked to: { key, entry } or null. */
+  function collectionOfRecord(route) {
+    const memory = readCollectionMemory()
+    const link = collectionLinkOf(memory, route)
+    const entry = link ? memory.collections[link.key] : null
+    return entry ? { key: link.key, entry } : null
+  }
+
+  /**
+   * The automatic peer navigation of a record (`route`) linked to a remembered collection, in the
+   * shape of a declared peerNav — routes are the SIDEWAYS_* markers, resolved when pressed — or null
+   * (not linked, or no neighbour either way).
+   */
+  function automaticPeerNavOf(route) {
+    const found = route ? collectionOfRecord(route) : null
+    if (!found) return null
+    const { prev, next } = sidewaysOf(found.entry.page, route)
+    // a page step can only be taken when the collection's search was kept
+    const usable = (step) => !!step && (step.route != null || !!found.entry.search)
+    if (!usable(prev) && !usable(next)) return null
+    return {
+      prevRoute: usable(prev) ? SIDEWAYS_PREV : '',
+      nextRoute: usable(next) ? SIDEWAYS_NEXT : '',
+      prevLabel: usable(prev) && prev.label ? prev.label : '',
+      nextLabel: usable(next) && next.label ? next.label : '',
+      automatic: true,
+    }
+  }
+
+  /** The return awaiting this collection (`url`, with its query): the entry when one is armed, else null. */
+  function pendingReturnOf(url, listingId) {
+    if (url == null) return null
+    const entry = readCollectionMemory().collections[collectionKeyOf(url)]
+    if (!entry || !entry.pending || !entry.armed) return null
+    // another listing at the same URL is not the one remembered — unless its id is one generated per
+    // answer (a UUID), which names no listing across two loads
+    if (listingId != null && entry.listingId && String(listingId) !== entry.listingId
+        && !COLLECTION_GENERATED_ID.test(entry.listingId)) return null
+    return entry
+  }
+
+  /** The return has been made (scroll and row restored): not again until another row is opened. */
+  function consumeReturn(url) {
+    const memory = readCollectionMemory()
+    const entry = memory.collections[collectionKeyOf(url)]
+    if (!entry || !entry.pending) return false
+    entry.pending = false
+    writeCollectionMemory(memory)
+    return true
+  }
+
+  /** The route a navigation event names (spSelectionChanged / mateuNavigate / a requested route). */
+  function navigationRouteOfEvent(event) {
+    const detail = (event && (event.detail || event)) || {}
+    const route = detail.currentId != null ? detail.currentId
+      : detail.selectedValue != null ? detail.selectedValue
+        : detail.value != null ? detail.value : detail.route
+    return route == null ? '' : String(route)
   }
 
 
@@ -17632,6 +19724,64 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (trail[i].route) return trail[i]
     }
     return undefined
+  }
+
+  // ── the server's trail (navigation in depth, phase 2) ─────────────────────────────────────────
+  // A screen reached down a nested route table carries `_trail` in its data: one {route, label?, kind}
+  // per level of the path the user navigated, outermost first (RouteTrail on the server). The SAME rule
+  // as libs/mateu's trailCrumbs, pinned by conformance/client/trail-crumbs.json.
+
+  // the title of every page the user saw, by route: what names a level the server could not label
+  const seenTitles = new Map()
+
+  /** Remembers the title of the page shown at `route` (no-op for an empty one). */
+  function noteSeenTitle(route, title) {
+    const key = crumbRoute(route)
+    const text = crumbText(title)
+    if (key && text) seenTitles.set(key, text)
+  }
+
+  const lastSegmentOf = (route) => {
+    const segments = crumbRoute(route).split('/').filter(Boolean)
+    const last = segments.length ? segments[segments.length - 1] : ''
+    try { return decodeURIComponent(last) } catch (e) { return last }
+  }
+
+  /**
+   * The crumbs of a server trail: each level's label, else (the current level) the page's title,
+   * else the title seen at that route, else its id. Every crumb but the last links to its level.
+   * `seen` (route → title) defaults to the titles this session remembered. Pure given `seen`.
+   */
+  function trailCrumbs(trail, page = {}, seen) {
+    const levels = Array.isArray(trail) ? trail.filter((l) => l && typeof l === 'object') : []
+    if (levels.length < 2) return []
+    const seenOf = (route) => {
+      const key = crumbRoute(route)
+      if (seen) {
+        for (const [k, v] of Object.entries(seen)) if (crumbRoute(k) === key && crumbText(v)) return crumbText(v)
+        return ''
+      }
+      return seenTitles.get(key) || ''
+    }
+    return levels.map((level, i) => {
+      const last = i === levels.length - 1
+      const label = crumbText(level.label)
+      const text = label || (last ? crumbText(page.title) : '') || seenOf(level.route) || lastSegmentOf(level.route)
+      return last ? { text } : { text, route: crumbRoute(level.route) }
+    })
+  }
+
+  /**
+   * The trail as the header draws it: trailCrumbs, with the FIRST level replaced by the menu path to
+   * it when the shell's menu holds exactly that route (the menu-path prefix).
+   */
+  function serverTrail(menu, trail, page = {}) {
+    const crumbs = trailCrumbs(trail, page)
+    if (crumbs.length === 0) return crumbs
+    const first = crumbRoute(trail[0].route)
+    const { crumbs: menuCrumbs, matched, pending } = menuTrail(menu, first)
+    if (!matched || pending || matched !== first || menuCrumbs.length === 0) return crumbs
+    return [...menuCrumbs, ...crumbs.slice(1)]
   }
 
 
@@ -19135,6 +21285,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // that server is down, not that the user is offline — «You're offline» was wrong in its box
         if (failure.kind === 'offline' && isolated && connectivity.isOnline()) failure = { ...failure, message: chromeText('errUnreachable') }
         attempt++
+        // a request the app's OFFLINE copy answers when the server cannot be reached (offline.mjs):
+        // not news for the user — the screen is answered on the device, the band says it is offline
+        if (options.offlineCovered && (failure.kind === 'offline' || failure.kind === 'timeout')) {
+          error.failure = failure
+          notifyUnlessQuiet('onSettle', { actionId, failure: null })
+          throw error
+        }
         if (!shouldRetry(failure, attempt, { idempotent })) {
           // The error travels CLASSIFIED: the UI shows `failure.message` instead of "Failed to
           // fetch", and decides whether to offer a retry.
@@ -20114,6 +22271,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   let hasNavigated = false
 
+  // Who else may take the focus of a navigation: a collection coming back gives it to the row that
+  // was opened (collectionReturn.mjs collectionReturnTakesFocus, wired by make-amd), not the heading.
+  let navigationFocusOverride = null
+
+  /** Sets (or clears, null) what may keep announceNavigation from moving the focus to the heading. */
+  function setNavigationFocusOverride(fn) { navigationFocusOverride = typeof fn === 'function' ? fn : null }
+
   /**
    * Announces arrival on a screen and leaves focus on it.
    *
@@ -20129,7 +22293,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function announceNavigation(title) {
     announce(title)
     const active = typeof document === 'undefined' ? null : document.activeElement
-    if (hasNavigated && !focusIsInChat(active) && !overlayIsOpen(typeof document === 'undefined' ? null : document)) focusContentSoon()
+    if (hasNavigated && !focusIsInChat(active) && !overlayIsOpen(typeof document === 'undefined' ? null : document)
+        && !(navigationFocusOverride && navigationFocusOverride())) focusContentSoon()
     hasNavigated = true
   }
 
@@ -20512,6 +22677,113 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       else setTimeout(run, 0)
     }
     new MutationObserver(schedule).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-autocomplete'] })
+    run()
+  }
+
+  // ── The menu's expand/collapse icons ────────────────────────────────────────────────────────
+  // oj-navigation-list (collapsible drill mode) stamps an EMPTY `<a role="button">` before each group's
+  // treeitem. Inside a role=tree only treeitems/groups may be owned, so axe reports the tree
+  // (aria-required-children), and the button duplicates what the treeitem already says and does:
+  // it carries aria-expanded and opens/closes with the arrow keys and Enter. The icon is no tab stop
+  // (no tabindex), so it is presentation for assistive technologies; the mouse can still click it.
+
+  /** Takes the group icons of a navigation list out of the accessibility tree. Returns how many it changed. */
+  function silenceNavCollapseIcons(list) {
+    if (!list || typeof list.querySelectorAll !== 'function') return 0
+    let changed = 0
+    for (const icon of list.querySelectorAll('.oj-navigationlist-collapse-icon')) {
+      if (icon.getAttribute('role') === 'presentation' && icon.getAttribute('aria-hidden') === 'true' && !icon.hasAttribute('aria-label')) continue
+      icon.setAttribute('role', 'presentation')
+      icon.setAttribute('aria-hidden', 'true')
+      icon.removeAttribute('aria-label')
+      changed++
+    }
+    return changed
+  }
+
+  // ── Why a header action is off ──────────────────────────────────────────────────────────────
+  // Spectra's headers (oj-sp-smart-filter-search, oj-sp-header-*) take their actions as plain objects
+  // ({label, display}) and draw the buttons themselves: there is no place for the REASON a disabled
+  // one gives (pageProjection.mjs withSelectionDisplay: "select one order"). Without it the user sees
+  // a dead button and a screen reader says only "dimmed". So the reason the action object carries is
+  // put on the drawn button as its accessible description and tooltip — nothing of its look changes.
+
+  const REASON_MARK = 'data-mateu-reason'
+
+  /** The drawn buttons of a header for one action (by its label: the accessible name Spectra gives). */
+  function buttonsLabelled(host, label) {
+    const out = []
+    for (const b of host.querySelectorAll('button')) {
+      const name = (b.getAttribute('aria-label') || b.textContent || '').trim()
+      if (name === label) out.push(b)
+    }
+    return out
+  }
+
+  /** The entries of the menus open in the document (Spectra's «More Actions» overflow: JET draws its
+   *  menu in a popup layer under <body>, OUTSIDE the header that owns it), by their label. */
+  function menuItemsLabelled(root, label) {
+    const out = []
+    for (const item of root.querySelectorAll('[role="menuitem"]')) {
+      const name = (item.getAttribute('aria-label') || item.textContent || '').trim()
+      if (name === label) out.push(item)
+    }
+    return out
+  }
+
+  /** Applies the reasons of the headers' disabled actions under `root`: to the buttons a header draws
+   *  and to the entries of its overflow menu (an action Spectra had no room for). Returns how many
+   *  controls it described. */
+  function applyActionReasons(root) {
+    if (!root || typeof root.querySelectorAll !== 'function') return 0
+    let described = 0
+    const wanted = new Set()
+    const describe = (b, reason) => {
+      wanted.add(b)
+      if (b.getAttribute('aria-description') !== reason) b.setAttribute('aria-description', reason)
+      if (b.getAttribute('title') !== reason) b.setAttribute('title', reason)
+      b.setAttribute(REASON_MARK, '')
+      described++
+    }
+    // a disabled action with no button of its own in its header went into the overflow menu
+    const overflowed = new Map()
+    for (const host of root.querySelectorAll('[primary-action], [secondary-actions]')) {
+      const actions = [host.primaryAction, ...(Array.isArray(host.secondaryActions) ? host.secondaryActions : [])]
+      for (const a of actions) {
+        if (!a || a.display !== 'disabled' || !a.reason || !a.label) continue
+        const drawn = buttonsLabelled(host, String(a.label))
+        for (const b of drawn) describe(b, a.reason)
+        if (!drawn.length) overflowed.set(String(a.label), a.reason)
+      }
+    }
+    for (const [label, reason] of overflowed) {
+      for (const item of menuItemsLabelled(root, label)) describe(item, reason)
+    }
+    // a button that came back on (or whose action changed) loses the reason we gave it
+    for (const b of root.querySelectorAll('[' + REASON_MARK + ']')) {
+      if (wanted.has(b)) continue
+      b.removeAttribute('aria-description')
+      b.removeAttribute('title')
+      b.removeAttribute(REASON_MARK)
+    }
+    return described
+  }
+
+  let actionReasonsInstalled = false
+
+  /** Keeps the headers' disabled actions described (applyActionReasons) as they are drawn and redrawn. */
+  function installActionReasons(doc = typeof document !== 'undefined' ? document : null) {
+    if (actionReasonsInstalled || !doc || !doc.body || typeof MutationObserver === 'undefined') return
+    actionReasonsInstalled = true
+    let queued = false
+    const run = () => { queued = false; applyActionReasons(doc.body) }
+    const schedule = () => {
+      if (queued) return
+      queued = true
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run)
+      else setTimeout(run, 0)
+    }
+    new MutationObserver(schedule).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled', 'aria-label'] })
     run()
   }
 
@@ -22626,16 +24898,241 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
+  // LARGE FILE UPLOADS through the app's storage port (design/uploads/file-uploads-contract.md) on
+  // the VB shell — a port of libs/mateu fileUploads.ts + fileUploader.ts (the same rules as the React
+  // Native app's src/core/fileUploads.ts; keep the three in step). A fileUpload field the server gave
+  // an `uploadTicket` + `uploadUrl` (its storage is registered) sends the bytes to the server —
+  // streamed (`POST uploadUrl`, raw body, X-Mateu-Upload-Ticket + X-Mateu-File-Name), or, with
+  // `uploadDirect`, to the pre-signed target the store issues (`POST uploadUrl/target`; a 404 falls
+  // back to streaming) — and commits the `mateu-file:` reference the server answers. Without a ticket
+  // the file is read into a data URI as before, refused over `maxBytes` (10 MB when undeclared).
+  // The pure half is tested in Node (test-sources.mjs); mateu-capture-field (inputs.mjs) uses it.
+
+  /** The data-URI fallback's limit when the field declares none (10 MB). */
+  const DEFAULT_UPLOAD_FALLBACK_MAX_BYTES = 10485760
+
+  const attrMapOf = (attributes) => {
+    const out = {}
+    if (Array.isArray(attributes)) {
+      for (const a of attributes) if (a && typeof a.key === 'string' && a.value != null) out[a.key] = String(a.value)
+    } else if (attributes && typeof attributes === 'object') {
+      for (const [k, v] of Object.entries(attributes)) if (v != null) out[k] = String(v)
+    }
+    return out
+  }
+  const blankless = (s) => (s && String(s).trim() ? String(s).trim() : undefined)
+
+  /** What a fileUpload field declares (accept/maxBytes/multiple) and what the server added
+   *  (uploadUrl/uploadTicket/uploadDirect), from the field's generic attributes. */
+  function uploadConfigOf(attributes) {
+    const a = attrMapOf(attributes)
+    const max = a.maxBytes !== undefined && /^\d+$/.test(a.maxBytes.trim()) ? Number(a.maxBytes.trim()) : undefined
+    return {
+      accept: blankless(a.accept),
+      maxBytes: max,
+      multiple: (a.multiple || '').trim().toLowerCase() === 'true',
+      uploadUrl: blankless(a.uploadUrl),
+      uploadTicket: blankless(a.uploadTicket),
+      uploadDirect: (a.uploadDirect || '').trim().toLowerCase() === 'true',
+    }
+  }
+
+  /** True when the field uploads through the server instead of reading the file into a data URI. */
+  const isUploadMode = (c) => !!(c && c.uploadTicket && c.uploadUrl)
+
+  /** Whether `accept` lets a file through — the server's rule (`.ext`, `type/*`, exact type). */
+  function uploadAccepts(accept, name, contentType) {
+    const entries = String(accept || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean)
+    if (!entries.length) return true
+    const lowerName = String(name || '').toLowerCase()
+    const type = String(contentType || '').split(';')[0].trim().toLowerCase()
+    return entries.some((entry) => {
+      if (entry.startsWith('.')) return lowerName.endsWith(entry)
+      if (entry.endsWith('/*')) return type.startsWith(entry.slice(0, -1))
+      return type === entry
+    })
+  }
+
+  /** `N bytes`, `N KB`, `N MB`, `N GB` (1024 base, integer when exact, else one decimal). */
+  function uploadBytesText(bytes) {
+    const units = ['bytes', 'KB', 'MB', 'GB']
+    let value = bytes
+    let unit = 0
+    while (unit < units.length - 1 && value >= 1024) { value /= 1024; unit++ }
+    return (Number.isInteger(value) ? String(value) : value.toFixed(1)) + ' ' + units[unit]
+  }
+
+  /** Percent-encodes UTF-8, escaping every byte outside `A-Za-z0-9-._~` (the file name header). */
+  function uploadPercentEncode(text) {
+    return encodeURIComponent(String(text)).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())
+  }
+
+  /** The field's value as a list of entries (a single value → one entry; blank → none). */
+  function fileValuesOf(value) {
+    if (Array.isArray(value)) return value.filter((v) => v != null && String(v) !== '').map(String)
+    if (value == null || String(value) === '') return []
+    return [String(value)]
+  }
+
+  /** The value after a file was committed: appended for a `multiple` field, replaced otherwise. */
+  const withUploadedFile = (current, added, multiple) => (multiple ? [...fileValuesOf(current), added] : added)
+
+  /** The value after the entry at `index` was removed. */
+  function withoutUploadedFile(current, index, multiple) {
+    if (!multiple) return ''
+    const list = fileValuesOf(current)
+    list.splice(index, 1)
+    return list
+  }
+
+  /** What the user is told when a picked file cannot go: null when it may. */
+  function pickedFileRefusal(config, file) {
+    if (!uploadAccepts(config.accept, file.name, file.type)) return chromeText('fileNotAccepted')
+    const max = isUploadMode(config) ? config.maxBytes : (config.maxBytes ?? DEFAULT_UPLOAD_FALLBACK_MAX_BYTES)
+    if (max !== undefined && file.size > max) return chromeText('fileTooLarge', { max: uploadBytesText(max) })
+    return null
+  }
+
+  /**
+   * Where to send the bytes: an absolute `uploadUrl` as it is; a root-relative one under the ROOT the
+   * backend serves its assets from (mount.mjs mateuAssetBase: the public base in path mode, the
+   * backend origin in development) — the upload endpoints live at the root path, never under a mount.
+   */
+  function resolveUploadTarget(assetBase, uploadUrl) {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(uploadUrl)) return uploadUrl
+    const root = String(assetBase || '').replace(/\/+$/, '')
+    return uploadUrl.startsWith('/') ? root + uploadUrl : root + '/' + uploadUrl
+  }
+
+  const jsonOfText = (text) => {
+    try { const v = JSON.parse(text); return v && typeof v === 'object' ? v : null } catch (e) { return null }
+  }
+
+  /** The server's `message` of a refused upload, else a plain text for its status. */
+  function uploadErrorText(status, text) {
+    const message = (jsonOfText(text) || {}).message
+    if (typeof message === 'string' && message) return message
+    if (status === 403) return chromeText('uploadNotAllowed')
+    if (status === 404) return chromeText('uploadsNotAvailable')
+    if (status === 415) return chromeText('fileNotAccepted')
+    if (status === 0) return chromeText('uploadNotSent')
+    return chromeText('uploadFailed')
+  }
+
+  /** A refused or failed upload; `message` is what the user is shown. */
+  class UploadFailure extends Error {
+    constructor(status, message) { super(message); this.status = status }
+  }
+  /** The user cancelled the upload (nothing to show). */
+  class UploadAborted extends Error {
+    constructor() { super('cancelled') }
+  }
+
+  /** The Mateu credentials only for a url they may go to (the stored token never leaves its origins). */
+  const credentialsFor = (url) => (storedTokenMayGoTo(url) ? authHeadersOf() : {})
+
+  async function sendUpload(transport, request) {
+    if (request.signal && request.signal.aborted) throw new UploadAborted()
+    try {
+      return await transport(request)
+    } catch (e) {
+      if (e instanceof UploadAborted || (request.signal && request.signal.aborted)) throw new UploadAborted()
+      throw new UploadFailure(0, uploadErrorText(0, ''))
+    }
+  }
+
+  /**
+   * Uploads `file` for a field in upload mode and returns the value to commit (a `mateu-file:`
+   * reference). `transport({method, url, headers, body, onProgress, signal})` → `{status, text}`.
+   */
+  async function uploadPickedFile(assetBase, config, file, transport, onProgress, signal) {
+    if (!isUploadMode(config)) throw new UploadFailure(0, chromeText('uploadsNotAvailable'))
+    const url = resolveUploadTarget(assetBase, config.uploadUrl)
+    const ticket = config.uploadTicket
+    const contentType = file.type || undefined
+    if (config.uploadDirect) {
+      const targetUrl = url.replace(/\/+$/, '') + '/target'
+      const answer = await sendUpload(transport, {
+        method: 'POST', url: targetUrl, signal,
+        headers: { ...credentialsFor(targetUrl), 'X-Mateu-Upload-Ticket': ticket, 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ name: file.name, contentType: contentType || 'application/octet-stream', size: file.size == null ? -1 : file.size }),
+      })
+      if (answer.status === 200) {
+        const json = jsonOfText(answer.text)
+        if (!json || typeof json.url !== 'string' || typeof json.value !== 'string') throw new UploadFailure(200, chromeText('uploadFailed'))
+        const headers = {}
+        for (const [k, v] of Object.entries(json.headers || {})) if (v != null) headers[k] = String(v)
+        const hasType = Object.keys(headers).some((k) => k.toLowerCase() === 'content-type')
+        // the pre-signed url belongs to the store, not to Mateu: only the headers the store asked for
+        const sent = await sendUpload(transport, {
+          method: typeof json.method === 'string' && json.method ? json.method : 'PUT', url: json.url, signal, onProgress,
+          headers: { ...(contentType && !hasType ? { 'Content-Type': contentType } : {}), ...headers }, body: file,
+        })
+        if (sent.status < 200 || sent.status >= 300) throw new UploadFailure(sent.status, uploadErrorText(sent.status, sent.text))
+        return json.value
+      }
+      if (answer.status !== 404) throw new UploadFailure(answer.status, uploadErrorText(answer.status, answer.text))
+      // 404: the store issued no target — stream it through Mateu
+    }
+    const answer = await sendUpload(transport, {
+      method: 'POST', url, signal, onProgress, body: file,
+      headers: {
+        ...credentialsFor(url),
+        'X-Mateu-Upload-Ticket': ticket,
+        'X-Mateu-File-Name': uploadPercentEncode(file.name),
+        'Content-Type': contentType || 'application/octet-stream',
+        Accept: 'application/json',
+      },
+    })
+    if (answer.status !== 200) throw new UploadFailure(answer.status, uploadErrorText(answer.status, answer.text))
+    const value = (jsonOfText(answer.text) || {}).value
+    if (typeof value !== 'string' || !value) throw new UploadFailure(answer.status, chromeText('uploadFailed'))
+    return value
+  }
+
+  /** The browser's transport: XMLHttpRequest, which reports upload progress and can be aborted. */
+  function xhrUploadTransport(request) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest()
+      xhr.open(request.method, request.url)
+      for (const [k, v] of Object.entries(request.headers || {})) xhr.setRequestHeader(k, v)
+      if (request.onProgress && xhr.upload) {
+        xhr.upload.onprogress = (e) => { if (e.lengthComputable && e.total > 0) request.onProgress(Math.min(1, e.loaded / e.total)) }
+      }
+      xhr.onload = () => resolve({ status: xhr.status, text: String(xhr.responseText || '') })
+      xhr.onerror = () => reject(new Error('network'))
+      xhr.ontimeout = () => reject(new Error('timeout'))
+      xhr.onabort = () => reject(new UploadAborted())
+      if (request.signal) request.signal.addEventListener('abort', () => xhr.abort())
+      xhr.send(request.body)
+    })
+  }
+
+  // where the upload endpoints are (loadMateuShell: mount.mjs mateuAssetBase)
+  let uploadAssetBase = ''
+  function setUploadAssetBase(base) { uploadAssetBase = base || '' }
+  const currentUploadAssetBase = () => uploadAssetBase
+
+
+
+
   // CAPTURE fields of a form (file, image, signature, camera) for which JET/Redwood has no
   // component: there is no signature pad or camera in oj-*/oj-sp-*, and oj-file-picker only delivers
-  // File (Mateu's value is a data URI that travels in the state, with no upload endpoint — the same
-  // contract as the web renderer). So an OWN, minimal element, `<mateu-capture-field>`:
+  // File. Mateu's value is a data URI that travels in the state — or, for a file field whose app
+  // registers a storage (the server sends an upload ticket), the `mateu-file:` reference of the file
+  // it was uploaded to (fileUploads.mjs) — the same contract as the web renderer. So an OWN, minimal
+  // element, `<mateu-capture-field>`:
   // the buttons are real oj-buttons, the canvas/video/image use Redwood's tokens, and the
   // value comes out as `valueChanged` with { value, updatedFrom: 'internal' } — the shape of a JET
   // component's event, so the field-change chains (hostInputChanged, mateuFieldEdited…)
   // treat it as one more.
   //
-  //   <mateu-capture-field mode="signature|camera|file|image|url" accept="…" readonly value="data:…">
+  //   <mateu-capture-field mode="signature|camera|file|image|url" accept="…" readonly value="data:…"
+  //       data-upload='{"uploadUrl":…,"uploadTicket":…,"maxBytes":…,"multiple":…}'>
+  //
+  // A `file` field with `multiple` holds a LIST of values (the `value` property is an array).
   //
   // `url` is the image stereotype (an image by its URL): editable, the URL input with a contained preview
   // under it that follows what is typed; read-only, the image alone.
@@ -22712,10 +25209,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const name = params.name || dec(q < 0 ? rest : rest.slice(0, q))
       return /^\d+$/.test(params.size || '') ? name + ' · ' + sizeText(Number(params.size)) : name
     }
-    const m = v.match(/^data:([^;,]+)?(;base64)?,(.*)$/i)
-    if (!m) return v ? v.split('/').pop() : ''
-    const bytes = m[2] ? Math.floor((m[3].length * 3) / 4) : decodeURIComponent(m[3]).length
-    return (m[1] || 'file') + ' · ' + sizeText(bytes)
+    // a data URI carries the file's name as a `;name=` parameter when the web or this field read it
+    const named = v.match(/^data:([^;,]+)?((?:;[^;,=]+=[^;,]*)*)(;base64)?,(.*)$/i)
+    if (!named) return v ? v.split('/').pop() : ''
+    const nameParam = (named[2] || '').split(';').find((p) => p.indexOf('name=') === 0)
+    let name = ''
+    if (nameParam) { try { name = decodeURIComponent(nameParam.slice(5)) } catch (e) { name = nameParam.slice(5) } }
+    const bytes = named[3] ? Math.floor((named[4].length * 3) / 4) : decodeURIComponent(named[4]).length
+    return (name || named[1] || 'file') + ' · ' + sizeText(bytes)
   }
 
   /** Defines `<mateu-capture-field>` in `win` (once). */
@@ -22742,22 +25243,145 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       reader.onerror = () => reject(reader.error)
       reader.readAsDataURL(file)
     })
+    // a file read inline keeps its NAME, as the web renderer stamps it (before the base64 marker)
+    const namedDataUri = (uri, name) => {
+      const comma = uri.indexOf(',')
+      if (comma < 0 || !name) return uri
+      const meta = uri.slice(0, comma)
+      const stamped = meta.indexOf(';base64') >= 0 ? meta.replace(';base64', ';name=' + encodeURIComponent(name) + ';base64') : meta + ';name=' + encodeURIComponent(name)
+      return stamped + uri.slice(comma)
+    }
 
     class MateuCaptureField extends win.HTMLElement {
       static get observedAttributes() { return ['value', 'readonly', 'mode', 'accept'] }
       connectedCallback() { this.render() }
-      disconnectedCallback() { this.stopCamera() }
+      disconnectedCallback() { this.stopCamera(); for (const u of this.uploads || []) u.controller.abort() }
       attributeChangedCallback() { if (this.isConnected && !this.busy) this.render() }
-      get value() { return this.getAttribute('value') || '' }
-      set value(v) { if (v == null || v === '') this.removeAttribute('value'); else this.setAttribute('value', String(v)) }
+      // a `multiple` file field holds a list: kept as a property (an attribute would flatten it)
+      get value() { return this.list ? this.list.slice() : (this.getAttribute('value') || '') }
+      set value(v) {
+        if (Array.isArray(v)) {
+          this.list = fileValuesOf(v)
+          this.removeAttribute('value')
+          if (this.isConnected && !this.busy) this.render()
+          return
+        }
+        this.list = null
+        if (v == null || v === '') this.removeAttribute('value'); else this.setAttribute('value', String(v))
+      }
+
+      /** What the server and the field declare for uploads (data-upload, accept). */
+      uploadConfig() {
+        let declared = {}
+        try { declared = JSON.parse(this.getAttribute('data-upload') || '{}') || {} } catch (e) { declared = {} }
+        const config = uploadConfigOf(declared)
+        return { ...config, accept: config.accept || this.getAttribute('accept') || undefined }
+      }
 
       emit(value) {
         this.busy = true
         this.value = value
         this.busy = false
+        const empty = value == null || value === '' || (Array.isArray(value) && !value.length)
         this.dispatchEvent(new win.CustomEvent('valueChanged', {
-          detail: { value: value || null, previousValue: null, updatedFrom: 'internal' }, bubbles: true }))
+          detail: { value: empty ? (Array.isArray(value) ? [] : null) : value, previousValue: null, updatedFrom: 'internal' }, bubbles: true }))
         this.render()
+      }
+
+      /** A FILE field: each picked file is checked, then uploaded (upload mode) or read inline. */
+      pickFiles() {
+        const config = this.uploadConfig()
+        const input = doc.createElement('input')
+        input.type = 'file'
+        if (config.accept) input.accept = config.accept
+        input.multiple = !!config.multiple
+        input.addEventListener('change', () => {
+          const picked = Array.from(input.files || [])
+          this.error = null
+          for (const file of config.multiple ? picked : picked.slice(0, 1)) {
+            const refusal = pickedFileRefusal(config, file)
+            if (refusal) { this.error = refusal; continue }
+            if (isUploadMode(config)) void this.upload(config, file)
+            else readFile(file).then((uri) => this.emit(withUploadedFile(this.value, namedDataUri(uri, file.name), config.multiple)))
+              .catch(() => { this.error = chromeText('uploadFailed'); this.render() })
+          }
+          this.render()
+        })
+        input.click()
+      }
+
+      async upload(config, file) {
+        const entry = { name: file.name, fraction: 0, controller: new win.AbortController() }
+        this.uploads = [...(this.uploads || []), entry]
+        this.render()
+        try {
+          const value = await uploadPickedFile(currentUploadAssetBase(), config, file, xhrUploadTransport, (fraction) => {
+            entry.fraction = fraction
+            const bar = entry.bar
+            if (bar) bar.setAttribute('value', String(Math.round(fraction * 100)))
+          }, entry.controller.signal)
+          this.uploads = this.uploads.filter((u) => u !== entry)
+          this.emit(withUploadedFile(this.value, value, config.multiple))
+        } catch (failure) {
+          this.uploads = this.uploads.filter((u) => u !== entry)
+          if (!(failure instanceof UploadAborted)) this.error = failure.message
+          this.render()
+        }
+      }
+
+      /** The FILE mode: the entries (each removable in a list), the uploads in flight, the error. */
+      renderFile(box, actions, readonly) {
+        const config = this.uploadConfig()
+        const values = fileValuesOf(this.value)
+        values.forEach((v, i) => {
+          const row = doc.createElement('div')
+          row.className = 'mateu-capture-file'
+          const span = doc.createElement('span')
+          span.className = 'oj-typography-body-md'
+          span.textContent = describeFileValue(v)
+          row.appendChild(span)
+          if (!readonly && config.multiple) row.appendChild(button(t.remove, 'borderless', () => this.emit(withoutUploadedFile(this.value, i, true))))
+          box.appendChild(row)
+        })
+        for (const u of this.uploads || []) {
+          const row = doc.createElement('div')
+          row.className = 'mateu-capture-file mateu-capture-uploading'
+          const span = doc.createElement('span')
+          span.className = 'oj-typography-body-sm'
+          span.textContent = chromeText('uploadingFile', { name: u.name })
+          const bar = doc.createElement('progress')
+          bar.className = 'mateu-capture-progress'
+          bar.max = 100
+          bar.setAttribute('value', String(Math.round(u.fraction * 100)))
+          bar.setAttribute('aria-label', span.textContent)
+          u.bar = bar
+          row.appendChild(span)
+          row.appendChild(bar)
+          row.appendChild(button(chromeText('cancel'), 'borderless', () => u.controller.abort()))
+          box.appendChild(row)
+        }
+        if (!values.length && !(this.uploads || []).length) {
+          const empty = doc.createElement('span')
+          empty.className = 'oj-typography-body-sm oj-text-color-secondary oj-sm-margin-2x-end'
+          empty.textContent = readonly ? '—' : t.empty
+          box.appendChild(empty)
+        }
+        if (this.error) {
+          const error = doc.createElement('div')
+          error.className = 'mateu-capture-error oj-typography-body-sm oj-text-color-danger'
+          error.setAttribute('role', 'alert')
+          error.textContent = this.error
+          box.appendChild(error)
+        }
+        if (!readonly) {
+          if (config.multiple || !values.length) actions.appendChild(button(t.upload, 'outlined', () => this.pickFiles()))
+          else {
+            actions.appendChild(button(t.replace, 'outlined', () => this.pickFiles()))
+            actions.appendChild(button(t.remove, 'borderless', () => this.emit(null)))
+          }
+        }
+        this.appendChild(box)
+        if (actions.childNodes.length) this.appendChild(actions)
       }
 
       stopCamera() {
@@ -22792,6 +25416,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         if (mode === 'url' && !readonly) {
           this.renderUrl(box, value)
           this.appendChild(box)
+          return
+        }
+        if (mode === 'file') {
+          this.renderFile(box, actions, readonly)
           return
         }
         if (value && (mode !== 'file' || isImageValue(value))) {
@@ -23136,14 +25764,34 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     String: (v) => String(v), Number: (v) => Number(v), Boolean: (v) => Boolean(v),
   }
 
-  /** Evaluates a rule expression against `scope` ({ state, data, appState, appData, component }).
+  /**
+   * The `route` scope: the path parameters of every level of the route a view answers, which the server
+   * sends in the view's data under `_routeParams` (RouteParamsData; libs/mateu routeScopeOf). A scope
+   * that names no `route` of its own gets it from its `data`, so `${route.customerId}` works wherever
+   * `${data.x}` does.
+   */
+  function withRouteScope(scope) {
+    if (!scope || typeof scope !== 'object' || scope.route !== undefined) return scope || {}
+    const params = scope.data && typeof scope.data === 'object' ? scope.data._routeParams : undefined
+    return { ...scope, route: params && typeof params === 'object' && !Array.isArray(params) ? params : {} }
+  }
+
+  /** Evaluates a rule expression against `scope` ({ state, data, appState, appData, component, route }).
    *  Never throws: what it does not understand yields undefined. */
-  function evaluateExpression(expr, scope = {}) {
-    if (expr == null) return undefined
+  function evaluateExpression(expr, rawScope = {}) {
+    return expressionOutcome(expr, rawScope).value
+  }
+
+  /** Like evaluateExpression, telling a value apart from a failure: `{ ok: true, value }` when the
+   *  expression evaluated (its value may be undefined: `state.missing`), `{ ok: false }` when it could
+   *  not be parsed or evaluated — what an action's `enabledWhen` reads to fail OPEN (actionTree.mjs). */
+  function expressionOutcome(expr, rawScope = {}) {
+    const scope = withRouteScope(rawScope)
+    if (expr == null) return { ok: true, value: undefined }
     const src = String(expr).trim()
-    if (src === '') return undefined
+    if (src === '') return { ok: true, value: undefined }
     let tokens
-    try { tokens = tokenize(src) } catch (e) { return undefined }
+    try { tokens = tokenize(src) } catch (e) { return { ok: false, value: undefined } }
     let p = 0
     const peek = (v) => tokens[p] && tokens[p].v === v && tokens[p].t === 'op'
     const take = (v) => { if (peek(v)) { p++; return true } return false }
@@ -23273,9 +25921,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     try {
       const v = ternary()
-      return p === tokens.length ? v : undefined
+      return p === tokens.length ? { ok: true, value: v } : { ok: false, value: undefined }
     } catch (e) {
-      return undefined
+      return { ok: false, value: undefined }
     }
   }
 
@@ -23521,6 +26169,265 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** For diagnosing from the console: the rules in force and the live state. */
   function rulesDebug() {
     return surfaces.map((x) => ({ surface: x.surface, rules: (x.ctx.tree.rules || []).length, state: { ...x.liveState } }))
+  }
+
+
+  // Hierarchical actions (design/backoffice-components.md §B, "implementation contract"): the PURE
+  // rules every renderer applies to an action tree — whether an item is shown and enabled (and why
+  // not), the question it asks before running, the entries of a menu (sections, separators, nested
+  // submenus capped at three levels) and which toolbar buttons overflow into «More ▾».
+  //
+  // The reference is libs/mateu `infra/ui/actionTree.ts`; `conformance/client/action-enablement.json`
+  // pins both (test-conformance.mjs runs it here). The expressions go through Redwood's own sandboxed
+  // evaluator (rules.mjs), the `${…}` texts through content.mjs's interpolate. No DOM.
+  //
+  // Below the rules: the PROJECTIONS the templates paint — an oj-menu's items (nested oj-menu for a
+  // submenu, an empty oj-option as divider, a disabled heading row) and a button's look when it is
+  // disabled with a reason.
+
+
+
+  /** Menus are drawn three levels deep at most: the trigger's menu, a submenu, a sub-submenu. */
+  // Plain code-point order (not the locale's): every port picks the same key.
+  const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+
+  const MAX_MENU_DEPTH = 3
+
+  const ACTION_SELECTED_SUFFIX = '_selected_items'
+
+  /**
+   * The selected rows a button's expressions see: its own listing's (`<listingId>_selected_items`),
+   * else the crud's (`crud_selected_items`), else the first `*_selected_items` array by sorted key,
+   * else none. The servers apply the same rule with no listing id.
+   */
+  function selectionOf(state, listingId) {
+    if (!state || typeof state !== 'object') return []
+    if (listingId) {
+      const own = state[listingId + ACTION_SELECTED_SUFFIX]
+      if (Array.isArray(own)) return own
+    }
+    const crud = state['crud' + ACTION_SELECTED_SUFFIX]
+    if (Array.isArray(crud)) return crud
+    const key = Object.keys(state).filter((k) => k.endsWith(ACTION_SELECTED_SUFFIX) && Array.isArray(state[k])).sort(byCodePoint)[0]
+    return key ? state[key] : []
+  }
+
+  const actionContextOf = (scope = {}) => {
+    const selection = Array.isArray(scope.selection) ? scope.selection : []
+    return {
+      state: scope.state || {},
+      data: scope.data || {},
+      appState: scope.appState || {},
+      appData: scope.appData || {},
+      selection,
+      selectionCount: selection.length,
+    }
+  }
+
+  /** An expression's truth; one that cannot be evaluated counts as TRUE (fail open: the server
+   *  re-check is the backstop). */
+  const actionRuleHolds = (expression, ctx) => {
+    if (expression == null || !String(expression).trim()) return true
+    const out = expressionOutcome(expression, ctx)
+    return out.ok ? !!out.value : true
+  }
+
+  const actionText = (template, ctx) => {
+    if (template == null || !String(template).trim()) return null
+    const { state, ...rest } = ctx
+    const out = interpolate(template, state, rest)
+    return out && out.trim() ? out : null
+  }
+
+  /** Whether `node` is shown and enabled in `scope`, why not, and what it asks first. */
+  function actionState(node, scope = {}) {
+    const n = node || {}
+    const ctx = actionContextOf(scope)
+    const visible = actionRuleHolds(n.visibleWhen, ctx)
+    const enabled = !n.disabled
+      && (!n.rowsSelectedRequired || ctx.selectionCount > 0)
+      && actionRuleHolds(n.enabledWhen, ctx)
+    return {
+      visible,
+      enabled,
+      reason: enabled ? null : actionText(n.disabledReason, ctx),
+      confirm: actionText(n.confirm, ctx),
+    }
+  }
+
+  const childrenOfAction = (node) => (node && Array.isArray(node.children) ? node.children.filter(Boolean) : [])
+
+  /** Whether a group still has something to show: a leaf when visible, a group when a child is. */
+  function hasVisibleAction(node, scope = {}) {
+    if (!node || !actionState(node, scope).visible) return false
+    const kids = childrenOfAction(node)
+    if (!kids.length) return true
+    return kids.some((child) => hasVisibleAction(child, scope))
+  }
+
+  /**
+   * The entries of a menu built from `items` (a group's `children`) at menu level `level` (1 = the
+   * trigger's own menu): hidden items and emptied groups dropped, a separator before an item that asks
+   * for one and wherever the section changes (a heading when the new section has a name), never a
+   * leading, trailing or doubled separator; a group opens a submenu up to level MAX_MENU_DEPTH, where
+   * it becomes a heading followed by its items, inlined.
+   */
+  function menuEntries(items, scope = {}, level = 1) {
+    const raw = []
+    let currentSection = ''
+    let first = true
+    for (const node of items || []) {
+      if (!hasVisibleAction(node, scope)) continue
+      const section = node.section != null ? String(node.section).trim() : ''
+      const sectionChanged = !first && section !== currentSection
+      if (node.separatorBefore || sectionChanged || (first && section)) {
+        raw.push({ kind: 'separator' })
+        if (section && (sectionChanged || first)) raw.push({ kind: 'heading', label: section })
+      }
+      currentSection = section
+      first = false
+      const st = actionState(node, scope)
+      const kids = childrenOfAction(node)
+      if (kids.length) {
+        if (level >= MAX_MENU_DEPTH) {
+          raw.push({ kind: 'separator' })
+          raw.push({ kind: 'heading', label: node.label || '' })
+          raw.push(...menuEntries(kids, scope, level))
+          raw.push({ kind: 'separator' })
+          continue
+        }
+        raw.push({ kind: 'item', label: node.label || '', actionId: node.actionId, route: node.route,
+          enabled: st.enabled, reason: st.reason, confirm: st.confirm,
+          children: menuEntries(kids, scope, level + 1), node })
+        continue
+      }
+      raw.push({ kind: 'item', label: node.label || '', actionId: node.actionId, route: node.route,
+        enabled: st.enabled, reason: st.reason, confirm: st.confirm, node })
+    }
+    // no separator first, last or twice in a row
+    const out = []
+    for (const entry of raw) {
+      if (entry.kind === 'separator' && (out.length === 0 || out[out.length - 1].kind === 'separator')) continue
+      out.push(entry)
+    }
+    while (out.length && out[out.length - 1].kind === 'separator') out.pop()
+    return out
+  }
+
+  /**
+   * Which toolbar buttons stay inline and which go into «More ▾» when only `capacity` fit: hidden
+   * ones dropped; all inline when they fit; otherwise `capacity - 1` slots (one is the «More»
+   * trigger) go first to the primary-styled buttons, then to the rest, both in declared order; the
+   * inline ones keep their declared order and the remainder become the «More» menu, in declared order.
+   */
+  function overflowSplit(buttons, capacity, scope = {}) {
+    const shown = (buttons || []).filter((b) => hasVisibleAction(b, scope))
+    if (shown.length <= capacity) return { inline: shown, overflow: [] }
+    const slots = Math.max(0, capacity - 1)
+    const chosen = new Set()
+    for (const b of shown) if (chosen.size < slots && b.buttonStyle === 'primary') chosen.add(b)
+    for (const b of shown) if (chosen.size < slots) chosen.add(b)
+    return { inline: shown.filter((b) => chosen.has(b)), overflow: shown.filter((b) => !chosen.has(b)) }
+  }
+
+  // ── Projections for the JET templates ──────────────────────────────────────────────────────────
+
+  /** Whether a wire button (or AppHeaderAction / row action) uses anything of the action tree that a
+   *  plain button does not: the rules above only change what they draw when it does. */
+  const isActionGroup = (node) => !!node && !node.actionId && !node.route && childrenOfAction(node).length > 0
+
+  /**
+   * The items of a JET oj-menu (legacy oj-menu: nested oj-menu for a submenu, an empty oj-option as a
+   * divider) for a menu's entries. Each item has a unique `value` — its path in the tree ("2", "2.0.1")
+   * — that `actionMenuChoiceOf` resolves; `target` says what a pick does (`targetOf(entry)`).
+   * Headings are disabled rows (`isHeading`): JET's legacy menu has no group heading of its own.
+   * A disabled item carries its reason as `reason` (the title and accessible description of its row).
+   */
+  function actionMenuItemsOf(entries, targetOf, prefix = '') {
+    return (entries || []).map((e, i) => {
+      const value = prefix + String(i)
+      if (e.kind === 'separator') return { value: 'sep' + value, label: '', isSeparator: true, isHeading: false, isItem: false, disabled: true, hasSubmenu: false, submenu: [] }
+      if (e.kind === 'heading') return { value: 'head' + value, label: e.label, isSeparator: false, isHeading: true, isItem: false, disabled: true, hasSubmenu: false, submenu: [] }
+      const submenu = e.children ? actionMenuItemsOf(e.children, targetOf, value + '.') : []
+      const target = submenu.length ? null : (targetOf ? targetOf(e) : null)
+      return {
+        value,
+        label: e.label,
+        isSeparator: false,
+        isHeading: false,
+        isItem: true,
+        hasSubmenu: submenu.length > 0,
+        submenu,
+        // a group's own row only opens its submenu; a leaf with nowhere to go is inert
+        disabled: !e.enabled || (!submenu.length && !target),
+        reason: e.reason || '',
+        confirm: e.confirm || '',
+        target,
+      }
+    })
+  }
+
+  /** What choosing `value` (an item's path) in a menu of `actionMenuItemsOf` items does: its target
+   *  plus the question to ask first (`confirm`), or null (a heading, a disabled item, a group). */
+  function actionMenuChoiceOf(items, value) {
+    const v = String(value)
+    for (const item of items || []) {
+      if (item.value === v) return item.isItem && !item.disabled && item.target ? { ...item.target, confirm: item.confirm || '' } : null
+      if (item.hasSubmenu && v.startsWith(item.value + '.')) return actionMenuChoiceOf(item.submenu, value)
+    }
+    return null
+  }
+
+  /** Whether any item of an action tree carries a confirm text: what the confirmation lookup reads. */
+  function confirmOfActionIn(root, actionId, scope = {}) {
+    if (!root || !actionId) return null
+    const seen = new Set()
+    let found = null
+    const walk = (node, depth) => {
+      if (found || !node || typeof node !== 'object' || depth > 40 || seen.has(node)) return
+      seen.add(node)
+      if (Array.isArray(node)) { for (const x of node) walk(x, depth + 1); return }
+      if (node.actionId === actionId && typeof node.confirm === 'string' && node.confirm.trim()) { found = node; return }
+      for (const k of Object.keys(node)) {
+        const v = node[k]
+        if (v && typeof v === 'object') walk(v, depth + 1)
+      }
+    }
+    walk(root, 0)
+    return found ? actionState(found, scope).confirm : null
+  }
+
+  /**
+   * A toolbar's buttons as a FLAT list of leaves, for a header that lays out its own actions with
+   * its own overflow (Spectra's oj-sp headers: a flat `secondaryActions`, no submenus — never
+   * re-drawn by us): hidden ones dropped, a group stands for its visible leaves (depth first), a split
+   * button for its primary followed by its leaves. Each leaf carries the group path it came from.
+   */
+  function flatActionLeavesOf(buttons, scope = {}) {
+    const out = []
+    const walk = (b) => {
+      if (!b || !hasVisibleAction(b, scope)) return
+      const kids = childrenOfAction(b)
+      if (b.split && kids.length) { out.push({ ...b, children: [], split: false }); kids.forEach(walk); return }
+      if (!b.actionId && !b.route && kids.length) { kids.forEach(walk); return }
+      out.push(b)
+    }
+    for (const b of buttons || []) walk(b)
+    return out
+  }
+
+  /** The rule a header item re-evaluates when the selection changes (enabledWhen / disabledReason,
+   *  with the scope it was projected with), or null when it declares none. */
+  function selectionRuleOf(b, scope = {}) {
+    if (!b || !(b.enabledWhen && String(b.enabledWhen).trim())) return null
+    return { rule: { enabledWhen: b.enabledWhen, disabledReason: b.disabledReason || '' },
+      ruleScope: { state: scope.state || {}, data: scope.data || {}, appState: scope.appState || {}, appData: scope.appData || {} } }
+  }
+
+  /** Whether an item carrying a selectionRuleOf rule is enabled for the selected `rows`. */
+  function ruleHoldsFor(item, rows) {
+    if (!item || !item.rule) return true
+    return actionState(item.rule, { ...(item.ruleScope || {}), selection: Array.isArray(rows) ? rows : [] }).enabled
   }
 
 
@@ -24145,6 +27052,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // RANGE selection on the tape chart (PlanningBoard → oj-gantt): dragging over EMPTY cells of
   // a row launches rangeSelectActionId with { _resourceId, _start, _end } (the «click on the start
   // cell and on the end cell» of OPERA's Room Diary → I Want To: booking, walk-in, out of service).
@@ -24262,6 +27170,234 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const base = Date.parse(d.start + 'Z')
       rangeSink(d.gantt.dataset.rangeAction, { _resourceId: rowId, _start: isoUtc(base + a * DAY), _end: isoUtc(base + b * DAY) }, surfaceAtomOf(d.gantt))
     }, true)
+  }
+
+  // ── WITHOUT DRAGGING (WCAG 2.1.1 Keyboard, 2.5.7 Dragging Movements) — the web's
+  // mateu-planning-board tool row. Under a movable/resizable tape chart, a toolbar: the block to
+  // change (a select — a click on a bar picks it too), one day earlier/later, previous/next row,
+  // one day shorter/longer, the pending change in words, Apply / Cancel. With focus in the toolbar the
+  // arrow keys nudge (Shift+Left/Right change the length), Enter applies, Escape cancels. Apply sends
+  // the SAME action (and parameters) a drag would (core/boards.mjs planningActionOf). The pure half is
+  // tested in Node (test-pms.mjs).
+
+  /** The pending change after one nudge (libs/mateu `nudged`, the same rule): a move keeps the length
+   *  inside the window and walks the rows; a resize moves the END edge, never before the start. */
+  function planningNudged(p, nudge, resourceIds, windowDays) {
+    if (nudge.length) {
+      const endIdx = Math.max(p.startIdx, Math.min(windowDays - 1, p.endIdx + nudge.length))
+      return { ...p, mode: 'resize', resourceId: p.originResourceId, endIdx }
+    }
+    const length = p.endIdx - p.startIdx
+    const startIdx = Math.max(0, Math.min(windowDays - 1 - length, p.startIdx + (nudge.days || 0)))
+    const row = resourceIds.indexOf(p.resourceId)
+    const nextRow = Math.max(0, Math.min(resourceIds.length - 1, row + (nudge.rows || 0)))
+    return { ...p, mode: 'move', startIdx, endIdx: startIdx + length, resourceId: resourceIds[nextRow] != null ? resourceIds[nextRow] : p.resourceId }
+  }
+
+  /** Whether a pending change changes anything. */
+  const planningPendingChanged = (p) => !!p
+    && (p.resourceId !== p.originResourceId || p.startIdx !== p.originStartIdx || p.endIdx !== p.originEndIdx)
+
+  /** A block's pending change before any nudge. */
+  function planningPendingOf(model, blockId) {
+    const b = model && (model.blocks || []).find((x) => x.id === String(blockId))
+    return b ? { blockId: b.id, mode: 'move', resourceId: b.resourceId, startIdx: b.startIdx, endIdx: b.endIdx,
+      originResourceId: b.resourceId, originStartIdx: b.startIdx, originEndIdx: b.endIdx } : null
+  }
+
+  /** Nudges `p` (a move and a resize are separate changes: switching kind starts from the block). */
+  function planningNudgeOf(model, p, nudge) {
+    if (!model || !p) return p
+    if (nudge.length ? !model.resize : !model.move) return p
+    const base = p.mode === (nudge.length ? 'resize' : 'move') ? p : planningPendingOf(model, p.blockId)
+    return planningNudged(base, nudge, model.rows.map((r) => r.id), model.days)
+  }
+
+  /** The action Apply sends: the drag's (moveActionId / resizeActionId) with the new row and days. */
+  function planningApplyOf(model, p) {
+    if (!model || !planningPendingChanged(p)) return null
+    const actionId = p.mode === 'resize' ? model.resize : model.move
+    if (!actionId) return null
+    const day = (i) => new Date(Date.parse(model.from + 'T00:00:00Z') + i * DAY).toISOString().slice(0, 10)
+    return { actionId, parameters: { _blockId: p.blockId, _resourceId: p.resourceId, _start: day(p.startIdx), _end: day(p.endIdx) } }
+  }
+
+  /** The pending change in words ("Smith: Room 102, 3/14/2027 to 3/16/2027"). */
+  function planningPendingText(model, p, lang) {
+    if (!model || !p) return ''
+    const block = (model.blocks || []).find((b) => b.id === p.blockId)
+    const row = (model.rows || []).find((r) => r.id === p.resourceId)
+    const day = (i) => new Date(Date.parse(model.from + 'T00:00:00Z') + i * DAY).toLocaleDateString(lang || undefined, { timeZone: 'UTC' })
+    return chromeText('planningPending', { block: block ? block.label : p.blockId, resource: row ? row.label : p.resourceId, start: day(p.startIdx), end: day(p.endIdx) })
+  }
+
+  /** The block a gantt click landed on (getContextByNode → row and task index), or null. */
+  function planningBlockAtContext(model, ctx) {
+    if (!model || !ctx || ctx.rowIndex == null || ctx.index == null) return null
+    if (ctx.subId && !/^oj-gantt-task/.test(ctx.subId)) return null
+    const tasks = (model.rowTasks || [])[ctx.rowIndex]
+    return tasks && tasks[ctx.index] != null ? tasks[ctx.index] : null
+  }
+
+  const PLANNING_TOOL_KEYS = { ArrowLeft: { days: -1 }, ArrowRight: { days: 1 }, ArrowUp: { rows: -1 }, ArrowDown: { rows: 1 } }
+
+  /** The nudge a key asks for in the toolbar, or null (Shift+Left/Right = length). */
+  function planningKeyNudge(e) {
+    if (!(e.key in PLANNING_TOOL_KEYS) || e.ctrlKey || e.metaKey || e.altKey) return null
+    if (e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return { length: e.key === 'ArrowLeft' ? -1 : 1 }
+    return PLANNING_TOOL_KEYS[e.key]
+  }
+
+  function planningModelOfTools(tools) {
+    try { return JSON.parse(tools.getAttribute('data-planning-tools') || 'null') } catch (e) { return null }
+  }
+
+  /** Paints a tool row from its model and its state (`tools.__mateuPending`, `tools.__mateuBlock`). */
+  function paintPlanningTools(tools) {
+    const doc = tools.ownerDocument
+    const model = planningModelOfTools(tools)
+    tools.textContent = ''
+    tools.hidden = !model || !(model.blocks || []).length
+    if (tools.hidden) return
+    const lang = doc.documentElement && doc.documentElement.getAttribute('lang')
+    if (!tools.__mateuBlock || !model.blocks.some((b) => b.id === tools.__mateuBlock)) { tools.__mateuBlock = model.blocks[0].id; tools.__mateuPending = null }
+    const pending = tools.__mateuPending
+    tools.setAttribute('role', 'toolbar')
+    tools.setAttribute('aria-label', chromeText('planningPick'))
+    tools.setAttribute('aria-description', chromeText('planningKeys'))
+    const select = doc.createElement('select')
+    select.className = 'mateu-planning-pick'
+    select.setAttribute('aria-label', chromeText('planningPick'))
+    for (const b of model.blocks) {
+      const o = doc.createElement('option')
+      const row = model.rows.find((r) => r.id === b.resourceId)
+      o.value = b.id
+      o.textContent = b.label + (row ? ' · ' + row.label : '')
+      if (b.id === tools.__mateuBlock) o.selected = true
+      select.appendChild(o)
+    }
+    tools.appendChild(select)
+    const button = (label, glyph, act, extra) => {
+      const el = doc.createElement('button')
+      el.type = 'button'
+      el.className = 'mateu-planning-tool' + (extra ? ' ' + extra : '')
+      el.setAttribute('data-planning-act', act)
+      if (glyph) { el.setAttribute('aria-label', label); el.title = label; el.textContent = glyph } else el.textContent = label
+      tools.appendChild(el)
+    }
+    if (model.move) {
+      button(chromeText('planningEarlier'), '◀', 'earlier')
+      button(chromeText('planningLater'), '▶', 'later')
+      button(chromeText('planningRowUp'), '▲', 'up')
+      button(chromeText('planningRowDown'), '▼', 'down')
+    }
+    if (model.resize) {
+      button(chromeText('planningShorter'), '−', 'shorter')
+      button(chromeText('planningLonger'), '+', 'longer')
+    }
+    const text = doc.createElement('span')
+    text.className = 'mateu-planning-pending'
+    text.setAttribute('aria-live', 'polite')
+    text.textContent = planningPendingChanged(pending) ? planningPendingText(model, pending, lang) : ''
+    tools.appendChild(text)
+    if (planningPendingChanged(pending)) {
+      button(chromeText('apply'), '', 'apply', 'mateu-planning-apply')
+      button(chromeText('cancel'), '', 'cancel')
+    }
+  }
+
+  const PLANNING_ACTS = { earlier: { days: -1 }, later: { days: 1 }, up: { rows: -1 }, down: { rows: 1 }, shorter: { length: -1 }, longer: { length: 1 } }
+
+  /** Runs one act of a tool row (a nudge, apply, cancel); repaints it, keeping focus on the same control. */
+  function runPlanningTool(tools, act) {
+    const model = planningModelOfTools(tools)
+    if (!model) return
+    const doc = tools.ownerDocument
+    const focusedAct = doc.activeElement && tools.contains(doc.activeElement) ? doc.activeElement.getAttribute('data-planning-act') : null
+    if (act === 'cancel') tools.__mateuPending = null
+    else if (act === 'apply') {
+      const call = planningApplyOf(model, tools.__mateuPending)
+      tools.__mateuPending = null
+      if (call && rangeSink) {
+        const gantt = tools.previousElementSibling
+        rangeSink(call.actionId, call.parameters, surfaceAtomOf(gantt && gantt.matches && gantt.matches('oj-gantt') ? gantt : tools))
+      }
+    } else if (PLANNING_ACTS[act]) {
+      const p = tools.__mateuPending || planningPendingOf(model, tools.__mateuBlock)
+      tools.__mateuPending = planningNudgeOf(model, p, PLANNING_ACTS[act])
+    }
+    paintPlanningTools(tools)
+    const again = focusedAct && tools.querySelector('[data-planning-act="' + focusedAct + '"]')
+    if (again && again.focus) again.focus()
+  }
+
+  /** Installs (once) the tool rows: clicks and keys on them, a bar click picking the block. */
+  function installPlanningTools(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuPlanningTools) return
+    doc.__mateuPlanningTools = true
+    const toolsOf = (t) => (t && t.closest ? t.closest('.mateu-planning-tools') : null)
+    doc.addEventListener('click', (e) => {
+      const tools = toolsOf(e.target)
+      if (tools) {
+        const act = e.target.closest('[data-planning-act]')
+        if (act) { e.preventDefault(); runPlanningTool(tools, act.getAttribute('data-planning-act')) }
+        return
+      }
+      // a click on a bar of the tape chart picks that block in its tool row
+      const gantt = e.target && e.target.closest ? e.target.closest('oj-gantt.mateu-planning') : null
+      const next = gantt && gantt.nextElementSibling
+      if (!next || !next.classList || !next.classList.contains('mateu-planning-tools') || typeof gantt.getContextByNode !== 'function') return
+      const id = planningBlockAtContext(planningModelOfTools(next), gantt.getContextByNode(e.target))
+      if (id && id !== next.__mateuBlock) { next.__mateuBlock = id; next.__mateuPending = null; paintPlanningTools(next) }
+    }, true)
+    doc.addEventListener('change', (e) => {
+      const tools = toolsOf(e.target)
+      if (!tools || !e.target.classList.contains('mateu-planning-pick')) return
+      tools.__mateuBlock = e.target.value
+      tools.__mateuPending = null
+      paintPlanningTools(tools)
+      const pick = tools.querySelector('.mateu-planning-pick')
+      if (pick) pick.focus()
+    }, true)
+    // VB paints (and repaints) the tool rows asynchronously: follow them
+    const Observer = doc.defaultView && doc.defaultView.MutationObserver
+    if (Observer && doc.body) {
+      let queued = false
+      new Observer(() => {
+        if (queued) return
+        queued = true
+        queueMicrotask(() => { queued = false; refreshPlanningTools(doc) })
+      }).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-planning-tools'] })
+    }
+    refreshPlanningTools(doc)
+    doc.addEventListener('keydown', (e) => {
+      const tools = toolsOf(e.target)
+      if (!tools) return
+      // the select keeps its own arrows (choosing the block)
+      if (e.target.classList && e.target.classList.contains('mateu-planning-pick') && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) return
+      const nudge = planningKeyNudge(e)
+      if (nudge) {
+        e.preventDefault()
+        const act = Object.keys(PLANNING_ACTS).find((k) => JSON.stringify(PLANNING_ACTS[k]) === JSON.stringify(nudge))
+        runPlanningTool(tools, act)
+      } else if (e.key === 'Escape' && planningPendingChanged(tools.__mateuPending)) {
+        e.preventDefault(); e.stopPropagation(); runPlanningTool(tools, 'cancel')
+      } else if (e.key === 'Enter' && planningPendingChanged(tools.__mateuPending) && !(e.target.closest && e.target.closest('button'))) {
+        e.preventDefault(); runPlanningTool(tools, 'apply')
+      }
+    }, true)
+  }
+
+  /** Paints every tool row whose model changed (a repaint brings a new data-planning-tools). */
+  function refreshPlanningTools(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc) return
+    for (const tools of doc.querySelectorAll('.mateu-planning-tools')) {
+      const model = tools.getAttribute('data-planning-tools') || ''
+      if (tools.__mateuModel === model) continue
+      tools.__mateuModel = model
+      tools.__mateuPending = null
+      paintPlanningTools(tools)
+    }
   }
 
 
@@ -24560,6 +27696,318 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+  // RECORD PRESENCE (`@App(presence = true)`) on the VB shell — "Ana is editing this record". The
+  // same contract as libs/mateu presence.ts (the web's mateu-presence-chip), so a Vaadin tab and a
+  // Redwood tab of one app see each other:
+  //  - a RECORD page (a route of 2+ segments, or one segment when the page asks to confirm leaving
+  //    with unsaved changes; never …/new, never the root) WATCHES its record: mount-relative route +
+  //    the screen's class. It reports itself every HEARTBEAT_MS with the app-level `_presence` action
+  //    — `viewing`, or `editing` while the page holds unsaved changes — once more at once when that
+  //    flips, and `leave` when the page goes away. The answer is a `PresenceChanged` command with
+  //    the OTHER people.
+  //  - changes others make arrive on the app event stream (appExtras.mjs `_live-updates`, which runs
+  //    for presence too), so the chip follows within a second.
+  //  - the chip is painted into #mateuPresence (main-start-page.html, under the page header band —
+  //    a listing has its own band and no chip). Anonymous callers take no part (nothing answered).
+  // What is pure is tested in Node (test-e2.mjs); the DOM half is wired from loadMateuShell / the
+  // after-reduce hook.
+
+  const PRESENCE_ACTION = '_presence'
+  const PRESENCE_HEARTBEAT_MS = 10000
+
+  /** The presence changes an increment carries (a heartbeat's answer, a stream event). */
+  function presenceChangesOf(increment) {
+    const commands = (increment && increment.commands) || []
+    return commands
+      .filter((c) => c && c.type === 'PresenceChanged' && c.data && typeof c.data.key === 'string')
+      .map((c) => ({ key: c.data.key, entries: Array.isArray(c.data.entries) ? c.data.entries : [] }))
+  }
+
+  /** The route a page reports: no query, no surrounding slashes. */
+  function presenceRouteOf(route) {
+    return String(route || '').split('?')[0].split('#')[0].replace(/\/{2,}/g, '/').replace(/^\/+|\/+$/g, '')
+  }
+
+  /** Whether a page on `route` is a RECORD page (libs/mateu isRecordRoute, the same rule). */
+  function isRecordRoute(route, edits = false) {
+    const path = String(route || '').replace(/\/(edit|view)$/, '')
+    if (!path.length || path === 'new' || path.endsWith('/new')) return false
+    return edits || path.split('/').filter(Boolean).length >= 2
+  }
+
+  /** "Ana", "Ana and Bob", "Ana, Bob and 2 more". */
+  function presenceNamesText(names, lang) {
+    if (names.length <= 1) return names[0] || ''
+    if (names.length === 2) return names[0] + chromeText('presenceAnd', null, lang) + names[1]
+    return chromeText('presenceMore', { names: names.slice(0, 2).join(', '), n: names.length - 2 }, lang)
+  }
+
+  /** What the chip says — editors first (a warning: they may overwrite each other), then viewers. */
+  function presenceSummaryOf(entries, lang) {
+    if (!entries || !entries.length) return null
+    const editors = entries.filter((e) => e.editing).map((e) => e.name)
+    const viewers = entries.filter((e) => !e.editing).map((e) => e.name)
+    const parts = []
+    if (editors.length) parts.push(chromeText(editors.length === 1 ? 'presenceEditing' : 'presenceEditingMany', { names: presenceNamesText(editors, lang) }, lang))
+    if (viewers.length) parts.push(chromeText(viewers.length === 1 ? 'presenceViewing' : 'presenceViewingMany', { names: presenceNamesText(viewers, lang) }, lang))
+    return { text: parts.join(' · '), tone: editors.length ? 'warning' : 'neutral', editors, viewers }
+  }
+
+  /** The people who START editing between two answers (announced once, politely). */
+  function presenceNewEditors(before, after) {
+    const were = new Set((before || []).filter((e) => e.editing).map((e) => e.name))
+    return (after || []).filter((e) => e.editing && !were.has(e.name)).map((e) => e.name)
+  }
+
+  /** Initials for the avatar of a name ("Ana López" → "AL", "ana@x.org" → "A"). */
+  function presenceInitialsOf(name) {
+    const words = String(name || '?').split('@')[0].split(/[\s._-]+/).filter(Boolean)
+    const letters = words.length >= 2 ? words[0][0] + words[1][0] : (words[0] || '?')[0]
+    return (letters || '?').toUpperCase()
+  }
+
+  /**
+   * What the screen on show watches, from the registry: the host's class and whether it edits; null
+   * when there is nothing to watch (no host, an app MEDIATOR still loading its content).
+   */
+  function presencePageOf(hostCtx) {
+    const tree = hostCtx && hostCtx.tree
+    if (!tree || tree.type !== 'ServerSide' || !tree.serverSideType) return null
+    const first = (tree.children || [])[0]
+    if (first && first.metadata && first.metadata.type === 'App') return null
+    const walk = (node) => !!node && typeof node === 'object'
+      && (node.confirmOnNavigationIfDirty === true || (node.children || []).some(walk))
+    return { view: tree.serverSideType, edits: walk(tree) }
+  }
+
+  // ── the singleton ───────────────────────────────────────────────────────────────────────────
+
+  // the tab's id: only told apart from this person's other tabs, never a secret
+  const presenceTab = globalThis.crypto && globalThis.crypto.randomUUID ? globalThis.crypto.randomUUID() : Date.now().toString(36) + '-' + Math.floor((globalThis.performance ? globalThis.performance.now() : 0) * 1000).toString(36)
+  let presenceTarget = null // { base, serverSideType }
+  let presenceWatch = null // { route, view, edits, key, entries, editing, timer }
+  let presenceDirtyReader = () => false
+  let presenceFetch = (...args) => globalThis.fetch(...args)
+
+  /** Whether the shell on show asked for presence. */
+  const presenceEnabled = () => presenceTarget !== null
+
+  /** How the shell's unsaved-changes flag is read ($application.variables.mateuDirty). */
+  function setPresenceDirtyReader(fn) { presenceDirtyReader = typeof fn === 'function' ? fn : () => false }
+
+  /** Test hook: the fetch the reports go through. */
+  function setPresenceFetch(fn) { presenceFetch = fn }
+
+  /** The shell on show (syncAppExtras): `presence` on → record pages report themselves; off → stop. */
+  function syncPresence(shell, base) {
+    const want = !!(shell && shell.presence) && typeof presenceFetch === 'function'
+    if (!want) {
+      if (presenceTarget) { stopPresenceWatch(true); presenceTarget = null; paintPresence() }
+      return
+    }
+    const next = { base: base || '', serverSideType: shell.serverSideType || '' }
+    const changed = !presenceTarget || presenceTarget.base !== next.base || presenceTarget.serverSideType !== next.serverSideType
+    if (changed && presenceTarget) stopPresenceWatch(true)
+    presenceTarget = next
+    if (changed && presenceWatch) startPresenceWatch()
+  }
+
+  /**
+   * The screen on show (the after-reduce hook): its record is watched while it is on screen; another
+   * record (or none) stops the previous watch with a `leave`.
+   */
+  function notePresencePage(page, route) {
+    const r = presenceRouteOf(route)
+    const watchable = !!page && isRecordRoute(r, page.edits)
+    const id = watchable ? r + '|' + page.view : null
+    const current = presenceWatch ? presenceWatch.route + '|' + presenceWatch.view : null
+    if (id === current) {
+      if (presenceWatch) { presenceWatch.edits = page.edits; recheckPresenceEditing() }
+      schedulePresencePaint()
+      return
+    }
+    if (presenceWatch) stopPresenceWatch(true)
+    presenceWatch = watchable ? { route: r, view: page.view, edits: page.edits, entries: [], first: true, editing: !!presenceDirtyReader(), timer: null } : null
+    if (presenceWatch) startPresenceWatch()
+    schedulePresencePaint()
+  }
+
+  /** A presence change from the event stream: the watch of that record follows. */
+  function applyPresenceChange(change) {
+    if (presenceWatch && change && presenceWatch.key === change.key) updatePresence(change.entries)
+  }
+
+  /** The page's unsaved-changes flag may have flipped: report it at once, not on the next beat. */
+  function recheckPresenceEditing() {
+    if (!presenceWatch) return
+    const editing = !!presenceDirtyReader()
+    if (presenceWatch.editing !== editing) {
+      presenceWatch.editing = editing
+      presenceBeat()
+    }
+  }
+
+  /** The page goes away (pagehide): the server forgets this tab now, not in 30 s. */
+  function leavePresence() { if (presenceWatch) void sendPresence(presenceWatch, 'leave') }
+
+  /** The entries the chip shows (the OTHER people on this record). */
+  const presenceEntriesNow = () => (presenceTarget && presenceWatch ? presenceWatch.entries : [])
+
+  function startPresenceWatch() {
+    if (!presenceTarget || !presenceWatch) return
+    presenceBeat()
+    clearInterval(presenceWatch.timer)
+    presenceWatch.timer = setInterval(presenceBeat, PRESENCE_HEARTBEAT_MS)
+  }
+
+  function stopPresenceWatch(leave) {
+    if (!presenceWatch) return
+    clearInterval(presenceWatch.timer)
+    presenceWatch.timer = null
+    if (leave) void sendPresence(presenceWatch, 'leave')
+    presenceWatch.entries = []
+  }
+
+  function presenceBeat() { if (presenceWatch) void sendPresence(presenceWatch, presenceWatch.editing ? 'editing' : 'viewing') }
+
+  function updatePresence(entries) {
+    const watch = presenceWatch
+    if (!watch) return
+    // the first answer is the state found on arrival: announce only who STARTS editing later
+    if (!watch.first) for (const name of presenceNewEditors(watch.entries, entries)) announce(chromeText('presenceStartedEditing', { name }))
+    watch.first = false
+    watch.entries = entries || []
+    schedulePresencePaint()
+  }
+
+  function sendPresence(watch, state) {
+    if (!presenceTarget) return Promise.resolve()
+    const { base, serverSideType } = presenceTarget
+    const url = underPublicBase(base) + '/mateu/v3/sync/_no_route'
+    let request
+    try {
+      request = presenceFetch(url, {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, rendererHeaders(), authHeadersOf()),
+        // a leave sent while the page unloads must still go out
+        keepalive: state === 'leave',
+        body: JSON.stringify({
+          serverSideType: serverSideType || undefined, appState: {}, componentState: {},
+          parameters: { route: watch.route, view: watch.view, tab: presenceTab, state },
+          initiatorComponentId: 'mateu-presence', consumedRoute: '', route: '', actionId: PRESENCE_ACTION,
+        }),
+      })
+    } catch (e) { return Promise.resolve() }
+    return Promise.resolve(request).then(async (res) => {
+      if (!res || !res.ok || state === 'leave') return
+      for (const change of presenceChangesOf(await res.json())) {
+        // a late answer for a record we left changes nothing
+        if (presenceWatch !== watch) return
+        watch.key = change.key
+        updatePresence(change.entries)
+      }
+    }).catch(() => { /* presence is best effort: the next heartbeat tries again */ })
+  }
+
+  // ── DOM ─────────────────────────────────────────────────────────────────────────────────────
+
+  /** The chip's markup, as a plain description (painted by paintPresence; tested in Node). */
+  function presenceChipOf(entries, lang) {
+    const summary = presenceSummaryOf(entries, lang)
+    if (!summary) return null
+    const shown = entries.slice(0, 3)
+    return {
+      tone: summary.tone,
+      text: summary.text,
+      label: chromeText('presenceLabel', null, lang) + ': ' + summary.text,
+      avatars: shown.map((e) => ({ initials: presenceInitialsOf(e.name), name: e.name, editing: !!e.editing })),
+      more: entries.length > shown.length ? entries.length - shown.length : 0,
+    }
+  }
+
+  /** Paints the chip into #mateuPresence; false while the band is not there yet. */
+  function paintPresence(doc = typeof document !== 'undefined' ? document : null) {
+    const host = doc && doc.getElementById('mateuPresence')
+    if (!host) return false
+    const chip = presenceEnabled() ? presenceChipOf(presenceEntriesNow()) : null
+    host.textContent = ''
+    host.hidden = !chip
+    if (!chip) { host.removeAttribute('aria-label'); return true }
+    host.className = 'mateu-presence mateu-presence-' + chip.tone
+    host.setAttribute('role', 'status')
+    host.setAttribute('aria-label', chip.label)
+    const avatars = doc.createElement('span')
+    avatars.className = 'mateu-presence-avatars'
+    avatars.setAttribute('aria-hidden', 'true')
+    for (const a of chip.avatars) {
+      const av = doc.createElement('span')
+      av.className = 'mateu-presence-avatar' + (a.editing ? ' mateu-presence-editing' : '')
+      av.title = a.name
+      av.textContent = a.initials
+      avatars.appendChild(av)
+    }
+    if (chip.more) {
+      const more = doc.createElement('span')
+      more.className = 'mateu-presence-avatar mateu-presence-more'
+      more.textContent = '+' + chip.more
+      avatars.appendChild(more)
+    }
+    const text = doc.createElement('span')
+    text.className = 'mateu-presence-text'
+    text.setAttribute('aria-hidden', 'true')
+    text.textContent = chip.text
+    host.appendChild(avatars)
+    host.appendChild(text)
+    return true
+  }
+
+  // VB updates its bindings asynchronously: the band (and #mateuPresence in it) may come a few frames
+  // after the answer — paint until it is there
+  let presencePaintTries = 0
+  function schedulePresencePaint() {
+    if (typeof requestAnimationFrame !== 'function') { paintPresence(); return }
+    const already = presencePaintTries > 0
+    presencePaintTries = 12
+    if (already) return
+    const tick = () => {
+      if (paintPresence() || --presencePaintTries <= 0) { presencePaintTries = 0; return }
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }
+
+  /** Installs (once) what follows the page: edits flip «editing», the tab leaving says `leave`, a
+   *  re-created band gets the chip back. */
+  function installPresence(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuPresence) return
+    doc.__mateuPresence = true
+    const later = () => setTimeout(recheckPresenceEditing, 0)
+    doc.addEventListener('input', later, true)
+    doc.addEventListener('change', later, true)
+    doc.addEventListener('valueChanged', later, true)
+    doc.addEventListener('click', () => setTimeout(recheckPresenceEditing, 300), true)
+    if (doc.defaultView) doc.defaultView.addEventListener('pagehide', leavePresence)
+  }
+
+  /** The route of the screen on show, mount-relative (the URL; hash routes too). */
+  const presenceCurrentRoute = () => currentRoutePathOf(typeof location !== 'undefined' ? location : null)
+
+  /** Test hook: forget the watch and the shell. */
+  function resetPresence() {
+    if (presenceWatch) clearInterval(presenceWatch.timer)
+    presenceWatch = null
+    presenceTarget = null
+    presenceDirtyReader = () => false
+  }
+
+
+
+
+
+
+
+
+
 
 
 
@@ -24766,6 +28214,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
   }
 
+  // a presence change the leader tab heard, handed to the other tabs (the web's liveUpdates.ts key)
+  const PRESENCE_CHANGE_KEY = 'mateu-presence-change'
+  let presenceBroadcastKey = null
+  function broadcastPresence(change) {
+    if (!presenceBroadcastKey) return
+    storeSet(presenceBroadcastKey, JSON.stringify({ at: Date.now(), tab: tabId, change }))
+    storeRemove(presenceBroadcastKey)
+  }
+
   // the live stream: only the leader tab holds it
   let liveTarget = null
   let liveHeartbeat = null
@@ -24827,6 +28284,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             for (const c of headerChangesOf(inc)) updateHeaderValue(c.id, c.value)
             // the inbox changed for this user (LiveNotifications.publish): the bell follows (inbox.mjs)
             for (const change of notificationsChangedOf(inc)) applyNotificationsChanged(change)
+            // someone opened / started editing / left a record (@App(presence)): the chip follows
+            // (presence.mjs), here and — through storage — in the other tabs of the browser
+            for (const change of presenceChangesOf(inc)) { applyPresenceChange(change); broadcastPresence(change) }
           } catch (e) { /* heartbeat */ }
         }
       }
@@ -24842,7 +28302,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const shared = !hasHostHeaderProvider()
     // header values also change through ordinary answers: scoped whether or not there is a stream
     headerBroadcastKey = shared ? scopedLiveKey(HEADER_VALUES_KEY, base, (shell && shell.serverSideType) || '') : null
-    if (!(shell && shell.liveUpdates)) {
+    // record presence rides the same stream: it runs for either
+    presenceBroadcastKey = shared ? scopedLiveKey(PRESENCE_CHANGE_KEY, base, (shell && shell.serverSideType) || '') : null
+    if (!(shell && (shell.liveUpdates || shell.presence))) {
       if (liveTarget) {
         const previous = liveTarget
         liveTarget = null
@@ -24999,12 +28461,26 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     doc.defaultView.location.assign(url)
   }
 
+  // Saved listing views kept on the SERVER (AppDto.savedViewsOnServer, a signed-in caller): prefs.mjs
+  // is pointed at the app's `_saved-views-*` actions through the shell's `savedViews` sink; else the
+  // browser keeps them. Configured once per app (base + class), so a rebuilt shell keeps the cache.
+  let savedViewsKey = null
+  function syncSavedViews(shell, sinks) {
+    const key = shell && shell.savedViewsOnServer && typeof sinks.savedViews === 'function'
+      ? (sinks.base || '') + '|' + (shell.serverSideType || '') : null
+    if (key === savedViewsKey) return
+    savedViewsKey = key
+    configureSavedViewsServer(key ? (action, parameters) => sinks.savedViews(action, parameters).then(savedViewsOf) : null)
+  }
+
   /** The shell on show + where navigation and app actions go. Called on every shell (re)build. */
   function syncAppExtras(shell, sinks = {}) {
     extrasShell = shell || null
     extrasSinks = sinks || {}
     seedHeaderValues((shell && shell.headerValues) || [])
     syncLive(shell, sinks.base || '')
+    syncPresence(shell, sinks.base || '')
+    syncSavedViews(shell, sinks)
     const doc = docOf()
     if (doc) {
       const values = doc.getElementById('mateuHeaderValues')
@@ -25024,10 +28500,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     doc.__mateuAppExtras = true
     const win = doc.defaultView
     headerPainter = paintHeaderValues
+    installPresence(doc)
     // the other tabs: header values, activity, sign-out
     win.addEventListener('storage', (e) => {
       if (headerBroadcastKey && e.key === headerBroadcastKey && e.newValue) {
         try { const c = JSON.parse(e.newValue); if (c.id) updateHeaderValue(c.id, c.value, { broadcast: false }) } catch (err) { /* not ours */ }
+      }
+      if (presenceBroadcastKey && e.key === presenceBroadcastKey && e.newValue) {
+        try { const r = JSON.parse(e.newValue); if (r.tab !== tabId && r.change) applyPresenceChange(r.change) } catch (err) { /* not ours */ }
       }
       if (e.key === IDLE_SIGN_OUT_KEY && e.newValue && extrasShell && extrasShell.idleSession) idleSignOut(doc, false)
       if (e.key === IDLE_ACTIVITY_KEY) idleCheck(doc)
@@ -25304,6 +28784,530 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // A form field's own action buttons (@FieldAction, wire FormFieldDto.fieldActions).
+  //
+  // Redwood draws a field in many template copies (page form, drawer, dialog, wizard, island…), so the
+  // buttons are NOT markup: after every reduction the bridge notes which fields of the host and of the
+  // surfaces on screen declare actions (setFieldActionContexts), and an installer puts a row of
+  // borderless oj-buttons right after each field host ([data-field-id]) that names one. A press runs an
+  // ordinary action of the field's owner (the host, or its surface) with `_fieldId` and `_value` — the
+  // value the control holds now, typed or not yet sent — through the page's action sink, like a
+  // shortcut or a rule's action; actionOrigin.mjs names the button (data-action-id) and the field.
+
+  let fieldActionIndex = new Map()
+  let fieldActionSink = null
+
+  function setFieldActionSink(fn) { fieldActionSink = typeof fn === 'function' ? fn : null }
+
+  /** The drawable actions of a field: an id and something to show. */
+  function fieldActionsOfField(field) {
+    const declared = field && field.fieldActions
+    if (!Array.isArray(declared)) return []
+    return declared.filter((a) => a && typeof a.actionId === 'string' && a.actionId.trim()
+      && ((a.label && String(a.label).trim()) || (a.icon && String(a.icon).trim())))
+  }
+
+  /** The host's and the on-screen surfaces' fields with actions (overlays are not the page's). */
+  function setFieldActionContexts(reg, hostId = '__root__') {
+    const contexts = (reg && reg.contexts) || {}
+    const stack = new Set((reg && reg.stack) || [])
+    const index = new Map()
+    const note = (ctx, surfaceId) => {
+      if (!ctx || !ctx.tree) return
+      for (const f of collectFields(ctx.tree)) {
+        const actions = fieldActionsOfField(f)
+        if (actions.length && f.fieldId && !index.has(f.fieldId)) index.set(f.fieldId, { actions, surfaceId })
+      }
+    }
+    note(contexts[hostId], '')
+    for (const [id, ctx] of Object.entries(contexts)) if (id !== hostId && !stack.has(id)) note(ctx, id)
+    fieldActionIndex = index
+  }
+
+  const currentFieldActions = () => fieldActionIndex
+
+  /** What a press sends: the action and its parameters (null when the field holds nothing). */
+  function fieldActionRequestOf(action, fieldId, value, language) {
+    const parameters = { _fieldId: fieldId, _value: value === undefined ? null : value }
+    if (language) parameters._language = language
+    return { actionId: action.actionId, parameters }
+  }
+
+  const ROW_CLASS = 'mateu-field-actions'
+
+  function rowFor(doc, host, fieldId, entry) {
+    const row = doc.createElement('div')
+    row.className = ROW_CLASS
+    row.setAttribute('data-field-actions-for', fieldId)
+    // created after VB bound the page: JET must not try to bind it
+    row.setAttribute('data-oj-binding-provider', 'none')
+    row.setAttribute('role', 'group')
+    for (const action of entry.actions) {
+      const label = (action.label && String(action.label).trim()) || action.actionId
+      const button = doc.createElement('oj-button')
+      button.setAttribute('chroming', 'borderless')
+      button.setAttribute('data-action-id', action.actionId)
+      button.setAttribute('data-field-id-of-action', fieldId)
+      button.setAttribute('label', label)
+      button.textContent = label
+      button.addEventListener('ojAction', () => pressFieldAction(host, fieldId, action, entry))
+      row.appendChild(button)
+    }
+    return row
+  }
+
+  function pressFieldAction(host, fieldId, action, entry) {
+    if (!fieldActionSink) return
+    // a multilingual field (mateu-multilingual-field) holds its texts and the language on screen
+    const multilingual = host && host.tagName === 'MATEU-MULTILINGUAL-FIELD'
+    const req = fieldActionRequestOf(action, fieldId, multilingual ? host.texts : (host ? host.value : null),
+      multilingual ? host.getAttribute('data-language') : undefined)
+    fieldActionSink(req.actionId, req.parameters, entry.surfaceId ? { surfaceId: entry.surfaceId } : {})
+  }
+
+  /** Puts (or removes) each field's button row after its host. Idempotent. */
+  function applyFieldActions(doc) {
+    if (!doc || !doc.body) return
+    const index = fieldActionIndex
+    for (const row of Array.from(doc.querySelectorAll('.' + ROW_CLASS))) {
+      const id = row.getAttribute('data-field-actions-for')
+      const host = row.previousElementSibling
+      if (!index.has(id) || !host || host.getAttribute('data-field-id') !== id) row.remove()
+    }
+    for (const host of Array.from(doc.querySelectorAll('[data-field-id]'))) {
+      const fieldId = host.getAttribute('data-field-id')
+      const entry = index.get(fieldId)
+      if (!entry || !host.parentNode) continue
+      const next = host.nextElementSibling
+      if (next && next.getAttribute && next.getAttribute('data-field-actions-for') === fieldId) continue
+      host.parentNode.insertBefore(rowFor(doc, host, fieldId, entry), next || null)
+    }
+  }
+
+  function installFieldActions(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || !doc.body || doc.__mateuFieldActions) return
+    doc.__mateuFieldActions = true
+    let queued = false
+    const run = () => { queued = false; applyFieldActions(doc) }
+    const schedule = () => {
+      if (queued) return
+      queued = true
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run)
+      else setTimeout(run, 0)
+    }
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver(schedule).observe(doc.body, { subtree: true, childList: true })
+    }
+    doc.__mateuFieldActionsRefresh = schedule
+    run()
+  }
+
+  /** After a reduction: the index changed, repaint the rows. */
+  function refreshFieldActionsSoon(doc = typeof document !== 'undefined' ? document : null) {
+    if (doc && doc.__mateuFieldActionsRefresh) doc.__mateuFieldActionsRefresh()
+  }
+
+
+  // A text written in several languages (@Multilingual, stereotype `multilingual`; EXPERIMENTAL).
+  //
+  // The rules are a JS port of libs/mateu `infra/ui/multilingual.ts` (the bridge is one concatenated
+  // script: it cannot import the TS file) — same names, same cases (test-dom.mjs runs them): the UI's
+  // language first; a translation lands on a language only while it still holds what it held when it
+  // was asked; "auto" fills the empty or machine-filled languages, never one a person wrote.
+  //
+  // JET has no such field, so it is `<mateu-multilingual-field>` (light DOM, Redwood classes): a
+  // language switch (oj-style segmented buttons), "show all languages", and — while the server offers
+  // it (`translateActionId`) — Translate and an "auto" switch. The value (an object) and the field's
+  // attributes come as JSON in data-texts / data-attributes (a VB binding cannot stringify); an edit
+  // leaves as `valueChanged` {value: object, updatedFrom: 'internal'}, like every Mateu input here.
+  // A translation is a direct call (runMateuAction, like a lookup's options): the bridge notes after
+  // every reduction which context owns each multilingual field (setMultilingualContexts) and the shell
+  // gives the base (setMultilingualBase). `data-language` on the host tells @FieldAction the language.
+
+  const mlAttribute = (attributes, key) => {
+    if (!attributes) return undefined
+    if (Array.isArray(attributes)) {
+      const pair = attributes.find((a) => a && a.key == key) // eslint-disable-line eqeqeq
+      return pair && pair.value != null ? String(pair.value) : undefined
+    }
+    return attributes[key] != null ? String(attributes[key]) : undefined
+  }
+
+  function parseLanguages(raw) {
+    const out = []
+    for (const part of String(raw || '').split(',')) {
+      const language = part.trim()
+      if (language && !out.includes(language)) out.push(language)
+    }
+    return out
+  }
+
+  function multilingualConfigOf(attributes) {
+    const languages = parseLanguages(mlAttribute(attributes, 'languages'))
+    const action = (mlAttribute(attributes, 'translateActionId') || '').trim()
+    return {
+      languages: languages.length ? languages : ['en'],
+      multiline: mlAttribute(attributes, 'multiline') === 'true',
+      translatable: mlAttribute(attributes, 'translatable') !== 'false',
+      autoTranslate: mlAttribute(attributes, 'autoTranslate') === 'true',
+      translateActionId: action || undefined,
+    }
+  }
+
+  function multilingualTextsOf(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+    const out = {}
+    for (const [language, text] of Object.entries(value)) if (text != null) out[language] = String(text)
+    return out
+  }
+
+  const isWrittenText = (text) => !!text && /\S/.test(text)
+
+  const primaryOf = (tag) => String(tag).split(/[-_]/)[0].toLowerCase()
+
+  function initialLanguage(languages, uiLocale) {
+    const wanted = uiLocale && String(uiLocale).trim()
+    if (wanted) {
+      if (languages.includes(wanted)) return wanted
+      const match = languages.find((l) => primaryOf(l) === primaryOf(wanted))
+      if (match) return match
+    }
+    return languages[0] || 'en'
+  }
+
+  function preferredText(texts, language) {
+    if (language && isWrittenText(texts[language])) return texts[language]
+    if (language) {
+      const match = Object.keys(texts).find((l) => primaryOf(l) === primaryOf(language) && isWrittenText(texts[l]))
+      if (match) return texts[match]
+    }
+    return Object.values(texts).find(isWrittenText) || ''
+  }
+
+  function withText(texts, language, text) {
+    const out = { ...texts }
+    if (text === '') delete out[language]
+    else out[language] = text
+    return out
+  }
+
+  function translationTargets(config, source, texts, machine, explicit) {
+    const others = config.languages.filter((l) => l !== source)
+    const open = others.filter((l) => !isWrittenText(texts[l]) || machine.has(l))
+    return open.length || !explicit ? open : others
+  }
+
+  function translationsOf(answer) {
+    for (const fragment of (answer && answer.fragments) || []) {
+      const found = fragment && fragment.data && fragment.data._translations
+      if (found && typeof found === 'object') return multilingualTextsOf(found)
+    }
+    return {}
+  }
+
+  function snapshotOf(texts, targets) {
+    const out = {}
+    for (const language of targets) out[language] = texts[language] || ''
+    return out
+  }
+
+  function mergeTranslations(texts, machine, translations, asked) {
+    const out = { ...texts }
+    const marks = new Set(machine)
+    let changed = false
+    for (const [language, translated] of Object.entries(translations)) {
+      if (!(language in asked)) continue
+      if ((texts[language] || '') !== asked[language]) continue
+      if (!isWrittenText(translated) || out[language] === translated) continue
+      out[language] = translated
+      marks.add(language)
+      changed = true
+    }
+    return { texts: out, machine: marks, changed }
+  }
+
+  function languageName(code, uiLocale) {
+    try {
+      const name = new Intl.DisplayNames([uiLocale || 'en'], { type: 'language' }).of(code)
+      if (name && name !== code) return name.charAt(0).toLocaleUpperCase(uiLocale || 'en') + name.slice(1)
+    } catch (e) {
+      // an unknown tag or no Intl.DisplayNames: the code
+    }
+    return code
+  }
+
+  /** The widget flags of a multilingual field (rowEditor's extraWidgetOf), or null. */
+  function multilingualWidgetOf(f, value) {
+    if (!f || f.stereotype !== 'multilingual') return null
+    return {
+      isMultilingual: true,
+      multilingualTexts: JSON.stringify(multilingualTextsOf(value)),
+      multilingualAttributes: JSON.stringify(Array.isArray(f.attributes) ? f.attributes : []),
+    }
+  }
+
+  // ── who answers a field's translation ─────────────────────────────────────────────────────────
+
+  let multilingualOwners = new Map()
+  let multilingualBase = ''
+
+  /** The context (host or an on-screen surface) owning each multilingual field, after a reduction. */
+  function setMultilingualContexts(reg, hostId = '__root__', fieldsOf = () => []) {
+    const contexts = (reg && reg.contexts) || {}
+    const owners = new Map()
+    const note = (ctx) => {
+      if (!ctx || !ctx.tree) return
+      for (const f of fieldsOf(ctx.tree)) {
+        if (f && f.stereotype === 'multilingual' && f.fieldId && !owners.has(f.fieldId)) owners.set(f.fieldId, ctx)
+      }
+    }
+    note(contexts[hostId])
+    for (const [id, ctx] of Object.entries(contexts)) if (id !== hostId) note(ctx)
+    multilingualOwners = owners
+  }
+
+  function setMultilingualBase(base) { multilingualBase = base || '' }
+
+  let multilingualCall = null
+
+  /** How a translation reaches the server: (base, ctx, actionId, parameters) → increment. */
+  function setMultilingualCall(fn) { multilingualCall = typeof fn === 'function' ? fn : null }
+
+  /** Asks for a field's translations; resolves with them (null when none came back). */
+  async function requestTranslations(fieldId, actionId, parameters) {
+    const ctx = multilingualOwners.get(fieldId)
+    if (!ctx || !multilingualCall) return null
+    const answer = await multilingualCall(multilingualBase, ctx, actionId, parameters)
+    const texts = translationsOf(answer)
+    return Object.keys(texts).length ? texts : null
+  }
+
+  function sameTexts(texts, json) {
+    let other
+    try { other = multilingualTextsOf(JSON.parse(json || '{}')) } catch (e) { return false }
+    const keys = Object.keys(texts)
+    return keys.length === Object.keys(other).length && keys.every((k) => texts[k] === other[k])
+  }
+
+  // ── the element ───────────────────────────────────────────────────────────────────────────────
+
+  const uiLocaleNow = () => (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) || undefined
+
+  function defineMultilingualField(win = typeof window !== 'undefined' ? window : null) {
+    if (!win || !win.customElements || win.customElements.get('mateu-multilingual-field')) return
+    const doc = win.document
+    class MateuMultilingualField extends win.HTMLElement {
+      static get observedAttributes() { return ['data-texts', 'data-attributes', 'readonly', 'required', 'aria-label'] }
+      constructor() {
+        super()
+        this.machine = new Set()
+        this.showAll = false
+        this.auto = undefined
+        this.translating = false
+        this.failed = false
+        this.chosen = undefined
+        this.own = null
+      }
+      connectedCallback() { this.render() }
+      attributeChangedCallback(name, before, after) {
+        if (!this.isConnected) return
+        // the page binding back what this field just emitted: nothing to redraw (a redraw would take
+        // the focus out of the input being typed in)
+        if (name === 'data-texts' && this.own && sameTexts(this.own, after)) return
+        this.own = null
+        this.render()
+      }
+      get config() {
+        let attributes = []
+        try { attributes = JSON.parse(this.getAttribute('data-attributes') || '[]') } catch (e) { attributes = [] }
+        return multilingualConfigOf(attributes)
+      }
+      get texts() {
+        if (this.own) return this.own
+        try { return multilingualTextsOf(JSON.parse(this.getAttribute('data-texts') || '{}')) } catch (e) { return {} }
+      }
+      get readOnly() { const r = this.getAttribute('readonly'); return r != null && r !== 'false' }
+      get current() {
+        const languages = this.config.languages
+        return this.chosen && languages.includes(this.chosen) ? this.chosen : initialLanguage(languages, uiLocaleNow())
+      }
+      get canTranslate() {
+        const c = this.config
+        return !this.readOnly && !!c.translateActionId && c.translatable && c.languages.length > 1
+      }
+      get autoOn() { return this.auto !== undefined ? this.auto : this.config.autoTranslate }
+      emit(texts) {
+        this.own = texts
+        this.dispatchEvent(new win.CustomEvent('valueChanged', {
+          detail: { value: texts, previousValue: null, updatedFrom: 'internal' }, bubbles: true }))
+      }
+      typed(language, text) {
+        // kept here while typing; it leaves on `change` (blur / Enter), like mateu-markup-field
+        this.machine.delete(language)
+        this.own = withText(this.texts, language, text)
+      }
+      committed(language) {
+        this.emit(this.texts)
+        if (this.autoOn && this.canTranslate && !this.machine.has(language)) this.translate(language, false)
+      }
+      translate(source, explicit) {
+        const config = this.config
+        const texts = this.texts
+        if (!this.canTranslate || this.translating || !isWrittenText(texts[source])) return
+        const targets = translationTargets(config, source, texts, this.machine, explicit)
+        if (!targets.length) return
+        const asked = snapshotOf(texts, targets)
+        this.translating = true
+        this.failed = false
+        this.render()
+        requestTranslations(this.getAttribute('data-field-id') || '', config.translateActionId,
+          { _text: texts[source], _from: source, _targets: targets })
+          .then((translations) => {
+            if (!translations) { this.failed = true; return }
+            const merged = mergeTranslations(this.texts, this.machine, translations, asked)
+            this.machine = merged.machine
+            if (merged.changed) this.emit(merged.texts)
+          }, () => { this.failed = true })
+          .then(() => { this.translating = false; this.render() })
+      }
+      button(text, cls, onClick) {
+        const b = doc.createElement('button')
+        b.type = 'button'
+        b.className = cls
+        b.textContent = text
+        b.addEventListener('click', onClick)
+        return b
+      }
+      input(language) {
+        const config = this.config
+        const name = languageName(language, uiLocaleNow())
+        const label = this.getAttribute('aria-label') || ''
+        const el = doc.createElement(config.multiline ? 'textarea' : 'input')
+        if (config.multiline) el.rows = 3
+        else el.type = 'text'
+        el.className = 'mateu-multilingual-input oj-text-field-input'
+        el.lang = language
+        el.value = this.texts[language] || ''
+        el.placeholder = chromeText('multilingualMissing')
+        el.setAttribute('aria-label', label ? `${label} (${name})` : name)
+        const required = this.getAttribute('required')
+        if (required != null && required !== 'false' && language === config.languages[0]) el.setAttribute('aria-required', 'true')
+        el.addEventListener('input', () => this.typed(language, el.value))
+        el.addEventListener('change', () => this.committed(language))
+        return el
+      }
+      mark(language) {
+        if (!this.machine.has(language)) return null
+        const span = doc.createElement('span')
+        span.className = 'mateu-multilingual-machine'
+        span.title = chromeText('multilingualMachine')
+        span.textContent = 'auto'
+        return span
+      }
+      render() {
+        const config = this.config
+        const languages = config.languages
+        const texts = this.texts
+        const current = this.current
+        this.setAttribute('data-language', current)
+        this.textContent = ''
+        this.classList.add('mateu-multilingual-field')
+        const several = languages.length > 1
+        if (several || this.canTranslate) {
+          const bar = doc.createElement('div')
+          bar.className = 'mateu-multilingual-bar'
+          if (several && !this.showAll) {
+            const tabs = doc.createElement('div')
+            tabs.className = 'mateu-multilingual-langs'
+            tabs.setAttribute('role', 'tablist')
+            tabs.setAttribute('aria-label', chromeText('multilingualLanguage'))
+            for (const language of languages) {
+              const tab = this.button(language.toUpperCase() + (this.machine.has(language) ? '*' : ''), 'mateu-multilingual-lang',
+                () => { this.chosen = language; this.render() })
+              tab.setAttribute('role', 'tab')
+              tab.setAttribute('aria-selected', language === current ? 'true' : 'false')
+              tab.setAttribute('data-written', isWrittenText(texts[language]) ? 'true' : 'false')
+              tab.title = languageName(language, uiLocaleNow())
+              tabs.appendChild(tab)
+            }
+            bar.appendChild(tabs)
+          }
+          if (several) {
+            const all = this.button(chromeText(this.showAll ? 'multilingualShowOne' : 'multilingualShowAll'), 'mateu-multilingual-link',
+              () => { this.showAll = !this.showAll; this.render() })
+            all.setAttribute('aria-pressed', this.showAll ? 'true' : 'false')
+            bar.appendChild(all)
+          }
+          if (this.canTranslate) {
+            const translate = this.button(chromeText(this.translating ? 'multilingualTranslating' : 'multilingualTranslate'),
+              'mateu-multilingual-translate', () => this.translate(current, true))
+            translate.disabled = this.translating || !isWrittenText(texts[current])
+            translate.title = chromeText('multilingualTranslateFrom', { language: languageName(current, uiLocaleNow()) })
+            if (this.translating) translate.setAttribute('aria-busy', 'true')
+            bar.appendChild(translate)
+            const auto = doc.createElement('label')
+            auto.className = 'mateu-multilingual-auto'
+            const box = doc.createElement('input')
+            box.type = 'checkbox'
+            box.checked = this.autoOn
+            box.addEventListener('change', () => { this.auto = box.checked })
+            auto.appendChild(box)
+            auto.appendChild(doc.createTextNode(chromeText('multilingualAuto')))
+            bar.appendChild(auto)
+          }
+          this.appendChild(bar)
+        }
+        if (this.readOnly) {
+          if (this.showAll) {
+            const dl = doc.createElement('dl')
+            dl.className = 'mateu-multilingual-all'
+            for (const language of languages) {
+              const dt = doc.createElement('dt')
+              dt.textContent = languageName(language, uiLocaleNow())
+              const dd = doc.createElement('dd')
+              dd.lang = language
+              dd.textContent = texts[language] || '—'
+              dl.appendChild(dt)
+              dl.appendChild(dd)
+            }
+            this.appendChild(dl)
+          } else {
+            const text = doc.createElement('div')
+            text.className = 'mateu-multilingual-text'
+            text.lang = current
+            text.textContent = preferredText(texts, current) || '—'
+            this.appendChild(text)
+          }
+          return
+        }
+        const rows = this.showAll ? languages : [current]
+        for (const language of rows) {
+          const row = doc.createElement('div')
+          row.className = 'mateu-multilingual-row'
+          if (this.showAll) {
+            const name = doc.createElement('span')
+            name.className = 'mateu-multilingual-name'
+            name.textContent = languageName(language, uiLocaleNow())
+            row.appendChild(name)
+          }
+          row.appendChild(this.input(language))
+          const mark = this.mark(language)
+          if (mark) row.appendChild(mark)
+          this.appendChild(row)
+        }
+        if (this.failed) {
+          const error = doc.createElement('div')
+          error.className = 'mateu-multilingual-error'
+          error.setAttribute('role', 'alert')
+          error.textContent = chromeText('multilingualTranslateFailed')
+          this.appendChild(error)
+        }
+      }
+    }
+    win.customElements.define('mateu-multilingual-field', MateuMultilingualField)
+  }
+
+
 
   // FLOATING WINDOWS on mouse hover (and on keyboard focus): a rate's summary, a
   // cell's detail. ONE shared JET oj-popup, created outside Knockout, whose
@@ -25423,6 +29427,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
+
   // DRAGGING ROWS TO A DESTINATION: the rows of a @DragRows(type) listing are dragged with the dnd
   // of JET's own oj-table (dnd.drag.rows.data-types = the type's MIME type); a DropZone
   // (isDropZone atom) accepts that MIME type — it highlights while something of its own passes over it — and on
@@ -25530,6 +29537,52 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }, true)
   }
 
+  // ── WITHOUT DRAGGING (WCAG 2.1.1 Keyboard, 2.5.7 Dragging Movements) — libs/mateu dragAndDrop.ts
+  // publishDragSelection: the page's @DragRows listing has rows CHECKED → every drop zone accepting
+  // its type offers «Move the selected rows here (n)», which runs the same drop action with their ids.
+  // The selection lives in the shell ($application.variables.mateuListing/-Rows/-Selection): read
+  // through a reader the shell installs, so the button follows whatever changed it.
+
+  /** The ids of the checked rows of a listing that drags `mime` — [] for another type or none. */
+  function dragSelectionIdsOf(listing, rows, selection, mime) {
+    if (!listing || !listing.dragType || !mime || dragMimeOf(listing.dragType) !== mime) return []
+    return selectedRowsOf(rows, selection).map((r) => (r && r.id != null ? String(r.id) : null)).filter((id) => id != null)
+  }
+
+  let dragSelectionReader = () => null
+  function setDragSelectionReader(fn) { dragSelectionReader = typeof fn === 'function' ? fn : () => null }
+
+  function selectedIdsFor(zone) {
+    const now = dragSelectionReader() || {}
+    return dragSelectionIdsOf(now.listing, now.rows, now.selection, zone.getAttribute('data-drop-accept'))
+  }
+
+  /** Shows (or hides) each zone's «move the selected rows here» button for the selection on screen. */
+  function refreshDropSelection(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc) return
+    for (const zone of doc.querySelectorAll('.mateu-drop-zone[data-drop-accept]')) {
+      const button = zone.querySelector('.mateu-drop-selected')
+      if (!button) continue
+      const ids = selectedIdsFor(zone)
+      button.hidden = !ids.length
+      if (ids.length) button.textContent = chromeText('dropSelected', { count: ids.length })
+    }
+  }
+
+  // after a selection change or a repaint (VB binds asynchronously): a few frames, then stop
+  let dropSelectionTries = 0
+  function refreshDropSelectionSoon(doc = typeof document !== 'undefined' ? document : null) {
+    if (typeof requestAnimationFrame !== 'function') { refreshDropSelection(doc); return }
+    const running = dropSelectionTries > 0
+    dropSelectionTries = 6
+    if (running) return
+    const tick = () => {
+      refreshDropSelection(doc)
+      if (--dropSelectionTries > 0) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }
+
   function installDragAndDrop(doc = typeof document !== 'undefined' ? document : null) {
     if (!doc || doc.__mateuDnd) return
     doc.__mateuDnd = true
@@ -25565,6 +29618,19 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       for (const z of doc.querySelectorAll('.mateu-drop-zone')) z.classList.remove('mateu-drop-ready', 'mateu-drop-over')
     }
     doc.addEventListener('dragend', clear, true)
+    // the button of a zone: the same drop, with the checked rows
+    doc.addEventListener('click', (e) => {
+      const button = e.target && e.target.closest ? e.target.closest('.mateu-drop-selected') : null
+      const zone = button && button.closest('.mateu-drop-zone[data-drop-accept]')
+      if (!zone || !dropSink) return
+      const ids = selectedIdsFor(zone)
+      if (!ids.length) return
+      e.preventDefault()
+      let params = {}
+      try { params = JSON.parse(zone.getAttribute('data-drop-params') || '{}') } catch (err) { params = {} }
+      const mime = zone.getAttribute('data-drop-accept')
+      dropSink(zone.getAttribute('data-drop-action'), { ...params, _draggedIds: ids, _dragType: dragTypeOfMime(mime) }, surfaceAtomOf(zone))
+    }, true)
     doc.addEventListener('drop', (e) => {
       const zone = zoneOf(e.target, e)
       if (!zone) return
@@ -25964,11 +30030,152 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // without virtualisation). A MutationObserver repeats it when JET repaints (sort, page, refresh).
 
   let tones = []
+  // per row on screen: its place in a TREE listing (level, expandable, expanded) and whether it is the
+  // row the page shows (the current one) — or null for a row of a plain listing that is neither
+  let rowMarks = []
 
-  /** The tones of the rows on screen, in order (from listingOf(...).rows: each one's _tone). */
+  /** The tones of the rows on screen, in order (from listingOf(...).rows: each one's _tone), and their
+   *  tree / current marks (treeRowMarksOf). */
   function setListingTones(rows) {
     tones = (rows || []).map((r) => (r && r._tone) || '')
+    rowMarks = treeRowMarksOf(rows)
     applyRowTonesSoon()
+  }
+
+  /**
+   * What a TREE listing's rows say to assistive technology, and which row is the CURRENT one (the
+   * record the page shows), from the listing's rows (listingOf: `_treeDepth`, `__hasChildren`,
+   * `__uiValue` = open, `__current`): `{ level, expandable, expanded, current, key, uiKey }` per row,
+   * level 1-based (aria-level); null for a row with nothing to say. oj-table draws a tree listing as
+   * flattened rows (the disclosure is the first column's), so the treegrid semantics — aria-level,
+   * aria-expanded, aria-selected — are laid on its rows here (applyTreeMarks).
+   */
+  function treeRowMarksOf(rows) {
+    return (rows || []).map((r) => {
+      if (!r || typeof r !== 'object') return null
+      const tree = r._treeDepth != null
+      if (!tree && !r.__current) return null
+      return {
+        level: tree ? r._treeDepth + 1 : 0,
+        expandable: !!r.__hasChildren,
+        expanded: !!r.__hasChildren && !!r.__uiValue,
+        current: !!r.__current,
+        key: r._rowNumber,
+      }
+    })
+  }
+
+  /** The row a treegrid key leads to from row `i` (WAI-ARIA treegrid, row focus): → opens a closed
+   *  row, else goes to its first child; ← closes an open row, else goes to its parent; ↑/↓ the row
+   *  above/below. `{ toggle }`
+   *  (open/close row i), `{ move: j }`, or null (nothing to do: the table keeps the key). */
+  function treeKeyMoveOf(marks, i, key) {
+    const m = marks && marks[i]
+    if (!m || !m.level) return null
+    if (key === 'ArrowRight') {
+      if (m.expandable && !m.expanded) return { toggle: i }
+      if (m.expandable && m.expanded && marks[i + 1] && marks[i + 1].level > m.level) return { move: i + 1 }
+      return null
+    }
+    // ↑/↓ are ours too on a tree: after a node opens or closes the table is repainted and JET's own
+    // ↑/↓ restart from the first row, whatever its current row says
+    if (key === 'ArrowDown') return marks[i + 1] ? { move: i + 1 } : null
+    if (key === 'ArrowUp') return i > 0 ? { move: i - 1 } : null
+    if (key === 'ArrowLeft') {
+      if (m.expandable && m.expanded) return { toggle: i }
+      for (let j = i - 1; j >= 0; j--) if (marks[j] && marks[j].level && marks[j].level < m.level) return { move: j }
+      return null
+    }
+    return null
+  }
+
+  const CURRENT_ROW_CLASS = 'mateu-row-current'
+
+  /** Lays the marks on the table's rows: treegrid role, aria-level/-expanded, the current row selected. */
+  function applyTreeMarks(table, trs) {
+    const tree = rowMarks.some((m) => m && m.level)
+    const grid = table.querySelector('table')
+    if (grid) {
+      if (tree && grid.getAttribute('role') !== 'treegrid') grid.setAttribute('role', 'treegrid')
+      else if (!tree && grid.getAttribute('role') === 'treegrid') grid.setAttribute('role', 'grid')
+    }
+    trs.forEach((tr, i) => {
+      const m = rowMarks[i]
+      const set = (name, value) => { if (value == null) { if (tr.hasAttribute(name)) tr.removeAttribute(name) } else if (tr.getAttribute(name) !== value) tr.setAttribute(name, value) }
+      set('aria-level', m && m.level ? String(m.level) : null)
+      set('aria-expanded', m && m.level && m.expandable ? String(m.expanded) : null)
+      set('aria-selected', m && m.current ? 'true' : (tree ? 'false' : null))
+      if (m && m.current) tr.classList.add(CURRENT_ROW_CLASS)
+      else tr.classList.remove(CURRENT_ROW_CLASS)
+    })
+  }
+
+  // after a keyboard toggle the table repaints its rows: the row the user was on gets the focus back
+  let pendingFocusKey = null
+
+  function focusRowSoon(table, key, frames = 20) {
+    if (typeof requestAnimationFrame === 'undefined') return
+    let left = frames
+    const tick = () => {
+      // once the table painted the rows now projected, the row is set by its key AND its index: by
+      // the key alone JET takes it without its index and its own ↑/↓ restart from the top
+      const index = rowMarks.findIndex((m) => m && String(m.key) === String(key))
+      const painted = table.querySelectorAll('tbody tr').length === rowMarks.length
+      if (index >= 0 && painted) {
+        try { table.currentRow = { rowKey: key, rowIndex: index } } catch (ignored) { /* not painted yet */ }
+      }
+      const cr = table.currentRow
+      if (cr && String(cr.rowKey) === String(key) && cr.rowIndex != null) {
+        const target = [...table.querySelectorAll('tbody tr')][cr.rowIndex]
+        const cell = target ? target.querySelector('td') : null
+        if (cell && typeof cell.focus === 'function' && !table.contains(document.activeElement)) cell.focus()
+        return
+      }
+      if (--left > 0) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }
+
+  /** The row index (in the marks) the table's current row is: by its KEY — after a repaint JET may know
+   *  the key and not yet the index. -1 when there is none. */
+  function currentRowIndexOf(marks, currentRow) {
+    if (!currentRow) return -1
+    if (currentRow.rowKey != null) {
+      const i = (marks || []).findIndex((m) => m && String(m.key) === String(currentRow.rowKey))
+      if (i >= 0) return i
+    }
+    return currentRow.rowIndex != null ? currentRow.rowIndex : -1
+  }
+
+  /** The treegrid keys on a tree listing's table (heard in capture, before oj-table moves the cell). */
+  function installTreeKeys(doc) {
+    doc.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+      const table = e.target && typeof e.target.closest === 'function' ? e.target.closest('#mateuTable') : null
+      if (!table || !rowMarks.some((m) => m && m.level)) return
+      // a key typed INTO an editor of the row is the editor's
+      if (e.target.closest('input, textarea, oj-input-text, oj-input-number, oj-select-single, oj-c-select-single')) return
+      const trs = [...table.querySelectorAll('tbody tr')]
+      const tr = e.target.closest('tr')
+      let i = tr ? trs.indexOf(tr) : -1
+      if (i < 0) i = currentRowIndexOf(rowMarks, table.currentRow)
+      const plan = treeKeyMoveOf(rowMarks, i, e.key)
+      if (!plan) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (plan.toggle != null) {
+        const button = trs[plan.toggle] && trs[plan.toggle].querySelector('.mateu-tree-cell oj-button')
+        const inner = button && (button.querySelector('button') || button)
+        if (!inner) return
+        pendingFocusKey = rowMarks[plan.toggle].key
+        inner.click()
+        focusRowSoon(table, pendingFocusKey)
+        return
+      }
+      const key = rowMarks[plan.move] && rowMarks[plan.move].key
+      if (key != null) focusRowSoon(table, key, 2)
+    }, true)
   }
 
   const toneClassOf = (tone) => (tone ? 'mateu-row-tone-' + tone : '')
@@ -25977,6 +30184,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const table = doc.getElementById('mateuTable')
     if (!table) return 0
     const trs = table.querySelectorAll('tbody tr')
+    applyTreeMarks(table, trs)
     let n = 0
     trs.forEach((tr, i) => {
       const want = toneClassOf(tones[i])
@@ -25999,9 +30207,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!doc || doc.__mateuRowTones || typeof MutationObserver === 'undefined') return
     doc.__mateuRowTones = true
     installCellTitles(doc)
+    installTreeKeys(doc)
     let pending = false
     new MutationObserver(() => {
-      if (pending || !tones.some(Boolean)) return
+      if (pending || !(tones.some(Boolean) || rowMarks.some(Boolean))) return
       pending = true
       requestAnimationFrame(() => { pending = false; applyRowTones(doc) })
     }).observe(doc.body, { childList: true, subtree: true })
@@ -26055,6 +30264,39 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // shortcut and its rows (data-row-select-*, the isGrid atom); the action goes back to the grid's
   // SURFACE (an inline island's).
   let rowSelectSink = null
+
+  // The row last selected on each grid field, by fieldId: later actions of the form carry it as
+  // `<fieldId>_selected_items` (the web grid writes the same key into its state), so an action of a
+  // nested level — nested-form-action-conditions-prices-applyRate — reads the selection of ITS grid
+  // (conditions-prices-rates_selected_items) at any depth (design/backoffice-components.md A6).
+  const gridSelections = {}
+  function rememberGridSelection(fieldId, row) {
+    if (fieldId) gridSelections[String(fieldId)] = row == null ? [] : [row]
+  }
+  function clearGridSelections() { for (const k of Object.keys(gridSelections)) delete gridSelections[k] }
+
+  /**
+   * `componentState` with `<fieldId>_selected_items` for every grid field of it whose row is selected
+   * — only while that row is still among the field's rows (a reload that dropped it drops the
+   * selection), and never over a selection the state already carries.
+   */
+  function withGridFieldSelections(componentState) {
+    let out = componentState
+    for (const [fieldId, selected] of Object.entries(gridSelections)) {
+      const key = fieldId + '_selected_items'
+      const rows = componentState && componentState[fieldId]
+      if (!Array.isArray(rows) || (componentState && componentState[key] !== undefined)) continue
+      const plain = (r) => JSON.stringify(r && typeof r === 'object'
+        ? Object.fromEntries(Object.entries(r).filter(([k]) => k !== '_rowNumber' && !k.startsWith('__'))) : r)
+      const present = new Set(rows.map(plain))
+      const still = selected.filter((r) => present.has(plain(r)))
+      if (!still.length) continue
+      if (out === componentState) out = { ...componentState }
+      out[key] = still
+    }
+    return out
+  }
+
   function setRowSelectSink(fn) { rowSelectSink = typeof fn === 'function' ? fn : null }
 
   const rowsOfSelectHost = (host) => {
@@ -26076,6 +30318,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const select = (host, index) => {
       const rows = rowsOfSelectHost(host)
       if (!rowSelectSink || index == null || index < 0 || index >= rows.length) return false
+      rememberGridSelection(host.getAttribute('data-row-select-field'), rows[index])
       rowSelectSink(host.getAttribute('data-row-select-action'), { _clickedRow: rows[index] }, surfaceAtomOf(host))
       return true
     }
@@ -26121,11 +30364,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const TOC_EMPTY = { on: false, entries: [], cls: '' }
   const TOC_CLASS = 'mateu-has-toc'
 
-  /** Is this the @Zones row (a HorizontalLayout of flex-basis columns)? A horizontal form has no index. */
+  /**
+   * Is this the @Zones row? A horizontal form has no index. Since coherence-plan #9 the row is a
+   * ResponsiveGrid of columns that stacks below a width (stackBelow, no named areas — an @Aside page's
+   * "main aside" grid is a page frame, not a row); older servers sent a HorizontalLayout of flex-basis
+   * columns. Missing the grid shape gave a four-zone record page an index (3.0.19 field report).
+   */
   function isZonedRow(n) {
-    if (!n || !n.metadata || n.metadata.type !== 'HorizontalLayout') return false
+    if (!n || !n.metadata) return false
     const kids = n.children || []
-    return kids.length >= 2 && kids.every((k) => /flex:\s*1 1 calc\(/.test(String((k && k.style) || '')))
+    if (kids.length < 2) return false
+    if (n.metadata.type === 'ResponsiveGrid') {
+      return !!n.metadata.stackBelow && !String(n.metadata.gridTemplateAreas || '').trim()
+    }
+    return n.metadata.type === 'HorizontalLayout'
+      && kids.every((k) => /flex:\s*1 1 calc\(/.test(String((k && k.style) || '')))
   }
 
   /** Is this a content page with a detail slot (@Aside → ContentLayout: a grid with an `aside` area)? */
@@ -26726,6 +30979,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const shape = (items) => items.map((item) => {
       const row = {}
       for (const id of columnIds) row[id] = getByPath(item, pathOf(id))
+      // `viewable: false` is part of the listing row contract (a tree's group node: it expands, it
+      // does not open) — carried though it is no column, or a click on a group opened its route
+      if (item && item[ROW_VIEWABLE] === false) row[ROW_VIEWABLE] = false
       if (childrenId) {
         const kids = getByPath(item, pathOf(childrenId))
         if (Array.isArray(kids)) row[childrenId] = shape(kids)
@@ -26734,6 +30990,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     })
     return shape(arr)
   }
+
+  /** The row field that says a row does not open (a tree's group node). */
+  const ROW_VIEWABLE = 'viewable'
 
   /** The field a tree listing (`gridLayout: tree`) nests each row's next level under. */
   const TREE_CHILDREN = 'children'
@@ -26760,8 +31019,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * `encodeURIComponent(…)`) is EVALUATED, like libs/mateu's interpolateUrl — read as a path it came
    * out empty, so a listing's page, size, search and filters never reached its source.
    */
-  function restScopeValue(expr, scope) {
-    if (!REST_PLAIN_PATH.test(String(expr))) return evaluateExpression(expr, scope || {})
+  function restScopeValue(expr, rawScope) {
+    const scope = withRouteScope(rawScope)
+    if (!REST_PLAIN_PATH.test(String(expr))) return evaluateExpression(expr, scope)
     const path = String(expr).trim().replace(/\[\s*['"]([^'"\]]+)['"]\s*\]/g, '.$1')
     const parts = path.split('.').filter((p) => p !== '')
     if (!parts.length) return undefined
@@ -26855,7 +31115,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const raw = restScopeValue(valueExpr, scope)
       const value = explicitlyEncoded != null ? jsText(raw) : restText(raw)
       if (originOpen || (first && lit === '')) {
-        if (/^\s*state\b/.test(valueExpr)) throw new Error('A client state value cannot choose the origin of a URL: ' + src)
+        if (/^\s*(state|route)\b/.test(valueExpr)) throw new Error('A client state value cannot choose the origin of a URL: ' + src)
         out += explicitlyEncoded != null ? encodeURIComponent(value) : value
       } else if (/[?#]/.test(literal)) {
         out += encodeURIComponent(value)
@@ -26925,14 +31185,102 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!res.ok) {
       const err = new Error('External REST fetch failed: ' + res.status)
       err.status = res.status
-      // what the service said about it, for the user's toast
-      try { err.detail = typeof res.text === 'function' ? serviceMessageOf(await res.text()) : undefined } catch (e) { err.detail = undefined }
+      // what the service said about it, for the user's toast — and the fields it names, for the form
+      try {
+        const text = typeof res.text === 'function' ? await res.text() : undefined
+        err.detail = serviceMessageOf(text)
+        err.fieldErrors = serviceFieldErrorsOf(text)
+      } catch (e) { err.detail = undefined }
       throw err
     }
     if (res.status === 204 || res.status === 205) return null
     if (typeof res.text !== 'function') return res.json()
     const text = await res.text()
     return text.trim() === '' ? null : JSON.parse(text)
+  }
+
+  const FIELD_CONTAINERS = ['errors', 'invalid-params', 'invalidParams', 'fieldErrors', 'violations', 'detail']
+  const FIELD_KEYS = ['field', 'name', 'property', 'propertyPath', 'param', 'pointer', 'path', 'loc']
+  const FIELD_MESSAGE_KEYS = ['message', 'reason', 'detail', 'msg', 'defaultMessage', 'title']
+  const LOC_ROOTS = ['body', 'query', 'path', 'header', 'cookie']
+
+  /**
+   * The fields a failed call's error body names (field → its first message), undefined when none:
+   * `errors`, `invalid-params`, `invalidParams`, `fieldErrors`, `violations` and a `detail` LIST, the
+   * first that yields any — RFC 7807/9457 and its dialects. The rule of libs/mateu fieldErrorsOf and
+   * the server's ServiceFieldErrors, pinned by conformance/client/service-errors.json.
+   */
+  function serviceFieldErrorsOf(body) {
+    let json = body
+    if (typeof body === 'string') {
+      const text = body.trim()
+      if (text.charAt(0) !== '{') return undefined
+      try { json = JSON.parse(text) } catch (e) { return undefined }
+    }
+    if (!json || typeof json !== 'object' || Array.isArray(json)) return undefined
+    const clip = (t) => {
+      // eslint-disable-next-line no-control-regex
+      const clean = String(t).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim()
+      if (!clean) return undefined
+      return clean.length > 300 ? clean.slice(0, 299) + '…' : clean
+    }
+    const normalized = (raw) => {
+      let n = String(raw).trim()
+      if (n.charAt(0) === '#') n = n.slice(1)
+      if (n.charAt(0) === '/') n = n.slice(1).split('/').join('.')
+      else if (n.indexOf('$.') === 0) n = n.slice(2)
+      else if (n === '$') n = ''
+      return n.trim() ? n : undefined
+    }
+    const nameOf = (node, loc) => {
+      if (loc && Array.isArray(node)) {
+        const parts = node.map((p) => String(p))
+        if (parts.length && LOC_ROOTS.indexOf(parts[0]) >= 0) parts.shift()
+        return parts.length ? parts.join('.') : undefined
+      }
+      return typeof node === 'string' ? normalized(node) : undefined
+    }
+    const read = (value) => {
+      const out = {}
+      const put = (f, m) => { if (f && m && !(f in out)) out[f] = m }
+      if (Array.isArray(value)) {
+        for (const e of value) {
+          if (Object.keys(out).length >= 50) break
+          if (!e || typeof e !== 'object' || Array.isArray(e)) continue
+          let field
+          for (const k of FIELD_KEYS) { field = nameOf(e[k], k === 'loc'); if (field) break }
+          let message
+          for (const k of FIELD_MESSAGE_KEYS) { if (typeof e[k] === 'string') message = clip(e[k]); if (message) break }
+          put(field, message)
+        }
+      } else if (value && typeof value === 'object') {
+        for (const key of Object.keys(value)) {
+          if (Object.keys(out).length >= 50) break
+          const v = value[key]
+          let message
+          if (typeof v === 'string') message = clip(v)
+          else if (Array.isArray(v)) { for (const m of v) { if (typeof m === 'string') message = clip(m); if (message) break } }
+          put(normalized(key), message)
+        }
+      }
+      return out
+    }
+    for (const key of FIELD_CONTAINERS) {
+      const value = json[key]
+      if (value == null || (key === 'detail' && !Array.isArray(value))) continue
+      const out = read(value)
+      if (Object.keys(out).length) return out
+    }
+    return undefined
+  }
+
+  /** The form field a service's field name lands on: same id, else ignoring case, else dots as `a-b`. */
+  function fieldErrorTargetOf(name, fieldIds) {
+    if (fieldIds.indexOf(name) >= 0) return name
+    const lower = String(name).toLowerCase()
+    const dashed = lower.split('.').join('-')
+    return fieldIds.find((id) => String(id).toLowerCase() === lower)
+      || fieldIds.find((id) => String(id).toLowerCase() === dashed)
   }
 
   /**
@@ -27361,8 +31709,27 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const isProxy = viaProxy(rest.source) && !!opts.server
     // what the service said (its error body: e.detail direct, _restfetchError.detail proxied) when it
     // said something, else the generic text
-    const failure = (status, detail) => restIncrement([], [{ variant: 'error',
-      text: (typeof detail === 'string' && detail.trim()) ? detail : 'Request failed' + (status > 0 ? ' (HTTP ' + status + ')' : '') }])
+    // a validation answer naming the form's fields marks them (refusedFieldsOf reads `data.errors`, as
+    // for a save the Mateu server refused); a field the form lacks is named in the message
+    const failure = (status, detail, fieldErrors) => {
+      const named = fieldErrors && typeof fieldErrors === 'object' ? Object.keys(fieldErrors) : []
+      if (kind === 'action' && named.length) {
+        const ids = (ctx && ctx.tree ? collectFields(ctx.tree).map((f) => f.fieldId) : []).concat(Object.keys(state))
+        const errors = {}
+        const unplaced = []
+        for (const name of named) {
+          const text = String(fieldErrors[name])
+          const id = fieldErrorTargetOf(name, ids)
+          if (id) errors[id] = [text]
+          else unplaced.push(name + ': ' + text)
+        }
+        const text = ['There are validation errors'].concat(unplaced).join('\n')
+        return restIncrement(Object.keys(errors).length ? [{ targetComponentId: target, data: { errors } }] : [],
+          [{ variant: 'error', text }])
+      }
+      return restIncrement([], [{ variant: 'error',
+        text: (typeof detail === 'string' && detail.trim()) ? detail : 'Request failed' + (status > 0 ? ' (HTTP ' + status + ')' : '') }])
+    }
     const success = (json, mergeResult) => {
       const fragments = []
       let merged = state
@@ -27399,7 +31766,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (!inc || isDuplicateAnswer(inc)) return duplicateAnswer()
       const appData = (inc && inc.appData) || {}
       const err = appData._restfetchError
-      if (err) return failure(typeof err.status === 'number' ? err.status : 0, err.detail)
+      if (err) return failure(typeof err.status === 'number' ? err.status : 0, err.detail, err.fieldErrors)
       return success(appData._restfetch, mergeResult)
     }
 
@@ -27411,7 +31778,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         await Promise.all(rows.map((row) => fetchRestJson(rest.source, { state: { ...state, ...row }, row, data, appState: opts.appState || {} }, opts.fetchImpl)))
         return success(null, false)
       } catch (e) {
-        return failure(e && e.status, e && e.detail)
+        return failure(e && e.status, e && e.detail, e && e.fieldErrors)
       }
     }
     try {
@@ -27420,7 +31787,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       return success(json, true)
     } catch (e) {
       try { console.warn('mateu: rest action failed', e) } catch (ignored) { /* no console */ }
-      return failure(e && e.status, e && e.detail)
+      return failure(e && e.status, e && e.detail, e && e.fieldErrors)
     }
   }
 
@@ -27543,9 +31910,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       fragments: (increment.fragments || []).map((f) => ({
         ...f,
         state: { ...bundleWithDefaults(defaults, f.state), ...pathParams, ...fixed },
-        data: { ...bundleWithDefaults(defaults, f.data), ...pathParams, ...fixed },
+        data: bundleRouteScoped({ ...bundleWithDefaults(defaults, f.data), ...pathParams, ...fixed }, f, pathParams),
       })),
     }
+  }
+
+  /** The `route` scope of a view (`data._routeParams`, the server's RouteParamsData; libs/mateu
+   *  withRouteParamsData): a bundle was rendered with PLACEHOLDERS, the real path params replace them;
+   *  a fragment that draws no view gets none, like on the server. */
+  function bundleRouteScoped(data, fragment, params) {
+    if (!fragment || !fragment.component || !Object.keys(params || {}).length) return data
+    const rendered = data._routeParams
+    return { ...data, _routeParams: { ...(rendered && typeof rendered === 'object' ? rendered : {}), ...params } }
   }
 
   /** The registry entry answering a path, for callers that need its definition or view model. */
@@ -27687,7 +32063,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       fragments: (increment.fragments || []).map((f) => ({
         ...f,
         state: { ...f.state, ...params },
-        data: { ...f.data, ...params },
+        data: bundleRouteScoped({ ...f.data, ...params }, f, params),
       })),
     }
   }
@@ -27789,7 +32165,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
   // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts
-  // source sha256 e8ae88aa29e6f90e7b9dea49b295eb14f620fa42f40eed1e0af3db00df137670
+  // source sha256 462b7050e229bedf00bd58f3fa928cad097620db24d248a290398a3a11ee9cea
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -28089,8 +32465,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               fragments: (increment.fragments ?? []).map(f => ({
                   ...f,
                   state: { ...withDefaults(defaults, f.state), ...pathParams, ...fixed },
-                  data: { ...withDefaults(defaults, f.data), ...pathParams, ...fixed },
+                  data: withRouteParamsData({ ...withDefaults(defaults, f.data), ...pathParams, ...fixed }, f, pathParams),
               })),
+          }
+      }
+
+      /**
+       * The `route` scope of a view (`data._routeParams`, see the server's RouteParamsData): the path
+       * params of the route a statically served load answers. A bundle was rendered with PLACEHOLDERS, so
+       * the real values replace them; a fragment that draws no view gets none, like on the server.
+       */
+      const withRouteParamsData = (data                         , fragment                         , params                        ) => {
+          if (!fragment.component || !Object.keys(params).length) return data
+          const rendered = data['_routeParams']
+          return {
+              ...data,
+              _routeParams: { ...(rendered && typeof rendered === 'object' ? rendered                            : {}), ...params },
           }
       }
 
@@ -28144,7 +32534,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
                       ...f,
                       component: withInitialData(f.component, params),
                       state: { ...f.state, ...params },
-                      data: { ...f.data, ...params },
+                      data: withRouteParamsData({ ...f.data, ...params }, f, params),
                   })),
               }
               // …and then the registry's own, so a pinned parameter still outranks the path.
@@ -28766,6 +33156,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               uploadUrl: aiText('upload'),
               followLabel: aiText('followLabel'),
               followingLabel: aiText('followingLabel'),
+              conversationsUrl: aiText('conversations'),
               contextSelectors,
               contextActions: objects(shell.headerActions).map(headerAction),
               notificationsEnabled: !!notifications?.source,
@@ -28806,6 +33197,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
                           logo: shell.logo,
                           favicon: shell.favicon,
                           themeToggle: flag('themeToggle'),
+                          // 'light' | 'dark'; 'system' (or nothing) = the device decides
+                          defaultColorScheme: shell.defaultColorScheme === 'light' || shell.defaultColorScheme === 'dark' ? shell.defaultColorScheme : undefined,
                           // the header switches a shell authors (AppMapper: chromeless implies the command center)
                           commandCenterEnabled: flag('commandCenter') || flag('chromeless'),
                           chromeless: flag('chromeless'),
@@ -28816,6 +33209,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
                           cssClasses: typeof shell.cssClasses === 'string' ? shell.cssClasses : undefined,
                           // The brand accent (`accentColor:`), as the server's AppMapper sends it: blank → none.
                           accentColor: typeof shell.accentColor === 'string' && shell.accentColor.trim() ? shell.accentColor.trim() : undefined,
+                          // The app's default page width (`pageWidth:` — FULL_WIDTH or fullWidth), as AppMapper sends it.
+                          pageWidth: appPageWidthOf(shell.pageWidth),
                           menu: menu.map(menuOption),
                           totalMenuOptions: menu.length,
                           // the shell's own `homeRoute:` wins, as in the server's YamlAppLoader; else the first entry
@@ -28857,6 +33252,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               appData: undefined,
               appState: undefined,
           }
+      }
+
+      /** A shell's `pageWidth:` as its wire name — the enum name or the wire name; anything else (AUTO,
+       *  blank) = none, as the server's YamlAppLoader reads it (3.0.22). */
+      function appPageWidthOf(raw         )                     {
+          if (typeof raw !== 'string') return undefined
+          const value = raw.trim()
+          const names                         = { FIXED: 'fixed', FULL_WIDTH: 'fullWidth', EDGE_TO_EDGE: 'edgeToEdge' }
+          if (Object.values(names).includes(value)) return value
+          return names[value]
       }
 
     }
@@ -30423,6 +34828,209 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function resetStaticRemotesForTests() { staticRemoteBundles.clear() }
 
 
+  // Offline operation on the Redwood renderer (offline-sync.md §10.1) — the EAGER half, in the bridge:
+  // small, it imports nothing of the offline machinery. The machinery is the web's own (libs/mateu
+  // infra/offline: the phone's OfflineSession over SQLite in WebAssembly, WebCrypto at rest, the
+  // leader tab, the Sync panel), built as ONE module of the VB app (resources/offline/mateu-offline.js,
+  // libs/mateu `vite.redwood-offline.config.ts`) and loaded the first time either
+  //  - an answer carries an App shell with `offline: true` (AppDto.offline), or
+  //  - this browser remembers the app at this base url works offline (the Vaadin and React renderers
+  //    remember it under the same key: the copy is the same one).
+  // Then callMateu (transport.mjs) does what libs/mateu offlineHook.ts does: ONLINE the server is always
+  // asked first and its answer observed (the shell kept, rows changed here marked); a request the copy
+  // covers is answered on the device when the connection is known to be down, or when the server cannot
+  // be reached (offline / timeout). An app that never declared offline data pays one localStorage read.
+
+  /** localStorage: base url → the app that said it works offline (libs/mateu rememberedApps.ts). */
+  const REMEMBERED_OFFLINE_KEY = 'mateu.offline.web.apps'
+
+  function offlineStorage() {
+    try { return globalThis.localStorage || null } catch (e) { return null }
+  }
+
+  /** The apps this browser knows work offline (plain metadata, never a record value). */
+  function rememberedOfflineApps() {
+    try {
+      const parsed = JSON.parse((offlineStorage() && offlineStorage().getItem(REMEMBERED_OFFLINE_KEY)) || '{}')
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+    } catch (e) {
+      return {}
+    }
+  }
+
+  /** The app at `base` works offline (or, with null, no longer does). */
+  function rememberOfflineApp(base, app) {
+    const all = rememberedOfflineApps()
+    if (app) all[base] = { route: app.route || '', serverSideType: app.serverSideType || null }
+    else delete all[base]
+    try { offlineStorage() && offlineStorage().setItem(REMEMBERED_OFFLINE_KEY, JSON.stringify(all)) } catch (e) { /* blocked: learnt again */ }
+  }
+
+  /** The app of an answer whose App shell declares offline data (`AppDto.offline`), else null. */
+  function offlineAppOf(increment) {
+    for (const f of (increment && increment.fragments) || []) {
+      const meta = f && f.component && f.component.metadata
+      if (meta && meta.type === 'App' && meta.offline === true) {
+        return { route: typeof meta.rootRoute === 'string' ? meta.rootRoute : '', serverSideType: meta.serverSideType || null }
+      }
+    }
+    return null
+  }
+
+  /** What the session needs of a Mateu request (libs/mateu offlineCall.ts `OfflineCall`). */
+  function offlineCallOf(body) {
+    return {
+      route: body.route || '',
+      consumedRoute: body.consumedRoute || '',
+      actionId: body.actionId || '',
+      serverSideType: body.serverSideType || null,
+      initiatorComponentId: body.initiatorComponentId || '',
+      componentState: body.componentState || {},
+      parameters: body.parameters || {},
+    }
+  }
+
+  // The machinery's loader (loadMateuShell: a dynamic import of resources/offline/mateu-offline.js) and
+  // the ports it is started with (transport.mjs: the bridge's own Mateu calls, notices, router).
+  let offlineModuleLoader = null
+  let offlinePortsOf = null
+  let offlineModule = null
+
+  /** Where the offline module comes from (null: offline operation is off on this page). */
+  function setOfflineModuleLoader(loader) {
+    offlineModuleLoader = typeof loader === 'function' ? loader
+      : typeof loader === 'string' && loader ? () => loadOfflineModule(loader) : null
+  }
+
+  /**
+   * Loads the offline module (an ES module) with a `<script type="module" src>` — not a dynamic
+   * `import()`, which the VB build's optimizer cannot parse — and takes what it hands over on `window`.
+   */
+  function loadOfflineModule(url, doc = typeof document !== 'undefined' ? document : null) {
+    const ready = () => (typeof window !== 'undefined' && window.__mateuRedwoodOffline) || null
+    if (ready()) return Promise.resolve(ready())
+    return new Promise((resolve, reject) => {
+      if (!doc) { reject(new Error('no document')); return }
+      const script = doc.createElement('script')
+      script.type = 'module'
+      script.src = url
+      script.addEventListener('load', () => (ready() ? resolve(ready()) : reject(new Error('the offline module did not load'))))
+      script.addEventListener('error', () => reject(new Error('the offline module did not load')))
+      doc.head.appendChild(script)
+    })
+  }
+
+  /** The ports a session of `base` is started with (`(base) => RedwoodOfflinePorts`). */
+  function setOfflinePorts(factory) { offlinePortsOf = typeof factory === 'function' ? factory : null }
+
+  // What the shell shows: whether an app of this page works offline (the header's sync indicator) and
+  // the offline line's words while there is no connection ("Offline — data from 2 h ago").
+  const offlineListeners = new Set()
+  let offlineView = { capable: false, text: null }
+
+  function setOfflineView(next) {
+    offlineView = { ...offlineView, ...next }
+    for (const l of [...offlineListeners]) { try { l(offlineView) } catch (e) { /* a listener cannot break the others */ } }
+  }
+
+  /** Subscribes to `{capable, text}` (called at once); returns the unsubscriber. */
+  function subscribeOffline(listener) {
+    offlineListeners.add(listener)
+    listener(offlineView)
+    return () => offlineListeners.delete(listener)
+  }
+
+  /** Opens the Sync panel (the header indicator's click). */
+  function openOfflineSyncPanel() {
+    if (offlineModule && offlineModule.openSyncPanel) offlineModule.openSyncPanel()
+  }
+
+  const offlineAnswerers = new Map()
+  const offlineStarting = new Map()
+
+  function startOffline(base, app) {
+    let s = offlineStarting.get(base)
+    if (!s) {
+      s = (async () => {
+        if (!offlineModuleLoader || !offlinePortsOf) return null
+        const mod = await offlineModuleLoader()
+        offlineModule = mod
+        const answerer = await mod.startRedwoodOffline(base, app, offlinePortsOf(base))
+        if (!answerer) return null
+        rememberOfflineApp(base, app)
+        mod.onOfflineBannerText(() => setOfflineView({ text: mod.offlineBannerText() }))
+        setOfflineView({ capable: true, text: mod.offlineBannerText() })
+        return answerer
+      })().then((a) => {
+        if (a) offlineAnswerers.set(base, a)
+        else offlineStarting.delete(base)
+        return a
+      }, (e) => {
+        if (typeof console !== 'undefined') console.warn('[Mateu] offline: could not start — the app works online only', (e && e.name) || '')
+        offlineStarting.delete(base)
+        return null
+      })
+      offlineStarting.set(base, s)
+    }
+    return s
+  }
+
+  /** The answerer of `base`, starting it first when this browser remembers the app works offline. */
+  async function offlineAnswererFor(base) {
+    const ready = offlineAnswerers.get(base)
+    if (ready) return ready
+    const pending = offlineStarting.get(base)
+    if (pending) return pending
+    const app = rememberedOfflineApps()[base]
+    return app && offlineModuleLoader ? startOffline(base, app) : null
+  }
+
+  /**
+   * One Mateu call of `base` through its offline copy (see the header). `send(covered)` is the network
+   * call as it would have run (`covered`: the copy answers it if the server cannot be reached — its
+   * failure is not reported to the user); `isUnreachable` tells a failure that means "the server cannot
+   * be reached".
+   */
+  async function viaOffline(base, call, send, isUnreachable) {
+    if (String(call.actionId || '').startsWith('_offline-')) return send(false)
+    const answerer = await offlineAnswererFor(base)
+    const covered = !!answerer && answerer.covers(call)
+    if (answerer && covered && answerer.offlineNow()) {
+      const local = await answerer.answer(call)
+      if (local) return local
+    }
+    let increment
+    try {
+      increment = await send(covered)
+    } catch (error) {
+      if (answerer && covered && isUnreachable(error)) {
+        const local = await answerer.answer(call)
+        if (local) return local
+      }
+      throw error
+    }
+    if (answerer) return answerer.observe(call, increment).catch(() => increment)
+    const app = offlineModuleLoader ? offlineAppOf(increment) : null
+    if (app) {
+      rememberOfflineApp(base, app)
+      // started in the background: this answer is not held back; the session keeps it (the shell)
+      startOffline(base, app).then((a) => a && a.observe(call, increment)).catch(() => undefined)
+    }
+    return increment
+  }
+
+  /** Tests: back to a page that never started anything. */
+  function resetOfflineForTests() {
+    offlineAnswerers.clear()
+    offlineStarting.clear()
+    offlineModuleLoader = null
+    offlinePortsOf = null
+    offlineModule = null
+    offlineListeners.clear()
+    offlineView = { capable: false, text: null }
+  }
+
+
   // The mount path of the packaged app (the jar io.mateu:mateu-redwood served by a Mateu backend).
   //
   // The controller the annotation processor generates for an @UI serves _index.html at the UI's
@@ -30446,6 +35054,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // the mount read once at boot (loadMateuShell) for the chains.
 
   /** '' (root) or '/segment(s)' without a trailing slash. */
+
+
 
 
 
@@ -30738,6 +35348,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** A header arrow (`peerNav`): another mount's path loads in the browser, anything else navigates
    *  inside the app like a breadcrumb. */
   function requestPeerNavigation(route, reg, doc = typeof document !== 'undefined' ? document : null) {
+    // an AUTOMATIC arrow (a record opened from a collection, collectionMemory.mjs) is resolved there
+    if (stepSideways(route, doc)) return
     if (leftMountFor({ route }, reg)) return
     if (doc) doc.dispatchEvent(new CustomEvent('navigation-requested', { detail: { route }, bubbles: true, composed: true }))
   }
@@ -30752,13 +35364,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * Another screen starts at its top. The window kept the scroll of the one before: leaving a long
    * wizard from its last step (its buttons are at the bottom), the reservation's page opened scrolled
    * down, its top under the pinned header. Not on back/forward or a deep link (fromUrl: the browser
-   * restores its own position), nor a live reload (the same screen, where it was), nor embedded in a
+   * restores its own position), nor going back to a collection a row was opened from (it gets its
+   * remembered scroll — collectionReturn.mjs), nor a live reload (the same screen, where it was), nor embedded in a
    * host page (the scroll is the host's). True when it scrolled.
    */
-  function scrollToTopOnNavigate({ fromUrl, liveState } = {}, win = typeof window !== 'undefined' ? window : null) {
+  function scrollToTopOnNavigate({ fromUrl, liveState, event } = {}, win = typeof window !== 'undefined' ? window : null) {
     if (fromUrl || liveState || isEmbedded() || !win || typeof win.scrollTo !== 'function') return false
+    // back to a collection a row was opened from: it gets its own scroll back (collectionReturn.mjs)
+    if (returnsToRememberedCollection(event)) return false
     win.scrollTo(0, 0)
     return true
+  }
+
+  /** Whether a navigation (its event) goes back to a collection remembered with a return pending. */
+  function returnsToRememberedCollection(event) {
+    const route = navigationRouteOfEvent(event)
+    return !!route && !!pendingReturnOf(route)
   }
 
   /**
@@ -30881,10 +35502,244 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // Where an action request came from — the request's `origin` (RunActionRqDto.origin), read on the
+  // server as `httpRequest.actionOrigin()`: how it was set off, the control that fired it and the
+  // field it belongs to. Informative only (client data, never an authorisation input). Port of
+  // libs/mateu infra/ui/actionOrigin.ts: actions are fired from many VB chains, so the KIND comes from
+  // the user's last input (a click just before → click, a key with no click after it → shortcut);
+  // a caller that knows better passes `origin` in the action's extra, an agent runs inside
+  // `withOriginKind('agent', …)`.
+
+  const INPUT_WINDOW_MS = 400
+
+  let lastInput = null
+  let forcedKind = null
+  let installed = false
+
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
+
+  /** Remembers the user's last click/key (capture phase) and the control it landed on. */
+  function installActionOriginTracker(doc) {
+    const d = doc || (typeof document !== 'undefined' ? document : null)
+    if (installed || !d) return
+    installed = true
+    d.addEventListener('click', (e) => { lastInput = { kind: 'pointer', at: now(), target: controlOf(e) } }, true)
+    d.addEventListener('keydown', (e) => { lastInput = { kind: 'keyboard', at: now(), target: controlOf(e) } }, true)
+  }
+
+  function controlOf(e) {
+    const path = e && typeof e.composedPath === 'function' ? e.composedPath() : []
+    for (const el of path) {
+      if (el && el.getAttribute && (el.getAttribute('data-action-id') || el.id)) return el
+    }
+    return null
+  }
+
+  /** Runs `body` with every action it requests marked as `kind` (an agent's operations). */
+  function withOriginKind(kind, body) {
+    const previous = forcedKind
+    forcedKind = kind
+    try { return body() } finally { forcedKind = previous }
+  }
+
+  /**
+   * Marks every action requested until `release()` as `kind` — for work that goes through async
+   * VB chains (an agent's press settles a while later). Returns the release function.
+   */
+  function holdOriginKind(kind) {
+    const previous = forcedKind
+    forcedKind = kind
+    let released = false
+    return () => { if (!released) { released = true; forcedKind = previous } }
+  }
+
+  /** The kind the last input gives an action requested at `at`; null when none is recent. */
+  function kindOfInput(input, at) {
+    if (!input || at - input.at > INPUT_WINDOW_MS || at < input.at) return null
+    return input.kind === 'pointer' ? 'click' : 'shortcut'
+  }
+
+  /** The id a control is known by: its own id, else the action it carries. */
+  function controlIdOf(el) {
+    if (!el) return undefined
+    const id = (el.id || (el.getAttribute && el.getAttribute('data-action-id')) || '').trim()
+    return id || undefined
+  }
+
+  /** The field a control belongs to: `_fieldId` in the parameters, else the nearest `data-field-id`. */
+  function fieldIdOf(parameters, el) {
+    const declared = parameters && parameters._fieldId
+    if (typeof declared === 'string' && declared.trim()) return declared.trim()
+    const host = el && el.closest ? el.closest('[data-field-id]') : null
+    const id = host && host.getAttribute('data-field-id')
+    return id || undefined
+  }
+
+  /**
+   * The origin of a request: the caller's explicit one, then an agent scope, then the last input.
+   * Undefined when nothing is known (the request then carries none: the server reads `unknown`).
+   */
+  function actionOriginOf(explicit, parameters, at = now(), input = lastInput) {
+    if (explicit && explicit.kind) return cleanOrigin(explicit)
+    const kind = forcedKind || kindOfInput(input, at)
+    if (!kind) return undefined
+    const control = input && kindOfInput(input, at) ? input.target : null
+    return cleanOrigin({ kind, controlId: controlIdOf(control), fieldId: fieldIdOf(parameters, control) })
+  }
+
+  function cleanOrigin(o) {
+    const out = { kind: o.kind }
+    if (o.controlId) out.controlId = o.controlId
+    if (o.fieldId) out.fieldId = o.fieldId
+    return out
+  }
+
+  /** Test hook. */
+  function resetActionOrigin() { lastInput = null; forcedKind = null }
+
+
+  // Step-up authentication in the Redwood renderer — the port of libs/mateu `infra/http/stepUp.ts`
+  // (keep them in step). The server holds a @StepUp action until the request carries a proof it
+  // issued: callMateu reads the challenge off the answer, asks the user (askStepUp, a dialog drawn
+  // with Redwood's tokens), sends what they typed to `_step-up-verify` and repeats the request with
+  // the proof in `X-Mateu-Step-Up`. The client decides nothing: the server checks the proof again.
+
+
+  const STEP_UP_HEADER = 'X-Mateu-Step-Up'
+  const STEP_UP_VERIFY_ACTION = '_step-up-verify'
+  const MAX_STEP_UP_ATTEMPTS = 6
+
+  /** The challenge an answer carries (a `StepUpRequired` command), if any. */
+  function stepUpChallengeOf(increment) {
+    const command = (increment?.commands || []).find(c => c?.type === 'StepUpRequired')
+    const data = command?.data
+    if (!data || typeof data.challenge !== 'string' || !data.challenge) return undefined
+    return {
+      challenge: data.challenge,
+      method: typeof data.method === 'string' ? data.method : '',
+      input: typeof data.input === 'string' ? data.input : 'code',
+      prompt: typeof data.prompt === 'string' ? data.prompt : undefined,
+      actionId: typeof data.actionId === 'string' ? data.actionId : undefined,
+    }
+  }
+
+  /** The answer once the renderer asks itself: no command, no notice meant for renderers that cannot. */
+  function withoutStepUpNotice(increment) {
+    return { ...increment, commands: (increment?.commands || []).filter(c => c?.type !== 'StepUpRequired'), messages: [] }
+  }
+
+  /** The proof or the error `_step-up-verify` answered. */
+  function stepUpVerdictOf(increment) {
+    for (const fragment of increment?.fragments || []) {
+      const value = fragment?.data?._stepUp
+      if (value && typeof value === 'object') {
+        if (typeof value.proof === 'string' && value.proof) return { proof: value.proof }
+        if (typeof value.error === 'string' && value.error) return { error: value.error }
+      }
+    }
+    return {}
+  }
+
+  /** Asks until the server gives a proof (returned) or the user cancels (null). */
+  async function confirmStepUp(challenge, ask, verify, failedText) {
+    let error
+    for (let attempt = 0; attempt < MAX_STEP_UP_ATTEMPTS; attempt++) {
+      const response = await ask(challenge, error)
+      if (response == null) return null
+      let verdict
+      try { verdict = await verify(response) } catch (e) { verdict = { error: failedText } }
+      if (verdict.proof) return verdict.proof
+      error = verdict.error || failedText
+    }
+    return null
+  }
+
+  let stepUpAskerFn = typeof document !== 'undefined' ? (challenge, error) => askStepUp(challenge, error) : undefined
+
+  /** How this page asks (tests install their own; none = the server's notice is shown). */
+  function setStepUpAsker(next) { stepUpAskerFn = next }
+  function stepUpAsker() { return stepUpAskerFn }
+
+  /** The prompt the dialog shows: the provider's own, else ours for the input kind. */
+  function stepUpPromptOf(challenge) {
+    if (challenge.prompt) return challenge.prompt
+    return chromeText(challenge.input === 'password' ? 'stepUpPasswordPrompt'
+      : challenge.input === 'text' ? 'stepUpTextPrompt' : 'stepUpCodePrompt')
+  }
+
+  /**
+   * The dialog: a modal with ONE field and Cancel / Confirm, built from plain elements styled with
+   * Redwood's tokens (no VB page owns it — a request may come from any chain). role="dialog" +
+   * aria-modal, labelled and described; focus on the field, Tab kept inside, Escape cancels.
+   */
+  function askStepUp(challenge, error) {
+    return new Promise(resolve => {
+      const previous = document.activeElement
+      const host = document.createElement('div')
+      host.className = 'mateu-step-up'
+      host.innerHTML = `
+        <div class="mateu-step-up-backdrop"></div>
+        <form class="mateu-step-up-dialog" role="dialog" aria-modal="true" aria-labelledby="mateu-su-title" aria-describedby="mateu-su-prompt">
+          <h2 id="mateu-su-title" class="oj-typography-heading-sm"></h2>
+          <p id="mateu-su-prompt" class="oj-typography-body-md"></p>
+          <input name="response" maxlength="1024" aria-labelledby="mateu-su-prompt">
+          <p id="mateu-su-error" class="mateu-step-up-error oj-typography-body-sm" hidden></p>
+          <div class="mateu-step-up-buttons">
+            <button type="button" class="mateu-step-up-cancel"></button>
+            <button type="submit" class="mateu-step-up-confirm" disabled></button>
+          </div>
+        </form>`
+      const form = host.querySelector('form')
+      const input = host.querySelector('input')
+      const confirm = host.querySelector('.mateu-step-up-confirm')
+      host.querySelector('h2').textContent = chromeText('stepUpTitle')
+      host.querySelector('#mateu-su-prompt').textContent = stepUpPromptOf(challenge)
+      host.querySelector('.mateu-step-up-cancel').textContent = chromeText('stepUpCancel')
+      confirm.textContent = chromeText('stepUpConfirm')
+      const masked = challenge.input === 'password', code = challenge.input === 'code'
+      input.type = masked ? 'password' : 'text'
+      if (code) input.inputMode = 'numeric'
+      input.autocomplete = masked ? 'current-password' : code ? 'one-time-code' : 'off'
+      if (error) {
+        const shown = host.querySelector('#mateu-su-error')
+        shown.textContent = error
+        shown.hidden = false
+        input.setAttribute('aria-invalid', 'true')
+        input.setAttribute('aria-describedby', 'mateu-su-error')
+        announce(error, { politeness: 'assertive' })
+      }
+      const done = (value) => {
+        document.removeEventListener('keydown', onKey, true)
+        host.remove()
+        try { previous?.focus?.() } catch (e) { /* the opener may be gone */ }
+        resolve(value)
+      }
+      const onKey = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(null); return }
+        if (e.key !== 'Tab') return
+        const tabbables = [input, host.querySelector('.mateu-step-up-cancel'), confirm].filter(b => !b.disabled)
+        const at = tabbables.indexOf(document.activeElement)
+        const next = (at + (e.shiftKey ? -1 : 1) + tabbables.length) % tabbables.length
+        e.preventDefault()
+        tabbables[next].focus()
+      }
+      input.addEventListener('input', () => { confirm.disabled = !input.value.trim() })
+      host.querySelector('.mateu-step-up-cancel').addEventListener('click', () => done(null))
+      form.addEventListener('submit', (e) => { e.preventDefault(); const typed = input.value.trim(); if (typed) done(typed) })
+      document.addEventListener('keydown', onKey, true)
+      document.body.appendChild(host)
+      input.focus()
+    })
+  }
+
+
   // Bridge transport — contract CONFIRMED against demo/demo-vb (see DESIGN-NOTES
   // "Transport"): shell bootstrap through sync/_no_route with actionId '__load__'; everything else
   // through sync/{route|_no_route} with actionId '' on loads. SINGLE source: this file is
   // tested in Node (capture.mjs) and packaged as AMD for VB (make-amd.mjs).
+
+
+
 
 
 
@@ -30916,6 +35771,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    *  It goes out TIED to the current screen (resilience.currentView): if another one is showing by
    *  the time it answers, the response is dropped silently. Background ones (quiet/isolated: widgets,
    *  remote menus) belong to no screen; `options.view` sets it by hand (null: none). */
+  /** The request's `origin` member (actionOrigin.mjs): the caller's, else what the last input says. */
+  function withOrigin(extra) {
+    const origin = actionOriginOf(extra && extra.origin, extra && extra.parameters)
+    return origin ? { origin } : {}
+  }
+
   async function callMateu(base, body, options = {}) {
     // a root-relative base the server named (a sibling mount) under the app's public base (mount.mjs)
     base = underPublicBase(base)
@@ -30943,9 +35804,41 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const bare = routeForRemote(base, body.route || '').replace(/^\//, '')
     noteDocumentBase(base) // a parked Document is requested from THIS backend
     const query = typeof options.urlQuery === 'string' && options.urlQuery[0] === '?' ? options.urlQuery : ''
-    const res = await fetchWithPolicy(`${base}/mateu/v3/sync/${bare || '_no_route'}${query}`, {
+    // `covered`: the app's offline copy answers it when the server cannot be reached (offline.mjs)
+    const send = async (covered) => {
+      const res = await postSync(base, bare, query, body, options.stepUpProof ? { [STEP_UP_HEADER]: options.stepUpProof } : {},
+        { ...options, view, offlineCovered: covered })
+      // R1: an origin the shell does not trust (an agent-named base, a remote's own remote) answers
+      // through the untrusted strip: what it sends cannot run code in this tab
+      return answeredBy(base, await res.json())
+    }
+    // offline operation (offline.mjs): an app that works offline is answered from this browser's copy
+    // when the server cannot be reached; another origin's island never is
+    const increment = options.isolated ? await send(false)
+      : await viaOffline(base, offlineCallOf({ ...body, route: bare ? `/${bare}` : '' }), send, isUnreachableFailure)
+    observeWireVersion(increment)
+    if (answerObserver) { try { answerObserver(increment) } catch (e) { /* an observer cannot break a call */ } }
+    // the catalogue entries this response names by ref (a page with no app shell gets them no other way)
+    adoptReferencedSources(increment)
+    // the body takes time too: whatever arrives after the screen changed is not applied either
+    if (isViewStale(view)) throw staleResponseError(body.actionId)
+    // a @StepUp action the server held: the user confirms who they are and the SAME request is
+    // repeated with the proof the server issued (stepUp.mjs)
+    const challenge = stepUpChallengeOf(increment)
+    const ask = stepUpAsker()
+    if (!challenge || !ask || options.stepUpProof) return increment
+    const proof = await confirmStepUp(challenge, ask, async (response) => stepUpVerdictOf(await callMateu(base, {
+      ...body, actionId: STEP_UP_VERIFY_ACTION, parameters: { challenge: challenge.challenge, response },
+    }, { ...options, quiet: true })), chromeText('stepUpFailed'))
+    if (!proof) return withoutStepUpNotice(increment)
+    return callMateu(base, body, { ...options, stepUpProof: proof })
+  }
+
+  /** POST {base}/mateu/v3/sync/{bare}: the body as the server reads it, with these extra headers. */
+  function postSync(base, bare, query, body, headers, options) {
+    return fetchWithPolicy(`${base}/mateu/v3/sync/${bare || '_no_route'}${query}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify({
         appState: {},
         componentState: {},
@@ -30956,17 +35849,40 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         ...body,
         route: bare ? `/${bare}` : '',
       }),
-    }, { actionId: body.actionId, timeoutMillis: options.timeoutMillis, idempotent: options.idempotent, quiet: options.quiet, isolated: options.isolated, local: options.local, view, readsJson: true })
-    // R1: an origin the shell does not trust (an agent-named base, a remote's own remote) answers
-    // through the untrusted strip: what it sends cannot run code in this tab
-    const increment = answeredBy(base, await res.json())
-    observeWireVersion(increment)
-    if (answerObserver) { try { answerObserver(increment) } catch (e) { /* an observer cannot break a call */ } }
-    // the catalogue entries this response names by ref (a page with no app shell gets them no other way)
-    adoptReferencedSources(increment)
-    // the body takes time too: whatever arrives after the screen changed is not applied either
-    if (isViewStale(view)) throw staleResponseError(body.actionId)
-    return increment
+    }, { actionId: body.actionId, timeoutMillis: options.timeoutMillis, idempotent: options.idempotent, quiet: options.quiet, isolated: options.isolated, local: options.local, view: options.view, readsJson: true, offlineCovered: !!options.offlineCovered })
+  }
+
+  /** A failure that means "the server cannot be reached" (the offline copy answers it instead). */
+  function isUnreachableFailure(error) {
+    const kind = error && error.failure && error.failure.kind
+    return kind === 'offline' || kind === 'timeout'
+  }
+
+  /**
+   * The ports the offline machinery of `base` is started with (libs/mateu redwoodOffline.ts): its
+   * Mateu calls straight to the server — quiet, tied to no screen, never through the offline copy (a
+   * queued action answered by the copy would count as sent) —, the bridge's classifier and
+   * connectivity; the notices, the language and the router come from the shell (`shell`).
+   */
+  function offlinePortsFor(base, shell) {
+    return {
+      async call(body, headers) {
+        const bare = routeForRemote(base, body.route || '').replace(/^\//, '')
+        const res = await postSync(underPublicBase(base), bare, '', body, headers || {}, { quiet: true, view: null })
+        return answeredBy(base, await res.json())
+      },
+      classify: (error) => (error && error.failure) || classifyRequestFailure(error, { online: connectivity.isOnline() }),
+      connectivity: { isOnline: () => connectivity.isOnline(), subscribe: (l) => connectivity.subscribe(l) },
+      locale: () => (shell && shell.locale ? shell.locale() : undefined),
+      notify: (text, tone) => { if (shell && shell.notify) shell.notify(text, tone) },
+      openRoute: (route) => { if (shell && shell.openRoute) shell.openRoute(route) },
+    }
+  }
+
+  /** Offline operation on this page: the machinery's loader and the shell's ports (loadMateuShell). */
+  function enableOffline(loader, shell) {
+    setOfflineModuleLoader(loader)
+    setOfflinePorts((base) => offlinePortsFor(base, shell))
   }
 
   /**
@@ -31013,15 +35929,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // its absence is the normal case, not an error band nor a sign of being offline
     const fallback = hasBundle() ? bundledIncrementFor('', initiator) : undefined
     try {
-      const res = await fetchWithPolicy(`${base}/mateu/v3/sync/_no_route`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          route: '', actionId: '__load__', componentState: {}, initiatorComponentId: initiator,
-          ...(appState && typeof appState === 'object' && Object.keys(appState).length ? { appState } : {}),
-        }),
-      }, fallback ? { actionId: '__load__', quiet: true, isolated: true, readsJson: true } : { actionId: '__load__', readsJson: true })
-      const increment = await res.json()
+      const send = async (covered) => {
+        const res = await fetchWithPolicy(`${base}/mateu/v3/sync/_no_route`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            route: '', actionId: '__load__', componentState: {}, initiatorComponentId: initiator,
+            ...(appState && typeof appState === 'object' && Object.keys(appState).length ? { appState } : {}),
+          }),
+        }, fallback ? { actionId: '__load__', quiet: true, isolated: true, readsJson: true } : { actionId: '__load__', readsJson: true, offlineCovered: covered })
+        return res.json()
+      }
+      // the shell's load is where an app says it works offline (AppDto.offline): through the offline
+      // copy (offline.mjs) as the web's shell load — the copy keeps it, and answers it with no server
+      const increment = fallback ? await send(false)
+        : await viaOffline(base, offlineCallOf({ route: '', consumedRoute: '_empty', actionId: '', initiatorComponentId: initiator }), send, isUnreachableFailure)
       observeWireVersion(increment)
       adoptReferencedSources(increment)
       // the App carries the REST source catalogue (restSources) and the sample-mode opt-in
@@ -31236,6 +36158,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // an EMBEDDED MicroFrontend (chrome) says so on every request: its server sends no window commands
       ...(outbound.embeddedChrome ? { embeddedChrome: outbound.embeddedChrome } : {}),
       ...extra,
+      ...withOrigin(extra),
       appState: requestAppStateOf(outbound, extra && extra.appState),
     }, { timeoutMillis: extra && extra.timeoutMillis, idempotent: extra && extra.idempotent, ...(proxiedWrite ? { local: false } : {}) })
       .then((inc) => {
@@ -31332,6 +36255,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         serverSideType: outbound.serverSideType || (ctx && ctx.tree && ctx.tree.serverSideType),
         ...(outbound.embeddedChrome ? { embeddedChrome: outbound.embeddedChrome } : {}),
         ...bodyExtra,
+        ...withOrigin(bodyExtra),
         appState: requestAppStateOf(outbound, bodyExtra.appState),
         route: bare ? `/${bare}` : '',
         actionId,
@@ -32300,6 +37224,650 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       console.warn(routeCollisionMessage(collision))
     }
     return spliceRemote(menu, answers, sections)
+  }
+
+
+  // Navigation in depth, the DOM and transport half of collectionMemory.mjs (which decides; this acts):
+  //
+  //  - rememberRowOpen: the row-click chain (mateuRowClicked) tells what was opened — the collection's
+  //    URL, the window's scroll, the row, the page on screen and a snapshot of what re-runs that
+  //    listing's search for another page (the host context it searches with, its search state).
+  //  - the return: once a remembered collection is on screen again with its rows painted
+  //    (noteListingOnScreen, from the bridge's afterReduce hook), its scroll is restored ONCE and the
+  //    row that was opened is focused and highlighted (mateu-row-returned). The focus is the row's:
+  //    a11y's announceNavigation leaves it there (navigationFocusOverride) instead of the heading.
+  //  - stepSideways: an automatic arrow of the page header (SIDEWAYS_PREV / SIDEWAYS_NEXT, see
+  //    pageHeaderOf) — the neighbour's route, or at a page edge the collection's own search for the
+  //    adjacent page (the same `search` the listing makes: its REST rowsSource or the server's) and
+  //    the landing on its first / last row (core/sideways landingOf).
+
+
+
+
+
+
+
+
+
+  /** The class that marks the row a return focused (app.css). */
+  const RETURNED_ROW_CLASS = 'mateu-row-returned'
+
+  const returnWindow = () => (typeof window !== 'undefined' ? window : null)
+
+  /** Where a projected listing's row goes, read as on the collection's own screen (`screenRoute`). */
+  function collectionRowRouteOf(listing, screenRoute) {
+    return (row) => (listing && listing.rowRoute ? rowRouteOf(listing.rowRoute, row, listing.rowRouteScope || {}, screenRoute) : '')
+  }
+
+  /** A copy that survives JSON (what sessionStorage keeps), or null. */
+  function collectionClone(value) {
+    try { return JSON.parse(JSON.stringify(value)) } catch (e) { return null }
+  }
+
+  /**
+   * What re-runs this listing's search for another page: the backend, the route and the host context
+   * it searches with, and its search state (text, filters, sort, size — the page is set per call), as
+   * runMateuSearch builds it.
+   */
+  function collectionSearchOf(vars, constants, listing, screenRoute) {
+    const reg = vars && vars.mateuRegistry
+    const host = reg && reg.contexts ? reg.contexts[HOST_ID] : null
+    if (!host || !listing) return null
+    const ctx = collectionClone({ id: host.id, tree: host.tree, state: host.state, data: host.data, outbound: host.outbound })
+    if (!ctx) return null
+    return {
+      base: baseOf(reg) || mateuBase(constants && constants.mateuBaseUrl),
+      route: vars.mateuSelectedRoute || '',
+      screenRoute,
+      appState: collectionClone(vars.mateuAppState || {}) || {},
+      componentState: collectionClone(listingSearchStateOf(host.state, {
+        searchText: vars.mateuLastSearchText || '',
+        page: 0,
+        size: listing.pageSize,
+        filters: vars.mateuFilterValues || {},
+        sort: vars.mateuListingSort || [],
+      })) || {},
+      ctx,
+    }
+  }
+
+  /**
+   * A row of the page's listing is being opened (mateuRowClicked): `recordRoute` = its rowRoute target
+   * ('' when it opens by the crud's `view`). A whole URL leaves the app: nothing to come back to.
+   */
+  function rememberRowOpen(vars, constants, listing, row, recordRoute = '', win = returnWindow()) {
+    if (!listing || !row || (recordRoute && isExternalRoute(recordRoute))) return null
+    const loc = win && win.location
+    const url = loc ? currentRouteOf(loc) : (vars && vars.mateuSelectedRoute) || ''
+    const screenRoute = loc ? currentRoutePathOf(loc) : url.split('?')[0]
+    return rememberCollectionRow({
+      url,
+      listingId: listing.listingId || '',
+      scrollY: win ? (win.scrollY || win.pageYOffset || 0) : 0,
+      rowId: collectionRowIdOf(row),
+      page: rememberedPageOf(listing, collectionRowRouteOf(listing, screenRoute)),
+      search: collectionSearchOf(vars, constants, listing, screenRoute),
+      recordRoute,
+    })
+  }
+
+  // ── the return ─────────────────────────────────────────────────────────────────────────────────
+
+  let listingOnScreen = null
+  let returnPoll = null
+  // the collection just given back (its key and when): the focus is the row's for a moment longer
+  let recentReturn = null
+
+  /** The URLs the collection on screen may be known by: the one loaded (with its query) and the browser's. */
+  function urlsOnScreen(win) {
+    const out = []
+    if (win && win.__mateuLoadedFull != null) out.push(String(win.__mateuLoadedFull))
+    if (win && win.location) out.push(currentRouteOf(win.location))
+    return out
+  }
+
+  function pendingOnScreen(win) {
+    const listingId = listingOnScreen ? listingOnScreen.listingId : null
+    for (const url of urlsOnScreen(win)) {
+      const entry = pendingReturnOf(url, listingId)
+      if (entry) return { url, entry }
+    }
+    return null
+  }
+
+  /** The bridge's afterReduce hook: the page's listing as projected (null = none). Starts a return when
+   *  a remembered collection is the one on screen. */
+  function noteListingOnScreen(listing, win = returnWindow()) {
+    listingOnScreen = listing || null
+    if (listingOnScreen && (listingOnScreen.rows || []).length && pendingOnScreen(win)) restoreCollectionSoon(win)
+  }
+
+  /** Where the remembered row is among the rows on screen: { index, key } or null. */
+  function returnedRowOf(rows, rowId) {
+    const list = rows || []
+    const index = list.findIndex((r) => r && !r._group && collectionRowIdOf(r) === String(rowId))
+    return index < 0 ? null : { index, key: list[index]._rowNumber }
+  }
+
+  /** Focuses + highlights the returned row in the DOM (table or card). True when it was found. */
+  function focusReturnedRow(doc, rows, rowId) {
+    const at = returnedRowOf(rows, rowId)
+    if (!at) return false
+    const table = doc.querySelector('#mateuTable')
+    if (table) {
+      const trs = [...table.querySelectorAll('tbody tr')]
+      // the page is painted whole (no virtualisation): the row is at its index once all are painted
+      if (trs.length !== rows.length) return false
+      const tr = trs[at.index]
+      tr.classList.add(RETURNED_ROW_CLASS)
+      try { table.currentRow = { rowKey: at.key, rowIndex: at.index } } catch (e) { /* not ready */ }
+      const cell = tr.querySelector('td')
+      if (cell) {
+        if (!cell.hasAttribute('tabindex')) cell.setAttribute('tabindex', '-1')
+        try { cell.focus({ preventScroll: true }) } catch (e) { cell.focus() }
+      }
+      return true
+    }
+    const card = doc.querySelector('.mateu-listing-card[data-row-key="' + String(at.key).replace(/["\\]/g, '\\$&') + '"]')
+    if (!card) return false
+    card.classList.add(RETURNED_ROW_CLASS)
+    try { card.focus({ preventScroll: true }) } catch (e) { card.focus() }
+    return true
+  }
+
+  /**
+   * Restores the remembered collection on screen once its rows are painted: the scroll, then the row
+   * (focused, highlighted, kept in view). Retries over a few seconds (VB paints asynchronously) and
+   * gives up as soon as the user scrolls, types or clicks — never fighting them.
+   */
+  function restoreCollectionSoon(win = returnWindow(), { every = 60, settle = 3000 } = {}) {
+    const doc = win && win.document
+    if (!doc || returnPoll) return false
+    const started = Date.now()
+    let stopped = false
+    const events = ['wheel', 'touchstart', 'keydown', 'mousedown']
+    const stop = () => { stopped = true }
+    events.forEach((e) => doc.addEventListener(e, stop, { capture: true, passive: true, once: true }))
+    const done = () => {
+      returnPoll = null
+      events.forEach((e) => doc.removeEventListener(e, stop, { capture: true }))
+    }
+    const tick = () => {
+      const pending = stopped ? null : pendingOnScreen(win)
+      if (!pending || Date.now() - started > settle) return done()
+      const rows = listingOnScreen ? listingOnScreen.rows || [] : []
+      const root = doc.scrollingElement || doc.documentElement
+      const tallEnough = !root || typeof root.scrollHeight !== 'number' || root.scrollHeight >= pending.entry.scrollY + (win.innerHeight || 0) - 1
+      const painted = rows.length > 0 && (doc.querySelector('#mateuTable tbody tr') || doc.querySelector('.mateu-listing-card'))
+      if (painted && (tallEnough || Date.now() - started > settle / 2)) {
+        if (typeof win.scrollTo === 'function') win.scrollTo(0, pending.entry.scrollY)
+        if (focusReturnedRow(doc, rows, pending.entry.rowId) || Date.now() - started > settle / 2) {
+          const focused = doc.querySelector('.' + RETURNED_ROW_CLASS)
+          // the row stays in view (a scroll the page can no longer reach, a shorter page)
+          if (focused && typeof focused.getBoundingClientRect === 'function') {
+            const box = focused.getBoundingClientRect()
+            if ((box.top < 0 || box.bottom > (win.innerHeight || 0)) && typeof focused.scrollIntoView === 'function') {
+              focused.scrollIntoView({ block: 'nearest' })
+            }
+          }
+          consumeReturn(pending.url)
+          recentReturn = { key: collectionKeyOf(pending.url), at: Date.now() }
+          return done()
+        }
+      }
+      returnPoll = win.setTimeout(tick, every)
+    }
+    returnPoll = win.setTimeout(tick, 0)
+    return true
+  }
+
+  /**
+   * a11y's announceNavigation asks before moving the focus to the new screen's heading: not when the
+   * screen is a remembered collection coming back — the focus goes to the row that was opened.
+   */
+  function collectionReturnTakesFocus(win = returnWindow()) {
+    if (pendingOnScreen(win)) return true
+    if (!recentReturn || Date.now() - recentReturn.at > 2000) return false
+    return urlsOnScreen(win).some((url) => collectionKeyOf(url) === recentReturn.key)
+  }
+
+  /** Test seam. */
+  function resetCollectionReturn() {
+    listingOnScreen = null
+    recentReturn = null
+    returnPoll = null
+  }
+
+  // ── the automatic arrows ───────────────────────────────────────────────────────────────────────
+
+  /** The id of the remembered row a route is (by its own route, else by an id segment), or ''. */
+  function rowIdAtRoute(page, route) {
+    if (!page || !Array.isArray(page.ids)) return ''
+    const here = normalizeRoute(route)
+    const routes = page.routes || []
+    for (let i = 0; i < page.ids.length; i++) if (routes[i] && normalizeRoute(routes[i]) === here) return page.ids[i]
+    const segments = here.split('/').filter((s) => s !== '')
+    for (let s = segments.length - 1; s >= 0; s--) {
+      let segment = segments[s]
+      try { segment = decodeURIComponent(segment) } catch (e) { /* as written */ }
+      if (page.ids.includes(segment)) return segment
+    }
+    return ''
+  }
+
+  /**
+   * The collection's own search for page `page` (a snapshot from collectionSearchOf), as landingOf
+   * takes it. With `searchText` (the level switcher's box) it asks that text instead of the one
+   * remembered: in the state a REST source interpolates and, for the server's `search`, in the
+   * component state and in `_searchState`.
+   */
+  async function fetchCollectionPage(search, page, run = runMateuAction, searchText) {
+    const ctx = collectionClone(search.ctx)
+    const asked = searchText == null ? {} : { searchText: String(searchText) }
+    const componentState = { ...(search.componentState || {}), ...asked, page }
+    const extra = { appState: search.appState || {} }
+    if (searchText != null) extra.parameters = { _searchState: { ...componentState } }
+    const increment = await run(search.base, ctx, search.route, 'search', componentState, extra)
+    const reg = reduceContexts({ contexts: { [HOST_ID]: ctx }, stack: [], shell: null }, increment || { fragments: [] })
+    const listing = listingOf(reg.contexts[HOST_ID])
+    return fetchedPageOf(listing, collectionRowRouteOf(listing, search.screenRoute || ''))
+  }
+
+  /**
+   * Where an automatic arrow goes from `current` (mount-relative): the neighbour's route, or the
+   * landing of a page step (after fetching that page). Remembers the page landed on and links the
+   * record it goes to; '' when there is nowhere to go.
+   */
+  async function sidewaysTargetOf(marker, current, fetchPage = fetchCollectionPage) {
+    const found = collectionOfRecord(current)
+    if (!found) return ''
+    const ways = sidewaysOf(found.entry.page, current)
+    const step = marker === SIDEWAYS_PREV ? ways.prev : marker === SIDEWAYS_NEXT ? ways.next : null
+    if (!step) return ''
+    let route = step.route || ''
+    let page = found.entry.page
+    if (!route) {
+      if (!found.entry.search) return ''
+      const fetched = await fetchPage(found.entry.search, step.page)
+      const landing = landingOf(found.entry.page, current, step, fetched)
+      if (!landing) return ''
+      rememberLandedPage(found.key, landing.page)
+      route = landing.route
+      page = landing.page
+    }
+    linkRecordToCollection(route, found.key, rowIdAtRoute(page, route))
+    return route
+  }
+
+  /**
+   * requestPeerNavigation's hook: an automatic arrow (a SIDEWAYS_* marker) is resolved and navigated
+   * here — true when it was one (handled, even if it goes nowhere), false for a declared peer route.
+   */
+  function stepSideways(marker, doc = typeof document !== 'undefined' ? document : null, win = returnWindow()) {
+    if (!isSidewaysMarker(marker)) return false
+    const current = win && win.location ? currentRoutePathOf(win.location) : ''
+    sidewaysTargetOf(marker, current).then((route) => {
+      if (route && doc) doc.dispatchEvent(new CustomEvent('navigation-requested', { detail: { route }, bubbles: true, composed: true }))
+    }, (e) => {
+      try { console.warn('mateu: the adjacent page of the collection could not be loaded', e) } catch (ignored) { /* no console */ }
+    })
+    return true
+  }
+
+
+  // The breadcrumb's level switcher on the page (design/navigation-in-depth.md §7): the state and the
+  // DOM around the rule of core/levelSwitcher.mjs.
+  //
+  //  - Recents: per level key (levelKeyOf), for this tab — sessionStorage `mateu-level-recents`, at most
+  //    LEVEL_RECENTS_MAX_KEYS keys —, updated every time a page whose trail ends on a record is shown
+  //    (noteLevelVisit, from pageHeaderOf), with that level's label, else the page's title.
+  //  - The ▾ of a crumb (withLevelSwitchers, from pageHeaderOf): only on a switchable level whose list
+  //    has something besides the record on screen — or that can ask its collection's search.
+  //  - The panel (installLevelSwitchers, wired once by loadMateuShell): plain markup with Redwood's
+  //    tokens, like the trail it hangs from (Spectra has no breadcrumbs, hence no switcher). A text box
+  //    filters at once; after a pause it also asks the collection's own search (collectionReturn
+  //    fetchCollectionPage) when the collection the record was opened from was remembered with it.
+  //    Picking a record navigates like a crumb (navigation-requested → onMateuNavigate, which asks about
+  //    unsaved changes) to switchTarget; a record taken from the remembered collection is linked to it,
+  //    so the automatic previous / next keeps working at that level.
+  //
+  // Every name is prefixed: the bridge is ONE scope.
+
+
+
+
+
+  const LEVEL_RECENTS_KEY = 'mateu-level-recents'
+  const LEVEL_RECENTS_MAX_KEYS = 30
+  /** The pause after typing before the collection's own search is asked (ms). */
+  const LEVEL_SEARCH_DELAY = 300
+
+  // ── the recents ────────────────────────────────────────────────────────────────────────────────
+
+  let levelRecentsStoreOverride
+  let levelRecentsFallback = {}
+
+  /** Test seam: the storage to use (null = none, kept in memory); undefined = sessionStorage again. */
+  function setLevelRecentsStorage(store) {
+    levelRecentsStoreOverride = store
+    levelRecentsFallback = {}
+  }
+
+  function levelRecentsStore() {
+    if (levelRecentsStoreOverride !== undefined) return levelRecentsStoreOverride
+    try { return globalThis.sessionStorage || null } catch (e) { return null }
+  }
+
+  function readLevelRecents() {
+    const store = levelRecentsStore()
+    if (store) {
+      try {
+        const parsed = JSON.parse(store.getItem(LEVEL_RECENTS_KEY) || 'null')
+        if (parsed && typeof parsed === 'object') return parsed
+      } catch (e) { /* unreadable: start again */ }
+      return {}
+    }
+    return levelRecentsFallback
+  }
+
+  function writeLevelRecents(all) {
+    const keys = Object.keys(all)
+    if (keys.length > LEVEL_RECENTS_MAX_KEYS) {
+      keys.sort((a, b) => ((all[b] && all[b].at) || 0) - ((all[a] && all[a].at) || 0))
+      for (const k of keys.slice(LEVEL_RECENTS_MAX_KEYS)) delete all[k]
+    }
+    const store = levelRecentsStore()
+    if (store) {
+      try { store.setItem(LEVEL_RECENTS_KEY, JSON.stringify(all)); return } catch (e) { /* full: memory only */ }
+    }
+    levelRecentsFallback = all
+  }
+
+  /** The recent records of a level key ([{route, label}], newest first). */
+  function levelRecentsOf(key) {
+    const entry = readLevelRecents()[key]
+    return entry && Array.isArray(entry.recents) ? entry.recents : []
+  }
+
+  /** A page is shown: when its trail ends on a record, that record joins its level's recents. */
+  function noteLevelVisit(trail, title, now = Date.now()) {
+    if (!trailEndsOnRecord(trail)) return false
+    const index = trail.length - 1
+    const level = trail[index]
+    const label = String(level.label || '').trim() || String(title || '').trim() || null
+    const key = levelKeyOf(trail, index)
+    const all = readLevelRecents()
+    const before = all[key] && Array.isArray(all[key].recents) ? all[key].recents : []
+    all[key] = { at: now, recents: withRecent(before, { route: level.route, label }) }
+    writeLevelRecents(all)
+    return true
+  }
+
+  // ── the ▾ of the crumbs ────────────────────────────────────────────────────────────────────────
+
+  // the trail on screen: the panel reads it when a ▾ is pressed
+  let levelTrailOnScreen = []
+
+  /** The trail levels of a page as the header reads them (objects only, `siblings` kept). */
+  function trailLevelsOf(trail) {
+    return Array.isArray(trail) ? trail.filter((l) => l && typeof l === 'object') : []
+  }
+
+  /** Whether the collection a record route was opened from can be asked with a search text. */
+  const levelSearchOf = (route) => {
+    const found = collectionOfRecord(route)
+    return found && found.entry && found.entry.search ? found : null
+  }
+
+  /** What the switcher of level `index` lists now (query = the text typed; answer = the search's rows). */
+  function levelEntriesOf(trail, index, { query = '', answer = null } = {}) {
+    const level = trail[index]
+    const found = collectionOfRecord(level.route)
+    const p = {
+      current: level.route,
+      declared: Array.isArray(level.siblings) ? level.siblings : null,
+      siblings: answer || siblingsOf(found && found.entry ? found.entry.page : null, level.route),
+      recents: levelRecentsOf(levelKeyOf(trail, index)),
+      query,
+    }
+    return answer ? switcherEntriesAnswered(p) : switcherEntries(p)
+  }
+
+  /**
+   * The drawn crumbs (headerCrumbsOf) with the ▾ of the switchable levels: `hasSwitch`, its name
+   * (`switchLabel`, «Switch ACME Corp») and the level (`switchLevel`). `trail` = the server's trail the
+   * crumbs were drawn from ([] for a declared trail: nothing to switch).
+   */
+  function withLevelSwitchers(crumbs, trail, lang) {
+    const levels = trailLevelsOf(trail)
+    levelTrailOnScreen = levels
+    const switchable = new Set(switchableLevels(levels))
+    return (crumbs || []).map((crumb, c) => {
+      const level = levelOfCrumb(c, crumbs.length, levels.length)
+      const offers = level >= 0 && switchable.has(level)
+        && switcherHasChoices(levelEntriesOf(levels, level), !!levelSearchOf(levels[level].route))
+      return offers
+        ? { ...crumb, hasSwitch: true, switchLevel: String(level), switchLabel: chromeText('switchLevel', { label: crumb.text }, lang) }
+        : { ...crumb, hasSwitch: false, switchLevel: '', switchLabel: '' }
+    })
+  }
+
+  /** Test seam: the trail the ▾ read. */
+  function levelTrailShown() {
+    return levelTrailOnScreen
+  }
+
+  // ── the panel ──────────────────────────────────────────────────────────────────────────────────
+
+  const LEVEL_PANEL_CLASS = 'mateu-level-switcher'
+  let levelPanelSeq = 0
+
+  /**
+   * Wires the ▾ buttons of the trail (delegated: VB repaints the crumbs). `fetchPage` = the collection's
+   * own search (tests pass a double), `delay` = the pause before asking it.
+   */
+  function installLevelSwitchers(doc = typeof document !== 'undefined' ? document : null,
+    { fetchPage = fetchCollectionPage, delay = LEVEL_SEARCH_DELAY } = {}) {
+    if (!doc || doc.__mateuLevelSwitchers) return false
+    doc.__mateuLevelSwitchers = true
+    let open = null
+    const win = doc.defaultView || (typeof window !== 'undefined' ? window : null)
+    const timers = {
+      set: (fn, ms) => (win && win.setTimeout ? win.setTimeout(fn, ms) : setTimeout(fn, ms)),
+      clear: (t) => (win && win.clearTimeout ? win.clearTimeout(t) : clearTimeout(t)),
+    }
+
+    const close = (focusBack) => {
+      if (!open) return
+      const { panel, button, timer } = open
+      if (timer) timers.clear(timer)
+      open = null
+      panel.remove()
+      button.setAttribute('aria-expanded', 'false')
+      if (focusBack && typeof button.focus === 'function') button.focus()
+    }
+
+    const paint = () => {
+      const o = open
+      if (!o) return
+      const entries = levelEntriesOf(o.trail, o.index, { query: o.query, answer: o.answer })
+      o.entries = entries
+      if (o.active >= entries.length) o.active = entries.length - 1
+      if (o.active < 0 && entries.length) o.active = Math.max(0, entries.findIndex((e) => e.current))
+      o.list.textContent = ''
+      const own = entries.filter((e) => !e.recent)
+      const recent = entries.filter((e) => e.recent)
+      const option = (entry) => {
+        const at = entries.indexOf(entry)
+        const li = doc.createElement('li')
+        li.setAttribute('role', 'option')
+        li.setAttribute('id', o.id + '-o' + at)
+        li.setAttribute('aria-selected', entry.current ? 'true' : 'false')
+        li.setAttribute('data-level-entry', String(at))
+        li.className = 'mateu-level-switcher-option' + (entry.current ? ' mateu-level-switcher-current' : '')
+          + (at === o.active ? ' mateu-level-switcher-active' : '')
+        li.textContent = entry.text
+        return li
+      }
+      for (const e of own) o.list.appendChild(option(e))
+      if (recent.length) {
+        const group = doc.createElement('li')
+        group.setAttribute('role', 'group')
+        group.setAttribute('aria-labelledby', o.id + '-recent')
+        const heading = doc.createElement('div')
+        heading.setAttribute('role', 'presentation')
+        heading.setAttribute('id', o.id + '-recent')
+        heading.className = 'mateu-level-switcher-heading oj-typography-body-xs oj-text-color-secondary'
+        heading.textContent = chromeText('recentRecords')
+        group.appendChild(heading)
+        const inner = doc.createElement('ul')
+        inner.setAttribute('role', 'none')
+        for (const e of recent) inner.appendChild(option(e))
+        group.appendChild(inner)
+        o.list.appendChild(group)
+      }
+      o.empty.hidden = entries.length > 0
+      if (o.active >= 0 && entries.length) o.input.setAttribute('aria-activedescendant', o.id + '-o' + o.active)
+      else o.input.removeAttribute('aria-activedescendant')
+    }
+
+    const pick = (at) => {
+      const o = open
+      if (!o) return
+      const entry = o.entries[at]
+      if (!entry) return
+      if (entry.current) { close(true); return }
+      const { trail, index } = o
+      // a record taken from the remembered collection: linked to it, so previous / next follow there
+      if (!entry.recent) {
+        const declared = switcherEntries({ current: '', declared: trail[index].siblings || [] }).some((d) => d.route === entry.route)
+        const found = declared ? null : collectionOfRecord(trail[index].route)
+        if (found) {
+          const pool = o.answer || siblingsOf(found.entry.page, trail[index].route)
+          const sibling = pool.find((s) => s.route === entry.route)
+          if (sibling) linkRecordToCollection(entry.route, found.key, sibling.id)
+        }
+      }
+      const route = switchTarget(trail, index, entry.route)
+      close(false)
+      doc.dispatchEvent(new CustomEvent('navigation-requested', { detail: { route }, bubbles: true, composed: true }))
+    }
+
+    const ask = () => {
+      const o = open
+      if (!o) return
+      o.timer = null
+      const found = levelSearchOf(o.trail[o.index].route)
+      if (!found) return
+      const text = o.query
+      const seq = ++o.seq
+      Promise.resolve().then(() => fetchPage(found.entry.search, 0, undefined, text)).then((fetched) => {
+        if (open !== o || o.seq !== seq) return
+        o.answer = text.trim() ? siblingsOf(fetched, o.trail[o.index].route) : null
+        o.active = -1
+        paint()
+      }, (e) => {
+        try { console.warn('mateu: the level switcher could not search its collection', e) } catch (ignored) { /* no console */ }
+      })
+    }
+
+    const openFor = (button) => {
+      const index = Number(button.getAttribute('data-mateu-level'))
+      const trail = levelTrailOnScreen
+      if (!(index >= 0) || !trail[index]) return
+      const id = 'mateu-level-switcher-' + (++levelPanelSeq)
+      const panel = doc.createElement('div')
+      panel.className = LEVEL_PANEL_CLASS + ' oj-bg-neutral-0'
+      panel.setAttribute('id', id)
+      const input = doc.createElement('input')
+      input.setAttribute('type', 'text')
+      input.className = 'mateu-level-switcher-input oj-typography-body-md'
+      input.setAttribute('aria-label', chromeText('findRecord'))
+      input.setAttribute('placeholder', chromeText('findRecord'))
+      input.setAttribute('autocomplete', 'off')
+      input.setAttribute('aria-controls', id + '-list')
+      const list = doc.createElement('ul')
+      list.setAttribute('role', 'listbox')
+      list.setAttribute('id', id + '-list')
+      list.setAttribute('aria-label', button.getAttribute('aria-label') || '')
+      list.className = 'mateu-level-switcher-list'
+      const empty = doc.createElement('div')
+      empty.className = 'mateu-level-switcher-empty oj-typography-body-sm oj-text-color-secondary'
+      empty.textContent = chromeText('noRecordMatches')
+      empty.hidden = true
+      panel.appendChild(input)
+      panel.appendChild(list)
+      panel.appendChild(empty)
+      const box = typeof button.getBoundingClientRect === 'function' ? button.getBoundingClientRect() : null
+      if (box) {
+        panel.style.top = Math.round(box.bottom + 4) + 'px'
+        panel.style.left = Math.round(box.left) + 'px'
+      }
+      doc.body.appendChild(panel)
+      button.setAttribute('aria-expanded', 'true')
+      button.setAttribute('aria-controls', id)
+      open = { panel, button, input, list, empty, id, trail, index, query: '', answer: null, entries: [], active: -1, timer: null, seq: 0 }
+      paint()
+      try { input.focus() } catch (e) { /* not focusable */ }
+    }
+
+    doc.addEventListener('click', (e) => {
+      const t = e.target && e.target.closest ? e.target : null
+      if (!t) return
+      const button = t.closest('.mateu-level-switch')
+      if (button) {
+        e.preventDefault()
+        const same = open && open.button === button
+        close(false)
+        if (!same) openFor(button)
+        return
+      }
+      if (!open) return
+      const option = t.closest('[data-level-entry]')
+      if (option && open.panel.contains(option)) { pick(Number(option.getAttribute('data-level-entry'))); return }
+      if (!open.panel.contains(t)) close(false)
+    }, true)
+
+    doc.addEventListener('input', (e) => {
+      if (!open || e.target !== open.input) return
+      open.query = String(open.input.value == null ? '' : open.input.value)
+      // the answer belonged to the previous text: until the new one arrives, the local filter rules
+      open.answer = null
+      open.active = -1
+      paint()
+      if (open.timer) timers.clear(open.timer)
+      open.timer = levelSearchOf(open.trail[open.index].route) ? timers.set(ask, delay) : null
+    }, true)
+
+    doc.addEventListener('keydown', (e) => {
+      if (!open || !open.panel.contains(e.target)) return
+      const n = open.entries.length
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        close(true)
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        if (!n) return
+        const step = e.key === 'ArrowDown' ? 1 : -1
+        open.active = open.active < 0 ? (step > 0 ? 0 : n - 1) : (open.active + step + n) % n
+        paint()
+      } else if (e.key === 'Enter') {
+        e.preventDefault()
+        if (open.active >= 0) pick(open.active)
+      } else if (e.key === 'Tab') {
+        close(false)
+      }
+    }, true)
+
+    // a navigation (any): the panel belonged to the page that is going
+    if (win && typeof win.addEventListener === 'function') win.addEventListener('popstate', () => close(false))
+    return true
+  }
+
+  /** Test seam: whether a panel is open. */
+  function levelSwitcherOpen(doc = typeof document !== 'undefined' ? document : null) {
+    return !!(doc && doc.querySelector('.' + LEVEL_PANEL_CLASS))
   }
 
 
@@ -34328,6 +39896,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { hostContent, island }
   }
 
+  /**
+   * A save the BROWSER refused (validationRequired): when its first invalid field sits in a tab that is
+   * not on screen, the tabs on the way are selected and the host content projected again, so the field
+   * is in the DOM before it is marked and focused (A3). → { mateuActiveTabs, mateuHostContent } to
+   * assign, or null when every invalid field is already reachable.
+   */
+  function revealedTabsVarsOf(vars, fieldIds) {
+    const contexts = (vars && vars.mateuRegistry && vars.mateuRegistry.contexts) || {}
+    const host = contexts[HOST_ID]
+    if (!host || !host.tree) return null
+    const activeTabs = activeTabsRevealing(host.tree, fieldIds, vars.mateuActiveTabs)
+    if (activeTabs === vars.mateuActiveTabs) return null
+    const { hostContent } = reprojectedContentOf({ ...vars, mateuActiveTabs: activeTabs })
+    return hostContent ? { mateuActiveTabs: activeTabs, mateuHostContent: hostContent } : { mateuActiveTabs: activeTabs }
+  }
+
 
 
 
@@ -35033,6 +40617,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
+
   // THE PAGE PROJECTION — what the two big page chains (shell onMateuNavigate: a navigation;
   // content runMateuAction: an action's answer) assign to the VB variables once the registry is
   // reduced. Both chains used to carry their own inline copy of it (~300 lines each, already
@@ -35181,7 +40768,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       mateuListPrimary: primaryToolbar
         ? listPrimaryForSelection({ label: primaryToolbar.label,
           ...(primaryToolbar.disabled ? { inert: true } : {}),
-          ...((primaryToolbar.rowsSelectedRequired || required.indexOf(primaryToolbar.actionId) >= 0) ? { needsSelection: true } : {}) }, selection)
+          ...((primaryToolbar.rowsSelectedRequired || required.indexOf(primaryToolbar.actionId) >= 0) ? { needsSelection: true } : {}),
+          ...(primaryToolbar.rule ? { rule: primaryToolbar.rule, ruleScope: primaryToolbar.ruleScope } : {}) }, selection)
         : { label: '', display: 'off' },
       mateuListPrimaryId: primaryToolbar ? primaryToolbar.actionId : '',
       // a primary that NAVIGATES (a RouteLink button): listPrimary goes there instead of running the id
@@ -35190,6 +40778,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         id: b.actionId, value: b.actionId, label: b.label,
         ...(b.disabled ? { inert: true } : {}),
         ...((b.rowsSelectedRequired || required.indexOf(b.actionId) >= 0) ? { needsSelection: true } : {}),
+        // an enabledWhen (actionTree.mjs) is re-read with the selected rows
+        ...(b.rule ? { rule: b.rule, ruleScope: b.ruleScope } : {}),
       })), selection),
     }
   }
@@ -35200,20 +40790,36 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /** The listing header's primary action for a selection (the same rule as the secondary ones). */
-  function listPrimaryForSelection(primary, selection) {
+  function listPrimaryForSelection(primary, selection, rows) {
     if (!primary || primary.display === 'off') return primary
-    const { display, ...rest } = primary
-    return (primary.inert || (primary.needsSelection && !hasSelectedRows(selection))) ? { ...rest, display: 'disabled' } : rest
+    return withSelectionDisplay(primary, hasSelectedRows(selection), selectedRowsOf(rows || [], selection))
+  }
+
+  /**
+   * An action of the listing header for the checked rows: disabled when it is inert, needs rows and
+   * none is checked, or its enabledWhen does not hold — then with its `reason` (the rule's
+   * disabledReason, else "select some rows"), which Spectra's action objects cannot show:
+   * a11y.mjs installActionReasons gives it to the drawn button as its description and tooltip.
+   */
+  function withSelectionDisplay(item, any, picked) {
+    const { display, reason, ...rest } = item
+    if (item.inert) return { ...rest, display: 'disabled' }
+    if (item.needsSelection && !any) return { ...rest, display: 'disabled', reason: chromeText('selectRowsFirst') }
+    if (!ruleHoldsFor(item, picked)) {
+      const why = actionState(item.rule, { ...(item.ruleScope || {}), selection: picked }).reason
+      return { ...rest, display: 'disabled', ...(why ? { reason: why } : {}) }
+    }
+    return rest
   }
 
   /** The listing header's secondary actions with their `display` for a selection: an inert one is
-   *  always disabled, one that needs rows is disabled until a row is checked. */
-  function listSecondaryForSelection(items, selection) {
+   *  always disabled, one that needs rows is disabled until a row is checked, one with an enabledWhen
+   *  (`selectionCount == 1`, `selection[0].status === 'OPEN'`…) while it does not hold for the
+   *  checked `rows` (actionTree.mjs ruleHoldsFor). */
+  function listSecondaryForSelection(items, selection, rows) {
     const any = hasSelectedRows(selection)
-    return (items || []).map((item) => {
-      const { display, ...rest } = item
-      return (item.inert || (item.needsSelection && !any)) ? { ...rest, display: 'disabled' } : rest
-    })
+    const picked = selectedRowsOf(rows || [], selection)
+    return (items || []).map((item) => withSelectionDisplay(item, any, picked))
   }
 
   /**
@@ -35398,7 +41004,27 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     })
   }
 
-  function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeader, pageWidth, gopOn, iopOn = false, listing }) {
+  /**
+   * The page's peer navigation: the one it DECLARES (PeerNavigationSupplier / `peerNav:`), else — a
+   * record reached from a remembered collection (collectionMemory.mjs) — the automatic previous / next
+   * through that collection's rows, whose routes are markers resolved when pressed (collectionReturn
+   * stepSideways). Only a record of a remembered collection has them — a listing page never is one.
+   * `route` = the route being shown (mount-relative; the browser's when not given).
+   */
+  function pagePeerNavOf(host, extras, { listing, route } = {}) {
+    const here = route != null && route !== '' ? route
+      : (typeof location !== 'undefined' ? currentRoutePathOf(location) : '')
+    // a page on screen: a collection it was opened from gets its return armed, a `view` its link —
+    // a record that holds a listing of its own too (an order and its lines)
+    if (here) recordShown(here)
+    if (extras.peerNav || !here) return extras.peerNav || null
+    // a record page that holds a listing of its own (a customer and its orders) is still a record of
+    // the collection it was opened from; a page that IS a listing is never one (no arrows: null)
+    const auto = automaticPeerNavOf(here)
+    return auto || null
+  }
+
+  function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeader, pageWidth, gopOn, iopOn = false, listing, route }) {
     const showBand = showHeader && pageWidth !== 'edgeToEdge'
     const showListBand = !!listing && pageWidth !== 'edgeToEdge'
     const primaryBtn = primaryToolbarButton(hostToolbar)
@@ -35417,12 +41043,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const [firstBadge, ...moreBadges] = extras.badges
     // inside a nested app level the tab's own title follows the master's (withinAppLevels)
     const baseSubtitle = hostEntity ? hostEntity.subtitle : (pageSubtitleOf(host) || summary.levelSubtitle || '')
-    const peer = extras.peerNav
+    const peer = pagePeerNavOf(host, extras, { listing, route })
     // oj-sp's timestamp element only takes a DATE (headerTimestampOf); a timestamp that is TEXT ends
     // the subtitle line instead — on the header's own row, scrolling and sticking with it
     const stamp = headerTimestampOf(extras.timestamp)
     // the other badges are chips of their own under the header (moreBadges), not subtitle text
     const subtitle = [baseSubtitle].concat([stamp.text]).filter((t) => t).join(' · ')
+    // the server's trail drawn (not a declared one): its record levels get the level switcher's ▾,
+    // and a record on screen joins its level's recents
+    const drawnLevels = extras.breadcrumbs.length || !(summary.drawnTrail || []).length ? [] : (summary.trailLevels || [])
+    noteLevelVisit(summary.trailLevels || [], declaredTitle)
+    const switchableCrumbs = withLevelSwitchers(
+      headerCrumbsOf(extras.breadcrumbs.length ? extras.breadcrumbs : (summary.drawnTrail || [])), drawnLevels)
     const header = {
       // with an EntityHeader (a record's card) the band stays FIXED on scroll and compacts
       bandClass: hostEntity ? 'oj-bg-neutral-30 oj-sm-padding-10x-bottom mateu-sticky-header' : 'oj-bg-neutral-30 oj-sm-padding-10x-bottom',
@@ -35438,7 +41070,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       overline: extras.overline,
       // the trail a page DECLARES (BreadcrumbsSupplier), above the header: Spectra has no breadcrumbs
       // component (its go-to-parent stays the parent crumb); the last crumb is where we are
-      crumbs: headerCrumbsOf(extras.breadcrumbs),
+      // …else the server's trail of the levels navigated (summarizeHost: RouteTrail's `_trail`)
+      // …each switchable record level with its ▾ (levelSwitcherPanel.mjs)
+      crumbs: switchableCrumbs,
       // "last updated": oj-sp's own timestamp element, only ever with a date (else '' — and the
       // text went to the subtitle)
       timestamp: stamp.iso,
@@ -35455,6 +41089,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         : { label: '', display: 'disabled' },
       prevRoute: peer ? peer.prevRoute : '',
       nextRoute: peer ? peer.nextRoute : '',
+      // the arrows of a record page whose header is its listing's band (a customer and its orders):
+      // the smart-filter-search header has none, so the band draws two buttons, named like Vaadin's
+      listPeer: !!peer && !!listing && !!(peer.prevRoute || peer.nextRoute),
+      prevName: peer && peer.prevLabel ? chromeText('previousItem') + ': ' + peer.prevLabel : chromeText('previousItem'),
+      nextName: peer && peer.nextLabel ? chromeText('nextItem') + ': ' + peer.nextLabel : chromeText('nextItem'),
       // without an EntityHeader, the Page's @KPIs are its facts; oj-sp's contextualInfo takes only
       // {label, value} — a fact's action button rides beside it (factActions, put in by the DOM side)
       facts: contextualInfoOf(headerFacts),
@@ -35474,6 +41113,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       showInline: showHeader && !showBand && !gopOn && !iopOn,
       showListBand,
       showListInline: !!listing && !showListBand,
+      // a page holding a LISTING (an order with its lines) paints the listing's band, not the general
+      // header band: the trail goes there, above the smart filter search — once, never in both bands
+      listCrumbs: showListBand && !(showBand && !gopOn && !iopOn)
+        ? switchableCrumbs
+        : [],
       primary: primaryBtn ? { label: primaryBtn.label, display: primaryBtn.disabled ? 'disabled' : 'on' } : { label: '', display: 'off' },
       primaryId: primaryBtn ? primaryBtn.actionId : '',
       // a primary / back that NAVIGATES (RouteLink button): headerPrimary / headerGoToParent go there
@@ -35546,7 +41190,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * content overlaps it by 40px (the band peeks out from behind its start).
    */
   function pageWidthOf({ host, drawerNav }) {
-    return drawerNav ? 'edgeToEdge' : ((host && host.pageWidth) || 'fixed')
+    return drawerNav ? 'edgeToEdge' : ((host && host.pageWidth) || appPageWidthFor(host) || 'fixed')
   }
   /** The marker the server stamps into a @Compact page's style (StyleConstants.COMPACT). */
   const COMPACT_STYLE_MARKER = '--mateu-compact:1'
@@ -35579,12 +41223,19 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function pageLayoutOf({ host, drawerNav, iopOn = false, bleedingHeader, band }) {
     const pageStyle = drawerNav ? pageStyleOf({ pageWidth: 'edgeToEdge' }) : pageStyleOf(host)
     const pw = pageWidthOf({ host, drawerNav })
+    // a record opened from a listing: the header band as wide as the listing's (recordFrameOf)
+    const frame = drawerNav ? null : recordFrameOf(host)
+    const headerStyle = frame && frame.header !== frame.body ? pageStyleOf({ pageWidth: frame.header }) : null
     const out = {
       mateuShellPageLayout: pw === 'fixed' ? 'fixedWidth' : pw,
       mateuPageMaxWidth: pageStyle.maxWidth,
-      mateuPageMargin: pageStyle.margin,
+      // the header band's box: the page's, or — a record under a wider listing — the listing's
+      mateuHeaderMaxWidth: headerStyle ? headerStyle.maxWidth : pageStyle.maxWidth,
+      // …and its body keeps its own width, LEFT-aligned under the title (not centred: it would drift
+      // away from the header)
+      mateuPageMargin: headerStyle ? '0 auto 0 0' : pageStyle.margin,
       mateuPagePadding: bleedingHeader ? '0' : pageStyle.padding,
-      mateuBandBoxMargin: '0 auto',
+      mateuBandBoxMargin: headerStyle ? headerStyle.margin.replace(/^0 auto$/, '0') : '0 auto',
       // @Compact: the content container takes the Redwood high-density class (app.css maps it onto
       // Redwood's own tokens — the small control height, the 1x form-layout spacing); PRECOMPUTED,
       // the VB expression evaluator has no ternaries
@@ -35602,13 +41253,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       out.mateuShellPageLayout = 'edgeToEdge'
       out.mateuPageHostClass = 'mateu-message-card-host'
       out.mateuPageMaxWidth = message.width || ''
+      out.mateuHeaderMaxWidth = message.width || ''
       out.mateuPageMargin = ''
       out.mateuPagePadding = ''
       return { vars: out, pageWidth: 'edgeToEdge' }
     }
     if (band) {
-      out.mateuBandBoxMargin = pageStyle.margin
-      const parts = (pageStyle.margin || '0').split(' ')
+      if (!headerStyle) out.mateuBandBoxMargin = pageStyle.margin
+      const parts = (out.mateuPageMargin || '0').split(' ')
       parts[0] = '-40px'
       if (parts.length === 1) parts.push('auto')
       out.mateuPageMargin = parts.join(' ')
@@ -35638,6 +41290,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ...((shell && shell.fabs) || []).filter((f) => f && f.actionId).map((f) => row(f, true)),
     ]
   }
+
 
 
 
@@ -35677,6 +41330,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       delete parameters[NESTED_LISTING_PARAM]
     }
     if (!overlay) componentState = withNestedSelection(componentState, host, id, nestedKey)
+    // the row selected on each grid field of the form, at any depth (`<fieldId>_selected_items`, A6)
+    if (!overlay) componentState = withGridFieldSelections(componentState)
     if (!overlay && listing && listing.rowsSelectionEnabled) {
       componentState = withListingSelection(componentState, listing, listingRows, listingSelection)
       if ((listing.selectionRequired || []).indexOf(id) >= 0 && !componentState.crud_selected_items.length) {
@@ -36603,6 +42258,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // LIVE UI PUSH (phase C, conformance/mcp/README.md "Live UI push"): an agent speaking MCP sends UI
   // to THIS browser tab — a screen (render), a navigation or a custom event — once the user paired the
   // tab with it ("Connect AI" → a one-time code the agent passes to mateu_pair_session).
@@ -37423,8 +43079,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (plan.kind === 'app') return await answer({ error: screenRefusalOf('unsupported') })
       // not awaited: a confirmation the action asks for waits for the USER, who answers it
       let refused = false
+      // what it sets off is the agent's (RunActionRqDto.origin), until the screen settles
+      const release = holdOriginKind('agent')
       Promise.resolve().then(() => ops.press(plan)).then((r) => { if (r === false) refused = true }).catch(agentWarn)
-      await settleAgentScreen(ops, opts.settle)
+      try { await settleAgentScreen(ops, opts.settle) } finally { release() }
       if (refused) return await answer({ error: screenRefusalOf('unsupported') })
       return await answer({ screen: buildScreenSummary(ops.describe()) })
     } catch (e) {
@@ -37578,6 +43236,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // localStorage['mateu-theme'] (left untouched: the Vaadin renderer of the same app, on the same
   // origin, still reads it). A page that came up dark — that old choice, or an embedding host page
   // with JET's inverted scheme on <html> — is turned back to light at boot.
+  //
+  // The same goes for the app's DEFAULT colour scheme (@App(defaultColorScheme) / YAML AppShell
+  // `defaultColorScheme:` → the App DTO's defaultColorScheme member, and the served page's
+  // mateu-color-scheme meta tag): N/A here by design — the wire member is read by no Redwood code
+  // and the meta by no Redwood script, so a `dark` default still paints light.
 
   // the classes the old dark mode put on <html>: JET's inverted colour scheme (classic + Core Pack)
   const DARK_CLASSES = ['oj-color-invert', 'oj-c-colorscheme-dark', 'mateu-theme-dark']
@@ -39099,12 +44762,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * the two cannot drift apart silently.
    */
   const CONTENT_INSTALLERS = Object.freeze([
-    'installRules', 'installPlanningRange', 'installActionPanels', 'installTileReorder', 'installRichText',
+    'installRules', 'installPlanningRange', 'installPlanningTools', 'installActionPanels', 'installTileReorder', 'installRichText',
     'installMatrixGrids', 'installCalendars', 'installMaps', 'installRowTones', 'installStickyHeader',
     'installKeys', 'installHover', 'installBpmn', 'installCookieConsent', 'installContextMenus',
-    'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installInputPurpose',
+    'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installActionOriginTracker', 'installInputPurpose', 'installActionReasons',
     'trackPressedControls', 'installRecordMerges', 'installFactActions', 'installToc', 'installScoreboards', 'installPaymentPickers', 'installRowClickSelectionGuard',
     'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection',
+    'installFieldActions', 'installLevelSwitchers',
   ])
 
   /** The sinks that run a page action (an Element event, a rule, a calendar day, a drop…). */
@@ -39112,7 +44776,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'setElementEventSink', 'setRuleActionSink', 'setCalendarActionSink', 'setMatrixActionSink',
     'setMapActionSink', 'setPlanningRangeSink', 'setUndoSink', 'setPollingRunner', 'setDropSink',
     'setKeysActionSink', 'setRecordMergeSink', 'setFactActionSink', 'setScoreboardActionSink', 'setTaskActionSink',
-    'setRowSelectSink',
+    'setRowSelectSink', 'setFieldActionSink',
   ])
 
   /** What the standalone shell installs and the component deliberately does NOT, and why. */
@@ -39533,15 +45197,28 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // reglas del cliente: cada reducción fija su contexto (las del host, con su estado)
   // el selector de columnas: listingOf aplica las preferencias de la ruta en pantalla
   setColumnPrefsReader(() => readColumnPrefs(listingScope()));
+  // a collection coming back keeps the focus on the row that was opened, not the heading (a11y.mjs)
+  setNavigationFocusOverride(() => collectionReturnTakesFocus());
   setAfterReduceHook((reg) => {
     setRulesContexts(reg);
     // the periodic refresh reads its triggers' conditions against the latest state (polling.mjs)
     notePollingRegistry(reg);
     // los @Action(shortcut) de la pantalla en curso (keys.mjs)
     setShortcutContexts(reg, HOST_ID);
+    // @FieldAction: the fields on screen with their own buttons (fieldActions.mjs)
+    setFieldActionContexts(reg, HOST_ID);
+    refreshFieldActionsSoon();
+    // @Multilingual: which context answers each field's translation (multilingual.mjs)
+    setMultilingualContexts(reg, HOST_ID, collectFields);
     // los tonos de fila (@RowStatus) y las filas de grupo del listado del host
     const listing = listingOf(reg.contexts[HOST_ID]);
     setListingTones(listing ? listing.rows : []);
+    // a remembered collection on screen again gets its scroll and opened row back (collectionReturn.mjs)
+    noteListingOnScreen(listing);
+    // @App(presence): the record on screen is watched (presence.mjs)
+    notePresencePage(presencePageOf(reg.contexts[HOST_ID]), presenceCurrentRoute());
+    // the drop zones' «move the selected rows here» follows a repaint (dnd.mjs)
+    refreshDropSelectionSoon();
   });
   // MatrixGrid: oj-data-grid sobre un RowDataGridProvider de una vista aplanada del árbol (las
   // secciones plegables las pinta JET); __mateu guarda lo que installMatrixGrids necesita
@@ -39565,6 +45242,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // an editable richText (Spectra's editor, HTML) and a colour field
   defineRichTextField();
   defineMarkupField();
+  // @Multilingual: a text per language (JET has no such field); its translation is a direct call,
+  // like a lookup's options — the context that owns the field, its state, the field's action
+  defineMultilingualField();
+  setMultilingualCall((base, ctx, actionId, parameters) =>
+    runMateuAction(base, ctx, presenceCurrentRoute(), actionId, ctx.state || {}, { parameters, idempotent: true }));
   defineColorField();
   // the scoreboard's drill-in reads its atom from the element's binding context ($current.data);
   // knockout is already loaded by then (VB paints with it), so the synchronous require answers
@@ -39656,6 +45338,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     prefsFromChooser,
     moveChooserItem,
     listSavedViews,
+    loadSavedViews,
+    configureSavedViewsServer,
+    savedViewsOf,
+    reconcileView,
+    renameView,
+    layoutOf,
+    layoutValuesOf,
+    conditionsOf,
+    viewKeysOf,
     saveView,
     deleteView,
     defaultView,
@@ -39667,13 +45358,19 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     toggleDefaultView,
     listingScope,
     installRowTones,
+    // a tree listing re-projected in the browser (a node opened or closed): its treegrid marks follow
+    setListingTones,
     // @OnRowSelected on a grid field: row click / shortcut + number (tables.mjs)
     installRowSelection,
     setRowSelectSink,
+    clearGridSelections,
     rowShortcutIndexOf,
     installStickyHeader,
     installPlanningRange,
+    installPlanningTools,
     installActionPanels,
+    // the breadcrumb's level switcher (levelSwitcherPanel.mjs): the ▾ of a record crumb and its panel
+    installLevelSwitchers,
     installRecordMerges,
     setRecordMergeSink,
     recordMergeAtomOf,
@@ -39683,6 +45380,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     quickLaunchMatch,
     appShortcutRowsOf,
     updateHeaderValue,
+    // record presence (presence.mjs): how the shell's unsaved-changes flag is read
+    setPresenceDirtyReader,
+    // file fields upload to the app's storage (fileUploads.mjs): where the endpoints are
+    setUploadAssetBase,
+    // drop zones without dragging (dnd.mjs): where the page's listing selection is read, and repaint
+    setDragSelectionReader,
+    refreshDropSelectionSoon,
     installMatrixGrids,
     installMaps,
     mapViewPlanOf,
@@ -39701,6 +45405,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     kanbanMovePlanOf,
     kanbanMoveFailed,
     setKeysActionSink,
+    setFieldActionSink,
+    installFieldActions,
+    setMultilingualBase,
     setAccessKeysEnabled,
     startPolling,
     setPollingRunner,
@@ -39753,6 +45460,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     triggerDownload,
     autoTrail,
     parentCrumb,
+    trailCrumbs,
+    serverTrail,
+    noteSeenTitle,
     collectFields,
     collectActions,
     collectIslands,
@@ -39781,9 +45491,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // pestañas del contenido: activa POR BARRA (barras anidadas) y refresco de cada oj-tab-bar
     tabStripOf,
     withActiveTab,
+    activeTabsRevealing,
     tabBarIdsOf,
     // P1: la URL de una pestaña con clave (@Tab(key)) y los niveles de app (maestros)
     tabRoutePath,
+    tabPathRoute,
+    tabPathIndex,
     hostContentShown,
     withFormActions,
     withFormActionsRowOf,
@@ -39798,6 +45511,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     busSubscribersOf,
     appLevelOf,
     rowRouteOf,
+    rowRouteTargetOf,
+    // navigation in depth: a row opened from a collection is remembered (collectionReturn.mjs)
+    rememberRowOpen,
     listingOf,
     rowClickOpensRecord,
     // a docked panel with no toggle action closes on the client (spPages.mjs)
@@ -39806,6 +45522,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // clic de fila entera: qué celdas tienen clic propio (decisión U1)
     isDisplayColumn,
     rowActionIsRows,
+    // a tree's group node (viewable: false) does not open, it expands and collapses
+    rowOpens,
     // inline editing: the row a committed cell sends, with the earlier commits on it (R-3)
     editedRowOf,
     committedCellValueOf,
@@ -39839,6 +45557,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     listingQueryOf,
     listingUrlOf,
     listingUrlPagingOf,
+    // the listing's page size (picker, URL, saved view) and its quick filters (listingControls.mjs)
+    navigationPagingOf,
+    pickListingPageSize,
+    listingSearchSizeOf,
+    quickFilterValueOf,
+    withQuickFilterEdit,
+    filterValuesAfterSmartChange,
+    allListingFiltersOf,
     smartFiltersOf,
     filterStateOfSmartFilters,
     fieldListOf,
@@ -39867,6 +45593,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     overlayTransportOf,
     confirmationOf,
     awaitConfirmation,
+    confirmationDefaultsOf,
+    rowActionChoiceOf,
+    actionMenuChoiceOf,
+    listingToolbarOf,
     answerConfirmation,
     returnedConfirmDialogsOf,
     selectPlaceholder,
@@ -40032,6 +45762,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     classifyRequestFailure,
     isIdempotentAction,
     connectivity,
+    // offline operation (offline.mjs): the machinery's loader + the shell's ports, the header's
+    // sync indicator state and its Sync panel
+    enableOffline,
+    subscribeOffline,
+    openOfflineSyncPanel,
     isNarrowViewport,
     watchNarrowViewport,
     pendingActions,
@@ -40065,8 +45800,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // accesibilidad: lo que los componentes oj-* no traen (una SPA no cambia de página, así
     // que no hay nada que un lector de pantalla anuncie por su cuenta)
     installAnnouncer,
+    // the request's origin (actionOrigin.mjs): remembers the last click/key
+    installActionOriginTracker,
     installInputPurpose,
+    installActionReasons,
+    applyActionReasons,
     applyInputPurpose,
+    silenceNavCollapseIcons,
     installPrintSupport,
     announce,
     announceNavigation,
@@ -40157,6 +45897,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     uiValueOf,
     openTreeRowsOnNewSearch,
     reprojectedContentOf,
+    revealedTabsVarsOf,
     menuChoiceOf,
     dispatchOf,
     messageSendOf,

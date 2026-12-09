@@ -54,12 +54,22 @@ internal sealed partial class SyncHandler
     {
         null => null,
         DateOnly d => d.ToString("yyyy-MM-dd"),
-        DateTime dt => dt.ToString("yyyy-MM-dd"),
+        // a date-time cell travels whole, as Java's Jackson writes a LocalDateTime
+        DateTime dt => dt.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
         Enum e => e.ToString(),
         _ => value,
     };
 
     private static void BindState(object instance, IDictionary<string, object?> state)
+    {
+        BindStateValues(instance, state);
+        // the view's own hooks, once its state is bound: Hydrate() first (derive/load more data),
+        // then OnHydrated() (Java's Hydratable.hydrate, then PostHydrationHandler.onHydrated)
+        if (instance is IHydratable hydratable) hydratable.Hydrate();
+        if (instance is IPostHydrationHandler postHydration) postHydration.OnHydrated();
+    }
+
+    private static void BindStateValues(object instance, IDictionary<string, object?> state)
     {
         // A view drawing its own tree may reference business components (components.yaml): the
         // fields they hide or lock for the caller are not writable either. STRICT: every restricted
@@ -87,6 +97,12 @@ internal sealed partial class SyncHandler
                 && BindRows(instance, p, rowType, rows) is { } bound)
             {
                 p.SetValue(instance, bound);
+                continue;
+            }
+            // a multilingual field read back from a listing row arrives as the text its cell showed
+            if (MultilingualSupport.Current.FromCell(p, raw) is { } texts)
+            {
+                p.SetValue(instance, texts);
                 continue;
             }
             if (IsCleared(raw, p.PropertyType))

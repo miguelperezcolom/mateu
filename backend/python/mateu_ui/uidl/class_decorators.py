@@ -79,6 +79,36 @@ def title(value: str) -> Callable[[type], type]:
     return deco
 
 
+def wizard_layout(mode: str) -> Callable[[type], type]:
+    """Chooses how a Wizard is laid out: "steps" (default — one step at a time), "accumulative" —
+    the current step editable under a read-only "Previous answers" recap of every completed step —
+    or "accordion" — one collapsible panel per step: the current one open and editable, completed
+    ones collapsed and read-only, upcoming ones disabled. (Python analogue of Java's
+    @WizardLayout.)"""
+
+    mode = check_choice(
+        str(mode).lower(), ("steps", "accumulative", "accordion"), "@wizard_layout(mode)"
+    )
+
+    def deco(cls: type) -> type:
+        setattr(cls, "__mateu_wizard_layout__", mode)
+        return cls
+
+    return deco
+
+
+def page_title(value: str) -> Callable[[type], type]:
+    """Class-level: the BROWSER TAB title of the page (not its heading — that is ``@title``); a
+    :class:`~mateu_ui.uidl.PageTitleSupplier` wins over it. Without either the tab shows the
+    humanized class name. The Python analogue of Java's ``@PageTitle``."""
+
+    def deco(cls: type) -> type:
+        setattr(cls, "__mateu_page_title__", value)
+        return cls
+
+    return deco
+
+
 def wizard_progress(style: str) -> Callable[[type], type]:
     """Chooses how a Wizard visualizes its progress: "bar" (default), "steps" — connected
     step bullets (the ProgressSteps component) — or "rail" — a sticky right-hand rail with a
@@ -173,6 +203,31 @@ def page_template(page_type: PageType) -> Callable[[type], type]:
 
     def deco(cls: type) -> type:
         setattr(cls, "__mateu_page_type__", value)
+        return cls
+
+    return deco
+
+
+class LevelKind(Enum):
+    """What a level of the navigation path is (see :func:`level`): a COLLECTION (a list or a tree
+    of records) or one RECORD. The member values are the wire names in the trail. The Python
+    analogue of Java's LevelKind. EXPERIMENTAL."""
+
+    COLLECTION = "collection"
+    RECORD = "record"
+
+
+def level(kind: LevelKind) -> Callable[[type], type]:
+    """Class-level: what the view model of a route is as a level of the navigation path — a
+    collection or a record — for the trail (the breadcrumb of the levels the user navigated). A
+    route's ``kind:`` in routes.yaml wins over it; without either, a route whose last segment is a
+    path parameter is a record and any other a collection. The level's name in the trail is its
+    ``@title`` (the route's ``title:`` wins). The Python analogue of Java's @Level. EXPERIMENTAL."""
+
+    value = coerce_enum(kind, LevelKind, "@level(kind)").value
+
+    def deco(cls: type) -> type:
+        setattr(cls, "__mateu_level__", value)
         return cls
 
     return deco
@@ -339,6 +394,23 @@ class BackLink(str, Enum):
     PARENT = "PARENT"
 
 
+class ColorScheme(str, Enum):
+    """The colour scheme an ``@app`` opens in until the user flips the theme toggle — the Python
+    mirror of Java's ``ColorScheme`` enum. ``SYSTEM`` (the default) follows the device; the user's
+    stored choice always wins. A ``str`` enum, so ``"dark"`` works too."""
+
+    LIGHT = "light"
+    DARK = "dark"
+    SYSTEM = "system"
+
+    @staticmethod
+    def to_wire(scheme) -> str | None:
+        """``"light"`` / ``"dark"`` on the wire; ``SYSTEM`` / ``None`` / anything else → ``None``."""
+        raw = scheme.value if isinstance(scheme, ColorScheme) else scheme
+        raw = raw.strip().lower() if isinstance(raw, str) else None
+        return raw if raw in ("light", "dark") else None
+
+
 class AppVariant(str, Enum):
     """The navigation chrome of an ``@app`` — the Python mirror of Java's ``AppVariant`` enum. A
     ``str`` enum, so a plain string still works wherever a variant is expected. ``AUTO`` ("") lets
@@ -383,6 +455,8 @@ def app(
     ask_icon: str = "",
     back_link: str | BackLink = BackLink.BREADCRUMBS,
     presence: bool = False,
+    page_width: str | PageWidth | None = None,
+    default_color_scheme: str | ColorScheme = ColorScheme.SYSTEM,
 ) -> Callable[[type], type]:
     """Application shell. ``variant`` = "" for auto (Java's @App(AUTO) decision table: grouped
     menu → MENU_ON_TOP, more than 7 top-level entries → HAMBURGER_MENU, flat leaf menu → TABS),
@@ -435,10 +509,24 @@ def app(
     changes ride the app event stream (one per browser); kept in memory per process unless
     ``add_mateu(presence_store=…)`` gives a ``PresenceStore``. Mirrors Java's ``@App(presence)``.
 
+    ``default_color_scheme=ColorScheme.DARK`` (or ``"light"``) is the scheme the app opens in until
+    the user flips the theme toggle; ``SYSTEM`` (the default) follows the device, and the user's
+    stored choice always wins. The served page carries it as ``<meta name="mateu-color-scheme">``
+    so it paints before the first frame. Mirrors Java's ``@App(defaultColorScheme)``.
+
     ``back_link=BackLink.PARENT`` replaces the breadcrumb trail with ONE "← Parent" link to the
     nearest route above the app that resolves to a screen, labelled with its title (Java's
-    ``@App(backLink = PARENT)``)."""
+    ``@App(backLink = PARENT)``).
+
+    ``page_width=PageWidth.FULL_WIDTH`` (since 3.0.22) is the width of every page of the app that
+    declares none (``@page_width``): applied between a page's own declaration and the renderer's
+    inference — declared page > app default > inferred. None (the default) keeps the inference
+    (Java's ``@App(pageWidth)``)."""
     back = coerce_enum(back_link, BackLink, "@app(back_link)")
+    app_page_width = (
+        None if page_width is None else coerce_enum(page_width, PageWidth, "@app(page_width)").value
+    )
+    scheme = coerce_enum(default_color_scheme, ColorScheme, "@app(default_color_scheme)")
     if layout not in ("SINGLE_SLOT", "SPLIT"):
         raise ValueError(f"@app(layout): {layout!r} is not SINGLE_SLOT or SPLIT")
 
@@ -452,6 +540,7 @@ def app(
         setattr(cls, "__mateu_app_chromeless__", chromeless)
         setattr(cls, "__mateu_app_access_keys__", access_keys)
         setattr(cls, "__mateu_app_theme_toggle__", theme_toggle)
+        setattr(cls, "__mateu_app_default_color_scheme__", ColorScheme.to_wire(scheme))
         setattr(cls, "__mateu_app_mobile_qr__", mobile_qr)
         setattr(cls, "__mateu_app_requires__", list(requires) if requires else [])
         setattr(cls, "__mateu_app_live_updates__", live_updates)
@@ -465,6 +554,7 @@ def app(
             "accent_color": accent_color.strip() or None,
             "ask_label": ask_label.strip() or None,
             "ask_icon": ask_icon.strip() or None,
+            "page_width": app_page_width,
         })
         # coherence-plan #5: @app(route="/x") declares BOTH that the class is an app AND its route —
         # the single decorator, equivalent to @ui("/x") @app(...). Blank = the route comes from a
@@ -523,7 +613,9 @@ def remote_menu(
     return deco
 
 
-def ai(sse: str, follow_label: str = "", following_label: str = "") -> Callable[[type], type]:
+def ai(
+    sse: str, follow_label: str = "", following_label: str = "", conversations: str = ""
+) -> Callable[[type], type]:
     """AI chat on the app: a floating button opens a chat panel that streams its answers from the
     given Server-Sent-Events endpoint. The endpoint is yours to implement — the panel POSTs
     ``{message, sessionId, menuContext?}`` with ``Accept: text/event-stream`` and renders the
@@ -531,12 +623,17 @@ def ai(sse: str, follow_label: str = "", following_label: str = "") -> Callable[
 
     ``follow_label`` / ``following_label`` are the texts of the panel's Follow mode button (whether
     the view follows the assistant or stays put) while it is off / on; empty = the renderer's own,
-    in the user's language ("Follow" / "Following", "Seguir" / "Siguiendo")."""
+    in the user's language ("Follow" / "Following", "Seguir" / "Siguiendo").
+
+    ``conversations`` is where the agent keeps the user's conversations (e.g.
+    ``"/ai/api/conversations"``): the panel then offers New conversation and a History, and shows an
+    agent's declared state; empty = none. Experimental (since 3.1)."""
 
     def deco(cls: type) -> type:
         setattr(cls, "__mateu_ai_sse__", sse)
         setattr(cls, "__mateu_ai_follow_label__", follow_label)
         setattr(cls, "__mateu_ai_following_label__", following_label)
+        setattr(cls, "__mateu_ai_conversations__", conversations)
         return cls
 
     return deco
@@ -637,6 +734,41 @@ def edit_in_drawer(cls: type) -> type:
     the listing's search in place. The analogue of Java's ``Crud.editInDrawer()``."""
     setattr(cls, "__mateu_edit_in_drawer__", True)
     return cls
+
+
+def split_crud(cls: type) -> type:
+    """Class-level, on a Crud view: the record list and the create/edit form are visible at the
+    same time — the form opens in a NON-MODAL drawer docked beside the listing (the list stays
+    usable), the creation form has no Cancel (closing the panel is the way back) and saving
+    refreshes the listing in place. The Python idiom of Java's ``@SplitCrud`` (Java splits its
+    crud mediator's content area; the ports have no mediator, so the form takes the drawer of
+    ``@edit_in_drawer``, modeless). Implies ``@edit_in_drawer``."""
+    setattr(cls, "__mateu_split_crud__", True)
+    setattr(cls, "__mateu_edit_in_drawer__", True)
+    return cls
+
+
+def foldout_detail(
+    overview: list[str] | tuple[str, ...] = (),
+    folded: list[str] | tuple[str, ...] = (),
+    orientation: str = "vertical",
+) -> Callable[[type], type]:
+    """Class-level: the READ-ONLY view of a record of this class (a crud's view page, an editable
+    view in view mode) is drawn as a foldout — an overview with the sections named in
+    ``overview`` (default: the first section with something to show, drawn as a property list)
+    plus one lateral panel per remaining ``Section``. A field with no value (None, blank, an empty
+    collection) is left out, and so is a section left with nothing to show; a section named in
+    ``folded`` starts closed; ``orientation`` is ``"vertical"`` (overview on the left) or
+    ``"horizontal"`` (across the top). Editing and creating keep the regular form. Panel widths
+    follow ``Section(panel_width=…)``. The Python analogue of Java's ``@FoldoutDetail``."""
+    if orientation not in ("vertical", "horizontal"):
+        raise ValueError(f"@foldout_detail(orientation): {orientation!r} is not vertical or horizontal")
+
+    def deco(cls: type) -> type:
+        setattr(cls, "__mateu_foldout_detail__", (tuple(overview), tuple(folded), orientation))
+        return cls
+
+    return deco
 
 
 def inline_editing(cls: type) -> type:
@@ -887,6 +1019,38 @@ def css_classes(value: str) -> Callable[[type], type]:
         return cls
 
     return deco
+
+
+def logo(value: str) -> Callable[[type], type]:
+    """On the ``@app`` class: the app header's logo (a URL) — Java's ``@Logo``."""
+
+    def deco(cls: type) -> type:
+        cls.__mateu_logo__ = value  # type: ignore[attr-defined]
+        return cls
+
+    return deco
+
+
+def favicon(value: str) -> Callable[[type], type]:
+    """The browser tab's icon (a URL): on the ``@app`` class, the app's; on a view class, the
+    page's while it is shown — Java's ``@FavIcon``."""
+
+    def deco(cls: type) -> type:
+        cls.__mateu_favicon__ = value  # type: ignore[attr-defined]
+        return cls
+
+    return deco
+
+
+def drawer_closed(cls: type | None = None):
+    """On the ``@app`` class: the navigation drawer starts closed — Java's ``@DrawerClosed``.
+    Usable bare (``@drawer_closed``) or called (``@drawer_closed()``)."""
+
+    def deco(c: type) -> type:
+        c.__mateu_drawer_closed__ = True  # type: ignore[attr-defined]
+        return c
+
+    return deco(cls) if cls is not None else deco
 
 
 def rule(

@@ -86,7 +86,14 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         // FormFieldFilter.isPageDecoration), never form fields
         && !IsPageDecoration(member)
         // [HiddenInView] / [HiddenInEditor] / [HiddenInCreate] on the crud form being mapped
-        && !HiddenInCurrentForm(member);
+        && !HiddenInCurrentForm(member)
+        // an archetype's own selection: state, never a field (Java's @Hidden _selectedId)
+        && !IsArchetypeSelection(member);
+
+    /// <summary>CollectionDetail's <c>SelectedId</c>: it rides in the state, the form never draws it.</summary>
+    private static bool IsArchetypeSelection(MemberInfo member) =>
+        member is PropertyInfo { Name: "SelectedId", DeclaringType: { IsGenericType: true } declaring }
+        && declaring.GetGenericTypeDefinition() == typeof(CollectionDetail<>);
 
     /// <summary>An [Avatar], [Header] or [Footer] property: one of the page's own blocks.</summary>
     internal static bool IsPageDecoration(MemberInfo member) =>
@@ -208,7 +215,9 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         var declaredMethods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
         // an [EyesOnly] action the caller may not run is refused on invocation (ActionGuard)
         // and not advertised either: no button, no action id (Java's Authorizer.isVisible)
-        bool Offered(MethodInfo m) => ForCurrentAudience(m) && Authorized(m.Find<EyesOnlyAttribute>());
+        bool Offered(MethodInfo m) => ForCurrentAudience(m) && Authorized(m.Find<EyesOnlyAttribute>())
+            // hidden by the view for this request (Java's PageButtonsBuilder.isVisible)
+            && !(instance is IVisibilitySupplier visibility && visibility.IsHidden(m.Name));
         // [Toolbar] methods: the header toolbar (Java's @Toolbar); advertised before the buttons
         var toolbarMethods = declaredMethods.Where(m => m.Find<ToolbarAttribute>() != null && Offered(m))
             .OrderBy(m => m.Find<ToolbarAttribute>()!.Order).ToList();
@@ -217,6 +226,23 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             .Concat(declaredMethods.Where(m => m.Find<ButtonAttribute>() != null && m.Find<ToolbarAttribute>() == null && Offered(m)))
             .ToList();
         var buttons = buttonMethods.Skip(toolbarMethods.Count).Select(MapButton).ToList();
+        if (instance is IDisabledSupplier disabledSupplier)
+        {
+            // disabled by the view for this request (Java's PageButtonsBuilder.isDisabled)
+            var disabledIds = buttonMethods.Where(m => disabledSupplier.IsDisabled(m.Name))
+                .Select(m => Naming.CamelCase(m.Name)).ToHashSet();
+            toolbar = DisabledButtons(toolbar, disabledIds);
+            buttons = DisabledButtons(buttons, disabledIds);
+        }
+        // an IToolbarSupplier / IButtonsSupplier wins over the [Toolbar] / [Button] methods; the ids
+        // its buttons name are advertised when the view has a method for them (Java's
+        // TreeActionHarvester over the page's toolbar and buttons)
+        var suppliedBars = instance is IToolbarSupplier || instance is IButtonsSupplier;
+        if (instance is IToolbarSupplier toolbarSupplier)
+            toolbar = (toolbarSupplier.Toolbar() ?? []).Select(ComponentMapper.FormButton).ToList();
+        if (instance is IButtonsSupplier buttonsSupplier)
+            buttons = (buttonsSupplier.Buttons() ?? []).Select(ComponentMapper.FormButton).ToList();
+        if (suppliedBars) buttonMethods = [];
         var fabs = Fabs(type);
         // [Button] methods are server-side actions the renderer can invoke; a [RestAction] button
         // carries the client-side REST descriptor on its action.
@@ -226,6 +252,11 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         // The nested data objects' actions (nested-form-action-<field>-<method>) lead (Java's
         // ActionMapper adds the nested forms' actions first).
         var actions = NestedFormActions(type);
+        if (suppliedBars)
+            foreach (var b in toolbar.Concat(buttons))
+                if (!string.IsNullOrEmpty(b.ActionId) && actions.All(x => x.Id != b.ActionId)
+                    && ActionGuard.HandlesTreeAction(type, b.ActionId))
+                    actions.Add(WithActionOptions(new ActionDto(b.ActionId, ValidationRequired: false), type, b.ActionId));
         actions.AddRange(FieldActions(type).Where(a => actions.All(x => x.Id != a.Id)));
         actions.AddRange(buttonMethods.Select(m =>
                 WithActionOptions(new ActionDto(Naming.CamelCase(m.Name))
@@ -302,8 +333,11 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
                 ? ActionGuard.TreeActionIds(tree).Where(a => ActionGuard.HandlesTreeAction(type, a)
                     || BuiltinArchetypeActions(instance).Contains(a))
                 : ComponentMapper.CollectActionIds(tree).Where(a => !FromCatalogue(a));
+            // a tree supplier's harvested ids carry no client validation (Java's TreeActionHarvester
+            // builds them bare); a YAML layout override keeps the button default
             actions.AddRange(referenced
-                .Where(a => actions.All(x => x.Id != a)).Select(a => new ActionDto(a)));
+                .Where(a => actions.All(x => x.Id != a))
+                .Select(a => new ActionDto(a, ValidationRequired: !treeSupplierView)));
             var unresolved = ActionGuard.TreeActionIds(tree).Where(a => actions.All(x => x.Id != a));
             // a refused catalogue entry counts as owned: never shipped, never followed
             actions.AddRange(ActionRegistry.ReferencedBy(MateuCatalogs.Actions, unresolved,
@@ -341,13 +375,16 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         // RouteChains.dedupeTitle)
         var blocks = PageBlocks(type, instance);
         var pageMeta = new PageMetadataDto(
-            RoutedTabs.DedupeTitle(title), T(Naming.Humanize(type.Name)),
-            OptT(type.Find<SubtitleAttribute>()?.Value), toolbar, buttons)
+            RoutedTabs.DedupeTitle(title), PageTitleOf(type, instance),
+            instance is ISubtitleSupplier subtitleSupplier
+                ? OptT(subtitleSupplier.Subtitle()) : OptT(type.Find<SubtitleAttribute>()?.Value),
+            toolbar, buttons)
         {
             // an [Inline] island nests under the host section: its title demotes to a sub-heading
             Level = inline ? 1 : 0,
             Toc = type.Find<TocAttribute>()?.Value,
             PageWidth = PageWidthOf(type, instance),
+            Favicon = AppText(type.Find<FavIconAttribute>()?.Value),
             PageType = PageTypeOf(type),
             Banners = Banners(type, instance),
             Badges = inline ? [] : Badges(type, instance),
@@ -419,21 +456,6 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
                 if (t != typeof(string) && !t.IsPrimitive && !t.IsEnum && t != typeof(decimal)) continue;
                 initialData[Naming.CamelCase(p.Name)] = p.GetValue(instance);
             }
-            if (instance is IRefreshOnChange refresh)
-            {
-                // any field change re-renders the view in place (debounced) — the AutoSave
-                // trigger the shared frontend already honors
-                triggers = [.. triggers, new
-                {
-                    type = "AutoSave", actionId = refresh.RefreshActionId,
-                    debounceMillis = refresh.RefreshDebounceMillis,
-                }];
-                // ...and the action it fires is the view's own: unadvertised, the client let it
-                // bubble (web: lost; native: sent to the APP type → "Action not found"), so typing
-                // in a CollectionDetail / GeneralOverview search field never filtered anything
-                if (!string.IsNullOrEmpty(refresh.RefreshActionId) && actions.All(a => a.Id != refresh.RefreshActionId))
-                    actions.Add(new ActionDto(refresh.RefreshActionId, ValidationRequired: false));
-            }
         }
         else if (tree is null)
         {
@@ -445,6 +467,34 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             // conformance normaliser drops default values (false / 0 / "" / empty), so an untouched
             // field simply does not appear.
             foreach (var kv in InitialDataOf(type, instance)) initialData[kv.Key] = kv.Value;
+        }
+        // A CollectionDetail (a reflected form, as Java's): its listing's search and row-open view,
+        // and the older selection / filter actions, all answered in place by the sync handler
+        // (Java's @Action methods on the archetype; advertised in this fixed order).
+        if (instance is ICollectionDetail)
+        {
+            // the selection rides under Java's key: the renderers mark the open row from
+            // state._selectedId (the listing contract)
+            if (initialData.Remove("selectedId", out var selected))
+                initialData[ICollectionDetail.SelectedIdKey] = selected;
+        }
+        if (instance is ICollectionDetail)
+            foreach (var id in ICollectionDetail.ActionIds)
+                if (actions.All(a => a.Id != id)) actions.Add(new ActionDto(id, ValidationRequired: false));
+        if (instance is IRefreshOnChange refresh)
+        {
+            // any field change re-renders the view in place (debounced) — the AutoSave
+            // trigger the shared frontend already honors
+            triggers = [.. triggers, new
+            {
+                type = "AutoSave", actionId = refresh.RefreshActionId,
+                debounceMillis = refresh.RefreshDebounceMillis,
+            }];
+            // ...and the action it fires is the view's own: unadvertised, the client let it
+            // bubble (web: lost; native: sent to the APP type → "Action not found"), so typing
+            // in a CollectionDetail / GeneralOverview search field never filtered anything
+            if (!string.IsNullOrEmpty(refresh.RefreshActionId) && actions.All(a => a.Id != refresh.RefreshActionId))
+                actions.Add(new ActionDto(refresh.RefreshActionId, ValidationRequired: false));
         }
         // [RestData]: fetch the screen's initial data client-side on load — a synthetic __restdata__
         // action carrying the REST descriptor plus an OnLoad trigger that fires it (reuses the
@@ -499,16 +549,36 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
     public string TitleOf(Type type, object? instance)
     {
         var actual = instance?.GetType() ?? type;
+        // an ITitleSupplier wins over [Title] (Java's PageMetadataExtractor.getTitle)
+        if (instance is ITitleSupplier titleSupplier) return T(titleSupplier.Title() ?? "");
         if (actual.Find<TitleAttribute>() is { } declared) return T(declared.Value);
-        if (instance is null || instance is IComponent) return T(Naming.Humanize(actual.Name));
+        if (instance is null || instance is IComponent) return PageTitleOf(actual, instance);
         var toString = actual.GetMethod("ToString", Type.EmptyTypes);
         if (toString is null || toString.DeclaringType == typeof(object) || toString.DeclaringType == typeof(ValueType))
-            return T(Naming.Humanize(actual.Name));
+            return PageTitleOf(actual, instance);
         var text = instance.ToString();
         if (string.IsNullOrEmpty(text) || IsGeneratedRecordToString(actual, text))
-            return T(Naming.Humanize(actual.Name));
+            return PageTitleOf(actual, instance);
         return TemplateLiteral(T(text));
     }
+
+    /// <summary>The browser-tab title: an <see cref="IPageTitleSupplier"/>, else [PageTitle], else
+    /// the humanized class name (Java's PageMetadataExtractor.getPageTitle).</summary>
+    internal string PageTitleOf(Type type, object? instance)
+    {
+        if (instance is IPageTitleSupplier supplier && supplier.PageTitle() is { Length: > 0 } supplied)
+            return T(supplied);
+        var actual = instance?.GetType() ?? type;
+        return actual.Find<PageTitleAttribute>() is { } declared ? T(declared.Value) : T(Naming.Humanize(actual.Name));
+    }
+
+    /// <summary>The buttons (and group members) whose action is in <paramref name="ids"/>, disabled.</summary>
+    private static List<ButtonDto> DisabledButtons(List<ButtonDto> buttons, HashSet<string> ids) =>
+        ids.Count == 0 ? buttons : buttons.Select(b => b with
+        {
+            Disabled = b.Disabled || ids.Contains(b.ActionId ?? ""),
+            Children = b.Children is null ? null : DisabledButtons(b.Children.ToList(), ids),
+        }).ToList();
 
     /// <summary>Whether <see cref="TitleOf"/> names <paramref name="instance"/> with DATA — its own
     /// ToString() — rather than a declared [Title] or the class name (Java's
@@ -516,7 +586,7 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
     internal static bool TitledByData(Type type, object? instance)
     {
         var actual = instance?.GetType() ?? type;
-        if (actual.Find<TitleAttribute>() is not null || instance is null || instance is IComponent) return false;
+        if (instance is ITitleSupplier || actual.Find<TitleAttribute>() is not null || instance is null || instance is IComponent) return false;
         var toString = actual.GetMethod("ToString", Type.EmptyTypes);
         if (toString is null || toString.DeclaringType == typeof(object) || toString.DeclaringType == typeof(ValueType))
             return false;

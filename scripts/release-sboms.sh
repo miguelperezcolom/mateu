@@ -8,7 +8,8 @@
 #                                     provided scope is kept — the app supplies it, Mateu needs it —,
 #                                     the test scope and the internal modules are left out)
 #   mateu-<v>-web-renderer.cdx.json   the production npm dependencies bundled into the Vaadin web
-#                                     renderer (workspaces mateu-vaadin + the shared lib mateu),
+#                                     renderers, Lumo and Aura (workspaces mateu-vaadin,
+#                                     mateu-vaadin-aura + the shared lib mateu),
 #                                     read from the committed lockfile
 #   mateu-<v>-python.cdx.json         the mateu-ui wheel's installed dependency set
 #   mateu-<v>-dotnet.cdx.json         the four Mateu.* NuGet packages and their package references
@@ -61,7 +62,7 @@ cp backend/target/mateu-sbom.json "$out/mateu-$version-maven.cdx.json"
 echo "== npm (web renderer)"
 # The lockfile alone (no node_modules needed), production dependencies only.
 (cd frontend/web/monorepo && npx -y "@cyclonedx/cyclonedx-npm@$CYCLONEDX_NPM" \
-  --package-lock-only --omit dev --workspace mateu-vaadin --workspace mateu \
+  --package-lock-only --omit dev --workspace mateu-vaadin --workspace mateu-vaadin-aura --workspace mateu \
   --no-include-workspace-root --flatten-components --mc-type library --spec-version 1.6 \
   --output-reproducible --output-file "$work/npm.json")
 jq --arg v "$version" '.metadata.component.name = "mateu-web-renderer" | .metadata.component.version = $v' \
