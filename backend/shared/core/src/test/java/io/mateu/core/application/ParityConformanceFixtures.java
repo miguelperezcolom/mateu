@@ -20,6 +20,7 @@ import io.mateu.uidl.annotations.Notice;
 import io.mateu.uidl.annotations.OptionsLayout;
 import io.mateu.uidl.annotations.Priority;
 import io.mateu.uidl.annotations.Rule;
+import io.mateu.uidl.annotations.Section;
 import io.mateu.uidl.annotations.Status;
 import io.mateu.uidl.annotations.StatusMapping;
 import io.mateu.uidl.annotations.Style;
@@ -119,6 +120,30 @@ public final class ParityConformanceFixtures {
 
     @Tab(value = "Details", shortcut = "alt+2")
     public String city = "London";
+  }
+
+  // ── tabs-in-sections ──────────────────────────────────────────────────────────────────────
+
+  /**
+   * A @Tab inside a @Section: the tabs group the fields of THEIR section only — the other sections
+   * stay sections.
+   */
+  @UI("/conformance/tabs-in-sections")
+  @Title("Tabs in sections")
+  public static class TabsInSections {
+    @Section("Customer")
+    public String name = "Ada";
+
+    @Section("Customer")
+    public String email = "ada@example.com";
+
+    @Section("Address")
+    @Tab("Home")
+    public String street = "Baker Street";
+
+    @Section("Address")
+    @Tab("Work")
+    public String office = "Bletchley Park";
   }
 
   // ── listing-column-options ──────────────────────────────────────────────────────────────────
