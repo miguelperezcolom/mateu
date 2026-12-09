@@ -26,7 +26,7 @@ define([
     async run(context, { surfaceId, key, value, dirty }) {
       const { $application } = context;
       const plan = bridge.matrixStateWriteOf($application.variables.mateuRegistry,
-        { surfaceId: surfaceId || '', key, value, dirty: dirty === true || dirty === 'true' });
+        { surfaceId: surfaceId || '', key, value, dirty: String(dirty) === 'true' });
       if (plan.reg !== $application.variables.mateuRegistry) {
         $application.variables.mateuRegistry = plan.reg;
       }

@@ -1174,7 +1174,7 @@ test('MatrixGrid wave 2: JET ranges → the model per mode (rowRange in reading 
   assert.deepEqual(shown.map((r) => r.key), ['§year', 'year/jan', 'year/jan/jan-a', 'year/feb'])
   const range = { startIndex: { row: 1, column: 2 }, endIndex: { row: 3, column: 2 },
     startKey: { row: 'year/jan', column: 'c2' }, endKey: { row: 'year/feb', column: 'c2' } }
-  const keys = (cells) => [...cells].map((k) => k.replace('\u0000', ':')).sort()
+  const keys = (cells) => [...cells].map((k) => k.replace('\u0000', ':')).sort((a, b) => a.localeCompare(b))
   assert.deepEqual(keys(matrixSelectionFromRanges(spec, shown, [range], 'range').cells), ['jan-a:d3', 'jan:d3'])
   assert.deepEqual(keys(matrixSelectionFromRanges(spec, shown, [range], 'rowRange').cells),
     ['feb:d1', 'feb:d2', 'jan-a:d1', 'jan-a:d2', 'jan-a:d3', 'jan:d3'])
@@ -3688,7 +3688,7 @@ test('matrix model: the edges — no mode, unknown cells, odd entries, blank and
   assert.equal(m.matrixToneByRules([null, { when: 'value > 0' }], 1, 'a', 'x', 'f'), 'f')
   assert.deepEqual([...m.matrixRowsMatchingFilter(null, 'x')], [])
   const rows = [{ id: 'p', label: 'Parent', children: [{ id: 'c', label: null, attributes: { code: 'ZZ', none: null } }] }]
-  assert.deepEqual([...m.matrixRowsMatchingFilter(rows, 'zz')].sort(), ['c', 'p'])
-  assert.deepEqual([...m.matrixRowsMatchingFilter(rows, null)].sort(), ['c', 'p'])
+  assert.deepEqual([...m.matrixRowsMatchingFilter(rows, 'zz')].sort((a, b) => a.localeCompare(b)), ['c', 'p'])
+  assert.deepEqual([...m.matrixRowsMatchingFilter(rows, null)].sort((a, b) => a.localeCompare(b)), ['c', 'p'])
   assert.deepEqual([...m.matrixRowsMatchingFilter(rows, 'nothing')], [])
 })

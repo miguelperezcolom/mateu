@@ -360,7 +360,7 @@ let matrixCount = 0
     check(`tone: ${c.name}`, () => assert.equal(matrixToneByRules(matrixEditing.tones.rules, c.value, c.row, c.column, c.fallback), c.expected))
   }
   for (const c of matrixEditing.filter.cases) {
-    check(`filter: ${c.name}`, () => assert.deepEqual([...matrixRowsMatchingFilter(matrixEditing.filter.rows, c.text)].sort(), [...c.expected].sort()))
+    check(`filter: ${c.name}`, () => assert.deepEqual([...matrixRowsMatchingFilter(matrixEditing.filter.rows, c.text)].sort((a, b) => a.localeCompare(b)), [...c.expected].sort((a, b) => a.localeCompare(b))))
   }
 }
 
