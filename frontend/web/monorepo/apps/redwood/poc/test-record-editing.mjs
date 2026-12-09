@@ -287,4 +287,28 @@ test('the record\'s Save posts the island typed in a sub-tab no longer shown (it
   assert.equal(plan.componentState._islands['conditions-offers'].headline, 'Spring offer')
 })
 
+test('the host-save key ignores a blank or `true` marker, an unnamed pair and a route without a query', () => {
+  assert.equal(hostSaveKeyOf(null), '')
+  assert.equal(hostSaveKeyOf({ state: { _hostSave: true } }), '')
+  assert.equal(hostSaveKeyOf({ state: { _hostSave: '' } }, { _hostSave: '' }), '')
+  assert.equal(hostSaveKeyOf({ state: {}, outbound: { route: '/x' } }), '')
+  assert.equal(hostSaveKeyOf({ state: {}, outbound: { route: '/x?_hostSave=&flag', consumedRoute: '/y?=a&_hostSave=z' } }), 'z')
+})
+
+test('host-save islands: none without a registry, none loaded, and a string seed fills what the state lacks', () => {
+  assert.equal(hostSaveIslandsOf(null), null)
+  assert.equal(hostSaveIslandsOf({ contexts: { [HOST_ID]: { tree: {} } } }), null)
+  const reg = { contexts: { isl: { tree: { id: 'isl' }, state: { _hostSave: 'k', a: null } } }, stack: [] }
+  assert.deepEqual(hostSaveIslandsOf(reg, { id: 'isl', seed: '{"a":1,"b":2}', draft: { c: 3 } }).k, { _hostSave: 'k', a: 1, b: 2, c: 3 })
+  assert.deepEqual(hostSaveIslandsOf(reg, { id: 'isl', seed: 'not json' }).k, { _hostSave: 'k', a: null })
+})
+
+test('the page island: none without its context or tree; without a draft it is projected as loaded', () => {
+  assert.equal(pageIslandBlocksOf(null), null)
+  assert.equal(pageIslandBlocksOf({ mateuIslandId: 'x', mateuRegistry: { contexts: { x: {} } } }), null)
+  const ctx = { tree: node({ type: 'VerticalLayout' }, [field('n')]), state: { n: 1 } }
+  const vars = { mateuIslandId: 'x', mateuRegistry: { contexts: { x: ctx } } }
+  assert.deepEqual(pageIslandBlocksOf(vars, 'not an object'), pageIslandBlocksOf(vars))
+})
+
 console.log(`\n${passed} record-editing tests OK`)
