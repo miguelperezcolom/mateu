@@ -24,6 +24,72 @@ import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { dedupeTitle, hidesListingTitle, routeScope, scopeValuesFor } from "./routedTabs.js";
 import { EMBEDDED_MARKER } from "./subresources.js";
+import { AUDIT_ISLAND_MARKER, AuditEntry, AuditFilters, HISTORY_ACTION, historyLabel, isAuditable, type Auditable } from "../uidl/auditTrail.js";
+import { Listing } from "../uidl/crud.js";
+
+/** The data-type weights of a filter (Java's WeightEstimator.base by wire type). */
+const DATA_TYPE_WEIGHTS: Record<string, number> = { bool: 1.0, boolean: 1.0, status: 1.5, integer: 1.5, number: 2.0, date: 2.0, money: 2.0, dateTime: 2.5, dateRange: 2.5 };
+
+/** Java's FilterLayoutSelector.filterWeight: the base weight of the filter's type, ×1.5 for a date
+ *  range (two pickers) or a list box. */
+function filterWeight(f: Json): number {
+  const stereotype = (f["stereotype"] as string) ?? "";
+  const dataType = (f["dataType"] as string) ?? "";
+  const base = STEREOTYPE_WEIGHTS[stereotype] ?? DATA_TYPE_WEIGHTS[dataType] ?? 3.0;
+  return dataType === "dateRange" || stereotype === "listBox" ? base * 1.5 : base;
+}
+
+/** Java's FilterLayoutSelector.selectLayout: no filters or a light set (≤ 4u) inline, 6+ filters
+ *  or a heavy set (> 8u) in a drawer, else a popover. */
+export function selectFiltersLayout(filters: Json[]): string {
+  if (!filters.length) return "inline";
+  const total = filters.reduce((a, f) => a + filterWeight(f), 0);
+  if (total <= 4.0) return "inline";
+  if (filters.length >= 6 || total > 8.0) return "drawer";
+  return "popover";
+}
+
+/** Java's LocalDateTime.toString: `2026-11-02T10:30`, seconds only when not zero. */
+function localDateTime(d: Date): string {
+  const p = (n: number, w = 2) => String(n).padStart(w, "0");
+  let out = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  if (d.getSeconds() || d.getMilliseconds()) {
+    out += `:${p(d.getSeconds())}`;
+    if (d.getMilliseconds()) out += `.${p(d.getMilliseconds(), 3)}`;
+  }
+  return out;
+}
+
+/** The text a `@groupBy` group is keyed and labelled by (Java's String.valueOf). */
+/** One summary per `@groupBy` value over the returned rows, in order of appearance — for a listing
+ *  that computed none (Java's ListingData.withSynthesizedGroups). */
+function synthesizedGroups(items: unknown[], rowType: Function): Json[] | undefined {
+  const group = groupByOf(rowType);
+  if (!group || !items.length) return undefined;
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    const key = groupValue((item as Json)[group]);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts].map(([value, count]) => ({ value, count }));
+}
+
+export function groupValue(value: unknown): string {
+  if (value === null || value === undefined) return "null";
+  if (value instanceof Date) return localDateTime(value);
+  return String(value);
+}
+
+/** The history dialog's listing: searchable, filterable by AuditFilters, over the audited view's
+ *  `history(...)` (Java's AuditHistoryListing). */
+export class AuditHistory extends Listing(AuditEntry, { searchable: true, filters: AuditFilters }) {
+  constructor(readonly auditable?: Auditable) {
+    super();
+  }
+  search(request: SearchRequest<AuditFilters>) {
+    return this.auditable!.history(request.searchText, request.filters ?? new AuditFilters(), request.pageable);
+  }
+}
 
 export const LISTING_BOX_STYLE = "min-width: min(30rem, 100%); display: block;";
 const FULL_WIDTH = "width: 100%;";
@@ -330,6 +396,8 @@ export class CrudMapper {
     if (deleteShown) toolbar.push(stripUndefined({ type: "Button", label: "Delete", actionId: "delete", color: "error", disabled: display.delete === "disabled" || undefined }));
     const [bulkButtons, bulkActions] = this.bulkToolbar(cls, "action-on-row-", true);
     toolbar = [...bulkButtons, ...toolbar];
+    // Auditable: History, at the head of the toolbar (Java's ListRouteResolver; Crud.historyLabel)
+    if (isAuditable(cls)) toolbar.unshift({ type: "Button", label: historyLabel(instance), actionId: HISTORY_ACTION });
     const compact = classMarker<boolean>(cls, "compact") === true;
     const crud = client(
       meta("Crud", {
@@ -358,6 +426,7 @@ export class CrudMapper {
       ...bulkActions,
     ];
     if (classMarker(cls, "inlineEditing")) actions.push({ id: "update-row", validationRequired: true });
+    if (isAuditable(cls)) actions.push({ id: HISTORY_ACTION, validationRequired: false });
     const triggers: Json[] = [{ type: "OnLoad", actionId: "search", times: 1 }, ...this.mapper.eventsOf(cls).triggers];
     return stripUndefined({
       type: "ServerSide",
@@ -403,18 +472,27 @@ export class CrudMapper {
     toolbar = [...bulkButtons, ...toolbar];
     actions.splice(1, 0, ...bulkActions);
     const instance = new (cls as new () => ListingBase<unknown>)();
+    let titleButtons = bulkButtons;
+    if (isAuditable(cls)) {
+      // the History button: on the listing's toolbar and, for a plain listing, beside the title
+      const history = { type: "Button", label: historyLabel(instance), actionId: HISTORY_ACTION };
+      toolbar.push(history);
+      titleButtons = [...bulkButtons, history];
+      actions.push({ id: HISTORY_ACTION, validationRequired: false });
+    }
+    const listingFilters = lt.options.filters ? this.listingFilters(lt.options.filters) : [];
     const compact = classMarker<boolean>(cls, "compact") === true;
     const crud = client(
       meta("Crud", {
         title: bridged ? dedupeTitle(title) : undefined,
         columns,
         toolbar,
-        filtersLayout: bridged ? "auto" : "inline",
+        filtersLayout: bridged ? "auto" : selectFiltersLayout(listingFilters),
         searchable: lt.options.searchable === true,
         canEdit: caps.editable || undefined,
         rowsSelectionEnabled: caps.deletable || undefined,
         bulkBar: instance.bulkBar() === true || undefined,
-        filters: lt.options.filters ? this.listingFilters(lt.options.filters) : [],
+        filters: listingFilters,
         gridLayout: lt.options.gridLayout ?? instance.gridLayout(),
         groupBy: groupByOf(rowType),
         rowStatusField: rowStatusFieldOf(rowType),
@@ -432,7 +510,7 @@ export class CrudMapper {
       const heroSection = client(meta("HeroSection", { title: heroView.heroTitle?.(), subtitle: heroView.heroSubtitle?.(), image: heroView.heroImage?.(), centered: true }), { id: "hero" });
       page = client(meta("VerticalLayout", { spacing: true, horizontalAlignment: "STRETCH", fullWidth: true }), { children: [heroSection, crud] });
     } else if (bridged) page = client(meta("Page"), { children: [crud], style: FULL_WIDTH });
-    else page = client(meta("Page", { title, pageTitle: humanize(cls.name), pageType: pageTypeOf(cls), toolbar: bulkButtons }), { children: [crud] });
+    else page = client(meta("Page", { title, pageTitle: humanize(cls.name), pageType: pageTypeOf(cls), toolbar: titleButtons }), { children: [crud] });
     return stripUndefined({
       type: "ServerSide",
       id: newId(),
@@ -636,7 +714,7 @@ export class CrudHandler {
       const child = this.mapper.gridRowType(p);
       if (child) row[p.name] = ((value as unknown[]) ?? []).map((c) => this.rowDict(c, this.rowProps(child)));
       else if (p.type.kind === "class" && value) row[p.name] = this.mapper.formInitialData(p.type.cls, value as object);
-      else row[p.name] = mappedValue(p, rowCell(p.type, value));
+      else row[p.name] = mappedValue(p, rowCell(p.type, value, p.marker("type") === "dateTime"));
     }
     return row;
   }
@@ -714,25 +792,49 @@ export class CrudHandler {
     const props = this.rowProps(lt.row);
     if (found instanceof ListingData && found.totalElements !== undefined) {
       const rows = found.rows.map((item, i) => ({ ...this.rowDict(item, props), _rowNumber: request.pageable.page * request.pageable.size + i }));
-      return increment({
-        fragments: [
-          {
-            targetComponentId: this.handler.target(rq),
-            data: {
-              crud: stripUndefined({
-                page: { content: rows, pageSize: found.pageSize ?? request.pageable.size, pageNumber: request.pageable.page, totalElements: found.totalElements },
-                // @summary: the listing's own band, else one from the rows it returned (3.0.23)
-                summary: found.summary ?? summaryBandOf(lt.row, found.rows),
-              }),
-            },
-            action: "Replace",
-          },
-        ],
+      const crudData: Json = stripUndefined({
+        page: { content: rows, pageSize: found.pageSize ?? request.pageable.size, pageNumber: request.pageable.page, totalElements: found.totalElements },
+        // @summary: the listing's own band, else one from the rows it returned (3.0.23)
+        summary: found.summary ?? summaryBandOf(lt.row, found.rows),
       });
+      const groups = synthesizedGroups(found.rows, lt.row);
+      if (groups) crudData["groups"] = groups;
+      return increment({ fragments: [{ targetComponentId: this.handler.target(rq), data: { crud: crudData }, action: "Replace" }] });
     }
     const items = found instanceof ListingData ? found.rows : (found ?? []);
     const own = found instanceof ListingData ? (found.summary as Json | undefined) : undefined;
-    return this.pageRows(items, props, state, rq, undefined, own ?? summaryBandOf(lt.row, items));
+    const answer = this.pageRows(items, props, state, rq, undefined, own ?? summaryBandOf(lt.row, items));
+    const groups = synthesizedGroups(items, lt.row);
+    if (groups) (((answer["fragments"] as Json[])[0]!["data"] as Json)["crud"] as Json)["groups"] = groups;
+    return answer;
+  }
+
+  /** An Auditable view's History: the dialog listing its trail, and that dialog's own search
+   *  (Java's AuditActionRunner + AuditHistoryListing). */
+  async auditAction(cls: Function, rq: RunActionRq): Promise<Increment> {
+    this.handler.ensureClassAccess(cls);
+    const listing = new AuditHistory(new (cls as new () => Auditable)());
+    if (rq.actionId !== HISTORY_ACTION) return this.listingSearch(listing, rq);
+    const mapped = this.crudMapper.mapListing(AuditHistory, rq.consumedRoute ?? rq.route ?? "");
+    // the listing itself, without the page frame around it (Java's island holds the listing)
+    const page = (mapped["children"] as Json[])[0]!;
+    const children = page["children"] as Json[];
+    const island = stripUndefined({
+      type: "ServerSide",
+      id: newId(),
+      // the AUDITED view's type: the client sends it back with every action of the dialog, and
+      // the listing is rebuilt over the audited view each time
+      serverSideType: typeName(cls),
+      route: rq.consumedRoute ?? undefined,
+      initialData: { [AUDIT_ISLAND_MARKER]: true },
+      style: FULL_WIDTH,
+      actions: mapped["actions"],
+      triggers: mapped["triggers"],
+      children: [children[children.length - 1]],
+    });
+    // Java's Dialog builder: no close button in the header (the dialog closes on Esc)
+    const dialog = client(meta("Dialog", { headerTitle: "History", width: "80vw", height: "70vh", resizable: true, closeButtonOnHeader: false, content: island }), { id: newId() });
+    return increment({ fragments: [{ targetComponentId: this.handler.target(rq), component: dialog, action: "Add" }] });
   }
 
   assembleFilters(filtersType: Function, state: Json): unknown {

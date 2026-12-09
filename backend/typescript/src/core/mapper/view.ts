@@ -2,8 +2,9 @@
 import { dedupeTitle } from "../routedTabs.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../../dtos/build.js";
 import type { AccessGate } from "../../uidl/decorators.js";
+import { supplier } from "../../uidl/suppliers.js";
 import { classMarker } from "../../uidl/meta.js";
-import { camelCase, humanize, humanizeTypeName } from "../naming.js";
+import { camelCase, humanizeTypeName } from "../naming.js";
 import { methodsWith, viewFields, type FieldInfo, type MethodInfo } from "../reflection.js";
 import { Component } from "../../uidl/components.js";
 import { typeName } from "../registry.js";
@@ -64,8 +65,40 @@ function methodMarkersByActionId(cls: Function, id: string): Json | undefined {
   return undefined;
 }
 
-function offered(mapper: Mapper, m: MethodInfo): boolean {
-  return mapper.authorized(m.markers["eyesOnly"] as AccessGate);
+function offered(mapper: Mapper, m: MethodInfo, instance?: object): boolean {
+  if (!mapper.authorized(m.markers["eyesOnly"] as AccessGate)) return false;
+  // hidden by the view for this request (Java's PageButtonsBuilder.isVisible)
+  const hidden = supplier<(n: string) => boolean>(instance, "isHidden");
+  return !(hidden && hidden(m.name));
+}
+
+/** Disabled by the view for this request (Java's PageButtonsBuilder.isDisabled). */
+function disabledBySupplier(button: Json, m: MethodInfo, instance: object): Json {
+  const disabled = supplier<(n: string) => boolean>(instance, "isDisabled");
+  return disabled && disabled(m.name) ? { ...button, disabled: true } : button;
+}
+
+/** The browser-tab title: a PageTitleSupplier, else @pageTitle, else the class name humanized. */
+export function pageTitleOf(mapper: Mapper, cls: Function, instance: object): string {
+  const supplied = supplier<() => string>(instance, "pageTitle");
+  if (supplied) return mapper.T(supplied());
+  const declared = classMarker<string>(cls, "pageTitle");
+  return declared ? mapper.T(declared) : humanizeTypeName(cls.name);
+}
+
+/** A SubtitleSupplier wins over @subtitle. */
+export function subtitleOf(cls: Function, instance: object): string | undefined {
+  const supplied = supplier<() => string | null | undefined>(instance, "subtitle");
+  if (supplied) return supplied() ?? undefined;
+  return classMarker<string>(cls, "subtitle");
+}
+
+/** @pageWidth on the class wins over a PageWidthSupplier (Java's PageWidthResolver). */
+export function pageWidthOf(cls: Function, instance: object): string | undefined {
+  const declared = classMarker<string>(cls, "pageWidth");
+  if (declared) return declared;
+  const supplied = supplier<() => string | null | undefined>(instance, "pageWidth");
+  return supplied ? (supplied() ?? undefined) : undefined;
 }
 
 export interface MapViewOptions {
@@ -85,15 +118,15 @@ export function mapView(mapper: Mapper, cls: Function, instance: object, route: 
 function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: string, options: MapViewOptions = {}): Json {
   const title = mapper.T(recordTitle(cls, instance));
   const toolbarMethods = methodsWith(cls, "toolbar")
-    .filter((m) => offered(mapper, m))
+    .filter((m) => offered(mapper, m, instance))
     .sort((a, b) => (((a.markers["toolbar"] as Json)?.["order"] as number) ?? 0) - (((b.markers["toolbar"] as Json)?.["order"] as number) ?? 0));
-  const toolbarButtons = toolbarMethods.map((m) => mapper.mapToolbarButton(m));
-  const toolbar = groupedButtons(toolbarMethods, toolbarButtons, "toolbar");
+  let toolbarButtons = toolbarMethods.map((m) => disabledBySupplier(mapper.mapToolbarButton(m), m, instance));
+  let toolbar = groupedButtons(toolbarMethods, toolbarButtons, "toolbar");
   // a bulk-bar button (@button({ forGrid })) is drawn above its grid, not with the page's
-  const buttonMethods = methodsWith(cls, "button").filter((m) => offered(mapper, m) && m.markers["toolbar"] === undefined);
+  const buttonMethods = methodsWith(cls, "button").filter((m) => offered(mapper, m, instance) && m.markers["toolbar"] === undefined);
   const pageButtonMethods = sortedByButtonOrder(buttonMethods.filter((m) => !forGridOf(m)));
-  const pageButtons = pageButtonMethods.map((m) => mapper.mapButton(m));
-  const buttons = groupedButtons(pageButtonMethods, pageButtons, "button");
+  const pageButtons = pageButtonMethods.map((m) => disabledBySupplier(mapper.mapButton(m), m, instance));
+  let buttons = groupedButtons(pageButtonMethods, pageButtons, "button");
   const fabs = mapper.fabs(cls);
   let actions: Json[] = [...toolbarMethods, ...pageButtonMethods].map((m, i) =>
     actionOf(String([...toolbarButtons, ...pageButtons][i]!["actionId"]), cls, { shortcut: ([...toolbarButtons, ...pageButtons][i]!["shortcut"] as string) || undefined }),
@@ -102,12 +135,25 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
   for (const m of buttonMethods.filter((x) => forGridOf(x))) {
     actions.push(actionOf(camelCase(m.name), cls, { validationRequired: false, shortcut: (m.markers["shortcut"] as string) || undefined }));
   }
+  // a ToolbarSupplier / ButtonsSupplier wins over the @toolbar / @button methods; the ids its
+  // buttons name are advertised when the view has a method for them (Java's TreeActionHarvester)
+  const suppliedToolbar = supplier<() => Component[] | null>(instance, "toolbar");
+  const suppliedButtons = supplier<() => Component[] | null>(instance, "buttons");
+  if (suppliedToolbar || suppliedButtons) {
+    if (suppliedToolbar) toolbarButtons = toolbar = (suppliedToolbar() ?? []).map((b) => mapper.formButton(b));
+    if (suppliedButtons) buttons = (suppliedButtons() ?? []).map((b) => mapper.formButton(b));
+    actions = [];
+    for (const b of [...toolbarButtons, ...buttons]) {
+      const id = b["actionId"] as string | undefined;
+      if (id && actions.every((a) => a["id"] !== id) && hasMethod(instance, id)) actions.push(actionOf(id, cls, { validationRequired: false }));
+    }
+  }
   for (const fab of fabs) {
     if (actions.every((a) => a["id"] !== fab["actionId"])) actions.push(actionOf(String(fab["actionId"]), cls, { validationRequired: false }));
   }
   let fieldActions = fieldActionsOf(mapper, cls);
   const declared = methodsWith(cls, "action")
-    .filter((m) => offered(mapper, m) && m.markers["button"] === undefined && m.markers["toolbar"] === undefined)
+    .filter((m) => offered(mapper, m, instance) && m.markers["button"] === undefined && m.markers["toolbar"] === undefined)
     .map((m) => actionOf(camelCase(m.name), cls, { validationRequired: false }));
   fieldActions = [...declared.filter((a) => fieldActions.every((b) => b["id"] !== a["id"])), ...fieldActions];
   const nestedActions = nestedFormActions(mapper, cls, instance);
@@ -158,13 +204,14 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
 
   const compact = classMarker<boolean>(cls, "compact") === true;
   const pageType = pageTypeOf(cls);
-  const supplier = instance as { overline?: () => string; titlePlaceholder?: () => string };
+  const pageWidth = pageWidthOf(cls, instance);
+  const headerSupplier = instance as { overline?: () => string; titlePlaceholder?: () => string };
   const pageMeta = meta("Page", {
     // a routed tab's own page does not repeat the tab's label (Java's RouteChains.dedupeTitle)
     // a lazy tab's level is part of its host's page: no title of its own
     title: currentRequest().levelIsland ? undefined : dedupeTitle(title),
-    pageTitle: humanizeTypeName(cls.name),
-    subtitle: mapper.optT(classMarker<string>(cls, "subtitle")),
+    pageTitle: pageTitleOf(mapper, cls, instance),
+    subtitle: mapper.optT(subtitleOf(cls, instance)),
     toolbar,
     buttons,
     toc: classMarker<boolean>(cls, "toc"),
@@ -173,9 +220,11 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
     kpis: mapper.kpis(cls, instance),
     fabs,
     pageType,
+    pageWidth: treeSupplier ? undefined : pageWidth,
+    favicon: classMarker<string>(cls, "favicon"),
     timestamp: mapper.timestampOf(cls, instance),
-    overline: mapper.optT(typeof supplier.overline === "function" ? supplier.overline() : classMarker<string>(cls, "overline")),
-    titlePlaceholder: mapper.optT(typeof supplier.titlePlaceholder === "function" ? supplier.titlePlaceholder() : classMarker<string>(cls, "titlePlaceholder")),
+    overline: mapper.optT(typeof headerSupplier.overline === "function" ? headerSupplier.overline() : classMarker<string>(cls, "overline")),
+    titlePlaceholder: mapper.optT(typeof headerSupplier.titlePlaceholder === "function" ? headerSupplier.titlePlaceholder() : classMarker<string>(cls, "titlePlaceholder")),
     titleIsText: titledByData(cls, instance) || undefined,
     noBreadcrumbs: classMarker<boolean>(cls, "noBreadcrumbs") || undefined,
     breadcrumbs: declaredBreadcrumbs(cls, instance),
@@ -224,7 +273,7 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
     emitsName: emits,
     confirmOnNavigationIfDirty: classMarker<boolean>(cls, "confirmDirty") || undefined,
     rules: mapper.mapRules(cls, instance),
-    pageWidth: classMarker<string>(cls, "pageWidth"),
+    pageWidth,
     pageType,
     staticView: classMarker<boolean>(cls, "staticView") || undefined,
     validations: treeSupplier ? [] : clientValidations(mapper, cls, instance),
@@ -385,6 +434,3 @@ export function collectActionIds(tree: unknown): string[] {
   return out;
 }
 
-export function pageTitleOf(cls: Function): string {
-  return humanize(cls.name);
-}

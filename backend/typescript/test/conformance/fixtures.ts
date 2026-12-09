@@ -91,6 +91,7 @@ import {
   step,
   wizardCompletionAction,
   wizardLabels,
+  wizardLayout,
   noBreadcrumbs,
   breadcrumbs,
   pageAvatar,
@@ -154,6 +155,7 @@ import {
 import { moreCases } from "./fixtures-more.js";
 import { matrixCases } from "./matrixFixtures.js";
 import { backofficeCases } from "./fixtures-backoffice.js";
+import { gapCases } from "./fixtures-gaps.js";
 import { routedTabsCases, routedTabsClasses } from "./routedTabsFixtures.js";
 import { deepNestingCases, deepNestingClasses } from "./deepNestingFixtures.js";
 import type { Fixtures } from "./runner.js";
@@ -1155,6 +1157,16 @@ class SignUpWizard extends Wizard {
   }
 }
 
+@ui("/conformance/wizard-accordion")
+@title("Sign up")
+@wizardLayout("accordion")
+class AccordionSignUpWizard extends SignUpWizard {}
+
+@ui("/conformance/wizard-accumulative")
+@title("Sign up")
+@wizardLayout("accumulative")
+class AccumulativeSignUpWizard extends SignUpWizard {}
+
 @ui("/conformance/wizard-completion-error")
 @title("Sign up")
 class RefusedSignUpWizard extends SignUpWizard {
@@ -1718,6 +1730,8 @@ const cases: Record<string, Function> = {
   wizard: SignUpWizard,
   "wizard-step-2": SignUpWizard,
   "wizard-completion-error": RefusedSignUpWizard,
+  "wizard-accordion": AccordionSignUpWizard,
+  "wizard-accumulative": AccumulativeSignUpWizard,
   "wizard-labels": LabelledWizard,
   "page-no-breadcrumbs": PageNoBreadcrumbs,
   "page-breadcrumbs": PageBreadcrumbs,
@@ -1769,6 +1783,7 @@ const cases: Record<string, Function> = {
   ...moreCases,
   ...matrixCases,
   ...backofficeCases,
+  ...gapCases,
   ...routedTabsCases,
   ...deepNestingCases,
   "lazy-tab": W1Hotel,

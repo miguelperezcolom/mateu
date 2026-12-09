@@ -31,6 +31,7 @@ import { withBackLinkBreadcrumbs, withRouteParams } from "./routedTabs.js";
 import { describeViolations, formViolations, VALIDATION_TITLE } from "./validation.js";
 import { fromWire } from "./values.js";
 import { SyncExtensions } from "./extensions.js";
+import { supplier } from "../uidl/suppliers.js";
 import { referencedSourceNames } from "./restSources.js";
 
 export type Increment = Json;
@@ -298,7 +299,15 @@ export class SyncHandler {
     const view = mapView(this.mapper, type, instance, route, options);
     // a lazy tab's level island is a block of the host page: it does not name the window
     const namesWindow = !currentRequest().levelIsland && (!composed || ownMarker(type, "title") !== undefined);
-    return this.fragmentResponse(this.mapper.T(recordTitle(type, instance)), view, rq, this.lookupLabels(type, instance), namesWindow);
+    const out = this.fragmentResponse(this.mapper.T(recordTitle(type, instance)), view, rq, this.lookupLabels(type, instance), namesWindow);
+    // the commands the page answers with every render, after its window title (Java's
+    // CommandMapper: CommandSupplier.commands)
+    const commands = supplier<() => UICommand[] | null>(instance, "commands");
+    if (commands) {
+      const t = this.target(rq);
+      out["commands"] = [...((out["commands"] as Json[]) ?? []), ...(commands() ?? []).map((c) => c.toWire(t))];
+    }
+    return out;
   }
 
   fragmentResponse(title: string, component: Json, rq: RunActionRq | undefined, data?: Json, withTitleCommand = true): Increment {

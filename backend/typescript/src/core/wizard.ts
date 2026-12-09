@@ -133,6 +133,15 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
   const bar = client(meta("HorizontalLayout", { justification: "END" }), {
     children: resultStep ? [] : [back, ...extras, nxt].filter((b): b is ComponentDto => b !== undefined),
   });
+  // @wizardLayout: the step body — the current step alone (default), under a read-only recap of
+  // the completed steps (accumulative) or as one accordion panel per step (Java's Wizard.component)
+  const mode = classMarker<string>(cls, "wizardLayout") ?? "steps";
+  let body: ComponentDto[] = [card];
+  if (mode === "accordion") body = [accordionBody(mapper, cls, wizard, steps, stepFields, current, fields, stepTitle)];
+  else if (mode === "accumulative") {
+    const recap = previousAnswers(mapper, cls, wizard, steps, stepFields, current, stepTitle);
+    if (recap) body = [recap, card];
+  }
   let layout: ComponentDto;
   if (style === "rail") {
     const counter = client(meta("Text", { text: `${resultStep ? plainTotal : position + 1} | ${plainTotal}` }), {
@@ -144,12 +153,12 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
       style: "flex: 0 0 15rem; align-self: flex-start; position: sticky; top: 1rem; border-left: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.08)); padding-left: 1.5rem;",
     });
     const main = client(meta("VerticalLayout"), {
-      children: [client(meta("VerticalLayout"), { children: [titleText, card, bar], style: "width: 100%" })],
+      children: [client(meta("VerticalLayout"), { children: [titleText, ...body, bar], style: "width: 100%" })],
       style: "flex: 1; min-width: 0;",
     });
     layout = client(meta("HorizontalLayout"), { children: [main, rail], style: "align-items: flex-start; gap: 2rem; width: 100%;" });
   } else {
-    layout = client(meta("VerticalLayout"), { children: [titleText, progress, card, bar], style: "width: 100%" });
+    layout = client(meta("VerticalLayout"), { children: [titleText, progress, ...body, bar], style: "width: 100%" });
   }
   const initial: Json = { __step: current };
   for (const [f] of stepFields) {
@@ -179,6 +188,96 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
     pageType: pageTypeOf(cls),
     validations: clientValidations(mapper, cls, wizard, false, currentFields),
   });
+}
+
+type StepFields = readonly (readonly [FieldInfo, number])[];
+
+/** @wizardLayout("accordion"): one panel per step that applies (the result step included) — the
+ *  current one open and editable, completed ones collapsed and read-only, upcoming ones disabled
+ *  and empty so their blank fields do not pollute the state (Java's Wizard.accordionBody). */
+function accordionBody(
+  mapper: Mapper,
+  cls: Function,
+  wizard: Wizard,
+  steps: Steps,
+  stepFields: StepFields,
+  current: number,
+  currentFields: ComponentDto[],
+  stepTitle: (i: number) => string | undefined,
+): ComponentDto {
+  const panels: ComponentDto[] = [];
+  for (let i = 1; i <= steps.total; i++) {
+    if (!steps.applies(i)) continue;
+    const upcoming = i > current;
+    const declared = stepFields.filter(([, s]) => s === i).map(([f]) => f);
+    let form: ComponentDto[] = [];
+    if (!upcoming) {
+      const maxColumns = mapper.formColumns(cls, declared);
+      const mapped = i === current ? currentFields : declared.map((f) => mapper.mapField(f, wizard, true));
+      form = [mapper.sectionCard(null, mapped, null, { labelsAside: mapper.labelsAside(cls, declared, maxColumns), maxColumns })];
+    }
+    panels.push(
+      client(meta("AccordionPanel", { label: stepTitle(i) ?? `Step ${i}`, active: i === current, disabled: upcoming }), {
+        children: [client(meta("Div"), { children: form, style: "width: 100%;" })],
+      }),
+    );
+  }
+  return client(meta("AccordionLayout"), { children: panels, style: "width: 100%;" });
+}
+
+/** A recap value as Java's String.valueOf writes it: booleans lower case, enums by name, whole
+ *  decimals with ".0"; undefined for no value. */
+function answerText(f: FieldInfo, value: unknown): string | undefined {
+  if (value === null || value === undefined) return undefined;
+  if (typeof value === "boolean") return value ? "true" : "false";
+  if (f.type.kind === "number" && typeof value === "number" && Number.isInteger(value)) return `${value}.0`;
+  return String(toWire(f.type, value));
+}
+
+/** @wizardLayout("accumulative"): one compact card recapping every completed step that applies
+ *  as "label: value" lines under the step's title — only the values filled in; undefined when
+ *  there is nothing to recap yet (Java's Wizard.previousAnswersCard). */
+function previousAnswers(
+  mapper: Mapper,
+  _cls: Function,
+  wizard: Wizard,
+  steps: Steps,
+  stepFields: StepFields,
+  current: number,
+  stepTitle: (i: number) => string | undefined,
+): ComponentDto | undefined {
+  const lines: ComponentDto[] = [client(meta("Text", { text: mapper.T("Previous answers"), container: "h4" }), { style: "margin: 0 0 0.25rem 0;" })];
+  let found = false;
+  for (let i = 1; i < current; i++) {
+    if (!steps.applies(i)) continue;
+    const answers: [string, string][] = [];
+    for (const [f, s] of stepFields) {
+      if (s !== i) continue;
+      const text = answerText(f, (wizard as unknown as Json)[f.name]);
+      if (text === undefined || !text.trim()) continue;
+      answers.push([mapper.T(f.marker<string>("label") ?? humanize(f.name)), text]);
+    }
+    if (!answers.length) continue;
+    found = true;
+    lines.push(
+      client(meta("Text", { text: stepTitle(i) ?? `Step ${i}`, container: "h5" }), {
+        style: "margin: 0.5rem 0 0.15rem 0; color: var(--lumo-secondary-text-color); font-size: var(--lumo-font-size-s);",
+      }),
+    );
+    for (const [label, text] of answers) {
+      lines.push(
+        client(meta("HorizontalLayout", { spacing: false }), {
+          children: [
+            client(meta("Text", { text: label + ":", container: "span" }), { style: "font-weight: 600; min-width: 8rem; color: var(--lumo-secondary-text-color);" }),
+            client(meta("Text", { text, container: "span" })),
+          ],
+          style: "gap: 0.5rem; align-items: baseline;",
+        }),
+      );
+    }
+  }
+  if (!found) return undefined;
+  return client(meta("Card", { content: client(meta("VerticalLayout"), { children: lines, style: "gap: 0;" }) }), { style: "width: 100%;" });
 }
 
 export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunActionRq): Promise<Increment> {

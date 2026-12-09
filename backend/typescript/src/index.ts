@@ -18,6 +18,8 @@ export * from "./uidl/presenceStore.js";
 export { Uploads, UPLOAD_PATH, TICKET_HEADER, FILE_NAME_HEADER, formatSize, accepts as uploadAccepts, type FileUploadOptions } from "./core/uploads.js";
 export { HEADER as IDEMPOTENCY_HEADER, BUSY_TITLE as IDEMPOTENCY_BUSY_TITLE, REUSED_TITLE as IDEMPOTENCY_REUSED_TITLE } from "./core/idempotency.js";
 export { EtaEstimator, configureProgress, CANCEL_ACTION as PROGRESS_CANCEL_ACTION, TASKS_ACTION as PROGRESS_TASKS_ACTION, RESUME_ACTION as PROGRESS_RESUME_ACTION } from "./core/progress.js";
+export * from "./uidl/suppliers.js";
+export * from "./uidl/auditTrail.js";
 export { SyncHandler, type ActionRequest, type Increment } from "./core/sync.js";
 export { MateuRegistry, typeName } from "./core/registry.js";
 export type { ComponentTreeSupplier } from "./core/mapper/view.js";

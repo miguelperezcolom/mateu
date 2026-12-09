@@ -194,7 +194,7 @@ export class YamlAppShell {
     return "TABS";
   }
 
-  private headerAction(a: Json, mount: string): Json {
+  headerAction(a: Json, mount: string): Json {
     const route = text(a["route"]);
     const children = Array.isArray(a["children"]) ? (a["children"] as Json[]).filter((c) => c && typeof c === "object").map((c) => this.headerAction(c, mount)) : undefined;
     return stripUndefined({
@@ -206,7 +206,7 @@ export class YamlAppShell {
     });
   }
 
-  private selector(s: Json): Json {
+  selector(s: Json): Json {
     const name = String(s["fieldName"] ?? "");
     const label = text(s["label"]);
     const source = sourceOf(s["optionsSource"]);
@@ -220,7 +220,7 @@ export class YamlAppShell {
     });
   }
 
-  private shortcuts(raw: unknown, mount: string): Json[] {
+  shortcuts(raw: unknown, mount: string): Json[] {
     const out: Json[] = [];
     for (const s of (Array.isArray(raw) ? raw : []) as Json[]) {
       if (!s || typeof s !== "object") continue;
@@ -244,7 +244,7 @@ export class YamlAppShell {
     return out;
   }
 
-  private idleSession(n: Json, mount: string): Json | undefined {
+  idleSession(n: Json, mount: string): Json | undefined {
     const minutes = Number(n["idleTimeoutMinutes"] ?? 0);
     if (!(minutes > 0)) return undefined;
     const timeout = minutes * 60;

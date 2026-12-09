@@ -10,6 +10,7 @@ import { handleEditableView } from "./editableView.js";
 import { isEditableView } from "../uidl/editableViews.js";
 import { isWizard } from "../uidl/wizard.js";
 import { crudElementType, listingTypes } from "../uidl/crud.js";
+import { AUDIT_ISLAND_MARKER, HISTORY_ACTION, isAuditable } from "../uidl/auditTrail.js";
 import { classMarker } from "../uidl/meta.js";
 import { MateuForbiddenException } from "../uidl/messages.js";
 import type { Logger } from "./errors.js";
@@ -117,6 +118,13 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
           if (isTerminalRoute(rq.route)) return undefined;
           return renderApp(handler, apps, t0, rq);
         }
+      }
+      // an Auditable view's History (and its dialog's own search): answered before the view's own
+      // handlers — a crud would answer `history` with "no such action" and the dialog's `search`
+      // with the crud's rows (Java's AuditActionRunner)
+      if (rq.actionId === HISTORY_ACTION || (rq.actionId === "search" && rq.componentState?.[AUDIT_ISLAND_MARKER] === true)) {
+        const audited = resolveBy(rq, isAuditable);
+        if (audited) return cruds.auditAction(audited[0], rq);
       }
       // a lazy tab's level island (/_level/<Host>/<key>): the nested form, drawn as a form of its
       // own without a page title (Java's EmbeddedOrchestratorFieldBuilder.lazyLevel)

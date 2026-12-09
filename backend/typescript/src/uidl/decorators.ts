@@ -76,6 +76,8 @@ export function mobileApp(options: import("../core/mobileManifest.js").MobileApp
 export const appContext = (label?: string, options?: EnumLike): AnyDecorator => marker({ appContext: { label, enum: options } });
 
 export const title = (value: string): AnyDecorator => marker({ title: value });
+/** The browser-tab title (`pageTitle` + the SetWindowTitle command), not the heading. */
+export const pageTitle = (value: string): AnyDecorator => marker({ pageTitle: value });
 export const subtitle = (value: string): AnyDecorator => marker({ subtitle: value });
 export const overline = (value: string): AnyDecorator => marker({ overline: value });
 export const titlePlaceholder = (value: string): AnyDecorator => marker({ titlePlaceholder: value });
@@ -105,6 +107,14 @@ export const pageTemplate = (value: string): AnyDecorator => marker({ pageTempla
 /** What the view model of a route is as a level of the navigation path — "collection" or "record" —
  * for the trail; a route's `kind:` wins over it (Java's @Level). EXPERIMENTAL. */
 export const level = (kind: "collection" | "record"): AnyDecorator => marker({ level: kind });
+/** The app shell's logo (on an `@app` class). */
+export const logo = (value: string): AnyDecorator => marker({ logo: value });
+/** The browser tab's icon: of the whole app on an `@app` class, of the page on a view. */
+export const favicon = (value: string): AnyDecorator => marker({ favicon: value });
+/** The app shell's drawer starts closed (on an `@app` class). */
+export const drawerClosed = (): AnyDecorator => marker({ drawerClosed: true });
+/** A component field shown in the app header's `widgets` slot (on an `@app` class). */
+export const widget = (): AnyDecorator => marker({ widget: true });
 export const style = (value: string): AnyDecorator => marker({ style: value });
 export const cssClasses = (value: string): AnyDecorator => marker({ cssClasses: value });
 export const emits = (name: string): AnyDecorator => marker({ emits: name });
@@ -502,6 +512,9 @@ export const wizardCompletionAction = (label = "Finish", options: { availableFro
 /** The wording of the built-in Back / Next buttons. */
 export const wizardLabels = (labels: { back?: string; next?: string }): AnyDecorator => marker({ wizardLabels: labels });
 /** The progress indicator: a bar (default), step bullets, or a sticky right-hand rail. */
+/** How a Wizard is laid out: one step at a time (default), the current step under a read-only
+ *  "Previous answers" recap (`accumulative`), or one panel per step (`accordion`). */
+export const wizardLayout = (mode: "steps" | "accumulative" | "accordion"): AnyDecorator => marker({ wizardLayout: mode });
 export const wizardProgress = (style: "bar" | "steps" | "rail"): AnyDecorator => marker({ wizardProgress: style });
 
 // ── Page pieces, listing values, class rules ─────────────────────────────────────────────────

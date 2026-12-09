@@ -429,7 +429,10 @@ dashboard and welcome archetypes and the long tail of fluent components; routed 
 authored in code, feature flags, back-link chains and `@subresource` sub-listings; `specs/ui` (mounts,
 `routes.yaml`, YAML pages with actions/triggers/partials/business components, field types, page
 templates, `type: AppShell` shells), the REST source catalogue with environments and the
-`__restfetch__` / `_appsource` proxy; long-running `LongTask`s with progress, ETA (corpus
+`__restfetch__` / `_appsource` proxy; the page and field suppliers (`@pageTitle` too), the wizard's
+accordion / accumulative layouts, every member of a code `AppShell`, header widgets (`@widget` fields
+or a `widgets()` supplier), `@logo` / `@favicon` / `@drawerClosed`, and the audit trail (a view
+answering `history(...)`); long-running `LongTask`s with progress, ETA (corpus
 `progress/eta.json`), cancel and reattach over SSE; live header values and the idle keep-alive; the
 OpenTelemetry span and metrics (optional `@opentelemetry/api`) and audit listeners; idempotency keys
 (`Idempotency-Key`, `offline: "queue"`), file uploads through a `FileStorage` (tickets,
@@ -438,8 +441,16 @@ OpenTelemetry span and metrics (optional `@opentelemetry/api`) and audit listene
 (the same manifest bytes, worker, registration script and icons as the other servers), the sign-in
 providers (the manifest's `auth` and `<meta name="mateu-auth">`, all of `conformance/client/sign-in.json`
 byte for byte), the public base path (`MATEU_PUBLIC_BASE_PATH`, a trusted `X-Forwarded-Prefix`) and
-the public test harness (`@mateu/server/testing`). It matches all 142 cases of the
-conformance corpus. Not yet: the bundle exporter, MCP, micro frontends and the offline sync protocol.
+the public test harness (`@mateu/server/testing`). It matches the conformance corpus but for `foldout-detail`. Not yet: MCP,
+micro frontends and the offline sync protocol (the bundle exporter is Java-only).
+
+Port idiom (TypeScript): a supplier is a METHOD the view declares, found on the instance (the
+interfaces in `suppliers.ts` are for the compiler only), with no request argument
+(`currentRequest()` carries it). Field suppliers answer through `…Of(fieldName)` — `labelOf`,
+`descriptionOf`, `styleOf`, `stereotypeOf`, `colspanOf` — and `isDisabled` / `isRequired` /
+`isReadOnly` / `isHidden`, because a bare `label(field)` would collide with a lookup's
+`label(field, id)` and `style()` with a component tree's. `Auditable` likewise: a view is audited by
+declaring `history(searchText, filters, pageable)`.
 
 ## Renderers
 
