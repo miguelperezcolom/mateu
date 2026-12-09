@@ -1,5 +1,5 @@
 // Web-standard handler: `(Request) => Promise<Response>` — Hono, Bun, Deno, workers, Next route handlers.
-import { isStreamedBody, type MateuHttp, type MateuHttpResponse } from "../http/server.js";
+import { isStreamedBody, isUploadPath, type MateuHttp, type MateuHttpResponse } from "../http/server.js";
 
 /** A streamed body as a web ReadableStream; cancelling it (the client went away) ends the iterator. */
 export function toReadableStream(body: AsyncIterable<string>): ReadableStream<Uint8Array> {
@@ -23,7 +23,8 @@ export function mateuFetchHandler(mateu: MateuHttp, options: AdapterOptions<Requ
     const url = new URL(request.url);
     const headers: Record<string, string> = {};
     request.headers.forEach((v, k) => (headers[k] = v));
-    const body = request.method === "POST" ? new Uint8Array(await request.arrayBuffer()) : undefined;
+    // an upload's bytes are streamed into the store, never read whole first
+    const body = request.method === "POST" ? (isUploadPath(url.pathname) && request.body ? (request.body as unknown as AsyncIterable<Uint8Array>) : new Uint8Array(await request.arrayBuffer())) : undefined;
     const out = await mateu.handle({
       method: request.method,
       path: url.pathname + url.search,

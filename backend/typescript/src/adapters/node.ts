@@ -1,6 +1,6 @@
 // Node's own http server: `createServer(createMateuRequestListener(mateu)).listen(8080)`.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { isStreamedBody, type MateuHttp, type MateuHttpRequest, type MateuHttpResponse } from "../http/server.js";
+import { isStreamedBody, isUploadPath, type MateuHttp, type MateuHttpRequest, type MateuHttpResponse } from "../http/server.js";
 import type { AdapterOptions } from "./common.js";
 
 export type { AdapterOptions, IdentityResolver } from "./common.js";
@@ -46,14 +46,15 @@ export async function writeStream(res: ServerResponse, body: AsyncIterable<strin
 }
 
 export function toMateuRequest(req: IncomingMessage, body: Buffer | string | object | undefined): MateuHttpRequest {
-  return { method: req.method ?? "GET", path: req.url ?? "/", headers: req.headers, body: body as MateuHttpRequest["body"] };
+  return { method: req.method ?? "GET", path: req.url ?? "/", headers: req.headers, body: body as MateuHttpRequest["body"], remoteAddress: req.socket?.remoteAddress ?? null };
 }
 
 /** A `(req, res)` listener for node:http answering everything Mateu serves (404 otherwise, unless `next`). */
 export function createMateuRequestListener(mateu: MateuHttp, options: AdapterOptions<IncomingMessage> = {}) {
   return async (req: IncomingMessage, res: ServerResponse, next?: () => void): Promise<void> => {
     try {
-      const body = req.method === "POST" ? await readBody(req) : undefined;
+      // an upload's bytes are streamed into the store, never read whole first
+      const body = req.method === "POST" ? (isUploadPath(req.url) ? req : await readBody(req)) : undefined;
       const rq = toMateuRequest(req, body);
       rq.principal = options.identity ? ((await options.identity(req)) ?? null) : null;
       const out = await mateu.handle(rq);

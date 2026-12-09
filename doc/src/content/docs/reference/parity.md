@@ -427,9 +427,11 @@ authored in code, feature flags, back-link chains and `@subresource` sub-listing
 templates, `type: AppShell` shells), the REST source catalogue with environments and the
 `__restfetch__` / `_appsource` proxy; long-running `LongTask`s with progress, ETA (corpus
 `progress/eta.json`), cancel and reattach over SSE; live header values and the idle keep-alive; the
-OpenTelemetry span and metrics (optional `@opentelemetry/api`) and audit listeners. It matches all
-142 cases of the conformance corpus. Not yet: the bundle exporter, MCP, micro frontends, offline
-queue, uploads, presence, PWA / mobile manifest and the test harness.
+OpenTelemetry span and metrics (optional `@opentelemetry/api`) and audit listeners; idempotency keys
+(`Idempotency-Key`, `offline: "queue"`), file uploads through a `FileStorage` (tickets,
+`/mateu/v3/upload`, `/upload/target`) and record presence. It matches all 142 cases of the
+conformance corpus. Not yet: the bundle exporter, MCP, micro frontends, the offline sync protocol,
+PWA / mobile manifest and the test harness.
 
 ## Renderers
 
