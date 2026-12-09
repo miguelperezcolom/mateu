@@ -43,6 +43,14 @@ export interface RequestContext {
   clientAddress?: string | null;
   /** The stream an `_agent-channel` request opens (only the SSE endpoint has one). */
   agentChannel?: import("./agentPush.js").AgentChannel;
+  /**
+   * Set (to an array) by the SSE endpoint while it runs an action: a LongTask's stream is appended
+   * to it — the endpoint streams it — and the action answers the task's first increment. Unset
+   * (the sync endpoint): the task runs to the end.
+   */
+  pendingStreams?: AsyncGenerator<Record<string, unknown>>[];
+  /** The mount the request came in under (`""` = the root). */
+  baseUrl?: string;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();
