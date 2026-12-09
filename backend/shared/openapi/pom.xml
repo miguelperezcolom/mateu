@@ -40,7 +40,7 @@
         <dependency>
             <groupId>com.fasterxml.jackson.dataformat</groupId>
             <artifactId>jackson-dataformat-yaml</artifactId>
-            <version>2.22.3</version>
+            <version>2.23.0</version>
         </dependency>
 
         <!-- the generated files are checked against Mateu's own validator and loader -->
