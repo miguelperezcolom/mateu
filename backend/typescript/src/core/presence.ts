@@ -8,6 +8,7 @@
 // changes list the OTHER people, one entry per person (editing if any of their tabs edits).
 import type { Json } from "../dtos/build.js";
 import { InMemoryPresenceStore, type PresenceStore } from "../uidl/presenceStore.js";
+import { trimSlashes } from "./paths.js";
 
 export const ACTION_ID = "_presence";
 export const HEARTBEAT_SECONDS = 10;
@@ -38,7 +39,7 @@ export function scopeOf(baseUrl: string | null | undefined, appType: string | nu
 export function recordOf(route: string | null | undefined, view: string | null | undefined): string | undefined {
   if (route === null || route === undefined) return undefined;
   let path = String(route).split("?", 1)[0]!.split("#", 1)[0]!;
-  path = path.replace(/\/{2,}/g, "/").replace(/^\/+|\/+$/g, "");
+  path = trimSlashes(path.replace(/\/{2,}/g, "/"));
   if (path.endsWith("/edit")) path = path.slice(0, -"/edit".length);
   else if (path.endsWith("/view")) path = path.slice(0, -"/view".length);
   if (!path || path === "new" || path.endsWith("/new") || path.length > MAX_ROUTE_LENGTH) return undefined;

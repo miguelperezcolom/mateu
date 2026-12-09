@@ -14,6 +14,8 @@ export async function readBody(req: IncomingMessage): Promise<Buffer> {
 export async function writeResponse(res: ServerResponse, out: MateuHttpResponse): Promise<void> {
   res.statusCode = out.status;
   for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, v);
+  // the body is never sniffed into another type than the one Mateu declared (JSON, SSE, its own page)
+  res.setHeader("X-Content-Type-Options", "nosniff");
   if (!isStreamedBody(out.body)) {
     res.end(out.body);
     return;

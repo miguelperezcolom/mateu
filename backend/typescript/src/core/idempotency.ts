@@ -22,6 +22,7 @@ import { createHash } from "node:crypto";
 import type { Json } from "../dtos/build.js";
 import { UserFacingException } from "../uidl/messages.js";
 import type { CallerIdentity } from "./request.js";
+import { trimSlashes } from "./paths.js";
 
 export const HEADER = "Idempotency-Key";
 export const BUSY_TITLE = "Too many pending requests";
@@ -134,7 +135,7 @@ export function shareOf(caller: string, identity: CallerIdentity | null | undefi
 /** The view a key belongs to: server side type (trimmed) and route (trimmed, no surrounding '/'). */
 export function viewOf(serverSideType: string | null | undefined, route: string | null | undefined): string {
   const type = (serverSideType ?? "").trim();
-  const path = (route ?? "").trim().replace(/^\/+|\/+$/g, "");
+  const path = trimSlashes((route ?? "").trim());
   return `type=${type}\u0001route=${path}`;
 }
 
