@@ -1,0 +1,15 @@
+{
+  "name": "mateu-vaadin-aura",
+  "private": true,
+  "version": "0.0.15",
+  "description": "Mateu's Vaadin renderer themed with Aura (io.mateu:mateu-vaadin-aura). Built from apps/vaadin's sources (vite --mode aura); this package only carries what the Aura build adds: the theme.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "copy": "node scripts/copy.mjs"
+  },
+  "dependencies": {
+    "@vaadin/aura": "~25.3.3",
+    "mateu-vaadin": "*"
+  }
+}

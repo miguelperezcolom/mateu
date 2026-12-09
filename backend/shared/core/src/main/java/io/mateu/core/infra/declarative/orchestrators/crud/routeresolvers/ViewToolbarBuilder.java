@@ -35,10 +35,13 @@ final class ViewToolbarBuilder {
         .forEach(
             method ->
                 toolbar.add(
-                    ToolbarButtons.toolbarButton(
-                        "action-on-view-" + method.getName(),
-                        getLabel(method),
-                        MetaAnnotations.find(method, Toolbar.class))));
+                    io.mateu.core.domain.ActionEnablement.decorate(
+                        ToolbarButtons.toolbarButton(
+                            "action-on-view-" + method.getName(),
+                            getLabel(method),
+                            MetaAnnotations.find(method, Toolbar.class)),
+                        method,
+                        httpRequest)));
     final var finalEntity = item;
     getAllMethods(finalEntity.getClass()).stream()
         .filter(method -> MetaAnnotations.isPresent(method, Toolbar.class))
@@ -54,10 +57,13 @@ final class ViewToolbarBuilder {
         .forEach(
             method ->
                 toolbar.add(
-                    ToolbarButtons.toolbarButton(
-                        RecordToolbarActions.actionId(method),
-                        getLabel(method),
-                        MetaAnnotations.find(method, Toolbar.class))));
+                    io.mateu.core.domain.ActionEnablement.decorate(
+                        ToolbarButtons.toolbarButton(
+                            RecordToolbarActions.actionId(method),
+                            getLabel(method),
+                            MetaAnnotations.find(method, Toolbar.class)),
+                        method,
+                        httpRequest)));
     if (!MetaAnnotations.isPresent(orchestrator.getClass(), SplitCrud.class)) {
       toolbar.add(
           new Button(

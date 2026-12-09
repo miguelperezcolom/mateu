@@ -131,6 +131,7 @@ export function MatrixGridRenderer({ metadata }: { metadata: Record<string, unkn
                       <View key={key} style={[styles.line, styles.cell, toneStyle]}>
                         <TextInput
                           autoFocus
+                          selectTextOnFocus // a spreadsheet's edit: typing replaces the old value
                           accessibilityLabel={`${row.label ?? ''}, ${column.label ?? ''}`}
                           value={editing.text}
                           onChangeText={(text) => setEditing({ key, text })}

@@ -411,7 +411,9 @@ public class ActionInstanceCreator {
         page instanceof SeededYamlPage seeded && seeded.state() != null
             ? seeded.state()
             : command.componentState();
-    var title = definitionTitle(layout, state);
+    var title =
+        definitionTitle(
+            layout, state, RouteChains.routeParamsOf(command.route(), command.httpRequest()));
     if (title == null) {
       // the route's PATTERN, not the path: `missions/:id` names the window "Missions", never the
       // id ("6") — the record's own name follows from the browser once its data is in
@@ -430,6 +432,17 @@ public class ActionInstanceCreator {
   /** The root component's own String {@code title}, when every expression in it resolves. */
   static String definitionTitle(
       io.mateu.uidl.fluent.Component layout, java.util.Map<String, Object> state) {
+    return definitionTitle(layout, state, java.util.Map.of());
+  }
+
+  /**
+   * {@link #definitionTitle(io.mateu.uidl.fluent.Component, java.util.Map)}, with the {@code route}
+   * scope: {@code Order ${route.orderId}} names the window from the URL on the very first load.
+   */
+  static String definitionTitle(
+      io.mateu.uidl.fluent.Component layout,
+      java.util.Map<String, Object> state,
+      java.util.Map<String, Object> route) {
     if (layout == null || !layout.getClass().isRecord()) {
       return null;
     }
@@ -450,12 +463,17 @@ public class ActionInstanceCreator {
         while (matcher.find()) {
           var value =
               io.mateu.core.infra.TemplateInterpolator.interpolate(
-                  matcher.group(), values, key -> "");
+                  matcher.group(),
+                  values,
+                  route,
+                  key -> "",
+                  java.util.function.UnaryOperator.identity());
           if (value == null || value.isBlank()) {
             return null; // not known yet (the data arrives later): the route names the window
           }
         }
-        return io.mateu.core.infra.TemplateInterpolator.interpolate(title, values, key -> "");
+        return io.mateu.core.infra.TemplateInterpolator.interpolate(
+            title, values, route, key -> "", java.util.function.UnaryOperator.identity());
       } catch (ReflectiveOperationException e) {
         return null;
       }
@@ -848,9 +866,23 @@ public class ActionInstanceCreator {
     if (io.mateu.core.domain.act.GlobalSearchActionRunner.ACTION_ID.equals(actionId)) {
       return true;
     }
+    // So is step-up authentication's confirmation (it answers for the action that asked for it).
+    // the literal of StepUpVerifyActionRunner.ACTION_ID (infra: application does not depend on it)
+    if ("_step-up-verify".equals(actionId)) {
+      return true;
+    }
     // The idle warning's keep-alive and the live-updates event stream belong to the shell too.
     if (io.mateu.core.domain.act.KeepAliveActionRunner.ACTION_ID.equals(actionId)
         || io.mateu.core.domain.act.LiveUpdatesActionRunner.ACTION_ID.equals(actionId)) {
+      return true;
+    }
+    // So is offline operation: the manifest, the packs, the pulls and the pushes of the datasets.
+    if (io.mateu.core.infra.offline.OfflineActions.isOfflineAction(actionId)) {
+      return true;
+    }
+    // So are saved listing views kept on the server (the literal of infra's
+    // SavedViewsActionRunner.ACTION_PREFIX: application does not depend on infra)
+    if (actionId.startsWith("_saved-views-")) {
       return true;
     }
     // Record presence is the shell's too: a page reports itself, the app answers who else is there.
@@ -913,18 +945,25 @@ public class ActionInstanceCreator {
       }
       var actions = supplier.appActions(command.httpRequest());
       // dropdown header actions dispatch their CHILDREN's ids — flatten before matching
-      return actions != null
-          && actions.stream()
-              .flatMap(
-                  a ->
-                      a.children() == null
-                          ? java.util.stream.Stream.of(a)
-                          : java.util.stream.Stream.concat(
-                              java.util.stream.Stream.of(a), a.children().stream()))
-              .anyMatch(a -> actionId.equals(a.actionId()));
+      return actions != null && anyHeaderAction(actions, actionId);
     } catch (Exception e) {
       return false;
     }
+  }
+
+  /** Whether a header action at any depth (dropdowns nest) dispatches {@code actionId}. */
+  private static boolean anyHeaderAction(
+      java.util.List<io.mateu.uidl.data.AppHeaderAction> actions, String actionId) {
+    for (var a : actions) {
+      if (a == null) {
+        continue;
+      }
+      if (actionId.equals(a.actionId())
+          || (a.children() != null && anyHeaderAction(a.children(), actionId))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static boolean isMenuRuleAction(

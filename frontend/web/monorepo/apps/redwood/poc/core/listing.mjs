@@ -1,13 +1,15 @@
 import { applyColumnPrefs } from '../prefs.mjs'
 import { walkWithinSurface, findPageLevel } from './tree.mjs'
 import { dragMimeOf } from './atoms.mjs'
-import { buttonRouteOf, clearUiValues, columnPrefsReader, islandContentOf, interpolate, isExternalRoute, rowRouteOf, dataProviderFactory, uiValueOf } from './content.mjs'
+import { actionMenuChoiceOf, actionMenuItemsOf, actionState, flatActionLeavesOf, menuEntries, selectionOf, selectionRuleOf } from '../actionTree.mjs'
+import { buttonRouteOf, clearUiValues, heldAppScope, columnPrefsReader, islandContentOf, interpolate, isExternalRoute, rowRouteOf, dataProviderFactory, uiValueOf } from './content.mjs'
 import { safeHref, treeDisclosureOf } from './display.mjs'
 import { stableHashOf } from './overviews.mjs'
-import { urlOfRoute } from '../mount.mjs'
+import { currentRoutePathOf, urlOfRoute } from '../mount.mjs'
 import { optionsOf } from './rowEditor.mjs'
 import { aggregateFootersOf, groupedRows, toneRows } from './boards.mjs'
 import { chromeText, chromeLanguage, dateConverterOptions, moneyText, temporalText } from '../i18n.mjs'
+import { defaultPageSizeOf, effectivePageSize, pageSizeOfUrlValue, pageSizeOptionsOf, pageSizeUrlParamOf, pickListingPageSize, pickedListingPageSize, quickFiltersSplitOf, quickFilterValuesOf, withoutQuickFilterValues } from '../listingControls.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): listings: the table, paging, sort, selection, filters and the smart search bar.
 
 /** RENDER helper: first node of the SURFACE with the given metadata.type. It never crosses into
@@ -76,6 +78,12 @@ export function pageListingNodeOf(tree) {
   const all = cruds(tree)
   if (!all.length) return null
   const type = declaredTemplateTypeOf(tree)
+  // the CollectionDetail archetype's collection: the one listing of the page, though it sits in the
+  // form's card (its list slot) — the same listing a page owns, drawn in the template's collection area
+  if (!type) {
+    const collection = collectionListingNodeOf(tree)
+    if (collection) return collection
+  }
   // without a template, the page's listing is one the PAGE owns: one inside a card or a tab is that
   // part's content (an Explorer example's listing took the whole entry page over)
   if (!type) return all.find((n) => findPageLevel(tree, (x) => x === n)) || null
@@ -85,6 +93,30 @@ export function pageListingNodeOf(tree) {
     return (list && cruds(list)[0]) || null
   }
   return all[0]
+}
+
+/** The CollectionDetail archetype's grid (its list + detail slots) and the id of its collection
+ *  listing, whose rows travel in the page's data under that id (CollectionDetail.java). */
+export const COLLECTION_DETAIL_GRID_ID = 'collection-detail'
+export const COLLECTION_LISTING_ID = 'collection'
+
+/** The CollectionDetail archetype's collection — the Listing `collection` in its `collection-detail`
+ *  grid — or null: the navigation through its dataset, flat (gridLayout list) or a tree. */
+export function collectionListingNodeOf(tree) {
+  const grid = findFirst(tree, (n) => n && n.id === COLLECTION_DETAIL_GRID_ID)
+  if (!grid) return null
+  return findFirst(grid, (n) => n && n.id === COLLECTION_LISTING_ID && n.metadata && n.metadata.type === 'Crud') || null
+}
+
+/** Where a listing's search answer is: `data.crud` (a listing's search), or — the CollectionDetail
+ *  archetype's collection — `data.collection`, which the page itself carries (no search to run). */
+export function listingDataOf(ctx, crudNode) {
+  const data = (ctx && ctx.data) || {}
+  const node = crudNode === undefined ? (ctx && ctx.tree ? pageListingNodeOf(ctx.tree) : null) : crudNode
+  if (node && node.id === COLLECTION_LISTING_ID && !(data.crud && data.crud.page) && data[COLLECTION_LISTING_ID]) {
+    return data[COLLECTION_LISTING_ID]
+  }
+  return data.crud
 }
 
 /** The listings painted IN the content of a templated page (they read their rows from a source). */
@@ -125,6 +157,29 @@ export function nestedListingTriggersOf(ctx) {
  * action card that navigates, a table row's first column a link). Its first page only: no search
  * bar, filters or pager — those belong to a page's own listing.
  */
+/** The mount-relative route the browser is on (what a `./` row route resolves under). */
+function routeOnScreen() {
+  return typeof location !== 'undefined' ? currentRoutePathOf(location) : ''
+}
+
+/** A listing's scopes for its rowRoute, without the listings' own pages (rows travel in the row). */
+function rowRouteScopeOf(ctx) {
+  const data = {}
+  for (const [k, v] of Object.entries((ctx && ctx.data) || {})) {
+    if (!(v && typeof v === 'object' && 'page' in v)) data[k] = v
+  }
+  return { state: (ctx && ctx.state) || {}, data }
+}
+
+/**
+ * Where a click on `row` of a projected listing goes ('' = nowhere): its rowRoute against the row,
+ * the listing's scopes and the route on screen. What the row-click chain calls.
+ */
+export function rowRouteTargetOf(listing, row) {
+  if (!listing || !listing.rowRoute) return ''
+  return rowRouteOf(listing.rowRoute, row, listing.rowRouteScope || {}, routeOnScreen())
+}
+
 export function nestedListingAtomOf(node, ctx) {
   const md = (node && node.metadata) || {}
   const key = nestedListingKeyOf(node)
@@ -139,7 +194,8 @@ export function nestedListingAtomOf(node, ctx) {
   const titleCol = columns.find((c) => c.identifier && c !== imageCol) || columns.find((c) => c !== imageCol)
   const cellOf = (row, c) => text(labelColumn(c) ? row[c.id + LABEL_CELL_SUFFIX] : row[c.id])
   const asCards = md.gridLayout === 'cards' || !!md.showCards
-  const routeOf = (row) => rowRouteOf(md.rowRoute, row)
+  // a relative rowRoute (`./${row.id}`) opens one level below the route on screen
+  const routeOf = (row) => rowRouteOf(md.rowRoute, row, { state, data: (ctx && ctx.data) || {} }, routeOnScreen())
   const cards = asCards ? rows.map((row, i) => ({
     key: String(row._rowNumber != null ? row._rowNumber : i),
     image: imageCol ? text(row[imageCol.id]) : '',
@@ -168,13 +224,14 @@ export function nestedListingAtomOf(node, ctx) {
   // a listing with row selection (a bulk toolbar action: "Delete selected") marks its rows like the
   // page's own listing does — on a table; a card grid has no selection in Redwood
   const selectable = !asCards && !!(md.rowsSelectionEnabled || md.multipleRowSelectionEnabled)
-  const toolbar = (md.toolbar || []).map((b) => (b && b.metadata) || b)
+  const nestedScope = { state, data: {}, ...heldAppScope(), selection: selectionOf(state, key) }
+  const toolbar = flatActionLeavesOf((md.toolbar || []).map((b) => (b && b.metadata) || b), nestedScope)
     .filter((b) => b && b.actionId)
     .map((b) => ({
       actionId: String(b.actionId),
       label: interpolate(String(b.label || b.actionId), state),
       chroming: b.buttonStyle === 'primary' ? 'callToAction' : 'outlined',
-      disabled: !!b.disabled,
+      disabled: !actionState({ ...b, rowsSelectedRequired: false }, nestedScope).enabled,
       // names its listing, so two nested listings with the same toolbar id each send their own
       // selection (withNestedSelection); stripped before the request leaves
       parameters: { [NESTED_LISTING_PARAM]: key },
@@ -239,7 +296,7 @@ export function listingOf(ctx, opts = {}) {
     showCards: listing.cardLayout && !preSearch,
     ...(preSearch ? {
       tableClass: listing.tableClass + ' oj-helper-hidden',
-      paging: { ...listing.paging, visible: false },
+      paging: { ...listing.paging, visible: false, shown: false },
     } : {}),
   }
 }
@@ -263,6 +320,8 @@ export function rowClickOpensRecord(listing) {
  * className), and a click inside one never opens the row.
  */
 export const NO_OPEN_CELL_CLASS = 'mateu-cell-noopen'
+/** On a listing's table that draws no column header (a collection whose columns name nothing). */
+export const NO_HEADER_CLASS = 'mateu-table-no-header'
 /** On a listing's table when a row click opens something: only then the rows show the hand cursor. */
 export const ROWS_OPEN_CLASS = 'mateu-rows-open'
 const DISPLAY_DATA_TYPES = ['action', 'actionGroup', 'menu', 'component', 'link', 'button']
@@ -350,7 +409,7 @@ export function rowActionIsRows(origin, row) {
 
 /** Whether the listing has had a search answered: the server's page arrives in ctx.data.crud. */
 export function listingSearchedOf(ctx) {
-  const crud = ctx && ctx.data ? ctx.data.crud : null
+  const crud = listingDataOf(ctx)
   return !!(crud && crud.page)
 }
 
@@ -404,7 +463,12 @@ export function listingBaseOf(ctx, opts = {}) {
   // column groups flattened to their leaf columns (leafColumnsOf): from here on a listing only
   // ever sees plain columns
   const md = { ...crudNode.metadata, columns: leafColumnsOf(crudNode.metadata.columns) }
-  const page = (((ctx.data || {}).crud || {}).page) || {}
+  const loaded = listingDataOf(ctx, crudNode)
+  // the CollectionDetail archetype's collection: navigation through a dataset, not a work table — no
+  // column header when no column names itself, no views/columns tools, its counter above the rows
+  const collection = !declaredTemplateTypeOf(ctx.tree) && collectionListingNodeOf(ctx.tree) === crudNode
+  const headerless = collection && (md.columns || []).every((col) => !String((col.metadata || col).label || '').trim())
+  const page = ((loaded || {}).page) || {}
   // MULTI-LINE ROWS (@Line → GridColumn.line): the line-1 columns are the table's
   // (header, sort, widths); the rest are painted BELOW each row, full width, as secondary
   // «Label: value» pairs — see rowLinesOf / the cellLines template
@@ -416,16 +480,20 @@ export function listingBaseOf(ctx, opts = {}) {
   // level indented under its parent, its first column carrying the disclosure. Every row starts
   // open, like Vaadin's tree; what is closed is client state (no round trip)
   const tree = md.gridLayout === 'tree'
-  const content = tree ? treeRowsOf(page.content || [], tableColumns, TREE_KEY + (crudNode.id || 'crud') + ':') : (page.content || [])
-  const cellRows = labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || [])
-  const footers = aggregateFootersOf(md, (ctx.data || {}).crud) || {}
+  // the collection's own search field (the archetype's `search`, a debounced filterCollection) is a new
+  // search too: the tree opens again, or a branch closed before could hide the match
+  if (collection && tree) openTreeRowsOnNewSearch(String((ctx.state || {}).search || ''), null)
+  const content = withCurrentRow(tree ? treeRowsOf(page.content || [], tableColumns, TREE_KEY + (crudNode.id || 'crud') + ':') : keyedRows(page.content || []),
+    currentRowTestOf(ctx, crudNode, md))
+  const cellRows = rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || [])
+  const footers = aggregateFootersOf(md, loaded) || {}
   // the columns sized by the DEFAULT rule (they declare no width/flexGrow): id → their compact
   // width (fit) — finishColumnSizing lets them grow when no other column does
   const fitColumns = {}
   const defaultSized = []
   const columns = tableColumns.map((col, colIndex) => {
     const c = col.metadata || col
-    const def = { headerText: c.label || c.id, field: c.id }
+    const def = { headerText: headerless ? '' : (c.label || c.id), field: c.id }
     // editable cell → editor template per type (always visible, commit per cell:
     // the contract is update-row + parameters._editedRow; fixtures/real/update-row.json)
     if (c.editable && c.editorType) {
@@ -437,6 +505,8 @@ export function listingBaseOf(ctx, opts = {}) {
     // action-on-row-<method> with the row's id (Listing.handleActionOnRow)
     if (c.dataType === 'actionGroup') {
       def.template = 'cellRowActions'
+      // the cell reads its projection (rowActionCellRows: enablement, reasons, a ⋮ menu)
+      def.field = c.id + ROW_ACTIONS_CELL_SUFFIX
       def.headerText = ''
       def.sortable = 'disabled'
     }
@@ -444,7 +514,7 @@ export function listingBaseOf(ctx, opts = {}) {
     // sorts by (the cell may read another field, e.g. the abbreviated UUID)
     def.id = c.id
     // totals footer (@Aggregate): the footerTotal template reads totals[columnKey]
-    if (aggregateFootersOf(md, (ctx.data || {}).crud)) def.footerTemplate = 'footerTotal'
+    if (aggregateFootersOf(md, loaded)) def.footerTemplate = 'footerTotal'
     // STATUS as a badge (@Status): the cell value is {type, message} — the badge's JET
     // class is precomputed on the rows (statusBadgeRows, CSP without ternaries)
     if (c.dataType === 'status') {
@@ -471,7 +541,8 @@ export function listingBaseOf(ctx, opts = {}) {
       def.field = c.id + TREE_CELL_SUFFIX
       def.template = 'cellTreeToggle'
     }
-    if (tree) def.sortable = 'disabled'
+    // a tree has no order of its own to change; a collection is in the dataset's order
+    if (tree || collection) def.sortable = 'disabled'
     const align = alignOf(c)
     if (align && !def.template) {
       def.className = 'oj-helper-text-align-' + align
@@ -524,18 +595,37 @@ export function listingBaseOf(ctx, opts = {}) {
   const masterDetail = md.gridLayout === 'masterDetail' && !md.rowRoute && !navigable
   const rowsOpen = !!md.rowRoute || navigable || !!md.detailPath || masterDetail
   const tableClass = (lines.extra.length ? 'oj-sm-12 mateu-multiline-table mateu-lines-' + Math.min(lines.extra.length, 4)
-    : 'oj-sm-12') + (rowsOpen ? ' ' + ROWS_OPEN_CLASS : '')
+    : 'oj-sm-12') + (rowsOpen ? ' ' + ROWS_OPEN_CLASS : '') + (headerless ? ' ' + NO_HEADER_CLASS : '')
+  // PAGE SIZE (listingControls.mjs): the user's pick > the declared default (CrudlDto.pageSize) >
+  // the size the answer was served at > 10
+  const pageSize = effectivePageSize({ asked: pickedListingPageSize(), declared: md.pageSize, served: page.pageSize })
+  // QUICK FILTERS (mainFilter): inline fields above the table, out of the smart search's panel
+  const filterSplit = quickFiltersSplitOf(filtersOf(ctx))
   return {
     // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
     // table footer with the range and the controls; precomputed (VB CSP)
-    paging: listingPagingOf(page, md.pageSize || 20, opts.lang),
-    title: md.title || '',
-    subtitle: md.subtitle || '',
+    paging: withPageSizePicker(listingPagingOf(page, pageSize, opts.lang), pageSize, md.pageSize, opts.lang),
+    title: interpolate(String(md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
+    subtitle: interpolate(String(md.subtitle || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
+    // the collection's counter («5 hotels»), painted above its rows (the listing page shows its
+    // title in the page header instead); the listing tools (views, columns) only on a work listing
+    counter: collection ? interpolate(String(md.subtitle || md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }) : '',
+    noTools: collection,
     // @RowRoute / Listing.rowRoute: a row OPENS a route (a record's master) — see rowRouteOf
     rowRoute: md.rowRoute || '',
+    // what the template reads besides the row: the listing's state and data (whose _routeParams
+    // is the `route` scope) — the chain resolves it against the route on screen (rowRouteTargetOf)
+    rowRouteScope: md.rowRoute ? rowRouteScopeOf(ctx) : null,
+    // what a remembered collection keeps of its rows (collectionMemory.mjs): the listing's id and its
+    // identifier column (the label of each row in the automatic previous / next)
+    listingId: crudNode.id || '',
+    identifierField: ((md.columns || []).map((col) => col.metadata || col).find((col) => col && col.identifier) || {}).id || '',
     searchable: !!md.searchable,
-    pageSize: md.pageSize || 20,
-    emptyStateMessage: listingEmptyMessageOf((ctx.data || {}).crud, md),
+    pageSize,
+    // the listing's own default (the URL names a size only when it differs from it)
+    declaredPageSize: md.pageSize > 0 ? md.pageSize : 0,
+    servedPageSize: page.pageSize > 0 ? page.pageSize : 0,
+    emptyStateMessage: listingEmptyMessageOf(loaded, md),
     columns: finishColumnSizing(columns, fitColumns),
     fitColumns,
     defaultSizedColumns: defaultSized,
@@ -582,10 +672,10 @@ export function listingBaseOf(ctx, opts = {}) {
       .concat((md.toolbar || []).filter((b) => b && b.rowsSelectedRequired).map((b) => b.actionId)),
     // @RowStatus: each row carries its tone (_tone) — tables.mjs paints it on the oj-table's tr;
     // @GroupBy: interleaved group rows (value (n) + subtotals), presentation only
-    rows: groupedRows(toneRows(rowLinesRows(cellRows, lines.extra), md.rowStatusField), md, (ctx.data || {}).crud),
+    rows: groupedRows(toneRows(rowLinesRows(cellRows, lines.extra), md.rowStatusField), md, loaded),
     // @Aggregate: the totals of the filtered set, per column (oj-table footer)
-    totals: aggregateFootersOf(md, (ctx.data || {}).crud),
-    hasTotals: !!aggregateFootersOf(md, (ctx.data || {}).crud),
+    totals: aggregateFootersOf(md, loaded),
+    hasTotals: !!aggregateFootersOf(md, loaded),
     rowStatusField: md.rowStatusField || '',
     // @DragRows: rows are dragged (JET oj-table dnd) with this MIME type — dnd.mjs
     dragType: md.dragType || '',
@@ -598,22 +688,150 @@ export function listingBaseOf(ctx, opts = {}) {
     // a toolbar Button whose actionable is a RouteLink ("New character" → people/new) NAVIGATES, like
     // a content button (content.mjs buttonOf) and the web: its actionId is only the label's echo and
     // the server has nothing behind it (strict mode answers 403). An unresolved route disables it.
-    toolbar: (md.toolbar || []).map((b) => {
-      const route = b.route ? buttonRouteOf(b.route, ctx.state || {}) : null
-      return {
-        actionId: b.actionId,
-        label: b.label,
-        chroming: b.buttonStyle === 'primary' ? 'callToAction' : 'outlined',
-        disabled: !!b.disabled || (!!b.route && route == null),
-        ...(route ? { route } : {}),
-      }
-    }),
+    // Spectra's collection header lays out a FLAT list with its own overflow: a group brings its
+    // visible leaves (actionTree.mjs flatActionLeavesOf); a hidden one (visibleWhen) is not drawn; an
+    // enabledWhen is re-read with every selection change (selectionRuleOf → listSecondaryForSelection)
+    toolbar: listingToolbarOf(md, ctx),
     // QUICK selector of the listing: option filters (e.g. an enum in Filters, like
     // the View of the bookings listing) → oj-sp-filter-chip chips next to the smart search;
     // the filters travel as select FormFields in the metadata (sometimes in the mediator,
     // not in the Crud node — the whole tree is searched)
-    filters: filtersOf(ctx),
+    filters: filterSplit.panel,
+    // the QUICK filters (FormFieldDto.mainFilter): their descriptors and the inputs drawn inline
+    // above the table (a range = two inputs), with one Search button — listingControls.mjs
+    quickFilterDescriptors: filterSplit.inline,
+    quickFilters: quickFilterInputsOf(filterSplit.inline, opts.lang),
+    hasQuickFilters: filterSplit.inline.length > 0,
+    quickFiltersLabel: chromeText('quickFilters', null, chromeLanguage(opts.lang)),
   }
+}
+
+/**
+ * The main listing's toolbar as its collection header shows it: the visible leaves (a group stands
+ * for its buttons, a split for its primary then the rest), a RouteLink button NAVIGATING (like a
+ * content button and the web: its actionId is only the label's echo, the server has nothing behind
+ * it — strict mode answers 403; an unresolved route disables it), disabled when the server or its
+ * enabledWhen says so — an enabledWhen carries its rule, re-read when the selection changes.
+ */
+export function listingToolbarOf(md, ctx) {
+  const state = (ctx && ctx.state) || {}
+  const scope = { state, data: (ctx && ctx.data) || {}, ...heldAppScope(), selection: selectionOf(state, md && md.id) }
+  return flatActionLeavesOf((md && md.toolbar) || [], scope).map((b) => {
+    const route = b.route ? buttonRouteOf(b.route, state) : null
+    // the selection is the header's (listSecondaryForSelection): not decided here
+    const st = actionState({ ...b, rowsSelectedRequired: false, enabledWhen: undefined }, scope)
+    return {
+      actionId: b.actionId,
+      label: b.label,
+      chroming: b.buttonStyle === 'primary' ? 'callToAction' : 'outlined',
+      disabled: !st.enabled || (!!b.route && route == null),
+      ...(b.rowsSelectedRequired ? { rowsSelectedRequired: true } : {}),
+      ...(selectionRuleOf(b, scope) || {}),
+      ...(route ? { route } : {}),
+    }
+  })
+}
+
+/** The pager with its page-size picker (listingControls.mjs pageSizeOptionsOf): the options as
+ *  oj-select-one wants them and whether the footer shows at all — also with a single page, as long
+ *  as another size could show more (or fewer) rows, or the user picked one. */
+export function withPageSizePicker(paging, size, declared, lang) {
+  const options = pageSizeOptionsOf({ declared, current: size })
+  const smallest = options.length ? options[0] : size
+  const sizePicker = options.length > 1 && (paging.visible || size !== defaultPageSizeOf(declared)
+    || (paging.total != null && paging.total > smallest))
+  return {
+    ...paging,
+    sizeValue: size,
+    sizeOptions: options.map((n) => ({ value: n, label: String(n) })),
+    sizePicker,
+    sizeLabel: chromeText('rowsPerPage', null, chromeLanguage(lang)),
+    shown: paging.visible || sizePicker,
+  }
+}
+
+/** The size a search asks for, for the listing projected before (the pick may have changed since). */
+export function listingSearchSizeOf(listing) {
+  const l = listing || {}
+  return effectivePageSize({ asked: pickedListingPageSize(), declared: l.declaredPageSize, served: l.servedPageSize })
+}
+
+/**
+ * The inline inputs of the quick filters: one per filter, two for a range (`<id>_from`/`<id>_to`).
+ * Each names the state key it writes (`key`) and the widget it is (precomputed flags: VB CSP).
+ */
+export function quickFilterInputsOf(descriptors, lang) {
+  const l = chromeLanguage(lang)
+  const input = (f, key, label, kind) => ({
+    fieldId: f.fieldId,
+    key,
+    // `caption`, not `label`: the page's field-widget checks read `label-hint="[[ $current.data.label ]]"` as a form field
+    caption: label,
+    quickText: kind === 'text',
+    quickNumber: kind === 'number',
+    quickDate: kind === 'date',
+    quickDateTime: kind === 'datetime-local',
+    quickSelect: kind === 'select',
+    quickMulti: kind === 'multi',
+    options: kind === 'select' && f.isBool
+      ? [{ value: 'true', label: chromeText('yes', null, l) }, { value: 'false', label: chromeText('no', null, l) }]
+      : (f.options || []).map((o) => ({ value: String(o.value), label: o.label })),
+  })
+  return (descriptors || []).flatMap((f) => {
+    if (f.isRange) {
+      const kind = f.inputType === 'text' ? 'text' : f.inputType
+      return [input(f, f.fromKey, f.label + ' · ' + chromeText('rangeFrom', null, l), kind),
+        input(f, f.toKey, f.label + ' · ' + chromeText('rangeTo', null, l), kind)]
+    }
+    if (f.isMulti) return [input(f, f.fieldId, f.label, 'multi')]
+    if (f.isOptions || f.isBool) return [input(f, f.fieldId, f.label, 'select')]
+    return [input(f, f.fieldId, f.label, f.inputType === 'number' ? 'number' : 'text')]
+  })
+}
+
+/** What a quick input shows for the applied values: a multi-select's list, a number as a number
+ *  (the URL brings strings), the rest as it is; null when unset. */
+export function quickFilterValueOf(values, input) {
+  const v = (values || {})[input && input.key]
+  if (isBlank(v)) return input && input.quickMulti ? [] : null
+  if (input.quickMulti) return multiValuesOf(v)
+  if (input.quickNumber) {
+    const n = Number(v)
+    return Number.isFinite(n) ? n : null
+  }
+  if (input.quickSelect) return String(v)
+  return v
+}
+
+/** The filter values after a quick input changed: a blank value leaves the map. */
+export function withQuickFilterEdit(values, key, value) {
+  const out = Object.assign({}, values || {})
+  if (!key) return out
+  if (isBlank(value)) delete out[key]
+  else out[key] = Array.isArray(value) ? value.map(String) : value
+  return out
+}
+
+/** Every filter of a listing, quick ones included (saved views, the quick views of Ask Oracle). */
+export function allListingFiltersOf(listing) {
+  const l = listing || {}
+  return (l.filters || []).concat(l.quickFilterDescriptors || [])
+}
+
+/**
+ * The filter values after the smart search's chips changed (filterStateOfSmartFilters → `state`):
+ * the panel's values come from the chips, the quick filters' are KEPT (they draw no chip) — unless
+ * the bar was cleared all at once (two or more conditions before, none after: its clear-all), which
+ * clears the quick filters too.
+ */
+export function filterValuesAfterSmartChange(listing, previousValues, previousText, state, chipCount) {
+  const l = listing || {}
+  const quick = l.quickFilterDescriptors || []
+  const before = smartFilterValueOf(l.filters || [], previousValues || {}, previousText || '').length
+    + Object.keys(quickFilterValuesOf(previousValues, quick)).length
+  const clearedAll = before >= 2 && !chipCount
+  const values = Object.assign({}, (state && state.values) || {})
+  return clearedAll ? withoutQuickFilterValues(values, quick) : Object.assign(values, quickFilterValuesOf(previousValues, quick))
 }
 
 // the footer texts, from the interface catalogue (i18n.mjs)
@@ -685,7 +903,7 @@ export function listingSearchStateOf(hostState, opts = {}) {
   const state = Object.assign({}, hostState || {}, {
     searchText: opts.searchText == null ? '' : opts.searchText,
     page: opts.page > 0 ? opts.page : 0,
-    size: opts.size > 0 ? opts.size : 20,
+    size: opts.size > 0 ? opts.size : effectivePageSize({}),
   })
   const applied = opts.filters || {}
   for (const key of Object.keys(applied)) state[key] = applied[key]
@@ -780,7 +998,7 @@ export function rowAsArrived(row) {
   const out = {}
   for (const key of Object.keys(row)) {
     const value = row[key]
-    if (key.endsWith(UUID_CELL_SUFFIX) || key.endsWith(CLIP_CELL_SUFFIX) || key.endsWith(LABEL_CELL_SUFFIX)) {
+    if (key.endsWith(UUID_CELL_SUFFIX) || key.endsWith(CLIP_CELL_SUFFIX) || key.endsWith(LABEL_CELL_SUFFIX) || key.endsWith(ROW_ACTIONS_CELL_SUFFIX)) {
       continue
     }
     if (value && typeof value === 'object' && !Array.isArray(value) && 'badgeClass' in value) {
@@ -848,6 +1066,66 @@ export const STATUS_BADGE = {
 }
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const UUID_CELL_SUFFIX = '__uuidCell'
+
+/** The projected row-actions cell of an actionGroup column (rowActionCellRows), beside the raw value. */
+export const ROW_ACTIONS_CELL_SUFFIX = '__actionsCell'
+
+/** A ColumnAction (row data: methodNameInCrud, label, disabled, disabledReason, confirm, section,
+ *  separatorBefore, children) as an action-tree node: its method is its actionId. */
+const rowActionNodeOf = (a) => ({
+  label: (a && (a.label || a.methodNameInCrud)) || '',
+  actionId: a && a.methodNameInCrud ? String(a.methodNameInCrud) : undefined,
+  disabled: !!(a && a.disabled),
+  disabledReason: a && a.disabledReason,
+  confirm: a && a.confirm,
+  section: a && a.section,
+  separatorBefore: !!(a && a.separatorBefore),
+  children: a && Array.isArray(a.children) ? a.children.filter(Boolean).map(rowActionNodeOf) : undefined,
+})
+
+/**
+ * A row's actions (ColumnActionGroup) as its cell draws them: plain buttons while they are a flat
+ * list (what Redwood always drew), each disabled with its reason (tooltip and accessible
+ * description) and its question (`confirm`); once they use the action tree — a submenu, a section,
+ * a separator — one JET menu button (⋮) with the menu model (actionTree.mjs). Enablement stays the
+ * server's, per row (`disabled`); the texts may name the row (`${state.code}`).
+ */
+export function rowActionsCellOf(group, row) {
+  const actions = ((group && group.actions) || []).filter(Boolean)
+  const nodes = actions.map(rowActionNodeOf)
+  const scope = { state: row || {} }
+  const asMenu = actions.some((a) => (Array.isArray(a.children) && a.children.length) || (a.section && String(a.section).trim()) || a.separatorBefore)
+  return {
+    asMenu,
+    asButtons: !asMenu,
+    moreLabel: chromeText('moreActions'),
+    actions: asMenu ? [] : nodes.map((n) => {
+      const st = actionState(n, scope)
+      return { methodNameInCrud: n.actionId || '', label: n.label, disabled: !st.enabled, reason: st.reason || '', confirm: st.confirm || '' }
+    }),
+    menuItems: asMenu ? actionMenuItemsOf(menuEntries(nodes, scope), (e) => (e.node && e.node.actionId ? { kind: 'rowAction', methodName: e.node.actionId } : null)) : [],
+  }
+}
+
+/** Rows whose actionGroup cells carry their projection (rowActionsCellOf) under ROW_ACTIONS_CELL_SUFFIX. */
+export function rowActionCellRows(rows, columns) {
+  const ids = (columns || []).map((col) => col.metadata || col).filter((c) => c && c.dataType === 'actionGroup').map((c) => c.id)
+  if (!ids.length) return rows
+  return (rows || []).map((row) => {
+    if (!row || typeof row !== 'object') return row
+    const out = { ...row }
+    for (const id of ids) out[id + ROW_ACTIONS_CELL_SUFFIX] = rowActionsCellOf(row[id], row)
+    return out
+  })
+}
+
+/** What a pick in a row's ⋮ menu runs: the row action's method and its question, or null. */
+export function rowActionChoiceOf(rows, rowKey, columnId, value) {
+  const row = (rows || []).find((r) => r && String(r._rowNumber) === String(rowKey))
+  const cell = row && columnId ? row[columnId + ROW_ACTIONS_CELL_SUFFIX] : null
+  const pick = cell ? actionMenuChoiceOf(cell.menuItems, value) : null
+  return pick && pick.kind === 'rowAction' ? { methodName: pick.methodName, confirm: pick.confirm || '', rowId: row.id == null ? '' : String(row.id) } : null
+}
 
 /** "…-<last block>" of a canonical UUID; any other value, as is. */
 export function abbreviateUuid(value) {
@@ -945,6 +1223,49 @@ export function treeRowsOf(rows, columns, keyPrefix = TREE_KEY) {
   return out
 }
 
+/** Rows the table can key: a row the server sent without its `_rowNumber` (the CollectionDetail
+ *  archetype's rows, which travel in the page's data) is keyed by its position. */
+export function keyedRows(rows) {
+  return (rows || []).map((r, i) => (r && typeof r === 'object' && r._rowNumber == null ? { ...r, _rowNumber: i } : r))
+}
+
+/** A route without its leading/trailing slashes, for comparing. */
+const bareRoute = (route) => String(route == null ? '' : route).replace(/^\/+|\/+$/g, '')
+
+/**
+ * Which row of a listing is the one ON SCREEN (the record its page shows): the CollectionDetail
+ * archetype's selected row (state `_selectedId`), or — a listing whose rows open a route
+ * (`rowRoute`) — the row whose route is the page's current one (a YAML collection detail: the route
+ * IS the selection). null when the listing has no such notion.
+ */
+export function currentRowTestOf(ctx, crudNode, md) {
+  const state = (ctx && ctx.state) || {}
+  if (crudNode && crudNode.id === COLLECTION_LISTING_ID && state._selectedId != null && state._selectedId !== '') {
+    const selected = String(state._selectedId)
+    return (row) => row && row.id != null && String(row.id) === selected
+  }
+  const route = bareRoute(ctx && ctx.outbound && ctx.outbound.route)
+  if (md && md.rowRoute && route) {
+    return (row) => {
+      const own = rowRouteOf(md.rowRoute, row, { state, data: (ctx && ctx.data) || {} })
+      return !!own && bareRoute(own) === route
+    }
+  }
+  return null
+}
+
+/** The rows with the current one marked (`__current`): painted selected (aria-selected, tables.mjs). */
+export function withCurrentRow(rows, isCurrent) {
+  if (!isCurrent) return rows
+  return (rows || []).map((r) => (isCurrent(r) ? { ...r, __current: true } : r))
+}
+
+/** Whether a row OPENS when clicked (or Enter): not a group node of a tree (`viewable: false`), which
+ *  only expands and collapses — the same row contract the server's listing writes. */
+export function rowOpens(row) {
+  return !!row && row.viewable !== false
+}
+
 /** The cell (of the technical ROW_LINES_COLUMN column) that paints each row's extra lines. */
 export const ROW_LINES_FIELD = '__rowLines'
 
@@ -1013,41 +1334,68 @@ export function rowLinesSplit(columns) {
   return { first, extra: [...byLine.keys()].sort((a, b) => a - b).map((k) => byLine.get(k)) }
 }
 
-/** The text of a value in an extra line: a status by its message, money as «amount currency». */
+/** The text of a value in an extra line (conformance/client/listing-lines.json, the reference is
+ *  libs/mateu listingLines.ts lineValueText): a status by its message, money as «amount currency»
+ *  (no amount → blank), an option-ish object by its label/text/name, a list joined by ", ",
+ *  true/false as ✓/✗. */
 export function lineValueText(v) {
   if (v == null) return ''
-  if (Array.isArray(v)) return v.map(lineValueText).filter(Boolean).join(', ')
   if (typeof v === 'object') {
+    if (Array.isArray(v)) return v.map(lineValueText).filter(Boolean).join(', ')
     if (v.message !== undefined) return String(v.message == null ? '' : v.message)
-    if (v.amount !== undefined) return [v.amount, v.currency].filter((x) => x != null).join(' ')
-    return String(v.label || v.text || v.name || '')
+    if (v.amount !== undefined) return v.amount === null ? '' : [v.amount, v.currency].filter((x) => x != null).join(' ')
+    if (v.label !== undefined) return String(v.label == null ? '' : v.label)
+    if (v.text !== undefined) return String(v.text == null ? '' : v.text)
+    if (v.name !== undefined) return String(v.name == null ? '' : v.name)
+    return ''
   }
   if (typeof v === 'boolean') return v ? '✓' : '✗'
   return String(v)
 }
 
-/** On each row, <ROW_LINES_FIELD> = {lines: [{key, pairs: [{key, label, text, cls}]}]}: what the
- *  cellLines template paints (VB CSP: precomputed). A status carries its badge (cls). */
+/** The text of a cell on an extra line: the column's label for an enum value (valueLabels), else
+ *  lineValueText, trimmed. '' = blank: the pair is not drawn. */
+export function lineCellText(c, v) {
+  const labels = c && c.valueLabels
+  if (labels && v != null && typeof v !== 'object') {
+    const label = labels[String(v)]
+    if (label != null && String(label).trim() !== '') return String(label)
+  }
+  return lineValueText(v).trim()
+}
+
+/** The tooltip of a pair: «Label: full text» — the value is cut with an ellipsis on screen. */
+export const linePairTitle = (pair) => (pair.label ? pair.label + ': ' + pair.text : pair.text)
+
+/**
+ * The extra lines of ONE row (conformance/client/listing-lines.json): per line > 1 (ascending) its
+ * «Label: value» pairs in wire order, WITHOUT the pairs whose value is blank; a line left with no
+ * pair is dropped. `extra` = rowLinesSplit(...).extra. Each pair: {id, key, label, text, title, cls}
+ * (cls = a status's badge class).
+ */
+export function rowLinesOf(row, extra) {
+  return (extra || [])
+    .map((line) => line.map((col) => col.metadata || col).flatMap((c) => {
+      const id = String(c.id == null ? '' : c.id)
+      const v = row ? row[id] : undefined
+      const text = lineCellText(c, v)
+      if (text === '') return []
+      const label = String(c.label || c.id || '')
+      const cls = (v && typeof v === 'object' && v.badgeClass) || ''
+      return [{ id, key: id, label, text, title: linePairTitle({ label, text }), cls, valueCls: 'mateu-row-line-value' + (cls ? ' ' + cls : '') }]
+    }))
+    .filter((pairs) => pairs.length > 0)
+}
+
+/** On each row, <ROW_LINES_FIELD> = {lines: [{key, pairs: [{key, label, text, title, cls, valueCls}]}], count}:
+ *  what the cellLines template paints (VB CSP: precomputed). `count` = how many lines the ROW draws
+ *  (0 when all its extra pairs are blank) — the CSS reserves that much room under the row and no more. */
 export function rowLinesRows(rows, extra) {
   if (!extra || !extra.length) return rows
-  const lines = extra.map((line) => line.map((col) => col.metadata || col))
-  return rows.map((row) => ({
-    ...row,
-    [ROW_LINES_FIELD]: {
-      lines: lines.map((cols, i) => ({
-        key: 'l' + (i + 2),
-        pairs: cols.map((c) => {
-          const v = row[c.id]
-          return {
-            key: c.id,
-            label: c.label || c.id,
-            text: lineValueText(v),
-            cls: (v && typeof v === 'object' && v.badgeClass) || '',
-          }
-        }),
-      })),
-    },
-  }))
+  return rows.map((row) => {
+    const lines = rowLinesOf(row, extra).map((pairs, i) => ({ key: 'l' + (i + 2), pairs }))
+    return { ...row, [ROW_LINES_FIELD]: { lines, count: lines.length } }
+  })
 }
 
 /**
@@ -1109,8 +1457,10 @@ export function listingCardsOf(rows, columns) {
           .filter((p) => p.text !== ''),
       })).filter((l) => l.pairs.length),
       pairs: pairs.map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row[c.id]) })),
-      actions: actionCols.flatMap((c) => ((row[c.id] && row[c.id].actions) || [])
-        .map((a) => ({ key: c.id + ':' + a.methodNameInCrud, methodNameInCrud: a.methodNameInCrud, label: a.label || a.methodNameInCrud }))),
+      // a card draws plain buttons: a submenu's actions are laid out flat
+      actions: actionCols.flatMap((c) => flatActionLeavesOf(((row[c.id] && row[c.id].actions) || []).filter(Boolean).map(rowActionNodeOf))
+        .filter((a) => a.actionId)
+        .map((a) => ({ key: c.id + ':' + a.actionId, methodNameInCrud: a.actionId, label: a.label }))),
     }
     card.hasImage = !!card.image
     card.hasBadges = card.badges.length > 0
@@ -1264,9 +1614,8 @@ const BUTTON_PAD = 28
 const SLACK = 1.04
 const COMPACT_MIN = 56
 const COMPACT_MAX = 400
-// a growing column never starts narrower than this, nor (from its content) wider than GROW_MIN_MAX
+// a growing column never starts narrower than this
 const GROW_MIN = 120
-const GROW_MIN_MAX = 240
 // an in-cell editor needs room for its input
 const EDITOR_MIN = 128
 
@@ -1318,7 +1667,10 @@ export function columnSizingOf(c, rows, field, footerText) {
     return { kind: 'fit', px, def: { width: px + 'px' } }
   }
   const weight = grow != null ? grow : (typeof c.weight === 'number' && c.weight > 0 ? c.weight : 1)
-  let min = Math.max(GROW_MIN, Math.ceil(header * SLACK + 4), Math.ceil(Math.min(cells * SLACK + 4, GROW_MIN_MAX)))
+  // a text column starts from its HEADER, never from its values (the web renderer's rule,
+  // libs columnSizing.ts): a long value used to push its minimum to 240px, and nine columns ran off
+  // the card — now it is cut with an ellipsis (clipCellRows) and its tooltip has it all
+  let min = Math.max(GROW_MIN, Math.ceil(header * SLACK + 4))
   if (c.editable) min = Math.max(min, 2 * EDITOR_MIN)
   return { kind: 'grow', px: min, def: { minWidth: min + 'px', weight } }
 }
@@ -1539,6 +1891,8 @@ export function filterDescriptorOf(f, data) {
     isText: kind === 'text',
     fromKey: f.fieldId + '_from',
     toKey: f.fieldId + '_to',
+    // FormFieldDto.mainFilter: a QUICK filter, drawn inline above the table (listingControls.mjs)
+    mainFilter: f.mainFilter === true,
   }
 }
 
@@ -1701,11 +2055,15 @@ export function listingUrlOf(route, values, searchText, paging) {
     ? paging.sort.filter((x) => x && x.field && x.direction).map((x) => x.field + ':' + x.direction).join(',')
     : ''
   if (sort) parts.push('sort=' + encodeURIComponent(sort).replace(/%2C/gi, ',').replace(/%3A/gi, ':'))
+  // the page size only when it differs from the listing's default (listingControls.mjs)
+  const size = paging && paging.size ? pageSizeUrlParamOf(paging.size, paging.defaultSize) : null
+  if (size) parts.push('size=' + size)
   return parts.length ? bare + '?' + parts.join('&') : bare
 }
 
 /** The page and sort a listing's query carries (`page=2&sort=name:descending`) →
- *  { page, sort: [{field, direction}] }; the first page and no sort if absent. */
+ *  { page, sort: [{field, direction}] }; the first page and no sort if absent. A `size` the user
+ *  picked (`size=50`) is there as `size` (listingControls.mjs). */
 export function listingUrlPagingOf(query) {
   const out = { page: 0, sort: [] }
   for (const part of String(query || '').replace(/^\?/, '').split('&')) {
@@ -1717,6 +2075,10 @@ export function listingUrlPagingOf(query) {
     if (key === 'page') {
       const n = parseInt(value, 10)
       if (n > 0) out.page = n
+    } else if (key === 'size') {
+      // the user's pick the link carries (all digits, positive, clamped) — 0 = none
+      const size = pageSizeOfUrlValue(value)
+      if (size) out.size = size
     } else if (key === 'sort') {
       out.sort = value.split(',').map((x) => {
         const [field, written] = x.split(':')
@@ -1728,6 +2090,14 @@ export function listingUrlPagingOf(query) {
     }
   }
   return out
+}
+
+/** A navigation's page, sort and size: the size the URL names becomes the user's pick for the
+ *  listing it lands on (none named = the listing's own default again). */
+export function navigationPagingOf(query) {
+  const paging = listingUrlPagingOf(query)
+  pickListingPageSize(paging.size)
+  return paging
 }
 
 export const declaresIds = (filters) => (filters || []).some((f) => f && f.fieldId === IDS_PARAM)

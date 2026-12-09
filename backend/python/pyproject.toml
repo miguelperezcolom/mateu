@@ -8,7 +8,7 @@ build-backend = "hatchling.build"
 # mateu_ui.dtos, mateu_ui.core, mateu_ui.fastapi).
 name = "mateu-ui"
 dynamic = ["version"]
-description = "Mateu server-side for Python — annotate Python classes; any Mateu renderer renders them."
+description = "Declare Python classes, get the UI: forms, CRUD screens, menus, wizards and app shells for FastAPI apps — no frontend code."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
@@ -16,7 +16,7 @@ license = "Apache-2.0"
 # byte-equal by tests/test_legal_files.py — a build cannot reach above this directory)
 license-files = ["LICENSE.txt", "NOTICE"]
 authors = [{ name = "Miguel Pérez Colom" }]
-keywords = ["ui", "low-code", "model-driven", "backend-driven-ui", "fastapi", "crud", "forms"]
+keywords = ["ui", "low-code", "model-driven", "backend-driven-ui", "server-driven-ui", "fastapi", "crud", "forms", "admin-panel", "backoffice", "pydantic", "mateu"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Framework :: FastAPI",
@@ -28,6 +28,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
     "Topic :: Software Development :: Libraries :: Application Frameworks",
     "Topic :: Software Development :: User Interfaces",
     "Typing :: Typed",
@@ -51,9 +52,12 @@ dev = ["pytest>=8", "httpx>=0.27", "mypy>=1.10", "types-PyYAML", "build>=1.2", "
 
 [project.urls]
 Homepage = "https://mateu.io"
-Documentation = "https://mateu.io"
+Documentation = "https://mateu.io/python-user-manual/"
+Video = "https://youtu.be/ci8FjPJ4zBE"
+Starter = "https://github.com/miguelperezcolom/mateu/tree/master/starters/python"
 Repository = "https://github.com/miguelperezcolom/mateu"
 Issues = "https://github.com/miguelperezcolom/mateu/issues"
+Changelog = "https://github.com/miguelperezcolom/mateu/blob/master/CHANGELOG.md"
 Source = "https://github.com/miguelperezcolom/mateu/tree/master/backend/python"
 
 [tool.hatch.version]

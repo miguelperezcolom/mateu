@@ -337,6 +337,11 @@ public final class ActionMethods {
         && !WireTypePolicy.classLevelAccessGranted(instanceClass, httpRequest)) {
       throw refused(instanceClass, member.getName(), "class-level @EyesOnly not satisfied");
     }
+    // hierarchical actions (D-B2): the button's enabledWhen holds for THIS request, whatever the
+    // client drew
+    checkDeclaredEnablement(element, httpRequest);
+    // a @StepUp action waits for its proof here: answered with a challenge, it never claims its key
+    io.mateu.core.infra.security.stepup.StepUpGate.check(element, instanceClass, httpRequest);
     // every invocation path checks access right before running the member (after resolving it:
     // the strict / advertised-action check): only NOW may a repeated Idempotency-Key be answered
     // from memory — a refused request never is
@@ -409,9 +414,75 @@ public final class ActionMethods {
       throw notAnAction(instance.getClass(), name);
     }
     if (method != null) {
+      checkTreeEnablement(instance, name, httpRequest);
       checkAccess(method, instance.getClass(), httpRequest);
     }
     return method;
+  }
+
+  /**
+   * The {@code enabledWhen} an annotation puts on the method's button ({@code @Toolbar}, {@code
+   * Button}, {@code ListToolbarButton}, {@code ViewToolbarButton}, its {@code selection} compiled),
+   * re-checked before it runs.
+   */
+  static void checkDeclaredEnablement(AnnotatedElement element, HttpRequest httpRequest) {
+    io.mateu.core.domain.ActionEnablement.checkDeclared(element, httpRequest);
+  }
+
+  /**
+   * The {@code enabledWhen} of the button that dispatches {@code name} in a view built in code — a
+   * fluent {@code Button} of a component tree, an app header action — re-checked before the method
+   * runs. A view that fails to build here is left to the call itself.
+   */
+  static void checkTreeEnablement(Object instance, String name, HttpRequest httpRequest) {
+    if (instance instanceof io.mateu.uidl.interfaces.AppActionsSupplier supplier) {
+      io.mateu.uidl.data.AppHeaderAction found;
+      try {
+        found = headerAction(supplier.appActions(httpRequest), name);
+      } catch (RuntimeException e) {
+        found = null;
+      }
+      if (found != null) {
+        io.mateu.core.domain.ActionEnablement.check(
+            found.enabledWhen(), found.disabledReason(), httpRequest);
+      }
+    }
+    if (instance instanceof io.mateu.uidl.interfaces.ComponentTreeSupplier supplier) {
+      io.mateu.uidl.data.Button found;
+      try {
+        found =
+            io.mateu.core.domain.act.FluentHandlerButtons.findDeclaringEnablement(
+                supplier.component(httpRequest), name);
+      } catch (io.mateu.uidl.UserFacingException e) {
+        throw e;
+      } catch (RuntimeException e) {
+        found = null;
+      }
+      if (found != null) {
+        io.mateu.core.domain.ActionEnablement.check(
+            found.enabledWhen(), found.disabledReason(), httpRequest);
+      }
+    }
+  }
+
+  private static io.mateu.uidl.data.AppHeaderAction headerAction(
+      java.util.List<io.mateu.uidl.data.AppHeaderAction> actions, String name) {
+    if (actions == null) {
+      return null;
+    }
+    for (var action : actions) {
+      if (action == null) {
+        continue;
+      }
+      if (name.equals(action.actionId())) {
+        return action;
+      }
+      var child = headerAction(action.children(), name);
+      if (child != null) {
+        return child;
+      }
+    }
+    return null;
   }
 
   /**

@@ -23,6 +23,13 @@ on:
       - 'starters/micronaut/**'
   workflow_dispatch:
 
+# A newer push to the same pull request supersedes the older run: cancel it, or every push of a
+# busy day queues a full run behind the others (2026-12-06: ~50 superseded runs held the runners).
+# Pushes to master/tags and release calls are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-native-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -35,7 +42,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: graalvm/setup-graalvm@60e76998d25690099182b796e99b8804da582d90 # v1.6.10
+      - uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
         with:
           java-version: '25'
           distribution: 'graalvm-community'

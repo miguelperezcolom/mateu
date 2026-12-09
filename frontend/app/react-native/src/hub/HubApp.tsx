@@ -8,6 +8,7 @@ import type { UiManifest } from './manifest';
 import type { MateuSession } from '../core/MateuSession';
 import { allowInsecure, appVersion, extraLinkHosts, metaStore, secretStore, uiStore } from './storage';
 import { OfflineQueue } from '../core/offlineQueue';
+import { offlineDatabases } from '../offline/platformDb';
 import { usePendingCounts } from './outboxCounts';
 import { clearListingPrefsOf } from '../renderer/persistedScopes';
 import { ScreenSnapshots } from '../core/screenSnapshots';
@@ -56,7 +57,7 @@ const lookedLikeOurs = (url: string): boolean => /^mateu:/i.test(url) || /\/(add
 export function HubApp() {
   const [entries, setEntries] = useState<HubEntry[] | null>(null);
   // the changes each UI keeps in its offline send queue (the list's "pending" badge)
-  const pending = usePendingCounts(secretStore, entries ?? []);
+  const { pending, attention } = usePendingCounts(secretStore, entries ?? [], metaStore);
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
   const [sessions, setSessions] = useState<OpenSession[]>([]);
   const [activeId, setActiveId] = useState<string | undefined>();
@@ -239,6 +240,8 @@ export function HubApp() {
     void new ScreenSnapshots(metaStore, entry.id).clear();
     // and so does what it had waiting to be sent: there is no UI left to send it to
     void OfflineQueue.clear(secretStore, entry.id);
+    // its offline databases (every owner's) and their keys go with it (offline-sync.md §8)
+    void offlineDatabases.removeUi(entry.id);
     // …and so do its listings' saved views and column choices
     void clearListingPrefsOf(metaStore, entry.baseUrl);
     if (entry.manifest?.bundle) void fileBundleStore.remove(bundleKey(entry.baseUrl, entry.manifest.bundle));
@@ -277,6 +280,7 @@ export function HubApp() {
             entries={entries}
             openIds={sessions.map((s) => s.id)}
             pending={pending}
+            attention={attention}
             notice={healthNotice(uiStore.health())}
             onOpen={(e) => (e.invalid ? void explainInvalid(e) : open(e))}
             onAdd={(mode) => setScreen({ name: 'add', mode })}

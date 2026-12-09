@@ -107,6 +107,14 @@ public class DataMapper {
       }
       if (MetaAnnotations.isPresent(field, Status.class)) {
         map.put(field.getName(), StatusFieldMapper.mapStatusValue(field, item));
+      } else if (httpRequest != null
+          && MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Multilingual.class)
+          && getValue(field, item) instanceof Map<?, ?> texts) {
+        // a listing cell has room for one text: the UI's language, else the first one written
+        map.put(
+            field.getName(),
+            io.mateu.core.infra.multilingual.MultilingualText.preferred(
+                texts, io.mateu.core.infra.multilingual.MultilingualText.uiLanguage(httpRequest)));
       } else if (MetaAnnotations.isPresent(field, MappedValue.class)) {
         map.put(field.getName(), MappedValueFieldMapper.mapMappedValue(field, item));
       } else {

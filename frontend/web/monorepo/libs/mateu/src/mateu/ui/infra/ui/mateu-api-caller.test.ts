@@ -54,4 +54,26 @@ describe('mateu-api-caller', () => {
         expect(notified).toHaveLength(1)
         expect(caller.shadowRoot!.querySelector('.inline-failure')).toBeNull()
     })
+
+    it('one indicator per request: no veil (nor its spinner) over the skeleton of the view that loads', async () => {
+        const { caller, child } = await mount(false)
+        const called = (detail: Record<string, unknown>) => child.dispatchEvent(new CustomEvent('backend-called-event', {
+            bubbles: true, composed: true, detail,
+        }))
+        const frame = () => caller.shadowRoot!.querySelector('.loader-frame') as HTMLElement
+        called({ placeholderShown: true })
+        await caller.updateComplete
+        expect(frame().classList.contains('silent')).toBe(true)
+        expect(frame().querySelector('.loader')).toBeNull()
+        // still blocks a second click while the load is out
+        expect(frame().style.pointerEvents).toBe('all')
+        child.dispatchEvent(new CustomEvent('backend-succeeded-event', { bubbles: true, composed: true }))
+        await caller.updateComplete
+        expect(frame().style.display).toBe('none')
+        // a request with nothing else showing it gets the veil and its spinner
+        called({})
+        await caller.updateComplete
+        expect(frame().classList.contains('delayed-show')).toBe(true)
+        expect(frame().querySelector('.loader')).not.toBeNull()
+    })
 })

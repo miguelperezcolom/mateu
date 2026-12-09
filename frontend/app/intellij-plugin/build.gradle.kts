@@ -140,6 +140,13 @@ dependencies {
     // (no such module there), so the plugin carries its own: databind + core + annotations, nothing
     // else, all from our jar — the platform never sees our Jackson objects.
     implementation("com.fasterxml.jackson.core:jackson-databind:2.22.2")
+    // Offline operation (io.mateu.ijp.offline): SQLite for the datasets a UI keeps on this computer.
+    // Apache-2.0; ships its native libraries inside the jar and loads them through ITS classloader (the
+    // plugin's). slf4j is left out: the driver falls back to java.util.logging without it, and the
+    // platform carries its own slf4j (two copies across classloaders is a LinkageError waiting to happen).
+    implementation("org.xerial:sqlite-jdbc:3.54.1.0") {
+        exclude(group = "org.slf4j")
+    }
     testImplementation("junit:junit:4.13.2")
 }
 
@@ -254,13 +261,13 @@ tasks.named("processResources") { dependsOn(copySpecsSchema) }
 // index.txt listing them, since a jar's resources cannot be listed.
 val startersDir = projectDir.resolve("../../../starters")
 val startersResourceDir = layout.buildDirectory.dir("generated/starters")
-val startersExcluded = setOf("target", "node_modules", "bin", "obj", "__pycache__", ".pytest_cache", ".venv", ".idea", ".DS_Store")
+val startersExcluded = setOf("target", "node_modules", "dist", "bin", "obj", "__pycache__", ".pytest_cache", ".venv", ".idea", ".DS_Store")
 val copyStarters = tasks.register("copyStarters") {
     description = "Copy the Mateu starters (New Project templates) into the plugin resources."
     val source = startersDir
     val excluded = startersExcluded
     val target = startersResourceDir
-    inputs.files(fileTree(source) { exclude("**/target/**", "**/node_modules/**", "**/bin/**", "**/obj/**", "**/__pycache__/**", "**/.venv/**") })
+    inputs.files(fileTree(source) { exclude("**/target/**", "**/node_modules/**", "**/dist/**", "**/bin/**", "**/obj/**", "**/__pycache__/**", "**/.venv/**") })
     outputs.dir(target)
     doLast {
         check(source.resolve("generator/new-project.json").exists()) { "missing $source/generator/new-project.json" }

@@ -80,6 +80,98 @@ public class BundleWriterTest {
             "/* bridge */"));
   }
 
+  private Path primerJar() throws Exception {
+    return jar(
+        "primer.jar",
+        Map.of(
+            "static/_index.html",
+            INDEX,
+            "static/assets/mateu-primer.js",
+            "/* primer */",
+            "static/assets/mateu-primer.css",
+            "/* css */"));
+  }
+
+  @Test
+  public void aPrimerBundleTakesThePrimerJarAmongTheOthers() throws Exception {
+    var out = tmp.newFolder("out").toPath();
+    BundleWriter.write(
+        out,
+        manifest(),
+        null,
+        loader(vaadinJar(), redwoodJar(), primerJar()),
+        "",
+        "Shop",
+        ProjectRenderer.primer);
+    assertTrue(Files.isRegularFile(out.resolve("assets/mateu-primer.js")));
+    assertFalse("never another renderer's files", Files.exists(out.resolve("assets/index.js")));
+    assertFalse(Files.exists(out.resolve("_redwood")));
+  }
+
+  private Path sldsJar() throws Exception {
+    return jar(
+        "slds.jar",
+        Map.of(
+            "static/_index.html",
+            INDEX,
+            "static/assets/mateu-slds.js",
+            "/* slds */",
+            "static/assets/mateu-slds.css",
+            "/* css */"));
+  }
+
+  @Test
+  public void anSldsBundleTakesTheSldsJarAmongTheOthers() throws Exception {
+    var out = tmp.newFolder("out").toPath();
+    BundleWriter.write(
+        out,
+        manifest(),
+        null,
+        loader(vaadinJar(), primerJar(), sldsJar()),
+        "",
+        "Shop",
+        ProjectRenderer.slds);
+    assertTrue(Files.isRegularFile(out.resolve("assets/mateu-slds.js")));
+    assertFalse(Files.exists(out.resolve("assets/mateu-primer.js")));
+    assertFalse("never another renderer's files", Files.exists(out.resolve("assets/index.js")));
+  }
+
+  private Path auraJar() throws Exception {
+    return jar(
+        "vaadin-aura.jar",
+        Map.of("static/_index.html", INDEX, "static/assets/mateu-vaadin-aura.js", "/* aura */"));
+  }
+
+  @Test
+  public void anAuraBundleTakesTheAuraJarAndAVaadinOneTheLumoJar() throws Exception {
+    var aura = tmp.newFolder("aura").toPath();
+    BundleWriter.write(
+        aura, manifest(), null, loader(vaadinJar(), auraJar()), "", "Shop", ProjectRenderer.aura);
+    assertTrue(Files.isRegularFile(aura.resolve("assets/mateu-vaadin-aura.js")));
+    assertFalse("never another renderer's files", Files.exists(aura.resolve("assets/index.js")));
+
+    var lumo = tmp.newFolder("lumo").toPath();
+    BundleWriter.write(
+        lumo, manifest(), null, loader(auraJar(), vaadinJar()), "", "Shop", ProjectRenderer.vaadin);
+    assertTrue(Files.isRegularFile(lumo.resolve("assets/index.js")));
+    assertFalse(Files.exists(lumo.resolve("assets/mateu-vaadin-aura.js")));
+  }
+
+  @Test
+  public void aVaadinBundleIsNotTakenFromThePrimerJar() throws Exception {
+    var out = tmp.newFolder("out").toPath();
+    BundleWriter.write(
+        out,
+        manifest(),
+        null,
+        loader(primerJar(), vaadinJar()),
+        "",
+        "Shop",
+        ProjectRenderer.vaadin);
+    assertTrue(Files.isRegularFile(out.resolve("assets/index.js")));
+    assertFalse(Files.exists(out.resolve("assets/mateu-primer.js")));
+  }
+
   private static BundleManifest manifest() {
     return new BundleManifest("", "now", true, List.of());
   }

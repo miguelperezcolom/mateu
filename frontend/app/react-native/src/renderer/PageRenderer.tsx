@@ -9,6 +9,9 @@ import { interpolate } from '../core/expressions';
 import { PageBanner } from '../core/MateuViewController';
 import { useViewController } from './MateuViewHost';
 import { BreadcrumbsRenderer } from './WireComponents';
+import { pageTrailCrumbs, trailOf } from '../core/trailCrumbs';
+import { crumbIndexOfLevel, recentOfPage, sessionLevelRecents, switchableLevels } from '../core/levelSwitcher';
+import { LevelSwitcher } from './LevelSwitcher';
 import { ComponentRenderer } from './ComponentRenderer';
 import { theme, themed } from '../theme';
 import { Chip, FAB, IconButton, Text as PaperText } from 'react-native-paper';
@@ -17,9 +20,10 @@ import { DenseFields, MateuButton, StatusChip } from '../ui/controls';
 import { buttonA11y, headingA11y } from '../a11y/a11y';
 import { RecordSwitcherRenderer } from './RecordSwitcherRenderer';
 import { drawsNothing, pageHeaderExtrasOf, switcherOf } from './patternGaps';
+import { useAutoPeers } from './useAutoPeers';
 import { fabBottom, withoutRedundantBack } from '../core/uxRules';
 import { useButtonPress } from './useButtonPress';
-import { ToolbarButton } from './ToolbarButton';
+import { ActionToolbar } from './ToolbarButton';
 import { FIT_CONTENT, InsideVerticalScroll, PageShowsToolbar, SectionIndex, useEmbeddedChrome, type SectionEntry, type SectionRegistry, useBarTitle, useFitsContent, useScreenHasBack } from './ScrollContext';
 import { uniqueButtons } from './patternGaps';
 
@@ -118,6 +122,14 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
   const extras = noHeader ? pageHeaderExtrasOf({}, '') : pageHeaderExtrasOf(metadata, declaredTitle);
   const openPeer = (label: string, route: string) =>
     controller.session.openView({ label, route, consumedRoute: '', serverSideType: '' });
+  // no declared peerNav: the automatic previous / next of a record reached from a collection
+  const auto = useAutoPeers(controller, metadata['peerNav'], noHeader);
+  const peers = extras.peers ?? (auto ? {
+    prev: { label: auto.prev.label, route: auto.prev.step && !auto.busy ? 'auto' : null },
+    next: { label: auto.next.label, route: auto.next.step && !auto.busy ? 'auto' : null },
+  } : null);
+  const pressPeer = (side: 'prev' | 'next', label: string, route: string) =>
+    (!extras.peers && auto ? auto.go(side) : openPeer(label, route));
 
   const handleAction = (actionId: string) => runAction(actionId);
   const onlyListing =
@@ -148,7 +160,34 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
 
   // the page's breadcrumb trail (BreadcrumbsSupplier / the derived trail) unless it opts out — it
   // was never drawn; and the page's HEADER components (HeaderSupplier: a listing's drop zones…)
-  const crumbs = metadata['noBreadcrumbs'] === true || chrome ? [] : ((metadata['breadcrumbs'] as Record<string, unknown>[] | undefined) ?? []);
+  const declaredCrumbs = (metadata['breadcrumbs'] as Record<string, unknown>[] | undefined) ?? [];
+  // declared breadcrumbs win; else the server's trail of the levels navigated (navigation in depth)
+  const trail = declaredCrumbs.length > 0 || Number(metadata['level'] ?? 0) > 0 ? [] : (trailOf(data).length ? trailOf(data) : trailOf(controller.rendered?.data));
+  const trailCrumbList = trail.length === 0 ? [] : pageTrailCrumbs(trail, declaredTitle, controller.session.chatApp.menu);
+  const crumbs = metadata['noBreadcrumbs'] === true || chrome
+    ? []
+    : declaredCrumbs.length > 0
+      ? declaredCrumbs
+      : trailCrumbList.slice(0, -1).map((c) => ({ text: c.text, link: c.route }));
+  const currentCrumb = declaredCrumbs.length > 0 ? title : (trailCrumbList[trailCrumbList.length - 1]?.text ?? title);
+  // the switcher on a record crumb (navigation in depth §7): crumb ↔ trail level, the menu path in
+  // place of the first level counted; a record page shown is a recent of its level
+  const switchers = new Map<number, number>();
+  if (trailCrumbList.length > 0 && declaredCrumbs.length === 0 && !(metadata['noBreadcrumbs'] === true || chrome)) {
+    for (const level of switchableLevels(trail)) {
+      const at = crumbIndexOfLevel(trail.length, trailCrumbList.length, level);
+      if (at >= 0) switchers.set(at, level);
+    }
+  }
+  const pageRecent = recentOfPage(trail, declaredTitle);
+  useEffect(() => {
+    if (pageRecent) sessionLevelRecents.note(pageRecent.key, pageRecent.route, pageRecent.label);
+  }, [pageRecent?.key, pageRecent?.route, pageRecent?.label]);
+  const crumbSwitcher = (i: number) => {
+    const level = switchers.get(i);
+    if (level === undefined) return null;
+    return <LevelSwitcher trail={trail} index={level} label={trailCrumbList[i]?.text ?? ''} />;
+  };
   const headerComponents = (metadata['header'] as unknown[] | undefined) ?? [];
   // a page whose body draws nothing (only its buttons, say) gets no empty band between dividers
   const bodyEmpty = children.every(drawsNothing);
@@ -156,9 +195,9 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
     // @Compact (the page style's --mateu-compact marker): dense fields, tighter rows
     <DenseFields.Provider value={/--mateu-compact:\s*1/.test(String(component['style'] ?? ''))}>
     <View style={[styles.root, fits && FIT_CONTENT]}>
-      {(!!title || !!subtitle || toolbar.length > 0 || !!switcher || !!extras.overline || !!extras.placeholder || !!extras.peers || crumbs.length > 0) && (
+      {(!!title || !!subtitle || toolbar.length > 0 || !!switcher || !!extras.overline || !!extras.placeholder || !!peers || crumbs.length > 0) && (
         <View style={styles.header}>
-          {crumbs.length > 0 && <BreadcrumbsRenderer metadata={{ breadcrumbs: crumbs, currentItemText: title }} />}
+          {crumbs.length > 0 && <BreadcrumbsRenderer metadata={{ breadcrumbs: crumbs, currentItemText: currentCrumb }} after={switchers.size > 0 ? crumbSwitcher : undefined} />}
           {!!extras.overline && <Text style={styles.overline}>{extras.overline}</Text>}
           {!declaredTitle && !!extras.placeholder && (
             <PaperText variant="headlineSmall" style={[styles.title, styles.placeholder]} {...headingA11y(1)}>{extras.placeholder}</PaperText>
@@ -171,10 +210,10 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
           {!!switcher && <RecordSwitcherRenderer switcher={switcher} />}
           {!!subtitle && <PaperText variant="bodyMedium" style={styles.subtitle}>{subtitle}</PaperText>}
           {!!extras.timestamp && <Text style={styles.timestamp}>{extras.timestamp}</Text>}
-          {!!extras.peers && (
+          {!!peers && (
             <View style={styles.peers}>
               {(['prev', 'next'] as const).map((side) => {
-                const peer = extras.peers![side];
+                const peer = peers[side];
                 if (!peer) return null;
                 const disabled = !peer.route;
                 return (
@@ -185,7 +224,7 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
                     accessibilityLabel={peer.label ? `${side === 'prev' ? 'Previous' : 'Next'}: ${peer.label}` : side === 'prev' ? 'Previous' : 'Next'}
                     disabled={disabled}
                     compact
-                    onPress={() => peer.route && openPeer(peer.label, peer.route)}
+                    onPress={() => peer.route && pressPeer(side, peer.label, peer.route)}
                   />
                 );
               })}
@@ -209,12 +248,8 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
             </View>
           )}
           {toolbar.length > 0 && (
-            <View style={styles.toolbar}>
-              {toolbar.map((btn, i) => (
-                // a ButtonGroup is one trigger opening its buttons as a menu; a pressed button shows busy
-                <ToolbarButton key={i} button={btn as Record<string, unknown>} ctx={ctx} runAction={(id, parameters) => void controller.runAction(id, parameters)} />
-              ))}
-            </View>
+            // a ButtonGroup is one trigger opening its buttons as a sheet; what does not fit goes into "More"
+            <ActionToolbar style={styles.toolbar} buttons={toolbar as Record<string, unknown>[]} ctx={ctx} runAction={(id, parameters) => void controller.runAction(id, parameters)} />
           )}
         </View>
       )}
@@ -261,11 +296,7 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
 
 
       {buttons.length > 0 && (
-        <View style={[styles.bottomBar, bodyEmpty && styles.bottomBarFlush]}>
-          {buttons.map((btn, i) => (
-            <ToolbarButton key={i} button={btn as Record<string, unknown>} ctx={ctx} runAction={(id, parameters) => void controller.runAction(id, parameters)} />
-          ))}
-        </View>
+        <ActionToolbar style={[styles.bottomBar, bodyEmpty && styles.bottomBarFlush]} buttons={buttons as Record<string, unknown>[]} ctx={ctx} runAction={(id, parameters) => void controller.runAction(id, parameters)} />
       )}
       {/* AFTER the bottom bar and lifted above it: drawn before it (and at the same height) the
           bar covered the floating button — a tap on it pressed the page's Save instead. */}

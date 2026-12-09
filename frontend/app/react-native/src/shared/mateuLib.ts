@@ -33,3 +33,31 @@ export {
   translateDeep,
   type TranslationCatalogue,
 } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/i18n/translations.ts';
+export {
+  initialLanguage,
+  isWritten,
+  languageName,
+  mergeTranslations,
+  multilingualConfigOf,
+  preferredText,
+  snapshotOf,
+  textsOf,
+  translateParameters,
+  translationTargets,
+  translationsOf,
+  withText,
+  type MultilingualConfig,
+  type Texts,
+} from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/multilingual.ts';
+export {
+  actionState,
+  MAX_MENU_DEPTH,
+  menuEntries,
+  overflowSplit,
+  selectionOf,
+  type ActionNode,
+  type ActionScope,
+  type ActionState,
+  type MenuEntry,
+} from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/actionTree.ts';
+export { chromeCatalogue } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/chromeTexts.ts';

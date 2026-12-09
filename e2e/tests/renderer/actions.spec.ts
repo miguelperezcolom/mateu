@@ -1,4 +1,8 @@
 import { test, expect, Page } from '@playwright/test';
+import { skipKnownGaps } from '../ux/renderers';
+
+// a renderer's known, NAMED gaps (tests/ux/renderers.ts) are known failures there, never silently skipped
+test.beforeEach(({}, testInfo) => skipKnownGaps(testInfo));
 
 /**
  * Renderer-agnostic actions walkthrough (design/walkthrough/actions.md): what an action can return
@@ -68,7 +72,8 @@ test.describe('actions: triggering and returning (any renderer)', () => {
     await open(page, '/actions-lab', 'Actions lab')
     await btn(page, 'Delete with undo').click()
     await expect(box(page, 'Outcome')).toHaveValue('deleted')
-    await page.getByRole('button', { name: /undo|deshacer/i }).first().click()
+    // exact: the "Delete with undo" button that deleted also says undo
+    await page.getByRole('button', { name: /^(undo|deshacer)$/i }).first().click()
     await expect(box(page, 'Outcome')).toHaveValue('restored 7')
     expect(unhandled).toEqual([])
   })
@@ -85,6 +90,9 @@ test.describe('actions: triggering and returning (any renderer)', () => {
     await open(page, '/actions-lab', 'Actions lab')
     await btn(page, 'User error').click()
     await expect(text(page, 'You cannot do that here')).toBeVisible()
+    // an error toast stays until dismissed, and on a denser theme (Aura) it sits over the buttons
+    const dismiss = page.getByRole('button', { name: /^dismiss$/i })
+    if (await dismiss.count()) await dismiss.first().click()
     await btn(page, 'Crash').click()
     await expect(text(page, /Reference: \S+/)).toBeVisible()
     await expect(page.getByText('internal detail that must not leak')).toHaveCount(0)
@@ -159,7 +167,9 @@ test.describe('overlays (any renderer)', () => {
     await btn(page, 'Edit contact').click()
     await btn(page, 'Open nested dialog').click()
     await expect(text(page, 'Inner dialog')).toBeVisible()
-    await page.getByRole('dialog', { name: 'Nested dialog' }).getByRole('button', { name: 'Close inner' }).click()
+    // by name on the page: a web-component dialog (ui5-dialog) slots its content into its shadow
+    // root, so the button is not a DOM descendant of the element with role dialog
+    await btn(page, 'Close inner').click()
     await expect(page.getByText('Inner dialog')).toBeHidden()
     await expect(btn(page, 'Save contact')).toBeVisible()
   })

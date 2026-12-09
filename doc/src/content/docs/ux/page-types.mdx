@@ -76,6 +76,50 @@ declare theirs: `Foldout` and `GanttPage` are edge to edge, `DataManagement` is 
 In YAML, the IDE's **New › Mateu › Page…** wizard writes the chosen width into the root layout's
 `style` (see [IDE tooling](/native/ide-tooling/)).
 
+### An app-wide default
+
+A back office whose record pages should all use the room can say so once, on the app, instead of
+on every page (since 3.0.22):
+
+```java
+@UI("") @App(pageWidth = PageWidthStyle.FULL_WIDTH)
+public class Backoffice { … }
+```
+
+| Backend | Declaration |
+|---|---|
+| Java | `@App(pageWidth = PageWidthStyle.FULL_WIDTH)` (or `AppShell.builder().pageWidth(…)` in an `AppSupplier`) |
+| YAML | `pageWidth: FULL_WIDTH` (or `fullWidth`) on the `type: AppShell` |
+| C# | `[App("Backoffice", PageWidth = PageWidthStyle.FullWidth)]` (or `AppShell.PageWidth`) |
+| Python | `@app("Backoffice", page_width=PageWidth.FULL_WIDTH)` (or `AppShell(page_width=…)`) |
+| TypeScript | `@app("Backoffice", { pageWidth: "fullWidth" })` (or the code shell's `pageWidth`) |
+
+It sits between a page's own declaration and the inference: **declared page > app default >
+inferred**. A page that declares its width keeps it; an edge-to-edge default never bleeds a form,
+which gets full width instead. On a full-width or edge-to-edge page the 900px reading column a
+record form is drawn in is lifted, so the form uses the width it is given. The default (`AUTO`, or
+no declaration) changes nothing.
+
+Renderers: Vaadin and Aura, Primer, UI5 and SLDS read it from the app shell; Redwood applies it in
+its page anatomy. The mobile and desktop apps size every screen to the window, so there is nothing
+to apply there.
+
+### A record keeps its listing's header
+
+A record opened from a listing — its view, its editor or the creation form — keeps the header the
+listing had: the breadcrumb, the title and the actions sit at the same edges, so nothing jumps when
+you go from the list to the record (since 3.0.22, no declaration needed). Only the header follows
+the listing; the body keeps its own width:
+
+- a **fixed** body (the default for a record) keeps its reading column, left-aligned under the
+  title;
+- a **full-width** or **edge-to-edge** body (declared on the page, set as the app's default, or
+  inferred) takes that width;
+- the body is never wider than its header: an edge-to-edge record gets an edge-to-edge header.
+
+In other words, the header is as wide as the wider of the two — the listing's width and the
+record's own. Every web renderer applies it (Vaadin and Aura, Primer, UI5, SLDS, Redwood).
+
 ---
 
 ## Collection

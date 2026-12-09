@@ -78,7 +78,11 @@ internal sealed partial class ReflectionMapper
                     $"{absent} || /{pattern.Regexp}/.test({reference})", fieldId, pattern.Message));
             if (p.GetCustomAttributes(inherit: true)
                     .Any(a => a is System.ComponentModel.DataAnnotations.RequiredAttribute))
-                field.Add(new ValidationDto(RequiredCondition(reference), fieldId, "Cannot be empty"));
+                field.Add(new ValidationDto(
+                    p.Find<MultilingualAttribute>() != null
+                        ? MainLanguageCondition(reference, MultilingualSupport.Current.LanguagesOf(p)[0])
+                        : RequiredCondition(reference),
+                    fieldId, "Cannot be empty"));
             if (p.Find<HiddenAttribute>()?.Value is { } hidden && !string.IsNullOrWhiteSpace(hidden))
                 field = field.Select(v => v with { Condition = $"({hidden}) || ({v.Condition})" }).ToList();
             validations.AddRange(field.Select(v => v with { Message = T(v.Message) }));
@@ -173,6 +177,13 @@ internal sealed partial class ReflectionMapper
     /// <summary>A required field holds a value: not null, not a cleared input, not an empty list —
     /// while 0 and false ARE values (a bare <c>state['x']</c> rejected both). Java's
     /// ConstraintValidationMapper.required, character for character.</summary>
+    /// <summary>A required multilingual field: a text in its MAIN language (Java's requiredOf).</summary>
+    internal static string MainLanguageCondition(string reference, string main)
+    {
+        var text = $"{reference}['{main.Replace("'", "")}']";
+        return $"{reference} != null && {text} != null && /\\S/.test({text})";
+    }
+
     internal static string RequiredCondition(string reference) =>
         $"{reference} != null && {reference} !== '' && ({reference}.length === undefined || {reference}.length > 0)";
 
@@ -234,6 +245,10 @@ internal sealed partial class ReflectionMapper
             var value = p.GetValue(instance);
             var absent = value is null || value is string { Length: 0 }
                          || (value is System.Collections.ICollection { Count: 0 });
+            // a multilingual field is absent while its MAIN language has no text
+            if (p.Find<MultilingualAttribute>() != null)
+                absent = value is not System.Collections.IDictionary texts
+                         || string.IsNullOrWhiteSpace(texts[MultilingualSupport.Current.LanguagesOf(p)[0]]?.ToString());
             if (includeRequired && absent && p.GetCustomAttributes(inherit: true)
                     .Any(a => a is RequiredAttribute))
                 broken.Add((p, "Cannot be empty"));
@@ -310,6 +325,11 @@ internal sealed partial class ReflectionMapper
                 rules.Add(new RuleDto("true", "SetDataValue", fieldId, "hidden", null,
                     string.IsNullOrWhiteSpace(hidden.Value) ? "true" : hidden.Value, "Continue", null));
         }
+        // fields the form disables for this request, after the declared ones (Java's RuleMapper:
+        // DisabledSupplier → a disabled rule)
+        if (instance is IDisabledSupplier disabledSupplier)
+            foreach (var p in EditableProperties(type).Where(p => disabledSupplier.IsDisabled(p.Name)))
+                rules.Add(new RuleDto("true", "SetDataValue", Naming.CamelCase(p.Name), "disabled", null, "true", "Continue", null));
         if (instance is IRuleSupplier supplier)
             rules.AddRange(supplier.Rules().Select(r => new RuleDto(
                 r.Filter, r.Action, r.FieldName, r.FieldAttribute, r.Value, r.Expression, r.Result, r.ActionId)));
@@ -317,7 +337,11 @@ internal sealed partial class ReflectionMapper
     }
 
     private static List<BannerDto> Banners(Type type, object instance) =>
-        type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+        // the banners the page supplies in code win over its [Banner] methods (Java's
+        // PageMetadataExtractor.getBanners)
+        instance is IBannerSupplier supplier
+            ? (supplier.Banners() ?? []).Select(SyncHandler.BannerOf).ToList()
+            : type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Where(m => m.Find<BannerAttribute>() != null)
             .Select(m =>
             {
@@ -331,7 +355,13 @@ internal sealed partial class ReflectionMapper
             .ToList();
 
     private static List<BadgeDto> Badges(Type type, object instance) =>
-        EditableProperties(type)
+        // the badges the page supplies in code win over [HeaderBadge] properties; a blank one is
+        // skipped (Java's PageMetadataExtractor.getBadges)
+        instance is IHeaderBadgesSupplier supplier
+            ? (supplier.HeaderBadges() ?? []).Where(b => b is not null && !string.IsNullOrWhiteSpace(b.Text))
+                .Select(b => new BadgeDto(b.Text, b.Color ?? "normal") { Primary = b.Primary, Small = b.Small, Pill = b.Pill })
+                .ToList()
+            : EditableProperties(type)
             .Where(p => p.Find<HeaderBadgeAttribute>() != null)
             .Select(p => (text: HeaderBadgeText(p, instance), color: p.Find<HeaderBadgeAttribute>()!.Color))
             .Where(x => !string.IsNullOrWhiteSpace(x.text))
@@ -449,17 +479,20 @@ internal sealed partial class ReflectionMapper
         return null;
     }
 
+    /// <summary>The first [Toc] declared among <paramref name="types"/> (null = the renderer's auto
+    /// rule): what a record page built by hand carries (Java's DeclaredPageMetadata.toc).</summary>
+    internal static bool? DeclaredToc(params Type[] types) =>
+        types.Select(t => t.Find<TocAttribute>()?.Value).FirstOrDefault(v => v is not null);
+
+    /// <summary>The first [PageWidth] declared among <paramref name="types"/>, as its wire name.</summary>
+    internal static string? DeclaredPageWidth(params Type[] types) =>
+        types.Select(t => PageWidthOf(t, null)).FirstOrDefault(v => v is not null);
+
     internal static string? PageWidthOf(Type type, object? instance)
     {
         var style = type.Find<PageWidthAttribute>()?.Value
                     ?? (instance as IPageWidthSupplier)?.PageWidth();
-        return style switch
-        {
-            PageWidthStyle.Fixed => "fixed",
-            PageWidthStyle.FullWidth => "fullWidth",
-            PageWidthStyle.EdgeToEdge => "edgeToEdge",
-            _ => null,
-        };
+        return PageWidthWireName(style);
     }
 
     /// <summary>The wire sizing string for a view's [Size] (coherence-plan #8): "hug" | "fill" |

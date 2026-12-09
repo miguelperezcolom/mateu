@@ -1,0 +1,24 @@
+# A new part. Offline it gets a UUID made on the phone and is created at the next sync.
+type: Form
+title: New part
+confirmOnNavigationIfDirty: true
+toolbar:
+  - type: Button
+    label: Cancel
+    actionId: cancel-new
+    actionable: {type: RouteLink, route: parts}
+  - {type: Button, label: Create, actionId: create, buttonStyle: primary}
+content:
+  - type: FormLayout
+    content:
+      - {type: FormField, id: name, label: Name, required: true}
+      - {type: FormField, id: category, label: Category}
+      - {type: FormField, id: price, label: Price, dataType: number}
+actions:
+  - id: create
+    validationRequired: true
+    restAction:
+      source: {ref: part-create}
+      resultPath: ""
+      successMessage: Created
+      successRoute: parts/${state.id}

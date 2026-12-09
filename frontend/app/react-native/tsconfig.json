@@ -13,6 +13,7 @@
     }
   },
   "exclude": [
-    "**/*.test.ts"
+    "**/*.test.ts",
+    "**/*.testkit.ts"
   ]
 }

@@ -401,6 +401,12 @@ oj-action-card.mateu-row-card:first-of-type {
   50%  { transform: scaleX(.7); }
   100% { transform: scaleX(1); opacity: .2; }
 }
+/* ONE progress indicator per request: the bar is the LAST resort. While the screen changes, Redwood's
+   page loader takes the old screen's place (.mateu-navigating, below) and IS the indicator; while the
+   pressed control pulses ([data-mateu-pending]), the press shows its own wait. The bar used to come
+   on top of both — a progress circle and a bar, or a pulsing button and a bar, for the same request. */
+body:has(.mateu-content.mateu-navigating) .mateu-busy-bar,
+body:has([data-mateu-pending]) .mateu-busy-bar { display: none; }
 
 /* Status bands: light pastels with dark ink, always legible in any theme —
    the same convention as the page bands of the web renderers. */
@@ -1019,17 +1025,40 @@ oj-sp-guided-process .oj-sp-guided-process-step-details-footer {
   }
 }
 
-/* MULTI-LINE ROWS (@Line): each cell of the row leaves below it the gap of N lines
-   (mateu-lines-N) and the technical column __rowLines (1px) paints in it, with position absolute
-   relative to the ROW (tr position relative), the extra lines across the whole row.
-   Each line is a single line of text (ellipsis): that way the gap is exact. */
-.mateu-multiline-table { --mateu-row-line-h: 1.375rem; }
+/* MULTI-LINE ROWS (@Line): each cell of a row leaves below it the room of the lines THAT ROW
+   draws (the cellLines block's data-lines: blank pairs and empty lines are already gone, a row
+   with none reserves nothing) and the technical column __rowLines (1px) paints in it, with
+   position absolute relative to the ROW (tr position relative), across the whole row.
+   One block per row (same rules in every renderer, conformance/client/listing-lines.json):
+   - no rule between a row's own lines — the cells' padding IS that room, so the row's bottom
+     border (the boundary between ROWS) runs under its last line, and hover / selection tint
+     the whole block (the cells' background);
+   - lines 2+ are a sub-line: muted, smaller, starting under the first data column with a thin
+     left rule that ties them to the row above;
+   - each line is ONE line of text (that way the room is exact): a pair has a max width and its
+     value is cut with an ellipsis; its whole «Label: value» is the pair's title. */
+.mateu-multiline-table { --mateu-row-line-h: 1.25rem; }
 .mateu-multiline-table .oj-table-body-row { position: relative; }
 .mateu-multiline-table .oj-table-body-row > td { vertical-align: top; }
-.mateu-multiline-table.mateu-lines-1 .oj-table-body-row > td { padding-bottom: calc(var(--mateu-row-line-h) * 1 + 0.5rem); }
-.mateu-multiline-table.mateu-lines-2 .oj-table-body-row > td { padding-bottom: calc(var(--mateu-row-line-h) * 2 + 0.5rem); }
-.mateu-multiline-table.mateu-lines-3 .oj-table-body-row > td { padding-bottom: calc(var(--mateu-row-line-h) * 3 + 0.5rem); }
-.mateu-multiline-table.mateu-lines-4 .oj-table-body-row > td { padding-bottom: calc(var(--mateu-row-line-h) * 4 + 0.5rem); }
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="1"]) > td { padding-bottom: calc(var(--mateu-row-line-h) * 1 + 0.5rem); }
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="2"]) > td { padding-bottom: calc(var(--mateu-row-line-h) * 2 + 0.5rem); }
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="3"]) > td { padding-bottom: calc(var(--mateu-row-line-h) * 3 + 0.5rem); }
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="4"]) > td { padding-bottom: calc(var(--mateu-row-line-h) * 4 + 0.5rem); }
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="5"]) > td,
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="6"]) > td,
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="7"]) > td,
+.mateu-multiline-table .oj-table-body-row:has(.mateu-row-lines[data-lines="8"]) > td { padding-bottom: calc(var(--mateu-row-line-h) * 5 + 0.5rem); }
+/* a browser without :has() reserves the table's widest room on every row (mateu-lines-N) */
+@supports not selector(:has(*)) {
+  .mateu-multiline-table.mateu-lines-1 .oj-table-body-row > td { padding-bottom: calc(var(--mateu-row-line-h) * 1 + 0.5rem); }
+  .mateu-multiline-table.mateu-lines-2 .oj-table-body-row > td { padding-bottom: calc(var(--mateu-row-line-h) * 2 + 0.5rem); }
+  .mateu-multiline-table.mateu-lines-3 .oj-table-body-row > td { padding-bottom: calc(var(--mateu-row-line-h) * 3 + 0.5rem); }
+  .mateu-multiline-table.mateu-lines-4 .oj-table-body-row > td { padding-bottom: calc(var(--mateu-row-line-h) * 4 + 0.5rem); }
+}
+/* the boundary between rows: a clear rule under each row's block (its last line included) */
+.mateu-multiline-table .oj-table-body-row > td {
+  border-bottom: 1px solid var(--oj-core-divider-color, rgba(22, 21, 19, 0.12));
+}
 .mateu-multiline-table td.mateu-row-lines-cell,
 .mateu-multiline-table th.mateu-row-lines-cell {
   position: static;
@@ -1045,21 +1074,47 @@ oj-sp-guided-process .oj-sp-guided-process-step-details-footer {
   /* aligned with the text of the first column (oj-table cell padding) */
   padding: 0 1.0625rem;
   box-sizing: border-box;
+  pointer-events: none;
 }
+.mateu-row-lines[data-lines="0"] { display: none; }
 /* with selection checkboxes the selector column (sticky, 36px) goes on top: the lines
    start after it, aligned with the first data column */
 .mateu-multiline-table.oj-table-multiple-row-selection .mateu-row-lines {
   left: 2.25rem;
 }
 .mateu-row-line {
+  display: flex;
+  align-items: baseline;
+  gap: 1.25rem;
   height: var(--mateu-row-line-h);
   line-height: var(--mateu-row-line-h);
+  padding-inline-start: 0.5rem;
+  border-inline-start: 2px solid var(--oj-core-divider-color, rgba(22, 21, 19, 0.12));
+  font-size: var(--oj-typography-body-xs-font-size, 0.75rem);
+  color: var(--oj-core-text-color-secondary, rgba(22, 21, 19, 0.65));
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 .mateu-row-line-pair {
-  margin-inline-end: 1.5rem;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 18rem;
+  overflow: hidden;
+  /* the tooltip (title) answers the pointer even though the block lets clicks through to the row */
+  pointer-events: auto;
+}
+.mateu-row-line-label {
+  flex: none;
+  color: var(--oj-core-text-color-disabled, rgba(22, 21, 19, 0.5));
+}
+.mateu-row-line-value {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* A HorizontalLayout of inline pieces (isRow): a row that wraps on a narrow screen. The wire
@@ -1286,6 +1341,8 @@ oj-action-card.mateu-listing-card {
   flex: 0 0 auto;
   margin: 0 var(--oj-core-spacing-4x, 1rem) 0 0;
   padding: 0;
+  /* a 24px target at least (WCAG 2.5.8): the heading-xs line alone left it ~22px tall on a phone */
+  min-height: 24px;
   border: 0;
   background: none;
   cursor: pointer;
@@ -1917,6 +1974,24 @@ oj-sp-guided-process.mateu-wizard-completed .oj-sp-guided-process-step-count {
 .mateu-tree-cell { display: inline-flex; align-items: center; gap: 2px; }
 /* the toggle takes no height of its own: a row with children is as tall as a leaf */
 .mateu-tree-cell > oj-button { margin-block: -6px; }
+/* the row ON SCREEN (a collection detail's selected node, the record a rowRoute row opened):
+   painted as JET paints a selected table row (tables.mjs marks it aria-selected) */
+/* a collection whose columns name nothing (the CollectionDetail archetype's list/tree): no header row
+   (!important: oj-table writes the sticky header's display inline) */
+#mateuTable.mateu-table-no-header thead { display: none !important; }
+#mateuTable tr.mateu-row-current > td { background-color: var(--oj-collection-bg-color-selected, var(--oj-core-bg-color-selected, rgb(var(--oj-palette-neutral-rgb-20)))); }
+/* Navigation in depth: back on a collection, the row that was opened is highlighted (and focused —
+   collectionReturn.mjs); a soft fade from the selected tone, ending on a lasting marker at its edge */
+@keyframes mateu-row-returned-fade {
+  from { background-color: var(--oj-collection-bg-color-selected, var(--oj-core-bg-color-selected, rgb(var(--oj-palette-neutral-rgb-30)))); }
+  to { background-color: transparent; }
+}
+#mateuTable tr.mateu-row-returned > td { animation: mateu-row-returned-fade 2.4s ease-out; }
+#mateuTable tr.mateu-row-returned > td:first-child { box-shadow: inset 3px 0 0 var(--oj-core-brand-color, #227e9e); }
+.mateu-listing-card.mateu-row-returned { outline: 2px solid var(--oj-core-brand-color, currentColor); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  #mateuTable tr.mateu-row-returned > td { animation: none; background-color: var(--oj-collection-bg-color-selected, var(--oj-core-bg-color-selected, rgb(var(--oj-palette-neutral-rgb-20)))); }
+}
 
 .mateu-rich-text-field { display: block; border: 1px solid var(--oj-core-border-color, #ccc); border-radius: var(--oj-core-border-radius-md, 6px);
   background: var(--oj-core-bg-color-content, #fff); }
@@ -2435,6 +2510,23 @@ oj-radioset.mateu-listbox .oj-radiocheckbox-container, oj-radioset.mateu-listbox
 /* Spectra rich text editor: our oj-label-value already labels the field — its own (empty) label row was a gap */
 .mateu-rte-spectra oj-label-value.oj-sp-input-rich-text-2-body > .oj-flex > .oj-flex-item:first-child { display: none; }
 .mateu-header-more-badges { display: flex; flex-wrap: wrap; gap: .375rem; padding-inline: var(--oj-sp-header-padding-horizontal, 1.5rem); margin-top: -.5rem; }
+/* RECORD PRESENCE (@App(presence), presence.mjs): who else has this record open — a quiet chip under the
+   header, in Redwood's warning tint while someone else EDITS it (they may overwrite each other) */
+.mateu-presence { display: inline-flex; align-items: center; gap: .5rem; max-width: calc(100% - 3rem);
+  margin: .25rem var(--oj-sp-header-padding-horizontal, 1.5rem) 0; padding: 2px .625rem 2px 2px; border-radius: 999px;
+  font-size: var(--oj-typography-body-sm-font-size, .875rem); line-height: 1.4;
+  background: rgb(var(--oj-palette-neutral-rgb-20, 233, 230, 226)); color: var(--oj-core-text-color-primary, #161513); }
+.mateu-presence[hidden] { display: none; }
+.mateu-presence-warning { background: var(--oj-core-warning-3, #fdf3dc); color: var(--oj-core-warning-1, #6b4400); }
+.mateu-presence-avatars { display: inline-flex; }
+.mateu-presence-avatar { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem;
+  border-radius: 50%; font-size: .7rem; font-weight: 600; margin-inline-start: -6px;
+  border: 2px solid var(--oj-core-bg-color-content, #fff);
+  background: var(--oj-core-info-3, #e4eef7); color: var(--oj-core-info-1, #14466e); }
+.mateu-presence-avatar:first-child { margin-inline-start: 0; }
+.mateu-presence-avatar.mateu-presence-editing { background: var(--oj-core-warning-2, #f6d385); color: var(--oj-core-warning-1, #6b4400); }
+.mateu-presence-avatar.mateu-presence-more { background: rgb(var(--oj-palette-neutral-rgb-40, 207, 201, 194)); color: inherit; }
+.mateu-presence-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* full-width / edge-to-edge pages (pageLayoutOf): the inner containers lose their own 48px gutters */
 .mateu-page-edge .oj-sm-padding-12x-horizontal, .mateu-page-full .oj-sm-padding-12x-horizontal { padding-left: 0 !important; padding-right: 0 !important; }
@@ -2569,4 +2661,216 @@ body:has(.mateu-message-card-host) .oj-sp-rw-chat-icon-cont { display: none !imp
 .mateu-message-card-host .mateu-message-footer .mateu-atom-row { justify-content: center; gap: var(--oj-core-spacing-4x, 16px); }
 @media (max-width: 600px) {
   .oj-sp-public-primary-content-container.mateu-message-card-host { margin-top: var(--oj-core-spacing-10x, 40px) !important; padding: var(--oj-core-spacing-6x, 24px) var(--oj-core-spacing-4x, 16px) !important; }
+}
+
+/* a DropZone without dragging (dnd.mjs): «Move the selected rows here (n)» for the checked rows of the
+   page's @DragRows listing — Redwood's outlined button look */
+.mateu-drop-selected { display: inline-flex; align-items: center; min-height: 2rem; padding: 0 .75rem;
+  border: 1px solid var(--oj-button-outlined-chrome-border-color, rgb(var(--oj-palette-neutral-rgb-70, 122, 115, 110)));
+  border-radius: var(--oj-button-border-radius, 4px); background: transparent; color: var(--oj-core-text-color-primary, #161513);
+  font: inherit; font-size: var(--oj-typography-body-sm-font-size, .875rem); cursor: pointer; }
+.mateu-drop-selected:hover { background: rgb(var(--oj-palette-neutral-rgb-20, 233, 230, 226)); }
+.mateu-drop-selected:focus-visible { outline: 2px solid var(--oj-core-focus-border-color, #227e9e); outline-offset: 2px; }
+.mateu-drop-selected[hidden] { display: none; }
+/* file fields (fileUploads.mjs): an entry per row, the upload in flight, the refusal */
+.mateu-capture-file { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.mateu-capture-progress { width: 8rem; height: .5rem; }
+.mateu-capture-error { margin-top: .25rem; }
+/* the tape chart WITHOUT dragging (planning.mjs): the block picker, the nudges, the pending change, Apply */
+.mateu-planning-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; margin: -.25rem 0 .75rem; }
+.mateu-planning-tools[hidden] { display: none; }
+.mateu-planning-pick { min-height: 2rem; max-width: 18rem; font: inherit; font-size: var(--oj-typography-body-sm-font-size, .875rem); }
+.mateu-planning-tool { min-width: 2rem; min-height: 2rem; padding: 0 .5rem; border-radius: var(--oj-button-border-radius, 4px);
+  border: 1px solid var(--oj-button-outlined-chrome-border-color, rgb(var(--oj-palette-neutral-rgb-70, 122, 115, 110)));
+  background: transparent; color: var(--oj-core-text-color-primary, #161513); font: inherit; cursor: pointer; }
+.mateu-planning-tool:hover { background: rgb(var(--oj-palette-neutral-rgb-20, 233, 230, 226)); }
+.mateu-planning-tool:focus-visible, .mateu-planning-pick:focus-visible { outline: 2px solid var(--oj-core-focus-border-color, #227e9e); outline-offset: 2px; }
+.mateu-planning-apply { background: var(--oj-button-call-to-action-chrome-bg-color, #227e9e); color: #fff; border-color: transparent; } /* design-token-ok: text on the call-to-action fill */
+.mateu-planning-pending { font-size: var(--oj-typography-body-sm-font-size, .875rem); color: var(--oj-core-text-color-secondary, #6f6a66); }
+
+/* OFFLINE operation (poc/offline.mjs): the web's sync indicator and Sync panel (libs/mateu
+   offline/web), drawn with Redwood's tokens — they read Lumo custom properties with plain fallbacks */
+.mateu-sync-slot { display: inline-flex; align-items: center; }
+.mateu-sync-slot[hidden] { display: none; }
+mateu-sync-indicator, mateu-sync-panel {
+  --lumo-font-family: var(--oj-typography-font-family, inherit);
+  --lumo-primary-color: var(--oj-core-brand-color, #227e9e);
+  --lumo-primary-text-color: var(--oj-core-brand-color, #227e9e);
+  --lumo-base-color: var(--oj-core-bg-color-content, #fff);
+  --lumo-body-text-color: var(--oj-core-text-color-primary, #161513);
+  --lumo-header-text-color: var(--oj-core-text-color-primary, #161513);
+  --lumo-secondary-text-color: var(--oj-core-text-color-secondary, #5d5b59);
+  --lumo-contrast-10pct: rgb(var(--oj-palette-neutral-rgb-20, 233, 230, 226));
+  --lumo-border-radius-m: var(--oj-core-border-radius-md, 6px);
+}
+
+/* @FieldAction: a field's own buttons, right after its control (fieldActions.mjs); inside an
+   oj-form-layout the row is an item of its own, so it sits under the field it belongs to */
+.mateu-field-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--oj-core-spacing-1x, 4px);
+  margin-block-start: calc(-1 * var(--oj-core-spacing-2x, 8px));
+}
+
+/* @Multilingual (poc/multilingual.mjs): a text per language — Redwood tokens only */
+.mateu-multilingual-field { display: block; }
+.mateu-multilingual-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; }
+.mateu-multilingual-langs { display: inline-flex; gap: 2px; }
+.mateu-multilingual-lang, .mateu-multilingual-link, .mateu-multilingual-translate {
+  font: inherit; font-size: var(--oj-typography-body-sm-font-size, 0.875rem); cursor: pointer;
+  min-height: 1.75rem; padding: 0 0.5rem; border-radius: var(--oj-core-border-radius-md, 6px);
+  border: 1px solid transparent; background: none; color: var(--oj-core-text-color-primary);
+}
+.mateu-multilingual-lang { font-weight: 600; min-width: 2.25rem; background: var(--oj-core-bg-color-hover, rgba(22, 21, 19, 0.04)); }
+.mateu-multilingual-lang[data-written='false'] { font-style: italic; color: var(--oj-core-text-color-secondary); }
+.mateu-multilingual-lang[aria-selected='true'] {
+  border-color: var(--oj-core-color-primary, #227e9e); color: var(--oj-core-color-primary, #227e9e);
+  background: var(--oj-core-bg-color-selected, rgba(34, 126, 158, 0.08));
+}
+.mateu-multilingual-link { color: var(--oj-link-text-color, var(--oj-core-color-primary, #227e9e)); }
+.mateu-multilingual-translate { border-color: var(--oj-button-outlined-chrome-border-color, rgba(22, 21, 19, 0.3)); }
+.mateu-multilingual-translate[disabled] { opacity: 0.5; cursor: default; }
+.mateu-multilingual-auto { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--oj-core-text-color-secondary); }
+.mateu-multilingual-row { display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.25rem; }
+.mateu-multilingual-name { flex: 0 0 7rem; padding-top: 0.5rem; color: var(--oj-core-text-color-secondary); }
+.mateu-multilingual-input {
+  flex: 1 1 auto; min-width: 0; box-sizing: border-box; width: 100%; font: inherit;
+  padding: 0.4rem 0.6rem; min-height: 2.25rem; color: var(--oj-core-text-color-primary);
+  background: var(--oj-text-field-bg-color, #fff); border: 1px solid var(--oj-text-field-border-color, rgba(22, 21, 19, 0.5));
+  border-radius: var(--oj-core-border-radius-md, 6px);
+}
+textarea.mateu-multilingual-input { resize: vertical; }
+.mateu-multilingual-input::placeholder { font-style: italic; color: var(--oj-core-text-color-secondary); }
+.mateu-multilingual-machine {
+  font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.04em; padding: 0 0.3rem; margin-top: 0.6rem;
+  border-radius: 4px; color: var(--oj-core-color-primary, #227e9e); background: var(--oj-core-bg-color-selected, rgba(34, 126, 158, 0.08));
+}
+.mateu-multilingual-all { margin: 0; }
+.mateu-multilingual-all dt { color: var(--oj-core-text-color-secondary); font-size: 0.875rem; }
+.mateu-multilingual-all dd { margin: 0 0 0.25rem 0; white-space: pre-wrap; }
+.mateu-multilingual-text { white-space: pre-wrap; }
+.mateu-multilingual-error { color: var(--oj-core-danger-3, #c74634); font-size: 0.875rem; margin-top: 0.25rem; }
+
+/* step-up authentication (poc/stepUp.mjs): "Confirm it's you" over everything */
+.mateu-step-up-backdrop { position: fixed; inset: 0; z-index: 3000; background: rgba(var(--oj-palette-neutral-rgb-190, 22, 21, 19), 0.4); }
+.mateu-step-up-dialog {
+  position: fixed; z-index: 3001; top: 25vh; left: 50%; transform: translateX(-50%); margin: 0;
+  width: min(26rem, calc(100vw - 2rem)); box-sizing: border-box; padding: 1.5rem;
+  border-radius: var(--oj-core-border-radius-lg, 8px); background: var(--oj-core-bg-color-content, #fff);
+  color: var(--oj-core-text-color-primary, #161513); box-shadow: var(--oj-core-box-shadow-lg, 0 12px 40px rgba(0, 0, 0, 0.3));
+}
+.mateu-step-up-dialog h2 { margin: 0 0 0.5rem; }
+.mateu-step-up-dialog p { margin: 0 0 0.5rem; }
+.mateu-step-up-dialog input {
+  font: inherit; width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; letter-spacing: 0.05em;
+  border-radius: var(--oj-core-border-radius-md, 6px); border: 1px solid var(--oj-core-border-color, #b6b3ad);
+  background: var(--oj-text-field-bg-color, transparent); color: inherit;
+}
+.mateu-step-up-dialog input[aria-invalid="true"] { border-color: var(--oj-core-danger-3, #d63b25); }
+.mateu-step-up-error { color: var(--oj-core-danger-3, #b3311e); margin-top: 0.25rem; }
+.mateu-step-up-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+.mateu-step-up-buttons button {
+  font: inherit; cursor: pointer; padding: 0.375rem 1rem; border-radius: var(--oj-button-border-radius, 4px);
+  border: 1px solid var(--oj-core-border-color, #b6b3ad); background: transparent; color: inherit;
+}
+.mateu-step-up-buttons .mateu-step-up-confirm {
+  border-color: transparent; background: var(--oj-button-call-to-action-bg-color, #227e9e);
+  color: var(--oj-button-call-to-action-text-color, #fff);
+}
+.mateu-step-up-buttons button[disabled] { cursor: default; opacity: 0.5; }
+.mateu-step-up-dialog :focus-visible { outline: 2px solid var(--oj-core-focus-border-color, #227e9e); outline-offset: 2px; }
+
+/* Hierarchical actions: a menu SECTION heading (actionTree.mjs `section`) is a disabled oj-option —
+   the legacy oj-menu has no group heading — drawn as a quiet caption, not as a greyed action */
+oj-option.mateu-menu-heading,
+oj-option.mateu-menu-heading.oj-disabled {
+  font-size: var(--oj-typography-body-xs-font-size, 0.75rem);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--oj-core-text-color-secondary);
+  opacity: 1;
+  cursor: default;
+}
+
+/* The listing's page-size picker: wide enough for its inside label ("Rows per page", "Filas por
+   página"…) — in the pager's flex-initial cell it shrank to the number and cut the label. */
+.mateu-listing-page-size {
+  width: 11rem;
+  min-width: 11rem;
+  max-width: 11rem;
+}
+
+/* An end-aligned column (numbers, amounts): its sort arrow goes BEFORE the label, so the label ends
+   where the values end — after it, the arrow's reserved room left the label well left of the
+   right-aligned numbers */
+.oj-table-column-header-cell.oj-helper-text-align-end .oj-table-column-header {
+  flex-direction: row-reverse;
+}
+/* the breadcrumb's level switcher (navigation in depth §7, levelSwitcherPanel.mjs): the ▾ right after
+   a record crumb and the panel it opens — plain markup with Redwood's tokens, like the trail itself */
+.mateu-level-switch {
+  margin-inline-start: 2px; padding: 0 4px; min-width: 24px; min-height: 24px; border: 0; border-radius: var(--oj-core-border-radius-md, 6px);
+  background: transparent; color: var(--oj-core-text-color-secondary, #666); font: inherit; line-height: 1; cursor: pointer;
+}
+.mateu-level-switch:hover, .mateu-level-switch[aria-expanded="true"] { background: var(--oj-core-bg-color-hover, rgba(22, 21, 19, 0.06)); color: var(--oj-core-text-color-primary, #161513); }
+.mateu-level-switch:focus-visible { outline: 2px solid var(--oj-core-focus-border-color, #227e9e); outline-offset: 1px; }
+.mateu-level-switcher {
+  position: fixed; z-index: 1000; width: 18rem; max-width: calc(100vw - 16px); max-height: 22rem; display: flex; flex-direction: column;
+  padding: var(--oj-core-spacing-2x, 8px); border: 1px solid var(--oj-core-divider-color, rgba(22, 21, 19, 0.12));
+  border-radius: var(--oj-core-border-radius-lg, 8px); box-shadow: var(--oj-core-box-shadow-md, 0 4px 16px rgba(0, 0, 0, 0.16));
+}
+.mateu-level-switcher-input {
+  box-sizing: border-box; width: 100%; height: 2rem; padding: 0 var(--oj-core-spacing-2x, 8px);
+  border: 1px solid var(--oj-core-border-color, rgba(22, 21, 19, 0.5)); border-radius: var(--oj-core-border-radius-md, 6px);
+  background: var(--oj-core-bg-color-content, #fff); color: var(--oj-core-text-color-primary, #161513);
+}
+.mateu-level-switcher-input:focus { outline: 2px solid var(--oj-core-focus-border-color, #227e9e); outline-offset: 0; }
+.mateu-level-switcher-list, .mateu-level-switcher-list ul { list-style: none; margin: 0; padding: 0; }
+.mateu-level-switcher-list { overflow-y: auto; margin-top: var(--oj-core-spacing-2x, 8px); }
+.mateu-level-switcher-option {
+  padding: var(--oj-core-spacing-1x, 4px) var(--oj-core-spacing-2x, 8px); border-radius: var(--oj-core-border-radius-md, 6px);
+  cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mateu-level-switcher-option:hover, .mateu-level-switcher-active { background: var(--oj-core-bg-color-hover, rgba(22, 21, 19, 0.06)); }
+.mateu-level-switcher-current { font-weight: 600; }
+.mateu-level-switcher-heading { padding: var(--oj-core-spacing-2x, 8px) var(--oj-core-spacing-2x, 8px) var(--oj-core-spacing-1x, 4px); }
+.mateu-level-switcher-empty { padding: var(--oj-core-spacing-2x, 8px); }
+.mateu-level-switcher-empty[hidden] { display: none; }
+
+/* the automatic previous / next of a record page drawn with its listing's band */
+.mateu-list-peer-nav { display: flex; justify-content: flex-end; gap: 0.25rem; }
+
+/* ── Pointer targets of 24×24 at least (WCAG 2.5.8, the size Redwood asks of every target) ──────
+   Only the hit box grows; each glyph keeps its size and colour. */
+/* an inline-edited listing cell (oj-form-control-inherit) shrinks its editor to the row's 21px line */
+.oj-table-data-cell.oj-form-control-inherit .oj-form-control.oj-text-field,
+.oj-table-data-cell.oj-form-control-inherit .oj-form-control.oj-text-field .oj-text-field-container {
+  min-height: 24px;
+}
+/* the ✕ that removes a chosen value from a multi-select (16×16), centred in its box */
+oj-select-many .oj-select-clear-entry {
+  min-width: 24px;
+  min-height: 24px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin-block: -4px;
+}
+/* the header's «Back to list» link (Spectra's go-to-parent, a 20px text line) */
+.oj-sp-header-general-overview-header-navigation a.oj-sp-link-standalone {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}
+/* the foldout's paging dots (21×21, side by side) */
+oj-sp-foldout-layout .pagination-dot {
+  min-width: 24px;
+  min-height: 24px;
+  box-sizing: border-box;
+  justify-content: center;
+  align-items: center;
 }

@@ -112,7 +112,9 @@ internal sealed partial class ReflectionMapper
         var (toolbarMethods, buttonMethods) = NestedTriggerMethods(nestedType);
         var toolbar = toolbarMethods.Select(m => MapToolbarButton(m) with { ActionId = actionPrefix + Naming.CamelCase(m.Name) }).ToList();
         var buttons = buttonMethods.Select(m => MapButton(m) with { ActionId = actionPrefix + Naming.CamelCase(m.Name) }).ToList();
-        var content = WithinNested(p, level, () => FormCards(nestedType, value, readOnly));
+        // the sub-form's own sub-forms are level 1 again: Java builds a nested form's view afresh
+        // (NestedFormFieldBuilder → getView), so its pages never go deeper than the first one
+        var content = WithinNested(p, 0, () => FormCards(nestedType, value, readOnly));
         var page = Client(new PageMetadataDto(T(p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name)), null, null,
             toolbar, buttons)
         {
@@ -168,7 +170,15 @@ internal sealed partial class ReflectionMapper
     /// the nested class: [Action] methods (not validated, with their shortcut/options), the nested
     /// class's field actions, the [Button]/[Toolbar] methods with no [Action] (validated), the
     /// [Fab]s.</summary>
-    internal List<ActionDto> NestedFormActions(Type type)
+    internal List<ActionDto> NestedFormActions(Type type) => NestedFormActions(type, 0, [type]);
+
+    /// <summary>How deep nested forms are walked for their actions (a cycle stops sooner; Java's
+    /// ActionMapper.MAX_NESTED_FORM_DEPTH).</summary>
+    private const int MaxNestedFormDepth = 6;
+
+    /// <summary>The same, at any depth: a nested form's own nested forms' actions follow its own,
+    /// under the path of fields (<c>nested-form-action-conditions-prices-applyRate</c>).</summary>
+    private List<ActionDto> NestedFormActions(Type type, int depth, HashSet<Type> visiting)
     {
         var actions = new List<ActionDto>();
         void Add(ActionDto a)
@@ -196,6 +206,17 @@ internal sealed partial class ReflectionMapper
                                                  && (m.Find<ButtonAttribute>() != null || m.Find<ToolbarAttribute>() != null)))
                 Add(Of(m, true));
             foreach (var m in methods.Where(m => m.Find<FabAttribute>() != null)) Add(Of(m, false));
+            // the nested form's own nested forms, at any depth: a sub-tab's action bar is
+            // advertised like a first-level one
+            if (depth < MaxNestedFormDepth && visiting.Add(nestedType))
+            {
+                try
+                {
+                    foreach (var a in NestedFormActions(nestedType, depth + 1, visiting))
+                        Add(a with { Id = prefix + a.Id[NestedFormActionPrefix.Length..] });
+                }
+                finally { visiting.Remove(nestedType); }
+            }
         }
         return actions;
     }
@@ -224,7 +245,11 @@ internal sealed class NestedFormState : Dictionary<string, object?>
         if (!state.Values.Any(v => v is NestedFormState)) return state;
         var flat = new Dictionary<string, object?>(state);
         foreach (var (key, value) in state)
-            if (value is NestedFormState nested) AddFlattened(flat, key + "-", nested);
+            if (value is NestedFormState nested)
+            {
+                flat[key] = Level(nested);
+                AddFlattened(flat, key + "-", nested);
+            }
         return flat;
     }
 
@@ -232,8 +257,25 @@ internal sealed class NestedFormState : Dictionary<string, object?>
     {
         foreach (var (key, value) in nested)
         {
-            into[prefix + key] = value;
+            into[prefix + key] = value is NestedFormState level ? Level(level) : value;
             if (value is NestedFormState deeper) AddFlattened(into, prefix + key + "-", deeper);
         }
+    }
+
+    /// <summary>A level's map in the fragment state also carries its own nested forms flattened
+    /// (<c>conditions</c> holds <c>prices-season</c>), as Java's state does at every level; the
+    /// initialData keeps the plain nested map.</summary>
+    private static NestedFormState Level(NestedFormState nested)
+    {
+        if (!nested.Values.Any(v => v is NestedFormState)) return nested;
+        var level = new NestedFormState();
+        foreach (var (key, value) in nested) level[key] = value;
+        foreach (var (key, value) in nested)
+            if (value is NestedFormState deeper)
+            {
+                level[key] = Level(deeper);
+                AddFlattened(level, key + "-", deeper);
+            }
+        return level;
     }
 }

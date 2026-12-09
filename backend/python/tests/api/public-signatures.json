@@ -199,6 +199,68 @@
     "app_actions": []
    }
   },
+  "AppAiChat": {
+   "class": [
+    [
+     "sse",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "mcp",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "upload",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "follow_label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "following_label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "AppContextSelector": {
+   "class": [
+    [
+     "field_name",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "options",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "options_source",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "AppGlobalSearchSource": {
+   "class": [
+    [
+     "source",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "AppHeaderAction": {
    "class": [
     [
@@ -218,6 +280,46 @@
     ],
     [
      "children",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "section",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "separator_before",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "disabled",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "disabled_reason",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "confirm",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "enabled_when",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "visible_when",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "route",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -305,6 +407,20 @@
     "to_wire": []
    }
   },
+  "AppNotificationsSource": {
+   "class": [
+    [
+     "source",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "mark_read",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "AppShell": {
    "class": [
     [
@@ -369,6 +485,136 @@
     ],
     [
      "presence",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "page_width",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "home_base_url",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "home_server_side_type",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "home_uri_prefix",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "home_consumed_route",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "page_title",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "layout",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "logo",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "favicon",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "drawer_closed",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "style",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "accent_color",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "widgets",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "theme_toggle",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "command_center",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "chromeless",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "access_keys",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "mobile_qr",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "context_selectors",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "header_actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "notifications",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "global_search",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "ai",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "default_color_scheme",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -449,6 +695,96 @@
     ]
    ]
   },
+  "AuditEntry": {
+   "class": [
+    [
+     "when",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "who",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "action",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "field",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "old_value",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "new_value",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "AuditFilters": {
+   "class": [
+    [
+     "date_from",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "date_to",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "action",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "field",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "Auditable": {
+   "class": [],
+   "members": {
+    "history": [
+     [
+      "search_text",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "filters",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "pageable",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "http",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ]
+    ]
+   }
+  },
   "AutoEditableView": {
    "class": [],
    "members": {
@@ -510,6 +846,12 @@
     ]
    ]
   },
+  "BannerSupplier": {
+   "class": [],
+   "members": {
+    "banners": []
+   }
+  },
   "BannerTheme": {
    "enum": [
     "DANGER",
@@ -526,6 +868,12 @@
   },
   "BulletedList": {
    "class": []
+  },
+  "ButtonsSupplier": {
+   "class": [],
+   "members": {
+    "buttons": []
+   }
   },
   "CalendarPage": {
    "class": [],
@@ -678,6 +1026,13 @@
     ]
    ]
   },
+  "ChangeOp": {
+   "enum": [
+    "CREATE",
+    "DELETE",
+    "UPDATE"
+   ]
+  },
   "CloseOverlay": {
    "class": [
     [
@@ -707,6 +1062,15 @@
       false
      ]
     ],
+    "children_of": [
+     [
+      "row",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "collection_detail_pane": "property",
+    "collection_page": [],
     "component": [],
     "detail": [
      [
@@ -731,6 +1095,18 @@
      ]
     ],
     "list_width": [],
+    "matches": [
+     [
+      "row",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "search_text",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
     "rows": [
      [
       "search",
@@ -738,7 +1114,22 @@
       false
      ]
     ],
+    "select": [
+     [
+      "item_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "selectable": [
+     [
+      "row",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
     "style": [],
+    "title_label": [],
     "title_of": [
      [
       "row",
@@ -760,6 +1151,13 @@
      "POSITIONAL_OR_KEYWORD",
      true
     ]
+   ]
+  },
+  "ColorScheme": {
+   "enum": [
+    "DARK",
+    "LIGHT",
+    "SYSTEM"
    ]
   },
   "Colspan": {
@@ -791,6 +1189,12 @@
      false
     ]
    ]
+  },
+  "CommandSupplier": {
+   "class": [],
+   "members": {
+    "commands": []
+   }
   },
   "ComponentAdapter": {
    "class": [],
@@ -838,6 +1242,14 @@
     "component": [],
     "style": []
    }
+  },
+  "ConflictPolicy": {
+   "enum": [
+    "ASK",
+    "CLIENT_WINS",
+    "MERGE_FIELDS",
+    "SERVER_WINS"
+   ]
   },
   "ContentSlot": {
    "class": [
@@ -1116,6 +1528,18 @@
     ]
    }
   },
+  "DescriptionSupplier": {
+   "class": [],
+   "members": {
+    "description": [
+     [
+      "field_name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
   "DetailContentSupplier": {
    "class": [],
    "members": {
@@ -1175,6 +1599,18 @@
   },
   "Disabled": {
    "class": []
+  },
+  "DisabledSupplier": {
+   "class": [],
+   "members": {
+    "is_disabled": [
+     [
+      "member_name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
   },
   "DisabledUnless": {
    "class": [
@@ -1525,6 +1961,49 @@
      ]
     ]
    }
+  },
+  "FieldAction": {
+   "class": [
+    [
+     "method",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "icon",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "FieldActionEvent": {
+   "class": [
+    [
+     "field_id",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "language",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "origin",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
   },
   "FieldType": {
    "class": [
@@ -2139,6 +2618,12 @@
     ]
    ]
   },
+  "HeaderBadgesSupplier": {
+   "class": [],
+   "members": {
+    "header_badges": []
+   }
+  },
   "HeaderSupplier": {
    "class": [],
    "members": {
@@ -2341,6 +2826,12 @@
    "class": [],
    "members": {
     "home_route": []
+   }
+  },
+  "Hydratable": {
+   "class": [],
+   "members": {
+    "hydrate": []
    }
   },
   "Identity": {
@@ -2682,12 +3173,30 @@
     ]
    ]
   },
+  "LabelSupplier": {
+   "class": [],
+   "members": {
+    "label": [
+     [
+      "field_name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
   "LabelsAsideMode": {
    "enum": [
     "ASIDE",
     "AUTO",
     "TOP"
    ]
+  },
+  "LanguagesSupplier": {
+   "class": [],
+   "members": {
+    "languages": []
+   }
   },
   "Length": {
    "class": [
@@ -2706,6 +3215,12 @@
      "POSITIONAL_OR_KEYWORD",
      true
     ]
+   ]
+  },
+  "LevelKind": {
+   "enum": [
+    "COLLECTION",
+    "RECORD"
    ]
   },
   "Line": {
@@ -3463,6 +3978,30 @@
   "Multiline": {
    "class": []
   },
+  "Multilingual": {
+   "class": [
+    [
+     "languages",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "multiline",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "translatable",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "auto_translate",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "MultimediaContentPage": {
    "class": [
     [
@@ -3670,10 +4209,212 @@
     "is_empty": "property"
    }
   },
+  "OfflineDatasetDefinition": {
+   "class": [
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "direction",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "source",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "key",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "conflicts",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "keep_for",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "refuse_stale",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "keep_after_push",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "wipe_on_sign_out",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "max_records",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "file_fields",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "preload",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "covers",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ],
+   "members": {
+    "both": [
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "source",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "options",
+      "VAR_KEYWORD",
+      false
+     ]
+    ],
+    "down": [
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "source",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "options",
+      "VAR_KEYWORD",
+      false
+     ]
+    ],
+    "up": [
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "source",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "options",
+      "VAR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
+  "OfflineDatasetSupplier": {
+   "class": [],
+   "members": {
+    "datasets": []
+   }
+  },
+  "OfflineManifest": {
+   "class": [
+    [
+     "mount",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "datasets",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "screens",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ],
+   "members": {
+    "builder": []
+   }
+  },
+  "OfflineManifestBuilder": {
+   "class": [],
+   "members": {
+    "build": [],
+    "dataset": [
+     [
+      "definition",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "mount": [
+     [
+      "mount",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "screen": [
+     [
+      "route",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "dataset",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
+  "OfflineManifestSupplier": {
+   "class": [],
+   "members": {
+    "offline": []
+   }
+  },
   "OfflinePolicy": {
    "enum": [
     "FAIL",
     "QUEUE"
+   ]
+  },
+  "OfflineScreen": {
+   "class": [
+    [
+     "route",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "dataset",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
    ]
   },
   "OnRowSelected": {
@@ -3778,6 +4519,18 @@
     ]
    ]
   },
+  "PageSizeSupplier": {
+   "class": [],
+   "members": {
+    "page_size": []
+   }
+  },
+  "PageTitleSupplier": {
+   "class": [],
+   "members": {
+    "page_title": []
+   }
+  },
   "PageType": {
    "enum": [
     "COLLECTION",
@@ -3801,6 +4554,12 @@
     "FIXED",
     "FULL_WIDTH"
    ]
+  },
+  "PageWidthSupplier": {
+   "class": [],
+   "members": {
+    "page_width": []
+   }
   },
   "Pageable": {
    "class": [
@@ -3853,6 +4612,14 @@
      "POSITIONAL_OR_KEYWORD",
      true
     ]
+   ]
+  },
+  "PanelWidth": {
+   "enum": [
+    "AUTO",
+    "MEDIUM",
+    "NARROW",
+    "WIDE"
    ]
   },
   "Password": {
@@ -3913,6 +4680,13 @@
    "members": {
     "on_hydrated": []
    }
+  },
+  "Preload": {
+   "enum": [
+    "ALWAYS",
+    "ON_DEMAND",
+    "WIFI_ONLY"
+   ]
   },
   "PresenceMember": {
    "class": [
@@ -4176,6 +4950,47 @@
     ]
    }
   },
+  "PushOutcome": {
+   "class": [],
+   "members": {
+    "accepted": [
+     [
+      "new_version",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ],
+     [
+      "stored",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ]
+    ],
+    "conflict": [
+     [
+      "current",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "current_version",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "rejected": [
+     [
+      "message",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "field_errors",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ]
+    ]
+   }
+  },
   "PushResult": {
    "class": [
     [
@@ -4299,6 +5114,45 @@
     ],
     [
      "permissions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "RecordChange": {
+   "class": [
+    [
+     "key",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "op",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "record",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "changed_fields",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "base_version",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "made_at",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "change_id",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -4610,6 +5464,11 @@
      "sample_file",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "step_up",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ],
    "members": {
@@ -4753,6 +5612,93 @@
     "to_command": []
    }
   },
+  "SavedListingView": {
+   "class": [
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "values",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "preferred",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "SavedViewStore": {
+   "class": [],
+   "members": {
+    "delete": [
+     [
+      "owner",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "scope",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "list": [
+     [
+      "owner",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "scope",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "save": [
+     [
+      "owner",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "scope",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "view",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "set_preferred": [
+     [
+      "owner",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "scope",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
   "SearchRequest": {
    "class": [
     [
@@ -4837,6 +5783,11 @@
      "style",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "panel_width",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -4852,6 +5803,14 @@
      "POSITIONAL_OR_KEYWORD",
      false
     ]
+   ]
+  },
+  "Selection": {
+   "enum": [
+    "ANY",
+    "MANY",
+    "NONE",
+    "ONE"
    ]
   },
   "Selector": {
@@ -5050,6 +6009,56 @@
     ]
    ]
   },
+  "StepUpInput": {
+   "enum": [
+    "code",
+    "password",
+    "text"
+   ]
+  },
+  "StepUpPolicy": {
+   "class": [
+    [
+     "max_age",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "method",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "StepUpProvider": {
+   "class": [],
+   "members": {
+    "prompt": [
+     [
+      "caller",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "verify": [
+     [
+      "response",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "caller",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
   "Stereotype": {
    "class": [
     [
@@ -5058,6 +6067,18 @@
      false
     ]
    ]
+  },
+  "StereotypeSupplier": {
+   "class": [],
+   "members": {
+    "stereotype": [
+     [
+      "field_name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
   },
   "StoredFile": {
    "class": [
@@ -5108,6 +6129,18 @@
     ]
    ]
   },
+  "StyleSupplier": {
+   "class": [],
+   "members": {
+    "style": [
+     [
+      "field_name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
   "Subresource": {
    "class": [
     [
@@ -5154,11 +6187,100 @@
     "SELF"
    ]
   },
+  "SubtitleSupplier": {
+   "class": [],
+   "members": {
+    "subtitle": []
+   }
+  },
   "SwitcherType": {
    "enum": [
     "context",
     "object"
    ]
+  },
+  "SyncDirection": {
+   "enum": [
+    "BOTH",
+    "DOWN",
+    "UP"
+   ]
+  },
+  "SyncPage": {
+   "class": [
+    [
+     "upserts",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "deleted_keys",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "next_cursor",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "more",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "reset_required",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ],
+   "members": {
+    "full": [
+     [
+      "records",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "cursor",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "unchanged": [
+     [
+      "cursor",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
+  "SyncSource": {
+   "class": [],
+   "members": {
+    "estimate": [],
+    "pull": [
+     [
+      "cursor",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "limit",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "push": [
+     [
+      "change",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "type": []
+   }
   },
   "Tab": {
    "class": [
@@ -5227,6 +6349,28 @@
     ]
    ]
   },
+  "TextTranslator": {
+   "class": [],
+   "members": {
+    "translate": [
+     [
+      "text",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "source",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "targets",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
   "Timestamp": {
    "class": [
     [
@@ -5240,6 +6384,12 @@
    "class": [],
    "members": {
     "title_placeholder": []
+   }
+  },
+  "TitleSupplier": {
+   "class": [],
+   "members": {
+    "title": []
    }
   },
   "TodoList": {
@@ -5331,6 +6481,12 @@
     "on"
    ]
   },
+  "ToolbarSupplier": {
+   "class": [],
+   "members": {
+    "toolbar": []
+   }
+  },
   "Tooltip": {
    "class": [
     [
@@ -5339,6 +6495,18 @@
      false
     ]
    ]
+  },
+  "TotpSecrets": {
+   "class": [],
+   "members": {
+    "secret_for": [
+     [
+      "caller",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
   },
   "Translations": {
    "class": [
@@ -5615,6 +6783,15 @@
     ]
    ]
   },
+  "Widget": {
+   "class": []
+  },
+  "WidgetSupplier": {
+   "class": [],
+   "members": {
+    "widgets": []
+   }
+  },
   "Wizard": {
    "class": [],
    "members": {
@@ -5788,6 +6965,11 @@
      "following_label",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "conversations",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -5895,6 +7077,16 @@
     ],
     [
      "presence",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "page_width",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "default_color_scheme",
      "KEYWORD_ONLY",
      true
     ]
@@ -6027,6 +7219,36 @@
      "arg",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "section",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "enabled_when",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "visible_when",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "disabled_reason",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "confirm",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "selection",
+     "KEYWORD_ONLY",
+     true
     ]
    ]
   },
@@ -6092,6 +7314,9 @@
     ]
    ]
   },
+  "drawer_closed": {
+   "function": []
+  },
   "edit_in_drawer": {
    "function": []
   },
@@ -6152,8 +7377,36 @@
     ]
    ]
   },
+  "favicon": {
+   "function": [
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
   "folded_layout": {
    "function": []
+  },
+  "foldout_detail": {
+   "function": [
+    [
+     "overview",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "folded",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "orientation",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "form_layout": {
    "function": [
@@ -6190,6 +7443,15 @@
     ]
    ]
   },
+  "level": {
+   "function": [
+    [
+     "kind",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
   "list_toolbar_button": {
    "function": [
     [
@@ -6206,6 +7468,45 @@
      "rows_selected_required",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "section",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "enabled_when",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "visible_when",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "disabled_reason",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "confirm",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "selection",
+     "KEYWORD_ONLY",
+     true
+    ]
+   ]
+  },
+  "logo": {
+   "function": [
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     false
     ]
    ]
   },
@@ -6314,6 +7615,79 @@
   "no_breadcrumbs": {
    "function": []
   },
+  "offline": {
+   "function": [
+    [
+     "dataset",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
+  "offline_dataset": {
+   "function": [
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "direction",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "key",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "conflicts",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "keep_for",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "refuse_stale",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "keep_after_push",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "wipe_on_sign_out",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "max_records",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "file_fields",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "preload",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "covers",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "overline": {
    "function": [
     [
@@ -6323,10 +7697,28 @@
     ]
    ]
   },
+  "page_size": {
+   "function": [
+    [
+     "rows",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
   "page_template": {
    "function": [
     [
      "page_type",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
+  "page_title": {
+   "function": [
+    [
+     "value",
      "POSITIONAL_OR_KEYWORD",
      false
     ]
@@ -6663,8 +8055,30 @@
     ]
    ]
   },
+  "split_crud": {
+   "function": []
+  },
   "static_view": {
    "function": []
+  },
+  "step_up": {
+   "function": [
+    [
+     "max_age",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "method",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "style": {
    "function": [
@@ -6779,6 +8193,36 @@
     ],
     [
      "group_primary",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "section",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "enabled_when",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "visible_when",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "disabled_reason",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "confirm",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "selection",
      "KEYWORD_ONLY",
      true
     ]
@@ -6932,6 +8376,15 @@
     ]
    ]
   },
+  "wizard_layout": {
+   "function": [
+    [
+     "mode",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
   "wizard_progress": {
    "function": [
     [
@@ -7041,6 +8494,25 @@
      "disabled",
      "POSITIONAL_OR_KEYWORD",
      true
+    ]
+   ]
+  },
+  "ActionSection": {
+   "class": [
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "items",
+     "VAR_POSITIONAL",
+     false
+    ],
+    [
+     "kw",
+     "VAR_KEYWORD",
+     false
     ]
    ]
   },
@@ -7492,6 +8964,36 @@
      "buttons",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "section",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "enabled_when",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "visible_when",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "disabled_reason",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "confirm",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "separator_before",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ],
    "members": {
@@ -7505,6 +9007,26 @@
       "buttons",
       "VAR_POSITIONAL",
       false
+     ],
+     [
+      "section",
+      "KEYWORD_ONLY",
+      true
+     ],
+     [
+      "enabled_when",
+      "KEYWORD_ONLY",
+      true
+     ],
+     [
+      "visible_when",
+      "KEYWORD_ONLY",
+      true
+     ],
+     [
+      "disabled_reason",
+      "KEYWORD_ONLY",
+      true
      ]
     ],
     "split": [
@@ -10379,6 +11901,16 @@
     ],
     [
      "tones",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "priority",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "action_id",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

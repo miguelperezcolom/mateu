@@ -2,7 +2,8 @@ import type RestDataSource from '@mateu/shared/apiClients/dtos/componentmetadata
 import { externalAuthHeaders } from './externalAuth.ts'
 import { declaresJson } from './jsonTemplate.ts'
 import { underPublicBase } from './publicBase.ts'
-import { ExternalRestError, serviceMessageOf } from './serviceMessage.ts'
+import { ExternalRestError, fieldErrorsOf, serviceMessageOf } from './serviceMessage.ts'
+import { interceptRestSource, type RestSourceCall } from './restInterceptor.ts'
 import { UnknownRestSourceError, getRestSource, isSampled, pathOfField, remoteCataloguesSettled, resolveRestSource, sampleOf, totalPathOf } from './restSourceCatalogue.ts'
 import type { TemplateResolver } from '../ui/interpolation.ts'
 import { chromeText } from '../ui/chromeTexts.ts'
@@ -142,37 +143,70 @@ export async function fetchExternalJson(
         if (method !== 'GET' && method !== 'HEAD') return null
         return structuredClone(sampleOf(declared))
     }
-    if (!source.url) {
-        if (declared.ref && !getRestSource(declared.ref)) throw new UnknownRestSourceError(declared.ref)
-        throw new Error('External REST fetch has no url')
-    }
-    // a root-relative url is the app's own endpoint: under its public base (publicBase.ts)
-    const url = underPublicBase(resolveUrl(source.url) ?? source.url)
-    const headers: Record<string, string> = {}
-    for (const [k, v] of Object.entries(source.headers ?? {})) headers[k] = resolve(v) ?? v
-    // A registered client-side auth provider supplies dynamic headers (e.g. a bearer token from a
-    // secure store) for this DIRECT fetch — merged last so it wins over any declared header.
-    Object.assign(headers, await externalAuthHeaders({ url, method }))
-    const init: RequestInit = { method, headers }
-    if (method !== 'GET' && method !== 'HEAD' && source.body) {
-        const forBody = (resolveJson && declaresJson(headers)) ? resolveJson : resolve
-        init.body = forBody(source.body) ?? source.body
-    }
-    // An identical READ already in flight is shared, not repeated: a record page whose route `data:`
-    // and a listing over the same record (a gallery reading its `gallery` array) asked the API twice
-    // for /missions/6 within 10 ms. Each caller gets its own copy — they map and merge it apart.
-    if (method === 'GET' || method === 'HEAD') {
-        const key = method + ' ' + url + ' ' + JSON.stringify(headers)
-        let pending = inFlightReads(fetchImpl).get(key)
-        if (!pending) {
-            pending = readJson(fetchImpl, url, init)
-            inFlightReads(fetchImpl).set(key, pending)
-            const forget = () => { inFlightReads(fetchImpl).delete(key) }
-            pending.then(forget, forget)
+    const online = async (): Promise<unknown> => {
+        if (!source.url) {
+            if (declared.ref && !getRestSource(declared.ref)) throw new UnknownRestSourceError(declared.ref)
+            throw new Error('External REST fetch has no url')
         }
-        return pending.then(json => json === null || typeof json !== 'object' ? json : structuredClone(json))
+        // a root-relative url is the app's own endpoint: under its public base (publicBase.ts)
+        const url = underPublicBase(resolveUrl(source.url) ?? source.url)
+        const headers: Record<string, string> = {}
+        for (const [k, v] of Object.entries(source.headers ?? {})) headers[k] = resolve(v) ?? v
+        // A registered client-side auth provider supplies dynamic headers (e.g. a bearer token from a
+        // secure store) for this DIRECT fetch — merged last so it wins over any declared header.
+        Object.assign(headers, await externalAuthHeaders({ url, method }))
+        const init: RequestInit = { method, headers }
+        if (method !== 'GET' && method !== 'HEAD' && source.body) {
+            const forBody = (resolveJson && declaresJson(headers)) ? resolveJson : resolve
+            init.body = forBody(source.body) ?? source.body
+        }
+        // An identical READ already in flight is shared, not repeated: a record page whose route `data:`
+        // and a listing over the same record (a gallery reading its `gallery` array) asked the API twice
+        // for /missions/6 within 10 ms. Each caller gets its own copy — they map and merge it apart.
+        if (method === 'GET' || method === 'HEAD') {
+            const key = method + ' ' + url + ' ' + JSON.stringify(headers)
+            let pending = inFlightReads(fetchImpl).get(key)
+            if (!pending) {
+                pending = readJson(fetchImpl, url, init)
+                inFlightReads(fetchImpl).set(key, pending)
+                const forget = () => { inFlightReads(fetchImpl).delete(key) }
+                pending.then(forget, forget)
+            }
+            return pending.then(json => json === null || typeof json !== 'object' ? json : structuredClone(json))
+        }
+        return readJson(fetchImpl, url, init)
     }
-    return readJson(fetchImpl, url, init)
+    // A catalogue source goes through the platform's interceptor, if one is registered — offline
+    // sync answers a YAML page's calls from the device's copy (restInterceptor.ts).
+    if (!declared?.ref) return online()
+    return interceptRestSource({
+        ref: declared.ref,
+        method,
+        url: source.url ? (resolveUrl(source.url) ?? source.url) : '',
+        state: resolve.state ?? {},
+        itemsPath: source.itemsPath,
+        totalPath: totalPathOf(declared) ?? null,
+        proxied: false,
+        template: { url: source.url, body: source.body },
+    }, online)
+}
+
+/**
+ * The {@link RestSourceCall} of a PROXIED call of `declared` (`__restfetch__`): what the server will
+ * resolve the templates with is the component state, so that is the call's state.
+ */
+export function proxiedCallOf(declared: RestDataSource, method: string | undefined, state: Record<string, unknown>): RestSourceCall {
+    const source = resolveRestSource(declared)
+    return {
+        ref: declared.ref ?? '',
+        method: (method || source.method || 'GET').toUpperCase(),
+        url: '',
+        state,
+        itemsPath: source.itemsPath,
+        totalPath: totalPathOf(declared) ?? null,
+        proxied: true,
+        template: { url: source.url, body: source.body },
+    }
 }
 
 const inFlight = new WeakMap<typeof fetch, Map<string, Promise<unknown>>>()
@@ -211,13 +245,17 @@ async function readJsonOnce(fetchImpl: typeof fetch, url: string, init: RequestI
     const res = await fetchImpl(url, init)
     if (!res.ok) {
         // keep what the service said about it (its error body) for the user's toast
+        // and the fields it names (a validation answer), for the form
         let detail: string | undefined
+        let fieldErrors: Record<string, string> | undefined
         try {
-            detail = typeof res.text === 'function' ? serviceMessageOf(await res.text()) : undefined
+            const text = typeof res.text === 'function' ? await res.text() : undefined
+            detail = serviceMessageOf(text)
+            fieldErrors = fieldErrorsOf(text)
         } catch {
             detail = undefined
         }
-        throw new ExternalRestError(res.status, detail)
+        throw new ExternalRestError(res.status, detail, fieldErrors)
     }
     // A write commonly answers 204 No Content (a DELETE almost always does): an empty body is a
     // success with nothing to merge, not a JSON parse error — which used to turn every such delete

@@ -448,6 +448,46 @@ public final class UidlSchemaGenerator {
   }
 
   /**
+   * {@code display:} on a route: {@code page} (its own page, a level the user drills into) or
+   * {@code slot} (its parent screen's slot, a record master's tab) — an enum, so an editor offers
+   * both and flags a typo instead of the loader warning about it at startup.
+   */
+  private static void describeDisplay(ObjectNode routeEntryProps) {
+    var display = routeEntryProps.putObject("display");
+    display.put("type", "string");
+    display.putArray("enum").add("page").add("slot");
+    display.put(
+        "description",
+        "How a CHILD route is shown: `page` — its own page, a level the user drills into, with every"
+            + " ancestor's path parameters still in the `route` scope — or `slot` — the content of its"
+            + " parent screen's slot (a record master's tab). Default: `slot` under an @App(TABS)"
+            + " record master, `page` otherwise.");
+  }
+
+  /**
+   * {@code title:} and {@code kind:} on a route: how the level names itself in the trail, and
+   * whether it is a collection or a record — the latter an enum, like {@code display:}.
+   */
+  private static void describeLevel(ObjectNode routeEntryProps) {
+    var title = routeEntryProps.putObject("title");
+    title.put("type", "string");
+    title.put(
+        "description",
+        "How this level names itself in the trail (the breadcrumb of the levels navigated): literal"
+            + " text or a template over the `route` scope (`Order ${route.orderId}`). A template"
+            + " reading other data (`${data.customer.name}`) is filled by the client with the title"
+            + " the user saw, else the id. Default: the layout's title, else the view model's"
+            + " @Title, else (a collection) its segment.");
+    var kind = routeEntryProps.putObject("kind");
+    kind.put("type", "string");
+    kind.putArray("enum").add("collection").add("record");
+    kind.put(
+        "description",
+        "What this level is in the trail: `collection` (a list or a tree) or `record`. Default: a"
+            + " route ending in a `:param` is a record, any other a collection.");
+  }
+
+  /**
    * The schema of a mount's route registry ({@code specs/ui/routes.yaml}), derived from {@link
    * io.mateu.uidl.data.RouteEntry} the same way — so the file that binds URLs to definitions gets
    * the same editor validation and completion as the definitions themselves.
@@ -468,6 +508,8 @@ public final class UidlSchemaGenerator {
             "The UI definition (layout) this route renders. May be omitted when the view model supplies its own tree. A"
                 + " definition shared by several routes lives in its own file and is named here.");
     routeEntryProps.remove("definition");
+    describeDisplay(routeEntryProps);
+    describeLevel(routeEntryProps);
 
     allowSourceShorthand(routeEntryProps);
 
@@ -675,6 +717,8 @@ public final class UidlSchemaGenerator {
             "description",
             "The UI definition (layout) this route renders. Omit it when the view model supplies its own tree.");
     specsRouteEntryProps.remove("definition");
+    describeDisplay(specsRouteEntryProps);
+    describeLevel(specsRouteEntryProps);
     routeGen.defs.forEach(defs::set);
 
     var entryList = MAPPER.createObjectNode().put("type", "array");
@@ -955,6 +999,7 @@ public final class UidlSchemaGenerator {
     oneOf.add(environment);
     oneOf.add(typesEnvelope(typeList));
     oneOf.add(projectDescriptor(defs));
+    oneOf.add(offlineManifest(defs)); // the app's offline manifest (specs/ui/offline.yaml)
     oneOf.add(pageDefinition); // app shell / page
     oneOf.add(pageEnvelope); // a page as `layout:` / `layoutDelta:` + its own keys
     oneOf.add(partialEnvelope); // a multi-component partial
@@ -970,7 +1015,8 @@ public final class UidlSchemaGenerator {
             + " route file, a `type: Sources` REST source catalogue, a `type: Actions` action"
             + " catalogue, a `type: Translations` message catalogue, a `type: Environment` source"
             + " overlay, a `type: Types` field type catalogue, the `type: Project` project"
-            + " descriptor (specs/ui/project.yaml), or a component definition"
+            + " descriptor (specs/ui/project.yaml), a `type: Offline` offline manifest"
+            + " (specs/ui/offline.yaml), or a component definition"
             + " (`type: AppShell` app shell / a page — bare, or as a `layout:`/`layoutDelta:`"
             + " envelope), a multi-component partial (`content:`) or the business component"
             + " catalogue (`components:`). The `type` field selects the branch."
@@ -1028,6 +1074,73 @@ public final class UidlSchemaGenerator {
     }
     project.putArray("required").add("type");
     return project;
+  }
+
+  /**
+   * The {@code type: Offline} branch: an app's offline manifest ({@code specs/ui/offline.yaml}),
+   * derived from {@link io.mateu.uidl.offline.OfflineManifest}. The enums are spelled as the wire
+   * spells them (lower camel case: {@code down}, {@code wifiOnly}, {@code serverWins}); the reader
+   * also takes the Java names. {@code type} is required, like the project descriptor's.
+   */
+  private static ObjectNode offlineManifest(ObjectNode defs) {
+    var gen = new UidlSchemaGenerator();
+    gen.defineValueRecord(io.mateu.uidl.offline.OfflineManifest.class);
+    var record = (ObjectNode) renamed(gen.defs.remove("OfflineManifest"));
+    gen.defs.forEach(
+        (rawName, rawNode) -> {
+          // the manifest's own parts get qualified names: "Dataset" alone says too little
+          var name =
+              rawName.equals("Dataset") || rawName.equals("Screen")
+                  ? "OfflineManifest" + rawName
+                  : rawName;
+          var node = renamed(rawNode);
+          if (node instanceof ObjectNode object && object.get("enum") instanceof ArrayNode values) {
+            var wire = MAPPER.createArrayNode();
+            values.forEach(v -> wire.add(lowerCamel(v.asText())));
+            object.set("enum", wire);
+          }
+          defs.set(name, node);
+        });
+    var manifest = MAPPER.createObjectNode().put("type", "object");
+    manifest.put(
+        "description",
+        "An app's offline manifest (specs/ui/offline.yaml): the datasets its devices download and"
+            + " upload, and the screens that keep working on them without connection. Wins over"
+            + " the app class's OfflineManifestSupplier and the @OfflineDataset/@Offline"
+            + " annotations. Experimental.");
+    var props = manifest.putObject("properties");
+    props.putObject("type").put("const", io.mateu.uidl.offline.OfflineManifest.TYPE);
+    if (record != null && record.get("properties") instanceof ObjectNode recordProps) {
+      recordProps.fields().forEachRemaining(e -> props.set(e.getKey(), e.getValue()));
+    }
+    manifest.putArray("required").add("type");
+    return manifest;
+  }
+
+  private static com.fasterxml.jackson.databind.JsonNode renamed(
+      com.fasterxml.jackson.databind.JsonNode node) {
+    if (node == null) {
+      return null;
+    }
+    try {
+      var text =
+          MAPPER
+              .writeValueAsString(node)
+              .replace("\"#/$defs/Dataset\"", "\"#/$defs/OfflineManifestDataset\"")
+              .replace("\"#/$defs/Screen\"", "\"#/$defs/OfflineManifestScreen\"");
+      return MAPPER.readTree(text);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  private static String lowerCamel(String constant) {
+    var parts = constant.toLowerCase().split("_");
+    var out = new StringBuilder(parts[0]);
+    for (int i = 1; i < parts.length; i++) {
+      out.append(Character.toUpperCase(parts[i].charAt(0))).append(parts[i].substring(1));
+    }
+    return out.toString();
   }
 
   /** Properties every component carries that say nothing about what the component is. */

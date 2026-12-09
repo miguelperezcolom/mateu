@@ -1,0 +1,190 @@
+openapi: 3.0.3
+info:
+  title: Pet Clinic
+  description: Owners, their pets and the visits. A test document for mateu-openapi.
+  version: 1.0.0
+servers:
+  - url: https://{host}/v1/
+    variables:
+      host:
+        default: clinic.example.com
+security:
+  - token: []
+paths:
+  /owners:
+    get:
+      summary: Owners
+      parameters:
+        - {name: offset, in: query, schema: {type: integer}}
+        - {name: limit, in: query, schema: {type: integer, default: 25}}
+        - {name: q, in: query, schema: {type: string}}
+        - {name: city, in: query, schema: {type: string}}
+        - name: status
+          in: query
+          schema: {$ref: '#/components/schemas/OwnerStatus'}
+        - {name: orderBy, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: A page of owners
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/Owner'}}
+                  total: {type: integer}
+    post:
+      operationId: createOwner
+      requestBody:
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OwnerInput'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Owner'}
+  /owners/{ownerId}:
+    parameters:
+      - {name: ownerId, in: path, required: true, schema: {type: string}}
+    get:
+      responses:
+        '200':
+          description: An owner
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Owner'}
+    patch:
+      requestBody:
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OwnerInput'}
+      responses:
+        '200': {description: Changed}
+    delete:
+      operationId: deleteOwner
+      responses:
+        '204': {description: Deleted}
+  /owners/{ownerId}/archive:
+    post:
+      summary: Archive
+      parameters:
+        - {name: ownerId, in: path, required: true, schema: {type: string}}
+      responses:
+        '204': {description: Archived}
+  /owners/{ownerId}/transfer:
+    post:
+      summary: Transfer to another vet
+      parameters:
+        - {name: ownerId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [vet]
+              properties:
+                vet: {type: string, description: The vet who takes the owner}
+                notes: {type: string}
+      responses:
+        '204': {description: Transferred}
+  /owners/import:
+    post:
+      summary: Import owners
+      responses:
+        '202': {description: Started}
+  /owners/{ownerId}/pets:
+    parameters:
+      - {name: ownerId, in: path, required: true, schema: {type: string}}
+    get:
+      parameters:
+        - {name: cursor, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: The owner's pets
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Pet'}
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Pet'}
+      responses:
+        '201': {description: Created}
+  /owners/{ownerId}/pets/{petId}:
+    parameters:
+      - {name: ownerId, in: path, required: true, schema: {type: string}}
+      - {name: petId, in: path, required: true, schema: {type: integer}}
+    get:
+      responses:
+        '200':
+          description: A pet
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Pet'}
+    put:
+      requestBody:
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Pet'}
+      responses:
+        '200': {description: Changed}
+  /health:
+    get:
+      security: []
+      responses:
+        '200': {description: OK}
+components:
+  securitySchemes:
+    token:
+      type: http
+      scheme: bearer
+  schemas:
+    OwnerStatus:
+      type: string
+      enum: [ACTIVE, ON_HOLD, ARCHIVED]
+    OwnerInput:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string, title: Full name}
+        email: {type: string, format: email}
+        city: {type: string}
+        status: {$ref: '#/components/schemas/OwnerStatus'}
+        since: {type: string, format: date, description: When they became a client}
+        vip: {type: boolean}
+        tags:
+          type: array
+          items: {type: string, enum: [new, loyal, debtor]}
+        password: {type: string, format: password, writeOnly: true}
+    Owner:
+      allOf:
+        - $ref: '#/components/schemas/OwnerInput'
+        - type: object
+          properties:
+            id: {type: string, readOnly: true}
+            balance: {type: number, readOnly: true}
+            address:
+              type: object
+              properties:
+                street: {type: string}
+            createdAt: {type: string, format: date-time, readOnly: true}
+    Pet:
+      type: object
+      required: [name, kind]
+      properties:
+        petId: {type: integer, readOnly: true}
+        name: {type: string}
+        kind:
+          type: string
+          enum: [dog, cat, bird, rabbit, ferret, other]
+        birth: {type: string, format: date}
+        weight:
+          oneOf:
+            - {type: number}
+            - {type: 'null'}
+        vaccineIds: {type: array, items: {type: integer}}

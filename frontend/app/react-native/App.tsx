@@ -17,6 +17,7 @@ import {
 import { onSignedOut, setTokenProvider, signOut } from './src/core/auth';
 import { ANONYMOUS_OWNER, OfflineQueue, singleUiQueueId } from './src/core/offlineQueue';
 import { useQueueOwner } from './src/context/useQueueOwner';
+import { askConfirm } from './src/ui/ConfirmHost';
 import { RenderBoundary } from './src/ui/RenderBoundary';
 import type { MateuSession } from './src/core/MateuSession';
 import { OIDC_TOKENS_KEY, OidcTokenProvider } from './src/core/oidc';
@@ -388,11 +389,31 @@ function SignedInSession({ config, route, sessionId, bundle, provider }: {
     () => (owner ? new OfflineQueue(platformStore, singleUiQueueId(config.baseUrl), owner) : null),
     [config.baseUrl, owner],
   );
+  // offline operation (src/offline): the same owner's database, locked for anyone else
+  const offline = useMemo(
+    () => (owner ? { uiId: singleUiQueueId(config.baseUrl), owner, currentOwner: ownerNow } : null),
+    [config.baseUrl, owner, ownerNow],
+  );
   const onSession = useCallback(
     (session: MateuSession) => {
       session.outboxOwner = ownerNow;
       // the shell's "Sign out" entry: the gate's provider is the process-wide one
-      if (provider) session.signOut = signOut;
+      if (provider) {
+        session.signOut = async () => {
+          // offline data (src/offline): unsent changes stay, locked until the same person signs in;
+          // the datasets declared wipeOnSignOut go — asked first when changes wait
+          const offline = session.offline;
+          if (offline?.active) {
+            const waiting = await offline.pendingCount();
+            if (waiting > 0) {
+              const t = offline.texts;
+              if (!(await askConfirm({ title: t.signOutTitle, message: t.signOutPending(waiting), confirmLabel: t.signOutAnyway, destructive: true }))) return;
+            }
+            await offline.signOut();
+          }
+          await signOut();
+        };
+      }
     },
     [ownerNow, provider],
   );
@@ -406,7 +427,7 @@ function SignedInSession({ config, route, sessionId, bundle, provider }: {
   return (
     // a UI that cannot be drawn shows "Try again" instead of taking the app down
     <RenderBoundary key={generation} where="app">
-      <MateuAppProvider config={{ baseUrl: config.baseUrl, sessionId, appState: config.appState, bundle, auth: provider, outbox, onSession }}>
+      <MateuAppProvider config={{ baseUrl: config.baseUrl, sessionId, appState: config.appState, bundle, auth: provider, outbox, onSession, offline }}>
         <SessionContent initialRoute={route} />
       </MateuAppProvider>
     </RenderBoundary>

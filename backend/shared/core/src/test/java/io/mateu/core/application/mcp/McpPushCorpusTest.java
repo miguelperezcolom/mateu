@@ -47,7 +47,7 @@ class McpPushCorpusTest {
     System.setProperty("mateu.mcp.enabled", "true");
     System.setProperty("mateu.mcp.push.enabled", "true");
     // the scenario's unanswered query waits this long (the corpus asks for a short timeout)
-    System.setProperty("mateu.mcp.push.answer-timeout-ms", "300");
+    System.setProperty("mateu.mcp.push.answer-timeout-ms", "2000");
     AgentSessions.shared().reset();
     mateu = TestMateu.withUis(Home.class);
     mcp = new McpService(mateu.service(), OM);

@@ -126,6 +126,21 @@ describe('mateu-matrix-grid (DOM)', () => {
         expect(events).toHaveLength(1)
     })
 
+    it('entering edit mode selects the old value, so typing replaces it (a spreadsheet\'s edit)', async () => {
+        const el = await mount()
+        await toggle(el, 'Controls')
+        cellsOf(el, 'Overbooking')[1].dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+        await el.updateComplete
+        const input = cellsOf(el, 'Overbooking')[1].querySelector('input') as HTMLInputElement
+        expect(input.value).toBe('3')
+        expect([input.selectionStart, input.selectionEnd]).toEqual([0, 1])
+        // once open, a later render (the user typing, moving the caret) leaves the selection alone
+        input.setSelectionRange(1, 1)
+        el.requestUpdate()
+        await el.updateComplete
+        expect([input.selectionStart, input.selectionEnd]).toEqual([1, 1])
+    })
+
     it('a blur commits a changed value; rows without editActionId are not editable', async () => {
         const el = await mount()
         await toggle(el, 'Controls')

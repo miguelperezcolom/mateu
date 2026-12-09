@@ -1,0 +1,44 @@
+{
+  "fragments" : [ {
+    "action" : "Replace",
+    "data" : {
+      "crud" : {
+        "groups" : [ {
+          "count" : 2,
+          "value" : "2026-11-02T10:30"
+        }, {
+          "count" : 1,
+          "value" : "2026-10-01T09:00"
+        } ],
+        "page" : {
+          "content" : [ {
+            "action" : "update",
+            "field" : "price",
+            "newValue" : "5.0",
+            "oldValue" : "4.5",
+            "when" : "2026-11-02T10:30:00",
+            "who" : "ada"
+          }, {
+            "_rowNumber" : 1,
+            "action" : "update",
+            "field" : "currency",
+            "newValue" : "EUR",
+            "oldValue" : "USD",
+            "when" : "2026-11-02T10:30:00",
+            "who" : "ada"
+          }, {
+            "_rowNumber" : 2,
+            "action" : "create",
+            "field" : "price",
+            "newValue" : "4.5",
+            "when" : "2026-10-01T09:00:00",
+            "who" : "bob"
+          } ],
+          "pageSize" : 3,
+          "totalElements" : 3
+        }
+      }
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

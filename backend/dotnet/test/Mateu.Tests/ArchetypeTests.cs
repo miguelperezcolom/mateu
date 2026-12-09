@@ -34,6 +34,27 @@ public class HotelDirectory : CollectionDetail<HotelDirectory.Hotel>
         new EntityHeader { Title = row.Name, Subtitle = row.City };
 }
 
+[UI("catalogue-tree"), Title("Catalogue")]
+public class CatalogueTreeDirectory : CollectionDetail<CatalogueTreeDirectory.Node>
+{
+    public record Node(string Id, string Name, params Node[] Children);
+
+    public static readonly List<Node> Catalogue =
+    [
+        new("rooms", "Rooms",
+            new Node("double", "Double room"),
+            new Node("suites", "Suites", new Node("junior", "Junior suite"), new Node("royal", "Royal suite"))),
+        new("spa", "Spa", new Node("massage", "Massage")),
+    ];
+
+    protected override IEnumerable<Node> Rows(string? search) => Catalogue;
+    protected override IEnumerable<Node> ChildrenOf(Node row) => row.Children;
+    protected override bool Selectable(Node row) => row.Children.Length == 0;
+    protected override string? IdOf(Node row) => row.Id;
+    protected override string TitleOf(Node row) => row.Name;
+    protected override IComponent Detail(Node row) => new Text("Detail of " + row.Name);
+}
+
 [UI("gantt-project-plan"), Title("Project plan")]
 public class GanttProjectPlan : GanttPage
 {
@@ -179,15 +200,56 @@ public class ArchetypeTests
 
     private static JsonElement Val(string json) => JsonDocument.Parse(json).RootElement;
 
+    /// <summary>The collection listing (wire Crud, id "collection") of an answer.</summary>
+    private static JsonElement Listing(UIIncrementDto inc) =>
+        Find(Val(Render(inc)).GetProperty("fragments")[0].GetProperty("component"),
+            e => e.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String
+                 && id.GetString() == "collection")!.Value.GetProperty("metadata");
+
+    /// <summary>The rows the listing draws: data["collection"].page.content.</summary>
+    private static List<JsonElement> RowsOf(UIIncrementDto inc) =>
+        Val(Render(inc)).GetProperty("fragments")[0].GetProperty("data").GetProperty("collection")
+            .GetProperty("page").GetProperty("content").EnumerateArray().ToList();
+
+    private static List<JsonElement> Children(JsonElement row) => row.GetProperty("children").EnumerateArray().ToList();
+
+    private static string Title(JsonElement row) => row.GetProperty("title").GetString()!;
+
+    private static JsonElement? Find(JsonElement e, Func<JsonElement, bool> match)
+    {
+        if (e.ValueKind == JsonValueKind.Object)
+        {
+            if (match(e)) return e;
+            foreach (var p in e.EnumerateObject())
+                if (Find(p.Value, match) is { } found) return found;
+        }
+        else if (e.ValueKind == JsonValueKind.Array)
+            foreach (var item in e.EnumerateArray())
+                if (Find(item, match) is { } found) return found;
+        return null;
+    }
+
     [Fact]
     public void Collection_detail_renders_the_search_field_the_list_and_the_empty_detail()
     {
-        var json = Render(Run("/hotel-directory", typeof(HotelDirectory), null));
+        var inc = Run("/hotel-directory", typeof(HotelDirectory), null);
+        var json = Render(inc);
         Assert.Contains("\"type\":\"FormField\"", json);
         Assert.Contains("\"fieldId\":\"search\"", json);
-        Assert.Contains("\"type\":\"TaskQueue\"", json);
-        Assert.Contains("Riu Palace", json);
-        Assert.Contains("3 items", json);
+        // the collection is THE listing (wire Crud) in its list layout, not a hand-made card list
+        Assert.DoesNotContain("\"type\":\"TaskQueue\"", json);
+        var listing = Listing(inc);
+        Assert.Equal("Crud", listing.GetProperty("type").GetString());
+        Assert.Equal("list", listing.GetProperty("gridLayout").GetString());
+        Assert.Equal("3 items", listing.GetProperty("subtitle").GetString());
+        Assert.False(listing.GetProperty("searchable").GetBoolean());
+        Assert.True(listing.GetProperty("allRowsVisible").GetBoolean());
+        Assert.True(listing.GetProperty("title").ValueKind is JsonValueKind.Null or JsonValueKind.Undefined);
+        Assert.Equal(["Riu Palace", "Riu Plaza", "Riu Playa"], RowsOf(inc).Select(Title));
+        var first = RowsOf(inc)[0];
+        Assert.Equal("h1", first.GetProperty("id").GetString());
+        Assert.Equal("Palma", first.GetProperty("caption").GetString());
+        Assert.False(first.TryGetProperty("children", out _));
         Assert.Contains("\"type\":\"EmptyState\"", json);
         // the state round-trips and typing re-filters through the AutoSave trigger
         Assert.Contains("\"type\":\"AutoSave\"", json);
@@ -199,6 +261,146 @@ public class ArchetypeTests
         Assert.Contains("\"slot\":\"list\"", json);
         Assert.Contains("\"slot\":\"detail\"", json);
         Assert.DoesNotContain("\"type\":\"ContentLayout\"", json);
+    }
+
+    [Fact]
+    public void The_first_column_opens_the_row_and_the_built_in_actions_are_advertised()
+    {
+        var inc = Run("/hotel-directory", typeof(HotelDirectory), null);
+        var column = Listing(inc).GetProperty("columns")[0].GetProperty("metadata");
+        Assert.Equal("title", column.GetProperty("id").GetString());
+        Assert.Equal("view", column.GetProperty("actionId").GetString());
+        var component = (ServerSideComponentDto)inc.Fragments[0].Component!;
+        Assert.Subset(component.Actions.Select(a => a.Id).ToHashSet(),
+            new HashSet<string> { "search", "view", "selectCollectionItem", "filterCollection" });
+    }
+
+    [Fact]
+    public void Opening_a_row_of_the_listing_selects_it_and_renders_its_detail()
+    {
+        // the listing's own "view", carrying the row (what every renderer sends on a row click)
+        var json = Render(Run("/hotel-directory", typeof(HotelDirectory), "view",
+            parameters: new() { ["id"] = Val("\"h2\""), ["title"] = Val("\"Riu Plaza\"") }));
+        Assert.Contains("\"type\":\"EntityHeader\"", json);
+        Assert.Contains("\"subtitle\":\"Madrid\"", json);
+        Assert.DoesNotContain("\"type\":\"EmptyState\"", json);
+        // the selection survives the response: it rides in initialData
+        Assert.Contains("\"_selectedId\":\"h2\"", json);
+    }
+
+    private static List<object?> PushedUrls(UIIncrementDto inc) =>
+        inc.Commands.Where(c => c.Type == "PushStateToHistory").Select(c => c.Data).ToList();
+
+    [Fact]
+    public void Opening_a_row_writes_the_selection_into_the_url()
+    {
+        var inc = Run("/hotel-directory", typeof(HotelDirectory), "view",
+            parameters: new() { ["id"] = Val("\"h2\"") });
+        Assert.Equal(["/hotel-directory?item=h2"], PushedUrls(inc));
+        Assert.Equal(["/hotel-directory?item=h3"], PushedUrls(Run("/hotel-directory", typeof(HotelDirectory),
+            "selectCollectionItem", parameters: new() { ["_item"] = Val("\"h3\"") })));
+        // the other query parameters stay, the selection is replaced
+        Assert.Equal(["/hotel-directory?tab=rooms&item=h2%20b"], PushedUrls(Run("/hotel-directory?item=h1&tab=rooms",
+            typeof(HotelDirectory), "view", parameters: new() { ["id"] = Val("\"h2 b\"") })));
+    }
+
+    [Fact]
+    public void Loading_the_url_with_a_selection_opens_it()
+    {
+        var inc = Run("/hotel-directory?item=h2", typeof(HotelDirectory), null);
+        var json = Render(inc);
+        Assert.Contains("\"subtitle\":\"Madrid\"", json);
+        Assert.DoesNotContain("\"type\":\"EmptyState\"", json);
+        Assert.Contains("\"_selectedId\":\"h2\"", json);
+        Assert.Empty(PushedUrls(inc));
+        // without the parameter: the empty detail, as before
+        Assert.Contains("\"type\":\"EmptyState\"", Render(Run("/hotel-directory", typeof(HotelDirectory), null)));
+    }
+
+    [Fact]
+    public void Switching_the_record_writes_it_into_the_url_and_loading_it_shows_it()
+    {
+        var switched = Run("/requisition-overview", typeof(RequisitionOverview), "switchRecord",
+            state: new() { ["record"] = Val("\"r2\"") });
+        Assert.Equal(["/requisition-overview?record=r2"], PushedUrls(switched));
+        var loaded = Render(Run("/requisition-overview?record=r2", typeof(RequisitionOverview), null));
+        Assert.Contains("Requisition 205", loaded);
+        Assert.Contains("Vision Services", loaded);
+        // without the parameter: the first option, as before
+        Assert.Contains("Vision Operations", Render(Run("/requisition-overview", typeof(RequisitionOverview), null)));
+    }
+
+    [Fact]
+    public void Opening_a_row_reads_the_clicked_row_too()
+    {
+        var json = Render(Run("/hotel-directory", typeof(HotelDirectory), "view",
+            parameters: new() { ["_clickedRow"] = Val("{\"id\":\"h3\",\"title\":\"Riu Playa\"}") }));
+        Assert.Contains("\"type\":\"EntityHeader\"", json);
+        Assert.Contains("\"_selectedId\":\"h3\"", json);
+    }
+
+    [Fact]
+    public void The_listings_own_search_answers_the_same_rows_as_data()
+    {
+        var inc = Run("/hotel-directory", typeof(HotelDirectory), "search",
+            parameters: new() { ["crudId"] = Val("\"collection\"") });
+        Assert.Null(inc.Fragments[0].Component);
+        Assert.Equal(["Riu Palace", "Riu Plaza", "Riu Playa"], RowsOf(inc).Select(Title));
+    }
+
+    [Fact]
+    public void A_hierarchy_is_drawn_by_the_listings_tree_layout()
+    {
+        var inc = Run("/catalogue-tree", typeof(CatalogueTreeDirectory), null);
+        var listing = Listing(inc);
+        Assert.Equal("tree", listing.GetProperty("gridLayout").GetString());
+        Assert.Equal("7 items", listing.GetProperty("subtitle").GetString()); // every node counts
+        var roots = RowsOf(inc);
+        Assert.Equal(["Rooms", "Spa"], roots.Select(Title));
+        Assert.False(roots[0].GetProperty("viewable").GetBoolean());
+        Assert.Equal(["Double room", "Suites"], Children(roots[0]).Select(Title));
+        var suites = Children(roots[0])[1];
+        Assert.Equal(["junior", "royal"], Children(suites).Select(r => r.GetProperty("id").GetString()));
+        // a leaf carries an empty children list and opens
+        var junior = Children(suites)[0];
+        Assert.Empty(Children(junior));
+        Assert.False(junior.TryGetProperty("viewable", out _));
+    }
+
+    [Fact]
+    public void The_selection_rides_in_the_fragment_state_under_the_renderers_key()
+    {
+        // the renderers mark the open row from state._selectedId (the listing contract)
+        var inc = Run("/catalogue-tree", typeof(CatalogueTreeDirectory), "view",
+            parameters: new() { ["id"] = Val("\"royal\"") });
+        var state = Val(Render(inc)).GetProperty("fragments")[0].GetProperty("state");
+        Assert.Equal("royal", state.GetProperty("_selectedId").GetString());
+        Assert.False(state.TryGetProperty("selectedId", out _));
+        // and it is read back from there on the next request: the detail stays open
+        var next = Render(Run("/catalogue-tree", typeof(CatalogueTreeDirectory), "filterCollection",
+            state: new() { ["_selectedId"] = Val("\"royal\""), ["search"] = Val("\"suite\"") }));
+        Assert.Contains("Detail of Royal suite", next);
+    }
+
+    [Fact]
+    public void Opening_a_nested_node_shows_its_detail()
+    {
+        var json = Render(Run("/catalogue-tree", typeof(CatalogueTreeDirectory), "view",
+            parameters: new() { ["id"] = Val("\"royal\"") }));
+        Assert.Contains("Detail of Royal suite", json);
+        Assert.DoesNotContain("\"type\":\"EmptyState\"", json);
+    }
+
+    [Fact]
+    public void The_tree_search_keeps_the_ancestors_of_every_match()
+    {
+        var inc = Run("/catalogue-tree", typeof(CatalogueTreeDirectory), "filterCollection",
+            state: new() { ["search"] = Val("\"royal\"") });
+        var roots = RowsOf(inc);
+        Assert.Equal(["Rooms"], roots.Select(Title));
+        Assert.Equal(["Suites"], Children(roots[0]).Select(Title));
+        Assert.Equal(["Royal suite"], Children(Children(roots[0])[0]).Select(Title));
+        Assert.Equal("3 items", Listing(inc).GetProperty("subtitle").GetString());
     }
 
     [Fact]
@@ -253,16 +455,14 @@ public class ArchetypeTests
     }
 
     [Fact]
-    public void Selecting_an_item_renders_its_detail_and_marks_the_card()
+    public void The_old_selection_action_still_selects()
     {
         var json = Render(Run("/hotel-directory", typeof(HotelDirectory), "selectCollectionItem",
             parameters: new Dictionary<string, object?> { ["_item"] = Val("\"h2\"") }));
         Assert.Contains("\"type\":\"EntityHeader\"", json);
-        Assert.Contains("Riu Plaza", json);
-        Assert.Contains("\"selected\":true", json);
+        Assert.Contains("\"subtitle\":\"Madrid\"", json);
         Assert.DoesNotContain("\"type\":\"EmptyState\"", json);
-        // the selection survives the response: it rides in initialData
-        Assert.Contains("\"selectedId\":\"h2\"", json);
+        Assert.Contains("\"_selectedId\":\"h2\"", json);
     }
 
     [Fact]

@@ -1,0 +1,20 @@
+/* The offline UI of the React renderers (SyncUi.tsx), in the contract tokens every kit defines. */
+.mateu-sync-indicator { display: inline-flex; align-items: center; }
+.mateu-sync-indicator--pending { --mateu-sync-tone: var(--fgColor-attention, #9a6700); }
+.mateu-sync-indicator--attention { --mateu-sync-tone: var(--fgColor-danger, #d1242f); }
+.mateu-sync-indicator--pending svg, .mateu-sync-indicator--attention svg { color: var(--mateu-sync-tone); fill: currentColor; }
+.mateu-offline-line {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--base-size-8, 8px);
+  padding: var(--base-size-4, 4px) var(--base-size-16, 16px);
+  border-bottom: var(--borderWidth-thin, 1px) solid var(--borderColor-muted, #d1d9e0);
+  background: var(--bgColor-muted, #f6f8fa); color: var(--fgColor-default, #1f2328);
+}
+.mateu-sync-panel { display: grid; gap: var(--base-size-8, 8px); }
+.mateu-sync-panel h3 { margin: var(--base-size-12, 12px) 0 0; }
+.mateu-sync-item {
+  display: grid; gap: var(--base-size-4, 4px); padding: var(--base-size-8, 8px) 0;
+  border-bottom: var(--borderWidth-thin, 1px) solid var(--borderColor-muted, #d1d9e0);
+}
+.mateu-sync-meta { color: var(--fgColor-muted, #59636e); }
+.mateu-sync-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--base-size-8, 8px); }
+.mateu-sync-warning { margin: 0; padding: var(--base-size-8, 8px); border-radius: var(--borderRadius-medium, 6px); background: #ffebe9; color: #1a1a1a; }

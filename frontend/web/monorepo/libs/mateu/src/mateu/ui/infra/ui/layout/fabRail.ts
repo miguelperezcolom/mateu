@@ -314,6 +314,7 @@ const clearView = (element: HTMLElement) => {
     element.removeAttribute('data-aside')
     element.style.removeProperty('--mateu-aside-squeeze')
     element.style.removeProperty('--mateu-aside-pad-end')
+    element.style.removeProperty('--mateu-header-overhang-end')
 }
 
 const publish = () => {
@@ -350,6 +351,12 @@ const publish = () => {
         owner.style.setProperty('--mateu-aside-squeeze', `${layout.squeeze ?? 0}px`)
         if (layout.padEnd !== undefined) owner.style.setProperty('--mateu-aside-pad-end', `${layout.padEnd}px`)
         else owner.style.removeProperty('--mateu-aside-pad-end')
+        // A record page's header spans what the listing's did (data-record-frame, mateu-ux): it
+        // reaches over the channel by what the channel added to the view's end padding.
+        const start = parseFloat(getComputedStyle(owner).paddingLeft) || 0
+        if (owner.hasAttribute('data-record-frame') && layout.padEnd !== undefined && layout.padEnd > start) {
+            owner.style.setProperty('--mateu-header-overhang-end', `${layout.padEnd - start}px`)
+        } else owner.style.removeProperty('--mateu-header-overhang-end')
     } else {
         clearView(owner)
     }

@@ -1,5 +1,5 @@
 import { dirtyGuard } from '@infra/ui/dirtyGuard.ts'
-import { interpolate } from './interpolation.ts'
+import { evaluateTemplate } from './interpolation.ts'
 import { safeNavigate } from './safeNavigate.ts'
 import { routeTargetUrl } from './navigationUrl.ts'
 import { underPublicBase } from '@infra/http/publicBase.ts'
@@ -13,29 +13,121 @@ import { underPublicBase } from '@infra/http/publicBase.ts'
  * than the whole of it.
  *
  * The template is evaluated with the clicked row in scope as `row`, alongside the listing's own
- * `state` and `data`: `people/${row.id}`.
+ * `state` and `data` — and `route`, the path parameters of every level of the route on screen
+ * (`data._routeParams`): `people/${row.id}`, `./${row.id}`, `/customers/${route.customerId}/orders/${row.id}`.
+ * A template starting with `./` or `../` resolves UNDER `current` (the route on screen); see
+ * {@link rowRouteTarget}. Without `current`, the route the browser is on.
  */
 export function rowRouteOf(
     template: string | undefined,
     row: unknown,
-    state?: Record<string, any>,
-    data?: Record<string, any>,
+    state?: Record<string, unknown>,
+    data?: Record<string, unknown>,
+    current?: string,
+): string | undefined {
+    return rowRouteTarget(template, row, { state, data }, current ?? currentRoute())
+}
+
+/** The scopes a row route reads besides the row. `route` defaults to `data._routeParams`. */
+export interface RowRouteScope {
+    state?: Record<string, unknown>
+    data?: Record<string, unknown>
+    route?: Record<string, unknown>
+}
+
+/**
+ * THE row-route rule, pinned by conformance/client/row-routes.json (Redwood `rowRouteTargetOf`,
+ * React Native `rowRouteTarget`, IntelliJ `RowOpen.routeOf` say the same):
+ *
+ * - the placeholders are interpolated against `row`, `state`, `data` and `route`. In a template that
+ *   is ONE placeholder (`${row.url}`) the value is taken whole; in a composed one every value is a
+ *   path segment, percent-encoded, so `../../admin` or `x?y=1#z` can neither leave its segment nor
+ *   add a query. A placeholder with no value, or a dot segment a value made, gives NO route: better
+ *   to do nothing than to land somewhere nobody declared;
+ * - a whole URL (a scheme, `//`) is left as it is: it leaves the app;
+ * - `./x` and `../x` resolve under `current`, read as a directory (its query dropped, never above
+ *   the mount root): a row of "ACME's orders" opens `/customers/acme/orders/1234`, one level deeper;
+ * - `/x` and a bare `x` are mount-relative, the meaning a bare template always had (the server sends
+ *   `./…` when a bare template names a level below the route, see RouteChains.relativeRowRoute).
+ *
+ * Returns the app route (a resolved relative one from the mount root, `/…`; any other as written),
+ * or the URL; undefined when there is none.
+ */
+export function rowRouteTarget(
+    template: string | undefined,
+    row: unknown,
+    scope: RowRouteScope = {},
+    current: string = '',
 ): string | undefined {
     if (!template || row == null) return undefined
-    // A template that is ONE placeholder (`${row.url}`) is a whole route or URL, taken as it is. In a
-    // composed one (`people/${row.id}`) every value is a path segment: it is percent-encoded, like
-    // Redwood does, so a value `../../admin` or `x?y=1#z` can neither leave the mount nor add a query.
+    const state = scope.state
+    const data = scope.data
+    const route = scope.route ?? (data?.['_routeParams'] as Record<string, unknown> | undefined) ?? {}
+    const extra = { row, route }
     const whole = /^\s*\$\{[^}]*\}\s*$/.test(template)
-    const route = whole
-        ? interpolate(template, state, data, { row })
-        : template.replace(/\$\{[^}]*\}/g, (placeholder) => {
-            const value = interpolate(placeholder, state, data, { row })
-            return value === placeholder ? placeholder : encodeURIComponent(value)
-        })
-    // An unresolved template comes back unchanged, and navigating to a literal "${row.id}" would
-    // land on a route nobody declared. Better to do nothing than to leave the user somewhere wrong.
-    if (!route || route === template || route.includes('${')) return undefined
-    return route
+    let missing = false
+    const valueOf = (placeholder: string): string => {
+        let value: string
+        try {
+            value = evaluateTemplate(placeholder, state ?? {}, data ?? {}, extra)
+        } catch {
+            value = ''
+        }
+        if (value === '' || value === placeholder) missing = true
+        return value
+    }
+    const interpolated = whole
+        ? valueOf(template).trim()
+        : template.replace(/\$\{[^}]*\}/g, (placeholder) => encodeURIComponent(valueOf(placeholder)))
+    if (missing || !interpolated || interpolated.includes('${')) return undefined
+    if (isExternalRoute(interpolated)) return interpolated.trim()
+    return resolveRoute(interpolated, current, whole ? 0 : relativePrefixLength(template))
+}
+
+/** How many characters of the template's start are its relative prefix (`./`, `../../`). */
+const relativePrefixLength = (template: string): number => {
+    const m = /^\s*((?:\.\.?\/)+|\.\.?$)/.exec(template)
+    return m ? m[0].length : 0
+}
+
+/**
+ * `route` (interpolated) resolved against `current`. Only the template's own leading `./` / `../`
+ * steps resolve; a `.` or `..` segment after them came from a value and gives no route.
+ */
+const resolveRoute = (route: string, current: string, prefix: number): string | undefined => {
+    const trimmed = route.trim()
+    const cut = trimmed.search(/[?#]/)
+    const path = cut < 0 ? trimmed : trimmed.substring(0, cut)
+    const suffix = cut < 0 ? '' : trimmed.substring(cut)
+    const relative = prefix > 0
+    const stack = relative ? segmentsOf(String(current ?? '').split(/[?#]/)[0]) : []
+    const steps = relative ? path.substring(0, prefix) : ''
+    for (const step of steps.split('/')) {
+        if (step === '..') stack.pop()
+    }
+    for (const segment of segmentsOf(relative ? path.substring(prefix) : path)) {
+        if (segment === '.' || segment === '..') return undefined
+        stack.push(segment)
+    }
+    // an absolute or bare route keeps its spelling (a bare one is joined under the mount by the
+    // navigation, as it always was); a resolved relative one is spelled from the mount root
+    return relative ? '/' + stack.join('/') + suffix : trimmed
+}
+
+const segmentsOf = (path: string): string[] => path.split('/').filter(s => s !== '')
+
+/**
+ * The route the browser is on, mount-relative: the address bar's path without the page's mount
+ * (the top `mateu-ui`'s path prefix) — what a `./` row route resolves under.
+ */
+export function currentRoute(from?: Element): string {
+    if (typeof window === 'undefined' || !window.location) return ''
+    const path = window.location.pathname ?? ''
+    const ui = (from ? closestAcrossShadows(from, 'mateu-ui') : document?.querySelector?.('mateu-ui')) as
+        (Element & { pathPrefix?: string }) | undefined | null
+    const prefix = trimSlashesAtEnd(ui?.pathPrefix ?? ui?.getAttribute?.('pathprefix') ?? ui?.getAttribute?.('pathPrefix') ?? '')
+    if (prefix && (path === prefix || path.startsWith(prefix + '/'))) return path.substring(prefix.length) || '/'
+    return path
 }
 
 /**

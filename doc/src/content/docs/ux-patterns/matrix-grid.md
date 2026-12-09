@@ -65,7 +65,7 @@ Folding sections is client-side state and survives the re-render that follows an
 ## Where it works
 
 - **Redwood (Oracle VB)** — painted by JET's own **`oj-data-grid`** over a `RowDataGridProvider`: the sections are tree rows with JET's disclosure icons, the month a nested column header, and editing is the grid's cell edit mode (F2 / Enter / typing; non-editable cells are read-only through `cell.editable`).
-- **Vaadin** — the shared `mateu-matrix-grid` element (sticky headers and row labels; double click, Enter or F2 to edit; Escape cancels).
+- **Vaadin** — the shared `mateu-matrix-grid` element (sticky headers and row labels; double click, Enter or F2 to edit, with the cell's value selected so typing replaces it, as in a spreadsheet; Escape cancels).
 - **React Native** and the **IntelliJ plugin** — a fixed label column with horizontally scrolling cells / a `JBTable` with a row header.
 - Also available from the C# (`new MatrixGrid { … }`) and Python (`fluent.MatrixGrid(…)`) backends.
 

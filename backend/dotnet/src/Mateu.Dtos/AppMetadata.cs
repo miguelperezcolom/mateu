@@ -16,6 +16,11 @@ public record AppMetadataDto(
     public string HomeBaseUrl { get; init; } = "";
 
     public string HomeServerSideType { get; init; } = "";
+
+    /// <summary>The uri prefix the home's content lives under (a remote section's path); absent
+    /// unless the shell names one. (Mirrors io.mateu.dtos.AppDto.homeUriPrefix.)</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? HomeUriPrefix { get; init; }
     public string ServerSideType { get; init; } = "";
     public string RootRoute { get; init; } = "";
 
@@ -42,6 +47,11 @@ public record AppMetadataDto(
     /// <summary>The text of the Follow mode button while it is on ([AI(FollowingLabel)]); null = the
     /// renderer's own. (Mirrors AppDto.followingLabel.)</summary>
     public string? FollowingLabel { get; init; }
+
+    /// <summary>Where the agent keeps the user's conversations ([AI(Conversations)], YAML
+    /// ai.conversations); null = none: the chat panel offers no New conversation or History.
+    /// (Mirrors AppDto.conversationsUrl.)</summary>
+    public string? ConversationsUrl { get; init; }
 
     public IReadOnlyList<AppContextSelectorDto> ContextSelectors { get; init; } = [];
 
@@ -84,6 +94,12 @@ public record AppMetadataDto(
     /// AppDto.themeToggle.)</summary>
     public bool ThemeToggle { get; init; }
 
+    /// <summary>The colour scheme the app opens in until the user flips the theme toggle
+    /// ([App(DefaultColorScheme)], YAML <c>defaultColorScheme</c>): "light" or "dark"; null = follow
+    /// the device. (Mirrors io.mateu.dtos.AppDto.defaultColorScheme.)</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? DefaultColorScheme { get; init; }
+
     /// <summary>App-wide keyboard shortcuts and quick-launch codes ([AppShortcut]). (Mirrors
     /// io.mateu.dtos.AppDto.shortcuts.)</summary>
     public IReadOnlyList<AppShortcutDto> Shortcuts { get; init; } = [];
@@ -100,6 +116,16 @@ public record AppMetadataDto(
     /// it (the _presence app-level action + PresenceChanged commands on the app event stream).
     /// EXPERIMENTAL. (Mirrors AppDto.presence.)</summary>
     public bool Presence { get; init; }
+
+    /// <summary>The caller's saved listing views are kept on the SERVER (the <c>_saved-views-*</c>
+    /// app-level actions): the app keeps them there and the caller signed in. False = the renderer
+    /// keeps them in the browser. EXPERIMENTAL.</summary>
+    public bool SavedViewsOnServer { get; init; }
+
+    /// <summary>The app has at least one offline dataset the caller may hold: a device may ask for
+    /// its offline manifest (<c>_offline-manifest</c>) and keep working without connection on the
+    /// screens it names. EXPERIMENTAL. (Mirrors AppDto.offline.)</summary>
+    public bool Offline { get; init; }
 
     /// <summary>The signed-in user the header's user menu shows; null (omitted) for an anonymous
     /// caller. EXPERIMENTAL. (Mirrors AppDto.user.)</summary>
@@ -201,6 +227,11 @@ public record AppMetadataDto(
     /// <summary>The brand accent, a CSS colour (Java's AppDto.accentColor).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? AccentColor { get; init; }
+    /// <summary>The app's default page width — fixed | fullWidth | edgeToEdge — for every page that
+    /// declares none, before the renderer infers one; null = the inference decides (Java's
+    /// AppDto.pageWidth, @App(pageWidth) / AppShell.pageWidth).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? PageWidth { get; init; }
     /// <summary>The assistant chat's MCP endpoint (Java's AppDto.mcpUrl).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? McpUrl { get; init; }
@@ -265,6 +296,27 @@ public record AppHeaderActionDto(
     /// absolute like a menu route. Omitted when null. (Java's AppHeaderActionDto.route.)</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? Route { get; init; }
+    /// <summary>The heading of the section this entry belongs to inside its menu. Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Section { get; init; }
+    /// <summary>Draws a separator before the entry. Omitted when false.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SeparatorBefore { get; init; }
+    /// <summary>Rendered disabled. Omitted when false.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Disabled { get; init; }
+    /// <summary>The <c>${…}</c> text shown while the entry is disabled. Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? DisabledReason { get; init; }
+    /// <summary>The <c>${…}</c> question asked before dispatching. Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Confirm { get; init; }
+    /// <summary>An expression (scope appState, appData); falsy → disabled. Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? EnabledWhen { get; init; }
+    /// <summary>An expression; falsy → not drawn. Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? VisibleWhen { get; init; }
 }
 
 public record MenuItemDto(string Label, string Route, string ServerSideType)

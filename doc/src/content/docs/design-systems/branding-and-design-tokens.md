@@ -14,7 +14,9 @@ Because the UI is *declared* and the look lives in the renderer, branding is **C
 not per-screen work. Set them once and every generated screen is on-brand at once — no screen is
 touched. Mateu's production `mateu-vaadin` renderer themes through **Lumo variables** (`--lumo-*`), and
 Mateu's own components read those variables (with fallbacks), so a corporate theme is a set of Lumo
-overrides driven by your tokens.
+overrides driven by your tokens. The renderer already ships its own look on top of Lumo (outlined
+fields, softer corners, slate neutrals — see [the Vaadin renderer's look](/java-ui-definition/annotations/styling/#the-vaadin-renderers-look));
+your brand tokens override it the same way they override stock Lumo.
 
 A worked example ships in the repo: [`frontend/reference-renderer/brand-theme.css`](/design-systems/reference-renderer/)
 themes a demo to a fictitious brand ("Acme") — a red `#D2232A` and a gold `#CA9C4E`. Its shape:
@@ -23,7 +25,9 @@ themes a demo to a fictitious brand ("Acme") — a red `#D2232A` and a gold `#CA
 :root {
   /* 1 · brand tokens (once) */
   --brand-red: #d2232a; --brand-gold: #ca9c4e; --brand-ink: #1f1a17; /* … */
-  /* 2 · map to Lumo → themes the production mateu-vaadin renderer */
+}
+/* 2 · map to Lumo → themes the production mateu-vaadin renderer */
+html mateu-ui, html mateu-ui[theme] {
   --lumo-primary-color: var(--brand-red);
   --lumo-primary-text-color: #8f1418;
   --lumo-error-color: var(--brand-red);
@@ -31,6 +35,13 @@ themes a demo to a fictitious brand ("Acme") — a red `#D2232A` and a gold `#CA
   --lumo-font-family: var(--brand-font-body);
 }
 ```
+
+Put the Lumo overrides on `mateu-ui`, not on `:root`. The renderer re-declares Lumo's tokens on its
+own `<mateu-ui>` element, so that a page embedding a Mateu app can't repaint it by accident
+([embedding](/mateu-about/embed/)), and a closer declaration wins. `html mateu-ui[theme]` is one
+selector more specific than the renderer's own rules, so it wins in light and dark mode and in both
+looks (the default and `data-mateu-look="classic"`). For a token that should change only in dark
+mode, use `html mateu-ui[theme~='dark']`.
 
 Run the [reference renderer](/design-systems/reference-renderer/) and flip the **Theme** switch to see
 the *same wire* rendered default vs. branded — the proof that brand is a layer, not a rewrite:
@@ -41,6 +52,24 @@ the *same wire* rendered default vs. branded — the proof that brand is a layer
 
 Nothing in the definition changed between the two — only the token layer. **Proven at scale:** Wefox ran
 on Mateu with its own corporate design system in production.
+
+### The Aura renderer: brand it with Aura's tokens
+
+[`mateu-vaadin-aura`](/design-systems/vaadin-aura/) themes the same renderer with Vaadin's Aura, and
+there the brand is Aura's tokens, not Lumo's — the accent, the app background, the corner radius,
+the type — on the page and on `mateu-ui`, the same selector rule as above:
+
+```css
+html, html mateu-ui, html mateu-ui[theme] {
+  --aura-accent-color-light: var(--brand-red);
+  --aura-accent-color-dark: #ff6b6b;
+  --aura-base-radius: 5;
+  --aura-font-family: var(--brand-font-body);
+}
+```
+
+Mateu's own components follow them through the renderer's bridge (it declares the `--lumo-*` names
+they read in Aura's terms); `--lumo-*` overrides do not theme the Aura renderer.
 
 ### Logos & fonts (bring your own asset)
 Colour and type are tokens; the **logo is your trademark** — drop the official asset into the app

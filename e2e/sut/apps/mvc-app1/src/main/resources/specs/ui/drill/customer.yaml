@@ -1,0 +1,16 @@
+type: Form
+title: ${state.name}
+content:
+  - {type: FormField, id: city, label: City, readOnly: true}
+  - type: Listing
+    id: orders
+    title: Orders
+    # bare, but a level below this route exists (dd/customers/:customerId/orders/:orderId): the
+    # server sends it as ./orders/${row.id}
+    rowRoute: orders/${row.id}
+    rowsSource:
+      url: /drill/customers/${route.customerId}/orders.json
+      itemsPath: content
+    columns:
+      - {type: GridColumn, id: id, label: Order, identifier: true}
+      - {type: GridColumn, id: status, label: Status}

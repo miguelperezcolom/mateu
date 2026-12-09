@@ -1,0 +1,11 @@
+{
+  "messages" : [ {
+    "duration" : 4000,
+    "persistence" : "toast",
+    "position" : "middle",
+    "text" : "description | Typed text | es | click",
+    "title" : "Review",
+    "variant" : "success"
+  } ],
+  "wireVersion" : "3.0"
+}

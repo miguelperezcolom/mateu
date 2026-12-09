@@ -27,11 +27,23 @@ export interface ActionFlags {
   /** `@Action(offline = QUEUE)` (wire `offline: "queue"`): kept in the offline send queue when it
    *  cannot reach the server (offlineQueue.ts). */
   offline: Record<string, boolean>;
+  /** `fieldsToValidate` (comma-separated on the wire): a PARTIAL validation — only these fields are
+   *  checked before the action runs (the web's checkValidations). */
+  fieldsToValidate: Record<string, string[]>;
+  /** `customEvent {eventName, detail}`: the action dispatches that event on the session's bus
+   *  (what `@SubscribeTo` hears) and is never sent to the server — the web's mateu-component rule. */
+  customEvent: Record<string, { eventName: string; detail: unknown }>;
+}
+
+/** A field list as the wire spells it: `"a,b"` or `["a", "b"]`; blanks dropped. */
+function fieldListOf(v: unknown): string[] {
+  const parts = Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : [];
+  return parts.map((p) => String(p ?? '').trim()).filter(Boolean);
 }
 
 /** Reads the flags of the wire `actions` list; entries without an id are skipped. */
 export function actionFlagsOf(actions: unknown): ActionFlags {
-  const flags: ActionFlags = { ids: [], validationRequired: {}, rowsSelectedRequired: {}, confirmation: {}, sse: {}, bubble: {}, restData: {}, timeoutMillis: {}, idempotent: {}, js: {}, offline: {} };
+  const flags: ActionFlags = { ids: [], validationRequired: {}, rowsSelectedRequired: {}, confirmation: {}, sse: {}, bubble: {}, restData: {}, timeoutMillis: {}, idempotent: {}, js: {}, offline: {}, fieldsToValidate: {}, customEvent: {} };
   for (const a of asArray(actions)) {
     const id = str(a['id']);
     if (!id) continue;
@@ -48,6 +60,11 @@ export function actionFlagsOf(actions: unknown): ActionFlags {
     if (a['idempotent'] === true) flags.idempotent[id] = true;
     if (typeof a['js'] === 'string' && a['js'].trim()) flags.js[id] = a['js'];
     if (a['offline'] === 'queue') flags.offline[id] = true;
+    const only = fieldListOf(a['fieldsToValidate']);
+    if (only.length > 0) flags.fieldsToValidate[id] = only;
+    const ce = a['customEvent'] as Json | null | undefined;
+    const ceName = ce && typeof ce === 'object' ? str(ce['eventName'] ?? ce['name']) : '';
+    if (ceName) flags.customEvent[id] = { eventName: ceName, detail: (ce as Json)['detail'] ?? null };
   }
   return flags;
 }
@@ -196,6 +213,44 @@ export function namedEventOf(cmdData: Json | null | undefined, emitsName: string
   return { eventName, payload };
 }
 
+/** A tab of a nested App's chrome: one menu leaf that navigates. */
+export interface NestedAppTab { label: string; route: string; consumedRoute: string; serverSideType: string }
+
+/** What a TABS App nested in the content keeps above the screens it opens (a record master of
+ *  routes.yaml: "Customer 7" over its Orders / Notes tabs) — the web renderer's nested mateu-app. */
+export interface NestedAppChrome { serverSideType: string; route: string; title: string; subtitle: string; tabs: NestedAppTab[] }
+
+/**
+ * The chrome of an App a view was opened through, when it draws one in the content: a TABS app at a
+ * route of its own (the root shell answering a menu navigation, or a remote's shell, keeps none).
+ */
+export function nestedAppChromeOf(meta: Json): NestedAppChrome | null {
+  if (str(meta['variant']) !== 'TABS') return null;
+  const route = str(meta['route']);
+  if (!route || route === '/') return null;
+  const home = appHomeOf(meta);
+  const tabs: NestedAppTab[] = [];
+  const walk = (items: unknown) => {
+    if (!Array.isArray(items)) return;
+    for (const it of items as Json[]) {
+      if (!it || typeof it !== 'object' || it['separator'] === true || it['visible'] === false) continue;
+      if (Array.isArray(it['submenus']) && (it['submenus'] as unknown[]).length) walk(it['submenus']);
+      else if (str(it['route'])) {
+        const r = str(it['route']);
+        tabs.push({
+          label: str(it['label']),
+          route: r,
+          consumedRoute: str(it['consumedRoute']),
+          // the home entry opens what the home opens; another one is resolved by its route
+          serverSideType: r === home.route ? home.serverSideType : str(it['serverSideType']),
+        });
+      }
+    }
+  };
+  walk(meta['menu']);
+  return { serverSideType: str(meta['serverSideType']), route, title: str(meta['title']), subtitle: str(meta['subtitle']), tabs };
+}
+
 /** An App shell's home: route, consumed route and type (the app's own type when none is named). */
 export function appHomeOf(meta: Json): { route: string; consumedRoute: string; serverSideType: string } {
   return {
@@ -340,4 +395,23 @@ export function notificationToastOf(metadata: Json): { title: string | null; tex
   const text = str(metadata['text']) || str(metadata['message']) || title;
   const duration = Number(metadata['duration']) || undefined;
   return { title: title && text !== title ? title : null, text, variant, duration };
+}
+
+/** The errors of the fields an action validates (`fieldsToValidate`), or all of them. */
+export function onlyFields(errors: Record<string, string>, fields: string[] | undefined): Record<string, string> {
+  if (!fields || fields.length === 0) return errors;
+  return Object.fromEntries(Object.entries(errors).filter(([fieldId]) => fields.includes(fieldId)));
+}
+
+/**
+ * Whether an OnLoad trigger may fire now — its `times` (1 by default, 0 = unlimited) over the life
+ * of the screen — and counts the firing when it may (the web's claimOnLoadFiring).
+ */
+export function claimOnLoad(fired: Map<string, number>, actionId: string, times: unknown): boolean {
+  const n = Number(times);
+  const limit = Number.isFinite(n) && n >= 0 && times !== null && times !== undefined ? n : 1;
+  const count = fired.get(actionId) ?? 0;
+  if (limit > 0 && count >= limit) return false;
+  fired.set(actionId, count + 1);
+  return true;
 }

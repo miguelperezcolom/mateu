@@ -1,0 +1,111 @@
+{
+  "about": "Multi-line listing rows (`@Line(n)` on a row field → `GridColumn.line`): what each EXTRA line of a row shows. Columns without `line` (or line ≤ 1) are line 1, the table's own columns, and never appear here. For every line > 1, in ascending order, its columns in wire order become «Label: value» pairs — EXCEPT a pair whose value is blank (null, missing, a blank string, an empty list, a money without amount, a status without message), which is not drawn; a line left with no pair is not drawn either. 0 and false are values. The text: an enum value with a `valueLabels` entry reads as its label; a status ({type, message}) as its message; money ({amount, currency}) as \"amount currency\"; an option-ish object as its label/text/name; a list as its items joined by \", \"; true/false as ✓/✗; anything else as a string, trimmed. `expected` = the lines, each a list of {id, label, text}. How the lines are DRAWN is the same in every renderer too (one block per row: no rule between a row's own lines, the boundary between rows; lines 2+ muted, smaller, starting under the first data column; a long value cut with an ellipsis, its whole «Label: value» as the tooltip). Run by libs/mateu (listingLines.conformance.test.ts, the reference), Redwood (poc/test-conformance.mjs), React Native (src/core/listingLines.conformance.test.ts) and IntelliJ (ListingLinesConformanceTest.kt).",
+  "cases": [
+    {
+      "name": "without @Line there are no extra lines",
+      "columns": [{ "id": "hotel", "label": "Hotel" }, { "id": "holder", "label": "Holder", "line": 1 }],
+      "row": { "hotel": "Riu Plaza", "holder": "Ana" },
+      "expected": []
+    },
+    {
+      "name": "lines in ascending order, columns in wire order",
+      "columns": [
+        { "id": "hotel", "label": "Hotel" },
+        { "id": "version", "label": "Version", "line": 3 },
+        { "id": "agency", "label": "Agency", "line": 2 },
+        { "id": "board", "label": "Board", "line": 2 }
+      ],
+      "row": { "hotel": "Riu Plaza", "agency": "Viajes Sol", "board": "HB", "version": 4 },
+      "expected": [
+        [{ "id": "agency", "label": "Agency", "text": "Viajes Sol" }, { "id": "board", "label": "Board", "text": "HB" }],
+        [{ "id": "version", "label": "Version", "text": "4" }]
+      ]
+    },
+    {
+      "name": "a pair with a blank value is not drawn",
+      "columns": [
+        { "id": "hotel", "label": "Hotel" },
+        { "id": "agency", "label": "Agency", "line": 2 },
+        { "id": "iata", "label": "IATA", "line": 2 },
+        { "id": "voucher", "label": "Voucher", "line": 2 },
+        { "id": "notes", "label": "Notes", "line": 2 },
+        { "id": "tags", "label": "Tags", "line": 2 },
+        { "id": "missing", "label": "Missing", "line": 2 }
+      ],
+      "row": { "hotel": "Riu Plaza", "agency": "Viajes Sol", "iata": null, "voucher": "", "notes": "   ", "tags": [] },
+      "expected": [[{ "id": "agency", "label": "Agency", "text": "Viajes Sol" }]]
+    },
+    {
+      "name": "a line left with no pair is not drawn",
+      "columns": [
+        { "id": "hotel", "label": "Hotel" },
+        { "id": "iata", "label": "IATA", "line": 2 },
+        { "id": "version", "label": "Version", "line": 3 }
+      ],
+      "row": { "hotel": "Riu Plaza", "iata": null, "version": 2 },
+      "expected": [[{ "id": "version", "label": "Version", "text": "2" }]]
+    },
+    {
+      "name": "every pair blank: no extra line at all",
+      "columns": [{ "id": "hotel", "label": "Hotel" }, { "id": "iata", "label": "IATA", "line": 2 }],
+      "row": { "hotel": "Riu Plaza" },
+      "expected": []
+    },
+    {
+      "name": "0 and false are values",
+      "columns": [
+        { "id": "hotel", "label": "Hotel" },
+        { "id": "children", "label": "Children", "line": 2 },
+        { "id": "paid", "label": "Paid", "line": 2 }
+      ],
+      "row": { "hotel": "Riu Plaza", "children": 0, "paid": false },
+      "expected": [[{ "id": "children", "label": "Children", "text": "0" }, { "id": "paid", "label": "Paid", "text": "✗" }]]
+    },
+    {
+      "name": "values read as text: status, money, enum labels, lists, booleans; trimmed",
+      "columns": [
+        { "id": "hotel", "label": "Hotel" },
+        { "id": "status", "label": "Status", "line": 2 },
+        { "id": "total", "label": "Total", "line": 2 },
+        { "id": "channel", "label": "Channel", "line": 2, "valueLabels": { "DIRECT_WEB": "Direct (web)" } },
+        { "id": "rooms", "label": "Rooms", "line": 2 },
+        { "id": "vip", "label": "VIP", "line": 2 },
+        { "id": "holder", "label": "Holder", "line": 2 }
+      ],
+      "row": {
+        "hotel": "Riu Plaza",
+        "status": { "type": "SUCCESS", "message": "Confirmed" },
+        "total": { "amount": 120.5, "currency": "EUR" },
+        "channel": "DIRECT_WEB",
+        "rooms": ["101", "102"],
+        "vip": true,
+        "holder": "  Ana López  "
+      },
+      "expected": [[
+        { "id": "status", "label": "Status", "text": "Confirmed" },
+        { "id": "total", "label": "Total", "text": "120.5 EUR" },
+        { "id": "channel", "label": "Channel", "text": "Direct (web)" },
+        { "id": "rooms", "label": "Rooms", "text": "101, 102" },
+        { "id": "vip", "label": "VIP", "text": "✓" },
+        { "id": "holder", "label": "Holder", "text": "Ana López" }
+      ]]
+    },
+    {
+      "name": "a status without message and a money without amount are blank",
+      "columns": [
+        { "id": "hotel", "label": "Hotel" },
+        { "id": "status", "label": "Status", "line": 2 },
+        { "id": "total", "label": "Total", "line": 2 },
+        { "id": "agency", "label": "Agency", "line": 2 }
+      ],
+      "row": { "hotel": "Riu Plaza", "status": { "type": "INFO", "message": "" }, "total": { "amount": null, "currency": "EUR" }, "agency": "Viajes Sol" },
+      "expected": [[{ "id": "agency", "label": "Agency", "text": "Viajes Sol" }]]
+    },
+    {
+      "name": "a long value is kept whole (the renderer cuts it, the tooltip shows it all)",
+      "columns": [{ "id": "hotel", "label": "Hotel" }, { "id": "remarks", "label": "Remarks", "line": 2 }],
+      "row": { "hotel": "Riu Plaza", "remarks": "Late arrival around midnight, guest asked for a quiet room away from the lift and a baby cot; pays the city tax at check-out" },
+      "expected": [[{ "id": "remarks", "label": "Remarks", "text": "Late arrival around midnight, guest asked for a quiet room away from the lift and a baby cot; pays the city tax at check-out" }]]
+    }
+  ]
+}

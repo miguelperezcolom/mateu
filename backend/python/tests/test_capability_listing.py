@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from mateu_ui.core import MateuRegistry, RunActionRq, SyncHandler  # noqa: E402
 from mateu_ui.core.registry import type_name  # noqa: E402
 from mateu_ui.uidl import (  # noqa: E402
+    subscribe_to,
     Creatable,
     Deletable,
     Editable,
@@ -94,6 +95,17 @@ class NavigableBooks(Listing[Book], Navigable[Book, str]):
         return next(b for b in BOOKS if b.id == id)
 
 
+@ui("elsewhere-books")
+class ElsewhereBooks(Listing[Book], Navigable[str, str]):
+    """Each book lives on another page: view answers where (mirrors Java's URI)."""
+
+    def search(self, request, http=None):
+        return list(BOOKS)
+
+    def view(self, id, http=None):
+        return f"/library/{id}"
+
+
 @ui("editable-books")
 class EditableBooks(Listing[Book], Editable[Book, str]):
     last_saved_title: str | None = None
@@ -125,6 +137,7 @@ class CreatableBooks(Listing[Book], Creatable[Book, str]):
 
 
 @ui("deletable-books")
+@subscribe_to("books-changed", "search")
 class DeletableBooks(Listing[Book], Deletable[str]):
     last_deleted: list[str] | None = None
 
@@ -314,6 +327,16 @@ def test_navigable_row_click_navigates_to_the_detail():
     assert any(c.type == "NavigateTo" and c.data == "/navigable-books/b1" for c in inc.commands)
 
 
+def test_a_navigable_view_that_answers_a_route_navigates_there():
+    inc = handler().handle(RunActionRq(
+        route="elsewhere-books/b1",
+        consumed_route="elsewhere-books",
+        server_side_type=type_name(ElsewhereBooks),
+        initiator_component_id="cap_app",
+    ))
+    assert any(c.type == "NavigateTo" and c.data == "/library/b1" for c in inc.commands)
+
+
 # ── + Editable (without Navigable) ────────────────────────────────────────────
 
 
@@ -411,3 +434,9 @@ def test_a_plain_listing_reaches_its_bulk_method_by_its_own_name():
         {"crud_selected_items": [{"id": "b1", "title": "El Quijote", "pages": 863}]},
     )
     assert PlainBulkBooks.last_archived == ["b1"]
+
+
+def test_a_promoted_listing_keeps_its_own_subscriptions():
+    """A dialog of the app closing with the listing's event makes it search again (Java's
+    CrudTriggersBuilder reads the listing class's @SubscribeTo)."""
+    assert '"books-changed"' in render(load("deletable-books"))

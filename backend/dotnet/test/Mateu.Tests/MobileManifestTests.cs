@@ -31,6 +31,20 @@ public class MobilePlainApp
 
 public class MobileHome { public string? Name { get; set; } }
 
+// No [MobileApp] icon / theme colour: like Java, the app's [Logo] (else [FavIcon]) and its
+// [App(AccentColor)] present it.
+[App("Branded", Route = "mobile-branded", AccentColor = "#d2232a"), Logo("/images/brand.svg"), FavIcon("/favicon.png")]
+public class MobileBrandedApp
+{
+    [MenuItem("Home")] public MobileHome Home() => new();
+}
+
+[App("Fav", Route = "mobile-fav"), FavIcon("/favicon.png")]
+public class MobileFavApp
+{
+    [MenuItem("Home")] public MobileHome Home() => new();
+}
+
 // Process-wide: DevSpecs.Enabled (dev mode) is global and adds devEvents to the manifest.
 [Collection(ProcessWideStateCollection.Name)]
 public class MobileManifestTests
@@ -50,6 +64,14 @@ public class MobileManifestTests
     public void The_acme_manifest_carries_the_declared_values_and_the_oidc_provider()
     {
         Assert.Equal(Acme, MobileManifest.Json(typeof(MobileAcmeApp)));
+    }
+
+    [Fact]
+    public void The_app_logo_and_accent_colour_present_it_when_nothing_else_does()
+    {
+        var json = MobileManifest.Json(typeof(MobileBrandedApp), null);
+        Assert.Contains("\"icon\":\"/images/brand.svg\",\"themeColor\":\"#d2232a\"", json);
+        Assert.Contains("\"icon\":\"/favicon.png\"", MobileManifest.Json(typeof(MobileFavApp), null));
     }
 
     [Fact]

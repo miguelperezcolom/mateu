@@ -26,6 +26,7 @@ import { UpdateAppButton } from './UpdateApp';
 import { ANONYMOUS_OWNER, OfflineQueue } from '../../core/offlineQueue';
 import { useQueueOwner } from '../../context/useQueueOwner';
 import { RenderBoundary } from '../../ui/RenderBoundary';
+import { askConfirm } from '../../ui/ConfirmHost';
 import { ServerActivity } from '../../core/serverActivity';
 import { ServerActivityBar } from '../../shell/ServerActivityBar';
 
@@ -250,6 +251,18 @@ export function UiSession({
   const signOutHere = async () => {
     // the phone stops receiving this UI's pushes first (core/remotePush.ts)
     await liveSession.current?.pushUnregister?.().catch(() => undefined);
+    // offline data: changes not sent yet are KEPT (locked until the same person signs in); the
+    // datasets declared wipeOnSignOut are deleted — asked first when changes wait (offline-sync.md §8)
+    const offlineNow = liveSession.current?.offline;
+    if (offlineNow?.active) {
+      const waiting = await offlineNow.pendingCount();
+      if (waiting > 0) {
+        const t = offlineNow.texts;
+        const go = await askConfirm({ title: t.signOutTitle, message: t.signOutPending(waiting), confirmLabel: t.signOutAnyway, destructive: true });
+        if (!go) return;
+      }
+      await offlineNow.signOut();
+    }
     // the queue of who signed out is SUSPENDED, not deleted: kept on the device, not sent, shown or
     // counted until the same person signs in again (offlineQueue.ts)
     forgetOwner();
@@ -284,6 +297,8 @@ export function UiSession({
   // OWNER: another person signing in to this UI gets their own (empty) queue and never sees, counts
   // or sends this one
   const outbox = useMemo(() => (owner ? new OfflineQueue(secretStore, entry.id, owner) : null), [entry.id, owner]);
+  // offline operation (src/offline): this owner's encrypted database of this UI, nobody else's
+  const offline = useMemo(() => (owner ? { uiId: entry.id, owner, currentOwner: ownerNow } : null), [entry.id, owner, ownerNow]);
 
   const name = manifest?.name ?? entry.name;
   const color = manifest?.themeColor ?? entry.themeColor;
@@ -343,7 +358,7 @@ export function UiSession({
         )}
         {/* one UI that cannot be drawn fails alone: the hub and the other open UIs go on */}
         <RenderBoundary key={`${sessionId}#${generation}`} where={entry.name}>
-          <MateuAppProvider config={{ baseUrl: entry.baseUrl, sessionId: sessionId!, appState: {}, auth: provider, onSession, bundle, snapshots, outbox, activity }}>
+          <MateuAppProvider config={{ baseUrl: entry.baseUrl, sessionId: sessionId!, appState: {}, auth: provider, onSession, bundle, snapshots, outbox, activity, offline }}>
             <SessionContent initialRoute={route} visible={visible} />
           </MateuAppProvider>
         </RenderBoundary>

@@ -46,6 +46,7 @@ final class StandardFormFieldBuilder {
         .optionsColumns(getOptionsColumns(field))
         .multiline(isMultiline(field))
         .link(getLink(field, instance, httpRequest))
+        .fieldActions(FieldActionsReader.buttonsOf(field, prefix))
         .autocomplete(
             io.mateu.core.infra.reflection.MetaAnnotations.isPresent(
                     field, io.mateu.uidl.annotations.Autocomplete.class)

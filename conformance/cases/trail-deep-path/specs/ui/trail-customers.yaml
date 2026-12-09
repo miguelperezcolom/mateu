@@ -1,0 +1,5 @@
+type: Form
+title: Customers
+content:
+  - type: Text
+    text: Customers

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { barTitleOf, bodyRepeatsBar } from './barTitle.ts';
+import { barTitleOf, bodyRepeatsBar, backBarTitleOf } from './barTitle.ts';
 
 test('the bar names the screen on view, not the app (RN-22)', () => {
   assert.equal(barTitleOf('Products', 'Acme backoffice'), 'Products');
@@ -19,4 +19,11 @@ test('a page header that repeats the bar drops its title; a different one stays'
   assert.equal(bodyRepeatsBar('Espresso machine', 'Products'), false);
   assert.equal(bodyRepeatsBar('Products', null), false, 'no bar (tabs): the body keeps its title');
   assert.equal(bodyRepeatsBar('', 'Products'), false);
+});
+
+test('a pushed screen\'s back bar: what the screen calls itself, not the key it was opened with', () => {
+  assert.equal(backBarTitleOf('Pressure 1.5 bar', '01a228d1-5536-72b3-9b2c-7c96d09da795'), 'Pressure 1.5 bar');
+  assert.equal(backBarTitleOf(null, 'New'), 'New');
+  assert.equal(backBarTitleOf('  ', 'New'), 'New');
+  assert.equal(backBarTitleOf(undefined, ''), '');
 });

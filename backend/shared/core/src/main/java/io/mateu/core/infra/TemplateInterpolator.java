@@ -53,13 +53,26 @@ public final class TemplateInterpolator {
       Map<String, Object> state,
       Function<String, String> secrets,
       UnaryOperator<String> escape) {
+    return interpolate(template, state, Map.of(), secrets, escape);
+  }
+
+  /**
+   * The same, with the {@code route} scope: {@code ${route.customerId}} reads the path parameters
+   * of every level of the route the request answers (see {@code RouteParamsData}).
+   */
+  public static String interpolate(
+      String template,
+      Map<String, Object> state,
+      Map<String, Object> route,
+      Function<String, String> secrets,
+      UnaryOperator<String> escape) {
     if (template == null || !template.contains("${")) {
       return template == null ? "" : template;
     }
     var matcher = PLACEHOLDER.matcher(template);
     var sb = new StringBuilder();
     while (matcher.find()) {
-      var value = valueOf(matcher.group(1).trim(), state, secrets);
+      var value = text(resolve(matcher.group(1).trim(), state, route, secrets));
       matcher.appendReplacement(sb, Matcher.quoteReplacement(escape.apply(value)));
     }
     matcher.appendTail(sb);
@@ -93,6 +106,19 @@ public final class TemplateInterpolator {
    */
   public static String interpolateUrl(
       String template, Map<String, Object> state, Function<String, String> secrets) {
+    return interpolateUrl(template, state, Map.of(), secrets);
+  }
+
+  /**
+   * {@link #interpolateUrl(String, Map, Function)} with the {@code route} scope ({@code
+   * ${route.customerId}}). A route value is chosen by the URL the client asked for: like the state,
+   * it is encoded by position and can never choose the origin.
+   */
+  public static String interpolateUrl(
+      String template,
+      Map<String, Object> state,
+      Map<String, Object> route,
+      Function<String, String> secrets) {
     if (template == null || !template.contains("${")) {
       return template == null ? "" : template;
     }
@@ -105,7 +131,7 @@ public final class TemplateInterpolator {
       var expr = matcher.group(1).trim();
       var explicitlyEncoded = encodeCallArgument(expr);
       var valueExpr = explicitlyEncoded != null ? explicitlyEncoded : expr;
-      var resolved = resolve(valueExpr, state, secrets);
+      var resolved = resolve(valueExpr, state, route, secrets);
       var value = explicitlyEncoded != null ? jsText(resolved) : text(resolved);
       String replacement;
       if (matcher.start() < originEnd) {
@@ -132,27 +158,28 @@ public final class TemplateInterpolator {
     return sb.toString();
   }
 
-  private static String valueOf(
-      String expr, Map<String, Object> state, Function<String, String> secrets) {
-    return text(resolve(expr, state, secrets));
-  }
-
   /**
    * The value an expression names, or null: {@code state.a} / {@code state.a.b}, {@code
    * secret.KEY}, a literal ({@code 'x'}, {@code "x"}, a number, {@code true}/{@code false}/{@code
    * null}), {@code a ?? b} (b when a is null or absent), or {@code encodeURIComponent(x)}.
    */
   private static Object resolve(
-      String rawExpr, Map<String, Object> state, Function<String, String> secrets) {
+      String rawExpr,
+      Map<String, Object> state,
+      Map<String, Object> route,
+      Function<String, String> secrets) {
     var expr = rawExpr.trim();
     // a plain path keeps its old meaning first: a FLAT key "a.b" in the state wins over a walk
     if (PLAIN_STATE_PATH.matcher(expr).matches()) {
       return path(state, expr.substring("state.".length()));
     }
+    if (PLAIN_ROUTE_PATH.matcher(expr).matches()) {
+      return path(route, expr.substring("route.".length()));
+    }
     // anything else is an expression, evaluated with the browser's meaning (ProxyExpression) so a
     // source flipped to proxy: true keeps sending what it sent from the browser
     try {
-      var value = ProxyExpression.evaluate(expr, state, secrets);
+      var value = ProxyExpression.evaluate(expr, state, route, secrets);
       return value == ProxyExpression.UNDEFINED ? null : value;
     } catch (ProxyExpression.Unsupported e) {
       warnUnsupported(expr, e.getMessage());
@@ -165,6 +192,8 @@ public final class TemplateInterpolator {
 
   private static final Pattern PLAIN_STATE_PATH =
       Pattern.compile("state\\.[A-Za-z_$][\\w$]*(\\.[A-Za-z_$][\\w$]*)*");
+
+  private static final Pattern PLAIN_ROUTE_PATH = Pattern.compile("route\\.[A-Za-z_$][\\w$]*");
 
   private static final java.util.Set<String> WARNED =
       java.util.concurrent.ConcurrentHashMap.newKeySet();

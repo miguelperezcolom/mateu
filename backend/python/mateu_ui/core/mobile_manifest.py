@@ -67,6 +67,23 @@ def release_version(version: str | None) -> str | None:
     return v if _RELEASE.match(v) else None
 
 
+def _app_presentation(app_type: type | None, key: str) -> str | None:
+    """A presentation member of the ``@app`` class (``logo``, ``favicon``, ``accent_color``): the
+    ``@app(...)`` presentation dict, else a class attribute ``__mateu_app_<key>__`` /
+    ``__mateu_<key>__`` set by a decorator. Blank = none."""
+    if app_type is None:
+        return None
+    presentation = getattr(app_type, "__mateu_app_presentation__", None) or {}
+    for value in (
+        presentation.get(key),
+        getattr(app_type, f"__mateu_app_{key}__", None),
+        getattr(app_type, f"__mateu_{key}__", None),
+    ):
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
 def manifest(app_type: type | None, mateu_version: str | None = None) -> dict[str, Any]:
     """The manifest of ``app_type`` (the ``@app`` class; None → a nameless "Mateu" app), as an
     ordered dict whose absent members are omitted (never null). ``mateuVersion`` is this
@@ -84,12 +101,14 @@ def manifest(app_type: type | None, mateu_version: str | None = None) -> dict[st
         or (humanize(app_type.__name__) if app_type else "Mateu")
     )
     out: dict[str, Any] = {"name": name, "shortName": pick("MATEU_MOBILE_SHORT_NAME", "short_name") or name}
-    # Icon and theme colour come only from the settings or @mobile_app: unlike Java (which falls
-    # back to @Logo/@FavIcon and @App(accentColor)), the app's accent colour is not used here.
-    icon = pick("MATEU_MOBILE_ICON", "icon")
+    # Icon and theme colour: the settings, else @mobile_app, else — like Java's MobileManifest —
+    # the app's own presentation: its logo, else its favicon, and its accent colour.
+    icon = pick("MATEU_MOBILE_ICON", "icon") or _app_presentation(app_type, "logo") or _app_presentation(
+        app_type, "favicon"
+    )
     if icon:
         out["icon"] = icon
-    theme_color = pick("MATEU_MOBILE_THEME_COLOR", "theme_color")
+    theme_color = pick("MATEU_MOBILE_THEME_COLOR", "theme_color") or _app_presentation(app_type, "accent_color")
     if theme_color:
         out["themeColor"] = theme_color
     out["wireVersion"] = WIRE_VERSION

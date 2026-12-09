@@ -66,10 +66,10 @@ internal sealed partial class SyncHandler
             "new" when profile.CanCreate =>
                 UIIncrementDto.Of(commands: [new UICommandDto(Target(rq), "NavigateTo", $"{baseRoute}/new")]),
             // a declared write: a repeated Idempotency-Key may answer from memory only from here on
-            "save" when profile.CanEdit => AfterCheckpoint(() => CapabilitySave(profile, listing, baseRoute, rq)),
-            "create" when profile.CanCreate => AfterCheckpoint(() => CapabilityCreate(profile, listing, baseRoute, rq)),
-            "delete" when profile.CanDelete => AfterCheckpoint(() => CapabilityDelete(profile, listing, rq)),
-            IRestorable<string>.RestoreAction when profile.CanDelete => AfterCheckpoint(() => UIIncrementDto.Of(
+            "save" when profile.CanEdit => AfterCheckpoint(profile.ListingType, rq.ActionId, () => CapabilitySave(profile, listing, baseRoute, rq)),
+            "create" when profile.CanCreate => AfterCheckpoint(profile.ListingType, rq.ActionId, () => CapabilityCreate(profile, listing, baseRoute, rq)),
+            "delete" when profile.CanDelete => AfterCheckpoint(profile.ListingType, rq.ActionId, () => CapabilityDelete(profile, listing, rq)),
+            IRestorable<string>.RestoreAction when profile.CanDelete => AfterCheckpoint(profile.ListingType, rq.ActionId, () => UIIncrementDto.Of(
                 fragments: CapabilitySearch(profile, listing, rq).Fragments, messages: [Restore(listing, rq)])),
             "cancel-new" or "cancel-edit" or "cancel-view" when profile.EditInDrawer =>
                 UIIncrementDto.Of(commands: [UICommandDto.CloseModal() with { TargetComponentId = Target(rq) },
@@ -80,9 +80,14 @@ internal sealed partial class SyncHandler
                 "new" when profile.CanCreate => CapabilityEntity(
                     profile, profile.FormType, CapabilityCreationForm(profile, listing),
                     "new", $"{baseRoute}/new", rq),
-                "view" when profile.CanView && id is not null => CapabilityEntity(
-                    profile, profile.DetailType, CapabilityView(profile, listing, id),
-                    "view", $"{baseRoute}/{id}", rq),
+                // a record that lives on another page: View answers where it is (a Uri), and the
+                // row goes there (mirrors Java's Navigable returning a URI)
+                "view" when profile.CanView && id is not null => CapabilityView(profile, listing, id) switch
+                {
+                    Uri uri => Navigate(uri.IsAbsoluteUri ? uri.AbsoluteUri : uri.OriginalString, null, rq),
+                    var detail => CapabilityEntity(profile, profile.DetailType, detail,
+                        "view", $"{baseRoute}/{id}", rq),
+                },
                 "edit" when profile.CanEdit && profile.CanView && id is not null => CapabilityEntity(
                     profile, profile.EditorType, CapabilityEdit(profile, listing, id),
                     "edit", $"{baseRoute}/{id}/edit", rq),
@@ -100,14 +105,16 @@ internal sealed partial class SyncHandler
 
     /// <summary>Claims the request's Idempotency-Key (<see cref="IdempotencyKeys.Checkpoint"/>) — the
     /// write is declared, so it passed its checks — then runs it.</summary>
-    private static UIIncrementDto AfterCheckpoint(Func<UIIncrementDto> write)
+    private static UIIncrementDto AfterCheckpoint(Type listingType, string? actionId, Func<UIIncrementDto> write)
     {
+        StepUpGate.CheckClass(listingType, actionId);
         IdempotencyKeys.Checkpoint();
         return write();
     }
 
     private static UIIncrementDto CapabilitySearch(CapabilityProfile profile, object listing, RunActionRqDto rq)
     {
+        rq = WithDeclaredPageSize(rq, listing);
         rq = NarrowListingQuery(rq, profile.RowType, profile.FiltersType);
         // Free text only when the listing declared ISearchable; typed filters only when it
         // declared IFilterable (mirrors Java's SearchRequestBuilder).
@@ -266,7 +273,7 @@ internal sealed partial class SyncHandler
     {
         var method = ActionGuard.ResolveRowAction(profile.ListingType, name);
         if (method is null) throw ActionGuard.NoSuchAction($"{rq.ActionId}");
-        ActionGuard.EnsureMayInvoke(profile.ListingType, method, rq.ActionId!);
+        ActionGuard.EnsureMayInvoke(profile.ListingType, method, rq.ActionId!, listing, rq);
         var result = method.Invoke(listing, BuildBulkArguments(method, rq));
         return result is null ? CapabilitySearch(profile, listing, rq) : MapResult(result, rq);
     }

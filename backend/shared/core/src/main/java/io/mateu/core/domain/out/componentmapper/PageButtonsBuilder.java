@@ -49,7 +49,42 @@ final class PageButtonsBuilder {
       String group,
       boolean groupPrimary,
       boolean separatorBefore,
-      int order) {}
+      int order,
+      Enablement enablement) {}
+
+  /** What hierarchical actions add to an annotated button (selection already compiled). */
+  private record Enablement(
+      String section,
+      String enabledWhen,
+      String visibleWhen,
+      String disabledReason,
+      String confirm,
+      boolean rowsSelectedRequired) {
+    static final Enablement NONE = new Enablement(null, null, null, null, null, false);
+
+    static Enablement from(AnnotatedElement element, HttpRequest httpRequest) {
+      var d = io.mateu.core.domain.ActionEnablement.declared(element);
+      if (d.isNone()) {
+        return NONE;
+      }
+      var compiled =
+          io.mateu.core.domain.ActionEnablement.compile(
+              d.selection(), d.enabledWhen(), d.disabledReason(), httpRequest);
+      return new Enablement(
+          d.section(),
+          compiled.enabledWhen(),
+          d.visibleWhen(),
+          compiled.disabledReason() == null
+              ? null
+              : TranslatorContext.translate(compiled.disabledReason()),
+          d.confirm() == null ? null : TranslatorContext.translate(d.confirm()),
+          compiled.rowsSelectedRequired());
+    }
+  }
+
+  private static String blankToNull(String value) {
+    return value == null || value.isBlank() ? null : value;
+  }
 
   static Collection<? extends UserTrigger> getButtons(Object instance, HttpRequest httpRequest) {
     if (instance instanceof ButtonsSupplier buttonsSupplier) {
@@ -86,7 +121,10 @@ final class PageButtonsBuilder {
     return getAllFields(instance.getClass()).stream()
         .filter(field -> MetaAnnotations.isPresent(field, marker))
         .filter(field -> isVisible(instance, field, httpRequest))
-        .map(field -> getRawButtonFromField(field, isDisabled(instance, field, httpRequest)));
+        .map(
+            field ->
+                getRawButtonFromField(
+                    field, isDisabled(instance, field, httpRequest), httpRequest));
   }
 
   private static Stream<RawButton> annotatedMethods(
@@ -96,7 +134,8 @@ final class PageButtonsBuilder {
         .filter(method -> isVisible(instance, method, httpRequest))
         .map(
             method ->
-                getRawButtonFromMethod(method, marker, isDisabled(instance, method, httpRequest)));
+                getRawButtonFromMethod(
+                    method, marker, isDisabled(instance, method, httpRequest), httpRequest));
   }
 
   /**
@@ -139,48 +178,110 @@ final class PageButtonsBuilder {
     var sorted = rawButtons.stream().sorted(Comparator.comparingInt(RawButton::order)).toList();
     var grouped = new LinkedHashMap<String, List<RawButton>>();
     for (var raw : sorted) {
-      String key = raw.group().isEmpty() ? "__solo__" + raw.actionId() : raw.group();
+      String top = topSegment(raw.group());
+      String key = top.isEmpty() ? "__solo__" + raw.actionId() : top;
       grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(raw);
     }
 
     List<UserTrigger> result = new ArrayList<>();
     for (var entry : grouped.entrySet()) {
       List<RawButton> group = entry.getValue();
-      if (group.size() == 1 && group.get(0).group().isEmpty()) {
+      if (group.size() == 1 && topSegment(group.get(0).group()).isEmpty()) {
         var r = group.get(0);
-        result.add(
-            Button.builder()
-                .label(r.label())
-                .actionId(r.actionId())
-                .disabled(r.disabled())
-                .buttonStyle(r.buttonStyle())
-                .color(r.buttonColor())
-                .size(r.buttonSize())
-                .separatorBefore(r.separatorBefore())
-                .build());
+        result.add(buttonOf(r).toBuilder().separatorBefore(r.separatorBefore()).build());
       } else {
         var first = group.get(0);
-        // a member marked groupPrimary makes the group a SPLIT button: it runs from the button,
-        // the others go behind the ▾
-        var primary = group.stream().filter(RawButton::groupPrimary).findFirst().orElse(null);
-        result.add(
-            ButtonGroup.builder()
-                .id(first.group())
-                .label(toUpperCaseFirst(first.group()))
-                .separatorBefore(first.separatorBefore())
-                .primary(primary == null ? null : buttonOf(primary))
-                .buttons(
-                    group.stream()
-                        .filter(r -> r != primary)
-                        .map(PageButtonsBuilder::buttonOf)
-                        .toList())
-                .build());
+        var top = topSegment(first.group());
+        // a member of the group itself (not of a submenu) marked groupPrimary makes the group a
+        // SPLIT button: it runs from the button, the others go behind the ▾
+        var primary =
+            group.stream()
+                .filter(r -> r.groupPrimary() && rest(r.group()).isEmpty())
+                .findFirst()
+                .orElse(null);
+        var members = group.stream().filter(r -> r != primary).toList();
+        var label = toUpperCaseFirst(top);
+        if (members.stream().allMatch(r -> rest(r.group()).isEmpty())) {
+          // one level, the shape before hierarchical actions
+          result.add(
+              ButtonGroup.builder()
+                  .id(top)
+                  .label(label)
+                  .separatorBefore(first.separatorBefore())
+                  .primary(primary == null ? null : buttonOf(primary))
+                  .buttons(members.stream().map(PageButtonsBuilder::buttonOf).toList())
+                  .build());
+        } else {
+          result.add(
+              ButtonGroup.builder()
+                  .id(top)
+                  .label(label)
+                  .separatorBefore(first.separatorBefore())
+                  .primary(primary == null ? null : buttonOf(primary))
+                  .buttons(List.of())
+                  .items(itemsOf(members, 1))
+                  .build());
+        }
       }
     }
     return result;
   }
 
+  /**
+   * A menu's entries from buttons whose group paths ("Documents/Print/…") reach at least {@code
+   * depth} segments: those ending at this depth are buttons, the others nest in a submenu named by
+   * their next segment, placed where its first member stands.
+   */
+  private static List<UserTrigger> itemsOf(List<RawButton> members, int depth) {
+    var bySubmenu = new LinkedHashMap<String, List<RawButton>>();
+    for (var r : members) {
+      var segments = segments(r.group());
+      String key = segments.size() <= depth ? "__solo__" + r.actionId() : segments.get(depth);
+      bySubmenu.computeIfAbsent(key, k -> new ArrayList<>()).add(r);
+    }
+    var items = new ArrayList<UserTrigger>();
+    for (var entry : bySubmenu.entrySet()) {
+      var list = entry.getValue();
+      if (entry.getKey().startsWith("__solo__")) {
+        var r = list.get(0);
+        items.add(buttonOf(r).toBuilder().separatorBefore(r.separatorBefore()).build());
+      } else {
+        var name = entry.getKey();
+        items.add(
+            ButtonGroup.builder()
+                .id(name)
+                .label(toUpperCaseFirst(name))
+                .separatorBefore(list.get(0).separatorBefore())
+                .buttons(List.of())
+                .items(itemsOf(list, depth + 1))
+                .build());
+      }
+    }
+    return items;
+  }
+
+  private static List<String> segments(String group) {
+    if (group == null || group.isBlank()) {
+      return List.of();
+    }
+    return java.util.Arrays.stream(group.split("/"))
+        .map(String::trim)
+        .filter(segment -> !segment.isEmpty())
+        .toList();
+  }
+
+  private static String topSegment(String group) {
+    var segments = segments(group);
+    return segments.isEmpty() ? "" : segments.get(0);
+  }
+
+  private static List<String> rest(String group) {
+    var segments = segments(group);
+    return segments.isEmpty() ? List.of() : segments.subList(1, segments.size());
+  }
+
   private static Button buttonOf(RawButton r) {
+    var e = r.enablement() == null ? Enablement.NONE : r.enablement();
     return Button.builder()
         .label(r.label())
         .actionId(r.actionId())
@@ -188,11 +289,18 @@ final class PageButtonsBuilder {
         .buttonStyle(r.buttonStyle())
         .color(r.buttonColor())
         .size(r.buttonSize())
+        .section(e.section())
+        .enabledWhen(e.enabledWhen())
+        .visibleWhen(e.visibleWhen())
+        .disabledReason(e.disabledReason())
+        .confirm(e.confirm())
+        .rowsSelectedRequired(e.rowsSelectedRequired())
         .build();
   }
 
   private static RawButton getRawButtonFromMethod(
-      Method method, Class<?> annotationClass, boolean disabled) {
+      Method method, Class<?> annotationClass, boolean disabled, HttpRequest httpRequest) {
+    Enablement enablement = Enablement.NONE;
     String group = "";
     boolean groupPrimary = false;
     boolean separatorBefore = false;
@@ -211,6 +319,7 @@ final class PageButtonsBuilder {
         groupPrimary = ann.groupPrimary();
         separatorBefore = ann.separatorBefore();
         order = ann.order();
+        enablement = Enablement.from(method, httpRequest);
       }
     } else {
       var ann = MetaAnnotations.find(method, io.mateu.uidl.annotations.Button.class);
@@ -222,6 +331,7 @@ final class PageButtonsBuilder {
         groupPrimary = ann.groupPrimary();
         separatorBefore = ann.separatorBefore();
         order = ann.order();
+        enablement = Enablement.from(method, httpRequest);
       }
     }
 
@@ -235,10 +345,13 @@ final class PageButtonsBuilder {
         group,
         groupPrimary,
         separatorBefore,
-        order);
+        order,
+        enablement);
   }
 
-  private static RawButton getRawButtonFromField(Field field, boolean disabled) {
+  private static RawButton getRawButtonFromField(
+      Field field, boolean disabled, HttpRequest httpRequest) {
+    Enablement enablement = Enablement.NONE;
     String group = "";
     boolean groupPrimary = false;
     boolean separatorBefore = false;
@@ -258,6 +371,7 @@ final class PageButtonsBuilder {
       groupPrimary = toolbarAnn.groupPrimary();
       separatorBefore = toolbarAnn.separatorBefore();
       order = toolbarAnn.order();
+      enablement = Enablement.from(field, httpRequest);
     } else if (buttonAnn != null) {
       buttonStyle = buttonAnn.buttonStyle() != ButtonStyle.none ? buttonAnn.buttonStyle() : null;
       buttonColor = buttonAnn.buttonColor() != ButtonColor.none ? buttonAnn.buttonColor() : null;
@@ -266,6 +380,7 @@ final class PageButtonsBuilder {
       groupPrimary = buttonAnn.groupPrimary();
       separatorBefore = buttonAnn.separatorBefore();
       order = buttonAnn.order();
+      enablement = Enablement.from(field, httpRequest);
     }
 
     return new RawButton(
@@ -278,7 +393,8 @@ final class PageButtonsBuilder {
         group,
         groupPrimary,
         separatorBefore,
-        order);
+        order,
+        enablement);
   }
 
   static List<? extends UserTrigger> getFabs(Object instance, HttpRequest httpRequest) {

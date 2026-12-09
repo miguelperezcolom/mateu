@@ -40,7 +40,8 @@ define([
       const componentState = bridge.listingSearchStateOf(host.state, {
         searchText,
         page: page || 0,
-        size: listing.pageSize,
+        // the user's pick (pager, URL, saved view) > the listing's default (listingControls.mjs)
+        size: bridge.listingSearchSizeOf(listing),
         filters: $application.variables.mateuFilterValues || {},
         sort: $application.variables.mateuListingSort || [],
       });
@@ -58,7 +59,8 @@ define([
       // to the previous one (onMateuNavigate reloads it from the URL), as the listing doc promises
       const full = bridge.listingUrlOf(route || '', $application.variables.mateuFilterValues || {},
         $application.variables.mateuLastSearchText || '',
-        { page: page || 0, sort: $application.variables.mateuListingSort || [] });
+        { page: page || 0, sort: $application.variables.mateuListingSort || [],
+          size: bridge.listingSearchSizeOf(listing), defaultSize: listing.declaredPageSize });
       window.__mateuLoadedFull = full;
       if (window.__mateuUrlPathMode) {
         if (bridge.currentRoutePathOf(window.location) === full.split('?')[0]

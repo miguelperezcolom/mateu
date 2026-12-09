@@ -147,7 +147,7 @@ These annotations inject tags into the `<head>` of the generated HTML page at co
 | [`@PlainText`](display/) | Field | Renders the field value as plain read-only text (no input chrome) |
 | [`@Badge`](display/) | Field | Renders a boolean field as an inline coloured chip in the form body |
 | [`@BadgeInHeader`](display/) | Field | Renders a field as a status chip in the page header strip |
-| [`@Multiline`](display/) | Field | Allows a `@PlainText` field to wrap instead of truncate |
+| [`@Multiline`](display/) | Field | A text area on an editable field; lets a `@PlainText` field wrap instead of truncate |
 
 ## Data and persistence
 

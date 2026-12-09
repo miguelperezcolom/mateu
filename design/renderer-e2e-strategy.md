@@ -99,6 +99,13 @@ renderer (or a port) fails on its own when it regresses.
 - The cheapest first real win is **Phase 0 + Phase 1** (agnostic specs + VB), because both are web and
   Playwright-drivable. Recommend starting there, with the maintainer choosing renderer priority.
 
+## Update (2026-12-05) — one suite, every web renderer
+
+`e2e/tests/ux/` (design: `renderers/cross-renderer-ux-tests.md`) runs the renderer-agnostic specs
+plus UX invariants and user tasks on all six web renderers (Vaadin, Aura, Redwood, Primer, UI5,
+SLDS) in each renderer's CI job, with per-renderer ratcheted baselines and named gaps. The
+`renderer-*` projects remain for the specs they already ran.
+
 ## Progress (2026-09-13)
 
 - **Phase 0 done and green** — the renderer-agnostic smoke suite exists and passes on Vaadin (5/5),

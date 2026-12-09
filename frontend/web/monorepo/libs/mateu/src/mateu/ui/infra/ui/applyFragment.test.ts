@@ -243,6 +243,39 @@ describe('willUpdate data preservation', () => {
         expect(el.data).toBe(rows)
     })
 
+    it('drops what was typed when ANOTHER definition-only YAML page arrives in this reused element', () => {
+        // Every YAML page answers with the same server-side type, so People → Films through the
+        // menu looked like the same view and People's search was restored over Films' state.
+        const yaml = 'io.mateu.core.application.runaction.SeededYamlPage'
+        const people = { ...serverSide(yaml), structureHash: 'people' } as ServerSideComponent
+        const films = { ...serverSide(yaml), structureHash: 'films' } as ServerSideComponent
+        const own = { searchText: 'sky' }
+        const el = withProto({
+            state: {},
+            _lastOwnState: own,
+            _locallyEdited: new Set(['searchText']),
+            _lastViewKey: `${yaml}#people`,
+            component: films,
+        })
+        el.willUpdate(new Map<string, any>([['state', own], ['component', people]]) as any)
+        expect(el.state).toEqual({})
+        expect(el._locallyEdited.size).toBe(0)
+    })
+
+    it('still keeps what was typed when the SAME YAML page re-renders', () => {
+        const yaml = 'io.mateu.core.application.runaction.SeededYamlPage'
+        const own = { searchText: 'sky' }
+        const el = withProto({
+            state: {},
+            _lastOwnState: own,
+            _locallyEdited: new Set(['searchText']),
+            _lastViewKey: `${yaml}#people`,
+            component: { ...serverSide(yaml), structureHash: 'people' } as ServerSideComponent,
+        })
+        el.willUpdate(new Map<string, any>([['state', own]]) as any)
+        expect(el.state).toEqual({ searchText: 'sky' })
+    })
+
     it('lets a non-empty parent re-render through unchanged', () => {
         const fresh = { crud: { page: { content: [9] } } }
         const el = withProto({ data: fresh, _lastFragmentData: { crud: { page: { content: [1] } } } })

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Microsoft.Extensions.Logging;
 
 namespace Mateu.Core;
 
@@ -17,8 +18,10 @@ namespace Mateu.Core;
 /// <para>A ref that resolves to nothing is <b>not</b> fatal — the partial renders as no content. A
 /// page is not worth taking down over one piece of it, and the alternative turns a typo into a 500
 /// on every request to every page that mentions the ref.</para>
-/// <para>Unlike the Java server, a ref here cannot name a class: the ports carry the declarative
-/// form only, as with <c>@Overline</c>.</para>
+/// <para>As in Java, a ref may also name a CLASS — a type's full name (<c>Acme.Ui.OrderSummary</c>)
+/// among the loaded assemblies: an <see cref="Mateu.Uidl.IComponentTreeSupplier"/> contributes its
+/// tree, an <see cref="Mateu.Uidl.IComponent"/> itself (<see cref="FromClass"/>). Precedence as in
+/// Java: registered in code, then a class, then a file.</para>
 /// </remarks>
 public sealed class PartialRegistry : ISpecsCache
 {
@@ -62,6 +65,45 @@ public sealed class PartialRegistry : ISpecsCache
         if (string.IsNullOrWhiteSpace(reference)) return None;
         if (_registered.TryGetValue(reference, out var fromCode)) return fromCode;
         return _byRef.GetOrAdd(reference, FromYaml);
+    }
+
+    /// <summary>The components a ref naming a CLASS stands for (Java's PartialRegistry.fromClass):
+    /// null when the ref names no loaded type (a dotted YAML name is perfectly legal — the caller
+    /// falls through to the file); for a type that is an <see cref="Mateu.Uidl.IComponentTreeSupplier"/>
+    /// its tree (built per call: a supplier may answer differently per request), for an
+    /// <see cref="Mateu.Uidl.IComponent"/> a fresh instance; anything else — or a type that cannot be
+    /// built — is no content and a warning. Checked BEFORE anything is instantiated, and no assembly
+    /// is ever loaded: only types already loaded are found.</summary>
+    public IReadOnlyList<Mateu.Uidl.IComponent>? FromClass(string? reference)
+    {
+        if (string.IsNullOrWhiteSpace(reference) || !reference.Contains('.') || IsYamlPath(reference)
+            || _registered.ContainsKey(reference)) return null;
+        var type = AppDomain.CurrentDomain.GetAssemblies()
+            .Where(a => !a.IsDynamic)
+            .Select(a => a.GetType(reference, throwOnError: false))
+            .FirstOrDefault(t => t is not null);
+        if (type is null) return null;
+        var log = MateuLogging.For("Mateu.Partials");
+        if (type.IsAbstract || type.IsInterface || type.ContainsGenericParameters
+            || type.GetConstructor(Type.EmptyTypes) is null
+            || !(typeof(Mateu.Uidl.IComponentTreeSupplier).IsAssignableFrom(type)
+                 || typeof(Mateu.Uidl.IComponent).IsAssignableFrom(type)))
+        {
+            log.LogWarning("Partial ref '{Ref}' names a class that is neither a Component nor a ComponentTreeSupplier", reference);
+            return [];
+        }
+        try
+        {
+            var instance = Activator.CreateInstance(type);
+            if (instance is Mateu.Uidl.IComponentTreeSupplier supplier)
+                return supplier.Component() is { } tree ? [tree] : [];
+            return [(Mateu.Uidl.IComponent)instance!];
+        }
+        catch (Exception e)
+        {
+            log.LogError(e, "Could not build partial from class '{Ref}'", reference);
+            return [];
+        }
     }
 
     /// <summary>The paths, relative to the specs directory, a YAML partial <c>reference</c> may live
