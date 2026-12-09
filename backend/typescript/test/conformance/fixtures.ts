@@ -1150,6 +1150,15 @@ class SuppliedDecorationsPage {
   }
 }
 
+@ui("/conformance/tabs-in-sections")
+@title("Tabs in sections")
+class TabsInSections {
+  @section("Customer") name = "Ada";
+  @section("Customer") email = "ada@example.com";
+  @section("Address") @tab("Home") street = "Baker Street";
+  @section("Address") @tab("Work") office = "Bletchley Park";
+}
+
 @ui("/conformance/tab-shortcuts")
 @title("Tabs")
 class TabShortcuts {
@@ -1627,6 +1636,7 @@ const cases: Record<string, Function> = {
   "page-decorations": PageDecorationsPage,
   "page-decorations-supplied": SuppliedDecorationsPage,
   "tab-shortcuts": TabShortcuts,
+  "tabs-in-sections": TabsInSections,
   "listing-column-options": ShipmentsListing,
   "listing-mapped-values": TicketsListing,
   "crud-generated-new": CasesCrud,

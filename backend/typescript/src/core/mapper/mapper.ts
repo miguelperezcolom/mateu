@@ -740,7 +740,9 @@ export class Mapper {
     const recordView = readOnly;
     readOnly = readOnly || classMarker<boolean>(cls, "readOnly") === true;
     const fields = viewFields(cls).filter((f) => this.visible(f) && (readOnly || !f.has("version")));
-    if (fields.some((f) => f.has("tab") || isSubresource(f))) {
+    // a form WITHOUT sections is one tab strip; with sections, a tab groups the fields of ITS
+    // section only (Java's SectionFormRenderer → FormLayoutBuilder per section)
+    if (!fields.some((f) => f.has("section")) && fields.some((f) => f.has("tab") || isSubresource(f))) {
       return [this.sectionCardWrapper(this.tabbedBody(cls, fields, instance, readOnly))];
     }
     const sections: FormSection[] = [];
@@ -761,7 +763,7 @@ export class Mapper {
     const maxColumns = this.formColumns(cls);
     const aside = this.labelsAside(cls, fields, maxColumns);
     const declaredZones = classMarker<[string, string][]>(cls, "zones");
-    if (declaredZones && sections.length > 1) return [this.buildZones(declaredZones, sections, instance, readOnly)];
+    if (declaredZones && sections.length > 1) return [this.buildZones(declaredZones, sections, instance, readOnly, cls)];
     // @foldoutDetail: the read-only record as an overview plus one foldout panel per remaining
     // section (zones win; editing and creating keep the regular form) — Java's FoldoutDetailRenderer
     const foldout = classMarker<FoldoutDetailMarker>(cls, "foldoutDetail");
@@ -798,6 +800,7 @@ export class Mapper {
         maxColumns: sectionColumns(s.marker, maxColumns),
         titled,
         columnWidth,
+        body: this.tabbedSectionBody(cls, s.fields, instance, readOnly),
         toolbar,
         footer,
       });
@@ -847,6 +850,13 @@ export class Mapper {
       infos.push(stripUndefined({ title: s.title ? this.T(s.title) : s.title ?? undefined, open: !foldout.folded.includes(s.title ?? ""), width: panelWidthOf(s.marker, fields) }));
     }
     return client(meta("FoldoutLayout", { panels: infos, orientation: foldout.orientation }), { id: "_foldout", children });
+  }
+
+  /** The body of a section whose fields carry tabs (its untabbed fields + tab strip), else undefined. */
+  private tabbedSectionBody(cls: Function, fields: FieldInfo[], instance: object, readOnly: boolean): ComponentDto | undefined {
+    if (!fields.some((f) => f.has("tab") || isSubresource(f))) return undefined;
+    const parts = this.tabbedBody(cls, fields, instance, readOnly);
+    return parts.length === 1 ? parts[0]! : client(meta("VerticalLayout"), { children: parts, style: "width: 100%;" });
   }
 
   tabbedBody(cls: Function, allFields: FieldInfo[], instance: object, readOnly: boolean): ComponentDto[] {
@@ -956,12 +966,13 @@ export class Mapper {
     return client(meta("TabLayout", { groupRelationship: "alternative", adaptable: true }), { id: "_tabs", children: tabs });
   }
 
-  buildZones(declared: [string, string][], sections: FormSection[], instance: object, readOnly: boolean): ComponentDto {
+  buildZones(declared: [string, string][], sections: FormSection[], instance: object, readOnly: boolean, cls?: Function): ComponentDto {
     const cardOf = (s: FormSection) => {
       const [toolbar, footer] = this.inlineTriggers(s.fields, instance);
       return this.sectionCard(s.title, this.mapFields(s.fields, instance, readOnly), s.marker, {
         maxColumns: sectionColumns(s.marker, 2),
         titled: true,
+        body: cls ? this.tabbedSectionBody(cls, s.fields, instance, readOnly) : undefined,
         toolbar,
         footer,
       });
@@ -1009,7 +1020,7 @@ export class Mapper {
     title: string | null,
     fields: ComponentDto[],
     section: SectionMarker | null,
-    options: { labelsAside?: boolean; maxColumns?: number; titled?: boolean; columnWidth?: string; toolbar?: ComponentDto[]; footer?: ComponentDto[] } = {},
+    options: { labelsAside?: boolean; maxColumns?: number; titled?: boolean; columnWidth?: string; toolbar?: ComponentDto[]; footer?: ComponentDto[]; body?: ComponentDto } = {},
   ): ComponentDto {
     let toolbar = options.toolbar ?? [];
     let footer = options.footer ?? [];
@@ -1018,7 +1029,9 @@ export class Mapper {
     // a grid opening a titled section and named like it would repeat the heading
     if (titled && title) fields = dropRepeatedGridLabel(fields, this.T(title));
     let body: ComponentDto;
-    if (section?.propertyList) {
+    if (options.body) {
+      body = options.body;
+    } else if (section?.propertyList) {
       body = client(meta("VerticalLayout", { horizontalAlignment: "STRETCH" }), {
         children: fields.map((f) => asPropertyRow(f)),
         style: "width: 100%;",
