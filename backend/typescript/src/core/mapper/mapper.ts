@@ -1,6 +1,8 @@
 // Turns a view class + instance into the Mateu component tree — the TypeScript analogue of Java's
 // reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
 // so the normalised wire is identical (held by the conformance corpus).
+import { contentSlotComponent, withServerResolution } from "../microfrontends.js";
+import type { ContentSlotOptions } from "../../uidl/decorators.js";
 import { lookMembers, lookOf } from "../actionEnablement.js";
 import {
   badge as subresourceBadge,
@@ -320,6 +322,11 @@ export class Mapper {
 
   mapField(f: FieldInfo, instance: object, readOnly = false, prefix = this.prefix): ComponentDto {
     const fieldId = prefix + f.name;
+    const slot = f.marker<ContentSlotOptions>("contentSlot");
+    if (slot) {
+      // a hole for managed content: the field's value is irrelevant, the host resolves the slot
+      return contentSlotComponent({ key: slot.key, fallback: slot.fallback, timeoutMs: slot.timeoutMs, degradeToClient: slot.degradeToClient, style: "width: 100%;" }, (s) => this.T(s));
+    }
     if (this.gridRowType(f)) return this.mapGridField(f, instance, readOnly, prefix);
     // an orchestrator held by a field (a sub-listing): its own island
     if (isSubresource(f) || (isOrchestrator(fieldClass(f)) && !(instance instanceof fieldClass(f)!))) return this.mapOrchestratorField(f, instance, 1);
@@ -1460,6 +1467,7 @@ export class Mapper {
     if ((c as Component).wireType === "EmbeddedView" && this.embed) return this.embed((c as unknown as { view: object }).view, this.hostRoute);
     if (anyC["type"] === "ClientSide" || anyC["type"] === "ServerSide") return c as ComponentDto;
     const wireType = (c as Component).wireType;
+    if (wireType === "ContentSlot") return contentSlotComponent(c as Json as Parameters<typeof contentSlotComponent>[0], (s) => this.T(s));
     const props: Json = {};
     let children: ComponentDto[] = [];
     const childKeys = CHILD_KEYS[wireType] ?? [];
@@ -1660,6 +1668,16 @@ export class Mapper {
       }
       case "MatrixGrid":
         return { metadata: meta("MatrixGrid", matrixGridMetadata(props)), children };
+      case "MicroFrontend": {
+        // resolved by the host while it builds the response (core/microfrontends.ts), or as before
+        const server = props["resolve"] === "SERVER";
+        const timeoutMs = props["timeoutMs"] as number | undefined;
+        delete props["resolve"];
+        delete props["timeoutMs"];
+        const md = meta("MicroFrontend", { ...props, style: (_c as Component).style, cssClasses: (_c as Component).cssClasses });
+        if (server) withServerResolution(md, { timeoutMs: typeof timeoutMs === "number" && timeoutMs > 0 ? timeoutMs : undefined, degradeToClient: true });
+        return { metadata: md, children };
+      }
       case "VirtualList": {
         const page = props["page"] as Json | undefined;
         if (page) props["page"] = { ...page, content: ((page["content"] as ComponentDto[]) ?? []).map((c) => ({ metadata: c["metadata"] })) };

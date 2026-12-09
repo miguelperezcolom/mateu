@@ -543,7 +543,7 @@ export class MateuHttp {
       url.searchParams.forEach((v, k) => (query[k] = v));
       const flatHeaders = flatHeadersOf(rq.headers);
       const request = parsed;
-      ctx = { identity: rq.principal ?? null, locale: acceptLanguage(header(rq.headers, "accept-language")) ?? null, headers: flatHeaders, query, pendingStreams: streams, baseUrl: this.baseUrl, clientAddress: rq.remoteAddress ?? null };
+      ctx = { identity: rq.principal ?? null, locale: acceptLanguage(header(rq.headers, "accept-language")) ?? null, headers: flatHeaders, query, pendingStreams: streams, baseUrl: this.baseUrl, clientAddress: rq.remoteAddress ?? null, correlationId };
       if (kind === "sse" && request.actionId === progress.RESUME_ACTION) {
         return { status: 200, headers: { ...headers, ...SSE_HEADERS, "Content-Type": "text/event-stream; charset=utf-8" }, body: this.resumeStream(request, ctx) };
       }

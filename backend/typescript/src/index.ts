@@ -42,6 +42,31 @@ export { RESOURCES as AUTHORING_RESOURCES, resourceText as authoringResourceText
 export { validateUidl, PREVIEW_ACTION, VALIDATE_ACTION } from "./core/authoring/service.js";
 export { neutralize, scriptCapable } from "./core/untrusted.js";
 export { AgentSessions, AgentChannel, Caller as AgentCaller, callPushTool, type AgentSessionsOptions } from "./core/agentPush.js";
+
+// Micro frontends resolved in the server, content slots and the remote side's fragment cache (EXPERIMENTAL).
+export * from "./uidl/remote.js";
+export {
+  MicroFrontendServerResolver,
+  DefaultRemoteRegistry,
+  RemoteIdentityStrategies,
+  DefaultCorrelationIdProvider,
+  InMemoryFragmentCacheStore,
+  FetchMicroFrontendHttpClient,
+  FragmentCacheKeys,
+  ContentSlotKeyError,
+  RemoteCallError,
+  stampFragmentCache,
+  withoutWindowCommands,
+  microFrontendId,
+  remotesFromSettings,
+  settingsFrom as microFrontendSettings,
+  CONTENT_SLOTS_ACTION,
+  CORRELATION_HEADER,
+  FRAGMENT_KEYS_HEADER,
+  type MicroFrontendHttpClient,
+  type MicroFrontendSettings,
+  type ContentSlotDeclaration,
+} from "./core/microfrontends.js";
 export { mobileManifest, mobileManifestJson, releaseVersion, MANIFEST_PATH, type MobileAppOptions } from "./core/mobileManifest.js";
 export { authBlock, signInMeta, type SignInProvider, type SignInSupplied } from "./core/signInProviders.js";
 export { normalizePublicBase, publicBaseOf } from "./core/publicBase.js";

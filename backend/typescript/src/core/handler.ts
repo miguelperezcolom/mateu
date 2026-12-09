@@ -1,5 +1,7 @@
 // Builds the sync handler with every request kind wired in.
 import { handleGeneralOverview, isGeneralOverview } from "./generalOverview.js";
+import { DefaultRemoteRegistry, MicroFrontendServerResolver, RemoteIdentityStrategies, remotesFromSettings, settingsFrom, type MicroFrontendHttpClient } from "./microfrontends.js";
+import { CorrelationIdProvider, FragmentCacheStore, MicroFrontendResolutionListener, RemoteCatalogSupplier, RemoteIdentityStrategy, RemoteRegistry, type RemoteDescriptor } from "../uidl/remote.js";
 import { AppMapper, isApp, parentLink, renderApp } from "./app.js";
 import { Uploads } from "./uploads.js";
 import type { FileStorage } from "../uidl/uploads.js";
@@ -55,6 +57,51 @@ export interface HandlerOptions {
   uploadsSecret?: string;
   /** Where record presence is kept (`@app({ presence: true })`; default: in memory, bounded). */
   presenceStore?: PresenceStore;
+  // ── micro frontends resolved in the server and content slots (EXPERIMENTAL) ──
+  /** The remotes the host may call (win over MATEU_REMOTES / RemoteCatalogSupplier classes on the same id). */
+  remotes?: RemoteDescriptor[];
+  /** How long the host waits for a fragment naming no timeout whose remote names none (500; MATEU_MICROFRONTENDS_DEFAULT_TIMEOUT_MS). */
+  defaultTimeoutMs?: number;
+  /** The most a view ever waits for its remotes (2000; MATEU_MICROFRONTENDS_MAX_BUDGET_MS). */
+  maxBudgetMs?: number;
+  /** The remote content slots are resolved against (`content`; MATEU_CONTENT_SLOTS_REMOTE). */
+  contentRemoteId?: string;
+  /** The route a slot key names on it (`/content-slots/{key}`; MATEU_CONTENT_SLOTS_ROUTE). */
+  contentRoute?: string;
+  /** Whether `__content_slots__` answers the slot descriptor (MATEU_CONTENT_SLOTS_DESCRIPTOR_ENABLED). */
+  contentSlotsDescriptorEnabled?: boolean;
+  /** Replaces Mateu's remote registry (and then `remotes`, the suppliers and the settings). */
+  remoteRegistry?: RemoteRegistry;
+  /** Identity strategies besides `none` and `forward-authorization` (a token exchange). */
+  identityStrategies?: RemoteIdentityStrategy[];
+  fragmentCacheStore?: FragmentCacheStore;
+  correlationIdProvider?: CorrelationIdProvider;
+  resolutionListeners?: MicroFrontendResolutionListener[];
+  /** How the host calls the remotes (default: `fetch`). */
+  microFrontendHttpClient?: MicroFrontendHttpClient;
+}
+
+/** The registered classes that extend `base`, built with no arguments. */
+function discovered<T>(registry: MateuRegistry, base: abstract new () => T): T[] {
+  return registry.classes().filter((c) => c.prototype instanceof base).map((c) => new (c as new () => T)());
+}
+
+/** The server-side micro frontend resolver: the options win over the discovered classes, which win over Mateu's defaults. */
+function microFrontendResolver(registry: MateuRegistry, options: HandlerOptions, logger: Logger | undefined): MicroFrontendServerResolver {
+  const settings = settingsFrom({ ...options, selfBaseUrl: options.selfBaseUrl });
+  return new MicroFrontendServerResolver({
+    registry:
+      options.remoteRegistry ??
+      discovered(registry, RemoteRegistry as unknown as abstract new () => RemoteRegistry)[0] ??
+      new DefaultRemoteRegistry(discovered(registry, RemoteCatalogSupplier as unknown as abstract new () => RemoteCatalogSupplier), [...remotesFromSettings(undefined, logger), ...(options.remotes ?? [])], logger),
+    http: options.microFrontendHttpClient,
+    cache: options.fragmentCacheStore ?? discovered(registry, FragmentCacheStore as unknown as abstract new () => FragmentCacheStore)[0],
+    identities: new RemoteIdentityStrategies([...discovered(registry, RemoteIdentityStrategy as unknown as abstract new () => RemoteIdentityStrategy), ...(options.identityStrategies ?? [])]),
+    correlation: options.correlationIdProvider ?? discovered(registry, CorrelationIdProvider as unknown as abstract new () => CorrelationIdProvider)[0],
+    listeners: [...discovered(registry, MicroFrontendResolutionListener as unknown as abstract new () => MicroFrontendResolutionListener), ...(options.resolutionListeners ?? [])],
+    settings,
+    logger,
+  });
 }
 
 function isTerminalRoute(route: string | null | undefined): boolean {
@@ -64,6 +111,8 @@ function isTerminalRoute(route: string | null | undefined): boolean {
 
 export function createSyncHandler(registry: MateuRegistry, options: HandlerOptions = {}): SyncHandler {
   const handler = new SyncHandler(registry, { translator: options.translator, logger: options.logger });
+  handler.microFrontends = microFrontendResolver(registry, options, handler.logger);
+  handler.contentSlotsDescriptorEnabled = options.contentSlotsDescriptorEnabled ?? ["1", "true", "yes", "on"].includes((process.env["MATEU_CONTENT_SLOTS_DESCRIPTOR_ENABLED"] ?? "").trim().toLowerCase());
   if (options.presenceStore) handler.presenceStore = options.presenceStore;
   handler.mapper.uploads = new Uploads(options.fileStorages ?? [], { secret: options.uploadsSecret });
   const apps = new AppMapper(handler.mapper, registry);

@@ -433,3 +433,52 @@ export const NotFound = fluent<ComponentProps & { title?: string; message?: stri
 export const CookieConsent = fluent<ComponentProps & { message?: string; dismiss?: string; learnMore?: string; learnMoreLink?: string; position?: "Top" | "Bottom" | "TopLeft" | "TopRight" | "BottomLeft" | "BottomRight"; cookieName?: string }>("CookieConsent");
 export const FormEditor = fluent<ComponentProps & { value?: string }>("FormEditor");
 export const Workflow = fluent<ComponentProps & { value?: string }>("Workflow");
+
+/** Where a MicroFrontend is resolved for its first paint: the renderer (`CLIENT`) or the host (`SERVER`). */
+export type Resolve = "CLIENT" | "SERVER";
+/** How much of its own page chrome an EMBEDDED MicroFrontend keeps (any value makes it embedded). */
+export type EmbeddedChrome = "NONE" | "COMPACT" | "PAGE";
+
+export interface MicroFrontendProps extends ComponentProps {
+  baseUrl?: string;
+  route?: string;
+  /** Extra app state seeded into the island's requests. */
+  appState?: Record<string, unknown>;
+  /**
+   * Who asks the remote for the first paint: the renderer (`CLIENT`, the default — the wire is
+   * exactly as before) or the host while it builds the view (`SERVER`: the base url must be under a
+   * registered remote; slow, failing or down → as CLIENT). EXPERIMENTAL.
+   */
+  resolve?: Resolve;
+  /** How long the host waits for it when SERVER-resolved; undefined = the remote's default. */
+  timeoutMs?: number;
+  serverSideType?: string;
+  consumedRoute?: string;
+  actionId?: string;
+  /**
+   * Set = EMBEDDED in this page, a block rather than a page of its own: it never names the window,
+   * touches the address bar or the favicon, and draws no breadcrumb; NONE also drops its page
+   * header, COMPACT keeps only the header actions, PAGE the header as is. EXPERIMENTAL.
+   */
+  chrome?: EmbeddedChrome;
+}
+/** A remote Mateu UI embedded as an island inside this page (it runs its own sync loop). */
+export const MicroFrontend = fluent<MicroFrontendProps>("MicroFrontend");
+
+export interface ContentSlotProps extends ComponentProps {
+  /** `application.screen.name`: lower case words, dot-separated, at least three segments. */
+  key?: string;
+  fallback?: string;
+  /** How long the host waits for the content; undefined = the content remote's default. */
+  timeoutMs?: number;
+  /** For the content editors (the backoffice). */
+  description?: string;
+  /** Lets the renderer ask when the content does not arrive in time. */
+  degradeToClient?: boolean;
+}
+/**
+ * A hole for managed content filled by the content service, resolved by the host while it builds
+ * the view and replaced by its `fallback` (nothing when blank) when there is none. EXPERIMENTAL; the
+ * fluent twin of the `@contentSlot` field decorator.
+ */
+export const ContentSlot = fluent<ContentSlotProps>("ContentSlot");

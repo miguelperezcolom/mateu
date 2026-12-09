@@ -47,6 +47,12 @@ export interface RequestContext {
   clientAddress?: string | null;
   /** The stream an `_agent-channel` request opens (only the SSE endpoint has one). */
   agentChannel?: import("./agentPush.js").AgentChannel;
+  /** Set by the sync handler per answer: something in it is resolved by the host (micro frontends). */
+  microFrontends?: { pending: boolean };
+  /** The request's correlation id (X-Mateu-Correlation-Id of the answer). */
+  correlationId?: string | null;
+  /** This server's origin as the adapter sees it (a remote registered as a path on it). */
+  selfBaseUrl?: string | null;
   /**
    * Set (to an array) by the SSE endpoint while it runs an action: a LongTask's stream is appended
    * to it — the endpoint streams it — and the action answers the task's first increment. Unset

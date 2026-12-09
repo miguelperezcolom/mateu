@@ -149,6 +149,26 @@ An agent-authored screen rendered through `__preview__` with `_untrusted: true` 
 everything script-capable taken out (`conformance/untrusted`). The tool lists, texts and the push
 scenario match `conformance/mcp` exactly.
 
+## Micro frontends resolved in the server (EXPERIMENTAL)
+
+A `new MicroFrontend({ baseUrl, route, resolve: "SERVER", timeoutMs })` is asked by the HOST while it
+builds the view and embedded in the answer (`resolved`); everything after the first paint still goes
+to the remote. The host only calls remotes it was told about — `remotes: [{ id, baseUrl, timeoutMs?,
+identity? }]`, `MATEU_REMOTES` + `MATEU_REMOTES_<ID>_BASE_URL` / `_TIMEOUT_MS` / `_IDENTITY`, or a
+`RemoteCatalogSupplier` class — anything else is a configuration error, nothing is asked. The calls
+run in parallel within the view's budget (`defaultTimeoutMs` 500, `maxBudgetMs` 2000); a slow or
+failing remote degrades to the renderer asking. Each call carries the caller's identity as the
+remote's `RemoteIdentityStrategy` says (`forward-authorization` by default, `none`, or your own token
+exchange) and `X-Mateu-Correlation-Id`. A remote view may let hosts cache it:
+`@cacheableFragment(60, "user")` or a `fragmentCachePolicy(request)` method (`key` = one entry per
+audience). `chrome: "NONE" | "COMPACT" | "PAGE"` embeds it as a block: its server sends no window
+commands.
+
+**Content slots**: `@contentSlot({ key: "shop.home.banner", fallback: "Welcome" })` on a field (or
+`new ContentSlot({...})`, or `type: ContentSlot` in YAML) is resolved against the `content` remote at
+`/content-slots/{key}`; an empty, slow or failing slot paints its fallback. Keys are checked when the
+view is registered; `contentSlotsDescriptorEnabled` serves the `__content_slots__` descriptor.
+
 ## Serving the web page (`MATEU_UI`)
 
 Like the .NET and Python ports, the renderer is not bundled: point `MATEU_UI` (or the `ui` option)
@@ -214,7 +234,7 @@ npm run wire        # regenerate src/dtos/wire.ts from backend/shared/uidl/wire-
 
 ## Not in v1 yet
 
-The static bundle exporter, micro frontends, the offline sync protocol
+The static bundle exporter, the offline sync protocol
 (`conformance/offline/sync.json`). See [`reference/parity.md`](../../doc/src/content/docs/reference/parity.md).
 
 Since the parity round of 2026-12: the page and field supplier interfaces (`title()`, `subtitle()`,

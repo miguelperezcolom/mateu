@@ -649,3 +649,23 @@ export interface SubresourceOptions {
  * an embedded listing in one of the page's tabs, given the parent as context (Java's @Subresource). */
 export const subresource = (type: Ctor, options: SubresourceOptions = {}): AnyDecorator =>
   marker({ subresource: { tab: "", order: 0, help: "", load: "ON_OPEN", showTitle: true, context: [], ...options }, type: { kind: "class", cls: type } });
+
+export interface ContentSlotOptions {
+  /** `application.screen.name` (lower case letters, digits and dashes, dot-separated, ≥ 3 segments), unique in the app. */
+  key: string;
+  fallback?: string;
+  /** How long the host waits for the content; 0 = the content remote's default. */
+  timeoutMs?: number;
+  /** For the content editors (the backoffice). */
+  description?: string;
+  degradeToClient?: boolean;
+}
+
+/**
+ * A hole for managed content (help texts, notices, editorial blocks) filled by the content service
+ * (EXPERIMENTAL): the field — whose value is irrelevant — renders as a micro frontend the HOST
+ * resolves while it builds the view, against the registered content remote, at the route the key
+ * names. It never blocks the screen: an empty slot or a content service that is down, slow or
+ * failing paints `fallback` (nothing when blank). The key is checked when the view is registered.
+ */
+export const contentSlot = (options: ContentSlotOptions): AnyDecorator => marker({ contentSlot: options });
