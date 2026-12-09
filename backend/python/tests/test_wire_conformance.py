@@ -2376,6 +2376,17 @@ class SuppliedDecorationsPage(HeaderSupplier, FooterSupplier, AvatarSupplier):
         return fluent.Avatar(name="Ada Lovelace")
 
 
+@ui("/conformance/tabs-in-sections")
+@title("Tabs in sections")
+class TabsInSections:
+    """A Tab inside a Section: the tabs group the fields of THEIR section only."""
+
+    name: Annotated[str, Section("Customer")] = "Ada"
+    email: Annotated[str, Section("Customer")] = "ada@example.com"
+    street: Annotated[str, Section("Address"), Tab("Home")] = "Baker Street"
+    office: Annotated[str, Section("Address"), Tab("Work")] = "Bletchley Park"
+
+
 @ui("/conformance/tab-shortcuts")
 @title("Tabs")
 class TabShortcuts:
@@ -2708,195 +2719,7 @@ class FieldSuppliersForm(
         return field_name == "secret"
 
 
-# ── matrix wave 2: selection, batch editing, spreadsheet (Java's MatrixConformanceFixtures) ─────
-from datetime import date as _mdate  # noqa: E402
-from mateu_ui.uidl import ActionRequest, action as _matrix_action  # noqa: E402
-from mateu_ui.uidl import components as _mx  # noqa: E402
-
-
-def _strip_cell(day: _mdate) -> _mx.MatrixCell:
-    """A cell of the strip: past before 4 May, closed 10–14 May, on request 20 May, an event 1 June."""
-    if day < _mdate(2026, 5, 4):
-        return _mx.MatrixCell("", past=True)
-    tone = tooltip = mark = icon = None
-    if _mdate(2026, 5, 10) <= day <= _mdate(2026, 5, 14):
-        tone, tooltip = "danger", "Closed"
-    elif day.weekday() >= 5:
-        tone = "neutral"
-    if day == _mdate(2026, 5, 20):
-        mark, tooltip = "warning", "On request"
-    if day == _mdate(2026, 6, 1):
-        icon, tooltip = "star", "Trade fair"
-    return _mx.MatrixCell("", tone=tone, mark=mark, icon=icon, tooltip=tooltip)
-
-
-@ui("/conformance/matrix-selection")
-@title("Inventory")
-class InventoryStripPage(ComponentTreeSupplier):
-    def style(self) -> str | None:
-        return None
-
-    def component(self):
-        import dataclasses
-
-        strip = dataclasses.replace(
-            _mx.MatrixGrid.month_day_strip("inventory", "2026-05", "2026-06", _strip_cell),
-            row_header_label="Month",
-            legend=(
-                _mx.MatrixLegendItem.fill("Closed", "danger"),
-                _mx.MatrixLegendItem.fill("Weekend", "neutral"),
-                _mx.MatrixLegendItem.mark("On request", "warning"),
-            ),
-            selection_actions=(
-                _mx.MatrixSelectionAction("stopSell", "Stop sell", "lock"),
-                _mx.MatrixSelectionAction("openSell", "Open sell"),
-            ),
-        )
-        return _mx.Form(title="Inventory", content=(strip,))
-
-    @_matrix_action
-    def stop_sell(self, request: ActionRequest) -> Message:
-        days = _mx.MatrixSelection.dates(request, "inventory")
-        if not days:
-            return Message("Nothing selected")
-        return Message(f"Stop sell: {len(days)} days, {days[0].isoformat()} to {days[-1].isoformat()}")
-
-    @_matrix_action
-    def open_sell(self, request: ActionRequest) -> Message:
-        return Message(f"Open sell: {len(_mx.MatrixSelection.from_request(request, 'inventory'))}")
-
-
-def _sub_row(id, label, editable, editor, cells):
-    return _mx.MatrixRow(id=id, label=label, editable=editable, editor=editor, cells=cells)
-
-
-@ui("/conformance/matrix-editor")
-@title("Allotment")
-class AllotmentPage(ComponentTreeSupplier):
-    def style(self) -> str | None:
-        return None
-
-    def component(self):
-        of = _mx.MatrixCell.of
-        grid = _mx.MatrixGrid(
-            id="allotment",
-            row_header_label="Room type",
-            edit_mode=_mx.MatrixEditMode.batch,
-            selection=_mx.MatrixSelectionMode.range,
-            selection_actions=(_mx.MatrixSelectionAction("closeSales", "Close sales"),),
-            tone_rules=(
-                _mx.MatrixToneRule("value < 0", "danger"),
-                _mx.MatrixToneRule("value === 0", "warning"),
-            ),
-            legend=(
-                _mx.MatrixLegendItem.fill("Overbooked", "danger"),
-                _mx.MatrixLegendItem.mark("Changed by the hotel", "info"),
-            ),
-            columns=(
-                _mx.MatrixColumn("2026-05-11", "Mon 11", "May 2026", past=True),
-                _mx.MatrixColumn("2026-05-12", "Tue 12", "May 2026"),
-                _mx.MatrixColumn("2026-05-13", "Wed 13", "May 2026"),
-                _mx.MatrixColumn("2026-05-14", "Thu 14", "May 2026"),
-            ),
-            sections=(
-                _mx.MatrixSection(
-                    id="rooms",
-                    title="Rooms",
-                    header="Contract 2026 · net rates",
-                    rows=(
-                        _mx.MatrixRow(
-                            id="dbl",
-                            label="Double room",
-                            emphasis=True,
-                            cells=(of(10), of(10), of(8), of(8)),
-                            children=(
-                                _sub_row("dbl-allot", "Allotment", True, _mx.MatrixEditor.integer(0, None), (
-                                    of(10), of(10),
-                                    _mx.MatrixCell("8", mark="info", tooltip="Changed by the hotel on 2 May"),
-                                    of(8),
-                                )),
-                                _sub_row("dbl-release", "Release (days)", True, _mx.MatrixEditor.integer(0, 30),
-                                         (of(7), of(7), of(7), of(3))),
-                                _sub_row("dbl-free", "Free", False, None, (
-                                    of(2), of(0),
-                                    _mx.MatrixCell("-1", tone="danger", tooltip="One room overbooked"),
-                                    of(3),
-                                )),
-                            ),
-                        ),
-                    ),
-                ),
-            ),
-        )
-        return _mx.Form(
-            title="Allotment",
-            toolbar=(_mx.Button(label="Save", action_id="save"),),
-            content=(grid,),
-        )
-
-    @_matrix_action
-    def save(self, request: ActionRequest) -> Message:
-        edits = _mx.MatrixEdits.from_request(request, "allotment")
-        return Message(
-            f"Saved {len(edits)}: " + ", ".join(f"{e.row_id}@{e.column_id}={e.value}" for e in edits)
-        )
-
-    @_matrix_action
-    def close_sales(self, request: ActionRequest) -> Message:
-        return Message(f"Closed {len(_mx.MatrixSelection.from_request(request, 'allotment'))}")
-
-
-def _rate_row(id, label, code, board, bar):
-    return _mx.MatrixRow(
-        id=id, label=label, editable=True, attributes={"code": code, "board": board},
-        cells=(_mx.MatrixCell.of(bar), _mx.MatrixCell.of("")),
-    )
-
-
-@ui("/conformance/matrix-spreadsheet")
-@title("Rates")
-class RatesSheetPage(ComponentTreeSupplier):
-    def style(self) -> str | None:
-        return None
-
-    def component(self):
-        grid = _mx.MatrixGrid(
-            id="rates",
-            row_header_label="Room",
-            edit_mode=_mx.MatrixEditMode.batch,
-            selection=_mx.MatrixSelectionMode.range,
-            row_filter=True,
-            add_column_action_id="addRatePlan",
-            add_column_label="Add rate plan",
-            attribute_columns=(_mx.MatrixColumn("code", "Code"), _mx.MatrixColumn("board", "Board")),
-            columns=(
-                _mx.MatrixColumn("bar", "BAR", editor=_mx.MatrixEditor("number", min=0.0, step=0.5)),
-                _mx.MatrixColumn("note", "Note", editor=_mx.MatrixEditor.text()),
-            ),
-            sections=(
-                _mx.MatrixSection(rows=(
-                    _rate_row("dbl-bb", "Double", "DBL", "BB", "120.00"),
-                    _rate_row("dbl-hb", "Double", "DBL", "HB", "150.00"),
-                    _rate_row("sgl-bb", "Single", "SGL", "BB", "90.00"),
-                )),
-            ),
-        )
-        return _mx.Form(
-            title="Rates",
-            toolbar=(_mx.Button(label="Save", action_id="save"),),
-            content=(grid,),
-        )
-
-    @_matrix_action
-    def save(self, request: ActionRequest) -> Message:
-        return Message(f"Saved {len(_mx.MatrixEdits.from_request(request, 'rates'))}")
-
-    @_matrix_action
-    def add_rate_plan(self, request: ActionRequest) -> Message:
-        return Message("Add rate plan")
-
-
-CASES = [("simple-form", SimpleForm), ("page-header", PageHeader), ("tabs", Tabs), ("zones", ZonedForm), ("zones-band", ZonedBandForm), ("money-field", MoneyField), ("banner", BannerPage), ("fab", FabPage), ("separator-text", SeparatorText), ("client-rules", ClientRules), ("static-view", StaticAbout), ("small-enum-radio", SmallEnumRadio), ("dashboard", DashboardPage), ("collection-detail", HotelCollection), ("collection-detail-tree", CatalogueTree), ("collection-detail-tree-view", CatalogueTree), ("app-in-code", AppInCode), ("app-in-code-full", AppInCodeFull), ("app-widgets", WidgetsApp), ("app-widget-supplier", WidgetSupplierApp), ("page-favicon", PageFavicon), ("validation", ValidatedForm), ("validation-text", ValidatedTextForm), ("validation-locked", LockedFieldsForm), ("validation-unless", LockedByPermissionForm), ("validation-read-only-view", ReadOnlyValidatedView), ("stereotypes", Stereotypes), ("multiline-field", MultilineFieldForm), ("lookup", LookupForm), ("tree-select", TreeSelectForm), ("notice", NoticePage), ("bulleted-list", BulletedListPage), ("app-context", ContextApp), ("app-header-actions", HeaderActionsApp), ("toc", TocPage), ("grid-field", GridField), ("status-list", StatusListPage), ("compact", CompactPage), ("page-suppliers", PageSuppliersPage), ("page-title", PageTitlePage), ("field-suppliers", FieldSuppliersForm), ("access-annotations", AccessAnnotations), ("crud", ProductsCrud), ("listing-filters", FilteredBooks), ("listing-navigable", NavigableBooks), ("crud-grouped", SalesCrud), ("listing-columns", MeasurementsListing), ("peer-nav", PeerNavPage), ("app-no-home-content", NoHomeApp), ("card-menu", CardMenuApp), ("app-extras", ExtrasApp), ("welcome-banner", WelcomeBannerPage), ("crud-search", ProductsCrud), ("wizard", SignUpWizard), ("rest-source", RestSourceForm), ("action-effects", ActionEffectsPage), ("drawer", DrawerPage), ("field-actions", FieldActionsForm), ("field-action-run", FieldActionsForm), ("multilingual-field", MultilingualFieldForm), ("dialog-placement", DialogPlacementPage), ("action-extras", ActionExtrasPage), ("app-branding", BrandedApp), ("app-back-link", BackLinkApp), ("section-options", SectionOptionsForm), ("crud-hidden-in", EmployeesCrud), ("crud-hidden-in-edit", EmployeesCrud), ("crud-hidden-in-new", EmployeesCrud), ("rejected-save", RejectedSaveForm), ("error-boundary", FailingActionPage), ("wizard-step-2", SignUpWizard), ("wizard-accordion", AccordionSignUpWizard), ("wizard-accumulative", AccumulativeSignUpWizard), ("crud-new", ProductsCrud), ("crud-edit", ProductsCrud), ("crud-view", ProductsCrud), ("generic-components", GenericComponentsPage), ("button-groups", ButtonGroupsPage), ("more-components", MoreComponentsPage), ("triggers", TriggersForm), ("field-help", FieldHelpForm), ("field-hints", FieldHintsPage), ("page-toolbar", PageToolbarForm), ("form-columns", FormColumnsForm), ("auto-save", AutoSaveForm), ("editable-view", ProfileView), ("editable-view-edit", ProfileView), ("foldout-detail", FoldoutDetailView), ("view-toolbar-button", ProductsWithViewButton), ("grid-field-detail", GridFieldDetail), ("fluent-crudl-options", FluentCrudlOptionsPage), ("crud-hidden-constraints-edit", SeatsCrud), ("crud-hidden-constraints-new", SeatsCrud), ("hero-search-filters", HeroBooks), ("inline-form", InlineForm), ("inline-form-action", InlineForm), ("page-no-breadcrumbs", PageNoBreadcrumbs), ("page-breadcrumbs", PageBreadcrumbs), ("page-back-link-chain", BackLinkChainTab), ("definition-actions", YamlCase), ("definition-triggers", YamlCase), ("definition-proxied-listing", YamlCase), ("definition-proxied-bulk", YamlCase), ("app-source-proxied", YamlCase), ("app-source-no-such-role", YamlCase), ("bulk-actions", BulkProductsCrud), ("bulk-actions-listing", BulkBooks), ("audit-history", AuditedPrices), ("audit-history-dialog", AuditedPrices), ("audit-history-search", AuditedPrices), ("bulk-actions-unlabeled", UnlabeledBulkBooks), ("wizard-completion-error", RefusedSignUpWizard), ("definition-path-params", YamlCase), ("definition-path-params-seeded", YamlCase), ("crud-nested-form", PurchaseOrdersCrud), ("crud-nested-form-action", PurchaseOrder), ("inline-form-rules", InlineFormRules), ("page-back-link-chain-nested", BackLinkChainDeliveryTab), ("page-back-link-code-shell", BackLinkChainTab), ("routed-tabs-master", RtCustomerMaster), ("routed-tabs-master-on-tab", RtCustomerMaster), ("routed-tabs-hidden-tab", RtCustomerMaster), ("routed-tabs-default-child", RtSupplierMaster), ("routed-tabs-tab", RtOrdersTab), ("routed-tabs-segment-tab", RtNotesTab), ("routed-tabs-keys", RtVcnPage), ("routed-tabs-key-in-url", RtVcnPage), ("routed-tabs-deep-link", RtCustomerMaster), ("routed-tabs-crud-listing", RtAccountOrders), ("routed-tabs-crud-search", RtAccountOrders), ("routed-tabs-crud-new", RtAccountOrders), ("subresource-page", RtVcnDetail), ("subresource-only", RtOnlySubnets), ("subresource-inline-trap", RtInlineTrap), ("subresource-listing", RtSubnets), ("subresource-search", RtSubnets), ("page-decorations", PageDecorationsPage), ("page-decorations-supplied", SuppliedDecorationsPage), ("tab-shortcuts", TabShortcuts), ("listing-column-options", ShipmentsListing), ("listing-mapped-values", TicketsListing), ("crud-generated-new", CasesCrud), ("crud-generated-edit", CasesCrud), ("wizard-labels", LabelledWizard), ("island-data", IslandDataPage), ("app-fabs", FabApp), ("fab-style", StyledFabPage), ("field-decorations", FieldDecorations), ("class-rules", ClassRulesForm), ("banner-options", BannerOptionsPage), ("yaml-partial", YamlCase), ("yaml-component-ref", YamlCase), ("yaml-field-types", YamlCase), ("yaml-template", YamlCase), ("yaml-eyes-only", YamlCase), ("yaml-environment", YamlCase), ("trail-deep-path", YamlCase), ("app-page-width", YamlCase), ("action-tree", ActionTreePage), ("action-tree-refused", ActionTreePage), ("nested-tab-keys", NtHotel), ("nested-form-action-deep", NtHotel), ("matrix-selection", InventoryStripPage), ("matrix-selection-action", InventoryStripPage), ("matrix-editor", AllotmentPage), ("matrix-editor-save", AllotmentPage), ("matrix-spreadsheet", RatesSheetPage)]
+CASES = [("simple-form", SimpleForm), ("page-header", PageHeader), ("tabs", Tabs), ("zones", ZonedForm), ("zones-band", ZonedBandForm), ("money-field", MoneyField), ("banner", BannerPage), ("fab", FabPage), ("separator-text", SeparatorText), ("client-rules", ClientRules), ("static-view", StaticAbout), ("small-enum-radio", SmallEnumRadio), ("dashboard", DashboardPage), ("collection-detail", HotelCollection), ("collection-detail-tree", CatalogueTree), ("collection-detail-tree-view", CatalogueTree), ("app-in-code", AppInCode), ("app-in-code-full", AppInCodeFull), ("app-widgets", WidgetsApp), ("app-widget-supplier", WidgetSupplierApp), ("page-favicon", PageFavicon), ("validation", ValidatedForm), ("validation-text", ValidatedTextForm), ("validation-locked", LockedFieldsForm), ("validation-unless", LockedByPermissionForm), ("validation-read-only-view", ReadOnlyValidatedView), ("stereotypes", Stereotypes), ("multiline-field", MultilineFieldForm), ("lookup", LookupForm), ("tree-select", TreeSelectForm), ("notice", NoticePage), ("bulleted-list", BulletedListPage), ("app-context", ContextApp), ("app-header-actions", HeaderActionsApp), ("toc", TocPage), ("grid-field", GridField), ("status-list", StatusListPage), ("compact", CompactPage), ("page-suppliers", PageSuppliersPage), ("page-title", PageTitlePage), ("field-suppliers", FieldSuppliersForm), ("access-annotations", AccessAnnotations), ("crud", ProductsCrud), ("listing-filters", FilteredBooks), ("listing-navigable", NavigableBooks), ("crud-grouped", SalesCrud), ("listing-columns", MeasurementsListing), ("peer-nav", PeerNavPage), ("app-no-home-content", NoHomeApp), ("card-menu", CardMenuApp), ("app-extras", ExtrasApp), ("welcome-banner", WelcomeBannerPage), ("crud-search", ProductsCrud), ("wizard", SignUpWizard), ("rest-source", RestSourceForm), ("action-effects", ActionEffectsPage), ("drawer", DrawerPage), ("field-actions", FieldActionsForm), ("field-action-run", FieldActionsForm), ("multilingual-field", MultilingualFieldForm), ("dialog-placement", DialogPlacementPage), ("action-extras", ActionExtrasPage), ("app-branding", BrandedApp), ("app-back-link", BackLinkApp), ("section-options", SectionOptionsForm), ("crud-hidden-in", EmployeesCrud), ("crud-hidden-in-edit", EmployeesCrud), ("crud-hidden-in-new", EmployeesCrud), ("rejected-save", RejectedSaveForm), ("error-boundary", FailingActionPage), ("wizard-step-2", SignUpWizard), ("wizard-accordion", AccordionSignUpWizard), ("wizard-accumulative", AccumulativeSignUpWizard), ("crud-new", ProductsCrud), ("crud-edit", ProductsCrud), ("crud-view", ProductsCrud), ("generic-components", GenericComponentsPage), ("button-groups", ButtonGroupsPage), ("more-components", MoreComponentsPage), ("triggers", TriggersForm), ("field-help", FieldHelpForm), ("field-hints", FieldHintsPage), ("page-toolbar", PageToolbarForm), ("form-columns", FormColumnsForm), ("auto-save", AutoSaveForm), ("editable-view", ProfileView), ("editable-view-edit", ProfileView), ("foldout-detail", FoldoutDetailView), ("view-toolbar-button", ProductsWithViewButton), ("grid-field-detail", GridFieldDetail), ("fluent-crudl-options", FluentCrudlOptionsPage), ("crud-hidden-constraints-edit", SeatsCrud), ("crud-hidden-constraints-new", SeatsCrud), ("hero-search-filters", HeroBooks), ("inline-form", InlineForm), ("inline-form-action", InlineForm), ("page-no-breadcrumbs", PageNoBreadcrumbs), ("page-breadcrumbs", PageBreadcrumbs), ("page-back-link-chain", BackLinkChainTab), ("definition-actions", YamlCase), ("definition-triggers", YamlCase), ("definition-proxied-listing", YamlCase), ("definition-proxied-bulk", YamlCase), ("app-source-proxied", YamlCase), ("app-source-no-such-role", YamlCase), ("bulk-actions", BulkProductsCrud), ("bulk-actions-listing", BulkBooks), ("audit-history", AuditedPrices), ("audit-history-dialog", AuditedPrices), ("audit-history-search", AuditedPrices), ("bulk-actions-unlabeled", UnlabeledBulkBooks), ("wizard-completion-error", RefusedSignUpWizard), ("definition-path-params", YamlCase), ("definition-path-params-seeded", YamlCase), ("crud-nested-form", PurchaseOrdersCrud), ("crud-nested-form-action", PurchaseOrder), ("inline-form-rules", InlineFormRules), ("page-back-link-chain-nested", BackLinkChainDeliveryTab), ("page-back-link-code-shell", BackLinkChainTab), ("routed-tabs-master", RtCustomerMaster), ("routed-tabs-master-on-tab", RtCustomerMaster), ("routed-tabs-hidden-tab", RtCustomerMaster), ("routed-tabs-default-child", RtSupplierMaster), ("routed-tabs-tab", RtOrdersTab), ("routed-tabs-segment-tab", RtNotesTab), ("routed-tabs-keys", RtVcnPage), ("routed-tabs-key-in-url", RtVcnPage), ("routed-tabs-deep-link", RtCustomerMaster), ("routed-tabs-crud-listing", RtAccountOrders), ("routed-tabs-crud-search", RtAccountOrders), ("routed-tabs-crud-new", RtAccountOrders), ("subresource-page", RtVcnDetail), ("subresource-only", RtOnlySubnets), ("subresource-inline-trap", RtInlineTrap), ("subresource-listing", RtSubnets), ("subresource-search", RtSubnets), ("page-decorations", PageDecorationsPage), ("page-decorations-supplied", SuppliedDecorationsPage), ("tab-shortcuts", TabShortcuts), ("tabs-in-sections", TabsInSections), ("listing-column-options", ShipmentsListing), ("listing-mapped-values", TicketsListing), ("crud-generated-new", CasesCrud), ("crud-generated-edit", CasesCrud), ("wizard-labels", LabelledWizard), ("island-data", IslandDataPage), ("app-fabs", FabApp), ("fab-style", StyledFabPage), ("field-decorations", FieldDecorations), ("class-rules", ClassRulesForm), ("banner-options", BannerOptionsPage), ("yaml-partial", YamlCase), ("yaml-component-ref", YamlCase), ("yaml-field-types", YamlCase), ("yaml-template", YamlCase), ("yaml-eyes-only", YamlCase), ("yaml-environment", YamlCase), ("trail-deep-path", YamlCase), ("app-page-width", YamlCase), ("action-tree", ActionTreePage), ("action-tree-refused", ActionTreePage), ("nested-tab-keys", NtHotel), ("nested-form-action-deep", NtHotel), ("matrix-selection", InventoryStripPage), ("matrix-selection-action", InventoryStripPage), ("matrix-editor", AllotmentPage), ("matrix-editor-save", AllotmentPage), ("matrix-spreadsheet", RatesSheetPage)]
 
 
 def test_every_case_of_the_corpus_is_wired():
