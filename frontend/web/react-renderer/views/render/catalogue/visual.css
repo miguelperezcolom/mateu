@@ -28,7 +28,9 @@
 .mv-cal-num { font: var(--text-body-shorthand-small); align-self: flex-start; min-width: 1.5rem; height: 1.5rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; }
 .mv-cal-num.mv-today { background: var(--bgColor-accent-emphasis); color: var(--fgColor-onEmphasis); font-weight: var(--base-text-weight-semibold); }
 .mv-cal-ev { font: var(--text-body-shorthand-small); padding: 1px var(--base-size-4); border-radius: var(--borderRadius-small); border-left: 3px solid; background: var(--bgColor-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; border-top: 0; border-right: 0; border-bottom: 0; color: var(--fgColor-default); font-family: inherit; }
-.mv-cal-label { font-size: 10px; padding: 0 var(--base-size-4); border-radius: var(--borderRadius-small); align-self: flex-start; }
+/* a day's label stays inside its cell: a long one ("Inspection day") wraps instead of running into
+   the next day at phone width */
+.mv-cal-label { font-size: 10px; padding: 0 var(--base-size-4); border-radius: var(--borderRadius-small); align-self: flex-start; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
 .mv-agenda { display: grid; gap: var(--base-size-12); }
 
 /* gantt / planning */
